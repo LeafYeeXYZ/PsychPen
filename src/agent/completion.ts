@@ -30,7 +30,7 @@ async function openStream(ai: Connection, body: string, signal: AbortSignal) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + ai.apiKey,
+        ...(ai.apiKey && { Authorization: 'Bearer ' + ai.apiKey }),
         Accept: 'text/event-stream',
       },
       body,

@@ -39,18 +39,55 @@
 }
 .agent-compose {
   flex: none;
+  container: composer / inline-size;
+}
+.agent-compose:focus-within {
+  border-color: var(--accent);
 }
 .agent-compose textarea {
+  display: block;
   width: 100%;
-  min-height: 3rem;
-  max-height: 25dvh;
+  min-height: clamp(3rem, 15dvh, 5.75rem);
+  max-height: 30dvh;
   field-sizing: content;
   resize: none;
   padding: 0.6rem;
-  outline-offset: -2px;
+  line-height: 1.5;
+  outline: none;
 }
-.agent-compose button {
+.agent-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.5rem;
+}
+.agent-toolbar button {
+  flex: none;
+}
+.agent-model {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  column-gap: 0.5em;
+  white-space: nowrap;
+  /* 空间不足时将用量整体移到可见行之外，优先显示模型名称。 */
+  max-height: 1lh;
+  overflow: hidden;
+}
+.agent-send {
   background: var(--soft);
+}
+@container composer (width < 26rem) {
+  .agent-toolbar {
+    gap: 0.25rem;
+  }
+  .agent-clear {
+    width: 2rem;
+    padding-inline: 0;
+  }
+  .agent-clear span {
+    display: none;
+  }
 }
 .agent-intro {
   min-height: 0;
@@ -137,9 +174,6 @@
   }
   .agent-intro h2 {
     font-size: 1.125rem;
-  }
-  .agent-compose .agent-hint {
-    font-size: 11px;
   }
   .agent-small {
     min-height: 2rem;

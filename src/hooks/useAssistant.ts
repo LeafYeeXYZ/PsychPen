@@ -13,23 +13,38 @@ type AssistantState = {
   save: (settings: Settings) => void
 }
 
+export const localOllama = {
+  endpoint: 'http://localhost:11434/v1',
+  model: 'qwen4:35b-a3b',
+}
+
+export function isLocalOllama(endpoint: string) {
+  const base = endpoint.trim().replace(/\/+$/, '')
+  return base === localOllama.endpoint || base === 'http://127.0.0.1:11434/v1'
+}
+
 function readSettings(): Settings {
+  const defaults = { ...localOllama, apiKey: '', enabled: false, remember: false }
   try {
     const apiKey = localStorage.getItem('openaiApiKey') ?? ''
+    const model = localStorage.getItem('openaiModelName')
+    const endpoint = localStorage.getItem('openaiEndpoint')
+    if (endpoint === null && model === null && !apiKey) return defaults
     return {
       apiKey,
       remember: Boolean(apiKey),
-      model: localStorage.getItem('openaiModelName') ?? '',
-      endpoint: localStorage.getItem('openaiEndpoint') ?? '',
+      model: model ?? '',
+      endpoint: endpoint ?? '',
       enabled: localStorage.getItem('openaiEnable') === 'true',
     }
   } catch {
-    return { apiKey: '', model: '', endpoint: '', enabled: false, remember: false }
+    return defaults
   }
 }
 
 function connect({ model, apiKey, endpoint, enabled }: Settings): Connection | null {
-  if (!enabled || !model || !apiKey || !URL.canParse(endpoint)) return null
+  if (!enabled || !model || !URL.canParse(endpoint)) return null
+  if (!apiKey && !isLocalOllama(endpoint)) return null
   const url = new URL(endpoint)
   if (url.search || url.hash || url.username || url.password) return null
   const local = ['localhost', '127.0.0.1'].includes(url.hostname)
@@ -51,7 +66,9 @@ export const useAssistant = create<AssistantState>()((set) => ({
     }
     const ai = connect(settings)
     if (settings.enabled && !ai)
-      throw new Error('请填写完整的模型名、密钥和 HTTPS 接口地址。本机服务也可以使用 HTTP。')
+      throw new Error(
+        '请填写模型名称和有效的接口地址。远程接口须使用 HTTPS，除本机 Ollama 外均需填写密钥。',
+      )
     try {
       // 先移除旧密钥，避免存储被中断时把旧凭据与新地址组合
       localStorage.removeItem('openaiApiKey')

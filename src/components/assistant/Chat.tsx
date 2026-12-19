@@ -16,7 +16,7 @@ import type { Message } from '../../agent/completion'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
-import { ConfigAI } from '../data/ConfigAI'
+import { ConfigAI } from './ConfigAI'
 import { Messages } from './Messages'
 
 interface Props {
@@ -92,26 +92,9 @@ export function Chat({
         <ConfigAI onSaved={() => setEditing(false)} />
       </div>
     )
+  const usage = tokens > 0 ? ' · ' + tokens + ' tokens' : ''
   return (
     <div className="agent-chat">
-      <div className="flex items-center justify-between gap-3">
-        <span className="agent-hint truncate" title={ai.endpoint}>
-          {ai.model}
-          {tokens > 0 && ' · ' + tokens + ' tokens'}
-        </span>
-        <div className="flex shrink-0 gap-1">
-          {messages.length > 0 && (
-            <button disabled={loading} className="agent-small" onClick={onClear}>
-              <Trash2 size={14} />
-              清空对话
-            </button>
-          )}
-          <button className="bd agent-small" disabled={loading} onClick={() => setEditing(true)}>
-            <Settings2 size={14} />
-            设置
-          </button>
-        </div>
-      </div>
       {messages.length === 0 ? (
         <div className="agent-intro">
           <BotMessageSquare size={38} strokeWidth={1.4} />
@@ -141,8 +124,8 @@ export function Chat({
       ) : (
         <Messages messages={messages} showLoading={showLoading} loading={loading} onUndo={undo} />
       )}
-      {hasData && (
-        <div className="agent-compose bd bg">
+      <div className={hasData ? 'agent-compose bd bg' : 'agent-compose'}>
+        {hasData && (
           <textarea
             aria-label="聊天消息"
             autoComplete="off"
@@ -159,10 +142,31 @@ export function Chat({
             }}
             placeholder="按 Shift + Enter 发送消息"
           />
-          <div className="flex items-center justify-between gap-2 px-2 pb-2">
-            <span className="agent-hint">将发送变量摘要和工具结果</span>
+        )}
+        <div className="agent-toolbar">
+          <span className="agent-hint agent-model" title={ai.model + usage + ' · ' + ai.endpoint}>
+            <span className="truncate">{ai.model}</span>
+            {usage && <span>{usage}</span>}
+          </span>
+          {messages.length > 0 && (
             <button
-              className="bd agent-small shrink-0"
+              disabled={loading}
+              className="agent-small agent-clear"
+              aria-label="清空对话"
+              title="清空对话"
+              onClick={onClear}
+            >
+              <Trash2 size={14} />
+              <span>清空对话</span>
+            </button>
+          )}
+          <button className="bd agent-small" disabled={loading} onClick={() => setEditing(true)}>
+            <Settings2 size={14} />
+            设置
+          </button>
+          {hasData && (
+            <button
+              className="bd agent-small agent-send"
               disabled={!loading && (!input.trim() || disabled)}
               onClick={() => {
                 if (loading) onCancel()
@@ -181,9 +185,9 @@ export function Chat({
                 </>
               )}
             </button>
-          </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

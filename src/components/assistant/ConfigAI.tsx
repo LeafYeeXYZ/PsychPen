@@ -2,10 +2,15 @@ import { Input, Switch, Checkbox } from 'antd'
 import { ArrowUpRight, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 
-import { useAssistant } from '../../hooks/useAssistant'
+import { isLocalOllama, localOllama, useAssistant } from '../../hooks/useAssistant'
 import { useStates } from '../../hooks/useStates'
 
 const providers = [
+  {
+    name: 'Ollama（本机）',
+    url: localOllama.endpoint,
+    example: localOllama.model,
+  },
   {
     name: 'DeepSeek',
     url: 'https://api.deepseek.com/v1',
@@ -31,17 +36,32 @@ const providers = [
     example: 'gpt-5.1',
   },
 ]
-export function ConfigAI({ onSaved }: { onSaved?: () => void }) {
+
+function findProvider(endpoint: string) {
+  const url = isLocalOllama(endpoint) ? localOllama.endpoint : endpoint
+  return providers.find((p) => p.url === url)
+}
+
+export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const { settings, save } = useAssistant()
   const [form, setForm] = useState(settings)
   const [error, setError] = useState('')
   const message = useStates((s) => s.messageApi)
-  const provider = providers.find((p) => p.url === form.endpoint)
+  const provider = findProvider(form.endpoint)
+  const local = isLocalOllama(form.endpoint)
   function changeEndpoint(endpoint: string) {
     const changedOrigin =
-      URL.canParse(form.endpoint) &&
-      (!URL.canParse(endpoint) || new URL(endpoint).origin !== new URL(form.endpoint).origin)
-    setForm({ ...form, endpoint, apiKey: changedOrigin ? '' : form.apiKey })
+      !URL.canParse(form.endpoint) ||
+      !URL.canParse(endpoint) ||
+      new URL(endpoint).origin !== new URL(form.endpoint).origin
+    const useExample = !form.model || form.model === provider?.example
+    setForm({
+      ...form,
+      endpoint,
+      model: useExample ? (findProvider(endpoint)?.example ?? '') : form.model,
+      apiKey: changedOrigin ? '' : form.apiKey,
+      remember: changedOrigin ? false : form.remember,
+    })
   }
   return (
     <form
@@ -51,9 +71,9 @@ export function ConfigAI({ onSaved }: { onSaved?: () => void }) {
         event.preventDefault()
         try {
           save(form)
-          message?.success(form.enabled ? '已保存 AI 设置' : '已关闭 AI 辅助分析')
+          message?.success(form.enabled ? '已保存 AI设置' : '已关闭 AI 辅助分析')
           setError('')
-          onSaved?.()
+          onSaved()
         } catch (e) {
           setError(e instanceof Error ? e.message : '保存失败')
         }
@@ -91,49 +111,42 @@ export function ConfigAI({ onSaved }: { onSaved?: () => void }) {
           spellCheck={false}
         />
       </div>
-      <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor="ai-key">API 密钥</label>
-          {provider && (
-            <a
-              className="inline-flex items-center gap-1 text-xs"
-              href={provider.key}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <KeyRound size={12} />
-              获取密钥
-              <ArrowUpRight size={12} />
-            </a>
-          )}
+      {local && !form.apiKey ? (
+        <p className="agent-hint">请先在本机启动 Ollama 并安装所选模型。本机连接无需密钥。</p>
+      ) : (
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="ai-key">API 密钥</label>
+            {provider?.key && (
+              <a
+                className="inline-flex items-center gap-1 text-xs"
+                href={provider.key}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <KeyRound size={12} />
+                获取密钥
+                <ArrowUpRight size={12} />
+              </a>
+            )}
+          </div>
+          <Input.Password
+            id="ai-key"
+            value={form.apiKey}
+            autoComplete="off"
+            placeholder="输入服务商提供的密钥"
+            onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
+          />
+          <Checkbox
+            checked={form.remember}
+            onChange={(e) => setForm({ ...form, remember: e.target.checked })}
+          >
+            在此浏览器记住密钥（明文保存在本机）
+          </Checkbox>
         </div>
-        <Input.Password
-          id="ai-key"
-          value={form.apiKey}
-          autoComplete="off"
-          placeholder="输入服务商提供的密钥"
-          onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
-        />
-        <Checkbox
-          checked={form.remember}
-          onChange={(e) => setForm({ ...form, remember: e.target.checked })}
-        >
-          在此浏览器记住密钥（明文保存在本机）
-        </Checkbox>
-      </div>
+      )}
       <div className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <label htmlFor="ai-model">模型名称</label>
-          {provider && (
-            <button
-              type="button"
-              className="text-xs hover:underline"
-              onClick={() => setForm({ ...form, model: provider.example })}
-            >
-              填入示例 {provider.example}
-            </button>
-          )}
-        </div>
+        <label htmlFor="ai-model">模型名称</label>
         <Input
           id="ai-model"
           value={form.model}
