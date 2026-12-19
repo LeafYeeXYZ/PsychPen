@@ -68,3 +68,25 @@ export type OneWayAnovaOptions = { value: string; group: string; method?: PostHo
 export type PeerAnovaOptions = { value: string[]; method?: PostHoc[] }
 export type PearsonOptions = { variable: string[]; alpha: number }
 export type MultiLinearOptions = { x: string[]; y: string; method: RegressionMethod }
+
+export const adjustments = ['holm', 'bonferroni', 'BH'] as const
+export const adjustmentLabels = { holm: 'Holm', bonferroni: 'Bonferroni', BH: 'Benjamini–Hochberg' }
+export const rankDirections = {
+  'two.sided': '双侧',
+  less: '左侧（第一项偏小）',
+  greater: '右侧（第一项偏大）',
+}
+
+export const extractionKeys = ['minres', 'pa', 'ml'] as const
+export const extractionLabels = { minres: '最小残差法', pa: '主轴法', ml: '极大似然法' }
+export const rotationKeys = ['geominQ', 'oblimin', 'promax', 'varimax', 'none'] as const
+export const rotationLabels = {
+  geominQ: 'Geomin 斜交旋转',
+  oblimin: 'Oblimin 斜交旋转',
+  promax: 'Promax 斜交旋转',
+  varimax: 'Varimax 正交旋转',
+  none: '不旋转',
+}
+
+export const cfaEstimators = ['MLR', 'ML', 'WLSMV'] as const
+export const invarianceLevels = ['configural', 'metric', 'scalar', 'strict'] as const

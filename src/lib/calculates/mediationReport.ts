@@ -19,6 +19,12 @@ export function buildMediationReport(config: MediationInput): string {
   const bs = model.bootstrap(B)
   const es = model.effectSize
   const includeZero = bs.ab[0] <= 0 && bs.ab[1] >= 0
+  const opposing = model.cPrime * model.ab < 0
+  const unstable = bs.c[0] <= 0 && bs.c[1] >= 0
+  const caution =
+    opposing || unstable
+      ? `> ${opposing ? '直接效应与间接效应方向相反，可能相互抵消。' : ''}${unstable ? '总效应的置信区间包含零。' : ''}请优先报告间接效应及其区间，避免将 ab/c 解释为中介百分比。`
+      : ''
   return `
 ## 1 简单中介效应模型
 
@@ -38,14 +44,16 @@ export function buildMediationReport(config: MediationInput): string {
 
 ## 2 中介效应的效应量
 
+${caution}
+
 结果如表 2 所示.
 
 > 表 2 - 中介效应的效应量
 
 | 方法 | 结果 |
 | :---: | :---: |
-| P<sub>M</sub> = ab / c (中介效应占总效应的比例) | ${markS(es.PM)} |
-| R<sub>M</sub> = ab / c' (中介效应与直接效应之比) | ${markS(es.RM)} |
+| P<sub>M</sub> = ab / c (中介效应占总效应的比例) | ${opposing || unstable || !Number.isFinite(es.PM) ? '—' : markS(es.PM)} |
+| R<sub>M</sub> = ab / c' (中介效应与直接效应之比) | ${Number.isFinite(es.RM) ? markS(es.RM) : '—'} |
 | v<sup>2</sup> = a<sup>2</sup>b<sup>2</sup> | ${markS(es.v2)} |
 | 标准化的 ab | ${markS(es.standarizedAB())} |
 	`

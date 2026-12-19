@@ -1,0 +1,50 @@
+import type { WebR } from 'webr'
+import { z } from 'zod'
+
+import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
+import { analysisOutput, type AnalysisResult } from '../../../lib/calculates/analysisResult'
+import { checkColumns } from '../../../lib/checkers'
+import type { DataRow, Variable } from '../../../types'
+import { defineTool } from '../../defineTool'
+import { Funcs } from '../../enum'
+
+interface Context {
+  rows: DataRow[]
+  cols: Variable[]
+  signal: AbortSignal
+  getR: () => Promise<WebR>
+}
+
+type Method = (typeof methods)[keyof typeof methods]
+
+/** 保留已有工具参数名，在这里一次性映射到页面表单，计算和回填使用同一份值。 */
+export function analysis<N extends Funcs, S extends z.ZodObject, V extends object>(
+  name: N,
+  method: Method,
+  help: string,
+  schema: S,
+  prepare: (input: z.output<S>) => {
+    values: V
+    numeric: string[]
+    group?: string
+    groups?: string[]
+  },
+  calculate: (values: V, context: Context) => Promise<AnalysisResult>,
+) {
+  return {
+    ...defineTool(name, method, method + '。' + help, schema),
+    method,
+    async execute(raw: unknown, context: Context) {
+      const { values, numeric, group, groups = group ? [group] : [] } = prepare(schema.parse(raw))
+      checkColumns(context.cols, numeric, groups)
+      if (new Set([...numeric, ...groups]).size !== numeric.length + groups.length)
+        throw new Error('请选择互不重复的数据变量和分组变量')
+      context.signal.throwIfAborted()
+      const output = analysisOutput(await calculate(values, context))
+      context.signal.throwIfAborted()
+      return { method, values, ...output }
+    },
+  }
+}
+
+export const column = z.string().min(1)

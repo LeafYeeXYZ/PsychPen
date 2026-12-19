@@ -1,11 +1,14 @@
-import { Button, Popover } from 'antd'
+import { Button, Popover, Segmented } from 'antd'
 import { ArrowUpRight, Download } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useNav } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
 import { downloadReport } from '../../lib/download'
 import { Result } from './Result'
+
+const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
 
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
   const report = useAnalysisState((s) => s.report)
@@ -72,14 +75,54 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
   )
 }
 
+function Elapsed({ startedAt }: { startedAt: number }) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const interval = setInterval(
+      () => setSeconds(Math.floor((Date.now() - startedAt) / 1000)),
+      1000,
+    )
+    return () => clearInterval(interval)
+  }, [startedAt])
+  return (
+    <p className="text-sm text-[var(--muted)]">
+      <span role="status">正在计算…</span>{' '}
+      <span role="timer" className="tabular-nums">
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </span>
+    </p>
+  )
+}
+
 export function Report() {
   const report = useAnalysisState((s) => s.report)
+  const chart = useAnalysisState((s) => s.chart)
+  const notice = useAnalysisState((s) => s.notice)
+  const [panel, setPanel] = useState('统计报告')
   return (
     <div className="component-result">
-      {report ? (
-        <Result result={report} />
+      {chart && (
+        <Segmented
+          className="mb-3"
+          options={['统计报告', chart.title]}
+          value={panel === chart.title ? panel : '统计报告'}
+          onChange={setPanel}
+        />
+      )}
+      {chart && panel === chart.title ? (
+        <Suspense fallback={<p>正在加载图表…</p>}>
+          <ChartPanel chart={chart} />
+        </Suspense>
+      ) : report ? (
+        <div className="min-h-0 w-full flex-1">
+          <Result result={report} />
+        </div>
+      ) : typeof notice === 'object' ? (
+        <Elapsed startedAt={notice.startedAt} />
       ) : (
-        <p className="text-sm text-[var(--muted)]">请填写参数并点击计算</p>
+        <p className="text-sm text-[var(--muted)]" role="status">
+          {notice ?? '请填写参数并点击计算'}
+        </p>
       )}
     </div>
   )

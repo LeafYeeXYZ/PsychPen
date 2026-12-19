@@ -1,0 +1,93 @@
+import { corr } from '../base'
+import { t2p } from '../distribution/t'
+
+/** 平均秩法，秩从 1 开始。 */
+export function ranks(values: number[]) {
+  const order = values.map((_, i) => i).toSorted((a, b) => values[a] - values[b])
+  const result = Array<number>(values.length).fill(0)
+  let tied = 0
+  for (let i = 0; i < order.length;) {
+    let j = i + 1
+    while (j < order.length && values[order[i]] === values[order[j]]) j++
+    for (let k = i; k < j; k++) result[order[k]] = (i + 1 + j) / 2
+    if (j - i > 1) tied += j - i
+    i = j
+  }
+  return { values: result, tied }
+}
+
+// 无并列值的小样本中，秩差平方和的精确零分布只依赖 n，可供整张矩阵共用。
+const distributions = new Map<number, number[]>()
+function rankDistribution(n: number) {
+  const cached = distributions.get(n)
+  if (cached) return cached
+  const counts = Array<number>(1 + (n ** 3 - n) / 3).fill(0)
+  const used = Array<boolean>(n).fill(false)
+  function visit(i: number, d: number) {
+    if (i === n) {
+      counts[d]++
+      return
+    }
+    for (let j = 0; j < n; j++) {
+      if (used[j]) continue
+      used[j] = true
+      visit(i + 1, d + (i - j) ** 2)
+      used[j] = false
+    }
+  }
+  visit(0, 0)
+  const total = counts.reduce((sum, v) => sum + v, 0)
+  const cumulative = counts.map((_, i) => counts.slice(0, i + 1).reduce((s, v) => s + v, 0) / total)
+  distributions.set(n, cumulative)
+  return cumulative
+}
+
+export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks>) {
+  const n = a.values.length
+  if (n < 3 || b.values.length !== n) throw new Error('Spearman 相关至少需要三对完整记录')
+  const rho = Math.min(1, Math.max(-1, corr(a.values, b.values)))
+  if (!Number.isFinite(rho)) throw new Error('常数列无法计算 Spearman 相关')
+  const exact = n <= 9 && !a.tied && !b.tied
+  if (exact) {
+    const distance = a.values.reduce((s, v, i) => s + (v - b.values[i]) ** 2, 0)
+    const distribution = rankDistribution(n)
+    const tail = Math.min(distance, distribution.length - 1 - distance)
+    return { rho, p: Math.min(1, 2 * distribution[tail]), exact }
+  }
+  return { rho, p: t2p(Math.abs(rho) * Math.sqrt((n - 2) / (1 - rho ** 2)), n - 2), exact }
+}
+
+/** 固定边际的 2×2 双侧 Fisher 检验。由众数向两侧递推相对概率，避免大样本阶乘溢出。 */
+export function fisherExact([[a, b], [c, d]]: number[][]) {
+  const n = a + b + c + d,
+    k = a + c,
+    m = a + b
+  const low = Math.max(0, m + k - n),
+    high = Math.min(k, m)
+  const mode = Math.min(high, Math.floor(((m + 1) * (k + 1)) / (n + 2)))
+  const up = (i: number) => ((k - i) * (m - i)) / ((i + 1) * (n - k - m + i + 1))
+  // 到达次正规数后，继续相乘可能舍入回同一数值，超大频数表会一直遍历至边界。
+  const floor = Number.MIN_VALUE / Number.EPSILON
+  let observed = 1
+  for (let i = mode; i < a; i++) {
+    observed *= up(i)
+    if (observed < floor) return 0
+  }
+  for (let i = mode; i > a; i--) {
+    observed /= up(i - 1)
+    if (observed < floor) return 0
+  }
+  if (observed >= 1 - 1e-7) return 1
+  let total = 1,
+    extreme = 0
+  for (const direction of [-1, 1]) {
+    let weight = 1
+    for (let i = mode; direction < 0 ? i > low : i < high; i += direction) {
+      weight *= direction < 0 ? 1 / up(i - 1) : up(i)
+      if (weight < floor) break
+      total += weight
+      if (weight <= observed * (1 + 1e-7)) extreme += weight
+    }
+  }
+  return extreme / total
+}

@@ -112,10 +112,15 @@ export async function executeTool(
     }
     case Funcs.GET_USER_STAT_RESULT: {
       get_user_stat_result.schema.parse(raw)
-      const { report, initialValues } = useAnalysisState.getState()
+      const { report, chart, initialValues } = useAnalysisState.getState()
       const nav = useNav.getState()
       if (!report || nav.activeMainPage !== '统计') throw new Error('当前页面没有统计结果')
-      const analysis = { method: nav.activeStatisticsViewSubPage, values: initialValues, report }
+      const analysis = {
+        method: nav.activeStatisticsViewSubPage,
+        values: initialValues,
+        report,
+        chart,
+      }
       return { content: report, display: { label, kind: 'report', revision, analysis } }
     }
     case Funcs.NAV_TO_VARIABLE_VIEW: {

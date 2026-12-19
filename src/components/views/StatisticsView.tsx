@@ -7,7 +7,41 @@ const TTest = lazy(() => import('../statistics/TTest').then((m) => ({ default: m
 const SampleTest = lazy(() =>
   import('../statistics/SampleTest').then((m) => ({ default: m.SampleTest })),
 )
+const group = () => import('../statistics/GroupAnalyses')
+const regression = () => import('../statistics/RegressionModels')
+const factors = () => import('../statistics/Factors')
+const RankTest = lazy(() => group().then((m) => ({ default: m.RankTest })))
 const pages = {
+  [STATISTICS_SUB_PAGES_LABELS.SPEARMAN]: lazy(() =>
+    group().then((m) => ({ default: m.Spearman })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.FREQUENCY]: lazy(() =>
+    group().then((m) => ({ default: m.Frequency })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.CROSS_TAB]: lazy(() =>
+    group().then((m) => ({ default: m.CrossTab })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MANN_WHITNEY]: () => <RankTest kind="mann" />,
+  [STATISTICS_SUB_PAGES_LABELS.WILCOXON]: () => <RankTest kind="wilcoxon" />,
+  [STATISTICS_SUB_PAGES_LABELS.KRUSKAL_WALLIS]: () => <RankTest kind="kruskal" />,
+  [STATISTICS_SUB_PAGES_LABELS.FRIEDMAN]: () => <RankTest kind="friedman" />,
+  [STATISTICS_SUB_PAGES_LABELS.TWO_WAY_ANOVA]: lazy(() =>
+    group().then((m) => ({ default: m.TwoWayAnova })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MIXED_ANOVA]: lazy(() =>
+    group().then((m) => ({ default: m.MixedAnova })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.BLOCK_REGRESSION]: lazy(() =>
+    regression().then((m) => ({ default: m.BlockRegression })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MODERATION]: lazy(() =>
+    regression().then((m) => ({ default: m.Moderation })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MULTIPLE_MEDIATION]: lazy(() =>
+    regression().then((m) => ({ default: m.MultipleMediation })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.EFA]: lazy(() => factors().then((m) => ({ default: m.EFA }))),
+  [STATISTICS_SUB_PAGES_LABELS.CFA]: lazy(() => factors().then((m) => ({ default: m.CFA }))),
   [STATISTICS_SUB_PAGES_LABELS.DESCRIPTION]: lazy(() =>
     import('../statistics/Description.tsx').then((m) => ({ default: m.Description })),
   ),

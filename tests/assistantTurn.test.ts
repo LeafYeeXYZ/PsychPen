@@ -143,11 +143,28 @@ afterEach(() => {
 })
 
 describe('助手与软件集成', () => {
+  it('分块分析回填区块与本地图表，给模型的工具回执仅含 Markdown', async () => {
+    const signal = new AbortController().signal
+    const confirm = vi.fn<Confirm>()
+    const values = { blocks: [['x']], y: 'y' }
+    const result = await executeTool(call(Funcs.BLOCK_REGRESSION, values), signal, confirm)
+    expect(result.content).toContain('分块回归')
+    expect(result.content).not.toContain('"series"')
+    expect(useAnalysisState.getState().initialValues).toEqual(values)
+    expect(useAnalysisState.getState().chart?.title).toBe('残差图')
+    const saved = await executeTool(call(Funcs.GET_USER_STAT_RESULT), signal, confirm)
+    expect(saved.display.analysis?.chart).toEqual(useAnalysisState.getState().chart)
+    await executeTool(call(Funcs.SPEARMAN, { variables: ['x', 'y'] }), signal, confirm)
+    expect(useAnalysisState.getState().chart).toBeUndefined()
+    await expect(
+      executeTool(call(Funcs.CROSS_TAB, { row: 'x', column: 'x' }), signal, confirm),
+    ).rejects.toThrow('不重复')
+  })
   it('每个统计页面均有计算入口，工具定义固定且示例入口排在最后', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(43)
+    expect(funcsTools).toHaveLength(57)
     expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_EXAMPLE } })
     for (const tool of funcsTools) {
       if (tool.type !== 'function') throw new Error('应为函数')

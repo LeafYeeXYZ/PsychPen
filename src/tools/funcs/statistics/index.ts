@@ -1,49 +1,12 @@
-import type { WebR } from 'webr'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import { metricKeys, postHocKeys, regressionKeys } from '../../../lib/calculates/analysisOptions'
-import { checkColumns } from '../../../lib/checkers'
 import { alternatives } from '../../../lib/statistics/ttest/inference'
-import type { DataRow, Variable } from '../../../types'
-import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
+import { additionalTools } from './advanced'
+import { analysis, column } from './analysis'
 
-interface Context {
-  rows: DataRow[]
-  cols: Variable[]
-  signal: AbortSignal
-  getR: () => Promise<WebR>
-}
-
-type Method = (typeof methods)[keyof typeof methods]
-
-/** 保留已有工具参数名，在这里一次性映射到页面表单，计算和回填使用同一份值。 */
-function analysis<N extends Funcs, S extends z.ZodObject, V extends object>(
-  name: N,
-  method: Method,
-  help: string,
-  schema: S,
-  prepare: (input: z.output<S>) => { values: V; numeric: string[]; group?: string },
-  calculate: (values: V, context: Context) => Promise<string>,
-) {
-  return {
-    ...defineTool(name, method, method + '。' + help, schema),
-    method,
-    async execute(raw: unknown, context: Context) {
-      const { values, numeric, group } = prepare(schema.parse(raw))
-      checkColumns(context.cols, numeric, group ? [group] : [])
-      if (new Set(numeric).size !== numeric.length || (group && numeric.includes(group)))
-        throw new Error('请选择互不重复的数据变量和分组变量')
-      context.signal.throwIfAborted()
-      const report = await calculate(values, context)
-      context.signal.throwIfAborted()
-      return { method, values, report }
-    },
-  }
-}
-
-const column = z.string().min(1)
 const alpha = z.number().gt(0).lt(1).describe('显著性水平，通常为 0.05')
 const tFields = {
   expect: z.number().describe('检验值，通常为 0'),
@@ -71,6 +34,7 @@ function byColumn({ variables }: { variables: string[] }) {
 }
 
 export const analysisTools = [
+  ...additionalTools,
   analysis(
     Funcs.DESCRIPTION,
     methods.DESCRIPTION,
@@ -213,10 +177,11 @@ export const analysisTools = [
   analysis(
     Funcs.MULTI_LINEAR_REGRESSION,
     methods.MULTI_LINEAR_REGRESSION,
-    '用 x 预测 y，默认 standard，分层用 sequence，按 x 顺序进入。',
+    '用 x 预测 y，默认 standard，sequence 按 x 顺序逐个进入。每层多个变量用 block_regression。',
     z.strictObject({ x: z.array(column).min(1), y: column, method: z.enum(regressionKeys) }),
     (values) => ({ values, numeric: [...values.x, values.y] }),
-    async (values, { rows }) => (await reports()).multiLinearReport(rows, values),
+    async (values, { rows }) =>
+      (await import('../../../lib/calculates/multiLinearReport')).multiLinearAnalysis(rows, values),
   ),
   analysis(
     Funcs.CORR_RELIABILITY,

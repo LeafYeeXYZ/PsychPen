@@ -108,9 +108,15 @@ export class LinearRegressionSequential extends RegressionData {
 	 * console.log(lr.calc([6, 7]))
 	 * ```
 	 */
-  constructor(iv: number[][], dv: number[]) {
+  constructor(iv: number[][], dv: number[], blockSizes?: number[]) {
     super(iv, dv)
-    this.#performSequentialRegression()
+    const sizes = blockSizes ?? this.ivMeans.map(() => 1)
+    if (
+      sizes.some((n) => !Number.isInteger(n) || n < 1) ||
+      sizes.reduce((a, b) => a + b, 0) !== this.k
+    )
+      throw new Error('每个区块至少含一个变量，区块总长度应与自变量数一致')
+    this.#performSequentialRegression(sizes)
   }
 
   /**
@@ -168,22 +174,27 @@ export class LinearRegressionSequential extends RegressionData {
    * 执行序列回归分析
    * @private
    */
-  #performSequentialRegression(): void {
-    for (let step = 1; step <= this.k; step++) {
-      const currentIv = this.iv.map((row) => row.slice(0, step))
+  #performSequentialRegression(sizes: number[]): void {
+    let end = 0
+    for (const size of sizes) {
+      end += size
+      const currentIv = this.iv.map((row) => row.slice(0, end))
       try {
         const model = new LinearRegressionStandard(currentIv, this.dv)
         // 第一步与仅含截距的模型比较，其残差平方和等于总平方和。
         const previous = this.models.at(-1)?.SSe ?? model.SSt
         // 完全拟合仍能计算解释量的增量，但 F 检验没有可用的误差项。
         const gain = explained(previous, model.SSe)
-        const fChange = model.SSe === 0 ? Number.NaN : gain / (model.SSe / model.dfE)
+        const fChange = model.SSe === 0 ? Number.NaN : gain / size / (model.SSe / model.dfE)
         this.models.push(model)
         this.r2Changes.push(gain / model.SSt)
         this.fChanges.push(fChange)
-        this.pChanges.push(model.SSe === 0 ? Number.NaN : f2p(fChange, 1, model.dfE))
+        this.pChanges.push(model.SSe === 0 ? Number.NaN : f2p(fChange, size, model.dfE))
       } catch (cause) {
-        throw new Error(`序列回归第 ${step} 步无法拟合，请检查自变量共线性及有效样本量`, { cause })
+        throw new Error(
+          `序列回归第 ${this.models.length + 1} 步无法拟合，请检查自变量共线性及有效样本量`,
+          { cause },
+        )
       }
     }
   }
@@ -598,6 +609,9 @@ export class LinearRegressionStepwise extends RegressionData {
  * 多元线性回归 (标准多元回归 / 最小二乘法 / 同时进入法)
  */
 export class LinearRegressionStandard extends RegressionData {
+  /** 按原量纲排列的斜率协方差矩阵，不含截距。 */
+  slopeCovariance: number[][] = []
+  vif: number[] = []
   /**
 	 * Linear regression (standard regression / OLS / simultaneous entry)
 	 *
@@ -742,6 +756,7 @@ export class LinearRegressionStandard extends RegressionData {
     const y = this.dv.map((v) => v - this.dv[0] - this.dvOffset)
     const gram = new Matrix(columns.map((a) => columns.map((b) => dot(a, b))))
     const inverse = gram.inverse().data
+    this.vif = inverse.map((row, i) => Math.max(1, row[i] * (this.n - 1)))
     // 对高度相关的自变量，初解可能残留数值误差。用同一逆矩阵拟合中心化残差，
     // 当残差与自变量正交时停止，最多再修正两次。
     this.coefficients = Array<number>(this.k + 1).fill(0)
@@ -781,6 +796,9 @@ export class LinearRegressionStandard extends RegressionData {
       return
     }
     const mse = this.SSe / this.dfE
+    this.slopeCovariance = inverse.map((row, i) =>
+      row.map((v, j) => (mse * v) / this.ivStds[i] / this.ivStds[j]),
+    )
     this.F = this.SSr / this.dfR / mse
     this.p = f2p(this.F, this.dfR, this.dfE)
 

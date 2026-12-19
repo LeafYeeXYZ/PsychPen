@@ -8,6 +8,7 @@ import {
 import { formatCoefficient, markCoefficient, markP, markS } from '../utils'
 import type { MultiLinearOptions } from './analysisOptions'
 import { numericColumns } from './groups'
+import { coefficientTable, residualChart } from './regressionReports'
 import { reportLabel } from './reportLabel'
 
 const selection = {
@@ -54,7 +55,7 @@ function fitRegression(
   return new LinearRegressionStepwise(predictors, outcome, selection[method].direction)
 }
 
-export function multiLinearReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
+function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
   if (!x.length) throw new Error('请选择自变量')
   if (x.includes(y) || new Set(x).size !== x.length) throw new Error('自变量和因变量不能重复')
   const [outcome, ...samples] = numericColumns(rows, [y, ...x])
@@ -118,7 +119,7 @@ export function multiLinearReport(rows: DataRow[], { x, y, method }: MultiLinear
     return `| ${name} (${label}) | ${markS(fit.ivMeans[i])} | ${markS(fit.ivStds[i])} | ${markS(corr(samples[i], outcome))} |`
   })
   const table = sequence ? 2 : 1
-  return `
+  const report = `
 ## 1 ${title}
 
 分析使用 ${outcome.length} 条完整记录，显著性水平 α = 0.05。${included}。${dropped}${warning}
@@ -149,4 +150,31 @@ ${parameters.join('\n')}
 ${summary.join('\n')}
 | ${dv} (y) | ${markS(fit.dvMean)} | ${markS(fit.dvStd)} | 1 |
 `
+  return { report, model, selected, predictors, outcome, iv }
+}
+
+export function multiLinearReport(rows: DataRow[], options: MultiLinearOptions) {
+  return fitReport(rows, options).report
+}
+
+export function multiLinearAnalysis(rows: DataRow[], options: MultiLinearOptions) {
+  const { report, model, selected, predictors, outcome, iv } = fitReport(rows, options)
+  if (!selected.length) return report
+  const final =
+    model instanceof LinearRegressionStandard
+      ? model
+      : new LinearRegressionStandard(
+          predictors.map((row) => selected.map((i) => row[i])),
+          outcome,
+        )
+  return {
+    report:
+      report +
+      '\n## 最终模型诊断\n\n' +
+      coefficientTable(
+        final,
+        selected.map((i) => iv[i]),
+      ),
+    chart: residualChart(final),
+  }
 }

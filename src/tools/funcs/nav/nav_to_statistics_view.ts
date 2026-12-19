@@ -10,6 +10,56 @@ const nav_to_statistics_view_type = z.strictObject({
 
 export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, string> = new Map([
   [
+    STATISTICS_SUB_PAGES_LABELS.FREQUENCY,
+    '选择分类变量，逐行数据留空频数列。可只看频数或按等比例、自定义权重做卡方拟合优度检验。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.CROSS_TAB,
+    '选行变量和列变量。汇总数据需另选频数列。2 × 2 表自动输出双侧 Fisher 精确检验。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.SPEARMAN,
+    '选择至少两列按等级顺序编码的数值，查看相关矩阵和双侧检验。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.MANN_WHITNEY,
+    '选择一个数值列与一个有两组的分类变量，设定检验方向。',
+  ],
+  [STATISTICS_SUB_PAGES_LABELS.WILCOXON, '按第一项减第二项的顺序选择两列配对数据，设定检验方向。'],
+  [
+    STATISTICS_SUB_PAGES_LABELS.KRUSKAL_WALLIS,
+    '选择一个数值列和至少三组的分类变量，设置两两比较校正。',
+  ],
+  [STATISTICS_SUB_PAGES_LABELS.FRIEDMAN, '按顺序选择同一批被试的至少三列测量，设置两两比较校正。'],
+  [
+    STATISTICS_SUB_PAGES_LABELS.TWO_WAY_ANOVA,
+    '选择一个因变量和两个组间因素，确保各组合有观测。查看主效应、交互效应和简单效应。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.MIXED_ANOVA,
+    '选择组别列，再按时间顺序选择至少两列重复测量，每名被试占一行。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.BLOCK_REGRESSION,
+    '选择因变量，依次添加区块并指定每步新加入的变量。使用箭头调整区块顺序。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.MODERATION,
+    '选择自变量、因变量和调节变量。分类调节可指定参照组，控制变量可选。交互项自动生成。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.MULTIPLE_MEDIATION,
+    '选择 X、Y 和一个或多个中介变量，链式按选择顺序拟合。可加控制变量和分组变量。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.EFA,
+    '选择同一量表的数值题目、题目类型、提取方法和旋转方法。因子数留空使用平行分析，可增加候选模型。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.CFA,
+    '为每个因子命名并指定所属题目，选择估计方法和缺失处理。可比较单因子模型或选分组列做测量等价性。',
+  ],
+  [
     STATISTICS_SUB_PAGES_LABELS.DESCRIPTION,
     '逐列统计选「被试内变量」，可选多个数值列。分组统计选「被试间变量」，指定一个数值列和一个分组列。选好所需统计量，点击「计算」。',
   ],

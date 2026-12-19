@@ -22,17 +22,10 @@ import {
   type PearsonOptions,
   type PeerAnovaOptions,
 } from './analysisOptions'
-import { numericColumns, splitGroups } from './groups'
+import { checkPairCount, numericColumns, splitGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
 export { multiLinearReport } from './multiLinearReport'
-
-// 相关矩阵与方差分析都会构造完整的两两比较表，误选 ID 等高基数列会耗尽页面内存。
-function checkPairCount(size: number) {
-  const pairs = (size * (size - 1)) / 2
-  if (pairs > 10_000)
-    throw new Error(`两两比较共 ${pairs} 对，超过 10000 对上限，请减少变量或分组水平`)
-}
 
 const metrics: Record<Metric, (rows: number[]) => number | undefined> = {
   count: (rows) => rows.length,

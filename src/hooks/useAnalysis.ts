@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 
+import {
+  analysisOutput,
+  type AnalysisResult,
+  type ReportChart,
+} from '../lib/calculates/analysisResult'
 import { sleep } from '../lib/utils'
 import type { DataRow } from '../types'
 import { useData } from './useData'
@@ -10,6 +15,8 @@ import { useStates } from './useStates'
 
 interface AnalysisState {
   report: string
+  chart?: ReportChart
+  notice?: string | { startedAt: number }
   initialValues: object
   version: number
 }
@@ -21,7 +28,7 @@ export const useAnalysisState = create<AnalysisState>(() => ({
 }))
 
 function resetAnalysis() {
-  useAnalysisState.setState({ report: '', initialValues: {} })
+  useAnalysisState.setState({ report: '', chart: undefined, notice: undefined, initialValues: {} })
 }
 
 // 在切换方法和数据的同一时刻作废报告，避免连续工具调用读到上一页的结果。
@@ -40,14 +47,25 @@ export interface Analysis {
   method: STATISTICS_SUB_PAGES_LABELS
   values: object
   report: string
+  chart?: ReportChart
 }
 
-export function showAnalysis({ method, values, report }: Analysis) {
+export function showAnalysis({ method, values, report, chart }: Analysis) {
   useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: method })
-  useAnalysisState.setState((s) => ({ initialValues: values, report, version: s.version + 1 }))
+  useAnalysisState.setState((s) => ({
+    initialValues: values,
+    report,
+    chart,
+    notice: undefined,
+    version: s.version + 1,
+  }))
 }
 
-type Calculate<T> = (rows: DataRow[], values: T, signal: AbortSignal) => string | Promise<string>
+export type Calculate<T> = (
+  rows: DataRow[],
+  values: T,
+  signal: AbortSignal,
+) => AnalysisResult | Promise<AnalysisResult>
 
 /** 页面手动提交和助手使用同一报告函数。离开当前方法后，异步任务不能写回旧报告。 */
 export function useAnalysis<T extends object>(calculate: Calculate<T>) {
@@ -63,20 +81,27 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
     const { dataRows, isLargeData } = useData.getState()
     const api = useStates.getState().messageApi
     setDisabled(true)
-    useAnalysisState.setState({ report: '' })
+    const start = Date.now()
+    useAnalysisState.setState({ report: '', chart: undefined, notice: { startedAt: start } })
     const current = useAnalysisState.getState()
     const hide = showProcessing(signal)
-    const start = Date.now()
     try {
       if (isLargeData) await sleep()
       signal.throwIfAborted()
-      const report = await calculate(dataRows, values, signal)
+      const output = analysisOutput(await calculate(dataRows, values, signal))
       if (signal.aborted || current !== useAnalysisState.getState()) return
-      useAnalysisState.setState({ report, initialValues: values })
+      useAnalysisState.setState({ ...output, initialValues: values, notice: undefined })
       api?.success(`数据处理完成，用时 ${Date.now() - start} 毫秒`)
     } catch (error) {
-      if (!signal.aborted && current === useAnalysisState.getState())
-        api?.error(error instanceof Error ? error.message : '数据处理失败')
+      if (current === useAnalysisState.getState()) {
+        const message = signal.aborted
+          ? '已取消计算'
+          : error instanceof Error
+            ? error.message
+            : '数据处理失败'
+        useAnalysisState.setState({ notice: message })
+        if (!signal.aborted) api?.error(message)
+      }
     } finally {
       hide()
       active.current = null

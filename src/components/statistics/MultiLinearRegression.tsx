@@ -6,12 +6,12 @@ import {
   regressionLabels,
   type MultiLinearOptions as Option,
 } from '../../lib/calculates/analysisOptions'
-import { multiLinearReport } from '../../lib/calculates/analysisReports'
+import { multiLinearAnalysis } from '../../lib/calculates/multiLinearReport'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function MultiLinearRegression() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(multiLinearReport)
+  const { disabled, onFinish, initialValues } = useAnalysis<Option>(multiLinearAnalysis)
   return (
     <div className="component-main">
       <div className="component-form">
@@ -88,6 +88,8 @@ export function MultiLinearRegression() {
           <ReportActions />
           <p className="mt-5 w-full text-center text-xs text-gray-400">
             逐步回归的加入和剔除标准为 p {'<'} 0.05
+            <br />
+            若要一次加入多个变量，请在方法菜单选择「分块回归」。
           </p>
         </Form>
       </div>
