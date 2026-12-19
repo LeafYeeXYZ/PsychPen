@@ -13,7 +13,8 @@
 
 如果你在学术论文中使用了 PsychPen, 请引用以下信息 (APA格式) (请注意年份和版本号区别)
 
-- `v2.0.0-最新版本`: `叶一杉. (2025). PsychPen: AI加持的在线统计分析和数据可视化工具 (v2.x.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/tree/v2.x.0`
+- `v3.0.0`: `叶一杉. (2026). PsychPen: AI加持的在线统计分析和数据可视化工具 (v3.0.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen`
+- `v2.0.0-v2.10.0`: `叶一杉. (2025). PsychPen: AI加持的在线统计分析和数据可视化工具 (v2.x.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/tree/v2.x.0`
 - `v1.9.0`: `叶一杉. (2025). PsychPen: 在线统计分析和数据可视化工具 (v1.9.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/tree/v1.9.0`
 - `v1.0.0-v1.8.0`: `叶一杉. (2024). PsychPen: 在线统计分析和数据可视化工具 (v1.x.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/tree/v1.x.0`
 
@@ -105,7 +106,7 @@
 
 ## 1 项目简介
 
-PsychPen 提供「数据」「变量」「绘图」「统计」「工具」五个工作区。顶部导航可以切换工作区，左上角的选择框可以切换具体方法。左侧的日月按钮用于切换明暗主题，右侧是可选的 AI 助手。
+在顶部导航切换「数据」「变量」「绘图」「统计」「工具」五个工作区。除「数据」外，各工作区都可以用左上角的选择框切换方法。展开后，按方向键浏览，按 Enter 确认，按 Esc 收起。导航左侧的日月按钮用于切换明暗主题，右侧是「AI助手」。
 
 第一次使用时，先打开示例数据，去「统计」选择「单样本 t 检验」，对 `RcnNormCR` 做一次检验。想了解分布和抽样，可以直接打开「工具」，无需导入文件。
 
@@ -143,11 +144,16 @@ PsychPen 提供「数据」「变量」「绘图」「统计」「工具」五�
 
 ### 2.4 AI辅助分析设置
 
-在数据页点击「AI 设置」，或首次打开顶部「AI 助手」。启用后填写兼容 OpenAI Chat Completions 的基础地址、API 密钥和模型名，点击「保存设置」。模型需支持流式输出和[工具调用](https://platform.openai.com/docs/guides/function-calling)，服务商需允许来自当前网站的浏览器请求。基础地址填到 `/v1` 等服务前缀即可，应用会追加 `/chat/completions`。
+AI助手默认关闭。首次点击顶部「AI助手」会打开设置。选择服务和模型，打开「启用 AI 辅助分析」，点击「保存设置」。之后可在对话窗口点击「设置」修改配置。升级会保留浏览器中已保存的配置。
+
+- **本机 Ollama** 首次预填的接口地址为 `http://localhost:11434/v1`，示例模型为 [`qwen4:35b-a3b`](https://ollama.com/library/qwen4:35b-a3b)。请先在本机启动 Ollama 并安装所选模型。[本机接口无需密钥](https://docs.ollama.com/api/authentication)。使用在线版时，请按 [Ollama 跨域设置说明](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) 将 `https://psychpen.leafyee.xyz` 加入 `OLLAMA_ORIGINS`。
+- **远程服务** 请填写兼容 OpenAI Chat Completions 的 HTTPS 基础地址、API 密钥和模型名，并确认服务商允许来自当前网站的浏览器请求。
+
+模型需支持流式输出和[工具调用](https://platform.openai.com/docs/guides/function-calling)。基础地址填到 `/v1` 等服务前缀即可，应用会追加 `/chat/completions`。
 
 密钥默认仅用于本次会话。若勾选「在此浏览器记住密钥」，密钥将明文保存在本机。请避免在公共设备使用这个选项。更换接口、模型或密钥会重置当前对话。
 
-![AI 设置](readme/data-7.png)
+![AI助手中的设置](readme/data-7.png)
 
 发送消息时，浏览器直接把对话、变量名、统计摘要、缺失值定义、筛选条件及相关工具结果发给所选服务商。工具结果可能包含分组名称等数据。请先去除敏感信息，确认数据的使用许可，并留意服务商的收费和隐私条款。
 

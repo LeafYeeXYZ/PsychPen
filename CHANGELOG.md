@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.0.0
+
+### Features
+
+- 将 psychlib 和 psychsheet 的统计与表格处理功能整合到 PsychPen，重构数据、变量、绘图、统计和工具五个工作区。
+- AI助手支持一元线性回归。服务配置统一放在助手窗口，新增本机 Ollama 预设，示例模型为 `qwen4:35b-a3b`。
+
+### Improvements
+
+- 数据表和变量表铺满工作区。桌面端将行列数、数据操作和方法选择放入顶栏，统一按钮样式，方法选择框支持键盘和触控操作。
+- 首页用虚线边框标出文件拖放区域，更新示例数据来源链接。
+- 迁移至 Cloudflare Workers。推送到 `main` 后自动执行代码检查、测试、构建和部署。
+
+### Bug Fixes
+
+- 修复拖动表格横向滚动条时的延迟和统计结果的样式问题。
+
 ## [2.10.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.9.0...v2.10.0) (2025-11-23)
 
 ### Features
