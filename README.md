@@ -702,7 +702,9 @@ pnpm run deploy
 | 构建变量            | `SKIP_DEPENDENCY_INSTALL=true`，`NODE_VERSION=24.22.1` |
 | pnpm 版本           | 由 `package.json` 的 `packageManager` 锁定             |
 
-自定义域名在 Cloudflare 的「域和路由」中绑定到 `psychpen`，`workers.dev` 和预览 URL 已关闭。构建凭据由 Cloudflare 管理，无需将密钥写入仓库或 GitHub Actions。正常运行无需 D1、KV、R2 或服务端模型密钥。
+自定义域名在 Cloudflare 的「域和路由」中绑定到 `psychpen`，`workers.dev` 和预览 URL 已关闭。正常运行无需 D1、KV、R2 或服务端模型密钥。
+
+首次连接仓库或轮换凭据时，在 Worker 的「设置 → 构建 → API 令牌」中选择有效的[用户 API 令牌](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)。Workers Builds 目前不支持账户所有的令牌。若构建在安装依赖前提示令牌失效，更新令牌后可在构建记录中重试原提交。无需将密钥写入仓库或 GitHub Actions。
 
 部署后可在首页打开示例数据，并检查 `/build/missing.js` 返回 404。`/_webr/` 运行时和 AI 导出沙箱均由构建插件生成，请保留对应的静态文件与内容安全策略。
 
