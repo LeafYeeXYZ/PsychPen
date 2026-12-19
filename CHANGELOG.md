@@ -4,244 +4,217 @@ All notable changes to this project will be documented in this file. See [commit
 
 ## [2.10.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.9.0...v2.10.0) (2025-11-23)
 
-
 ### Features
 
-* 实时显示R语言模块的加载进度 ([1699e88](https://github.com/LeafYeeXYZ/PsychPen/commit/1699e887b94f9809b44006047d516f0a0e475b5d))
-
+- 实时显示R语言模块的加载进度 ([1699e88](https://github.com/LeafYeeXYZ/PsychPen/commit/1699e887b94f9809b44006047d516f0a0e475b5d))
 
 ### Bug Fixes
 
-* 将 ant-design 升级至 6.0 并修复一系列样式错误 ([7676548](https://github.com/LeafYeeXYZ/PsychPen/commit/7676548d50a077e8576385c8b2331b5d2329ad0d))
-* 将 ant-design-x 升级至 2.0 并修复配置冲突 ([220a88c](https://github.com/LeafYeeXYZ/PsychPen/commit/220a88c6f839bfd2cd982f9725fe55e34ce6a680))
-* 修复主页数据显示的格式问题 ([dbd4a4b](https://github.com/LeafYeeXYZ/PsychPen/commit/dbd4a4b8e56d599617dcfed395a896e778d1ca26))
-
+- 将 ant-design 升级至 6.0 并修复一系列样式错误 ([7676548](https://github.com/LeafYeeXYZ/PsychPen/commit/7676548d50a077e8576385c8b2331b5d2329ad0d))
+- 将 ant-design-x 升级至 2.0 并修复配置冲突 ([220a88c](https://github.com/LeafYeeXYZ/PsychPen/commit/220a88c6f839bfd2cd982f9725fe55e34ce6a680))
+- 修复主页数据显示的格式问题 ([dbd4a4b](https://github.com/LeafYeeXYZ/PsychPen/commit/dbd4a4b8e56d599617dcfed395a896e778d1ca26))
 
 ### Improvements
 
-* 改进代码分块以加快加载 ([ebd1471](https://github.com/LeafYeeXYZ/PsychPen/commit/ebd1471137c0f3baa531f7b45eda5200ea6dc928))
-* 减少加载消息的视觉干扰 ([12ce29d](https://github.com/LeafYeeXYZ/PsychPen/commit/12ce29dfad8b4b722b8970bfebd932447c0910a5))
-* 优化简单中介分析的结果说明 ([9362b5a](https://github.com/LeafYeeXYZ/PsychPen/commit/9362b5ae792f37cdff4648ab1ee563e9b735dfc4))
-* 优化简单中介分析的结果说明 ([314ad60](https://github.com/LeafYeeXYZ/PsychPen/commit/314ad6094499ad43932e27e7f2e57f848bd0c15c))
-* 优化简单中介分析的结果说明 ([b8e1416](https://github.com/LeafYeeXYZ/PsychPen/commit/b8e14164cd445858db26dda139ffcadf6c7ee950))
-* 优化同质性信度检验的分组显示 ([7e77170](https://github.com/LeafYeeXYZ/PsychPen/commit/7e77170831b53c6ea35c5676422c74db70510949))
-* 优化webR加载时的错误处理 ([18e0eb5](https://github.com/LeafYeeXYZ/PsychPen/commit/18e0eb5b1aedbb3b042b81e9460bd54b41de8088))
-* 预加载部分R包, 优化使用体验 ([344841b](https://github.com/LeafYeeXYZ/PsychPen/commit/344841b6a0454ab068d2d7f42c6efa568194bfbe))
+- 改进代码分块以加快加载 ([ebd1471](https://github.com/LeafYeeXYZ/PsychPen/commit/ebd1471137c0f3baa531f7b45eda5200ea6dc928))
+- 减少加载消息的视觉干扰 ([12ce29d](https://github.com/LeafYeeXYZ/PsychPen/commit/12ce29dfad8b4b722b8970bfebd932447c0910a5))
+- 优化简单中介分析的结果说明 ([9362b5a](https://github.com/LeafYeeXYZ/PsychPen/commit/9362b5ae792f37cdff4648ab1ee563e9b735dfc4))
+- 优化简单中介分析的结果说明 ([314ad60](https://github.com/LeafYeeXYZ/PsychPen/commit/314ad6094499ad43932e27e7f2e57f848bd0c15c))
+- 优化简单中介分析的结果说明 ([b8e1416](https://github.com/LeafYeeXYZ/PsychPen/commit/b8e14164cd445858db26dda139ffcadf6c7ee950))
+- 优化同质性信度检验的分组显示 ([7e77170](https://github.com/LeafYeeXYZ/PsychPen/commit/7e77170831b53c6ea35c5676422c74db70510949))
+- 优化webR加载时的错误处理 ([18e0eb5](https://github.com/LeafYeeXYZ/PsychPen/commit/18e0eb5b1aedbb3b042b81e9460bd54b41de8088))
+- 预加载部分R包, 优化使用体验 ([344841b](https://github.com/LeafYeeXYZ/PsychPen/commit/344841b6a0454ab068d2d7f42c6efa568194bfbe))
 
 ## [2.9.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.8.0...v2.9.0) (2025-08-14)
 
-
 ### Features
 
-* 改变词云图分词方式，支持更大的文本量 ([5133733](https://github.com/LeafYeeXYZ/PsychPen/commit/51337336e3c0d773826fb5dba01b3045079b25bf))
-* 计算Omega系数现在可以在本地进行 ([a18b42b](https://github.com/LeafYeeXYZ/PsychPen/commit/a18b42bb3b41056a2060e05199b1ad6c731c475c))
-* 新增堆叠折线图 ([2ac7f29](https://github.com/LeafYeeXYZ/PsychPen/commit/2ac7f2987c28c88c5c0e1ca0c94e8a01cc68fea1))
-* 优化方差分析事后检验的显示方式 ([3d0ba72](https://github.com/LeafYeeXYZ/PsychPen/commit/3d0ba72af42fe7dc51b7d142540e780835a7e1f3))
-* 允许设置折线图的Y轴范围 ([907351c](https://github.com/LeafYeeXYZ/PsychPen/commit/907351c83204eee90da349a63ca616d40febf23c))
-
+- 改变词云图分词方式，支持更大的文本量 ([5133733](https://github.com/LeafYeeXYZ/PsychPen/commit/51337336e3c0d773826fb5dba01b3045079b25bf))
+- 计算Omega系数现在可以在本地进行 ([a18b42b](https://github.com/LeafYeeXYZ/PsychPen/commit/a18b42bb3b41056a2060e05199b1ad6c731c475c))
+- 新增堆叠折线图 ([2ac7f29](https://github.com/LeafYeeXYZ/PsychPen/commit/2ac7f2987c28c88c5c0e1ca0c94e8a01cc68fea1))
+- 优化方差分析事后检验的显示方式 ([3d0ba72](https://github.com/LeafYeeXYZ/PsychPen/commit/3d0ba72af42fe7dc51b7d142540e780835a7e1f3))
+- 允许设置折线图的Y轴范围 ([907351c](https://github.com/LeafYeeXYZ/PsychPen/commit/907351c83204eee90da349a63ca616d40febf23c))
 
 ### Bug Fixes
 
-* 修复复杂表达式在执行过程中的潜在问题 ([28e7698](https://github.com/LeafYeeXYZ/PsychPen/commit/28e7698edd19a1e77743c67a63719f93cfeb5cf2))
-* 修改特定数值的P值可能显示异常的问题 ([7dec2a7](https://github.com/LeafYeeXYZ/PsychPen/commit/7dec2a7fff2430b8553a246a89738568ec764d3d))
-
+- 修复复杂表达式在执行过程中的潜在问题 ([28e7698](https://github.com/LeafYeeXYZ/PsychPen/commit/28e7698edd19a1e77743c67a63719f93cfeb5cf2))
+- 修改特定数值的P值可能显示异常的问题 ([7dec2a7](https://github.com/LeafYeeXYZ/PsychPen/commit/7dec2a7fff2430b8553a246a89738568ec764d3d))
 
 ### Improvements
 
-* 引导AI助手优先使用单样本KS检验进行正态分布检验 ([17fa8b7](https://github.com/LeafYeeXYZ/PsychPen/commit/17fa8b75d38764bd65d03adfc8c0f48f67190f91))
-* 优化数据界面显示 ([82f0e1b](https://github.com/LeafYeeXYZ/PsychPen/commit/82f0e1b5f02fe4562b5c677e9200b01e5d8b0ca0))
-* 优化值嵌入逻辑 ([877fa22](https://github.com/LeafYeeXYZ/PsychPen/commit/877fa2270ff81654ef211260d924e00d0b0cb597))
-* 优化Bonferroni事后检验的P值显示 ([d13e00e](https://github.com/LeafYeeXYZ/PsychPen/commit/d13e00e3f9eb1387dec77700b1c7342eb042d4c6))
+- 引导AI助手优先使用单样本KS检验进行正态分布检验 ([17fa8b7](https://github.com/LeafYeeXYZ/PsychPen/commit/17fa8b75d38764bd65d03adfc8c0f48f67190f91))
+- 优化数据界面显示 ([82f0e1b](https://github.com/LeafYeeXYZ/PsychPen/commit/82f0e1b5f02fe4562b5c677e9200b01e5d8b0ca0))
+- 优化值嵌入逻辑 ([877fa22](https://github.com/LeafYeeXYZ/PsychPen/commit/877fa2270ff81654ef211260d924e00d0b0cb597))
+- 优化Bonferroni事后检验的P值显示 ([d13e00e](https://github.com/LeafYeeXYZ/PsychPen/commit/d13e00e3f9eb1387dec77700b1c7342eb042d4c6))
 
 ## [2.8.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.7.0...v2.8.0) (2025-07-06)
 
-
 ### Features
 
-* 不再将统计结果直接包含在AI助手上下文, 而是由AI主动调取 ([f98eb35](https://github.com/LeafYeeXYZ/PsychPen/commit/f98eb354bddf9d334416ca77e7cba7955656c982))
-* 过滤器会同时显示可用和排除数据条数 ([85e3cb3](https://github.com/LeafYeeXYZ/PsychPen/commit/85e3cb370d867da9a68e769924dbcf25de24b677))
-* 将具体页面的操作方法在跳转后再给到AI助手, 降低Token消耗 ([2ade96c](https://github.com/LeafYeeXYZ/PsychPen/commit/2ade96cc4d3cb5a41546545c52ec9bc453cc36c7))
-* 修改默认推荐AI模型 ([e18e063](https://github.com/LeafYeeXYZ/PsychPen/commit/e18e063774deac5c1d5ea4664e8b3f4e84bcd1ab))
-* 自定义导出支持Markdown格式 ([0aab910](https://github.com/LeafYeeXYZ/PsychPen/commit/0aab910abdf1cbcba874a5ef5eae03a9ed3e1161))
-* AI助手现在可以直接操作三种正态分布和方差齐性检验 ([a12006f](https://github.com/LeafYeeXYZ/PsychPen/commit/a12006f117e8e29a169f0198d640ae43adfda4bd))
-
+- 不再将统计结果直接包含在AI助手上下文, 而是由AI主动调取 ([f98eb35](https://github.com/LeafYeeXYZ/PsychPen/commit/f98eb354bddf9d334416ca77e7cba7955656c982))
+- 过滤器会同时显示可用和排除数据条数 ([85e3cb3](https://github.com/LeafYeeXYZ/PsychPen/commit/85e3cb370d867da9a68e769924dbcf25de24b677))
+- 将具体页面的操作方法在跳转后再给到AI助手, 降低Token消耗 ([2ade96c](https://github.com/LeafYeeXYZ/PsychPen/commit/2ade96cc4d3cb5a41546545c52ec9bc453cc36c7))
+- 修改默认推荐AI模型 ([e18e063](https://github.com/LeafYeeXYZ/PsychPen/commit/e18e063774deac5c1d5ea4664e8b3f4e84bcd1ab))
+- 自定义导出支持Markdown格式 ([0aab910](https://github.com/LeafYeeXYZ/PsychPen/commit/0aab910abdf1cbcba874a5ef5eae03a9ed3e1161))
+- AI助手现在可以直接操作三种正态分布和方差齐性检验 ([a12006f](https://github.com/LeafYeeXYZ/PsychPen/commit/a12006f117e8e29a169f0198d640ae43adfda4bd))
 
 ### Bug Fixes
 
-* 新增多条Biome规则，修复循环引用等问题 ([388909e](https://github.com/LeafYeeXYZ/PsychPen/commit/388909ec52de6e669d48e1a14b8d824ad0351e68))
-* 修复多元线性回归t值显示异常的问题 ([d8ac989](https://github.com/LeafYeeXYZ/PsychPen/commit/d8ac989ecec78fa29bd9d6749cb596eff3140fde))
-* 修复计算变量结果无法为缺失值的问题 ([6bd6be7](https://github.com/LeafYeeXYZ/PsychPen/commit/6bd6be7967dbf4566eddd66c2740901733cdab04))
-* 修复夜间模式下加载界面的样式异常 ([1943952](https://github.com/LeafYeeXYZ/PsychPen/commit/1943952216511059474d57312f9c254d40f4dca9))
-* 修复夜间模式下加载界面的样式异常 ([078a35d](https://github.com/LeafYeeXYZ/PsychPen/commit/078a35d262995fc1414fc98c0cd5eb778a44499b))
-* 修复一处推荐模型与描述不一致的问题 ([89ea54a](https://github.com/LeafYeeXYZ/PsychPen/commit/89ea54a96e935f0a13a2bb4e3f1176681482b1dc))
-* 修复KS检验和峰度偏度检验混淆的问题 ([43ffd8f](https://github.com/LeafYeeXYZ/PsychPen/commit/43ffd8fb01879d40267194eadf19c036e9ed7206))
-
+- 新增多条Biome规则，修复循环引用等问题 ([388909e](https://github.com/LeafYeeXYZ/PsychPen/commit/388909ec52de6e669d48e1a14b8d824ad0351e68))
+- 修复多元线性回归t值显示异常的问题 ([d8ac989](https://github.com/LeafYeeXYZ/PsychPen/commit/d8ac989ecec78fa29bd9d6749cb596eff3140fde))
+- 修复计算变量结果无法为缺失值的问题 ([6bd6be7](https://github.com/LeafYeeXYZ/PsychPen/commit/6bd6be7967dbf4566eddd66c2740901733cdab04))
+- 修复夜间模式下加载界面的样式异常 ([1943952](https://github.com/LeafYeeXYZ/PsychPen/commit/1943952216511059474d57312f9c254d40f4dca9))
+- 修复夜间模式下加载界面的样式异常 ([078a35d](https://github.com/LeafYeeXYZ/PsychPen/commit/078a35d262995fc1414fc98c0cd5eb778a44499b))
+- 修复一处推荐模型与描述不一致的问题 ([89ea54a](https://github.com/LeafYeeXYZ/PsychPen/commit/89ea54a96e935f0a13a2bb4e3f1176681482b1dc))
+- 修复KS检验和峰度偏度检验混淆的问题 ([43ffd8f](https://github.com/LeafYeeXYZ/PsychPen/commit/43ffd8fb01879d40267194eadf19c036e9ed7206))
 
 ### Improvements
 
-* 词云图现在无需开启分词也可以使用过滤器 ([87a0ade](https://github.com/LeafYeeXYZ/PsychPen/commit/87a0adef5e8ddd2a2b4a9bb002c9112e9083c088))
-* 精简输入给AI助手的文档, 降低推理成本 ([388d33a](https://github.com/LeafYeeXYZ/PsychPen/commit/388d33af8eb1b530d0185afb03e7695caeda34fc))
-* 优化加载动画 ([09c355b](https://github.com/LeafYeeXYZ/PsychPen/commit/09c355be8a85cf06a174f0b603956b99cc6ac7c5))
-* 优化提示词 ([ec6b3bc](https://github.com/LeafYeeXYZ/PsychPen/commit/ec6b3bc0a24ce4f297d7fbbd1579a2d7b61232d6))
-* 优化AI设置界面的描述 ([4e4f71a](https://github.com/LeafYeeXYZ/PsychPen/commit/4e4f71a24b0d529854fe4830be2cb0bc8f9822bf))
-* 优化AI助手输出公式效果 ([ae5396b](https://github.com/LeafYeeXYZ/PsychPen/commit/ae5396b6e46c69f95a53a9ad41e373e8784db861))
-* 优化AI助手输出公式效果 ([e5f6933](https://github.com/LeafYeeXYZ/PsychPen/commit/e5f69331ba8fd86b356138bb439f157b6918f7af))
-* 优化AI助手输出公式效果 ([70300da](https://github.com/LeafYeeXYZ/PsychPen/commit/70300da807a523b4664c0b600769dfbff120a385))
-* 优化AI助手输出公式效果 (真) ([2fb3b5f](https://github.com/LeafYeeXYZ/PsychPen/commit/2fb3b5f134e2a3687fa1562af6d92be9b6c382bd))
-* 优化AI助手行内公式显示 ([d691c2b](https://github.com/LeafYeeXYZ/PsychPen/commit/d691c2b318482a213be25b55072406efb74bddc2))
-* 优化T分布动态分布的用户体验 ([4df4f2e](https://github.com/LeafYeeXYZ/PsychPen/commit/4df4f2e131efc6c72febd080d9b47ffd5e5964c2))
-* SEO优化 ([d64712e](https://github.com/LeafYeeXYZ/PsychPen/commit/d64712ecddba5177f43b4883d57082ce66a036a2))
-* SEO优化 ([21843a6](https://github.com/LeafYeeXYZ/PsychPen/commit/21843a6d2e943fb2a940e3148a730f7f62a790c0))
+- 词云图现在无需开启分词也可以使用过滤器 ([87a0ade](https://github.com/LeafYeeXYZ/PsychPen/commit/87a0adef5e8ddd2a2b4a9bb002c9112e9083c088))
+- 精简输入给AI助手的文档, 降低推理成本 ([388d33a](https://github.com/LeafYeeXYZ/PsychPen/commit/388d33af8eb1b530d0185afb03e7695caeda34fc))
+- 优化加载动画 ([09c355b](https://github.com/LeafYeeXYZ/PsychPen/commit/09c355be8a85cf06a174f0b603956b99cc6ac7c5))
+- 优化提示词 ([ec6b3bc](https://github.com/LeafYeeXYZ/PsychPen/commit/ec6b3bc0a24ce4f297d7fbbd1579a2d7b61232d6))
+- 优化AI设置界面的描述 ([4e4f71a](https://github.com/LeafYeeXYZ/PsychPen/commit/4e4f71a24b0d529854fe4830be2cb0bc8f9822bf))
+- 优化AI助手输出公式效果 ([ae5396b](https://github.com/LeafYeeXYZ/PsychPen/commit/ae5396b6e46c69f95a53a9ad41e373e8784db861))
+- 优化AI助手输出公式效果 ([e5f6933](https://github.com/LeafYeeXYZ/PsychPen/commit/e5f69331ba8fd86b356138bb439f157b6918f7af))
+- 优化AI助手输出公式效果 ([70300da](https://github.com/LeafYeeXYZ/PsychPen/commit/70300da807a523b4664c0b600769dfbff120a385))
+- 优化AI助手输出公式效果 (真) ([2fb3b5f](https://github.com/LeafYeeXYZ/PsychPen/commit/2fb3b5f134e2a3687fa1562af6d92be9b6c382bd))
+- 优化AI助手行内公式显示 ([d691c2b](https://github.com/LeafYeeXYZ/PsychPen/commit/d691c2b318482a213be25b55072406efb74bddc2))
+- 优化T分布动态分布的用户体验 ([4df4f2e](https://github.com/LeafYeeXYZ/PsychPen/commit/4df4f2e131efc6c72febd080d9b47ffd5e5964c2))
+- SEO优化 ([d64712e](https://github.com/LeafYeeXYZ/PsychPen/commit/d64712ecddba5177f43b4883d57082ce66a036a2))
+- SEO优化 ([21843a6](https://github.com/LeafYeeXYZ/PsychPen/commit/21843a6d2e943fb2a940e3148a730f7f62a790c0))
 
 ## [2.7.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.6.0...v2.7.0) (2025-05-05)
 
-
 ### Features
 
-* 改用zod进行运行时类型检查 ([7f7e7bf](https://github.com/LeafYeeXYZ/PsychPen/commit/7f7e7bf118a267228e69ebf0969081af225b2f5a))
-* 适配推理模型 ([5679f3a](https://github.com/LeafYeeXYZ/PsychPen/commit/5679f3ade73e2751cb9bc87df33789fbdd9afc35))
-* 新增主流平台的AI辅助设置一键填写 ([c50ce9d](https://github.com/LeafYeeXYZ/PsychPen/commit/c50ce9d3502ca27cca63e665f979924a236ff45a))
-* AI助手支持使用自定义代码生成自定义数据并导出 ([7ae6204](https://github.com/LeafYeeXYZ/PsychPen/commit/7ae6204d562afbe1b005a0bc1ad76c0cf714ccc4))
-
+- 改用zod进行运行时类型检查 ([7f7e7bf](https://github.com/LeafYeeXYZ/PsychPen/commit/7f7e7bf118a267228e69ebf0969081af225b2f5a))
+- 适配推理模型 ([5679f3a](https://github.com/LeafYeeXYZ/PsychPen/commit/5679f3ade73e2751cb9bc87df33789fbdd9afc35))
+- 新增主流平台的AI辅助设置一键填写 ([c50ce9d](https://github.com/LeafYeeXYZ/PsychPen/commit/c50ce9d3502ca27cca63e665f979924a236ff45a))
+- AI助手支持使用自定义代码生成自定义数据并导出 ([7ae6204](https://github.com/LeafYeeXYZ/PsychPen/commit/7ae6204d562afbe1b005a0bc1ad76c0cf714ccc4))
 
 ### Bug Fixes
 
-* 修复自定义导出组建的一处描述错误 ([2d13e94](https://github.com/LeafYeeXYZ/PsychPen/commit/2d13e9485af24f41c197895a40663a41e5da7b06))
-
+- 修复自定义导出组建的一处描述错误 ([2d13e94](https://github.com/LeafYeeXYZ/PsychPen/commit/2d13e9485af24f41c197895a40663a41e5da7b06))
 
 ### Improvements
 
-* 抽象函数调用参数检查, 提供更详细的错误信息 ([77c54da](https://github.com/LeafYeeXYZ/PsychPen/commit/77c54da196b8984e23fd527e75e7c67989aa29a9))
-* 精简输入给AI助手的文档, 降低推理成本 ([1acf944](https://github.com/LeafYeeXYZ/PsychPen/commit/1acf944547026398b3410587caa24f5534d698c9))
-* 使用 new Function 代替 eval 以提升性能和安全性 ([dfcb34d](https://github.com/LeafYeeXYZ/PsychPen/commit/dfcb34d35045b810ae7c2e432f24ec964d8afcd6))
-* 优化统计结果的显示格式 ([40d2df8](https://github.com/LeafYeeXYZ/PsychPen/commit/40d2df86a5d84aa1b2de632c97324b44784d2288))
+- 抽象函数调用参数检查, 提供更详细的错误信息 ([77c54da](https://github.com/LeafYeeXYZ/PsychPen/commit/77c54da196b8984e23fd527e75e7c67989aa29a9))
+- 精简输入给AI助手的文档, 降低推理成本 ([1acf944](https://github.com/LeafYeeXYZ/PsychPen/commit/1acf944547026398b3410587caa24f5534d698c9))
+- 使用 new Function 代替 eval 以提升性能和安全性 ([dfcb34d](https://github.com/LeafYeeXYZ/PsychPen/commit/dfcb34d35045b810ae7c2e432f24ec964d8afcd6))
+- 优化统计结果的显示格式 ([40d2df8](https://github.com/LeafYeeXYZ/PsychPen/commit/40d2df86a5d84aa1b2de632c97324b44784d2288))
 
 ## [2.6.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.5.0...v2.6.0) (2025-04-26)
 
-
 ### Features
 
-* 提供更详细的AI助手设置指引 ([6f5effa](https://github.com/LeafYeeXYZ/PsychPen/commit/6f5effa2eaaa9358d2f07f9195d0731e0224b069))
-* 优化表达式显示, 并将检查小括号匹配情况 ([755abf1](https://github.com/LeafYeeXYZ/PsychPen/commit/755abf19a5c147a07873bc9aa403283302c1d53e))
-* AI助手现在可以获取到过滤器信息 ([932690e](https://github.com/LeafYeeXYZ/PsychPen/commit/932690e39f42bead1a39211664b9295ee5fee75c))
-* AI助手现在可以直接操作简单中介效应分析, 并在聊天界面显示结果 ([95d70c0](https://github.com/LeafYeeXYZ/PsychPen/commit/95d70c08521302f6a039ffa2a8d2db63c50ce05c))
-* AI助手现在可以直接操作四种T检验 ([638e959](https://github.com/LeafYeeXYZ/PsychPen/commit/638e95983be125d60aa8c7172854d5ef37061625))
-
+- 提供更详细的AI助手设置指引 ([6f5effa](https://github.com/LeafYeeXYZ/PsychPen/commit/6f5effa2eaaa9358d2f07f9195d0731e0224b069))
+- 优化表达式显示, 并将检查小括号匹配情况 ([755abf1](https://github.com/LeafYeeXYZ/PsychPen/commit/755abf19a5c147a07873bc9aa403283302c1d53e))
+- AI助手现在可以获取到过滤器信息 ([932690e](https://github.com/LeafYeeXYZ/PsychPen/commit/932690e39f42bead1a39211664b9295ee5fee75c))
+- AI助手现在可以直接操作简单中介效应分析, 并在聊天界面显示结果 ([95d70c0](https://github.com/LeafYeeXYZ/PsychPen/commit/95d70c08521302f6a039ffa2a8d2db63c50ce05c))
+- AI助手现在可以直接操作四种T检验 ([638e959](https://github.com/LeafYeeXYZ/PsychPen/commit/638e95983be125d60aa8c7172854d5ef37061625))
 
 ### Bug Fixes
 
-* 修复部分图表的点大小设置宽度问题 ([03964e4](https://github.com/LeafYeeXYZ/PsychPen/commit/03964e49fc7d493c0e969340d76237dfac98d28d))
-
+- 修复部分图表的点大小设置宽度问题 ([03964e4](https://github.com/LeafYeeXYZ/PsychPen/commit/03964e49fc7d493c0e969340d76237dfac98d28d))
 
 ### Improvements
 
-* 更新表格组件, 降低打包体积 ([0829dac](https://github.com/LeafYeeXYZ/PsychPen/commit/0829dace765d632548d81e1661d3c00368529836))
-* 减少函数调用组件的Effect ([5e963e1](https://github.com/LeafYeeXYZ/PsychPen/commit/5e963e1a8ca0514895e75b2d1d50923f314ee195))
-* 使用Ant Design兼容包恢复按钮波纹效果 ([56d69e6](https://github.com/LeafYeeXYZ/PsychPen/commit/56d69e6bdb628a2c8fcb5d3fc8af0ad81f2edd90))
-* 提升设置组件的稳定性 ([110a267](https://github.com/LeafYeeXYZ/PsychPen/commit/110a267bdc9487c45e9f00d536eedd56ea809813))
-* 优化输入给AI助手的文档, 降低推理成本 ([922ca98](https://github.com/LeafYeeXYZ/PsychPen/commit/922ca98aae592e40cb5d8534dac72aaeb904b54e))
+- 更新表格组件, 降低打包体积 ([0829dac](https://github.com/LeafYeeXYZ/PsychPen/commit/0829dace765d632548d81e1661d3c00368529836))
+- 减少函数调用组件的Effect ([5e963e1](https://github.com/LeafYeeXYZ/PsychPen/commit/5e963e1a8ca0514895e75b2d1d50923f314ee195))
+- 使用Ant Design兼容包恢复按钮波纹效果 ([56d69e6](https://github.com/LeafYeeXYZ/PsychPen/commit/56d69e6bdb628a2c8fcb5d3fc8af0ad81f2edd90))
+- 提升设置组件的稳定性 ([110a267](https://github.com/LeafYeeXYZ/PsychPen/commit/110a267bdc9487c45e9f00d536eedd56ea809813))
+- 优化输入给AI助手的文档, 降低推理成本 ([922ca98](https://github.com/LeafYeeXYZ/PsychPen/commit/922ca98aae592e40cb5d8534dac72aaeb904b54e))
 
 ## [2.5.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.4.0...v2.5.0) (2025-04-06)
 
-
 ### Features
 
-* 统计参数添加斜体效果 ([1c3f68a](https://github.com/LeafYeeXYZ/PsychPen/commit/1c3f68a20fd86b7fa160832274ea16917d6ef4aa))
-* 现在可以在AI助手回答完成前取消本次请求 ([4c181ba](https://github.com/LeafYeeXYZ/PsychPen/commit/4c181ba06bd0556f9df49451ffccb0f5d456a067))
-* 现在统计结果的数字默认显示为APA格式 ([7f88f88](https://github.com/LeafYeeXYZ/PsychPen/commit/7f88f881eeaf5de3cd3e4f672a68061960d2fc50))
-* 允许删除和复制AI助手的消息 ([2519a42](https://github.com/LeafYeeXYZ/PsychPen/commit/2519a4251aae721cfa43cdb9937737a0bc3546e3))
-* AI助手在没有消息时新增示例提示词 ([7d0fc77](https://github.com/LeafYeeXYZ/PsychPen/commit/7d0fc77a42ff852feb67a22aa111f55b90e10e8a))
-
+- 统计参数添加斜体效果 ([1c3f68a](https://github.com/LeafYeeXYZ/PsychPen/commit/1c3f68a20fd86b7fa160832274ea16917d6ef4aa))
+- 现在可以在AI助手回答完成前取消本次请求 ([4c181ba](https://github.com/LeafYeeXYZ/PsychPen/commit/4c181ba06bd0556f9df49451ffccb0f5d456a067))
+- 现在统计结果的数字默认显示为APA格式 ([7f88f88](https://github.com/LeafYeeXYZ/PsychPen/commit/7f88f881eeaf5de3cd3e4f672a68061960d2fc50))
+- 允许删除和复制AI助手的消息 ([2519a42](https://github.com/LeafYeeXYZ/PsychPen/commit/2519a4251aae721cfa43cdb9937737a0bc3546e3))
+- AI助手在没有消息时新增示例提示词 ([7d0fc77](https://github.com/LeafYeeXYZ/PsychPen/commit/7d0fc77a42ff852feb67a22aa111f55b90e10e8a))
 
 ### Bug Fixes
 
-* 修复未将数据格式升级同步到本地存储的问题 ([4d8bfd3](https://github.com/LeafYeeXYZ/PsychPen/commit/4d8bfd38a8704c4b3b37bb18f9eef30ead8cb307))
-* 修复在有变量被过滤时计算变量失败的问题 ([8637103](https://github.com/LeafYeeXYZ/PsychPen/commit/8637103af7366f64d4ac2d233f585758bd2c9ec3))
-
+- 修复未将数据格式升级同步到本地存储的问题 ([4d8bfd3](https://github.com/LeafYeeXYZ/PsychPen/commit/4d8bfd38a8704c4b3b37bb18f9eef30ead8cb307))
+- 修复在有变量被过滤时计算变量失败的问题 ([8637103](https://github.com/LeafYeeXYZ/PsychPen/commit/8637103af7366f64d4ac2d233f585758bd2c9ec3))
 
 ### Refactoring
 
-* 重构数据管理类型判断系统, 提升类型安全性 ([2c66606](https://github.com/LeafYeeXYZ/PsychPen/commit/2c6660653359b72275f473e723a4849e10282232))
-
+- 重构数据管理类型判断系统, 提升类型安全性 ([2c66606](https://github.com/LeafYeeXYZ/PsychPen/commit/2c6660653359b72275f473e723a4849e10282232))
 
 ### Improvements
 
-* 移除不必要的类型转换, 提高计算性能 ([d5885a2](https://github.com/LeafYeeXYZ/PsychPen/commit/d5885a276674ddb61fa5be59af8317083533c600))
-* 优化数据类型转换和判断逻辑 ([62a87ee](https://github.com/LeafYeeXYZ/PsychPen/commit/62a87ee66155455db412ad312fe98e3854b88ad3))
+- 移除不必要的类型转换, 提高计算性能 ([d5885a2](https://github.com/LeafYeeXYZ/PsychPen/commit/d5885a276674ddb61fa5be59af8317083533c600))
+- 优化数据类型转换和判断逻辑 ([62a87ee](https://github.com/LeafYeeXYZ/PsychPen/commit/62a87ee66155455db412ad312fe98e3854b88ad3))
 
 ## [2.4.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.3.0...v2.4.0) (2025-04-02)
 
-
 ### Features
 
-* 导入数据界面新增使用手册链接 ([8b5327e](https://github.com/LeafYeeXYZ/PsychPen/commit/8b5327e0a8f09e806de0de0a0facf28af905a4ec))
-* 统计分析界面新增导出结果按钮 ([6a96822](https://github.com/LeafYeeXYZ/PsychPen/commit/6a968222229ef81e29261aaa948a1fc59a15f036))
-* AI助手现在可以看到变量的q1和q3 ([6b2f059](https://github.com/LeafYeeXYZ/PsychPen/commit/6b2f059e3ace8df403ee3f8bcc90865e07f4fd51))
-
+- 导入数据界面新增使用手册链接 ([8b5327e](https://github.com/LeafYeeXYZ/PsychPen/commit/8b5327e0a8f09e806de0de0a0facf28af905a4ec))
+- 统计分析界面新增导出结果按钮 ([6a96822](https://github.com/LeafYeeXYZ/PsychPen/commit/6a968222229ef81e29261aaa948a1fc59a15f036))
+- AI助手现在可以看到变量的q1和q3 ([6b2f059](https://github.com/LeafYeeXYZ/PsychPen/commit/6b2f059e3ace8df403ee3f8bcc90865e07f4fd51))
 
 ### Bug Fixes
 
-* 现在过滤表达式错误后将直接抛出错误而不是过滤掉数据 ([cf16648](https://github.com/LeafYeeXYZ/PsychPen/commit/cf16648e672fd7f7bdb0691fe1a24e2b43b9ca96))
-* 现在过滤表达式中的变量值可以为缺失值 ([4a3fb74](https://github.com/LeafYeeXYZ/PsychPen/commit/4a3fb74b1203203b67bdbfcfdde2704fead2e7ea))
-* 修复暗色模式下部分颜色错误 ([99406a6](https://github.com/LeafYeeXYZ/PsychPen/commit/99406a60fadf58912ec161247fbca71c6f8ea79b))
-* 修复AI助手应用过滤变量之后加载提示未消除的问题 ([3f87490](https://github.com/LeafYeeXYZ/PsychPen/commit/3f8749018d353490988c9917c23e1d99e65d6627))
-
+- 现在过滤表达式错误后将直接抛出错误而不是过滤掉数据 ([cf16648](https://github.com/LeafYeeXYZ/PsychPen/commit/cf16648e672fd7f7bdb0691fe1a24e2b43b9ca96))
+- 现在过滤表达式中的变量值可以为缺失值 ([4a3fb74](https://github.com/LeafYeeXYZ/PsychPen/commit/4a3fb74b1203203b67bdbfcfdde2704fead2e7ea))
+- 修复暗色模式下部分颜色错误 ([99406a6](https://github.com/LeafYeeXYZ/PsychPen/commit/99406a60fadf58912ec161247fbca71c6f8ea79b))
+- 修复AI助手应用过滤变量之后加载提示未消除的问题 ([3f87490](https://github.com/LeafYeeXYZ/PsychPen/commit/3f8749018d353490988c9917c23e1d99e65d6627))
 
 ### Refactoring
 
-* 重构项目文件结构, 为加入更多AI功能做准备 ([68aa1c6](https://github.com/LeafYeeXYZ/PsychPen/commit/68aa1c6e3e6f51fdb1efb9a6f53e04bf9f81edb1))
+- 重构项目文件结构, 为加入更多AI功能做准备 ([68aa1c6](https://github.com/LeafYeeXYZ/PsychPen/commit/68aa1c6e3e6f51fdb1efb9a6f53e04bf9f81edb1))
 
 ## [2.3.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.2.0...v2.3.0) (2025-03-30)
 
-
 ### Features
 
-* 新增全局错误捕获机制 ([6191b63](https://github.com/LeafYeeXYZ/PsychPen/commit/6191b63d9989a2fa861a2b829f07e514a9d1e89f))
-* 新增示例数据, 可直接点击导入 ([9756da2](https://github.com/LeafYeeXYZ/PsychPen/commit/9756da22833dd01af9a0d06e0680ee79deca5fb1))
-* AI助手现在可以操作缺失值定义和插值 ([734e29a](https://github.com/LeafYeeXYZ/PsychPen/commit/734e29a9284081f5281dca68341f031192bbdd00))
-* AI助手现在可以进行连续函数调用 ([95f324b](https://github.com/LeafYeeXYZ/PsychPen/commit/95f324b9765289355a3a2f6c36f476f46d8aabbf))
-
+- 新增全局错误捕获机制 ([6191b63](https://github.com/LeafYeeXYZ/PsychPen/commit/6191b63d9989a2fa861a2b829f07e514a9d1e89f))
+- 新增示例数据, 可直接点击导入 ([9756da2](https://github.com/LeafYeeXYZ/PsychPen/commit/9756da22833dd01af9a0d06e0680ee79deca5fb1))
+- AI助手现在可以操作缺失值定义和插值 ([734e29a](https://github.com/LeafYeeXYZ/PsychPen/commit/734e29a9284081f5281dca68341f031192bbdd00))
+- AI助手现在可以进行连续函数调用 ([95f324b](https://github.com/LeafYeeXYZ/PsychPen/commit/95f324b9765289355a3a2f6c36f476f46d8aabbf))
 
 ### Bug Fixes
 
-* 修复离开页面后未正确清理统计结果的问题 ([d25d432](https://github.com/LeafYeeXYZ/PsychPen/commit/d25d432fc0ffa898e981cd09a083d87a5eddc340))
-* 修改AI助手验证方法, 减少和明确错误 ([18057e0](https://github.com/LeafYeeXYZ/PsychPen/commit/18057e0721eba8455507ef5552238b6bf46bca9b))
+- 修复离开页面后未正确清理统计结果的问题 ([d25d432](https://github.com/LeafYeeXYZ/PsychPen/commit/d25d432fc0ffa898e981cd09a083d87a5eddc340))
+- 修改AI助手验证方法, 减少和明确错误 ([18057e0](https://github.com/LeafYeeXYZ/PsychPen/commit/18057e0721eba8455507ef5552238b6bf46bca9b))
 
 ## [2.2.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.1.0...v2.2.0) (2025-03-25)
 
-
 ### Features
 
-* 简单中介效应分析新增每一个参数的置信区间 ([95911ea](https://github.com/LeafYeeXYZ/PsychPen/commit/95911eaf0e26f0be51b474d79400f5fc99293caf))
-* 描述统计新增统计量“总和” ([3e74c41](https://github.com/LeafYeeXYZ/PsychPen/commit/3e74c413f03785bdfa4b228fcf4cc0aeb596a761))
-* 使用 biome 代替 prettier 和 eslint 并新增数项运行时类型检查 ([7f581e5](https://github.com/LeafYeeXYZ/PsychPen/commit/7f581e556f64152c42d79e4f5982544bac491992))
-* 新增开发调试组件 ([81e70c6](https://github.com/LeafYeeXYZ/PsychPen/commit/81e70c6b47c49ef4ecc92f9961c457e418e4f5e3))
-* 新增序列多元线性回归 ([08d9364](https://github.com/LeafYeeXYZ/PsychPen/commit/08d93649dff75ce8416d951adf225b3aaef54fa2))
-* 新增逐步多元线性回归 ([f8add9c](https://github.com/LeafYeeXYZ/PsychPen/commit/f8add9c17aa8ee0f1eae88953080a355abcefbb1))
-* 支持渲染AI助手输出的 TeX 公式 ([cb35355](https://github.com/LeafYeeXYZ/PsychPen/commit/cb353553a2ea03d2e04ac5b35cb7b83196a20b37))
-* 重构统计结果渲染方式, AI助手现在可以获取当前统计结果 ([4c546e5](https://github.com/LeafYeeXYZ/PsychPen/commit/4c546e51d5de6dc65acb78df5ec70b3bc6b26a2d))
-* AI助手现在可以知道用户当前所在页面 ([2c267b5](https://github.com/LeafYeeXYZ/PsychPen/commit/2c267b5e726c2c98e8f3f7fa9143cf604e01ac11))
-
+- 简单中介效应分析新增每一个参数的置信区间 ([95911ea](https://github.com/LeafYeeXYZ/PsychPen/commit/95911eaf0e26f0be51b474d79400f5fc99293caf))
+- 描述统计新增统计量“总和” ([3e74c41](https://github.com/LeafYeeXYZ/PsychPen/commit/3e74c413f03785bdfa4b228fcf4cc0aeb596a761))
+- 使用 biome 代替 prettier 和 eslint 并新增数项运行时类型检查 ([7f581e5](https://github.com/LeafYeeXYZ/PsychPen/commit/7f581e556f64152c42d79e4f5982544bac491992))
+- 新增开发调试组件 ([81e70c6](https://github.com/LeafYeeXYZ/PsychPen/commit/81e70c6b47c49ef4ecc92f9961c457e418e4f5e3))
+- 新增序列多元线性回归 ([08d9364](https://github.com/LeafYeeXYZ/PsychPen/commit/08d93649dff75ce8416d951adf225b3aaef54fa2))
+- 新增逐步多元线性回归 ([f8add9c](https://github.com/LeafYeeXYZ/PsychPen/commit/f8add9c17aa8ee0f1eae88953080a355abcefbb1))
+- 支持渲染AI助手输出的 TeX 公式 ([cb35355](https://github.com/LeafYeeXYZ/PsychPen/commit/cb353553a2ea03d2e04ac5b35cb7b83196a20b37))
+- 重构统计结果渲染方式, AI助手现在可以获取当前统计结果 ([4c546e5](https://github.com/LeafYeeXYZ/PsychPen/commit/4c546e51d5de6dc65acb78df5ec70b3bc6b26a2d))
+- AI助手现在可以知道用户当前所在页面 ([2c267b5](https://github.com/LeafYeeXYZ/PsychPen/commit/2c267b5e726c2c98e8f3f7fa9143cf604e01ac11))
 
 ### Bug Fixes
 
-* 修复 JSON Schema 错误 ([502c2d3](https://github.com/LeafYeeXYZ/PsychPen/commit/502c2d384212f43ee47d8b297b098ff730ba9083))
-* 修复保存图表时 oklch 颜色格式不支持的问题 ([5e36cac](https://github.com/LeafYeeXYZ/PsychPen/commit/5e36cac8fc4fa98d021016572244c2204b3ee322))
-* 修复出错后系统未正常解除禁用状态的问题 ([39856b4](https://github.com/LeafYeeXYZ/PsychPen/commit/39856b40e6b6a6886b5eafd978fa89d46c166c98))
-* 修复词云图无法关闭切分的问题 ([7a62ab7](https://github.com/LeafYeeXYZ/PsychPen/commit/7a62ab7cb143371e6678223bb91e8b31b46f0ada))
-* 修复函数调用时的错误未捕获问题 ([084c7e9](https://github.com/LeafYeeXYZ/PsychPen/commit/084c7e933bc9676cecb59a84a9147d1e8aace123))
-* 修复计算变量函数返回值错误的问题 ([f11349e](https://github.com/LeafYeeXYZ/PsychPen/commit/f11349e58fdc56262ed15faf2cf82ca5d48362b0))
-* 修复子变量重复生成的问题 ([dec7f71](https://github.com/LeafYeeXYZ/PsychPen/commit/dec7f71f7b2545e6a358d5c341dad1205eb70e05))
-* 移除废弃的接口调用 ([1283a91](https://github.com/LeafYeeXYZ/PsychPen/commit/1283a91a6df9ce06d2050efb0c37e05350163b3c))
-
+- 修复 JSON Schema 错误 ([502c2d3](https://github.com/LeafYeeXYZ/PsychPen/commit/502c2d384212f43ee47d8b297b098ff730ba9083))
+- 修复保存图表时 oklch 颜色格式不支持的问题 ([5e36cac](https://github.com/LeafYeeXYZ/PsychPen/commit/5e36cac8fc4fa98d021016572244c2204b3ee322))
+- 修复出错后系统未正常解除禁用状态的问题 ([39856b4](https://github.com/LeafYeeXYZ/PsychPen/commit/39856b40e6b6a6886b5eafd978fa89d46c166c98))
+- 修复词云图无法关闭切分的问题 ([7a62ab7](https://github.com/LeafYeeXYZ/PsychPen/commit/7a62ab7cb143371e6678223bb91e8b31b46f0ada))
+- 修复函数调用时的错误未捕获问题 ([084c7e9](https://github.com/LeafYeeXYZ/PsychPen/commit/084c7e933bc9676cecb59a84a9147d1e8aace123))
+- 修复计算变量函数返回值错误的问题 ([f11349e](https://github.com/LeafYeeXYZ/PsychPen/commit/f11349e58fdc56262ed15faf2cf82ca5d48362b0))
+- 修复子变量重复生成的问题 ([dec7f71](https://github.com/LeafYeeXYZ/PsychPen/commit/dec7f71f7b2545e6a358d5c341dad1205eb70e05))
+- 移除废弃的接口调用 ([1283a91](https://github.com/LeafYeeXYZ/PsychPen/commit/1283a91a6df9ce06d2050efb0c37e05350163b3c))
 
 ### Improvements
 
-* 修改默认 Bootstrap 抽样次数为 5000 ([64a7500](https://github.com/LeafYeeXYZ/PsychPen/commit/64a750043bf2e1c970f690f288313eafac75251e))
-* 优化 AI 助手工作流程 ([c0305ed](https://github.com/LeafYeeXYZ/PsychPen/commit/c0305ed6042c5ec9dfc6aee0793b1e0c08aad4b7))
-* 优化函数调用参数验证和错误处理 ([1fa38ee](https://github.com/LeafYeeXYZ/PsychPen/commit/1fa38ee903f84532f0f936bd5fa33362f0d6947e))
-* 优化全局状态使用, 减少重新渲染 ([37cf99f](https://github.com/LeafYeeXYZ/PsychPen/commit/37cf99febe756599ea5153bfcbf98edbe9992be1))
-* 优化小规模模型函数调用的稳定性 ([27108d1](https://github.com/LeafYeeXYZ/PsychPen/commit/27108d1517213fc4ca333b050888381c649075dd))
+- 修改默认 Bootstrap 抽样次数为 5000 ([64a7500](https://github.com/LeafYeeXYZ/PsychPen/commit/64a750043bf2e1c970f690f288313eafac75251e))
+- 优化 AI 助手工作流程 ([c0305ed](https://github.com/LeafYeeXYZ/PsychPen/commit/c0305ed6042c5ec9dfc6aee0793b1e0c08aad4b7))
+- 优化函数调用参数验证和错误处理 ([1fa38ee](https://github.com/LeafYeeXYZ/PsychPen/commit/1fa38ee903f84532f0f936bd5fa33362f0d6947e))
+- 优化全局状态使用, 减少重新渲染 ([37cf99f](https://github.com/LeafYeeXYZ/PsychPen/commit/37cf99febe756599ea5153bfcbf98edbe9992be1))
+- 优化小规模模型函数调用的稳定性 ([27108d1](https://github.com/LeafYeeXYZ/PsychPen/commit/27108d1517213fc4ca333b050888381c649075dd))
 
 ## [2.1.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v2.0.0...v2.1.0) (2025-03-08)
 

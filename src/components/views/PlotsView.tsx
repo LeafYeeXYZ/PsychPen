@@ -1,55 +1,52 @@
-import { Cascader } from 'antd'
-import {
-	type PLOTS_SUB_PAGES_LABELS,
-	PLOTS_SUB_PAGES_MAP,
-	useNav,
-} from '../../hooks/useNav.tsx'
+import { lazy } from 'react'
 
+import { PLOTS_SUB_PAGES_LABELS, useNav, PLOTS_SUB_PAGES_MAP } from '../../hooks/useNav'
+import { Workspace } from './Workspace'
+const pages = {
+  [PLOTS_SUB_PAGES_LABELS.BASIC_BOX_PLOT]: lazy(() =>
+    import('../plots/BasicBoxPlot').then((m) => ({ default: m.BasicBoxPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.BASIC_SCATTER_PLOT]: lazy(() =>
+    import('../plots/BasicScatterPlot.tsx').then((m) => ({ default: m.BasicScatterPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.THREE_D_SCATTER_PLOT]: lazy(() =>
+    import('../plots/ThreeDScatterPlot.tsx').then((m) => ({ default: m.ThreeDScatterPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.BASIC_LINE_PLOT]: lazy(() =>
+    import('../plots/BasicLinePlot.tsx').then((m) => ({ default: m.BasicLinePlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.WORD_CLOUD_PLOT]: lazy(() =>
+    import('../plots/WordCloudPlot.tsx').then((m) => ({ default: m.WordCloudPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.STACK_LINE_PLOT]: lazy(() =>
+    import('../plots/StackLinePlot.tsx').then((m) => ({ default: m.StackLinePlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.THREE_D_BAR_PLOT]: lazy(() =>
+    import('../plots/ThreeDBarPlot.tsx').then((m) => ({ default: m.ThreeDBarPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.PARALLEL_LINE_PLOT]: lazy(() =>
+    import('../plots/ParallelLinePlot.tsx').then((m) => ({ default: m.ParallelLinePlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.BASIC_PIE_PLOT]: lazy(() =>
+    import('../plots/BasicPiePlot.tsx').then((m) => ({ default: m.BasicPiePlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.BASIC_BAR_PLOT]: lazy(() =>
+    import('../plots/BasicBarPlot.tsx').then((m) => ({ default: m.BasicBarPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.GROUPED_BAR_PLOT]: lazy(() =>
+    import('../plots/GroupedBarPlot.tsx').then((m) => ({ default: m.GroupedBarPlot })),
+  ),
+  [PLOTS_SUB_PAGES_LABELS.QQ_PLOT]: lazy(() =>
+    import('../plots/QQPlot.tsx').then((m) => ({ default: m.QQPlot })),
+  ),
+}
 export function PlotsView() {
-	const activePlotsViewSubPage = useNav((state) => state.activePlotsViewSubPage)
-	const setPlotsViewSubPage = useNav((state) => state.setPlotsViewSubPage)
-	const plotsViewSubPage = useNav((state) => state.plotsViewSubPage)
-
-	return (
-		<div className='w-full h-full overflow-hidden'>
-			<div className='flex flex-col justify-start items-center w-full h-full p-4'>
-				{/* 上方工具栏 */}
-				<div className='w-full flex justify-start items-center gap-3 mb-4'>
-					<Cascader
-						placeholder='请选择绘图类型'
-						defaultValue={[
-							// biome-ignore lint/style/noNonNullAssertion: 一定存在
-							Object.entries(PLOTS_SUB_PAGES_MAP).find(([, value]) =>
-								value.includes(activePlotsViewSubPage),
-							)![0],
-							activePlotsViewSubPage,
-						]}
-						options={Object.entries(PLOTS_SUB_PAGES_MAP).map(
-							([key, value]) => ({
-								value: key,
-								label: key,
-								children: value.map((subPage) => ({
-									value: subPage,
-									label: subPage,
-								})),
-							}),
-						)}
-						onChange={(value) => {
-							if (activePlotsViewSubPage === value[1]) {
-								return
-							}
-							setPlotsViewSubPage(value[1] as PLOTS_SUB_PAGES_LABELS)
-						}}
-						expandTrigger='hover'
-						allowClear={false}
-						className='min-w-max'
-					/>
-				</div>
-				{/* 画图界面 */}
-				<div className='w-full h-full overflow-auto border rounded-md dark:bg-gray-900 dark:border-black'>
-					{plotsViewSubPage}
-				</div>
-			</div>
-		</div>
-	)
+  const active = useNav((s) => s.activePlotsViewSubPage)
+  const change = useNav((s) => s.setPlotsViewSubPage)
+  const Current = pages[active]
+  return (
+    <Workspace groups={PLOTS_SUB_PAGES_MAP} active={active} onChange={change}>
+      <Current />
+    </Workspace>
+  )
 }

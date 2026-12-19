@@ -1,0 +1,97 @@
+import {
+  BarChart,
+  BoxplotChart,
+  LineChart,
+  PieChart,
+  ScatterChart,
+  CustomChart,
+  ParallelChart,
+} from 'echarts/charts'
+import {
+  DatasetComponent,
+  AriaComponent,
+  GridComponent,
+  LegendComponent,
+  ParallelComponent,
+  TooltipComponent,
+  TransformComponent,
+  VisualMapComponent,
+} from 'echarts/components'
+import { getInstanceByDom, init, use as registerCharts } from 'echarts/core'
+import { LabelLayout } from 'echarts/features'
+import { CanvasRenderer } from 'echarts/renderers'
+import { useId, useEffect } from 'react'
+
+import { useStates } from './useStates'
+
+registerCharts([
+  BarChart,
+  BoxplotChart,
+  LineChart,
+  PieChart,
+  ScatterChart,
+  CustomChart,
+  ParallelChart,
+  DatasetComponent,
+  AriaComponent,
+  GridComponent,
+  LegendComponent,
+  ParallelComponent,
+  TooltipComponent,
+  TransformComponent,
+  VisualMapComponent,
+  LabelLayout,
+  CanvasRenderer,
+])
+
+function theme(dark: boolean) {
+  const color = dark ? '#e2e8f0' : '#172554'
+  const line = dark ? '#64748b' : '#94a3b8'
+  const axis = {
+    nameTextStyle: { color },
+    axisLabel: { color },
+    axisLine: { lineStyle: { color: line } },
+    splitLine: { lineStyle: { color: dark ? '#334155' : '#dbe3f1' } },
+  }
+  return {
+    darkMode: dark,
+    backgroundColor: dark ? '#020617' : '#ffffff',
+    textStyle: { color },
+    color: dark
+      ? ['#93c5fd', '#5eead4', '#f9a8d4', '#fcd34d', '#c4b5fd', '#a3e635', '#fdba74']
+      : ['#2563eb', '#0d9488', '#db2777', '#d97706', '#7c3aed', '#65a30d', '#f97316'],
+    legend: { textStyle: { color } },
+    pie: { label: { color } },
+    categoryAxis: axis,
+    valueAxis: axis,
+    parallelAxis: axis,
+    xAxis3D: axis,
+    yAxis3D: axis,
+    zAxis3D: axis,
+  }
+}
+
+export function useChartId() {
+  const id = useId()
+  useEffect(() => {
+    const host = document.getElementById(id)
+    if (!host) return
+    const observer = new ResizeObserver(() => {
+      if (host.clientWidth && host.clientHeight) getInstanceByDom(host)?.resize()
+    })
+    observer.observe(host)
+    const unsubscribe = useStates.subscribe(({ isDarkMode }, previous) => {
+      if (previous.isDarkMode !== isDarkMode) getInstanceByDom(host)?.setTheme(theme(isDarkMode))
+    })
+    return () => {
+      unsubscribe()
+      observer.disconnect()
+      getInstanceByDom(host)?.dispose()
+    }
+  }, [id])
+  return id
+}
+export function chartFor(host: HTMLElement | null) {
+  if (!host) throw new Error('无法找到图表容器')
+  return getInstanceByDom(host) ?? init(host, theme(useStates.getState().isDarkMode))
+}

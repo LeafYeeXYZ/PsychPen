@@ -1,328 +1,158 @@
-import { InfoCircleOutlined } from '@ant-design/icons'
-import { Button, Input, Popover, Segmented, Tag } from 'antd'
+import { Input, Switch, Checkbox } from 'antd'
+import { ArrowUpRight, KeyRound } from 'lucide-react'
 import { useState } from 'react'
-import { flushSync } from 'react-dom'
-import { useAssistant } from '../../hooks/useAssistant.ts'
-import { useStates } from '../../hooks/useStates.ts'
 
-export function ConfigAI() {
-	const _DataView_setModel = useAssistant((state) => state._DataView_setModel)
-	const _DataView_setOpenaiEndpoint = useAssistant(
-		(state) => state._DataView_setOpenaiEndpoint,
-	)
-	const _DataView_setOpenaiApiKey = useAssistant(
-		(state) => state._DataView_setOpenaiApiKey,
-	)
-	const _DataView_setOpenaiEnable = useAssistant(
-		(state) => state._DataView_setOpenaiEnable,
-	)
-	const model = useAssistant((state) => state.model)
-	const openaiEndpoint = useAssistant((state) => state.openaiEndpoint)
-	const openaiApiKey = useAssistant((state) => state.openaiApiKey)
-	const openaiEnable = useAssistant((state) => state.openaiEnable)
-	const _DataView_validate = useAssistant((state) => state._DataView_validate)
-	const messageApi = useStates((state) => state.messageApi)
-	const [disabled, setDisabled] = useState<boolean>(false)
-	enum Open {
-		TRUE = '开启AI辅助分析',
-		FALSE = '关闭AI辅助分析',
-	}
-	return (
-		<div className='flex flex-col w-96 gap-2'>
-			<div className='mb-2'>
-				<Segmented
-					block
-					className='border dark:border-[#424242]'
-					defaultValue={openaiEnable ? Open.TRUE : Open.FALSE}
-					options={[Open.TRUE, Open.FALSE]}
-					onChange={(value) => {
-						_DataView_setOpenaiEnable(value === Open.TRUE)
-					}}
-				/>
-			</div>
-			<p className='w-full text-left pl-1'>
-				AI 服务提供商 API 地址
-				<Popover
-					trigger={['click', 'hover']}
-					content={
-						<div className='flex flex-col gap-1'>
-							<div>
-								对于 <Tag variant='outlined'>DeepSeek开放平台</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() =>
-										_DataView_setOpenaiEndpoint('https://api.deepseek.com/v1')
-									}
-								>
-									<Tag variant='outlined' color='blue'>
-										https://api.deepseek.com/v1
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>硅基流动</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() =>
-										_DataView_setOpenaiEndpoint('https://api.siliconflow.cn/v1')
-									}
-								>
-									<Tag variant='outlined' color='blue'>
-										https://api.siliconflow.cn/v1
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>阿里云百炼</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() =>
-										_DataView_setOpenaiEndpoint(
-											'https://dashscope.aliyuncs.com/compatible-mode/v1',
-										)
-									}
-								>
-									<Tag variant='outlined' color='blue'>
-										https://dashscope.aliyuncs.com/compatible-mode/v1
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>OpenAI</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() =>
-										_DataView_setOpenaiEndpoint('https://api.openai.com/v1')
-									}
-								>
-									<Tag variant='outlined' color='blue'>
-										https://api.openai.com/v1
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-						</div>
-					}
-				>
-					<Tag variant='outlined' className='cursor-pointer ml-[0.3rem]!'>
-						<InfoCircleOutlined /> 常见提供商地址
-					</Tag>
-				</Popover>
-			</p>
-			<div className='mb-2'>
-				<Input
-					placeholder='请输入OpenAI兼容API端点 (baseUrl)'
-					value={openaiEndpoint}
-					disabled={!openaiEnable}
-					onChange={(e) => {
-						_DataView_setOpenaiEndpoint(e.target.value ?? '')
-					}}
-				/>
-			</div>
-			<p className='w-full text-left pl-1'>
-				AI 服务提供商 API 密钥
-				<Popover
-					trigger={['click', 'hover']}
-					content={
-						<div className='flex flex-col gap-1'>
-							<div>
-								对于 <Tag variant='outlined'>DeepSeek开放平台</Tag> 是{' '}
-								<a
-									href='https://platform.deepseek.com/api_keys'
-									target='_blank'
-									rel='noreferrer'
-								>
-									<Button type='text' size='small'>
-										<Tag variant='outlined' color='blue'>
-											https://platform.deepseek.com/api_keys
-										</Tag>
-									</Button>
-								</a>
-								(点击跳转)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>硅基流动</Tag> 是{' '}
-								<a
-									href='https://cloud.siliconflow.cn/account/ak'
-									target='_blank'
-									rel='noreferrer'
-								>
-									<Button type='text' size='small'>
-										<Tag variant='outlined' color='blue'>
-											https://cloud.siliconflow.cn/account/ak
-										</Tag>
-									</Button>
-								</a>
-								(点击跳转)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>阿里云百炼</Tag> 是{' '}
-								<a
-									href='https://bailian.console.aliyun.com/?apiKey=1#/api-key'
-									target='_blank'
-									rel='noreferrer'
-								>
-									<Button type='text' size='small'>
-										<Tag variant='outlined' color='blue'>
-											https://bailian.console.aliyun.com/?apiKey=1#/api-key
-										</Tag>
-									</Button>
-								</a>
-								(点击跳转)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>OpenAI</Tag> 是{' '}
-								<a
-									href='https://platform.openai.com/api-keys'
-									target='_blank'
-									rel='noreferrer'
-								>
-									<Button type='text' size='small'>
-										<Tag variant='outlined' color='blue'>
-											https://platform.openai.com/api-keys
-										</Tag>
-									</Button>
-								</a>
-								(点击跳转)
-							</div>
-						</div>
-					}
-				>
-					<Tag variant='outlined' className='cursor-pointer ml-[0.3rem]!'>
-						<InfoCircleOutlined /> 常见密钥获取地址
-					</Tag>
-				</Popover>
-			</p>
-			<div className='mb-2'>
-				<Input.Password
-					placeholder='请输入OpenAI兼容API密钥 (apiKey)'
-					value={openaiApiKey}
-					disabled={!openaiEnable}
-					onChange={(e) => {
-						_DataView_setOpenaiApiKey(e.target.value ?? '')
-					}}
-				/>
-			</div>
-			<p className='w-full text-left pl-1'>
-				AI 模型名称
-				<Popover
-					content={
-						<div className='flex flex-col gap-1'>
-							<div>
-								对于 <Tag variant='outlined'>DeepSeek开放平台</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() => _DataView_setModel('deepseek-chat')}
-								>
-									<Tag variant='outlined' color='blue'>
-										deepseek-chat
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>硅基流动</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() =>
-										_DataView_setModel('Pro/deepseek-ai/DeepSeek-V3.2-Exp')
-									}
-								>
-									<Tag variant='outlined' color='blue'>
-										Pro/deepseek-ai/DeepSeek-V3.2-Exp
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>阿里云百炼</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() => _DataView_setModel('qwen-max')}
-								>
-									<Tag variant='outlined' color='blue'>
-										qwen-max
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-							<div>
-								对于 <Tag variant='outlined'>OpenAI</Tag> 是{' '}
-								<Button
-									type='text'
-									size='small'
-									onClick={() => _DataView_setModel('gpt-5.1')}
-								>
-									<Tag variant='outlined' color='blue'>
-										gpt-5.1
-									</Tag>
-								</Button>
-								(点击填入)
-							</div>
-						</div>
-					}
-				>
-					<Tag variant='outlined' className='cursor-pointer ml-[0.3rem]!'>
-						<InfoCircleOutlined /> 推荐模型
-					</Tag>
-				</Popover>
-			</p>
-			<div className='mb-2'>
-				<Input
-					placeholder='请输入AI模型名称 (modelId)'
-					value={model}
-					disabled={!openaiEnable}
-					onChange={(e) => {
-						_DataView_setModel(e.target.value ?? '')
-					}}
-				/>
-			</div>
-			<div className='mb-2'>
-				<Button
-					block
-					loading={disabled}
-					disabled={!(openaiEnable && openaiEndpoint && openaiApiKey && model)}
-					onClick={async () => {
-						try {
-							flushSync(() => setDisabled(true))
-							await _DataView_validate()
-							messageApi?.success('AI辅助分析开启成功')
-						} catch (e) {
-							messageApi?.error(
-								`AI辅助分析开启失败: ${e instanceof Error ? e.message : e}`,
-							)
-						} finally {
-							setDisabled(false)
-						}
-					}}
-				>
-					确认
-				</Button>
-			</div>
-			<div className='flex flex-col gap-1'>
-				<p className='w-full text-sm font-black text-center px-2'>
-					PsychPen 本身不提供任何AI算力服务, 也不含任何付费功能
-				</p>
-				<p className='w-full text-xs text-center px-2'>
-					你可以选择使用任何第三方AI服务提供商, 如阿里云百炼、OpenAI等
-				</p>
-				<p className='w-full text-xs text-center px-2'>
-					这些服务提供商可能会对API请求进行收费
-				</p>
-				<p className='w-full text-xs text-center px-2'>
-					这些服务提供商还可能会收集你的数据信息, 请自行保证数据安全
-				</p>
-			</div>
-		</div>
-	)
+import { useAssistant } from '../../hooks/useAssistant'
+import { useStates } from '../../hooks/useStates'
+
+const providers = [
+  {
+    name: 'DeepSeek',
+    url: 'https://api.deepseek.com/v1',
+    key: 'https://platform.deepseek.com/api_keys',
+    example: 'deepseek-chat',
+  },
+  {
+    name: '硅基流动',
+    url: 'https://api.siliconflow.cn/v1',
+    key: 'https://cloud.siliconflow.cn/account/ak',
+    example: 'Pro/deepseek-ai/DeepSeek-V3.2-Exp',
+  },
+  {
+    name: '阿里云百炼',
+    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    key: 'https://bailian.console.aliyun.com/?apiKey=1#/api-key',
+    example: 'qwen-max',
+  },
+  {
+    name: 'OpenAI',
+    url: 'https://api.openai.com/v1',
+    key: 'https://platform.openai.com/api-keys',
+    example: 'gpt-5.1',
+  },
+]
+export function ConfigAI({ onSaved }: { onSaved?: () => void }) {
+  const { settings, save } = useAssistant()
+  const [form, setForm] = useState(settings)
+  const [error, setError] = useState('')
+  const message = useStates((s) => s.messageApi)
+  const provider = providers.find((p) => p.url === form.endpoint)
+  function changeEndpoint(endpoint: string) {
+    const changedOrigin =
+      URL.canParse(form.endpoint) &&
+      (!URL.canParse(endpoint) || new URL(endpoint).origin !== new URL(form.endpoint).origin)
+    setForm({ ...form, endpoint, apiKey: changedOrigin ? '' : form.apiKey })
+  }
+  return (
+    <form
+      className="agent-settings"
+      autoComplete="off"
+      onSubmit={(event) => {
+        event.preventDefault()
+        try {
+          save(form)
+          message?.success(form.enabled ? '已保存 AI 设置' : '已关闭 AI 辅助分析')
+          setError('')
+          onSaved?.()
+        } catch (e) {
+          setError(e instanceof Error ? e.message : '保存失败')
+        }
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <strong>启用 AI 辅助分析</strong>
+        <Switch
+          aria-label="启用 AI 辅助分析"
+          checked={form.enabled}
+          onChange={(enabled) => setForm({ ...form, enabled })}
+        />
+      </div>
+      <div className="grid gap-2">
+        <label htmlFor="ai-endpoint">接口地址</label>
+        <div className="flex flex-wrap gap-2">
+          {providers.map((p) => (
+            <button
+              type="button"
+              key={p.url}
+              className="bd agent-small"
+              aria-pressed={provider === p}
+              onClick={() => changeEndpoint(p.url)}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+        <Input
+          id="ai-endpoint"
+          value={form.endpoint}
+          onChange={(event) => changeEndpoint(event.target.value)}
+          placeholder="OpenAI 兼容接口的 base URL"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+      </div>
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="ai-key">API 密钥</label>
+          {provider && (
+            <a
+              className="inline-flex items-center gap-1 text-xs"
+              href={provider.key}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <KeyRound size={12} />
+              获取密钥
+              <ArrowUpRight size={12} />
+            </a>
+          )}
+        </div>
+        <Input.Password
+          id="ai-key"
+          value={form.apiKey}
+          autoComplete="off"
+          placeholder="输入服务商提供的密钥"
+          onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
+        />
+        <Checkbox
+          checked={form.remember}
+          onChange={(e) => setForm({ ...form, remember: e.target.checked })}
+        >
+          在此浏览器记住密钥（明文保存在本机）
+        </Checkbox>
+      </div>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <label htmlFor="ai-model">模型名称</label>
+          {provider && (
+            <button
+              type="button"
+              className="text-xs hover:underline"
+              onClick={() => setForm({ ...form, model: provider.example })}
+            >
+              填入示例 {provider.example}
+            </button>
+          )}
+        </div>
+        <Input
+          id="ai-model"
+          value={form.model}
+          placeholder="支持流式输出和工具调用的模型 ID"
+          onChange={(e) => setForm({ ...form, model: e.target.value })}
+          spellCheck={false}
+        />
+      </div>
+      <p className="agent-hint">
+        发送消息时，浏览器会将对话、变量名、汇总统计量、筛选条件和相关工具结果直接发给所选服务商。请先去除敏感信息，并留意服务商的收费和隐私条款。更换接口、模型或密钥会清空当前对话。
+      </p>
+      {error && (
+        <p role="alert" className="text-red-600 dark:text-red-300">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="paper-button primary">
+        保存设置
+      </button>
+    </form>
+  )
 }

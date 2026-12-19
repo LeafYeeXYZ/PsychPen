@@ -1,25 +1,4 @@
-import html2canvas from 'html2canvas-pro'
-import katexCss from 'katex/dist/katex.min.css?raw'
-import { marked } from 'marked'
-import themeCss from '../styles/statResult.css?raw'
-import type { DataRow, Variable } from '../types.ts'
-
-/**
- * 尝试执行一个函数, 如果失败则抛出指定的错误
- * @param func 函数
- * @param errorMessage 错误信息
- * @returns 函数返回值
- */
-export async function tryCatch<T>(
-	func: (() => Promise<T>) | (() => T),
-	errorMessage: string,
-): Promise<T> {
-	try {
-		return await func()
-	} catch {
-		throw new Error(errorMessage)
-	}
-}
+import type { DataRow } from '../types.ts'
 
 const MAX_VALUE = Number.MAX_SAFE_INTEGER / 10000
 const MIN_VALUE = Number.MIN_SAFE_INTEGER / 10000
@@ -29,45 +8,41 @@ const MIN_VALUE = Number.MIN_SAFE_INTEGER / 10000
  * @returns DataRow
  */
 export function transformData(data: Record<string, unknown>): DataRow {
-	return Object.fromEntries(
-		Object.entries(data).map(([key, value]) => {
-			if (value === null) {
-				return [String(key), undefined]
-			}
-			const num = Number(value)
-			if (Number.isNaN(num) || num > MAX_VALUE || num < MIN_VALUE) {
-				return [String(key), String(value)]
-			}
-			return [String(key), num]
-		}),
-	)
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) => {
+      if (value == null || (typeof value === 'string' && !value.trim())) {
+        return [key, undefined]
+      }
+      if (typeof value === 'string' && /^[-+]?0\d+$/.test(value.trim())) return [key, value]
+      if (typeof value === 'object')
+        return [
+          key,
+          value instanceof Date
+            ? value.toISOString()
+            : JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? String(v) : v)),
+        ]
+      const num = Number(value)
+      if (Number.isNaN(num) || num > MAX_VALUE || num < MIN_VALUE) {
+        return [
+          key,
+          typeof value === 'bigint' || typeof value === 'string'
+            ? String(value)
+            : typeof value === 'number'
+              ? String(value)
+              : undefined,
+        ]
+      }
+      return [key, num]
+    }),
+  )
 }
 
-/**
- * 把统计结果渲染为 HTML
- * @param result 统计结果
- * @returns HTML
- */
-export function renderStatResult(result: string): string {
-	return `
-		<!DOCTYPE html>
-    <html lang="zh-CN">
-    <head>
-      <meta charset="UTF-8">
-      <title>预览</title>
-      <style>${`\n${themeCss}\n`}</style>
-      <style>${`\n${katexCss}\n`}</style>
-      <style>
-        * { scrollbar-width: none; }
-      </style>
-    </head>
-    <body>
-		  <div style="max-width: 100%">
-				${marked.parse(result, { async: false })}
-			</div>
-    </body>
-    </html>
-	`
+// 仅用于数据表及表达式预览，避免显示浮点尾差或将很小的非零数显示为 0。
+export function displayValue(value: unknown, missing = '') {
+  if (typeof value === 'number' && !Number.isInteger(value))
+    return String(Number(value.toPrecision(12)))
+  if (typeof value === 'number') return String(value)
+  return typeof value === 'string' ? value : missing
 }
 
 /**
@@ -75,7 +50,7 @@ export function renderStatResult(result: string): string {
  * @returns 随机 ID
  */
 export function shortId(): string {
-	return Math.random().toString(36).slice(2, 10)
+  return crypto.randomUUID()
 }
 
 /**
@@ -84,167 +59,7 @@ export function shortId(): string {
  * @returns Promise
  */
 export function sleep(ms = 100): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-/**
- * 计算变量的表达式 (如果引用的变量有缺失值, 则返回 undefined)
- * @param expression 表达式
- * @param variables 变量列表
- * @param data 数据
- * @throws 如果表达式不合法, 则抛出异常
- * @returns 计算结果
- */
-export function computeExpression(
-	expression: string,
-	variables: Variable[],
-	data: DataRow,
-): number | string | undefined {
-	try {
-		if (!data) {
-			throw new Error('数据不存在')
-		}
-		const vars = expression.match(/:::.+?:::/g)
-		if (vars) {
-			for (const v of vars) {
-				const name = v.slice(3, -3)
-				if (!variables.find((v) => v.name === name)) {
-					throw new Error(`变量 ${name} 不存在`)
-				}
-				const value = data[name]
-				if (value === undefined) {
-					return undefined
-				}
-			}
-		}
-		const embeded = embedValues(expression, variables, data)
-		const value = new Function(`return (${embeded})`)()
-		if (
-			typeof value !== 'number' &&
-			typeof value !== 'string' &&
-			typeof value !== 'undefined'
-		) {
-			throw new Error('表达式计算结果不是数字、字符串或缺失值')
-		}
-		return value
-	} catch (e) {
-		throw new Error(
-			`执行表达式失败: ${e instanceof Error ? e.message : String(e)}`,
-		)
-	}
-}
-
-function numToString(num: number): string {
-	if (Number.isNaN(num) || !Number.isFinite(num)) {
-		throw new Error('数值无效')
-	}
-	return num.toString()
-}
-
-function escapeString(str: string): string {
-	return `"${str.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
-}
-
-/**
- * 将数值或统计量嵌入表达式
- * @param expression 表达式
- * @param variables 变量列表
- * @param data 数据
- * @throws 如果变量不存在/引用了不存在的变量统计量, 则抛出异常
- * @returns 嵌入数值或统计量后的表达式
- */
-export function embedValues(
-	expression: string,
-	variables: Variable[],
-	data: DataRow,
-): string {
-	let exp = expression
-	const statFunctions = [
-		{
-			pattern: /mean\((:::.+?:::)\)/g,
-			slice: [8, -4],
-			prop: 'mean',
-			name: '均值',
-		},
-		{
-			pattern: /mode\((:::.+?:::)\)/g,
-			slice: [8, -4],
-			prop: 'mode',
-			name: '众数',
-		},
-		{
-			pattern: /min\((:::.+?:::)\)/g,
-			slice: [7, -4],
-			prop: 'min',
-			name: '最小值',
-		},
-		{
-			pattern: /max\((:::.+?:::)\)/g,
-			slice: [7, -4],
-			prop: 'max',
-			name: '最大值',
-		},
-		{
-			pattern: /std\((:::.+?:::)\)/g,
-			slice: [7, -4],
-			prop: 'std',
-			name: '标准差',
-		},
-		{
-			pattern: /q1\((:::.+?:::)\)/g,
-			slice: [6, -4],
-			prop: 'q1',
-			name: '25%分位数',
-		},
-		{
-			pattern: /q2\((:::.+?:::)\)/g,
-			slice: [6, -4],
-			prop: 'q2',
-			name: '50%分位数',
-		},
-		{
-			pattern: /q3\((:::.+?:::)\)/g,
-			slice: [6, -4],
-			prop: 'q3',
-			name: '75%分位数',
-		},
-	]
-	for (const func of statFunctions) {
-		exp = exp.replace(func.pattern, (match) => {
-			const name = match.slice(func.slice[0], func.slice[1])
-			const variable = variables.find((v) => v.name === name)
-			if (!variable) {
-				throw new Error(`变量"${name}"不存在`)
-			}
-			const value = variable[func.prop as keyof Variable]
-			if (value === undefined) {
-				throw new Error(`变量"${name}"没有${func.name}, 请确认变量类型`)
-			}
-			if (typeof value === 'number') {
-				return numToString(value)
-			}
-			if (typeof value === 'string') {
-				return escapeString(value)
-			}
-			return String(value)
-		})
-	}
-	exp = exp.replace(/:::.+?:::/g, (match) => {
-		const name = match.slice(3, -3)
-		const variable = variables.find((v) => v.name === name)
-		if (!variable) {
-			throw new Error(`变量 ${name} 不存在`)
-		}
-		const value = data[name]
-		if (value === undefined) {
-			throw new Error(`变量 ${name} 的值不存在`)
-		}
-		if (typeof value === 'number') {
-			return numToString(value)
-		}
-		return escapeString(String(value))
-	})
-	return exp
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
@@ -253,9 +68,9 @@ export function embedValues(
  * @returns R 的数据框
  */
 export function jsObjectToRDataFrame(obj: Record<string, number[]>): string {
-	return `data.frame(\n${Object.entries(obj)
-		.map(([key, value]) => `${key} = c(${value.join(', ')})`)
-		.join(',\n')}\n)`
+  return `data.frame(\n${Object.entries(obj)
+    .map(([key, value]) => `${key} = c(${value.join(', ')})`)
+    .join(',\n')}\n)`
 }
 
 /**
@@ -265,8 +80,8 @@ export function jsObjectToRDataFrame(obj: Record<string, number[]>): string {
  * @returns R 的矩阵
  */
 export function jsArrayToRMatrix(arr: number[][], transpose = false): string {
-	const matrix = `matrix(c(${arr.flat().join(', ')}), nrow = ${arr.length})`
-	return transpose ? `t(${matrix})` : matrix
+  const matrix = `matrix(c(${arr.flat().join(', ')}), nrow = ${arr.length}, byrow = TRUE)`
+  return transpose ? `t(${matrix})` : matrix
 }
 
 /**
@@ -276,41 +91,31 @@ export function jsArrayToRMatrix(arr: number[][], transpose = false): string {
  * @param hideZero 是否隐藏统计量前的 0
  * @returns 统计量
  */
-export function markS(
-	statistic: number | unknown,
-	p?: number | unknown,
-	hideZero = true,
-): string {
-	if (typeof statistic !== 'number') {
-		return '(无)'
-	}
-	if (Number.isNaN(statistic)) {
-		return '(无)'
-	}
-	// 格式化统计量
-	let formattedStat = statistic.toFixed(3)
-	// 处理隐藏前导零的情况
-	if (hideZero) {
-		if (statistic < 1 && statistic >= 0) {
-			formattedStat = formattedStat.slice(1) // 正数去掉0
-		}
-		if (statistic > -1 && statistic < 0) {
-			formattedStat = `-${Math.abs(statistic).toFixed(3).slice(1)}` // 负数特殊处理
-		}
-	}
-	// 添加显著性标记
-	if (typeof p === 'number' && !Number.isNaN(p)) {
-		if (p < 0.001) {
-			return `<i>${formattedStat}***</i>`
-		}
-		if (p < 0.01) {
-			return `<i>${formattedStat}**</i>`
-		}
-		if (p < 0.05) {
-			return `<i>${formattedStat}*</i>`
-		}
-	}
-	return `<i>${formattedStat}</i>`
+export function markS(statistic: unknown, p?: unknown, hideZero = true): string {
+  if (typeof statistic !== 'number') {
+    return '(无)'
+  }
+  if (Number.isNaN(statistic)) {
+    return '(无)'
+  }
+  if (!Number.isFinite(statistic)) return statistic > 0 ? '+∞' : '−∞'
+  // 先舍入再省略前导零，避免 .9999 被格式化成 .000。
+  let formattedStat = statistic.toFixed(3)
+  if (formattedStat === '-0.000') formattedStat = '0.000'
+  if (hideZero) formattedStat = formattedStat.replace(/^(-?)0\./, '$1.')
+  // 添加显著性标记
+  if (typeof p === 'number' && !Number.isNaN(p)) {
+    if (p < 0.001) {
+      return `<i>${formattedStat}***</i>`
+    }
+    if (p < 0.01) {
+      return `<i>${formattedStat}**</i>`
+    }
+    if (p < 0.05) {
+      return `<i>${formattedStat}*</i>`
+    }
+  }
+  return `<i>${formattedStat}</i>`
 }
 
 /**
@@ -319,40 +124,40 @@ export function markS(
  * @param hideZero 是否隐藏 p 值前的 0
  * @returns p 值
  */
-export function markP(p: number | unknown, hideZero = true): string {
-	if (typeof p !== 'number') {
-		return '(无)'
-	}
-	if (Number.isNaN(p)) {
-		return '(无)'
-	}
-	// 处理极端情况
-	if (p <= 0) {
-		return hideZero ? '<i><.001***</i>' : '<i><0.001***</i>'
-	}
-	if (p >= 1) {
-		return '<i>1</i>'
-	}
-	// 处理非常小的p值
-	if (p < 0.001) {
-		return hideZero ? '<i><.001***</i>' : '<i><0.001***</i>'
-	}
-	// 格式化p值
-	let formattedP = p.toFixed(3)
-	if (+formattedP === 1) {
-		return '<i>1</i>'
-	}
-	if (hideZero) {
-		formattedP = formattedP.slice(1)
-	}
-	// 添加显著性标记
-	if (p < 0.01) {
-		return `<i>${formattedP}**</i>`
-	}
-	if (p < 0.05) {
-		return `<i>${formattedP}*</i>`
-	}
-	return `<i>${formattedP}</i>`
+export function markP(p: unknown, hideZero = true): string {
+  if (typeof p !== 'number') {
+    return '(无)'
+  }
+  if (Number.isNaN(p)) {
+    return '(无)'
+  }
+  // 处理极端情况
+  if (p <= 0) {
+    return hideZero ? '<i><.001***</i>' : '<i><0.001***</i>'
+  }
+  if (p >= 1) {
+    return '<i>1</i>'
+  }
+  // 处理非常小的p值
+  if (p < 0.001) {
+    return hideZero ? '<i><.001***</i>' : '<i><0.001***</i>'
+  }
+  // 格式化p值
+  let formattedP = p.toFixed(3)
+  if (+formattedP === 1) {
+    return '<i>1</i>'
+  }
+  if (hideZero) {
+    formattedP = formattedP.slice(1)
+  }
+  // 添加显著性标记
+  if (p < 0.01) {
+    return `<i>${formattedP}**</i>`
+  }
+  if (p < 0.05) {
+    return `<i>${formattedP}*</i>`
+  }
+  return `<i>${formattedP}</i>`
 }
 
 /**
@@ -362,35 +167,15 @@ export function markP(p: number | unknown, hideZero = true): string {
  * @hideZero 是否隐藏 p 值前的 0
  * @returns p 值
  */
-export function markBonferroniP(
-	p: number | unknown,
-	sig: number,
-	hideZero = true,
-): string {
-	if (typeof p !== 'number') {
-		return '(无)'
-	}
-	let formattedP = ''
-	if (hideZero) {
-		formattedP = p >= 1 ? '1' : p <= 0 ? '0' : p.toFixed(4).slice(1)
-	} else {
-		formattedP = p >= 1 ? '1' : p <= 0 ? '0' : p.toFixed(4)
-	}
-	return p < sig ? `<span style="color: red;">${formattedP}</span>` : formattedP
-}
-
-/**
- * 把当前 echarts 图表保存为图片
- */
-export async function downloadImage(id: string): Promise<void> {
-	const ele = document.getElementById(id)?.firstChild
-	if (!(ele instanceof HTMLElement)) {
-		throw new Error('图表元素不存在')
-	}
-	const canvas = await html2canvas(ele)
-	const url = canvas.toDataURL('image/png')
-	const a = document.createElement('a')
-	a.href = url
-	a.download = 'psychpen.png'
-	a.click()
+export function markBonferroniP(p: unknown, sig: number, hideZero = true): string {
+  if (typeof p !== 'number') {
+    return '(无)'
+  }
+  let formattedP = ''
+  if (hideZero) {
+    formattedP = p >= 1 ? '1' : p <= 0 ? '0' : p.toFixed(4).slice(1)
+  } else {
+    formattedP = p >= 1 ? '1' : p <= 0 ? '0' : p.toFixed(4)
+  }
+  return p < sig ? `<span class="significant">${formattedP}</span>` : formattedP
 }

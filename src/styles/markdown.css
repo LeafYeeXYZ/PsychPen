@@ -1,47 +1,68 @@
 .markdown {
-	position: relative;
-	overflow: hidden;
-	& hr {
-		margin: 1rem auto;
-	}
-	& .table-container {
-		overflow-x: auto;
-		& table {
-			position: relative;
-			border-top: 2px solid black;
-			border-bottom: 2px solid black;
-			max-width: 100%;
-			margin: 1rem auto;
-			white-space: nowrap;
-			& th,
-			& td {
-				font-weight: normal;
-				white-space: nowrap;
-				padding: 5px 10px;
-				text-align: center;
-			}
-			& * {
-				overflow: hidden;
-				text-wrap: nowrap;
-			}
-			& thead::after {
-				/* 用来做三线表中间的横线 */
-				content: "";
-				display: block;
-				position: absolute;
-				border-top: 1px solid #00000060;
-				width: 100%;
-			}
-		}
-	}
+  position: relative;
+  overflow: hidden;
+  & hr {
+    margin: 1rem auto;
+  }
+  & .table-container {
+    overflow-x: auto;
+    & table {
+      position: relative;
+      border-top: 2px solid black;
+      border-bottom: 2px solid black;
+      max-width: 100%;
+      margin: 1rem auto;
+      white-space: nowrap;
+      & th,
+      & td {
+        font-weight: normal;
+        white-space: nowrap;
+        padding: 5px 10px;
+        text-align: center;
+      }
+      & * {
+        overflow: hidden;
+        text-wrap: nowrap;
+      }
+      & thead::after {
+        /* 用来做三线表中间的横线 */
+        content: '';
+        display: block;
+        position: absolute;
+        border-top: 1px solid #00000060;
+        width: 100%;
+      }
+    }
+  }
 }
 
-@media (prefers-color-scheme: dark) {
-	.markdown .table-container table {
-		border-top: 2px solid #ffffff !important;
-		border-bottom: 2px solid #ffffff !important;
-		& thead:after {
-			border-top: 1px solid #ffffff !important;
-		}
-	}
+:root:has(meta[name='color-scheme'][content='dark']) {
+  .markdown .table-container table {
+    border-top: 2px solid #ffffff !important;
+    border-bottom: 2px solid #ffffff !important;
+    & thead:after {
+      border-top: 1px solid #ffffff !important;
+    }
+  }
+}
+
+.markdown :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.markdown p + p {
+  margin-block-start: 0.8rem;
+}
+.markdown :is(ol, ul) {
+  list-style: revert;
+  padding-inline-start: 1.3em;
+}
+.markdown :is(h1, h2, h3) {
+  font-weight: 700;
+  margin-block: 0.6rem;
+}
+.markdown .katex-display {
+  display: block;
+  overflow-x: auto;
+  margin: 1rem auto;
 }

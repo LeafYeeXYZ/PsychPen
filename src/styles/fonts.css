@@ -1,0 +1,52 @@
+:root {
+  --font-sans: 'Maple Mono', 'PsychPen Round', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Maple Mono', 'PsychPen Round', ui-monospace, monospace;
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-mono);
+  font-family: var(--font-sans);
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  src: url('/fonts/maple-mono-latin-punctuation-400-44b5eff8373f.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0020-007E, U+00A0-00AC, U+00AE-017F, U+018F-0190, U+0192, U+019B, U+01A0-01A1, U+01AF-01B0,
+    U+01CD-01D4, U+01D6, U+01D8, U+01DA, U+01DC, U+01E6-01E7, U+01EA-01EB, U+01F4-01F5, U+01FC-01FF,
+    U+0218-021B, U+021E-021F, U+0232-0233, U+0237, U+037E, U+0387, U+1E80-1E85, U+1E9E, U+1EA0-1EF9,
+    U+2010, U+2013-2014, U+2016, U+2018-2024, U+2026-2027, U+2030, U+2032-2034, U+2039-203A,
+    U+203C-203F, U+2045-2046, U+204F, U+207D-207E, U+276E-2771, U+27C5-27C6, U+27E6-27EB,
+    U+2987-2988, U+3001-3003, U+3008-3011, U+3014-301C, U+30A0, U+30FB, U+FF01, U+FF08-FF09, U+FF0C,
+    U+FF0E, U+FF1A-FF1B, U+FF1F, U+FF3B, U+FF3D, U+FF5B, U+FF5D;
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  src: url('/fonts/maple-mono-latin-punctuation-700-61007cb7d17f.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0020-007E, U+00A0-00AC, U+00AE-017F, U+018F-0190, U+0192, U+019B, U+01A0-01A1, U+01AF-01B0,
+    U+01CD-01D4, U+01D6, U+01D8, U+01DA, U+01DC, U+01E6-01E7, U+01EA-01EB, U+01F4-01F5, U+01FC-01FF,
+    U+0218-021B, U+021E-021F, U+0232-0233, U+0237, U+037E, U+0387, U+1E80-1E85, U+1E9E, U+1EA0-1EF9,
+    U+2010, U+2013-2014, U+2016, U+2018-2024, U+2026-2027, U+2030, U+2032-2034, U+2039-203A,
+    U+203C-203F, U+2045-2046, U+204F, U+207D-207E, U+276E-2771, U+27C5-27C6, U+27E6-27EB,
+    U+2987-2988, U+3001-3003, U+3008-3011, U+3014-301C, U+30A0, U+30FB, U+FF01, U+FF08-FF09, U+FF0C,
+    U+FF0E, U+FF1A-FF1B, U+FF1F, U+FF3B, U+FF3D, U+FF5B, U+FF5D;
+}
+
+@font-face {
+  font-family: 'PsychPen Round';
+  font-weight: 400;
+  src: url('/fonts/psychpen-round-400.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PsychPen Round';
+  font-weight: 700;
+  src: url('/fonts/psychpen-round-700.woff2') format('woff2');
+  font-display: swap;
+}

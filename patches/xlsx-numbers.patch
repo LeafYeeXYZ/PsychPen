@@ -1,0 +1,50 @@
+diff --git a/xlsx.mjs b/xlsx.mjs
+--- a/xlsx.mjs
++++ b/xlsx.mjs
+@@ -24239,12 +24239,17 @@
+   return (buf[offset + 15] & 128 ? -mantissa : mantissa) * Math.pow(10, exp - 6176);
+ }
+ function writeDecimal128LE(buf, offset, value) {
+-  var exp = Math.floor(value == 0 ? 0 : Math.LOG10E * Math.log(Math.abs(value))) + 6176 - 16;
+-  var mantissa = value / Math.pow(10, exp - 6176);
++  // Decimal128 stores the sign separately. Use the decimal digits directly
++  // to avoid both negative mantissas and underflow for subnormal numbers.
++  if (!Number.isFinite(value)) throw new Error("Invalid Numbers decimal");
++  var parts = Math.abs(value).toExponential().split("e");
++  var digits = parts[0].replace(".", "");
++  var exp = Number(parts[1]) + 6176 - digits.length + 1;
++  var mantissa = BigInt(digits);
+   buf[offset + 15] |= exp >> 7;
+   buf[offset + 14] |= (exp & 127) << 1;
+-  for (var i = 0; mantissa >= 1; ++i, mantissa /= 256)
+-    buf[offset + i] = mantissa & 255;
++  for (var i = 0; mantissa > 0n; ++i, mantissa >>= 8n)
++    buf[offset + i] = Number(mantissa & 255n);
+   buf[offset + 15] |= value >= 0 ? 0 : 128;
+ }
+ function parse_varint49(buf, ptr) {
+diff --git a/xlsx.js b/xlsx.js
+--- a/xlsx.js
++++ b/xlsx.js
+@@ -24134,12 +24134,17 @@
+   return (buf[offset + 15] & 128 ? -mantissa : mantissa) * Math.pow(10, exp - 6176);
+ }
+ function writeDecimal128LE(buf, offset, value) {
+-  var exp = Math.floor(value == 0 ? 0 : Math.LOG10E * Math.log(Math.abs(value))) + 6176 - 16;
+-  var mantissa = value / Math.pow(10, exp - 6176);
++  // Decimal128 stores the sign separately. Use the decimal digits directly
++  // to avoid both negative mantissas and underflow for subnormal numbers.
++  if (!Number.isFinite(value)) throw new Error("Invalid Numbers decimal");
++  var parts = Math.abs(value).toExponential().split("e");
++  var digits = parts[0].replace(".", "");
++  var exp = Number(parts[1]) + 6176 - digits.length + 1;
++  var mantissa = BigInt(digits);
+   buf[offset + 15] |= exp >> 7;
+   buf[offset + 14] |= (exp & 127) << 1;
+-  for (var i = 0; mantissa >= 1; ++i, mantissa /= 256)
+-    buf[offset + i] = mantissa & 255;
++  for (var i = 0; mantissa > 0n; ++i, mantissa >>= 8n)
++    buf[offset + i] = Number(mantissa & 255n);
+   buf[offset + 15] |= value >= 0 ? 0 : 128;
+ }
+ function parse_varint49(buf, ptr) {

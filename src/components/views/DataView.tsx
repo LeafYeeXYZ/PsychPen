@@ -1,13 +1,13 @@
-import { useData } from '../../hooks/useData.ts'
-import { ImportData } from '../data/ImportData.tsx'
-import { PreviewData } from '../data/PreviewData.tsx'
+import { lazy } from 'react'
+
+import { useData } from '../../hooks/useData'
+import { ImportData } from '../data/ImportData'
+
+const PreviewData = lazy(() =>
+  import('../data/PreviewData').then((m) => ({ default: m.PreviewData })),
+)
 
 export function DataViewElement() {
-	const data = useData((state) => state.data)
-
-	return (
-		<div className='w-full h-full overflow-hidden'>
-			{data ? <PreviewData /> : <ImportData />}
-		</div>
-	)
+  const loaded = useData((s) => Boolean(s.data))
+  return loaded ? <PreviewData /> : <ImportData />
 }

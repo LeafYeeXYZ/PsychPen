@@ -1,243 +1,120 @@
-import { del, get, set } from 'idb-keyval'
+import { delMany, get as read, setMany } from 'idb-keyval'
 import { create } from 'zustand'
-import { derive } from '../lib/calculates/derive.ts'
-import { describe } from '../lib/calculates/describe.ts'
-import { filter } from '../lib/calculates/filter.ts'
-import { missing } from '../lib/calculates/misssing.ts'
-import { validateExpression } from '../lib/checkers.ts'
-import { computeExpression, transformData } from '../lib/utils.ts'
-import type { DataRow, Variable } from '../types.ts'
 
-type DataState = {
-	/**
-	 * 原始数据
-	 */
-	data: DataRow[] | null
-	/**
-	 * 设置原始数据
-	 * @param data 原始数据
-	 */
-	setData: (
-		data: Record<string, unknown>[] | null,
-		isLarge?: boolean,
-	) => Promise<void>
-	/**
-	 * 更新数据
-	 * @param cols 变量列表
-	 */
-	updateData: (cols: Variable[]) => Promise<void>
-	/**
-	 * 添加新变量
-	 * @param name 新变量名
-	 * @param expression 计算表达式
-	 */
-	addNewVar: (name: string, expression: string) => Promise<void>
-	/**
-	 * 数据列表
-	 */
-	dataRows: DataRow[]
-	/**
-	 * 变量列表
-	 */
-	dataCols: Variable[]
-	/**
-	 * 是否数据量较大 (超过 LARGE_DATA_SIZE)
-	 */
-	isLargeData: boolean
-	/**
-	 * 过滤表达式
-	 */
-	filterExpression: string
-	/**
-	 * 设置过滤表达式
-	 * @param filterExpression 过滤表达式
-	 */
-	setFilterExpression: (filterExpression: string) => Promise<void>
+import { calculate, computeColumn, prepareRows } from '../lib/calculates/pipeline'
+import type { DataRow, Variable } from '../types'
+
+interface Snapshot {
+  data: DataRow[] | null
+  dataCols: Variable[]
+  dataRows: DataRow[]
+  isLargeData: boolean
+  filterExpression: string
+  temporary: boolean
+  legacySnapshot: boolean
+}
+interface DataState extends Snapshot {
+  revision: number
+  setData: (rows: Record<string, unknown>[] | null, isLarge?: boolean) => Promise<void>
+  updateData: (cols: Variable[]) => Promise<void>
+  addNewVar: (name: string, expression: string) => Promise<void>
+  setFilterExpression: (expression: string) => Promise<void>
 }
 
-/**
- * 处理原始数据
- * @param dataCols 数据变量列表, 必须提供 name 字段, 可选提供其他字段 (请确保已经过滤掉了 derived 的变量)
- * @param dataRows 原始数据, 不要传入已经处理过的数据
- * @returns 处理后的数据变量列表和数据行
- */
-const calculator = (
-	dataCols: Variable[],
-	dataRows: DataRow[],
-	filterExpression?: string,
-): {
-	calculatedCols: Variable[]
-	calculatedRows: DataRow[]
-} => {
-	const a = missing(dataCols, dataRows)
-	const b = derive(a.updatedCols, a.updatedRows)
-	const c = describe(b.updatedCols, b.updatedRows)
-	const d = filter(c.updatedCols, c.updatedRows, filterExpression)
-	return { calculatedCols: d.updatedCols, calculatedRows: d.updatedRows }
+const keys = [
+  'data',
+  'data_cols',
+  'data_rows',
+  'is_large_data',
+  'filter_expression',
+  'snapshot_version',
+]
+const empty: Snapshot = {
+  data: null,
+  dataCols: [],
+  dataRows: [],
+  isLargeData: false,
+  filterExpression: '',
+  temporary: false,
+  legacySnapshot: false,
 }
 
-enum STORE_KEYS {
-	DATA = 'data',
-	DATA_COLS = 'data_cols',
-	DATA_ROWS = 'data_rows',
-	IS_LARGE_DATA = 'is_large_data',
-	FILTER_EXPRESSION = 'filter_expression',
+async function restore(): Promise<Snapshot> {
+  const [data, dataCols, dataRows, isLargeData, filterExpression, version] = await Promise.all([
+    read<DataRow[]>('data'),
+    read<Variable[]>('data_cols'),
+    read<DataRow[]>('data_rows'),
+    read<boolean>('is_large_data'),
+    read<string>('filter_expression'),
+    read<number>('snapshot_version'),
+  ])
+  if (!data?.length) return empty
+  const cols = dataCols ?? prepareRows(data).cols
+  const expression = filterExpression ?? ''
+  const result = { ...empty, data, isLargeData: isLargeData ?? false, filterExpression: expression }
+  // 当前版本已经原子保存所有列和行，避免刷新时重新抽取随机筛选样本
+  if (version === 1 && dataCols?.length && dataRows) return { ...result, dataCols, dataRows }
+  try {
+    return { ...result, ...calculate(cols, data, expression) }
+  } catch {
+    // 旧版表达式可能使用已不支持的语法，保留原始数据和最近一次可用快照
+    return { ...result, dataCols: cols, dataRows: dataRows ?? data, legacySnapshot: true }
+  }
 }
 
-let localData = (await get<DataRow[]>(STORE_KEYS.DATA)) || null
-let localDataCols = (await get<Variable[]>(STORE_KEYS.DATA_COLS)) || []
-let localDataRows = (await get<DataRow[]>(STORE_KEYS.DATA_ROWS)) || []
-let localIsLargeData = (await get<boolean>(STORE_KEYS.IS_LARGE_DATA)) || false
-let localFilterExpression =
-	(await get<string>(STORE_KEYS.FILTER_EXPRESSION)) || ''
-
-const TARGET_DATA_VERSION = '2025-04-06'
-if (localStorage.getItem('data_version') !== TARGET_DATA_VERSION) {
-	if (localData?.length && localDataCols.length && localDataRows.length) {
-		try {
-			localData = localData.map((row) => transformData(row))
-			const { calculatedCols, calculatedRows } = calculator(
-				localDataCols.filter((col) => col.derived !== true),
-				localData,
-				localFilterExpression,
-			)
-			localDataCols = calculatedCols
-			localDataRows = calculatedRows
-			await set(STORE_KEYS.DATA, localData)
-			await set(STORE_KEYS.DATA_COLS, localDataCols)
-			await set(STORE_KEYS.DATA_ROWS, localDataRows)
-		} catch (e) {
-			console.error('自动升级数据版本失败:', e)
-			localData = null
-			localDataCols = []
-			localDataRows = []
-			localIsLargeData = false
-			localFilterExpression = ''
-			await del(STORE_KEYS.DATA)
-			await del(STORE_KEYS.DATA_COLS)
-			await del(STORE_KEYS.DATA_ROWS)
-			await del(STORE_KEYS.IS_LARGE_DATA)
-			await del(STORE_KEYS.FILTER_EXPRESSION)
-		}
-	}
-	localStorage.setItem('data_version', TARGET_DATA_VERSION)
-}
-
-export const useData = create<DataState>()((setState, getState) => {
-	return {
-		data: localData,
-		dataRows: localDataRows,
-		dataCols: localDataCols,
-		isLargeData: localIsLargeData,
-		filterExpression: localFilterExpression,
-		setFilterExpression: async (filterExpression) => {
-			validateExpression(filterExpression) // 检查表达式的安全性
-			const { data, dataCols } = getState()
-			if (!data) {
-				throw new Error('数据为空')
-			}
-			const { calculatedCols, calculatedRows } = calculator(
-				dataCols.filter((col) => col.derived !== true),
-				data,
-				filterExpression,
-			)
-			await set(STORE_KEYS.FILTER_EXPRESSION, filterExpression)
-			await set(STORE_KEYS.DATA_COLS, calculatedCols)
-			await set(STORE_KEYS.DATA_ROWS, calculatedRows)
-			setState({
-				filterExpression,
-				dataRows: calculatedRows,
-				dataCols: calculatedCols,
-			})
-		},
-		setData: async (rawRows, isLarge) => {
-			if (rawRows) {
-				const rows = rawRows.map((row) => transformData(row))
-				const cols = Object.keys(rows[0] || {}).map((name) => ({
-					name: String(name).trim(),
-				}))
-				const { calculatedCols, calculatedRows } = calculator(cols, rows)
-				await set(STORE_KEYS.DATA, rows)
-				await set(STORE_KEYS.DATA_COLS, calculatedCols)
-				await set(STORE_KEYS.DATA_ROWS, calculatedRows)
-				await set(STORE_KEYS.FILTER_EXPRESSION, '')
-				await set(STORE_KEYS.IS_LARGE_DATA, Boolean(isLarge))
-				setState({
-					data: rows,
-					dataRows: calculatedRows,
-					dataCols: calculatedCols,
-					filterExpression: '',
-					isLargeData: Boolean(isLarge),
-				})
-			} else {
-				await del(STORE_KEYS.DATA)
-				await del(STORE_KEYS.DATA_COLS)
-				await del(STORE_KEYS.DATA_ROWS)
-				await del(STORE_KEYS.IS_LARGE_DATA)
-				await del(STORE_KEYS.FILTER_EXPRESSION)
-				setState({
-					data: null,
-					dataRows: [],
-					dataCols: [],
-					filterExpression: '',
-					isLargeData: false,
-				})
-			}
-		},
-		updateData: async (cols) => {
-			const { data, filterExpression } = getState()
-			if (!data) {
-				throw new Error('数据为空')
-			}
-			const { calculatedCols, calculatedRows } = calculator(
-				cols.filter((col) => col.derived !== true),
-				data,
-				filterExpression,
-			)
-			await set(STORE_KEYS.DATA_COLS, calculatedCols)
-			await set(STORE_KEYS.DATA_ROWS, calculatedRows)
-			setState({
-				dataRows: calculatedRows,
-				dataCols: calculatedCols,
-			})
-		},
-		addNewVar: async (name, expression) => {
-			validateExpression(expression) // 检查表达式的安全性
-			const n = String(name).trim()
-			const { dataCols, dataRows, data, filterExpression } = getState()
-			if (!data) {
-				throw new Error('数据为空')
-			}
-			if (dataCols.find((col) => col.name === n)) {
-				throw new Error(`变量名 ${n} 已存在`)
-			}
-			let rows = dataRows
-			if (rows.length !== data.length) {
-				// 说明数据被过滤了, 需要临时重新计算
-				rows = calculator(
-					dataCols.filter((col) => col.derived !== true),
-					data,
-					'',
-				).calculatedRows
-			}
-			const newData = data.map((row, i) => ({
-				[n]: computeExpression(expression, dataCols, rows[i]),
-				...row,
-			}))
-			const newCol = describe([{ name: n }], newData).updatedCols[0]
-			const { calculatedCols, calculatedRows } = calculator(
-				[newCol, ...dataCols.filter((col) => col.derived !== true)],
-				newData,
-				filterExpression,
-			)
-			await set(STORE_KEYS.DATA, newData)
-			await set(STORE_KEYS.DATA_COLS, calculatedCols)
-			await set(STORE_KEYS.DATA_ROWS, calculatedRows)
-			setState({
-				data: newData,
-				dataCols: calculatedCols,
-				dataRows: calculatedRows,
-			})
-		},
-	}
+// 禁用站点存储时保留本次会话的分析功能。
+const initial = await restore().catch(() => ({ ...empty, temporary: true }))
+export const useData = create<DataState>()((set, get) => {
+  async function save(
+    data: DataRow[],
+    cols: Variable[],
+    filterExpression: string,
+    isLargeData: boolean,
+  ) {
+    const { dataCols, dataRows } = calculate(cols, data, filterExpression)
+    const next = { data, dataCols, dataRows, isLargeData, filterExpression, legacySnapshot: false }
+    if (!get().temporary)
+      await setMany([
+        ['snapshot_version', 1],
+        ['data', data],
+        ['data_cols', dataCols],
+        ['data_rows', dataRows],
+        ['is_large_data', isLargeData],
+        ['filter_expression', filterExpression],
+      ])
+    set((state) => ({ ...next, revision: state.revision + 1 }))
+  }
+  function current() {
+    const snapshot = get()
+    if (!snapshot.data) throw new Error('数据为空')
+    return { ...snapshot, data: snapshot.data }
+  }
+  return {
+    ...initial,
+    revision: 0,
+    async setData(raw, isLarge = false) {
+      if (raw === null) {
+        const { temporary } = get()
+        if (!temporary) await delMany(keys)
+        set((state) => ({ ...empty, temporary, revision: state.revision + 1 }))
+        return
+      }
+      const { data, cols } = prepareRows(raw)
+      await save(data, cols, '', isLarge)
+    },
+    updateData(cols) {
+      const { data, filterExpression, isLargeData } = current()
+      return save(data, cols, filterExpression, isLargeData)
+    },
+    setFilterExpression(expression) {
+      const { data, dataCols, isLargeData } = current()
+      return save(data, dataCols, expression, isLargeData)
+    },
+    addNewVar(rawName, expression) {
+      const { data, dataCols, dataRows, filterExpression, isLargeData } = current()
+      const name = rawName.trim()
+      const rows = computeColumn(name, expression, dataCols, data, dataRows)
+      return save(rows, [{ name }, ...dataCols], filterExpression, isLargeData)
+    },
+  }
 })

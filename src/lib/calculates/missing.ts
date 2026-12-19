@@ -1,0 +1,100 @@
+import { ALLOWED_INTERPOLATION_METHODS as Method, type DataRow, type Variable } from '../../types'
+import { mean, median } from '../statistics'
+
+type Point = { x: number; first: number; value: number; count: number }
+
+/** 同一参考值只存一个点，保留最先出现的行以便等距时沿用原选择。 */
+function points(rows: DataRow[], name: string, refer: string) {
+  const grouped = new Map<number, Point>()
+  for (const [index, row] of rows.entries()) {
+    const x = row[refer]
+    const y = row[name]
+    if (typeof x === 'string') throw new Error('插值参考变量 ' + refer + ' 不是等距或等比数据')
+    if (typeof x !== 'number' || typeof y !== 'number') continue
+    const point = grouped.get(x)
+    if (point) {
+      point.count++
+      point.value += (y - point.value) / point.count
+    } else grouped.set(x, { x, first: index, value: y, count: 1 })
+  }
+  if (!grouped.size) throw new Error('没有可用的插值参考点')
+  return [...grouped.values()].toSorted((a, b) => a.x - b.x)
+}
+
+function lowerBound(samples: Point[], x: number) {
+  let left = 0
+  let right = samples.length
+  while (left < right) {
+    const mid = Math.floor((left + right) / 2)
+    if (samples[mid].x < x) left = mid + 1
+    else right = mid
+  }
+  return left
+}
+
+function nearest(samples: Point[], x: number, index: number) {
+  if (index === 0) return samples[0]
+  const left = samples[index - 1]
+  const right = samples[index]
+  if (!right) return left
+  const delta = x - left.x - (right.x - x)
+  return delta < 0 || (delta === 0 && left.first < right.first) ? left : right
+}
+
+/** 优先返回相同参考值的观测均值，否则各取左右至多三个点。 */
+function lagrange(samples: Point[], x: number, index: number) {
+  if (samples[index]?.x === x) return samples[index].value
+  const neighbors = samples.slice(Math.max(0, index - 3), index + 3)
+  let result = 0
+  for (const current of neighbors) {
+    let term = current.value
+    for (const other of neighbors) {
+      if (current !== other) term *= (x - other.x) / (current.x - other.x)
+    }
+    result += term
+  }
+  return Number.isFinite(result) ? result : undefined
+}
+
+function interpolate(
+  rows: DataRow[],
+  { name, missingMethod: method, missingRefer: refer }: Variable,
+) {
+  const values = rows.map((row) => row[name])
+  const valid = values.filter((v) => typeof v === 'number')
+  if (!valid.length || values.some((v) => typeof v === 'string'))
+    throw new Error('变量 ' + name + ' 不是等距或等比数据，无法进行插值处理')
+  if (valid.length === values.length) return values
+  if (method === Method.MEAN || method === Method.MEDIAN) {
+    const fill = method === Method.MEAN ? mean(valid) : median(valid)
+    return values.map((value) => value ?? fill)
+  }
+  if (!refer || refer === name) throw new Error('请选择其他数值变量作为插值参考变量')
+  const samples = points(rows, name, refer)
+  return values.map((value, i) => {
+    const x = rows[i][refer]
+    if (value !== undefined || typeof x !== 'number') return value
+    const index = lowerBound(samples, x)
+    return method === Method.NEAREST
+      ? values[nearest(samples, x, index).first]
+      : lagrange(samples, x, index)
+  })
+}
+
+/** 先统一标记缺失值。每列只参考原始有效配对，避免插值结果依赖列顺序。 */
+export function missing(dataCols: Variable[], dataRows: DataRow[]) {
+  const copy = dataRows.map((row) => ({ ...row }))
+  for (const { name, missingValues } of dataCols) {
+    if (!missingValues?.length) continue
+    for (const row of copy) {
+      if (missingValues.some((value) => row[name] == value)) row[name] = undefined
+    }
+  }
+  const changes = dataCols
+    .filter((col) => col.missingMethod)
+    .map((col) => ({ name: col.name, values: interpolate(copy, col) }))
+  for (const { name, values } of changes) {
+    for (const [index, value] of values.entries()) copy[index][name] = value
+  }
+  return { updatedCols: dataCols, updatedRows: copy }
+}

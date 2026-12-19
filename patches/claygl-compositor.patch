@@ -1,0 +1,42 @@
+diff --git a/src/createCompositor.js b/src/createCompositor.js
+--- a/src/createCompositor.js
++++ b/src/createCompositor.js
+@@ -290,20 +290,24 @@
+ }
+ 
+ function tryConvertExpr(string) {
+-    // PENDING
+-    var exprRes = /^expr\((.*)\)$/.exec(string);
+-    if (exprRes) {
+-        try {
+-            var func = new Function('width', 'height', 'dpr', 'return ' + exprRes[1]);
+-            // Try run t
+-            func(1, 1);
+-
+-            return func;
+-        }
+-        catch (e) {
+-            throw new Error('Invalid expression.');
+-        }
+-    }
++    // ECharts GL only uses dimensions, DPR and divisors for post-processing.
++    // Parse those values without evaluating JavaScript in the document.
++    var expr = /^expr\((.*)\)$/.exec(string);
++    if (!expr) return;
++    var text = expr[1].trim();
++    var pair = text[0] === '[' && text[text.length - 1] === ']';
++    var dimensions = (pair ? text.slice(1, -1).split(',') : [text]).map(function (item) {
++        var match = /^(width|height)(?:\s*\*\s*(1\.0|dpr))?(?:\s*\/\s*([1-9]\d*))?$/.exec(item.trim());
++        if (!match) throw new Error('Invalid compositor dimension.');
++        return function (width, height, dpr) {
++            var size = match[1] === 'width' ? width : height;
++            return size * (match[2] === 'dpr' ? dpr : 1) / Number(match[3] || 1);
++        };
++    });
++    return function (width, height, dpr) {
++        var values = dimensions.map(function (fn) { return fn(width, height, dpr); });
++        return pair ? values : values[0];
++    };
+ }
+ 
+ export default createCompositor;

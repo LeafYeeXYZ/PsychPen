@@ -1,180 +1,146 @@
 import {
-	BookOutlined,
-	ExportOutlined,
-	LinkOutlined,
-	SlidersOutlined,
-} from '@ant-design/icons'
-import { ImportTypes, importSheet } from '@psych/sheet'
-import { Button, Popover, Tag, Upload } from 'antd'
-import { flushSync } from 'react-dom'
-import { version } from '../../../package.json'
-import { useData } from '../../hooks/useData.ts'
-import { useStates } from '../../hooks/useStates.ts'
-import { sleep } from '../../lib/utils.ts'
+  ArrowUpRight,
+  BookOpen,
+  FileSpreadsheet,
+  FolderOpen,
+  LockKeyhole,
+  Upload,
+} from 'lucide-react'
+import { useRef, useState } from 'react'
 
-/** 数据量较大的阈值 */
-const LARGE_DATA_SIZE = 1024 * 1024 // 1 MB
-/** 支持的文件类型 */
-const ACCEPT_FILE_TYPES = Object.values(ImportTypes)
+import { version } from '../../../package.json'
+import { useData } from '../../hooks/useData'
+import { useStates } from '../../hooks/useStates'
+import { ImportTypes } from '../../lib/sheet/formats'
+import { GraphPaper } from './GraphPaper'
+
+const supported = Object.values(ImportTypes)
+const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
+async function loadExample() {
+  const response = await fetch('/demo.csv')
+  if (!response.ok) throw new Error('示例数据加载失败')
+  return new File([await response.blob()], 'demo.csv')
+}
 
 export function ImportData() {
-	const setData = useData((state) => state.setData)
-	const messageApi = useStates((state) => state.messageApi)
-	const setDisabled = useStates((state) => state.setDisabled)
-	const disabled = useStates((state) => state.disabled)
-
-	return (
-		<div className='flex flex-col justify-center items-center w-full h-full relative text-rose-950 dark:text-white'>
-			<p className='text-2xl mb-20'>PsychPen: 在线统计分析和数据可视化工具</p>
-			<p className='text-sm mb-4'>
-				支持{' '}
-				{ACCEPT_FILE_TYPES.map((type) => (
-					<Tag key={type} color='pink' variant='outlined' className='mx-1!'>
-						.{type}
-					</Tag>
-				))}
-				格式
-			</p>
-			<div className='flex gap-4 mt-2'>
-				<Button
-					icon={<ExportOutlined />}
-					onClick={() => {
-						window.open(
-							'https://github.com/LeafYeeXYZ/PsychPen?tab=readme-ov-file#psychpen',
-							'_blank',
-						)
-					}}
-				>
-					查看使用手册
-				</Button>
-				<Upload
-					accept={ACCEPT_FILE_TYPES.map((type) => `.${type}`).join(',')}
-					beforeUpload={async (file) => {
-						try {
-							messageApi?.loading('正在导入数据...', 0)
-							flushSync(() => setDisabled(true))
-							// 如果文件比较大, 延迟等待通知加载
-							const isLargeData = file.size > LARGE_DATA_SIZE
-							isLargeData && (await sleep())
-							const reader = new FileReader()
-							const ext = file.name.split('.').pop()?.toLowerCase()
-							reader.onload = async (e) => {
-								try {
-									if (!e.target?.result) {
-										messageApi?.destroy()
-										messageApi?.error('文件读取失败, 请检查文件是否损坏')
-									} else if (
-										ACCEPT_FILE_TYPES.indexOf(ext as ImportTypes) === -1
-									) {
-										messageApi?.destroy()
-										messageApi?.error('文件读取失败, 不支持该文件格式')
-									} else {
-										const data = await importSheet(
-											e.target.result as ArrayBuffer,
-											ext as ImportTypes,
-										)
-										await setData(data, isLargeData)
-									}
-									messageApi?.destroy()
-									messageApi?.success('数据导入完成', 0.5)
-								} catch (error) {
-									messageApi?.destroy()
-									messageApi?.error(
-										`文件读取失败: ${error instanceof Error ? error.message : String(error)}`,
-									)
-								} finally {
-									setDisabled(false)
-								}
-							}
-							reader.readAsArrayBuffer(file)
-						} catch (error) {
-							messageApi?.destroy()
-							messageApi?.error(
-								`文件读取失败: ${error instanceof Error ? error.message : String(error)}`,
-							)
-							setDisabled(false)
-						}
-						return false
-					}}
-					fileList={[]}
-					maxCount={0}
-				>
-					<Button
-						icon={<SlidersOutlined />}
-						loading={disabled}
-						disabled={disabled}
-					>
-						点击导入数据
-					</Button>
-				</Upload>
-				<Popover
-					content={
-						<div>
-							数据来自作者的一项课程论文
-							<Button
-								className='ml-1'
-								size='small'
-								onClick={() => {
-									window.open(
-										'https://blog.leafyee.xyz/2024/05/22/FaceIdentify/',
-										'_blank',
-									)
-								}}
-							>
-								点击查看
-							</Button>
-						</div>
-					}
-					trigger={['hover', 'click']}
-				>
-					<Button
-						icon={<BookOutlined />}
-						disabled={disabled}
-						loading={disabled}
-						onClick={async () => {
-							try {
-								messageApi?.loading('正在加载示例数据...', 0)
-								flushSync(() => setDisabled(true))
-								const res = await fetch('/demo.csv')
-								if (!res.ok) {
-									throw new Error('示例数据下载失败')
-								}
-								const blob = await res.blob()
-								const buffer = await blob.arrayBuffer()
-								const data = await importSheet(buffer, ImportTypes.CSV)
-								await setData(data, false)
-								messageApi?.destroy()
-								messageApi?.success('示例数据加载完成', 0.5)
-							} catch (error) {
-								messageApi?.destroy()
-								messageApi?.error(
-									`示例数据加载失败: ${error instanceof Error ? error.message : String(error)}`,
-								)
-							} finally {
-								setDisabled(false)
-							}
-						}}
-					>
-						打开示例数据
-					</Button>
-				</Popover>
-			</div>
-			<p className='text-sm p-4 absolute bottom-0 w-full text-center opacity-70 flex items-center justify-center gap-2'>
-				<span>PsychPen v{version}</span>
-				<span>|</span>
-				<span>GPL-3.0 License</span>
-				<span>|</span>
-				<span>
-					<a
-						href='https://github.com/LeafYeeXYZ/PsychPen'
-						target='_blank'
-						rel='noreferrer'
-						className='hover:underline'
-					>
-						GitHub <LinkOutlined />
-					</a>
-				</span>
-			</p>
-		</div>
-	)
+  const input = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const temporary = useData((s) => s.temporary)
+  const setData = useData((s) => s.setData)
+  const disabled = useStates((s) => s.disabled)
+  const setDisabled = useStates((s) => s.setDisabled)
+  const [error, setError] = useState('')
+  const [progress, setProgress] = useState('')
+  async function load(file?: File) {
+    if (useStates.getState().disabled) return
+    setDisabled(true)
+    setError('')
+    setProgress(file ? '正在导入 ' + file.name : '正在加载示例数据…')
+    try {
+      const source = file ?? (await loadExample())
+      const ext = source.name.split('.').pop()?.toLowerCase()
+      const type = supported.find((name) => name === ext)
+      if (!type) throw new Error('不支持该文件格式，请选择下方列出的格式')
+      const [{ importSheet }, buffer] = await Promise.all([
+        import('../../lib/sheet'),
+        source.arrayBuffer(),
+      ])
+      const rows = await importSheet(buffer, type)
+      await setData(rows, source.size > 1024 * 1024)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
+    } finally {
+      setDisabled(false)
+      setProgress('')
+    }
+  }
+  return (
+    <div
+      className="landing"
+      data-over={over}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
+          setOver(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        const files = e.dataTransfer.files
+        if (files.length === 1) void load(files[0])
+        else setError('每次请选择一个文件')
+      }}
+    >
+      <div className="landing-body">
+        <GraphPaper />
+        <h1>PsychPen</h1>
+        <p className="tagline">在线统计分析与数据可视化</p>
+        <div className="landing-actions">
+          <input
+            hidden
+            type="file"
+            ref={input}
+            accept={supported.map((type) => '.' + type).join(',')}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void load(file)
+            }}
+          />
+          <button
+            className="paper-button primary"
+            disabled={disabled}
+            onClick={() => input.current?.click()}
+          >
+            <FolderOpen size={18} />
+            导入数据
+          </button>
+          <button className="paper-button" disabled={disabled} onClick={() => void load()}>
+            <FileSpreadsheet size={17} />
+            打开示例数据
+          </button>
+        </div>
+        <p className="import-status" role="status">
+          {progress || (over ? '松开以导入文件' : '也可以将文件拖到这里')}
+        </p>
+        <p className="formats">{supported.map((type) => '.' + type).join('  ')}</p>
+        {error && (
+          <p role="alert" className="import-error">
+            {error}
+          </p>
+        )}
+        <p className="local-note">
+          <LockKeyhole size={13} />
+          {temporary ? '存储不可用，关闭或刷新前请导出数据' : '数据保存在当前浏览器中'}
+        </p>
+      </div>
+      <footer className="landing-footer">
+        <a href={repo + '#psychpen-使用文档'} target="_blank" rel="noreferrer">
+          <BookOpen size={14} />
+          使用手册
+        </a>
+        <a
+          href="https://blog.leafyee.xyz/2024/05/22/FaceIdentify/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          示例来源
+          <ArrowUpRight size={13} />
+        </a>
+        <a href={repo} title="GPL-3.0" target="_blank" rel="noreferrer">
+          GitHub v{version}
+          <ArrowUpRight size={13} />
+        </a>
+      </footer>
+      {over && (
+        <div className="drop-mask">
+          <Upload size={36} />
+          松开以导入数据
+        </div>
+      )}
+    </div>
+  )
 }

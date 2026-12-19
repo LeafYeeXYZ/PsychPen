@@ -1,0 +1,77 @@
+import { mean, std } from '../base'
+import { z2p } from '../distribution'
+
+/**
+ * Lilliefors 正态性检验。均值与标准差来自同一样本，普通 K-S 临界值不再适用。
+ * 近似公式及系数参考 Juergen Gross & Uwe Ligges, nortest 1.0-4,
+ * lillie.test (GPL-2.0-or-later), https://cran.r-project.org/package=nortest
+ * 在 PsychPen 中用 Horner 法求值，并从同一分布反求临界值。
+ */
+function probability(d: number, n: number) {
+  // Dallal & Wilkinson (1986)，对 n > 100 的样本用校正后的距离。
+  const size = Math.min(n, 100)
+  const scaled = d * (n / size) ** 0.49 * Math.sqrt(size + 2.78019)
+  const logP =
+    scaled * (2.99587 - 7.01256 * scaled) - 0.122119 + 0.974598 / Math.sqrt(size) + 1.67997 / size
+  if (logP <= Math.log(0.1)) return Math.exp(logP)
+  // 较大概率使用 Stephens (1974) 的修正统计量及分段多项式。
+  const root = Math.sqrt(n)
+  const z = d * (root - 0.01 + 0.85 / root)
+  if (z <= 0.302) return 1
+  if (z > 1.31) return 0
+  const coeff =
+    z <= 0.5
+      ? [81.218052, -138.55152, 80.709644, -19.828315, 2.76773]
+      : z <= 0.9
+        ? [-32.355711, 94.029866, -97.490286, 40.662806, -4.901232]
+        : [2.423045, -12.234627, 23.186922, -19.558097, 6.198765]
+  return Math.min(
+    1,
+    Math.max(
+      0,
+      coeff.reduce((acc, c) => acc * z + c),
+    ),
+  )
+}
+function criticalDistance(alpha: number, n: number) {
+  let lower = 0
+  let upper = 1
+  for (let i = 0; i < 48; i++) {
+    const mid = (lower + upper) / 2
+    if (probability(mid, n) < alpha) upper = mid
+    else lower = mid
+  }
+  return (lower + upper) / 2
+}
+
+export class OneSampleKSTest {
+  readonly alpha: number
+  readonly mean: number
+  readonly std: number
+  readonly count: number
+  readonly d: number
+  readonly p: number
+  readonly decide: number
+  readonly rejected: boolean
+  constructor(data: number[], alpha = 0.05) {
+    const n = data.length
+    if (n < 5) throw new Error('正态性检验每个样本至少需要五条有效记录')
+    if (!(alpha > 0 && alpha < 1)) throw new Error('显著性水平须大于 0 且小于 1')
+    if (!data.every(Number.isFinite)) throw new Error('数据包含非有限数值')
+    this.alpha = alpha
+    this.count = n
+    this.mean = mean(data)
+    this.std = std(data, true, this.mean)
+    if (!(this.std > 0) || !Number.isFinite(this.std))
+      throw new Error('样本缺少变异，无法检验正态性')
+    let d = 0
+    for (const [i, x] of data.toSorted((a, b) => a - b).entries()) {
+      const cdf = z2p((x - this.mean) / this.std)
+      d = Math.max(d, (i + 1) / n - cdf, cdf - i / n)
+    }
+    this.d = d
+    this.p = probability(d, n)
+    this.decide = criticalDistance(alpha, n)
+    this.rejected = this.p < alpha
+  }
+}
