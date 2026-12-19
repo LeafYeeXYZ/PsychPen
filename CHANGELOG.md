@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.1.0
+
+### Features
+
+- AI助手贯通数据、变量、绘图、统计和工具五个工作区，支持 17 种统计分析和 12 种图表。可以读取当前报告和绘图参数，接着调整图表或导出结果。
+- 对话输入预计达到 40 万 tokens 时，助手会调用当前模型一次，压缩较早的对话，目标约 20 万 tokens。原文和完整报告仍可查看。用量面板分别显示输入、缓存命中率和压缩消耗。
+
+### Improvements
+
+- AI助手与手动操作共用统计、绘图和变量处理逻辑。加载示例、修改数据及导出文件前逐项确认，支持停止和重新编辑问题。
+- 固定系统提示和工具定义，仅在新消息中补充工作区变化。模型压缩失败时自动改用本地摘录。
+
+### Bug Fixes
+
+- 数据或筛选条件改变后标明历史结果，避免过期的分析报告覆盖用户刚完成的操作。
+- 修复回归完全拟合时的显著性判断、极小斜率的方程显示和分组图表排序问题。
+
 ## 3.0.0
 
 ### Features
