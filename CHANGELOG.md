@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.2.0
+
+### Features
+
+- AI助手支持在对话中渲染 Mermaid 图。讲解统计量和分析流程时，助手会主动使用 LaTeX 公式和流程图。复制回答时保留原始 Markdown。
+
+### Improvements
+
+- 聊天输入栏仅用文字显示上下文占用和缓存命中率。没有实测输入量时标注估算值，接口未提供缓存统计时省略命中率。
+- 改进中文 Markdown 排版、流式回复和代码高亮。宽表、长公式和代码块可以单独横向滚动。
+
+### Bug Fixes
+
+- 修复聊天有序列表的编号被裁切、滚动条未贴紧抽屉右缘的问题。
+- 修复夜间模式下助手和统计页的报告白底白字问题。手动切换主题时，代码高亮和原生滚动条也会随之更新。
+
 ## 3.1.0
 
 ### Features
