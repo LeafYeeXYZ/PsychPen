@@ -10,23 +10,22 @@ import {
   useNav,
 } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
+import { CatalogPicker } from './CatalogPicker'
 
 function Picker<T extends string>({
   active,
   onChange,
-  groups,
+  items,
 }: {
   active: T
   onChange: (page: T) => void
-  groups: Record<string, T[]>
+  items: T[]
 }) {
   const disabled = useStates((s) => s.disabled)
   const title = useNav((s) => s.activeMainPage)
   const listId = useId()
   const highlighted = useRef<HTMLButtonElement>(null)
   const [cursor, setCursor] = useState<{ item: T; scroll: boolean } | null>(null)
-  const items = Object.values(groups).flat()
-  const grouped = Object.keys(groups).length > 1
   const open = cursor !== null && !disabled
   const label = '选择' + title + '功能'
 
@@ -82,7 +81,7 @@ function Picker<T extends string>({
   }
 
   return (
-    <div className="method-picker" data-wide={title === MAIN_PAGES_LABELS.STATISTICS}>
+    <div className="method-picker">
       <button
         type="button"
         role="combobox"
@@ -114,38 +113,29 @@ function Picker<T extends string>({
         hidden={!open}
         onMouseDown={(event) => event.preventDefault()}
       >
-        {Object.entries(groups).map(([group, methods]) => (
-          <div key={group} role="group" aria-label={group}>
-            {grouped && group !== methods[0] && (
-              <div className="method-group" aria-hidden>
-                {group}
-              </div>
-            )}
-            {methods.map((method) => {
-              const focused = cursor?.item === method
-              return (
-                <button
-                  key={method}
-                  ref={focused ? highlighted : null}
-                  type="button"
-                  role="option"
-                  id={listId + '-' + items.indexOf(method)}
-                  tabIndex={-1}
-                  aria-selected={method === active}
-                  data-highlighted={focused}
-                  onPointerMove={(event) => {
-                    if (!focused && event.pointerType === 'mouse')
-                      setCursor({ item: method, scroll: false })
-                  }}
-                  onClick={() => choose(method)}
-                >
-                  {method}
-                  {method === active && <Check size={15} aria-hidden />}
-                </button>
-              )
-            })}
-          </div>
-        ))}
+        {items.map((method, index) => {
+          const focused = cursor?.item === method
+          return (
+            <button
+              key={method}
+              ref={focused ? highlighted : null}
+              type="button"
+              role="option"
+              id={listId + '-' + index}
+              tabIndex={-1}
+              aria-selected={method === active}
+              data-highlighted={focused}
+              onPointerMove={(event) => {
+                if (!focused && event.pointerType === 'mouse')
+                  setCursor({ item: method, scroll: false })
+              }}
+              onClick={() => choose(method)}
+            >
+              {method}
+              {method === active && <Check size={15} aria-hidden />}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -159,14 +149,16 @@ export function MethodPicker() {
     case MAIN_PAGES_LABELS.VARIABLE:
       return (
         <Picker
-          groups={{ 变量处理: Object.values(VARIABLE_SUB_PAGES_LABELS) }}
+          items={Object.values(VARIABLE_SUB_PAGES_LABELS)}
           active={nav.activeVariableViewSubPage}
           onChange={nav.setVariableViewSubPage}
         />
       )
     case MAIN_PAGES_LABELS.PLOTS:
       return (
-        <Picker
+        <CatalogPicker
+          title="绘图"
+          key="plots"
           groups={PLOTS_SUB_PAGES_MAP}
           active={nav.activePlotsViewSubPage}
           onChange={nav.setPlotsViewSubPage}
@@ -174,7 +166,9 @@ export function MethodPicker() {
       )
     case MAIN_PAGES_LABELS.STATISTICS:
       return (
-        <Picker
+        <CatalogPicker
+          title="统计"
+          key="statistics"
           groups={STATISTICS_SUB_PAGES_MAP}
           active={nav.activeStatisticsViewSubPage}
           onChange={nav.setStatisticsViewSubPage}
@@ -183,7 +177,7 @@ export function MethodPicker() {
     case MAIN_PAGES_LABELS.TOOLS:
       return (
         <Picker
-          groups={{ 统计工具: Object.values(TOOLS_VIEW_SUB_PAGES_LABELS) }}
+          items={Object.values(TOOLS_VIEW_SUB_PAGES_LABELS)}
           active={nav.activeToolsViewSubPage}
           onChange={nav.setToolsViewSubPage}
         />

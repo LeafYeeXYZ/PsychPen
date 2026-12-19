@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vite-plus/test'
+
+import { groupFor, methodDetails, searchMethods } from '../src/components/views/methodCatalog'
+import {
+  PLOTS_SUB_PAGES_LABELS as plot,
+  PLOTS_SUB_PAGES_MAP as plots,
+  STATISTICS_SUB_PAGES_LABELS as stat,
+  STATISTICS_SUB_PAGES_MAP as stats,
+} from '../src/hooks/useNav'
+
+describe('方法选择器', () => {
+  it('每个方法恰好出现在一个小组，且有说明', () => {
+    expect(Object.values(stats).flat().toSorted()).toEqual(Object.values(stat).toSorted())
+    expect(Object.values(plots).flat().toSorted()).toEqual(Object.values(plot).toSorted())
+    for (const list of [...Object.values(stats), ...Object.values(plots)]) {
+      expect(list.length).toBeLessThanOrEqual(5)
+      list.forEach((item) => expect(methodDetails[item][0]).toBeTruthy())
+    }
+  })
+  it('跨分类查找别名、缩写和带连字符的方法', () => {
+    expect(groupFor(stats, stat.CFA)).toBe('因素分析')
+    expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])
+    expect(searchMethods(stats, 'Wilcoxon')[0]).toBe(stat.WILCOXON)
+    expect(searchMethods(stats, '卡方')).toEqual([stat.FREQUENCY, stat.CROSS_TAB])
+    expect(searchMethods(stats, 'mixed ANOVA')).toEqual([stat.MIXED_ANOVA])
+    expect(searchMethods(stats, '分层回归')).toEqual([stat.BLOCK_REGRESSION])
+    expect(searchMethods(plots, '3D')).toHaveLength(2)
+    expect(searchMethods(plots, 'q-q')).toEqual([plot.QQ_PLOT])
+  })
+})
