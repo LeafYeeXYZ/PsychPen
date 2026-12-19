@@ -50,38 +50,123 @@ table.three-line-table {
   overflow-wrap: anywhere;
   line-height: 1.25;
 }
-.data-summary button {
+.data-summary .count span {
+  display: inline-block;
+  max-width: 100%;
+}
+.data-filter {
+  position: relative;
+  top: -1px;
+  display: grid;
+  place-items: center;
   flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--muted);
+}
+.data-filter:hover,
+.data-filter:focus-visible,
+.data-filter[data-filtered='true'] {
+  color: var(--accent);
+}
+.data-filter[data-filtered='true']::after {
+  content: '';
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: currentColor;
 }
 .data-actions {
   grid-area: actions;
   justify-self: end;
 }
-.site-header .data-actions button {
-  height: 2.25rem;
-  padding-inline: 0.75rem;
+.data-clear:enabled {
+  color: light-dark(#b91c1c, #fca5a5);
+  border-color: currentColor;
 }
 .method-picker {
   grid-area: context;
   position: relative;
-  display: flex;
-  align-items: center;
-  width: 18rem;
-}
-.method-picker select {
-  width: 100%;
-  min-width: 0;
-  height: 2.25rem;
-  padding: 0 2.2rem 0 0.8rem;
+  width: 12.5rem;
   font-size: 0.875rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
+}
+@media (width >= 43rem) {
+  .method-picker[data-wide='true'] {
+    width: 18rem;
+  }
+}
+.method-trigger {
+  max-width: 100%;
+}
+.method-trigger span {
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
-.method-picker svg {
+.method-trigger[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.method-list {
   position: absolute;
-  right: 0.7rem;
-  pointer-events: none;
+  inset: calc(100% + 0.375rem) auto auto 0;
+  width: 100%;
+  max-height: calc(100dvh - 4rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: 0 8px 20px -6px #0f172a33;
+}
+.method-group {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0.5rem 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--muted);
+}
+.method-group::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.method-list [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.method-list [aria-selected='true'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.method-list [aria-selected='true'] svg {
+  flex: none;
+}
+.method-list [data-highlighted='true'] {
+  background: var(--soft);
+}
+@media (forced-colors: active) {
+  .method-list [data-highlighted='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+@media (pointer: coarse) {
+  .method-list [role='option'] {
+    min-height: 2.75rem;
+  }
 }
 .data-grid {
   height: 100%;
@@ -100,6 +185,7 @@ table.three-line-table {
 .workspace-body {
   min-width: 0;
   min-height: 0;
+  isolation: isolate;
   container-type: inline-size;
   overflow: auto;
 }
@@ -135,14 +221,12 @@ table.three-line-table {
 .component-form .ant-form-item-label > label {
   font-weight: bold;
 }
-.component-form button[type='submit'],
-.site-header .data-actions > button:first-child {
+.component-form button[type='submit'] {
   background: var(--line);
   border-color: var(--line);
   color: var(--surface);
 }
-.component-form button[type='submit']:hover,
-.site-header .data-actions > button:first-child:hover {
+.component-form button[type='submit']:hover {
   background: var(--accent);
   color: var(--surface);
 }
@@ -254,18 +338,13 @@ table.three-line-table {
     height: 18rem;
   }
 }
-@media (width < 58rem) {
-  .site-header .data-actions button {
-    padding-inline: 0.5rem;
-  }
-}
-@media (52rem <= width < 58rem) {
-  .data-actions .ant-btn-icon {
+@media (23.5rem <= width < 26.5rem) {
+  .site-header:has(.data-filter[data-filtered='true']) .data-actions svg {
     display: none;
   }
 }
-@media (43rem <= width < 52rem), (width < 29rem) {
-  .site-header .data-actions button {
+@media (43rem <= width < 48rem), (width < 23.5rem) {
+  .data-actions button {
     width: 2.25rem;
     padding: 0;
   }
@@ -278,7 +357,13 @@ table.three-line-table {
     width: 100%;
     min-width: 0;
   }
-  .data-summary,
+  .method-trigger {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .method-list {
+    max-height: calc(100dvh - 6.75rem);
+  }
   .data-actions {
     gap: 0.25rem;
   }

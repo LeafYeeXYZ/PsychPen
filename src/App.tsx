@@ -49,8 +49,13 @@ function Menu({ openAssistant }: { openAssistant: () => void }) {
   const modeTitle = dark ? '切换到浅色主题' : '切换到深色主题'
   return (
     <nav aria-label="主导航" className="nav-bar-group">
-      <button className="nav-side bd bg" aria-label={modeTitle} title={modeTitle} onClick={toggle}>
-        {dark ? <Sun size={17} /> : <Moon size={17} />}
+      <button
+        className="header-control header-icon"
+        aria-label={modeTitle}
+        title={modeTitle}
+        onClick={toggle}
+      >
+        {dark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
       <div className="nav-tabs">
         {Object.values(MAIN_PAGES_LABELS).map((label) => {
@@ -67,7 +72,7 @@ function Menu({ openAssistant }: { openAssistant: () => void }) {
               onClick={() => {
                 if (!locked && !disabled) navigate(label)
               }}
-              className="nav-tab bg bd"
+              className="header-control nav-tab"
             >
               <Icon size={16} />
               <span>{label}</span>
@@ -76,14 +81,14 @@ function Menu({ openAssistant }: { openAssistant: () => void }) {
         })}
       </div>
       <button
-        className="nav-side nav-assistant bd bg"
+        className="header-control nav-assistant"
         disabled={disabled}
         onClick={openAssistant}
-        title="AI 助手"
-        aria-label="AI 助手"
+        title="AI助手"
+        aria-label="AI助手"
       >
-        <BotMessageSquare size={18} />
-        <span>AI 助手</span>
+        <BotMessageSquare size={16} />
+        <span>AI助手</span>
       </button>
     </nav>
   )
@@ -118,7 +123,7 @@ export function App() {
   const Page = sections[page][0]
   const showTable = page === MAIN_PAGES_LABELS.DATA && hasData
   const revision = useData((s) => s.revision)
-  // AI 助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
+  // AI助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
   useEffect(
     () =>
@@ -167,7 +172,9 @@ export function App() {
             className="site-header"
             data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
           >
-            <Suspense fallback={null}>{showTable ? <DataSummary /> : <MethodPicker />}</Suspense>
+            <Suspense fallback={null}>
+              {showTable ? <DataSummary /> : <MethodPicker key={page} />}
+            </Suspense>
             <Menu openAssistant={() => setShowAI(true)} />
             {showTable && (
               <Suspense fallback={null}>
@@ -196,12 +203,12 @@ export function App() {
           <Suspense
             fallback={
               <p className="runtime-status" role="status">
-                正在打开 AI 助手…
+                正在打开 AI助手…
               </p>
             }
           >
             <Drawer
-              title="AI 助手"
+              title="AI助手"
               open={showAI}
               onClose={() => setShowAI(false)}
               size={drawerWidth}
@@ -210,7 +217,7 @@ export function App() {
                 onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
               }}
             >
-              <Suspense fallback={<p role="status">正在加载 AI 助手…</p>}>
+              <Suspense fallback={<p role="status">正在加载 AI助手…</p>}>
                 <AI key={String(hasData)} />
               </Suspense>
             </Drawer>

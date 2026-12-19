@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import {
   MAIN_PAGES_LABELS,
@@ -21,31 +22,132 @@ function Picker<T extends string>({
 }) {
   const disabled = useStates((s) => s.disabled)
   const title = useNav((s) => s.activeMainPage)
+  const listId = useId()
+  const highlighted = useRef<HTMLButtonElement>(null)
+  const [cursor, setCursor] = useState<{ item: T; scroll: boolean } | null>(null)
   const items = Object.values(groups).flat()
+  const grouped = Object.keys(groups).length > 1
+  const open = cursor !== null && !disabled
+  const label = '选择' + title + '功能'
+
+  useLayoutEffect(() => {
+    if (cursor?.scroll) highlighted.current?.scrollIntoView({ block: 'nearest' })
+  }, [cursor])
+
+  function choose(method: T) {
+    setCursor(null)
+    if (method !== active) onChange(method)
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+    const index = items.indexOf(cursor?.item ?? active)
+    let next: T
+    switch (event.key) {
+      case 'ArrowDown':
+        next = open ? items[(index + 1) % items.length] : active
+        break
+      case 'ArrowUp':
+        next = open ? items[(index + items.length - 1) % items.length] : active
+        break
+      case 'Home':
+        next = items[0]
+        break
+      case 'End':
+        next = items[items.length - 1]
+        break
+      case 'Enter':
+      case ' ':
+        if (!cursor) return
+        event.preventDefault()
+        choose(cursor.item)
+        return
+      case 'Escape':
+        if (!open) return
+        event.preventDefault()
+        setCursor(null)
+        return
+      default: {
+        if (event.key.length !== 1) return
+        const prefix = event.key.toLowerCase()
+        const match = [...items.slice(index + 1), ...items.slice(0, index + 1)].find((item) =>
+          item.toLowerCase().startsWith(prefix),
+        )
+        if (!match) return
+        next = match
+      }
+    }
+    event.preventDefault()
+    setCursor({ item: next, scroll: true })
+  }
+
   return (
-    <label className="method-picker">
-      <select
-        aria-label={'选择' + title + '功能'}
+    <div className="method-picker" data-wide={title === MAIN_PAGES_LABELS.STATISTICS}>
+      <button
+        type="button"
+        role="combobox"
+        className="header-control method-trigger"
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? listId + '-' + items.indexOf(cursor.item) : undefined}
         title={active}
-        value={active}
         disabled={disabled}
-        onChange={(event) => {
-          const method = items.find((item) => item === event.target.value)
-          if (method) onChange(method)
+        onKeyDown={handleKey}
+        onBlur={() => setCursor(null)}
+        // 防止 WebKit 在再次点击开关时先触发 blur，随后又把列表打开。
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true })
+          setCursor(open ? null : { item: active, scroll: true })
         }}
       >
+        <span>{active}</span>
+        <ChevronDown size={16} aria-hidden />
+      </button>
+      <div
+        id={listId}
+        className="method-list"
+        role="listbox"
+        tabIndex={-1}
+        aria-label={label}
+        hidden={!open}
+        onMouseDown={(event) => event.preventDefault()}
+      >
         {Object.entries(groups).map(([group, methods]) => (
-          <optgroup key={group} label={group}>
-            {methods.map((method) => (
-              <option key={method} value={method}>
-                {method}
-              </option>
-            ))}
-          </optgroup>
+          <div key={group} role="group" aria-label={group}>
+            {grouped && group !== methods[0] && (
+              <div className="method-group" aria-hidden>
+                {group}
+              </div>
+            )}
+            {methods.map((method) => {
+              const focused = cursor?.item === method
+              return (
+                <button
+                  key={method}
+                  ref={focused ? highlighted : null}
+                  type="button"
+                  role="option"
+                  id={listId + '-' + items.indexOf(method)}
+                  tabIndex={-1}
+                  aria-selected={method === active}
+                  data-highlighted={focused}
+                  onPointerMove={(event) => {
+                    if (!focused && event.pointerType === 'mouse')
+                      setCursor({ item: method, scroll: false })
+                  }}
+                  onClick={() => choose(method)}
+                >
+                  {method}
+                  {method === active && <Check size={15} aria-hidden />}
+                </button>
+              )
+            })}
+          </div>
         ))}
-      </select>
-      <ChevronDown size={16} aria-hidden />
-    </label>
+      </div>
+    </div>
   )
 }
 
