@@ -1,0 +1,83 @@
+[使用手册](README.md) · [项目首页](../README.md)
+
+# PsychPen 开发文档
+
+## 项目结构
+
+| 路径                                      | 用途                                              |
+| ----------------------------------------- | ------------------------------------------------- |
+| `src/components`、`src/styles`            | React 工作区、数据表格、图表和报告                |
+| `src/hooks`                               | 页面导航、浏览器存储、主题、AI 配置与 webR 会话   |
+| `src/lib/statistics`                      | 统计分布、检验、回归、信度与中介模型              |
+| `src/lib/plots`                           | 绘图选项、有效样本、分类汇总、散点拟合和词云      |
+| `src/lib/sheet`                           | 九种格式的导入与四种格式的导出                    |
+| `src/lib/calculates`                      | 数据清洗、表达式、统计报告、换算和中介分析 Worker |
+| `src/agent`、`src/tools`                  | 流式对话、工具校验执行、逐项确认与自定义导出沙箱  |
+| `worker/index.ts`、`cloudflare.config.ts` | Cloudflare Worker 入口与静态资源配置              |
+| `scripts`、`public/_headers`              | 构建插件、运行时资源及响应头                      |
+| `tests`                                   | 数据处理、文件格式、统计结果及 AI 协议测试        |
+
+统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
+
+`pnpm-workspace.yaml` 中的补丁分别处理 Numbers 负数写入和 3D 图表合成器的动态代码执行。升级上游库时请核对补丁及相应功能。`public/fonts` 包含 Maple Mono 和基于 Chill Round Gothic 制作的 PsychPen Round 子集及其 OFL 许可。
+
+## 开发说明
+
+请使用 Node.js 24.22.0 或更高版本和项目指定的 pnpm 12.29.0。项目采用 Vite+，由 `vite.config.ts` 统一配置 React Compiler、Tailwind CSS、格式化、类型感知 lint 和暂存区检查。以下命令均在项目根目录运行。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec vp config --hooks --no-agent
+pnpm run check
+pnpm run dev
+```
+
+`pnpm run check` 依次运行 `cf workers types`、`vp fmt` 和 `vp lint`，会写入格式化结果和本地生成的类型。已安装 Vite+ CLI 时也可使用 `vp run check` 和 `vp dev`。提交前会通过 `.vite-hooks/pre-commit` 运行 `vp staged`。
+
+| 任务                               | 命令                                      |
+| ---------------------------------- | ----------------------------------------- |
+| 检查格式，不改写文件               | `pnpm exec vp fmt --check`                |
+| 执行含类型检查的 lint              | `pnpm run lint`                           |
+| 运行自动化测试                     | `pnpm test`                               |
+| 构建并本地预览                     | `pnpm run build`，随后 `pnpm run preview` |
+| 汇总前端源代码到 `scripts/code.md` | `node scripts/genCodeMd.ts`               |
+
+### 统计实现与验证
+
+[统计方法一览](statistics.md)列出了各入口使用的引擎。`src/hooks/useNav.ts` 定义入口和分类，`src/components/views/methodCatalog.ts` 维护用途与搜索别名。统计表单和助手共用 `src/lib/calculates` 下的报告函数。纯文本报告直接返回 Markdown，带图的结果额外保留供页面渲染的图表参数。
+
+`src/lib/calculates/r` 中的脚本随应用打包，`runtime.ts` 将数据作为数值矩阵传入 webR，分类编码、变量名和报告标签由 TypeScript 处理。运行中的任务独占会话，取消会关闭对应的 Worker。Omega 沿用独立会话，取消行为见[信度说明](factors.md)。
+
+`pnpm test` 包含 TypeScript 数值对照、助手参数和基础 webR 测试。设置 `TEST_WEBR_PACKAGES=1` 可追加真实 `psych`、`lavaan` 和 `semTools` 测试，需要连接 webR 包仓库。在项目根目录运行 `TEST_WEBR_PACKAGES=1 pnpm run ci` 可连同类型、格式和构建一起检查。
+
+## 部署到 Cloudflare Workers
+
+`cloudflare.config.ts` 将 Worker 命名为 `psychpen`。应用通过 Cloudflare Vite 插件生成 `.cloudflare/output/v1`，使用 [Workers Static Assets 的静态文件优先路由](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)。工作区在页面内切换，不需要路径回退。缺失的脚本和其他未知路径由 Worker 返回带 `Cache-Control: no-store` 的 404。静态文件的[响应头](https://developers.cloudflare.com/workers/static-assets/headers/)由 `public/_headers` 和构建插件生成。
+
+```sh
+# 仅构建和演练，不上传
+pnpm run deploy:check
+
+# 首次发布前登录目标账户
+pnpm exec cf auth login
+
+# 构建并发布
+pnpm run deploy
+```
+
+生产站 [psychpen.leafyee.xyz](https://psychpen.leafyee.xyz) 使用 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) 连接 `LeafYeeXYZ/PsychPen`。推送到 `main` 会自动触发构建，其他分支不发布到生产站。`pnpm run ci` 先生成 Workers 类型，检查格式、lint 和类型，再执行测试并构建。任一步失败都会阻止本次发布。
+
+| Workers Builds 设置 | 值                                                     |
+| ------------------- | ------------------------------------------------------ |
+| 生产分支            | `main`                                                 |
+| 根目录              | `/`                                                    |
+| 构建命令            | `pnpm install --frozen-lockfile && pnpm run ci`        |
+| 部署命令            | `pnpm exec cf deploy --prebuilt --mode production`     |
+| 构建变量            | `SKIP_DEPENDENCY_INSTALL=true`，`NODE_VERSION=24.22.1` |
+| pnpm 版本           | 由 `package.json` 的 `packageManager` 锁定             |
+
+自定义域名在 Cloudflare 的「域和路由」中绑定到 `psychpen`，`workers.dev` 和预览 URL 已关闭。正常运行无需 D1、KV、R2 或服务端模型密钥。
+
+首次连接仓库或轮换凭据时，在 Worker 的「设置 → 构建 → API 令牌」中选择有效的[用户 API 令牌](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)。Workers Builds 目前不支持账户所有的令牌。若构建在安装依赖前提示令牌失效，更新令牌后可在构建记录中重试原提交。无需将密钥写入仓库或 GitHub Actions。
+
+部署后可在首页打开示例数据，并检查 `/build/missing.js` 返回 404。`/_webr/` 运行时和 AI 导出沙箱均由构建插件生成，请保留对应的静态文件与内容安全策略。

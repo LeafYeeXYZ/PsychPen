@@ -111,7 +111,7 @@ export function ImportData() {
         </p>
       </div>
       <footer className="landing-footer">
-        <a href={repo + '#psychpen-使用文档'} target="_blank" rel="noreferrer">
+        <a href={repo + '/tree/main/docs'} target="_blank" rel="noreferrer">
           <BookOpen size={14} />
           使用手册
         </a>

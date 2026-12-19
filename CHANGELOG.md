@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.3.0
+
+### Features
+
+- 新增 14 个统计入口，支持频数与 χ² 拟合优度、交叉表与 χ² 独立性、Spearman 相关、四种秩检验、两因素与混合设计方差分析、分块回归、调节效应、多重中介、EFA 和 CFA。2×2 交叉表同时给出 Fisher 精确检验。
+- 支持平行分析、碎石图、多组测量等价性、回归诊断、简单斜率和交互图。多重中介可指定并行或链式路径、控制变量与分组，比较组间效应差。
+- AI 助手支持全部 31 个统计入口。可在统计页继续调整参数，分别下载 Markdown 报告与 PNG 图表。
+
+### Improvements
+
+- 绘图和统计改为按类别浏览，支持用途提示、跨分类搜索、中英文别名和键盘导航。
+- 简单中介在直接与间接效应反向或总效应不稳定时提示谨慎解释中介比例。
+- 使用手册按任务拆分到 [docs](docs/README.md)，新增[统计方法和计算引擎对照表](docs/statistics.md)。项目首页末尾只保留最新版引用。
+
 ## 3.2.0
 
 ### Features
