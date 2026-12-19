@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 
 import { DataViewElement } from './components/views/DataView'
+import { MethodPicker } from './components/views/MethodPicker'
 import { PlotsView } from './components/views/PlotsView'
 import { StatisticsView } from './components/views/StatisticsView'
 import { ToolsView } from './components/views/ToolsView'
@@ -24,6 +25,12 @@ import { useStates } from './hooks/useStates'
 
 const Drawer = lazy(() => import('antd/es/drawer'))
 const AI = lazy(() => import('./components/assistant/AI').then((m) => ({ default: m.AI })))
+const DataSummary = lazy(() =>
+  import('./components/data/DataBar').then((m) => ({ default: m.DataSummary })),
+)
+const DataActions = lazy(() =>
+  import('./components/data/DataBar').then((m) => ({ default: m.DataActions })),
+)
 const sections = {
   [MAIN_PAGES_LABELS.DATA]: [DataViewElement, Table2],
   [MAIN_PAGES_LABELS.VARIABLE]: [VariableView, SlidersHorizontal],
@@ -40,67 +47,45 @@ function Menu({ openAssistant }: { openAssistant: () => void }) {
   const page = useNav((s) => s.activeMainPage)
   const navigate = useNav((s) => s.setMainPage)
   const modeTitle = dark ? '切换到浅色主题' : '切换到深色主题'
-  const [hover, setHover] = useState<MAIN_PAGES_LABELS | null>(null)
   return (
-    <header className="site-header">
-      <nav aria-label="主导航" className="nav-bar-group">
-        <button
-          className="nav-side bd bg"
-          aria-label={modeTitle}
-          title={modeTitle}
-          onClick={toggle}
-        >
-          {dark ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-        <div
-          className="nav-tabs"
-          onPointerLeave={() => setHover(null)}
-          onBlur={() => setHover(null)}
-        >
-          {Object.values(MAIN_PAGES_LABELS).map((label) => {
-            const Icon = sections[label][1]
-            const locked =
-              !hasData && label !== MAIN_PAGES_LABELS.DATA && label !== MAIN_PAGES_LABELS.TOOLS
-            return (
-              <button
-                key={label}
-                aria-label={label}
-                aria-current={page === label ? 'page' : undefined}
-                title={locked ? '导入数据后使用' + label : label}
-                aria-disabled={locked || disabled}
-                onClick={() => {
-                  if (!locked && !disabled) navigate(label)
-                }}
-                className="nav-tab bg bd"
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== 'touch') setHover(label)
-                }}
-                onFocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) setHover(label)
-                }}
-                data-expanded={(hover ?? page) === label}
-              >
-                <Icon size={16} />
-                <span className="nav-tab-label-track">
-                  <span className="nav-tab-label-clip">
-                    <span>{label}</span>
-                  </span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <button
-          className="nav-side bd bg"
-          disabled={disabled}
-          onClick={openAssistant}
-          title="AI 助手"
-          aria-label="AI 助手"
-        >
-          <BotMessageSquare size={18} />
-        </button>
-      </nav>
-    </header>
+    <nav aria-label="主导航" className="nav-bar-group">
+      <button className="nav-side bd bg" aria-label={modeTitle} title={modeTitle} onClick={toggle}>
+        {dark ? <Sun size={17} /> : <Moon size={17} />}
+      </button>
+      <div className="nav-tabs">
+        {Object.values(MAIN_PAGES_LABELS).map((label) => {
+          const Icon = sections[label][1]
+          const locked =
+            !hasData && label !== MAIN_PAGES_LABELS.DATA && label !== MAIN_PAGES_LABELS.TOOLS
+          return (
+            <button
+              key={label}
+              aria-label={label}
+              aria-current={page === label ? 'page' : undefined}
+              title={locked ? '导入数据后使用' + label : label}
+              aria-disabled={locked || disabled}
+              onClick={() => {
+                if (!locked && !disabled) navigate(label)
+              }}
+              className="nav-tab bg bd"
+            >
+              <Icon size={16} />
+              <span>{label}</span>
+            </button>
+          )
+        })}
+      </div>
+      <button
+        className="nav-side nav-assistant bd bg"
+        disabled={disabled}
+        onClick={openAssistant}
+        title="AI 助手"
+        aria-label="AI 助手"
+      >
+        <BotMessageSquare size={18} />
+        <span>AI 助手</span>
+      </button>
+    </nav>
   )
 }
 
@@ -126,10 +111,12 @@ export function App() {
   const setMessage = useStates((s) => s.setMessageApi)
   const [api, holder] = message.useMessage({ top: 72 })
   const page = useNav((s) => s.activeMainPage)
+  const view = useNav((s) => s.currentPageInfo())
   const navigate = useNav((s) => s.setMainPage)
   const [showAI, setShowAI] = useState<boolean | null>(null)
   const [drawerWidth, setDrawerWidth] = useState(680)
   const Page = sections[page][0]
+  const showTable = page === MAIN_PAGES_LABELS.DATA && hasData
   const revision = useData((s) => s.revision)
   // AI 助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
@@ -176,13 +163,24 @@ export function App() {
         }}
       >
         <div className="app-shell bg">
-          <Menu openAssistant={() => setShowAI(true)} />
+          <header
+            className="site-header"
+            data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
+          >
+            <Suspense fallback={null}>{showTable ? <DataSummary /> : <MethodPicker />}</Suspense>
+            <Menu openAssistant={() => setShowAI(true)} />
+            {showTable && (
+              <Suspense fallback={null}>
+                <DataActions />
+              </Suspense>
+            )}
+          </header>
           {status && (
             <p className="runtime-status" role="status">
               {status}
             </p>
           )}
-          <main>
+          <main key={view} className="workspace-body" aria-label={view}>
             <Suspense
               fallback={
                 <p className="loading" role="status">

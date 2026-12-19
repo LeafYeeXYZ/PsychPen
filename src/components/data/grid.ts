@@ -14,7 +14,7 @@ const gridTheme = themeQuartz.withParams({
   borderColor: 'var(--rule)',
   headerBackgroundColor: 'var(--soft)',
   rowHoverColor: 'var(--soft)',
-  wrapperBorder: { color: 'var(--line)' },
+  wrapperBorder: false,
   columnBorder: true,
 })
 export { gridTheme }

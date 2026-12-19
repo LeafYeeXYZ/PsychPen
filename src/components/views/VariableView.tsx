@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 
 import { VARIABLE_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
-import { Workspace } from './Workspace'
+
 const pages = {
   [VARIABLE_SUB_PAGES_LABELS.VARIABLE_TABLE]: lazy(() =>
     import('../variable/VariableTable.tsx').then((m) => ({ default: m.VariableTable })),
@@ -24,15 +24,6 @@ const pages = {
 }
 export function VariableView() {
   const active = useNav((s) => s.activeVariableViewSubPage)
-  const change = useNav((s) => s.setVariableViewSubPage)
   const Current = pages[active]
-  return (
-    <Workspace
-      groups={{ 变量处理: Object.values(VARIABLE_SUB_PAGES_LABELS) }}
-      active={active}
-      onChange={change}
-    >
-      <Current />
-    </Workspace>
-  )
+  return <Current />
 }

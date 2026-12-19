@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 
-import { STATISTICS_SUB_PAGES_LABELS, useNav, STATISTICS_SUB_PAGES_MAP } from '../../hooks/useNav'
-import { Workspace } from './Workspace'
+import { STATISTICS_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
+
 const TTest = lazy(() => import('../statistics/TTest').then((m) => ({ default: m.TTest })))
 const pages = {
   [STATISTICS_SUB_PAGES_LABELS.DESCRIPTION]: lazy(() =>
@@ -58,11 +58,6 @@ const pages = {
 }
 export function StatisticsView() {
   const active = useNav((s) => s.activeStatisticsViewSubPage)
-  const change = useNav((s) => s.setStatisticsViewSubPage)
   const Current = pages[active]
-  return (
-    <Workspace groups={STATISTICS_SUB_PAGES_MAP} active={active} onChange={change}>
-      <Current />
-    </Workspace>
-  )
+  return <Current />
 }

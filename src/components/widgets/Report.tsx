@@ -60,6 +60,7 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
         </Button>
       </Popover>
       <Button
+        className="shrink-0"
         aria-label="下载 Markdown 结果"
         title="下载 Markdown 结果"
         icon={<Download size={16} />}

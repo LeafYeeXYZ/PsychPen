@@ -59,8 +59,10 @@ export function ImportData() {
       className="landing"
       data-over={over}
       onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
-        setOver(true)
+        e.dataTransfer.dropEffect = disabled ? 'none' : 'copy'
+        setOver(!disabled)
       }}
       onDragLeave={(e) => {
         if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
@@ -69,6 +71,7 @@ export function ImportData() {
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
+        if (disabled || !e.dataTransfer.types.includes('Files')) return
         const files = e.dataTransfer.files
         if (files.length === 1) void load(files[0])
         else setError('每次请选择一个文件')
@@ -78,35 +81,38 @@ export function ImportData() {
         <GraphPaper />
         <h1>PsychPen</h1>
         <p className="tagline">在线统计分析与数据可视化</p>
-        <div className="landing-actions">
-          <input
-            hidden
-            type="file"
-            ref={input}
-            accept={supported.map((type) => '.' + type).join(',')}
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) void load(file)
-            }}
-          />
-          <button
-            className="paper-button primary"
-            disabled={disabled}
-            onClick={() => input.current?.click()}
-          >
-            <FolderOpen size={18} />
-            导入数据
-          </button>
-          <button className="paper-button" disabled={disabled} onClick={() => void load()}>
-            <FileSpreadsheet size={17} />
-            打开示例数据
-          </button>
+        <div className="drop-zone">
+          <div className="landing-actions">
+            <input
+              hidden
+              type="file"
+              ref={input}
+              accept={supported.map((type) => '.' + type).join(',')}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) void load(file)
+              }}
+            />
+            <button
+              className="paper-button primary"
+              disabled={disabled}
+              onClick={() => input.current?.click()}
+            >
+              <FolderOpen size={18} />
+              导入数据
+            </button>
+            <button className="paper-button" disabled={disabled} onClick={() => void load()}>
+              <FileSpreadsheet size={17} />
+              打开示例数据
+            </button>
+          </div>
+          <p className="import-status" role="status">
+            {!progress && <Upload size={16} aria-hidden />}
+            {progress || (over ? '松开以导入文件' : '也可以将文件拖到这里')}
+          </p>
+          <p className="formats">{supported.map((type) => '.' + type).join('  ')}</p>
         </div>
-        <p className="import-status" role="status">
-          {progress || (over ? '松开以导入文件' : '也可以将文件拖到这里')}
-        </p>
-        <p className="formats">{supported.map((type) => '.' + type).join('  ')}</p>
         {error && (
           <p role="alert" className="import-error">
             {error}
@@ -122,11 +128,7 @@ export function ImportData() {
           <BookOpen size={14} />
           使用手册
         </a>
-        <a
-          href="https://blog.leafyee.xyz/2024/05/22/FaceIdentify/"
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a href="https://leaf.place/Posts/FaceIdentify" target="_blank" rel="noreferrer">
           示例来源
           <ArrowUpRight size={13} />
         </a>
@@ -135,12 +137,6 @@ export function ImportData() {
           <ArrowUpRight size={13} />
         </a>
       </footer>
-      {over && (
-        <div className="drop-mask">
-          <Upload size={36} />
-          松开以导入数据
-        </div>
-      )}
     </div>
   )
 }

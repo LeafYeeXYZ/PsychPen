@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 
-import { PLOTS_SUB_PAGES_LABELS, useNav, PLOTS_SUB_PAGES_MAP } from '../../hooks/useNav'
-import { Workspace } from './Workspace'
+import { PLOTS_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
+
 const pages = {
   [PLOTS_SUB_PAGES_LABELS.BASIC_BOX_PLOT]: lazy(() =>
     import('../plots/BasicBoxPlot').then((m) => ({ default: m.BasicBoxPlot })),
@@ -42,11 +42,6 @@ const pages = {
 }
 export function PlotsView() {
   const active = useNav((s) => s.activePlotsViewSubPage)
-  const change = useNav((s) => s.setPlotsViewSubPage)
   const Current = pages[active]
-  return (
-    <Workspace groups={PLOTS_SUB_PAGES_MAP} active={active} onChange={change}>
-      <Current />
-    </Workspace>
-  )
+  return <Current />
 }

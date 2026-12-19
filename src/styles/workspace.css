@@ -31,45 +31,46 @@ table.three-line-table {
   @apply w-full text-center text-base leading-8 text-gray-700 dark:text-white;
 }
 
-.workspace {
-  width: 100%;
-  max-width: 106rem;
-  margin: auto;
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 1rem;
-  padding: 0.6rem clamp(1rem, 3vw, 3.2rem) clamp(1rem, 3vw, 2rem);
-}
-.workspace-bar,
+.data-summary,
 .data-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: max-content;
 }
-.workspace-bar h1 {
-  font-weight: 700;
-  font-size: 1.6rem;
-  letter-spacing: -0.04em;
-  line-height: 1.4;
+.data-summary {
+  grid-area: context;
 }
-.workspace-bar .count {
+.data-summary .count {
   color: var(--muted);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  max-width: clamp(10rem, 100vw - 47rem, 22rem);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.data-summary button {
+  flex: none;
 }
 .data-actions {
-  margin-left: auto;
+  grid-area: actions;
+  justify-self: end;
+}
+.site-header .data-actions button {
+  height: 2.25rem;
+  padding-inline: 0.75rem;
 }
 .method-picker {
+  grid-area: context;
   position: relative;
   display: flex;
   align-items: center;
-  max-width: 100%;
-  min-width: 0;
+  width: 18rem;
 }
 .method-picker select {
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
   height: 2.25rem;
   padding: 0 2.2rem 0 0.8rem;
   font-size: 0.875rem;
@@ -82,6 +83,20 @@ table.three-line-table {
   right: 0.7rem;
   pointer-events: none;
 }
+.data-grid {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.data-grid > div {
+  min-height: 0;
+  flex: 1;
+}
+.data-notice {
+  padding: 0.25rem 0.75rem;
+  background: var(--soft);
+  font-size: 0.8125rem;
+}
 .workspace-body {
   min-width: 0;
   min-height: 0;
@@ -92,7 +107,6 @@ table.three-line-table {
   height: 100%;
   display: grid;
   grid-template-columns: clamp(21rem, 31%, 25rem) minmax(0, 1fr);
-  gap: 1.25rem;
 }
 .component-form,
 .component-result,
@@ -102,8 +116,11 @@ table.three-line-table {
   min-width: 0;
   padding: 1.25rem;
   overflow: auto;
-  border: 1px solid var(--line);
   background: var(--surface);
+}
+.component-form,
+.conversion-panel:first-child {
+  border-inline-end: 1px solid var(--rule);
 }
 .component-form {
   display: flex;
@@ -119,13 +136,13 @@ table.three-line-table {
   font-weight: bold;
 }
 .component-form button[type='submit'],
-.workspace-bar .data-actions > button:first-child {
+.site-header .data-actions > button:first-child {
   background: var(--line);
   border-color: var(--line);
   color: var(--surface);
 }
 .component-form button[type='submit']:hover,
-.workspace-bar .data-actions > button:first-child:hover {
+.site-header .data-actions > button:first-child:hover {
   background: var(--accent);
   color: var(--surface);
 }
@@ -150,14 +167,17 @@ table.three-line-table {
 }
 .variable-tables {
   display: grid;
-  grid-template-rows: minmax(17rem, 1fr) minmax(9rem, 30%);
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: max(6.5rem, 30%);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
-  gap: 1rem;
+}
+.variable-tables > :nth-child(2) {
+  border-top: 1px solid var(--rule);
 }
 .conversion {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
   height: 100%;
 }
 .conversion-panel {
@@ -195,7 +215,11 @@ table.three-line-table {
   .conversion {
     grid-template-columns: 100%;
     height: auto;
-    gap: 1rem;
+  }
+  .component-form,
+  .conversion-panel:first-child {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--rule);
   }
   .component-form,
   .component-result,
@@ -230,32 +254,39 @@ table.three-line-table {
     height: 18rem;
   }
 }
-@media (max-width: 690px) {
-  .workspace {
-    padding: 0.25rem 0.8rem 1rem;
-    gap: 0.75rem;
-  }
-  .workspace-bar h1 {
-    font-size: 1.25rem;
-  }
-  .workspace-bar {
-    gap: 0.5rem;
-  }
-  .method-picker {
-    flex: 1;
-  }
-  .method-picker select {
-    width: 100%;
-  }
-  .data-actions {
-    width: 100%;
-    margin-left: 0;
-    gap: 0.4rem;
-  }
-  .data-actions button {
+@media (width < 58rem) {
+  .site-header .data-actions button {
     padding-inline: 0.5rem;
-    flex: auto;
-    font-size: 13px;
+  }
+}
+@media (52rem <= width < 58rem) {
+  .data-actions .ant-btn-icon {
+    display: none;
+  }
+}
+@media (43rem <= width < 52rem), (width < 29rem) {
+  .site-header .data-actions button {
+    width: 2.25rem;
+    padding: 0;
+  }
+  .data-action-label {
+    display: none;
+  }
+}
+@media (width < 43rem) {
+  .method-picker {
+    width: 100%;
+    min-width: 0;
+  }
+  .data-summary,
+  .data-actions {
+    gap: 0.25rem;
+  }
+  .data-summary {
+    min-width: 0;
+  }
+  .data-summary .count {
+    font-size: 0.8125rem;
   }
   .ant-space-compact {
     max-width: 100%;
@@ -263,15 +294,6 @@ table.three-line-table {
   .ant-modal-body .ant-tag {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-}
-@media (max-height: 480px) {
-  .workspace {
-    height: auto;
-    min-height: 34rem;
-  }
-  .site-header {
-    padding-block: 0.5rem;
   }
 }
 
