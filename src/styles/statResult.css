@@ -1,16 +1,20 @@
+:root {
+  color-scheme: light;
+  color: #172554;
+  background: #fff;
+  --significant: #b91c1c;
+}
 :root.dark {
-  * {
-    color: white;
-  }
-  table {
-    border-top: 2px solid #ffffff !important;
-    border-bottom: 2px solid #ffffff !important;
-    & thead:after {
-      border-top: 1px solid #ffffff !important;
-    }
-  }
+  color-scheme: dark;
+  background: #020617;
+  color: #eff6ff;
+  --significant: #fca5a5;
+}
+:root.dark.chat {
+  background: #0f172a;
 }
 * {
+  scrollbar-width: thin;
   font-family:
     'Times', 'Times New Roman', '宋体', 'SimSun', '华文宋体', 'STSong', sans-serif; /* 所有数字和英文字体都用 Times New Roman */
   line-height: 1.55em; /* 1.5倍行距 */
@@ -73,7 +77,6 @@ ol {
   }
   & a {
     text-decoration: none;
-    color: black;
   }
 }
 blockquote {
@@ -93,9 +96,8 @@ table {
   /* 表格: 小五号宋体 */
   font-size: 12px;
   position: relative;
-  border-top: 2px solid black;
-  border-bottom: 2px solid black;
-  /* width: 100%; */
+  border-block: 2px solid currentColor;
+  white-space: nowrap;
   max-width: 100%;
   margin: 0 auto;
   margin-bottom: 10px;
@@ -109,24 +111,16 @@ table {
     content: '';
     display: block;
     position: absolute;
-    border-top: 1px solid #00000060;
+    border-top: 1px solid currentColor;
     width: 100%;
   }
 }
 
 body {
-  color: #172554;
-  background: transparent;
   overflow-wrap: anywhere;
-}
-.dark body {
-  color: #eff6ff;
 }
 .table-container {
   overflow-x: auto;
-}
-table {
-  white-space: nowrap;
 }
 a {
   color: inherit;
@@ -138,8 +132,5 @@ a {
 }
 
 .significant {
-  color: #b91c1c;
-}
-.dark .significant {
-  color: #fca5a5;
+  color: var(--significant);
 }

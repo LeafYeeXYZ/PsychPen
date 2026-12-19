@@ -7,9 +7,9 @@ import { useData } from '../../hooks/useData'
 import { useNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
-import { renderMarkdown } from '../../lib/markdown'
 import type { ToolDisplay } from '../../tools/executeTool'
 import { Result } from '../widgets/Result'
+import { ChatMarkdown } from './ChatMarkdown'
 import { ToolCall, ActionPreview, type Pending } from './ToolCall'
 
 const compactionHints = {
@@ -98,7 +98,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
           setAtEnd(view.scrollHeight - view.scrollTop - view.clientHeight < 36)
         }}
       >
-        <div ref={entries}>
+        <div ref={entries} className="agent-entries">
           {messages.map((message) => {
             const user = message.role === 'user'
             const result = message.role === 'tool'
@@ -135,16 +135,13 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                         (display?.kind === 'workspace' ? text.split('。')[0] : text)}
                     </p>
                   </div>
-                ) : user ? (
-                  <p className="agent-question bd">{text}</p>
-                ) : (
-                  text && (
-                    <div
-                      className="markdown"
-                      dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }}
-                    />
-                  )
-                )}
+                ) : text ? (
+                  <ChatMarkdown
+                    content={text}
+                    user={user}
+                    streaming={loading && last === message && message.role === 'assistant'}
+                  />
+                ) : null}
                 {stale && <p className="agent-hint">数据已变更，以上为变更前的结果。</p>}
                 {message.excerpt !== undefined && (
                   <p className="agent-hint">
@@ -222,7 +219,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
       </div>
       {!atEnd && (
         <button
-          className="bd bg agent-small absolute right-3 bottom-1 shadow-sm"
+          className="bd bg agent-small absolute right-(--agent-inset) bottom-2 shadow-sm"
           aria-label="滚动到最新消息"
           onClick={scrollToEnd}
         >

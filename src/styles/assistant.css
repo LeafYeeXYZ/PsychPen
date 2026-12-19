@@ -1,8 +1,15 @@
+.agent-chat,
+.agent-config {
+  --agent-inset: 1.5rem;
+}
+.agent-config {
+  max-width: calc(32rem + 2 * var(--agent-inset));
+  padding: var(--agent-inset);
+}
 .agent-chat {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
   color: var(--line);
 }
 .agent-hint {
@@ -40,6 +47,7 @@
 .agent-compose {
   flex: none;
   container: composer / inline-size;
+  margin: 0 var(--agent-inset) var(--agent-inset);
 }
 .agent-compose:focus-within {
   border-color: var(--accent);
@@ -57,6 +65,7 @@
 }
 .agent-toolbar {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
   padding: 0 0.5rem 0.5rem;
@@ -65,33 +74,33 @@
   flex: none;
 }
 .agent-usage {
-  padding: 0 0.6rem 0.25rem;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.agent-usage summary {
-  cursor: pointer;
-  line-height: 1.7rem;
-}
-.agent-usage summary:hover,
-.agent-usage[open] summary {
-  color: var(--line);
-}
-.agent-usage summary span {
-  display: inline-block;
-  margin-right: 0.65rem;
-}
-.agent-usage > div {
-  line-height: 1.65;
-  max-height: 22dvh;
-  overflow: auto;
-  padding-bottom: 0.4rem;
 }
 .agent-send {
   background: var(--soft);
 }
+@container composer (width < 34rem) {
+  .agent-toolbar {
+    flex-wrap: wrap;
+  }
+  .agent-usage {
+    flex-basis: 100%;
+  }
+}
 @container composer (width < 26rem) {
   .agent-toolbar {
     gap: 0.25rem;
+  }
+  .agent-usage {
+    margin-bottom: 0.25rem;
   }
   .agent-clear {
     width: 2rem;
@@ -105,11 +114,12 @@
   min-height: 0;
   overflow: auto;
   margin: auto;
+  width: 100%;
+  padding: var(--agent-inset) max(var(--agent-inset), 50% - 12.5rem);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  max-width: 25rem;
   gap: 0.75rem;
   line-height: 1.8;
 }
@@ -131,7 +141,9 @@
   overflow: auto;
   overflow-wrap: anywhere;
   scroll-behavior: auto;
-  padding: 0.25rem 0.25rem 1rem 0;
+}
+.agent-entries {
+  padding: var(--agent-inset) var(--agent-inset) 1rem;
 }
 .agent-entry {
   display: flex;
@@ -153,12 +165,6 @@
   align-items: center;
   gap: 0.4rem;
 }
-.agent-question {
-  background: var(--soft);
-  padding: 0.5rem 0.8rem;
-  max-width: 94%;
-  white-space: pre-wrap;
-}
 .agent-report,
 .agent-tool {
   width: 100%;
@@ -178,12 +184,10 @@
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
-.agent-entry .markdown {
-  max-width: 100%;
-}
 @media (max-width: 600px) {
-  .ant-drawer .ant-drawer-body {
-    padding: 1rem;
+  .agent-chat,
+  .agent-config {
+    --agent-inset: 1rem;
   }
   .agent-intro h2 {
     font-size: 1.125rem;

@@ -2,8 +2,6 @@ import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
 import katex from 'marked-katex-extension'
 
-import '../styles/markdown.css'
-
 const markdown = new Marked(
   katex({ output: 'mathml', throwOnError: false, trust: false, maxSize: 20, maxExpand: 500 }),
 )

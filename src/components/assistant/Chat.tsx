@@ -52,7 +52,7 @@ export function Chat({
   usage,
   onClear,
 }: Props) {
-  const ai = useAssistant((s) => s.ai)
+  const configured = useAssistant((s) => s.ai !== null)
   const hasData = useData((s) => Boolean(s.data))
   const hasReport = useAnalysisState((s) => Boolean(s.report))
   const currentPlot = usePlotRequest((s) => s.current?.page)
@@ -128,10 +128,10 @@ export function Chat({
     setMessages(messages.slice(0, index))
     edit(content)
   }
-  if (!ai || editing)
+  if (!configured || editing)
     return (
-      <div className="mx-auto max-w-lg">
-        {ai && (
+      <div className="agent-config mx-auto">
+        {configured && (
           <button className="agent-small bd mb-4" onClick={() => setEditing(false)}>
             返回对话
           </button>
@@ -139,7 +139,7 @@ export function Chat({
         <ConfigAI onSaved={() => setEditing(false)} />
       </div>
     )
-  const stats = usage && describeUsage(usage)
+  const stats = messages.length > 0 && usage && describeUsage(usage)
   return (
     <div className="agent-chat">
       {messages.length === 0 ? (
@@ -189,23 +189,13 @@ export function Chat({
           }}
           placeholder="按 Shift + Enter 发送消息"
         />
-        {stats && (
-          <details className="agent-hint agent-usage">
-            <summary>
-              <span>{stats.input}</span>
-              {stats.cache && <span>{stats.cache}</span>}
-            </summary>
-            <div>
-              {stats.details.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-          </details>
-        )}
         <div className="agent-toolbar">
-          <span className="agent-hint flex-1 truncate" title={ai.model + ' · ' + ai.endpoint}>
-            {ai.model}
-          </span>
+          {stats && (
+            <div className="agent-usage">
+              <span>上下文 {stats.input}</span>
+              {stats.cache && <span>{stats.cache}</span>}
+            </div>
+          )}
           {messages.length > 0 && (
             <button
               disabled={loading}

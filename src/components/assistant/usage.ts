@@ -1,4 +1,4 @@
-import { compactTarget, contextLimit, contextWindow } from '../../agent/budget'
+import { contextLimit } from '../../agent/budget'
 import type { CompletionUsage } from '../../agent/completionState'
 
 export type ConversationUsage = {
@@ -20,7 +20,7 @@ export function recordUsage(
   }
 }
 
-const number = new Intl.NumberFormat('zh-CN')
+const thousands = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1, useGrouping: false })
 const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 })
 
 function rate(part: number, total: number) {
@@ -30,43 +30,17 @@ function rate(part: number, total: number) {
   return percent.format(ratio)
 }
 
-export function describeUsage({ last, reportedTotal, reportedCompaction }: ConversationUsage) {
-  const { promptTokens, estimatedPromptTokens, cachedTokens, totalTokens } = last
+export function describeUsage({ last }: ConversationUsage) {
+  const { promptTokens, estimatedPromptTokens, cachedTokens } = last
   const tokens = promptTokens ?? estimatedPromptTokens
+  if (tokens === undefined) return
   const estimated = promptTokens === undefined
+  const amount = tokens > 0 && tokens < 100 ? '<0.1' : thousands.format(tokens / 1000)
   const input =
-    tokens === undefined
-      ? '上次输入未上报'
-      : (estimated ? '上次输入约 ' : '上次输入 ') +
-        number.format(tokens) +
-        ' / ' +
-        contextLimit / 1000 +
-        'k'
-  const details: string[] = []
-  let cache: string | undefined
-  if (tokens !== undefined)
-    details.push(
-      (estimated ? '上次输入为本地估算，约占有效窗口的 ' : '上次输入占有效窗口的 ') +
-        rate(tokens, contextLimit),
-    )
-  if (promptTokens && cachedTokens !== undefined) {
-    cache = '缓存命中 ' + rate(cachedTokens, promptTokens)
-    details.push('上次输入中有 ' + number.format(cachedTokens) + ' tokens 命中缓存')
-  }
-  if (totalTokens !== undefined)
-    details.push('上次请求共 ' + number.format(totalTokens) + ' tokens')
-  if (reportedTotal)
-    details.push('本次对话累计上报 ' + number.format(reportedTotal) + ' tokens，含输入和输出')
-  if (reportedCompaction)
-    details.push('其中模型压缩累计上报 ' + number.format(reportedCompaction) + ' tokens')
-  details.push(
-    '按总窗口 ' +
-      number.format(contextWindow) +
-      ' tokens 规划，输入达到 ' +
-      number.format(contextLimit) +
-      ' tokens 时，会额外请求当前模型一次，将上下文压缩到约 ' +
-      number.format(compactTarget) +
-      ' tokens。',
-  )
-  return { input, cache, details }
+    (estimated ? '约 ' : '') + amount + ' / ' + thousands.format(contextLimit / 1000) + ' K'
+  const cache =
+    promptTokens && cachedTokens !== undefined
+      ? '缓存命中 ' + rate(cachedTokens, promptTokens)
+      : undefined
+  return { input, ...(cache && { cache }) }
 }

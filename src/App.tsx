@@ -208,7 +208,7 @@ export function App() {
               open={showAI}
               onClose={() => setShowAI(false)}
               size={drawerWidth}
-              styles={{ wrapper: { maxWidth: '100vw' } }}
+              styles={{ wrapper: { maxWidth: '100vw' }, body: { padding: 0 } }}
               resizable={{
                 onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
               }}

@@ -30,6 +30,8 @@
   },
   "dependencies": {
     "@e965/xlsx": "0.20.3",
+    "@pierre/highlights": "^0.7.0",
+    "@pierre/words": "^0.3.0",
     "ag-grid-community": "^37.0.0",
     "ag-grid-react": "^37.0.0",
     "antd": "^6.7.4",
@@ -47,6 +49,7 @@
     "marked": "^18.4.2",
     "marked-katex-extension": "^5.1.13",
     "ml-kmeans": "^7.0.1",
+    "pele": "^1.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-error-boundary": "^6.0.0",

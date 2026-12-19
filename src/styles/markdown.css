@@ -1,68 +1,105 @@
+@reference './main.css';
+@import '@pierre/words/styles.css' layer(components);
+
+@supports not (color: light-dark(#000, #fff)) {
+  [data-markdown='code-block'] span[style*='--hls-light'] {
+    @apply text-(--hls-light) dark:text-(--hls-dark);
+  }
+}
+
 .markdown {
-  position: relative;
-  overflow: hidden;
-  & hr {
-    margin: 1rem auto;
-  }
-  & .table-container {
-    overflow-x: auto;
-    & table {
-      position: relative;
-      border-top: 2px solid black;
-      border-bottom: 2px solid black;
-      max-width: 100%;
-      margin: 1rem auto;
-      white-space: nowrap;
-      & th,
-      & td {
-        font-weight: normal;
-        white-space: nowrap;
-        padding: 5px 10px;
-        text-align: center;
-      }
-      & * {
-        overflow: hidden;
-        text-wrap: nowrap;
-      }
-      & thead::after {
-        /* 用来做三线表中间的横线 */
-        content: '';
-        display: block;
-        position: absolute;
-        border-top: 1px solid #00000060;
-        width: 100%;
-      }
-    }
-  }
-}
-
-:root:has(meta[name='color-scheme'][content='dark']) {
-  .markdown .table-container table {
-    border-top: 2px solid #ffffff !important;
-    border-bottom: 2px solid #ffffff !important;
-    & thead:after {
-      border-top: 1px solid #ffffff !important;
-    }
-  }
-}
-
-.markdown :is(pre, code) {
-  white-space: pre-wrap;
+  @apply isolate max-w-full min-w-0 text-sm;
+  contain: layout style;
   overflow-wrap: anywhere;
-}
-.markdown p + p {
-  margin-block-start: 0.8rem;
-}
-.markdown :is(ol, ul) {
-  list-style: revert;
-  padding-inline-start: 1.3em;
-}
-.markdown :is(h1, h2, h3) {
-  font-weight: 700;
-  margin-block: 0.6rem;
-}
-.markdown .katex-display {
-  display: block;
-  overflow-x: auto;
-  margin: 1rem auto;
+
+  &.agent-question {
+    @apply max-w-[94%] bg-blue-50/50 px-2 py-1 dark:bg-blue-950/80;
+    p {
+      white-space: pre-wrap;
+    }
+  }
+  &[data-streaming] {
+    overflow-x: auto;
+  }
+  h1 {
+    @apply my-4 text-2xl font-bold;
+  }
+  h2 {
+    @apply my-3 text-xl font-bold;
+  }
+  h3 {
+    @apply my-2 text-lg font-bold;
+  }
+  h4,
+  h5,
+  h6 {
+    @apply my-2 text-base font-bold;
+  }
+  a[href] {
+    @apply text-blue-600 underline dark:text-blue-400;
+  }
+  li,
+  p {
+    @apply my-2 leading-7;
+  }
+  blockquote {
+    @apply my-4 border-l-2 border-blue-950 pl-2 text-sm dark:border-blue-50;
+  }
+  div[data-markdown='code-block'],
+  div[data-markdown='code-header'] {
+    @apply rounded-none border-blue-950 dark:border-blue-50;
+  }
+  code:not(pre code) {
+    @apply rounded bg-blue-50 px-1 py-0.5 text-sm text-blue-950/85 dark:bg-slate-800 dark:text-blue-50/85;
+  }
+  ul {
+    @apply my-4 list-disc pl-5;
+  }
+  ol {
+    @apply my-4 list-decimal;
+    padding-inline-start: 3.5ch;
+  }
+  hr {
+    @apply my-4 border-t border-dashed border-blue-950 dark:border-blue-50;
+  }
+  th,
+  td {
+    @apply border-blue-950 whitespace-nowrap dark:border-blue-50;
+  }
+  .agent-equation {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  span.agent-equation {
+    display: inline-block;
+    vertical-align: middle;
+  }
+  svg.pele {
+    @apply mx-auto my-4 max-w-full;
+    --pele-bg: --theme(--color-white inline);
+    --pele-fg: --theme(--color-blue-950 inline);
+    --pele-muted: --theme(--color-slate-600 inline);
+    --pele-line: --theme(--color-blue-950 inline);
+    --pele-surface: --theme(--color-blue-50 inline);
+    --pele-surface-alt: --theme(--color-slate-100 inline);
+    --pele-border: --theme(--color-slate-400 inline);
+    --pele-accent: --theme(--color-blue-600 inline);
+    --pele-font: inherit;
+    @variant dark {
+      --pele-bg: --theme(--color-slate-950 inline);
+      --pele-fg: --theme(--color-blue-50 inline);
+      --pele-muted: --theme(--color-slate-400 inline);
+      --pele-line: --theme(--color-blue-50 inline);
+      --pele-surface: --theme(--color-slate-800 inline);
+      --pele-surface-alt: --theme(--color-slate-900 inline);
+      --pele-border: --theme(--color-slate-500 inline);
+      --pele-accent: --theme(--color-blue-400 inline);
+    }
+  }
+  & > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child {
+    margin-bottom: 0;
+  }
 }

@@ -1,0 +1,72 @@
+import DOMPurify from 'dompurify'
+
+let sequence = 0
+
+// 只保留 Pele 的绘图元素及主题样式，禁止链接、外部资源和动画。
+const tags =
+  'svg g title desc text tspan path rect circle ellipse polygon polyline line defs marker clippath lineargradient radialgradient stop pattern mask'.split(
+    ' ',
+  )
+const properties =
+  /^(?:--_\w+|color|direction|fill|font(?:-family|-size|-style|-weight)?|height|letter-spacing|max-width|opacity|rx|ry|stroke(?:-dasharray|-dashoffset|-linecap|-linejoin|-opacity|-width)?|text-transform|word-spacing)$/
+const value = /^(?:[-\w.%#,\s]|(?:var|rgba?|hsla?)\([-\w.%#,\s]+\))+$/
+const paint = /^(?:clip-path|fill|marker(?:-start|-mid|-end)?|mask|stroke)$/
+
+function diagram(document: Document, svg: string, prefix: string) {
+  const template = document.createElement('template')
+  template.innerHTML = svg
+  const root = template.content.firstElementChild
+  if (root?.namespaceURI !== 'http://www.w3.org/2000/svg' || root.localName !== 'svg')
+    throw new Error('未生成有效的 SVG 图表')
+  DOMPurify.sanitize(root, {
+    IN_PLACE: true,
+    ALLOWED_TAGS: tags,
+    FORBID_ATTR: ['href', 'xlink:href', 'xml:base', 'src', 'cursor', 'filter', 'color-profile'],
+  })
+  for (const element of [root, ...root.querySelectorAll('*')]) {
+    for (const attr of Array.from(element.attributes)) {
+      if (attr.name === 'style') {
+        attr.value = attr.value
+          .split(';')
+          .filter((entry) => {
+            const i = entry.indexOf(':')
+            return properties.test(entry.slice(0, i).trim()) && value.test(entry.slice(i + 1))
+          })
+          .join(';')
+      } else if (paint.test(attr.name)) {
+        // 桑基图的渐变带有备用颜色，如 url(#图内ID) var(--pele-series-1,#4c78a8)。
+        const local = /^url\(#([\w.-]+)\)\s*(.*)$/.exec(attr.value)
+        if (
+          !value.test(attr.value) &&
+          !(local?.[1].startsWith(prefix + '-') && (!local[2] || value.test(local[2])))
+        )
+          element.removeAttributeNode(attr)
+      } else if (attr.name === 'class') {
+        attr.value = attr.value
+          .split(/\s+/)
+          .filter((name) => /^pele(?:-|$)/.test(name))
+          .join(' ')
+      } else if (attr.name === 'id' && !attr.value.startsWith(prefix + '-')) {
+        element.removeAttributeNode(attr)
+      }
+    }
+  }
+  return root
+}
+
+export async function renderMermaid(block: HTMLElement, source: string, signal: AbortSignal) {
+  if (signal.aborted) return
+  try {
+    const { renderAsync } = await import('pele/lazy')
+    if (signal.aborted) return
+    const idPrefix = `pele-${++sequence}`
+    const { svg } = await renderAsync(source, { idPrefix, images: false, links: false })
+    if (!signal.aborted) block.replaceWith(diagram(block.ownerDocument, svg, idPrefix))
+  } catch (error) {
+    if (signal.aborted) return
+    const notice = block.ownerDocument.createElement('p')
+    notice.className = 'px-4 font-mono text-xs whitespace-pre-wrap text-red-600 dark:text-red-400'
+    notice.textContent = `Mermaid 图表渲染失败，已保留源码。\n${error instanceof Error ? error.message : String(error)}`
+    block.prepend(notice)
+  }
+}
