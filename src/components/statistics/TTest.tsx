@@ -1,12 +1,9 @@
 import { Form } from 'antd'
-import { useEffect, useState } from 'react'
 
+import { useAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
-import { useStates } from '../../hooks/useStates'
-import { submit } from '../../lib/actions'
 import { twoGroups } from '../../lib/calculates/groups'
 import { tTestReport, type TOptions } from '../../lib/calculates/tTest'
-import { sleep } from '../../lib/utils'
 import { Report, ReportActions } from '../widgets/Report'
 import { TestInputs } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -40,37 +37,18 @@ function GroupOrder() {
 }
 
 export function TTest({ kind }: { kind: Kind }) {
-  const rows = useData((s) => s.dataRows)
-  const large = useData((s) => s.isLargeData)
-  const messages = useStates((s) => s.messageApi)
-  const show = useStates((s) => s.setStatResult)
-  const [disabled, setDisabled] = useState(false)
-  useEffect(() => show(''), [show])
-  async function calculate(values: Values) {
-    const timestamp = Date.now()
-    show('')
-    try {
-      messages?.loading('正在处理数据…', 0)
-      if (large) await sleep()
-      const result = tTestReport(rows, { ...values, kind })
-      if (rows !== useData.getState().dataRows) throw new Error('数据已更新，请重新计算')
-      show(result)
-      messages?.destroy()
-      messages?.success(`数据处理完成，用时 ${Date.now() - timestamp} 毫秒`)
-    } catch (error) {
-      messages?.destroy()
-      messages?.error(error instanceof Error ? error.message : String(error))
-    }
-  }
+  const { disabled, onFinish, initialValues } = useAnalysis<Values>((rows, values) =>
+    tTestReport(rows, { ...values, kind }),
+  )
   return (
     <div className="component-main">
       <div className="component-form">
         <Form<Values>
           className="w-full overflow-auto py-4"
           layout="vertical"
-          onFinish={(values) => submit(setDisabled, calculate, values)}
+          onFinish={onFinish}
           autoComplete="off"
-          initialValues={{ expect: 0, alternative: 'two.sided', alpha: 0.05 }}
+          initialValues={{ expect: 0, alternative: 'two.sided', alpha: 0.05, ...initialValues }}
           disabled={disabled}
         >
           {kind === 'one' ? (

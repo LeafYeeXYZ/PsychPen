@@ -12,16 +12,11 @@ import { version } from '../../../package.json'
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
 import { ImportTypes } from '../../lib/sheet/formats'
+import { loadRows } from '../../lib/sheet/load'
 import { GraphPaper } from './GraphPaper'
 
 const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
-async function loadExample() {
-  const response = await fetch('/demo.csv')
-  if (!response.ok) throw new Error('示例数据加载失败')
-  return new File([await response.blob()], 'demo.csv')
-}
-
 export function ImportData() {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -37,16 +32,8 @@ export function ImportData() {
     setError('')
     setProgress(file ? '正在导入 ' + file.name : '正在加载示例数据…')
     try {
-      const source = file ?? (await loadExample())
-      const ext = source.name.split('.').pop()?.toLowerCase()
-      const type = supported.find((name) => name === ext)
-      if (!type) throw new Error('不支持该文件格式，请选择下方列出的格式')
-      const [{ importSheet }, buffer] = await Promise.all([
-        import('../../lib/sheet'),
-        source.arrayBuffer(),
-      ])
-      const rows = await importSheet(buffer, type)
-      await setData(rows, source.size > 1024 * 1024)
+      const { rows, large } = await loadRows(file)
+      await setData(rows, large)
     } catch (e) {
       setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
     } finally {

@@ -13,44 +13,73 @@ import {
 import { useRef, useState } from 'react'
 
 import type { Message } from '../../agent/completion'
+import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
+import { usePlotRequest } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
 import { ConfigAI } from './ConfigAI'
 import { Messages } from './Messages'
+import type { Pending } from './ToolCall'
+import { describeUsage, type ConversationUsage } from './usage'
 
 interface Props {
+  pending?: Pending
+  close: () => void
   input: string
   setInput: (text: string) => void
   loading: boolean
-  showLoading: boolean
+  status: string
   messages: Message[]
   setMessages: (messages: Message[]) => void
   onSubmit: () => Promise<void>
   onCancel: () => void
-  tokens: number
+  usage?: ConversationUsage
   onClear: () => void
 }
 
 export function Chat({
+  pending,
+  close,
   input,
   setInput,
   loading,
-  showLoading,
+  status,
   messages,
   setMessages,
   onSubmit,
   onCancel,
-  tokens,
+  usage,
   onClear,
 }: Props) {
   const ai = useAssistant((s) => s.ai)
   const hasData = useData((s) => Boolean(s.data))
+  const hasReport = useAnalysisState((s) => Boolean(s.report))
+  const currentPlot = usePlotRequest((s) => s.current?.page)
   const numeric = useData((s) => s.dataCols.find((c) => c.type === '等距或等比数据')?.name)
-  const disabled = useStates((s) => s.disabled)
+  const drawing = usePlotRequest((s) => Boolean(s.pending))
+  const disabled = useStates((s) => s.disabled) || drawing
   const [editing, setEditing] = useState(false)
   const textarea = useRef<HTMLTextAreaElement>(null)
   const suggestions = [
+    ...(hasReport
+      ? [
+          {
+            title: '解读当前报告',
+            message: '请读取并解释当前统计报告，说明样本量、主要结果和解读时应注意的限制。',
+            icon: BookOpen,
+          },
+        ]
+      : []),
+    ...(currentPlot
+      ? [
+          {
+            title: '调整当前图表',
+            message: '请查看当前「' + currentPlot + '」的绘图参数，并告诉我可以怎样调整。',
+            icon: ChartNoAxesCombined,
+          },
+        ]
+      : []),
     { title: '功能介绍', message: '你能为我做什么？', icon: BotMessageSquare },
     ...(numeric
       ? [
@@ -58,6 +87,11 @@ export function Chat({
             title: '筛选数据',
             message: '请帮我筛选出「' + numeric + '」在三个标准差以内的数据。',
             icon: Filter,
+          },
+          {
+            title: '绘制箱线图',
+            message: '请先对「' + numeric + '」做描述统计，再绘制箱线图。',
+            icon: ChartNoAxesCombined,
           },
           {
             title: '单样本 t 检验',
@@ -68,7 +102,20 @@ export function Chat({
       : []),
     { title: '讲解概念', message: '请问什么是最小二乘法？', icon: BookOpen },
     { title: '分布演示', message: '我想体验 t 分布动态演示。', icon: Waypoints },
-    { title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿。', icon: Download },
+    ...(hasData
+      ? [{ title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿。', icon: Download }]
+      : [
+          {
+            title: '打开示例',
+            message: '请打开示例数据，并介绍其中的变量。',
+            icon: BotMessageSquare,
+          },
+          {
+            title: '换算 P 值',
+            message: '双尾 t 检验，t = 2.3，自由度 30，P 值是多少？',
+            icon: ChartNoAxesCombined,
+          },
+        ]),
   ]
   function edit(text: string) {
     setInput(text)
@@ -92,61 +139,72 @@ export function Chat({
         <ConfigAI onSaved={() => setEditing(false)} />
       </div>
     )
-  const usage = tokens > 0 ? ' · ' + tokens + ' tokens' : ''
+  const stats = usage && describeUsage(usage)
   return (
     <div className="agent-chat">
       {messages.length === 0 ? (
         <div className="agent-intro">
           <BotMessageSquare size={38} strokeWidth={1.4} />
-          <h2>{hasData ? '想了解这份数据的什么？' : '先打开一份数据'}</h2>
+          <h2>{hasData ? '想了解这份数据的什么？' : '想了解哪种统计方法？'}</h2>
           <p>
             {hasData
-              ? '我可以帮你整理变量、运行检验和解读统计结果。修改数据或导出文件前，会请你确认。'
-              : '请在数据页导入文件或打开示例数据，再来这里提问。'}
+              ? '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认。'
+              : '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例。'}
           </p>
-          {hasData && (
-            <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-label="示例问题">
-              {suggestions.map(({ title, message, icon: Icon }) => (
-                <li key={title}>
-                  <button
-                    className="bd bg agent-small"
-                    title={message}
-                    onClick={() => edit(message)}
-                  >
-                    <Icon size={14} />
-                    {title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-label="示例问题">
+            {suggestions.map(({ title, message, icon: Icon }) => (
+              <li key={title}>
+                <button className="bd bg agent-small" title={message} onClick={() => edit(message)}>
+                  <Icon size={14} />
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : (
-        <Messages messages={messages} showLoading={showLoading} loading={loading} onUndo={undo} />
+        <Messages
+          pending={pending}
+          close={close}
+          messages={messages}
+          status={status}
+          loading={loading}
+          onUndo={undo}
+        />
       )}
-      <div className={hasData ? 'agent-compose bd bg' : 'agent-compose'}>
-        {hasData && (
-          <textarea
-            aria-label="聊天消息"
-            autoComplete="off"
-            ref={textarea}
-            rows={3}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            disabled={disabled || loading}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                void onSubmit()
-              }
-            }}
-            placeholder="按 Shift + Enter 发送消息"
-          />
+      <div className="agent-compose bd bg">
+        <textarea
+          aria-label="聊天消息"
+          autoComplete="off"
+          ref={textarea}
+          rows={3}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={disabled || loading}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              void onSubmit()
+            }
+          }}
+          placeholder="按 Shift + Enter 发送消息"
+        />
+        {stats && (
+          <details className="agent-hint agent-usage">
+            <summary>
+              <span>{stats.input}</span>
+              {stats.cache && <span>{stats.cache}</span>}
+            </summary>
+            <div>
+              {stats.details.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </details>
         )}
         <div className="agent-toolbar">
-          <span className="agent-hint agent-model" title={ai.model + usage + ' · ' + ai.endpoint}>
-            <span className="truncate">{ai.model}</span>
-            {usage && <span>{usage}</span>}
+          <span className="agent-hint flex-1 truncate" title={ai.model + ' · ' + ai.endpoint}>
+            {ai.model}
           </span>
           {messages.length > 0 && (
             <button
@@ -164,28 +222,26 @@ export function Chat({
             <Settings2 size={14} />
             设置
           </button>
-          {hasData && (
-            <button
-              className="bd agent-small agent-send"
-              disabled={!loading && (!input.trim() || disabled)}
-              onClick={() => {
-                if (loading) onCancel()
-                else void onSubmit()
-              }}
-            >
-              {loading ? (
-                <>
-                  <Square size={13} />
-                  停止
-                </>
-              ) : (
-                <>
-                  <Send size={13} />
-                  发送
-                </>
-              )}
-            </button>
-          )}
+          <button
+            className="bd agent-small agent-send"
+            disabled={!loading && (!input.trim() || disabled)}
+            onClick={() => {
+              if (loading) onCancel()
+              else void onSubmit()
+            }}
+          >
+            {loading ? (
+              <>
+                <Square size={13} />
+                停止
+              </>
+            ) : (
+              <>
+                <Send size={13} />
+                发送
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

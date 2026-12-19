@@ -1,0 +1,182 @@
+import type { DataRow } from '../../types'
+import { sortGroupLabels } from '../calculates/groups'
+import { numericValue } from '../checkers'
+import { max, mean, median, min, std, sum } from '../statistics'
+import { barGroups } from './columns'
+import {
+  checkRange,
+  checkDistinct,
+  type barLabels,
+  type errorMultipliers,
+  type statistics,
+} from './options'
+
+export type Statistic = keyof typeof statistics
+export interface Samples {
+  type: 'peer' | 'independent'
+  variables?: string[]
+  groupVar?: string
+  dataVar?: string
+  xLabel?: string
+  yLabel?: string
+}
+export interface LineOptions extends Samples {
+  stackVar?: string
+  statistic: Statistic
+  smooth: boolean
+  label: boolean
+  maxY?: number
+  minY?: number
+}
+interface BarSettings {
+  xLabel?: string
+  yLabel?: string
+  label: keyof typeof barLabels
+  error: (typeof errorMultipliers)[number]
+  maxY?: number
+}
+export type BasicBarOptions = Samples & BarSettings
+export interface GroupedBarOptions extends BarSettings {
+  group: string
+  variables: string[]
+  gLabel?: string[]
+  iLabel?: string[]
+  minY?: number
+}
+
+// 舍入只用于显示，坐标与误差棒使用原始精度。
+export function formatPlotValue(value: number | null | undefined) {
+  if (value == null) return '—'
+  return value && Math.abs(value) < 0.0001 ? value.toExponential(3) : String(+value.toFixed(4))
+}
+
+export function summarize(values: number[], statistic: Statistic) {
+  if (statistic === 'count') return values.length
+  // 分组与堆叠变量可能没有交叉记录，保留空缺而非画成数值 0。
+  if (!values.length) return null
+  return { mean, median, min, max, sum }[statistic](values)
+}
+
+export function selectedColumns(values: Samples) {
+  if (values.type === 'peer') {
+    if (!values.variables?.length) throw new Error('请选择配对变量')
+    return { variables: values.variables, group: undefined }
+  }
+  if (!values.dataVar || !values.groupVar) throw new Error('请选择数据变量和分组变量')
+  return { variables: [values.dataVar], group: values.groupVar }
+}
+
+/** 按堆叠变量、横轴分别聚合，避免为每个组合重复扫描整张表。 */
+export function lineData(rows: DataRow[], values: LineOptions) {
+  const { stackVar, statistic, minY, maxY } = values
+  const { group, variables } = selectedColumns(values)
+  checkRange(minY, maxY)
+  checkDistinct([...variables, ...(group ? [group] : []), ...(stackVar ? [stackVar] : [])])
+  const lines = new Map<string, Map<string, number[]>>()
+  const categories = new Set<string>()
+  let numericGroup = true
+  let numericStack = true
+  for (const row of rows) {
+    if ((stackVar && row[stackVar] === undefined) || (group && row[group] === undefined)) continue
+    const name = stackVar ? String(row[stackVar]) : ''
+    const buckets = lines.get(name) ?? new Map<string, number[]>()
+    for (const key of variables) {
+      const value = row[key]
+      if (typeof value !== 'number') continue
+      const x = group ? String(row[group]) : key
+      if (group) {
+        categories.add(x)
+        if (typeof row[group] !== 'number') numericGroup = false
+      }
+      if (stackVar && typeof row[stackVar] !== 'number') numericStack = false
+      const sample = buckets.get(x) ?? []
+      sample.push(value)
+      buckets.set(x, sample)
+    }
+    if (buckets.size) lines.set(name, buckets)
+  }
+  if (!lines.size) throw new Error('没有可用于绘图的记录')
+  const x = group ? sortGroupLabels(categories, numericGroup) : variables
+  if (lines.size * x.length > 1_000_000)
+    throw new Error('折线和横轴类别组合过多，请减少分组或先筛选数据')
+  const series = sortGroupLabels(lines.keys(), numericStack).map((name) => {
+    const buckets = lines.get(name)
+    return { name, data: x.map((key) => summarize(buckets?.get(key) ?? [], statistic)) }
+  })
+  return {
+    x,
+    series,
+    xLabel: values.xLabel || group || 'X',
+    yLabel: values.yLabel || (group ? variables[0] : 'Y'),
+  }
+}
+
+function barSummary(sample: number[]) {
+  if (!sample.length) throw new Error('没有可绘制的完整数值记录')
+  return { mean: mean(sample), sd: sample.length > 1 ? std(sample) : undefined }
+}
+
+/** 柱状图按完整行计算，与页面原有缺失值处理保持一致。 */
+export function barData(rows: DataRow[], values: BasicBarOptions | GroupedBarOptions) {
+  const grouped = 'group' in values
+  const { group, variables } = grouped ? values : selectedColumns(values)
+  if (grouped) checkRange(values.minY, values.maxY)
+  checkDistinct([...variables, ...(group ? [group] : [])])
+  const { groups, keys } = barGroups(rows, group, variables, grouped ? values : undefined)
+  if (!keys.length) throw new Error('没有可绘制的完整数值记录')
+  const samples = keys.map((key) => {
+    const records = groups.get(key) ?? []
+    return variables.map((name) => barSummary(records.map((row) => numericValue(row[name]))))
+  })
+  return {
+    x: group ? keys.map((key, i) => (grouped && values.gLabel?.[i]) || key) : variables,
+    series: grouped
+      ? variables.map((key, i) => ({
+          name: values.iLabel?.[i] ?? key,
+          bars: samples.map((items) => items[i]),
+        }))
+      : [{ name: '', bars: samples.flat() }],
+    xLabel: values.xLabel || group || 'X',
+    yLabel: values.yLabel || (!grouped && group ? variables[0] : 'Y'),
+  }
+}
+
+/** 仅统计有观测的二维类别组合，避免为稀疏数据构造整张笛卡尔积表。 */
+export function spatialBarData(
+  rows: DataRow[],
+  xVar: string,
+  yVar: string,
+  zVar: string,
+  statistic: Statistic,
+) {
+  checkDistinct([xVar, yVar, zVar])
+  const columns = new Map<string, Map<string, number[]>>()
+  const groups = new Set<string>()
+  let xNumeric = true
+  let yNumeric = true
+  for (const row of rows) {
+    const x = row[xVar],
+      y = row[yVar],
+      z = row[zVar]
+    if (x === undefined || y === undefined || typeof z !== 'number') continue
+    if (typeof x !== 'number') xNumeric = false
+    if (typeof y !== 'number') yNumeric = false
+    const column = columns.get(String(x)) ?? new Map<string, number[]>()
+    const values = column.get(String(y)) ?? []
+    values.push(z)
+    column.set(String(y), values)
+    columns.set(String(x), column)
+    groups.add(String(y))
+  }
+  if (!columns.size) throw new Error('没有可绘制的完整记录')
+  const x = sortGroupLabels(columns.keys(), xNumeric)
+  const y = sortGroupLabels(groups, yNumeric)
+  const yIndex = new Map(y.map((name, i) => [name, i]))
+  const z: number[][] = []
+  x.forEach((key, i) => {
+    columns.get(key)?.forEach((values, name) => {
+      z.push([i, numericValue(yIndex.get(name)), numericValue(summarize(values, statistic))])
+    })
+  })
+  return { x, y, z }
+}

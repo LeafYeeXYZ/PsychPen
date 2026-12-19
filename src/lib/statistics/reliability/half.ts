@@ -1,4 +1,5 @@
-import { corr, mean } from '../base.ts'
+import { mean } from '../base.ts'
+import { CorrRealiability } from './corr.ts'
 
 function halfScores(input: number[] | number[][]) {
   if (!input.length) throw new Error('分半数据不能为空')
@@ -41,26 +42,13 @@ export class HalfRealiability {
   ) {
     const first = halfScores(firstHalf)
     const last = halfScores(lastHalf)
-    if (first.length !== last.length || (group && first.length !== group.length)) {
-      throw new Error('firstHalf, lastHalf and group must have the same length')
-    }
-    if (group) {
-      this.group = Array.from(new Set(group)).toSorted((a, b) => Number(a) - Number(b))
-      for (const g of this.group) {
-        const result = corr(
-          first.filter((_, i) => group[i] === g),
-          last.filter((_, i) => group[i] === g),
-        )
-        const r = (2 * result) / (1 + result)
-        this.r.push(r)
-        this.r2.push(r ** 2)
-      }
-    } else {
-      const result = corr(first, last)
-      const r = (2 * result) / (1 + result)
-      this.r.push(r)
-      this.r2.push(r ** 2)
-    }
+    const paired = new CorrRealiability(first, last, group)
+    this.group = paired.group
+    this.r = paired.r.map((r) => {
+      if (1 + r <= Number.EPSILON) throw new Error('两半得分完全负相关，无法进行分半信度修正')
+      return (2 * r) / (1 + r)
+    })
+    this.r2 = this.r.map((value) => value ** 2)
   }
   /**
    * Groups

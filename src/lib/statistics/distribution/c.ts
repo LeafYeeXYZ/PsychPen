@@ -1,6 +1,6 @@
 import { chisquare } from 'jstat-esm'
 
-import { upperRegGamma } from './utils.ts'
+import { positiveQuantile, regularizedGamma, upperRegGamma } from './utils.ts'
 
 /**
  * Chi-square distribution chi-square value to p value
@@ -55,17 +55,9 @@ export function p2c(p: number, df: number): number {
   if (p === 1) {
     return 0
   }
-  if (p > 1e-8) return chisquare.inv(1 - p, df)
-  // 1 - p 在极小右尾概率下可能变成 1，直接在右尾搜索。
-  let low = 0,
-    high = df
-  while (c2p(high, df) > p) high *= 2
-  for (let i = 0; i < 60; i++) {
-    const mid = (low + high) / 2
-    if (c2p(mid, df) > p) low = mid
-    else high = mid
-  }
-  return (low + high) / 2
+  // jStat 的迭代次数随自由度线性增长。二分时直接比较较小一侧的尾概率。
+  if (p > 0.5) return positiveQuantile(df, (x) => regularizedGamma(df / 2, x / 2, 'lower') < 1 - p)
+  return positiveQuantile(df, (x) => c2p(x, df) > p)
 }
 
 /**

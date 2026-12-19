@@ -1,6 +1,6 @@
 import { tukey } from 'jstat-esm'
 
-import { ss, sum } from '../base.ts'
+import { centerGroups, isNegligibleSS } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
 
@@ -43,43 +43,34 @@ export class OneWayAnova {
     this.dfT = n - 1
     this.dfB = k - 1
     this.dfW = this.dfT - this.dfB
-    // 下面的错误示范: 这样写会导致所有的 values 都指向同一个数组
-    // const values = new Array(this.groups.length).fill([])
-    this.values = Array.from({ length: k }, () => [])
-    for (let i = 0; i < n; i++) {
-      const _i = this.groups.indexOf(group[i])
-      this.values[_i].push(value[i])
+    const buckets = new Map(this.groups.map((label) => [label, new Array<number>()]))
+    for (let i = 0; i < n; i++) buckets.get(group[i])?.push(value[i])
+    this.values = [...buckets.values()]
+    this.groupsCount = this.values.map((sample) => sample.length)
+    const centered = centerGroups(this.values)
+    this.groupsMean = centered.means
+    this.groupsSum = centered.sums
+    this.#shiftedMeans = centered.shifted
+    this.SSb = centered.between
+    this.SSw = 0
+    for (const [i, sample] of this.values.entries()) {
+      for (const score of sample) this.SSw += (score - sample[0] - centered.local[i]) ** 2
     }
-    for (let i = 0; i < k; i++) {
-      const _count = this.values[i].length
-      const _sum = sum(this.values[i])
-      const _mean = _sum / _count
-      this.groupsCount.push(_count)
-      this.groupsSum.push(_sum)
-      this.groupsMean.push(_mean)
-    }
-    const totalSum = sum(value)
-    const _G = totalSum ** 2 / n
-    const _totalProduct = ss(value, 0)
-    let _groupProduct = 0
-    for (let i = 0; i < k; i++) {
-      _groupProduct += this.groupsSum[i] ** 2 / this.groupsCount[i]
-    }
-    this.SSt = _totalProduct - _G
-    this.SSb = _groupProduct - _G
-    this.SSw = this.SSt - this.SSb
+    this.SSt = this.SSb + this.SSw
+    if (isNegligibleSS(this.SSw, this.SSt))
+      throw new Error('组内误差均方为零或仅含舍入误差，无法进行单因素方差分析')
     this.MSt = this.SSt / this.dfT
     this.MSw = this.SSw / this.dfW
     this.MSb = this.SSb / this.dfB
     this.f = this.MSb / this.MSw
     this.p = f2p(this.f, this.dfB, this.dfW)
     this.r2 = this.SSb / this.SSt
-    this.cohenF = Math.sqrt(this.r2 / (1 - this.r2))
+    this.cohenF = Math.sqrt(this.SSb / this.SSw)
     for (let i = 0; i < k - 1; i++) {
       for (let j = i + 1; j < k; j++) {
         const groupA = String(this.groups[i])
         const groupB = String(this.groups[j])
-        const diff = this.groupsMean[i] - this.groupsMean[j]
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const d = diff / Math.sqrt(this.MSw)
         this.cohenD.push({ groupA, groupB, diff, d })
       }
@@ -168,19 +159,20 @@ export class OneWayAnova {
    *
    * 每组的元素个数
    */
-  groupsCount: number[] = []
+  groupsCount: number[]
   /**
    * Sum of each group
    *
    * 每组的和
    */
-  groupsSum: number[] = []
+  groupsSum: number[]
   /**
    * Mean of each group
    *
    * 每组的均值
    */
-  groupsMean: number[] = []
+  groupsMean: number[]
+  #shiftedMeans: number[]
   /**
    * Groups
    *
@@ -222,14 +214,8 @@ export class OneWayAnova {
     // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
-        const diff = this.groupsMean[i] - this.groupsMean[j]
-        const _Gab =
-          sum([...this.values[i], ...this.values[j]]) ** 2 /
-          (this.groupsCount[i] + this.groupsCount[j])
-        const _Pab =
-          this.groupsSum[i] ** 2 / this.groupsCount[i] +
-          this.groupsSum[j] ** 2 / this.groupsCount[j]
-        const SSab = _Pab - _Gab
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
+        const SSab = diff ** 2 / (1 / this.groupsCount[i] + 1 / this.groupsCount[j])
         const MSab = SSab / this.dfB
         const f = MSab / this.MSw
         const p = f2p(f, this.dfB, this.dfW)
@@ -258,7 +244,7 @@ export class OneWayAnova {
     // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
-        const diff = this.groupsMean[i] - this.groupsMean[j]
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const se = Math.sqrt(this.MSw / this.groupsCount[i] + this.MSw / this.groupsCount[j])
         const t = Math.abs(diff) / se
         const p = t2p(t, this.dfW)
@@ -291,7 +277,7 @@ export class OneWayAnova {
     // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
-        const diff = this.groupsMean[i] - this.groupsMean[j]
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const q = Math.abs(diff) / sem
         const p = 1 - tukey.cdf(q, this.k, this.dfW)
         results.push({

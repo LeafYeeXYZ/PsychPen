@@ -12,8 +12,6 @@ function prefersDark() {
 interface GlobalState {
   getR: () => Promise<WebR>
   titleContent: string
-  statResult: string
-  setStatResult: (statResult: string) => void
   messageApi: MessageInstance | null
   setMessageApi: (api: MessageInstance) => void
   isDarkMode: boolean
@@ -40,8 +38,8 @@ export const useStates = create<GlobalState>()((set, get) => {
       })
       await Promise.race([r.init(), timeout])
       set({ titleContent: '正在安装 R 依赖包…' })
-      await Promise.race([r.installPackages(['jsonlite', 'psych']), timeout])
-      await r.evalRVoid('library(jsonlite)\nlibrary(psych)')
+      await Promise.race([r.installPackages(['psych']), timeout])
+      await r.evalRVoid('library(psych)')
       return r
     } catch (cause) {
       ready = undefined
@@ -55,8 +53,6 @@ export const useStates = create<GlobalState>()((set, get) => {
   return {
     getR: () => (ready ??= initR()),
     titleContent: '',
-    statResult: '',
-    setStatResult: (statResult) => set({ statResult }),
     messageApi: null,
     setMessageApi: (messageApi) => set({ messageApi }),
     disabled: false,

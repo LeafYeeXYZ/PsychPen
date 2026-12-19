@@ -1,5 +1,6 @@
 import { SimpleMediationModel } from '../statistics/mediation/simple'
 import { markP, markS } from '../utils'
+import { reportLabel } from './reportLabel'
 
 export type MediationInput = {
   x: string
@@ -11,8 +12,9 @@ export type MediationInput = {
   mData: number[]
   yData: number[]
 }
-export function mediationReport(config: MediationInput): string {
-  const { x, m, y, B, N, xData, mData, yData } = config
+export function buildMediationReport(config: MediationInput): string {
+  const { B, N, xData, mData, yData } = config
+  const [x, m, y] = [config.x, config.m, config.y].map(reportLabel)
   const model = new SimpleMediationModel(xData, mData, yData)
   const bs = model.bootstrap(B)
   const es = model.effectSize
@@ -20,7 +22,7 @@ export function mediationReport(config: MediationInput): string {
   return `
 ## 1 简单中介效应模型
 
-以"${x}"为自变量，"${m}"为中介变量，"${y}"为因变量构建简单中介效应模型; 样本量为 ${N}. 置信区间通过 Bootstrap 百分位法获得，剔除共线或无变异的重抽样后，有效抽样次数为 ${B}. 中介效应的置信区间${includeZero ? '包含零' : '不包含零'}, 中介效应${includeZero ? '不显著' : '显著'}.
+以“${x}”为自变量，“${m}”为中介变量，“${y}”为因变量构建简单中介效应模型，样本量为 ${N}。置信区间通过 Bootstrap 百分位法获得，剔除共线或无变异的重抽样后，有效抽样次数为 ${B}。中介效应的置信区间${includeZero ? '包含零' : '不包含零'}，中介效应${includeZero ? '不显著' : '显著'}。
 
 结果如表 1 所示.
 

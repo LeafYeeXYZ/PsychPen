@@ -14,6 +14,7 @@ interface Snapshot {
   legacySnapshot: boolean
 }
 interface DataState extends Snapshot {
+  dataset: number
   revision: number
   setData: (rows: Record<string, unknown>[] | null, isLarge?: boolean) => Promise<void>
   updateData: (cols: Variable[]) => Promise<void>
@@ -70,6 +71,7 @@ export const useData = create<DataState>()((set, get) => {
     cols: Variable[],
     filterExpression: string,
     isLargeData: boolean,
+    replace = false,
   ) {
     const { dataCols, dataRows } = calculate(cols, data, filterExpression)
     const next = { data, dataCols, dataRows, isLargeData, filterExpression, legacySnapshot: false }
@@ -82,7 +84,11 @@ export const useData = create<DataState>()((set, get) => {
         ['is_large_data', isLargeData],
         ['filter_expression', filterExpression],
       ])
-    set((state) => ({ ...next, revision: state.revision + 1 }))
+    set((state) => ({
+      ...next,
+      dataset: replace && state.data ? state.dataset + 1 : state.dataset,
+      revision: state.revision + 1,
+    }))
   }
   function current() {
     const snapshot = get()
@@ -91,16 +97,22 @@ export const useData = create<DataState>()((set, get) => {
   }
   return {
     ...initial,
+    dataset: 0,
     revision: 0,
     async setData(raw, isLarge = false) {
       if (raw === null) {
         const { temporary } = get()
         if (!temporary) await delMany(keys)
-        set((state) => ({ ...empty, temporary, revision: state.revision + 1 }))
+        set((state) => ({
+          ...empty,
+          temporary,
+          dataset: state.dataset + 1,
+          revision: state.revision + 1,
+        }))
         return
       }
       const { data, cols } = prepareRows(raw)
-      await save(data, cols, '', isLarge)
+      await save(data, cols, '', isLarge, true)
     },
     updateData(cols) {
       const { data, filterExpression, isLargeData } = current()

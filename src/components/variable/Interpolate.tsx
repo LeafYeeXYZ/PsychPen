@@ -1,10 +1,8 @@
 import { Button, Form, Select } from 'antd'
 
-import { useData } from '../../hooks/useData.ts'
-import { useStates } from '../../hooks/useStates.ts'
-import { submit } from '../../lib/actions'
-import { sleep } from '../../lib/utils.ts'
-import { ALLOWED_INTERPOLATION_METHODS } from '../../types.ts'
+import { needsReference, variableOptions } from '../../lib/calculates/variableActions'
+import { ALLOWED_INTERPOLATION_METHODS } from '../../types'
+import { useVariableUpdate } from './useVariableUpdate'
 
 type Option = {
   /** 变量名 */
@@ -18,37 +16,10 @@ type Option = {
 const INTERPOLATE_METHODS = Object.values(ALLOWED_INTERPOLATION_METHODS)
 
 export function Interpolate() {
-  const dataCols = useData((state) => state.dataCols)
-  const isLargeData = useData((state) => state.isLargeData)
-  const updateData = useData((state) => state.updateData)
-  const messageApi = useStates((state) => state.messageApi)
-  const disabled = useStates((state) => state.disabled)
-  const setDisabled = useStates((state) => state.setDisabled)
-
-  // 处理插值
-  const handleFinish = async (values: Option) => {
-    try {
-      messageApi?.loading('正在处理数据...', 0)
-      if (isLargeData) await sleep()
-      const timestamp = Date.now()
-      const cols = dataCols.map((col) => {
-        if (values.variables.includes(col.name)) {
-          return {
-            ...col,
-            missingMethod: values.method,
-            missingRefer: values.peer,
-          }
-        }
-        return col
-      })
-      await updateData(cols)
-      messageApi?.destroy()
-      messageApi?.success(`数据处理完成, 用时 ${Date.now() - timestamp} 毫秒`, 1)
-    } catch (error) {
-      messageApi?.destroy()
-      messageApi?.error(`数据处理失败: ${error instanceof Error ? error.message : String(error)}`)
-    }
-  }
+  const { dataCols, disabled, update } = useVariableUpdate()
+  const [form] = Form.useForm<Option>()
+  const showReference = needsReference(Form.useWatch('method', form))
+  const targets = Form.useWatch('variables', form)
 
   return (
     <div className="component-main variable-view">
@@ -56,7 +27,15 @@ export function Interpolate() {
         <Form<Option>
           className="w-full overflow-auto py-4"
           layout="vertical"
-          onFinish={(values) => submit(setDisabled, handleFinish, values)}
+          form={form}
+          onFinish={({ variables, method, peer }) =>
+            update({
+              kind: 'interpolation',
+              names: variables,
+              method,
+              reference: needsReference(method) ? peer : undefined,
+            })
+          }
           autoComplete="off"
           disabled={disabled}
         >
@@ -69,13 +48,10 @@ export function Interpolate() {
               className="w-full"
               placeholder="请选择变量"
               mode="multiple"
-              options={dataCols
-                .filter((col) => col.derived !== true)
-                .filter((col) => col.type === '等距或等比数据')
-                .map((col) => ({ label: col.name, value: col.name }))}
+              options={variableOptions(dataCols, 'interpolation')}
             />
           </Form.Item>
-          <Form.Item label="插值方法(留空则为直接删除缺失值)" name="method">
+          <Form.Item label="插值方法(留空则清除插值设置)" name="method">
             <Select
               className="w-full"
               placeholder="请选择插值方法"
@@ -86,41 +62,23 @@ export function Interpolate() {
               }))}
             />
           </Form.Item>
-          <Form.Item
-            label="插值参考变量(仅部分插值方法需要)"
-            name="peer"
-            rules={[
-              ({ getFieldValue }) => ({
-                validator(_, value) {
-                  if (
-                    (getFieldValue('method') === '最临近点插值法' ||
-                      getFieldValue('method') === '拉格朗日插值法') &&
-                    !value
-                  ) {
-                    return Promise.reject('请选择插值参考变量')
-                  }
-                  if (
-                    (getFieldValue('method') === '最临近点插值法' ||
-                      getFieldValue('method') === '拉格朗日插值法') &&
-                    value === getFieldValue('variable')
-                  ) {
-                    return Promise.reject('插值参考变量不能和原变量相同')
-                  }
-                  return Promise.resolve()
-                },
-              }),
-            ]}
-          >
-            <Select
-              className="w-full"
-              placeholder="请选择插值参考变量"
-              allowClear
-              options={dataCols
-                .filter((col) => col.derived !== true)
-                .filter((col) => col.type === '等距或等比数据')
-                .map((col) => ({ label: col.name, value: col.name }))}
-            />
-          </Form.Item>
+          {showReference && (
+            <Form.Item
+              label="插值参考变量"
+              name="peer"
+              preserve={false}
+              rules={[{ required: true, message: '请选择插值参考变量' }]}
+            >
+              <Select
+                className="w-full"
+                placeholder="请选择插值参考变量"
+                allowClear
+                options={variableOptions(dataCols, 'reference').filter(
+                  ({ value }) => !targets?.includes(value),
+                )}
+              />
+            </Form.Item>
+          )}
           <Form.Item>
             <Button className="mt-4" htmlType="submit" disabled={disabled} block>
               确定

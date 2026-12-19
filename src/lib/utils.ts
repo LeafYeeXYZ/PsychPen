@@ -63,17 +63,6 @@ export function sleep(ms = 100): Promise<void> {
 }
 
 /**
- * 把数组对象转换为 R 的数据框
- * @param obj 数组对象
- * @returns R 的数据框
- */
-export function jsObjectToRDataFrame(obj: Record<string, number[]>): string {
-  return `data.frame(\n${Object.entries(obj)
-    .map(([key, value]) => `${key} = c(${value.join(', ')})`)
-    .join(',\n')}\n)`
-}
-
-/**
  * 把二维数组转换为 R 的矩阵
  * @param arr 二维数组
  * @param transpose 是否转置 (默认不转置)
@@ -82,6 +71,19 @@ export function jsObjectToRDataFrame(obj: Record<string, number[]>): string {
 export function jsArrayToRMatrix(arr: number[][], transpose = false): string {
   const matrix = `matrix(c(${arr.flat().join(', ')}), nrow = ${arr.length}, byrow = TRUE)`
   return transpose ? `t(${matrix})` : matrix
+}
+
+/** 公式仅简化舍入误差范围内的尾数，保留大截距与微小斜率的有效精度。 */
+export function formatCoefficient(value: number) {
+  const simple = Number(value.toPrecision(12))
+  const tolerance = Math.min(1e-12, Math.abs(value) * Number.EPSILON * 16)
+  return String(Math.abs(simple - value) <= tolerance ? simple : value)
+}
+
+/** 表格仍用三位小数，但不能把很小的非零斜率或标准误显示为零。 */
+export function markCoefficient(value: number, p?: number, hideZero = true) {
+  if (value !== 0 && Math.abs(value) < 0.0005) return significant(value.toExponential(3), p)
+  return markS(value, p, hideZero)
 }
 
 /**
@@ -103,7 +105,10 @@ export function markS(statistic: unknown, p?: unknown, hideZero = true): string 
   let formattedStat = statistic.toFixed(3)
   if (formattedStat === '-0.000') formattedStat = '0.000'
   if (hideZero) formattedStat = formattedStat.replace(/^(-?)0\./, '$1.')
-  // 添加显著性标记
+  return significant(formattedStat, p)
+}
+
+function significant(formattedStat: string, p: unknown) {
   if (typeof p === 'number' && !Number.isNaN(p)) {
     if (p < 0.001) {
       return `<i>${formattedStat}***</i>`
@@ -168,14 +173,11 @@ export function markP(p: unknown, hideZero = true): string {
  * @returns p 值
  */
 export function markBonferroniP(p: unknown, sig: number, hideZero = true): string {
-  if (typeof p !== 'number') {
-    return '(无)'
-  }
-  let formattedP = ''
-  if (hideZero) {
-    formattedP = p >= 1 ? '1' : p <= 0 ? '0' : p.toFixed(4).slice(1)
-  } else {
-    formattedP = p >= 1 ? '1' : p <= 0 ? '0' : p.toFixed(4)
-  }
+  if (typeof p !== 'number' || !Number.isFinite(p)) return '(无)'
+  const rounded = p.toFixed(4)
+  // 先判断舍入后的整数位，避免将接近 1 的 p 值截成 .0000。
+  let formattedP = +rounded >= 1 ? '1' : rounded
+  if (p > 0 && p < 0.0001) formattedP = p.toExponential(3)
+  if (hideZero) formattedP = formattedP.replace(/^0\./, '.')
   return p < sig ? `<span class="significant">${formattedP}</span>` : formattedP
 }

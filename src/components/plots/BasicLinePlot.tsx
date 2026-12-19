@@ -1,349 +1,94 @@
-import { Form, Input, InputNumber, Radio, Select, Space } from 'antd'
-import type { EChartsOption } from 'echarts'
-import { useState } from 'react'
+import { Form, InputNumber, Select, Space } from 'antd'
+import type { LabelLayoutOptionCallbackParams, DefaultLabelFormatterCallbackParams } from 'echarts'
 
-import { useChartId, chartFor } from '../../hooks/useChart'
-import { useData } from '../../hooks/useData.ts'
-import { useStates } from '../../hooks/useStates.ts'
-import { submit } from '../../lib/actions'
-import { max, mean, median, min, sum } from '../../lib/statistics'
-import { sleep } from '../../lib/utils.ts'
+import { chartFor, useChartId } from '../../hooks/useChart'
+import { useData } from '../../hooks/useData'
+import { usePlot } from '../../hooks/usePlot'
+import { statisticOptions } from '../../lib/plots/options'
+import { lineData, formatPlotValue, type LineOptions } from '../../lib/plots/seriesData'
 import { Plot, PlotActions } from '../widgets/Plot'
-import { VariableSelect } from '../widgets/VariableSelect'
+import { SampleFields } from './SampleFields'
 
-type Statistic = 'mean' | 'median' | 'max' | 'min' | 'sum' | 'count'
-
-type Option = {
-  /** 数据分类 */
-  type: 'peer' | 'independent'
-
-  // 被试内
-  /** 变量名 */
-  variables?: string[]
-  /** x 轴标签 */
-  peerLabel?: string
-  /** y 轴标签 */
-  dataLabel?: string
-
-  // 被试间
-  /** 分组变量 */
-  groupVar?: string
-  /** 数据变量 */
-  dataVar?: string
-  /** 自定义 x轴 标签 */
-  xLabel?: string
-  /** 自定义 y轴 标签 */
-  yLabel?: string
-
-  /** 折线图统计量 */
-  statistic: Statistic
-  /** 是否启用曲线平滑 */
-  smooth: boolean
-  /** 是否显示数据标签 */
-  label: boolean
-
-  /** 最大 y 值 */
-  maxY?: number
-  /** 最小 y 值 */
-  minY?: number
-}
-
-export function BasicLinePlot() {
-  const dataRows = useData((state) => state.dataRows)
-  const isLargeData = useData((state) => state.isLargeData)
-  const messageApi = useStates((state) => state.messageApi)
-  // 图形设置相关
-  const [disabled, setDisabled] = useState<boolean>(false)
-  const [rendered, setRendered] = useState<boolean>(false)
+export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
+  const rows = useData((s) => s.dataRows)
   const plotId = useChartId()
-  const handleFinish = async (values: Option) => {
-    try {
-      messageApi?.loading('正在处理数据...', 0)
-      if (isLargeData) await sleep()
-      const timestamp = Date.now()
-      const {
-        dataVar,
-        groupVar,
-        xLabel,
-        yLabel,
-        variables,
-        peerLabel,
-        dataLabel,
-        type,
-        statistic,
-        smooth,
-        label,
-        maxY,
-        minY,
-      } = values
-      const ele = document.getElementById(plotId)
-      if (!ele) {
-        throw new Error('无法找到图表容器')
-      }
-      const chart = chartFor(ele)
-      if (type === 'independent') {
-        if (!(groupVar && dataVar)) {
-          throw new Error('请选择分组变量和数据变量')
-        }
-        // 被试间数据处理
-        const cols = Array.from(new Set(dataRows.map((row) => row[groupVar])).values())
-          .filter((value) => typeof value !== 'undefined')
-          .toSorted((a, b) => Number(a) - Number(b))
-        const data: number[] = []
-        const rows: number[][] = cols.map((col) =>
-          dataRows
-            .filter((row) => row[groupVar] === col)
-            .map((row) => row[dataVar])
-            .filter((value) => typeof value === 'number'),
-        )
-        for (const row of rows) {
-          switch (statistic) {
-            case 'mean':
-              data.push(+mean(row).toFixed(4))
-              break
-            case 'median':
-              data.push(+median(row).toFixed(4))
-              break
-            case 'max':
-              data.push(+max(row).toFixed(4))
-              break
-            case 'min':
-              data.push(+min(row).toFixed(4))
-              break
-            case 'sum':
-              data.push(+sum(row).toFixed(4))
-              break
-            case 'count':
-              data.push(row.length)
-              break
-          }
-        }
-        const option: EChartsOption = {
-          xAxis: {
-            name: xLabel || groupVar,
-            nameLocation: 'middle',
-            type: 'category',
-            data: cols.map((col) => String(col)),
-            nameGap: 30,
+  const { rendered, formProps } = usePlot<LineOptions>(plotId, generate, {
+    type: 'independent',
+    statistic: 'mean',
+    smooth: false,
+    label: true,
+  })
+
+  function generate(values: LineOptions) {
+    const { x, xLabel, yLabel, series } = lineData(rows, values)
+    // 将每个横轴位置最低的标签移到点下方，其余标签由图表避让。
+    const below =
+      stacked && values.label && series.length > 1
+        ? x.map((_, column) => {
+            let index = -1
+            let low = Infinity
+            series.forEach(({ data }, i) => {
+              const value = data[column]
+              if (value !== null && value < low) {
+                index = i
+                low = value
+              }
+            })
+            return index
+          })
+        : []
+    chartFor(document.getElementById(plotId)).setOption(
+      {
+        xAxis: { type: 'category', name: xLabel, nameLocation: 'middle', nameGap: 30, data: x },
+        yAxis: {
+          type: 'value',
+          name: yLabel,
+          nameLocation: 'middle',
+          nameGap: 35,
+          min: values.minY,
+          max: values.maxY,
+        },
+        legend: { show: stacked, data: series.map((s) => s.name) },
+        tooltip: { trigger: 'axis', renderMode: 'richText', confine: true },
+        series: series.map(({ name, data }, index) => ({
+          type: 'line',
+          name,
+          data,
+          smooth: values.smooth,
+          label: {
+            show: values.label,
+            color: stacked ? 'inherit' : undefined,
+            formatter: ({ dataIndex }: DefaultLabelFormatterCallbackParams) =>
+              formatPlotValue(data[dataIndex]),
           },
-          yAxis: {
-            type: 'value',
-            name: yLabel || dataVar,
-            nameLocation: 'middle',
-            nameGap: 35,
-            max: maxY,
-            min: minY,
-          },
-          series: [
-            {
-              type: 'line',
-              data,
-              smooth,
-              label: {
-                show: label,
-              },
-              emphasis: {
-                label: {
-                  show: true,
-                },
-              },
-            },
-          ],
-          legend: {
-            show: false,
-          },
-        }
-        chart.setOption(option, true)
-      } else {
-        if (!variables?.length) {
-          throw new Error('请选择配对变量')
-        }
-        // 被试内数据处理
-        const option: EChartsOption = {
-          xAxis: {
-            name: peerLabel || 'X',
-            nameLocation: 'middle',
-            type: 'category',
-            data: variables,
-            nameGap: 30,
-          },
-          yAxis: {
-            type: 'value',
-            name: dataLabel || 'Y',
-            nameLocation: 'middle',
-            nameGap: 35,
-            max: maxY,
-            min: minY,
-          },
-          series: [
-            {
-              type: 'line',
-              data: variables.map((variable) => {
-                const row = dataRows
-                  .map((record) => record[variable])
-                  .filter((value) => typeof value === 'number')
-                switch (statistic) {
-                  case 'mean':
-                    return +mean(row).toFixed(4)
-                  case 'median':
-                    return +median(row).toFixed(4)
-                  case 'max':
-                    return +max(row).toFixed(4)
-                  case 'min':
-                    return +min(row).toFixed(4)
-                  case 'sum':
-                    return +sum(row).toFixed(4)
-                  case 'count':
-                    return row.length
-                  default:
-                    throw new Error('未知统计量')
-                }
-              }),
-              smooth,
-              label: {
-                show: label,
-              },
-              emphasis: {
-                label: {
-                  show: true,
-                },
-              },
-            },
-          ],
-          legend: {
-            show: false,
-          },
-        }
-        chart.setOption(option, true)
-      }
-      setRendered(true)
-      messageApi?.destroy()
-      messageApi?.success(`数据处理完成, 用时 ${Date.now() - timestamp} 毫秒`)
-    } catch (error) {
-      messageApi?.destroy()
-      messageApi?.error(`数据处理失败: ${error instanceof Error ? error.message : String(error)}`)
-    }
+          labelLayout: ({ dataIndex, rect, labelRect }: LabelLayoutOptionCallbackParams) => ({
+            hideOverlap: true,
+            dy:
+              dataIndex !== undefined && below[dataIndex] === index
+                ? rect.height + labelRect.height + 10
+                : 0,
+          }),
+          emphasis: { label: { show: true } },
+        })),
+      },
+      true,
+    )
   }
-  // 被试内和被试间
-  const [formType, setFormType] = useState<'peer' | 'independent'>('independent')
 
   return (
     <div className="component-main">
       <div className="component-form">
-        <Form<Option>
+        <Form<LineOptions>
           className="w-full overflow-auto py-4"
           layout="vertical"
-          onFinish={(values) => submit(setDisabled, handleFinish, values)}
           autoComplete="off"
-          disabled={disabled}
-          initialValues={{
-            type: 'independent',
-            statistic: 'mean',
-            smooth: false,
-            label: true,
-          }}
+          {...formProps}
         >
-          <Form.Item
-            name="type"
-            label="待绘图变量类型"
-            rules={[{ required: true, message: '请选择待绘图变量类型' }]}
-          >
-            <Radio.Group
-              block
-              onChange={(e) => setFormType(e.target.value)}
-              optionType="button"
-              buttonStyle="solid"
-            >
-              <Radio value="peer">被试内变量</Radio>
-              <Radio value="independent">被试间变量</Radio>
-            </Radio.Group>
-          </Form.Item>
-          {formType === 'independent' ? (
-            <>
-              <Form.Item label="分组(X)变量及其标签">
-                <Space.Compact className="w-full">
-                  <Form.Item
-                    noStyle
-                    name="groupVar"
-                    rules={[
-                      { required: true, message: '请选择分组变量' },
-                      ({ getFieldValue }) => ({
-                        validator(_, value) {
-                          if (value === getFieldValue('dataVar')) {
-                            return Promise.reject('请选择不同的变量')
-                          }
-                          return Promise.resolve()
-                        },
-                      }),
-                    ]}
-                  >
-                    <VariableSelect placeholder="请选择分组变量" kind="group" />
-                  </Form.Item>
-                  <Form.Item name="xLabel" noStyle>
-                    <Input className="w-max" placeholder="标签默认为变量名" />
-                  </Form.Item>
-                </Space.Compact>
-              </Form.Item>
-              <Form.Item label="数据(Y)变量及其标签">
-                <Space.Compact className="w-full">
-                  <Form.Item
-                    noStyle
-                    name="dataVar"
-                    rules={[
-                      { required: true, message: '请选择数据变量' },
-                      ({ getFieldValue }) => ({
-                        validator(_, value) {
-                          if (value === getFieldValue('groupVar')) {
-                            return Promise.reject('请选择不同的变量')
-                          }
-                          return Promise.resolve()
-                        },
-                      }),
-                    ]}
-                  >
-                    <VariableSelect placeholder="请选择数据变量" kind="numeric" />
-                  </Form.Item>
-                  <Form.Item name="yLabel" noStyle>
-                    <Input className="w-max" placeholder="标签默认为变量名" />
-                  </Form.Item>
-                </Space.Compact>
-              </Form.Item>
-            </>
-          ) : (
-            <>
-              <Form.Item
-                label="选择配对变量(X轴各点)(可多选)"
-                name="variables"
-                rules={[
-                  { required: true, message: '请选择配对变量' },
-                  { type: 'array', message: '请选择一个或多个配对变量' },
-                ]}
-              >
-                <VariableSelect placeholder="请选择配对变量" mode="multiple" kind="numeric" />
-              </Form.Item>
-              <Form.Item label="自定义X轴和Y轴标签">
-                <Space.Compact>
-                  <Form.Item noStyle name="peerLabel">
-                    <Input className="w-full" placeholder="X轴标签默认为X" />
-                  </Form.Item>
-                  <Form.Item noStyle name="dataLabel">
-                    <Input className="w-full" placeholder="Y轴标签默认为Y" />
-                  </Form.Item>
-                </Space.Compact>
-              </Form.Item>
-            </>
-          )}
+          <SampleFields stacked={stacked} />
           <Form.Item label="折线统计量和图形设置">
             <Space.Compact className="w-full">
               <Form.Item noStyle name="statistic">
-                <Select className="w-full">
-                  <Select.Option value="mean">均值</Select.Option>
-                  <Select.Option value="count">计数</Select.Option>
-                  <Select.Option value="median">中位数</Select.Option>
-                  <Select.Option value="max">最大值</Select.Option>
-                  <Select.Option value="min">最小值</Select.Option>
-                  <Select.Option value="sum">总和</Select.Option>
-                </Select>
+                <Select className="w-full" options={statisticOptions} />
               </Form.Item>
               <Form.Item noStyle name="smooth">
                 <Select className="w-full" placeholder="曲线平滑">
@@ -361,8 +106,8 @@ export function BasicLinePlot() {
           </Form.Item>
           <Form.Item label="Y轴数值范围">
             <Space.Compact className="w-full">
+              <Space.Addon className="text-nowrap">Y轴最小为</Space.Addon>
               <Form.Item noStyle name="minY">
-                <Space.Addon className="text-nowrap">Y轴最小为</Space.Addon>
                 <InputNumber className="w-full!" placeholder="默认自动" />
               </Form.Item>
               <Space.Addon className="text-nowrap">Y轴最大为</Space.Addon>
@@ -374,7 +119,6 @@ export function BasicLinePlot() {
           <PlotActions plotId={plotId} rendered={rendered} />
         </Form>
       </div>
-
       <Plot plotId={plotId} rendered={rendered} />
     </div>
   )

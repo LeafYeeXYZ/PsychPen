@@ -1,8 +1,12 @@
 import { lazy } from 'react'
 
+import { useAnalysisState } from '../../hooks/useAnalysis'
 import { STATISTICS_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
 
 const TTest = lazy(() => import('../statistics/TTest').then((m) => ({ default: m.TTest })))
+const SampleTest = lazy(() =>
+  import('../statistics/SampleTest').then((m) => ({ default: m.SampleTest })),
+)
 const pages = {
   [STATISTICS_SUB_PAGES_LABELS.DESCRIPTION]: lazy(() =>
     import('../statistics/Description.tsx').then((m) => ({ default: m.Description })),
@@ -17,17 +21,9 @@ const pages = {
   [STATISTICS_SUB_PAGES_LABELS.PEER_ANOVA]: lazy(() =>
     import('../statistics/PeerANOVA.tsx').then((m) => ({ default: m.PeerANOVA })),
   ),
-  [STATISTICS_SUB_PAGES_LABELS.KOLMOGOROV_SMIRNOV_TEST]: lazy(() =>
-    import('../statistics/KolmogorovSmirnovTest.tsx').then((m) => ({
-      default: m.KolmogorovSmirnovTest,
-    })),
-  ),
-  [STATISTICS_SUB_PAGES_LABELS.KURTOSIS_SKEWNESS]: lazy(() =>
-    import('../statistics/KurtosisSkewness.tsx').then((m) => ({ default: m.KurtosisSkewness })),
-  ),
-  [STATISTICS_SUB_PAGES_LABELS.LEVENE_TEST]: lazy(() =>
-    import('../statistics/LeveneTest.tsx').then((m) => ({ default: m.LeveneTest })),
-  ),
+  [STATISTICS_SUB_PAGES_LABELS.KOLMOGOROV_SMIRNOV_TEST]: () => <SampleTest kind="ks" />,
+  [STATISTICS_SUB_PAGES_LABELS.KURTOSIS_SKEWNESS]: () => <SampleTest kind="kurtosis" />,
+  [STATISTICS_SUB_PAGES_LABELS.LEVENE_TEST]: () => <SampleTest kind="levene" />,
   [STATISTICS_SUB_PAGES_LABELS.PEARSON_CORRELATION_TEST]: lazy(() =>
     import('../statistics/PearsonCorrelationTest.tsx').then((m) => ({
       default: m.PearsonCorrelationTest,
@@ -59,5 +55,6 @@ const pages = {
 export function StatisticsView() {
   const active = useNav((s) => s.activeStatisticsViewSubPage)
   const Current = pages[active]
-  return <Current />
+  const version = useAnalysisState((s) => s.version)
+  return <Current key={version} />
 }

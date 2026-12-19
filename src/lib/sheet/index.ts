@@ -1,6 +1,7 @@
 import { read, utils, write, type WorkBook } from '@e965/xlsx'
 import numbers from '@e965/xlsx/dist/xlsx.zahl.mjs'
 
+import { downloadFile } from '../download'
 import { ImportTypes, ExportTypes } from './formats'
 export { ImportTypes, ExportTypes } from './formats'
 
@@ -68,10 +69,5 @@ export function exportSheet(
 
 export function downloadSheet(sheet: Row[], type: ExportTypes, filename = 'PsychPen') {
   const blob = new Blob([exportSheet(sheet, type, filename)], { type: 'application/octet-stream' })
-  const a = document.createElement('a')
-  const url = URL.createObjectURL(blob)
-  a.href = url
-  a.download = filename + '.' + type
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadFile(blob, filename + '.' + type)
 }

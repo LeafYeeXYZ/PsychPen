@@ -1,11 +1,8 @@
 import { Button, Form, InputNumber, Select, Space, Tag } from 'antd'
-import { useState } from 'react'
 
-import { useData } from '../../hooks/useData.ts'
-import { useStates } from '../../hooks/useStates.ts'
-import { submit } from '../../lib/actions'
-import { sleep } from '../../lib/utils.ts'
-import { ALLOWED_DISCRETE_METHODS } from '../../types.ts'
+import { variableOptions } from '../../lib/calculates/variableActions'
+import { ALLOWED_DISCRETE_METHODS } from '../../types'
+import { useVariableUpdate } from './useVariableUpdate'
 
 type Option = {
   /** 变量名 */
@@ -33,51 +30,25 @@ const ALLOW_SUBVARS: {
 ]
 
 export function SubVariables() {
-  const dataCols = useData((state) => state.dataCols)
-  const updateData = useData((state) => state.updateData)
-  const isLargeData = useData((state) => state.isLargeData)
-  const messageApi = useStates((state) => state.messageApi)
-  const disabled = useStates((state) => state.disabled)
-  const setDisabled = useStates((state) => state.setDisabled)
+  const { dataCols, disabled, update } = useVariableUpdate()
+  const [form] = Form.useForm<Option>()
+  const showDiscretize = Form.useWatch('subVars', form)?.includes('discretize')
 
-  // 定义子变量
-  const [showDiscretize, setShowDiscretize] = useState(false)
-  const handleFinish = async (values: Option) => {
-    try {
-      messageApi?.loading('正在处理数据...', 0)
-      if (isLargeData) await sleep()
-      const timestamp = Date.now()
-      const cols = dataCols.map((col) => {
-        if (values.variables.includes(col.name)) {
-          return {
-            ...col,
-            subVars: values.subVars?.length
-              ? {
-                  standard: values.subVars.includes('standard') || col.subVars?.standard,
-                  center: values.subVars.includes('center') || col.subVars?.center,
-                  discrete:
-                    values.subVars.includes('discretize') &&
-                    values.discretizeMethod &&
-                    values.discretizeGroups
-                      ? {
-                          method: values.discretizeMethod,
-
-                          groups: values.discretizeGroups,
-                        }
-                      : col.subVars?.discrete,
-                }
-              : undefined,
+  function onFinish({ variables, subVars, discretizeMethod, discretizeGroups }: Option) {
+    update({
+      kind: 'subVariables',
+      names: variables,
+      subVars: subVars?.length
+        ? {
+            standard: subVars.includes('standard'),
+            center: subVars.includes('center'),
+            discrete:
+              subVars.includes('discretize') && discretizeMethod && discretizeGroups !== undefined
+                ? { method: discretizeMethod, groups: discretizeGroups }
+                : undefined,
           }
-        }
-        return col
-      })
-      await updateData(cols)
-      messageApi?.destroy()
-      messageApi?.success(`数据处理完成, 用时 ${Date.now() - timestamp} 毫秒`, 1)
-    } catch (error) {
-      messageApi?.destroy()
-      messageApi?.error(`数据处理失败: ${error instanceof Error ? error.message : String(error)}`)
-    }
+        : undefined,
+    })
   }
 
   return (
@@ -86,7 +57,8 @@ export function SubVariables() {
         <Form<Option>
           className="w-full overflow-auto py-4"
           layout="vertical"
-          onFinish={(values) => submit(setDisabled, handleFinish, values)}
+          form={form}
+          onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
         >
@@ -99,10 +71,7 @@ export function SubVariables() {
               className="w-full"
               placeholder="请选择变量"
               mode="multiple"
-              options={dataCols
-                .filter((col) => col.derived !== true)
-                .filter((col) => col.type === '等距或等比数据')
-                .map((col) => ({ label: col.name, value: col.name }))}
+              options={variableOptions(dataCols, 'subVariables')}
             />
           </Form.Item>
           <Form.Item label="子变量(可多选/留空)" name="subVars">
@@ -114,7 +83,6 @@ export function SubVariables() {
                 label: subVar.cn,
                 value: subVar.en,
               }))}
-              onChange={(value) => setShowDiscretize(value.includes('discretize'))}
             />
           </Form.Item>
           {showDiscretize && (

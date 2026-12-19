@@ -1,15 +1,11 @@
-import type { AIFunction } from '../../../types.ts'
-import { Funcs } from '../../enum.ts'
+import { z } from 'zod'
 
-export const nav_to_data_view: AIFunction = {
-  name: Funcs.NAV_TO_DATA_VIEW,
-  label: '将页面导航到数据视图',
-  tool: {
-    type: 'function',
-    function: {
-      name: Funcs.NAV_TO_DATA_VIEW,
-      description: '你可以调用这个函数来帮用户将页面导舨到数据视图',
-      strict: true,
-    },
-  },
-}
+import { defineTool } from '../../defineTool'
+import { Funcs } from '../../enum'
+
+export const nav_to_data_view = defineTool(
+  Funcs.NAV_TO_DATA_VIEW,
+  '打开数据页',
+  '查看当前数据，或在没有数据时让用户导入文件、打开示例数据。',
+  z.strictObject({}),
+)

@@ -1,14 +1,7 @@
 import { c2p, f2p, p2c, p2f, p2t, p2z, t2p, z2p } from '../statistics/distribution'
+import type { Distribution } from './distributionOptions'
 
-export const distributions = [
-  { id: 'z', name: '标准正态分布', tail: '左尾', symbol: 'Z', degrees: 0 },
-  { id: 't', name: 'T 分布', tail: '右尾', symbol: 't', degrees: 1 },
-  { id: 't2', name: 'T 分布', tail: '双尾', symbol: 't', degrees: 1 },
-  { id: 'f', name: 'F 分布', tail: '右尾', symbol: 'F', degrees: 2 },
-  { id: 'f2', name: 'F 分布', tail: '双尾', symbol: 'F', degrees: 2 },
-  { id: 'chi', name: '卡方分布', tail: '右尾', symbol: 'χ²', degrees: 1 },
-] as const
-export type Distribution = (typeof distributions)[number]
+export { distributions, type Distribution } from './distributionOptions'
 
 /** 单尾采用标明的方向，双尾平分显著性水平。 */
 export function probability(id: Distribution['id'], value: number, df1: number, df2: number) {
@@ -49,4 +42,57 @@ export function criticalValues(id: Distribution['id'], p: number, df1: number, d
     case 'chi':
       return [p2c(p, df1)]
   }
+}
+
+export interface ConversionInput {
+  value: number | null
+  df1: number | null
+  df2: number | null
+}
+
+export function conversionField({ id }: Distribution, inverse: boolean) {
+  return (inverse ? 'p' : 's') + '-' + id
+}
+
+export function conversionMinimum({ degrees, id }: Distribution, inverse: boolean) {
+  return inverse || degrees === 2 || id === 'chi' ? 0 : undefined
+}
+
+function format(value: number) {
+  if (value === Infinity) return '+∞'
+  if (value === -Infinity) return '−∞'
+  if (value !== 0 && Math.abs(value) < 1e-6) return value.toExponential(4)
+  if (value < 1 && value > 1 - 1e-6) return String(value)
+  return value.toFixed(6)
+}
+
+/** 页面允许暂时清空输入框。助手和页面复用相同的取值范围、尾部方向和显示精度。 */
+export function conversionResult(
+  distribution: Distribution,
+  inverse: boolean,
+  { value, df1, df2 }: ConversionInput,
+) {
+  const { id } = distribution
+  const min = conversionMinimum(distribution, inverse)
+  if (
+    value === null ||
+    !Number.isFinite(value) ||
+    (min !== undefined && value < min) ||
+    (inverse && value > 1) ||
+    df1 === null ||
+    !Number.isFinite(df1) ||
+    df1 < 1 ||
+    df2 === null ||
+    !Number.isFinite(df2) ||
+    df2 < 1
+  )
+    return
+  const values = inverse ? criticalValues(id, value, df1, df2) : [probability(id, value, df1, df2)]
+  if (
+    values.some(
+      (v) => Number.isNaN(v) || (!Number.isFinite(v) && !(inverse && (value === 0 || value === 1))),
+    )
+  )
+    return
+  return values.map(format).join('，')
 }

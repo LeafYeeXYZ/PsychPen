@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom'
 
-export function action(task: () => Promise<void>) {
+function action(task: () => Promise<void>) {
   void task().catch((error) => console.error('操作失败', error))
 }
 

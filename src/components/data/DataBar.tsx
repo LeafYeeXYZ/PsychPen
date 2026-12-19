@@ -43,7 +43,7 @@ export function DataSummary() {
 export function DataActions() {
   const dataRows = useData((s) => s.dataRows)
   const setData = useData((s) => s.setData)
-  const { disabled, setDisabled, messageApi, setStatResult } = useStates()
+  const { disabled, setDisabled, messageApi } = useStates()
   const [exportOpen, setExportOpen] = useState(false)
   const [filename, setFilename] = useState('')
   const [format, setFormat] = useState<ExportTypes>('xlsx')
@@ -65,7 +65,6 @@ export function DataActions() {
     setDisabled(true)
     try {
       await setData(null)
-      setStatResult('')
       messageApi?.success('数据已清除')
     } catch {
       messageApi?.error('清除失败，请重试')

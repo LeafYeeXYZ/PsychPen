@@ -64,15 +64,27 @@
 .agent-toolbar button {
   flex: none;
 }
-.agent-model {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  column-gap: 0.5em;
-  white-space: nowrap;
-  /* 空间不足时将用量整体移到可见行之外，优先显示模型名称。 */
-  max-height: 1lh;
-  overflow: hidden;
+.agent-usage {
+  padding: 0 0.6rem 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.agent-usage summary {
+  cursor: pointer;
+  line-height: 1.7rem;
+}
+.agent-usage summary:hover,
+.agent-usage[open] summary {
+  color: var(--line);
+}
+.agent-usage summary span {
+  display: inline-block;
+  margin-right: 0.65rem;
+}
+.agent-usage > div {
+  line-height: 1.65;
+  max-height: 22dvh;
+  overflow: auto;
+  padding-bottom: 0.4rem;
 }
 .agent-send {
   background: var(--soft);
@@ -155,6 +167,7 @@
 .agent-report {
   min-height: 9rem;
   height: 18rem;
+  max-height: min(44dvh, 32rem);
 }
 .agent-tool {
   padding: 0.8rem;

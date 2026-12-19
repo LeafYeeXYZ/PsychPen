@@ -1,50 +1,16 @@
 import { ColorPicker, Form, InputNumber, Select, Space } from 'antd'
+import type { Color } from 'antd/es/color-picker'
 import init, { cut } from 'jieba-wasm'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import WordCloud from 'wordcloud'
 
 import { useData } from '../../hooks/useData.ts'
+import { usePlot } from '../../hooks/usePlot'
 import { useStates } from '../../hooks/useStates.ts'
-import { submit } from '../../lib/actions'
-import { sleep } from '../../lib/utils.ts'
+import { wordShapes, wordRotations, wordFilters, wordSizes } from '../../lib/plots/options'
+import { wordCloudList } from '../../lib/plots/wordCloud'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
-
-const SPAPE_OPTIONS = [
-  { value: 'circle', label: '圆形' },
-  { value: 'cardioid', label: '心形' },
-  { value: 'diamond', label: '菱形' },
-  { value: 'triangle-forward', label: '倒三角形' },
-  { value: 'triangle', label: '三角形' },
-  { value: 'pentagon', label: '五边形' },
-  { value: 'star', label: '星形' },
-]
-const ROTATION_OPTIONS = [
-  { value: 'x', label: '水平', rotationRange: [0, 0], rotationStep: 90 },
-  {
-    value: 'y',
-    label: '水平/垂直',
-    rotationRange: [-90, 90],
-    rotationStep: 90,
-  },
-  {
-    value: 'z',
-    label: '水平/垂直/倾斜',
-    rotationRange: [-90, 90],
-    rotationStep: 45,
-  },
-]
-const FILTER_OPTIONS = [
-  {
-    value: '__punctuation',
-    label: '标点符号',
-    reg: /[\p{P}\p{S}\u2000-\u206F\u2E00-\u2E7F\u3000-\u303F]/u,
-  },
-  { value: '__number', label: '数字', reg: /\d/ },
-  { value: '__english', label: '英文', reg: /[a-zA-Z]/ },
-  { value: '__single', label: '单个字', reg: /^.$/ },
-  { value: '__nonChinese', label: '非中文常见字', reg: /[^\u4e00-\u9fa5]/ },
-]
 
 type Option = {
   /** 变量 */
@@ -52,7 +18,7 @@ type Option = {
   /** 词云形状 */
   shape: string
   /** 词云颜色 */
-  color: { metaColor: { r: number; g: number; b: number; a: number } } | string
+  color: Color | string
   /** 单词最小尺寸 */
   min: number // 默认 12, 单位 px
   /** 单词最大尺寸 */
@@ -82,69 +48,68 @@ function recolorCloud(canvas: HTMLCanvasElement, dark: boolean) {
 
 export function WordCloudPlot() {
   const dataRows = useData((state) => state.dataRows)
-  const isLargeData = useData((state) => state.isLargeData)
   const isDarkMode = useStates((state) => state.isDarkMode)
-  const messageApi = useStates((state) => state.messageApi)
-  // 图形设置相关
-  const [disabled, setDisabled] = useState<boolean>(false)
-  const [rendered, setRendered] = useState<boolean>(false)
   const plotId = useId()
-  const [form] = Form.useForm<Option>()
   const manualColor = useRef(false)
-  useEffect(() => {
-    if (!manualColor.current) form.setFieldValue('color', themeInk(isDarkMode))
-    const canvas = document.getElementById(plotId)?.querySelector('canvas')
-    if (canvas) recolorCloud(canvas, isDarkMode)
-  }, [form, isDarkMode, plotId])
-  const handleFinish = async (values: Option) => {
-    try {
-      messageApi?.loading({ key: 'wordcloud', content: '正在绘制词云…', duration: 0 })
-      if (isLargeData) await sleep()
-      const timestamp = Date.now()
-      const { variable, shape, min, max, rotation, filter, color, split } = values
-      const ele = document.getElementById(plotId)
-      if (!ele) {
-        throw new Error('无法找到图表容器')
-      }
+  async function generate(values: Option, signal: AbortSignal) {
+    if (!WordCloud.isSupported) throw new Error('当前浏览器不支持绘制词云')
+    const { shape, rotation, color, split } = values
+    const ele = document.getElementById(plotId)
+    if (!ele) {
+      throw new Error('无法找到图表容器')
+    }
 
-      const raw = dataRows.flatMap((row) => (row[variable] == null ? [] : [String(row[variable])]))
-      let data: string[] = []
-      if (split) {
-        await init()
-        data = raw.flatMap((text) => cut(text, true))
-      } else {
-        data = raw
-      }
-      if (filter) {
-        for (const f of filter) {
-          const reg =
-            FILTER_OPTIONS.find((criterion) => criterion.value === f)?.reg ?? new RegExp(f)
-          data = data.filter((word) => !reg.test(word))
-        }
-      }
-      const counts = new Map<string, number>()
-      for (const word of data) if (word.trim()) counts.set(word, (counts.get(word) ?? 0) + 1)
-      if (!counts.size) throw new Error('没有符合筛选条件的词语')
-      const list = [...counts.entries()].toSorted((a, b) => b[1] - a[1])
-      const largest = list[0][1]
-      const element = document.createElement('canvas')
-      element.width = ele.clientWidth
-      element.height = ele.clientHeight
-      element.style.width = '100%'
-      element.dataset.automatic = String(!manualColor.current)
-      ele.replaceChildren(element)
-      setRendered(false)
-      const rotate = ROTATION_OPTIONS.find((r) => r.value === rotation)
+    if (split) {
+      await init()
+      signal.throwIfAborted()
+    }
+    const list = await wordCloudList(
+      dataRows,
+      values,
+      signal,
+      split ? (text) => cut(text, true) : undefined,
+    )
+    signal.throwIfAborted()
+    const element = document.createElement('canvas')
+    element.width = ele.clientWidth
+    element.height = ele.clientHeight
+    element.style.width = '100%'
+    element.dataset.automatic = String(!manualColor.current)
+    if (!element.width || !element.height) throw new Error('当前绘图区域不可见')
+    // 在新画布上完整绘制后才替换旧图，取消时只中止本轮的词列表。
+    const listeners = new AbortController()
+    const options = { signal: listeners.signal }
+    try {
       await new Promise<void>((resolve, reject) => {
-        element.addEventListener('wordcloudstop', () => resolve(), { once: true })
+        signal.addEventListener(
+          'abort',
+          () => {
+            list.length = 0
+            reject(signal.reason)
+          },
+          options,
+        )
+        let drawn = false
+        element.addEventListener(
+          'wordclouddrawn',
+          (event) => {
+            if (event instanceof CustomEvent && event.detail?.drawn) drawn = true
+          },
+          options,
+        )
+        element.addEventListener(
+          'wordcloudstop',
+          () => {
+            if (drawn) resolve()
+            else reject(new Error('词云中没有可绘制的词语，请缩小字号或启用分词'))
+          },
+          options,
+        )
         element.addEventListener(
           'wordcloudabort',
           () => reject(new Error('词云绘制中断，请减少词语数量或尺寸')),
-          { once: true },
+          options,
         )
-        element.addEventListener('wordclouddrawn', (e) => {
-          if (!element.isConnected) e.preventDefault()
-        })
         WordCloud(element, {
           list,
           shape,
@@ -153,59 +118,50 @@ export function WordCloudPlot() {
           fontFamily: 'sans-serif',
           gridSize: 5,
           shrinkToFit: true,
-          weightFactor: (n) =>
-            largest === 1 ? min : min + ((max - min) * (n - 1)) / (largest - 1),
-          color:
-            typeof color === 'string'
-              ? color
-              : 'rgba(' +
-                [color.metaColor.r, color.metaColor.g, color.metaColor.b, color.metaColor.a].join(
-                  ',',
-                ) +
-                ')',
+          minSize: 0.5,
+          color: typeof color === 'string' ? color : color.toRgbString(),
           rotateRatio: rotation === 'x' ? 0 : 1,
           rotationSteps: rotation === 'z' ? 5 : 2,
           minRotation: rotation === 'z' ? -Math.PI / 2 : 0,
-          maxRotation: ((rotate?.rotationRange[1] ?? 0) * Math.PI) / 180,
+          maxRotation: rotation === 'x' ? 0 : Math.PI / 2,
         })
       })
-      if (!element.isConnected) {
-        messageApi?.destroy('wordcloud')
-        return
-      }
-      recolorCloud(element, useStates.getState().isDarkMode)
-      setRendered(true)
-      messageApi?.destroy('wordcloud')
-      messageApi?.success(`数据处理完成, 用时 ${Date.now() - timestamp} 毫秒`)
-    } catch (error) {
-      messageApi?.destroy('wordcloud')
-      if (!document.getElementById(plotId)) return
-      messageApi?.error(`数据处理失败: ${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      listeners.abort()
     }
+    signal.throwIfAborted()
+    recolorCloud(element, useStates.getState().isDarkMode)
+    ele.replaceChildren(element)
   }
+
+  const { rendered, formProps, preset } = usePlot<Option>(plotId, generate, {
+    shape: 'circle',
+    ...wordSizes,
+    rotation: 'x',
+    filter: ['__punctuation'],
+    color: themeInk(isDarkMode),
+    split: true,
+  })
+
+  const form = formProps.form
+  useEffect(() => {
+    if (preset?.color !== undefined) manualColor.current = true
+    if (!manualColor.current) form.setFieldValue('color', themeInk(isDarkMode))
+    const canvas = document.getElementById(plotId)?.querySelector('canvas')
+    if (canvas) recolorCloud(canvas, isDarkMode)
+  }, [form, isDarkMode, plotId, preset])
 
   return (
     <div className="component-main">
       <div className="component-form">
         <Form<Option>
-          form={form}
+          {...formProps}
           onValuesChange={(change: Partial<Option>) => {
             if (change.color !== undefined) manualColor.current = true
           }}
           className="w-full overflow-auto py-4"
           layout="vertical"
-          onFinish={(values) => submit(setDisabled, handleFinish, values)}
           autoComplete="off"
-          disabled={disabled}
-          initialValues={{
-            shape: 'circle',
-            min: 12,
-            max: 60,
-            rotation: 'x',
-            filter: ['__punctuation'],
-            color: themeInk(isDarkMode),
-            split: true,
-          }}
         >
           <Form.Item
             label="变量"
@@ -224,10 +180,7 @@ export function WordCloudPlot() {
                 <Select
                   className="w-full"
                   placeholder="词云形状"
-                  options={SPAPE_OPTIONS.map((shape) => ({
-                    label: shape.label,
-                    value: shape.value,
-                  }))}
+                  options={Object.entries(wordShapes).map(([value, label]) => ({ value, label }))}
                 />
               </Form.Item>
               <Form.Item
@@ -285,9 +238,9 @@ export function WordCloudPlot() {
                 <Select
                   className="w-full"
                   placeholder="单词方向"
-                  options={ROTATION_OPTIONS.map((rotation) => ({
-                    label: rotation.label,
-                    value: rotation.value,
+                  options={Object.entries(wordRotations).map(([value, label]) => ({
+                    value,
+                    label,
                   }))}
                 />
               </Form.Item>
@@ -298,7 +251,7 @@ export function WordCloudPlot() {
               className="w-full"
               placeholder="留空则不过滤"
               mode="tags"
-              options={FILTER_OPTIONS.map((filter) => ({
+              options={wordFilters.map((filter) => ({
                 label: filter.label,
                 value: filter.value,
               }))}

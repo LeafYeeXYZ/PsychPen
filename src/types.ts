@@ -1,14 +1,4 @@
-import type OpenAI from 'openai'
-
-import type { Funcs } from './tools/enum.ts'
-
 export const ALL_VARS_IDENTIFIER = '__ALL_VARIABLES__'
-
-export type AIFunction = {
-  name: Funcs
-  label: string
-  tool: OpenAI.ChatCompletionTool
-}
 
 export const ALLOWED_INTERPOLATION_METHODS = {
   MEAN: '均值插值',
@@ -47,7 +37,7 @@ export type Variable = {
   max?: number
   /** 均值 */
   mean?: number
-  /** 众数 (超过一个时取皮尔逊众数) */
+  /** 众数 (无重复值时为空，并列时取最小值) */
   mode?: number
   /** 25%分位数 */
   q1?: number
@@ -65,7 +55,7 @@ export type Variable = {
   missingValues?: unknown[]
   /**
    * 自定义的插值方法
-   * 默认为空, 即不插值, 直接删除缺失值
+   * 默认为空，保留缺失标记，各分析按所选变量排除缺失观测
    * 先进行缺失值处理, 再进行插值处理
    */
   missingMethod?: ALLOWED_INTERPOLATION_METHODS
@@ -77,11 +67,11 @@ export type Variable = {
   missingRefer?: string
   /**
    * 用于标记变量是不是由另一个变量生成的
-   * 即是否是中心化或标准化的结果
+   * 即是否为中心化、标准化或离散化的子变量
    */
   derived?: true
   /**
-   * 是否要对变量进行中心化或标准化
+   * 从源变量生成的子变量设置
    */
   subVars?: {
     /** 标准化 */

@@ -8,6 +8,7 @@ import {
 } from '../statistics'
 import { markP, markS } from '../utils'
 import { numericColumns, twoGroups } from './groups'
+import { reportLabel } from './reportLabel'
 
 export type TOptions = { alternative: Alternative; alpha: number; expect: number }
 type TRequest = TOptions &
@@ -29,7 +30,7 @@ function sample(rows: DataRow[], request: TRequest) {
         test,
         labels: [request.variable],
         title: '单样本T检验',
-        subject: `变量“${request.variable}”`,
+        subject: `变量“${reportLabel(request.variable)}”`,
       }
     }
     case 'paired': {
@@ -38,7 +39,12 @@ function sample(rows: DataRow[], request: TRequest) {
       const labels = [variable1, variable2]
       const [a, b] = numericColumns(rows, labels)
       const test = new PeerSampleTTest(a, b, alternative, expect, alpha)
-      return { test, labels, title: '配对样本T检验', subject: `变量“${variable1}”与“${variable2}”` }
+      return {
+        test,
+        labels,
+        title: '配对样本T检验',
+        subject: `变量“${reportLabel(variable1)}”与“${reportLabel(variable2)}”`,
+      }
     }
     default: {
       const { dataVar, groupVar, kind } = request
@@ -53,7 +59,7 @@ function sample(rows: DataRow[], request: TRequest) {
         test,
         labels: [group1label, group2label],
         title: kind === 'welch' ? "不等方差T检验 (Welch's T Test)" : '独立样本T检验',
-        subject: `变量“${dataVar}”（按“${groupVar}”分组）`,
+        subject: `变量“${reportLabel(dataVar)}”（按“${reportLabel(groupVar)}”分组）`,
       }
     }
   }
@@ -67,7 +73,8 @@ function interval([lo, hi]: [number, number]) {
 
 export function tTestReport(rows: DataRow[], request: TRequest) {
   const { alternative, alpha, expect } = request
-  const { test, labels, title, subject } = sample(rows, request)
+  const { test, labels: names, title, subject } = sample(rows, request)
+  const labels = names.map(reportLabel)
   const simple = 'mean' in test
   const measure = simple ? '均值' : '均值差'
   const estimate = simple ? test.mean : test.meanDiff
@@ -96,6 +103,6 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
 
 | ${request.kind === 'one' || request.kind === 'paired' ? '变量' : '组别'} | 均值 | 标准差 | 样本量 | 自由度 |
 | :---: | :---: | :---: | :---: | :---: |
-${summary.map(([avg, sd, df], i) => `| ${labels[i].replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ')} | ${markS(avg)} | ${markS(sd)} | ${df + 1} | ${df} |`).join('\n')}
+${summary.map(([avg, sd, df], i) => `| ${labels[i]} | ${markS(avg)} | ${markS(sd)} | ${df + 1} | ${df} |`).join('\n')}
 `
 }

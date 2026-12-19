@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 
 import { PLOTS_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
+import { usePlotRequest } from '../../hooks/usePlotRequest'
 
 const pages = {
   [PLOTS_SUB_PAGES_LABELS.BASIC_BOX_PLOT]: lazy(() =>
@@ -42,6 +43,7 @@ const pages = {
 }
 export function PlotsView() {
   const active = useNav((s) => s.activePlotsViewSubPage)
+  const sequence = usePlotRequest((s) => s.sequence)
   const Current = pages[active]
-  return <Current />
+  return <Current key={sequence} />
 }

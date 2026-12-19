@@ -1,45 +1,23 @@
-import type { AIFunction } from '../types.ts'
-import type { Funcs } from './enum.ts'
-import { custom_export } from './funcs/data/custom_export.ts'
-import { export_data } from './funcs/data/export_data.ts'
-import { get_user_stat_result } from './funcs/data/get_user_stat_result.ts'
-import { nav_to_data_view } from './funcs/nav/nav_to_data_view.ts'
-import { nav_to_plots_view } from './funcs/nav/nav_to_plots_view.ts'
-import { nav_to_statistics_view } from './funcs/nav/nav_to_statistics_view.ts'
-import { nav_to_tools_view } from './funcs/nav/nav_to_tools_view.ts'
-import { nav_to_variable_view } from './funcs/nav/nav_to_variable_view.ts'
-import {
-  kolmogorov_smirnov_test_for_independent_vars,
-  kolmogorov_smirnov_test_for_paired_vars,
-} from './funcs/statistics/kolmogorov_smirnov_test.ts'
-import {
-  kurtosis_skewness_test_for_independent_vars,
-  kurtosis_skewness_test_for_paired_vars,
-} from './funcs/statistics/kurtosis_skewness_test.ts'
-import {
-  levene_test_for_independent_vars,
-  levene_test_for_paired_vars,
-} from './funcs/statistics/levene_test.ts'
-import { one_linear_regression } from './funcs/statistics/one_linear_regression.ts'
-import { one_sample_t_test } from './funcs/statistics/one_sample_t_test.ts'
-import { peer_sample_t_test } from './funcs/statistics/peer_sample_t_test.ts'
-import { simple_mediator_test } from './funcs/statistics/simple_mediator_test.ts'
-import { two_sample_t_test } from './funcs/statistics/two_sample_t_test.ts'
-import { welch_t_test } from './funcs/statistics/welch_t_test.ts'
-import { apply_filter } from './funcs/variable/apply_filter.ts'
-import { create_new_var } from './funcs/variable/create_new_var.ts'
-import { clear_sub_var, create_sub_var } from './funcs/variable/create_sub_var.ts'
-import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate.ts'
-import { clear_missing_value, define_missing_value } from './funcs/variable/missing_value.ts'
+import { custom_export } from './funcs/data/custom_export'
+import { export_data } from './funcs/data/export_data'
+import { get_user_stat_result } from './funcs/data/get_user_stat_result'
+import { openExample, getCurrentPlot, exportResult } from './funcs/data/workspace'
+import { nav_to_data_view } from './funcs/nav/nav_to_data_view'
+import { nav_to_plots_view } from './funcs/nav/nav_to_plots_view'
+import { nav_to_statistics_view } from './funcs/nav/nav_to_statistics_view'
+import { nav_to_tools_view } from './funcs/nav/nav_to_tools_view'
+import { nav_to_variable_view } from './funcs/nav/nav_to_variable_view'
+import { analysisTools } from './funcs/statistics'
+import { apply_filter } from './funcs/variable/apply_filter'
+import { create_new_var } from './funcs/variable/create_new_var'
+import { clear_sub_var, create_sub_var } from './funcs/variable/create_sub_var'
+import { variableInfo } from './funcs/variable/info'
+import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate'
+import { clear_missing_value, define_missing_value } from './funcs/variable/missing_value'
+import { plotTool } from './plots'
+import { utilityTools } from './utilities'
 
-const funcs: AIFunction[] = [
-  export_data,
-  custom_export,
-  nav_to_data_view,
-  nav_to_variable_view,
-  nav_to_plots_view,
-  nav_to_statistics_view,
-  nav_to_tools_view,
+const variableChanges = [
   create_new_var,
   create_sub_var,
   clear_sub_var,
@@ -48,21 +26,31 @@ const funcs: AIFunction[] = [
   clear_missing_value,
   define_interpolate,
   clear_interpolate,
-  simple_mediator_test,
-  one_sample_t_test,
-  peer_sample_t_test,
-  two_sample_t_test,
-  welch_t_test,
-  levene_test_for_independent_vars,
-  levene_test_for_paired_vars,
-  kurtosis_skewness_test_for_independent_vars,
-  kurtosis_skewness_test_for_paired_vars,
-  kolmogorov_smirnov_test_for_independent_vars,
-  kolmogorov_smirnov_test_for_paired_vars,
-  one_linear_regression,
+]
+export const dataChanges: ReadonlySet<string> = new Set(
+  [...variableChanges, openExample].map((func) => func.name),
+)
+
+// 完整工具按固定顺序注册。是否允许操作取决于执行时的实际数据和用户确认。
+const funcs = [
+  nav_to_data_view,
+  nav_to_tools_view,
+  ...utilityTools,
+  export_data,
+  custom_export,
+  nav_to_variable_view,
+  nav_to_plots_view,
+  nav_to_statistics_view,
+  variableInfo,
+  ...variableChanges,
+  ...analysisTools,
+  plotTool,
+  getCurrentPlot,
+  exportResult,
   get_user_stat_result,
+  openExample,
 ]
 export const funcsTools = funcs.map((func) => func.tool)
-export const funcsLabel: Map<Funcs, AIFunction['label']> = new Map(
+export const funcsLabel: ReadonlyMap<string, string> = new Map(
   funcs.map((func) => [func.name, func.label]),
 )

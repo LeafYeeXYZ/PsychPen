@@ -1,6 +1,7 @@
 import { tukey } from 'jstat-esm'
 
-import { ss, sum } from '../base.ts'
+import { ss } from '../base.ts'
+import { centerGroups, isNegligibleSS } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
 
@@ -22,7 +23,7 @@ export class PeerAnova {
 
 	 * const values = [
 	 *  [1, 2, 3, 4, 5],
-	 *  [2, 3, 4, 5, 6],
+	 *  [2, 3, 5, 5, 6],
 	 *  [3, 4, 5, 6, 7],
 	 * ]
 	 * const anova = new PeerAnova(values)
@@ -43,37 +44,33 @@ export class PeerAnova {
     this.k = k
     this.n = n
     this.values = values
-    for (let i = 0; i < k; i++) {
-      this.groups.push(group?.[i] ?? `Group ${i + 1}`)
-      const _sum = sum(values[i])
-      const _mean = _sum / n
-      this.groupsSum.push(_sum)
-      this.groupsMean.push(_mean)
-    }
-    const flatValues = values.flat()
-    const totalSum = sum(flatValues)
-    const _G = totalSum ** 2 / (n * k)
-    const _totalProduct = ss(flatValues, 0)
-    let _groupProductN = 0
-    for (let i = 0; i < k; i++) {
-      _groupProductN += this.groupsSum[i] ** 2 / n
-    }
-    let _groupProductK = 0
-    for (let i = 0; i < n; i++) {
-      let _sum = 0
-      for (let j = 0; j < k; j++) {
-        _sum += values[j][i]
-      }
-      _groupProductK += _sum ** 2 / k
-    }
+    this.groups = values.map((_, i) => group?.[i] ?? `Group ${i + 1}`)
+    const centered = centerGroups(values)
+    this.groupsMean = centered.means
+    this.groupsSum = centered.sums
+    this.#shiftedMeans = centered.shifted
     this.dfT = n * k - 1
     this.dfB = k - 1
     this.dfW = this.dfT - this.dfB
-    this.SSt = _totalProduct - _G
-    this.SSb = _groupProductN - _G
-    this.SSw = this.SSt - this.SSb
-    this.SSsubj = _groupProductK - _G
-    this.SSerror = this.SSw - this.SSsubj
+    this.SSb = centered.between
+    this.SSsubj = 0
+    this.SSerror = 0
+    // 去掉各列均值后，行均值即被试效应。直接累加残差平方，保留小误差项。
+    const deviations: number[] = []
+    for (let j = 0; j < n; j++) {
+      let total = 0
+      for (let i = 0; i < k; i++) {
+        deviations[i] = values[i][j] - values[i][0] - centered.local[i]
+        total += deviations[i] - deviations[0]
+      }
+      const subject = deviations[0] + total / k
+      this.SSsubj += k * subject ** 2
+      this.SSerror += ss(deviations, subject)
+    }
+    this.SSw = this.SSsubj + this.SSerror
+    this.SSt = this.SSb + this.SSw
+    if (isNegligibleSS(this.SSerror, this.SSt))
+      throw new Error('误差均方为零或仅含舍入误差，无法进行重复测量方差分析')
     this.dfSubj = n - 1
     this.dfError = this.dfW - this.dfSubj
     this.MSt = this.SSt / this.dfT
@@ -85,12 +82,12 @@ export class PeerAnova {
     this.p = f2p(this.f, this.dfB, this.dfError)
     this.r2 = this.SSb / this.SSt
     this.r2adj = this.SSb / (this.SSb + this.SSerror)
-    this.cohenF = Math.sqrt(this.r2adj / (1 - this.r2adj))
+    this.cohenF = Math.sqrt(this.SSb / this.SSerror)
     for (let i = 0; i < k - 1; i++) {
       for (let j = i + 1; j < k; j++) {
         const groupA = this.groups[i]
         const groupB = this.groups[j]
-        const diff = this.groupsMean[i] - this.groupsMean[j]
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const d = diff / Math.sqrt(this.MSerror)
         this.cohenD.push({ groupA, groupB, diff, d })
       }
@@ -173,7 +170,7 @@ export class PeerAnova {
    *
    * 分组
    */
-  groups: string[] = []
+  groups: string[]
   /**
    * Values
    *
@@ -202,13 +199,14 @@ export class PeerAnova {
    *
    * 每组的和
    */
-  groupsSum: number[] = []
+  groupsSum: number[]
   /**
    * Mean of each group
    *
    * 每组的均值
    */
-  groupsMean: number[] = []
+  groupsMean: number[]
+  #shiftedMeans: number[]
   /**
    * Total degrees of freedom
    *
@@ -276,10 +274,8 @@ export class PeerAnova {
     // 两两比较
     for (let i = 0; i < k - 1; i++) {
       for (let j = i + 1; j < k; j++) {
-        const diff = this.groupsMean[i] - this.groupsMean[j]
-        const _Gab = sum([...this.values[i], ...this.values[j]]) ** 2 / (2 * n)
-        const _Pab = (this.groupsSum[i] ** 2 + this.groupsSum[j] ** 2) / n
-        const SSab = _Pab - _Gab
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
+        const SSab = (n * diff ** 2) / 2
         const MSab = SSab / this.dfB
         const f = MSab / this.MSerror
         const p = f2p(f, this.dfB, this.dfError)
@@ -308,7 +304,7 @@ export class PeerAnova {
     // 两两比较
     for (let i = 0; i < k - 1; i++) {
       for (let j = i + 1; j < k; j++) {
-        const diff = this.groupsMean[i] - this.groupsMean[j]
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const se = Math.sqrt((2 * this.MSerror) / n)
         const t = Math.abs(diff) / se
         const p = t2p(t, this.dfError)
@@ -340,7 +336,7 @@ export class PeerAnova {
     // 两两比较
     for (let i = 0; i < k - 1; i++) {
       for (let j = i + 1; j < k; j++) {
-        const diff = this.groupsMean[i] - this.groupsMean[j]
+        const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const q = Math.abs(diff) / sem
         const p = 1 - tukey.cdf(q, this.k, this.dfError)
         results.push({

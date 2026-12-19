@@ -5,20 +5,45 @@ const GAMMA_C = [
   1.5056327351493116e-7,
 ]
 
-/** 右尾正则化 Γ 函数。小 x 用级数，大 x 用连分式避免尾部相减丢失精度。 */
+/** 从单调概率函数反查正值分布的分位数。只用较小一侧的概率比较，避免极端分位点的相消。 */
+export function positiveQuantile(high: number, below: (x: number) => boolean) {
+  if (!Number.isFinite(high) || high <= 0) return NaN
+  let low = 0
+  while (below(high)) {
+    if (high === Number.MAX_VALUE) return Infinity
+    low = high
+    high = Math.min(2 * high, Number.MAX_VALUE)
+  }
+  // 先收缩到分位数所在的数量级，再以双精度尾数的精度二分。
+  while (low === 0 && high > Number.MIN_VALUE && !below(high / 2)) high /= 2
+  for (let i = 0; i < 60; i++) {
+    const mid = low + (high - low) / 2
+    if (mid === low || mid === high) return mid
+    if (below(mid)) low = mid
+    else high = mid
+  }
+  return low + (high - low) / 2
+}
+
 export function upperRegGamma(shape: number, x: number) {
-  if (x === 0) return 1
-  if (x === Infinity) return 0
+  return regularizedGamma(shape, x, 'upper')
+}
+
+/** 小 x 用级数，大 x 用连分式，直接计算较小一侧以保留尾部精度。 */
+export function regularizedGamma(shape: number, x: number, tail: 'lower' | 'upper') {
+  if (x === 0) return tail === 'lower' ? 0 : 1
+  if (x === Infinity) return tail === 'lower' ? 1 : 0
   const scale = Math.exp(-x + shape * Math.log(x) - gammaln(shape))
   if (x < shape + 1) {
     let term = 1 / shape
     let series = term
-    for (let n = 1; n <= 10000; n++) {
+    for (let n = 1; n <= 100000; n++) {
       term *= x / (shape + n)
       series += term
       if (term <= 1e-15 * series) break
     }
-    return Math.max(0, 1 - scale * series)
+    const lower = Math.min(1, scale * series)
+    return tail === 'lower' ? lower : 1 - lower
   }
   const tiny = 1e-280
   let b = x + 1 - shape
@@ -37,7 +62,8 @@ export function upperRegGamma(shape: number, x: number) {
     fraction *= factor
     if (Math.abs(factor - 1) < 1e-15) break
   }
-  return scale * fraction
+  const upper = scale * fraction
+  return tail === 'upper' ? upper : 1 - upper
 }
 
 export function gammaln(x: number): number {

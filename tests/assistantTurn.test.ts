@@ -1,0 +1,639 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+import type { Message } from '../src/agent/completion'
+import { runTurn } from '../src/agent/turn'
+import { showAnalysis, useAnalysisState } from '../src/hooks/useAnalysis'
+import { useData } from '../src/hooks/useData'
+import { useNav, STATISTICS_SUB_PAGES_LABELS } from '../src/hooks/useNav'
+import { usePlotRequest } from '../src/hooks/usePlotRequest'
+import { Funcs } from '../src/tools/enum'
+import { executeTool, type Confirm } from '../src/tools/executeTool'
+import { analysisTools } from '../src/tools/funcs/statistics'
+import { funcsTools } from '../src/tools/tools'
+
+vi.mock('../src/hooks/useStates', () => ({
+  useStates: { getState: () => ({ disabled: false, setDisabled: vi.fn() }) },
+}))
+vi.mock('../src/agent/sandbox/execute', () => ({
+  executeIsolated: () => Promise.reject(new Error('机密记录不应离开浏览器')),
+}))
+
+function call(name: string, input: unknown = {}, id = name) {
+  return { type: 'function' as const, id, function: { name, arguments: JSON.stringify(input) } }
+}
+function stream(...calls: ReturnType<typeof call>[]) {
+  return streamWithUsage(12_000, ...calls)
+}
+function streamWithUsage(promptTokens: number, ...calls: ReturnType<typeof call>[]) {
+  const delta = calls.length
+    ? { tool_calls: calls.map((c, index) => ({ ...c, index })) }
+    : { content: '完毕' }
+  const chunk = {
+    choices: [{ index: 0, delta, finish_reason: calls.length ? 'tool_calls' : 'stop' }],
+    // 同一轮覆盖有、无用量信息的请求，输入和命中数均应留在本机。
+    usage: calls.length
+      ? { prompt_tokens: promptTokens, prompt_cache_hit_tokens: 8192 }
+      : undefined,
+  }
+  return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n')
+}
+const question = '分析一下'
+interface SentMessage {
+  role: string
+  content?: string
+  tool_calls?: { id: string }[]
+  tool_call_id?: string
+}
+interface SentRequest {
+  messages: SentMessage[]
+  tools: unknown
+}
+
+// 每批调用后必须紧跟全部回执。停止、拒绝和错误同样不能让下轮请求出现孤立的调用。
+function checkReceipts(messages: SentMessage[]) {
+  const pending: string[] = []
+  for (const message of messages) {
+    for (const key of Object.keys(message))
+      expect(['role', 'content', 'tool_calls', 'tool_call_id']).toContain(key)
+    if (message.role === 'tool') {
+      expect(pending.length).toBeGreaterThan(0)
+      expect(message.tool_call_id).toBe(pending.shift())
+    } else {
+      expect(pending).toHaveLength(0)
+      if (message.role === 'assistant' && message.tool_calls)
+        pending.push(...message.tool_calls.map((item) => item.id))
+    }
+  }
+  expect(pending).toHaveLength(0)
+}
+
+function runner(confirm: Confirm = () => Promise.resolve(true)) {
+  const controller = new AbortController()
+  const request = vi.fn<typeof fetch>()
+  vi.stubGlobal('fetch', request)
+  let localMessages: Message[] = []
+  const submit = (signal = controller.signal) =>
+    runTurn({
+      ai: { endpoint: 'https://example.org/v1', model: 'test', apiKey: 'mock' },
+      input: question,
+      messages: localMessages,
+      signal,
+      confirm,
+      onMessages: (next) => {
+        localMessages = next
+      },
+      onWaiting: vi.fn(),
+      onUsage: vi.fn(),
+    })
+  function body(i: number) {
+    const value = request.mock.calls[i][1]?.body
+    if (typeof value !== 'string') throw new Error('缺少请求体')
+    return value
+  }
+  function payload(i: number): SentRequest {
+    return JSON.parse(body(i))
+  }
+  function checkPrefix() {
+    const sent: SentMessage[][] = []
+    for (const [i, [url]] of request.mock.calls.entries()) {
+      if (url === '/demo.csv') continue
+      const { messages, tools } = payload(i)
+      expect(JSON.stringify(tools)).toBe(JSON.stringify(funcsTools))
+      expect(messages[0].role).toBe('system')
+      expect(messages.filter((m) => m.role === 'system')).toHaveLength(1)
+      const previous = sent.at(-1)
+      if (previous) {
+        expect(messages.length).toBeGreaterThan(previous.length)
+        expect(JSON.stringify(messages.slice(0, previous.length))).toBe(JSON.stringify(previous))
+      }
+      checkReceipts(messages)
+      sent.push(messages)
+    }
+    expect(sent.length).toBeGreaterThan(1)
+    return sent
+  }
+  return {
+    request,
+    submit,
+    controller,
+    history: () => localMessages,
+    body,
+    payload,
+    checkPrefix,
+  }
+}
+
+const filter = call(Funcs.APPLY_FILTER, { filter_expression: ':::x::: > 1' })
+const description = call(Funcs.DESCRIPTION, { variables: ['x'], statistic: ['count', 'mean'] })
+const rows = [
+  { x: 1, y: 8, text: '私有原始记录' },
+  { x: 2, y: 2 },
+  { x: 3, y: 4 },
+  { x: 4, y: 5 },
+]
+
+beforeEach(async () => {
+  useNav.setState(useNav.getInitialState())
+  useData.setState({ temporary: true })
+  await useData.getState().setData(rows)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('助手与软件集成', () => {
+  it('每个统计页面均有计算入口，工具定义固定且示例入口排在最后', () => {
+    expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
+      Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
+    )
+    expect(funcsTools).toHaveLength(43)
+    expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_EXAMPLE } })
+    for (const tool of funcsTools) {
+      if (tool.type !== 'function') throw new Error('应为函数')
+      const { parameters, strict } = tool.function
+      expect(parameters).toMatchObject({ type: 'object', additionalProperties: false })
+      if (strict)
+        expect(parameters?.required ?? []).toEqual(Object.keys(parameters?.properties ?? {}))
+    }
+  })
+  it('同一轮等待确认，依次新增、筛选、计算、读回工作区；下一轮获得最新摘要', async () => {
+    const waiting = Promise.withResolvers<boolean>()
+    const confirm = vi.fn<Confirm>().mockReturnValueOnce(waiting.promise).mockResolvedValue(true)
+    const { request, submit, history, body, checkPrefix } = runner(confirm)
+    request
+      .mockResolvedValueOnce(
+        stream(
+          call(Funcs.CREATE_NEW_VAR, { variable_name: '双倍', calc_expression: ':::x::: * 2' }),
+          filter,
+          call(Funcs.DESCRIPTION, { variables: ['双倍'], statistic: ['count', 'mean'] }),
+          call(Funcs.GET_USER_STAT_RESULT),
+        ),
+      )
+      .mockResolvedValueOnce(stream())
+    const result = submit()
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledOnce())
+    expect(useData.getState().dataCols).toHaveLength(3)
+    expect(request).toHaveBeenCalledOnce()
+    waiting.resolve(true)
+    await result
+    expect(confirm).toHaveBeenCalledTimes(2)
+    const replies = history().filter((m) => m.role === 'tool')
+    expect(replies.map((m) => m.display?.kind)).toEqual(['action', 'action', 'report', 'report'])
+    expect(replies[2].content).toContain('| 双倍 | 3 | <i>6.000</i> |')
+    expect(replies[3].content).toBe(replies[2].content)
+    expect(useAnalysisState.getState().report).toBe(replies[2].content)
+    expect(useAnalysisState.getState().initialValues).toMatchObject({
+      type: 'peer',
+      variables: ['双倍'],
+    })
+    expect(body(1)).toContain('\\"usableCount\\":3')
+    expect(body(1)).not.toContain('私有原始记录')
+    expect(body(1)).not.toContain('"preview":')
+    await useData.getState().setFilterExpression(':::x::: < 4')
+    expect(useAnalysisState.getState().report).toBe('')
+    request.mockResolvedValueOnce(stream())
+    await submit()
+    const requests = checkPrefix()
+    expect(requests[2].at(-1)?.content).toContain('历史结果，数据已变更')
+    expect(requests[2].at(-1)?.content).toContain(':::x::: < 4')
+  })
+  it('同批先出报告再改数据，旧报告完整保留，新状态只追加到本批末尾', async () => {
+    const { request, submit, history, checkPrefix } = runner()
+    request.mockResolvedValueOnce(stream(description, filter)).mockResolvedValueOnce(stream())
+    await submit()
+    const report = history().find((m) => m.display?.kind === 'report')?.content
+    expect(report).toContain('| x | 4 |')
+    expect(useAnalysisState.getState().report).toBe('')
+    useNav.getState().setMainPage('变量')
+    useNav.getState().setVariableViewSubPage('生成新变量')
+    request.mockResolvedValueOnce(stream())
+    await submit()
+    const [, batch, next] = checkPrefix()
+    expect(batch.at(-2)?.content).toContain(report)
+    expect(batch.at(-1)?.content).toContain('历史结果，数据已变更')
+    expect(batch.at(-1)?.content).toContain(':::x::: > 1')
+    expect(next.at(-1)?.content).toContain('生成新变量')
+    expect(history().at(-2)?.content).toBe(question)
+  })
+  it('连续读取三份长报告不因新结果到达而重写前面已发送的正文', async () => {
+    const { request, submit, checkPrefix } = runner()
+    const reports = ['第一份', '第二份', '第三份'].map((title) => title + '数据'.repeat(10000))
+    for (const [i, report] of reports.entries()) {
+      showAnalysis({ method: '描述统计', values: {}, report })
+      request
+        .mockResolvedValueOnce(stream(call(Funcs.GET_USER_STAT_RESULT, {}, 'report-' + i)))
+        .mockResolvedValueOnce(stream())
+      await submit()
+    }
+    const sent = checkPrefix().at(-1)
+    expect(sent?.filter((m) => m.role === 'tool')).toHaveLength(3)
+    for (const [i, report] of reports.entries())
+      expect(sent?.find((m) => m.tool_call_id === 'report-' + i)?.content).toContain(report)
+  })
+  it('批量修改再读取变量时，回执与最新数据状态保留在一个可解析的 JSON 对象里', async () => {
+    const { request, submit, history, checkPrefix } = runner()
+    request
+      .mockResolvedValueOnce(stream(filter, call(Funcs.GET_VARIABLE_INFO, { query: 'x' })))
+      .mockResolvedValueOnce(stream())
+    await submit()
+    const sent = checkPrefix()[1].at(-1)
+    const result: unknown = JSON.parse(sent?.content ?? '')
+    expect(result).toMatchObject({
+      variables: [
+        { name: 'x', afterFilter: { valid: 3 } },
+        { name: 'text', afterFilter: { valid: 0, missing: 3 } },
+      ],
+      workspace: {
+        note: expect.stringContaining('历史结果，数据已变更'),
+        usableCount: 3,
+        filterExpression: ':::x::: > 1',
+      },
+    })
+    const raw = history().at(-2)?.content
+    if (typeof raw !== 'string') throw new Error('本地JSON缺失')
+    expect(JSON.parse(raw)).not.toHaveProperty('workspace')
+  })
+  it('单个提问已占满预算时，修改前即停止，不留下待确认或已生效的筛选', async () => {
+    const confirm = vi.fn<Confirm>().mockResolvedValue(true)
+    const { request, submit, history } = runner(confirm)
+    request.mockResolvedValueOnce(streamWithUsage(400_000, filter))
+    await expect(submit()).rejects.toThrow('拆分')
+    expect(confirm).not.toHaveBeenCalled()
+    expect(request).toHaveBeenCalledOnce()
+    expect(history()).toEqual([])
+    expect(useData.getState().filterExpression).toBe('')
+  })
+  it('拒绝后不执行下载及依赖操作，不再自动请求', async () => {
+    const { request, submit, history, checkPrefix } = runner(() => Promise.resolve(false))
+    request.mockResolvedValueOnce(
+      stream(filter, description, call(Funcs.EXPORT_DATA, { file_type: 'csv', file_name: 'test' })),
+    )
+    await submit()
+    expect(
+      history()
+        .filter((m) => m.role === 'tool')
+        .map((m) => m.display?.kind),
+    ).toEqual(['declined', 'skipped', 'skipped'])
+    expect(request).toHaveBeenCalledOnce()
+    expect(useData.getState().filterExpression).toBe('')
+    request.mockResolvedValueOnce(stream())
+    await submit()
+    expect(checkPrefix()[1].filter((m) => m.role === 'tool')).toHaveLength(3)
+  })
+  it('非法工具参数有回执，允许模型修正，拒绝未知字段和非数值变量', async () => {
+    const confirm = vi.fn<Confirm>()
+    const { request, submit, history, checkPrefix } = runner(confirm)
+    request
+      .mockResolvedValueOnce(stream(call(Funcs.DESCRIPTION, { variables: ['text'] }), filter))
+      .mockResolvedValueOnce(
+        stream(call(Funcs.APPLY_FILTER, { filter_expression: '', unknown: 1 })),
+      )
+      .mockResolvedValueOnce(stream(description))
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(
+      history()
+        .filter((m) => m.role === 'tool')
+        .map((m) => m.display?.kind),
+    ).toEqual(['error', 'skipped', 'error', 'report'])
+    expect(confirm).not.toHaveBeenCalled()
+    expect(useData.getState().filterExpression).toBe('')
+    checkPrefix()
+  })
+  it('不会把自定义导出运行错误中的记录发回模型', async () => {
+    const { request, submit, body, checkPrefix } = runner()
+    request
+      .mockResolvedValueOnce(
+        stream(
+          call(Funcs.CUSTOM_EXPORT, {
+            file_type: 'md',
+            file_name: 'test',
+            function_code: 'return "a"',
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(body(1)).toContain('本地自定义导出失败')
+    expect(body(1)).not.toContain('机密记录不应离开浏览器')
+    checkPrefix()
+  })
+  it('停止时保留已完成的操作，补齐未执行工具的回执', async () => {
+    const { submit, controller, request, history, checkPrefix } = runner(() => {
+      controller.abort()
+      return Promise.resolve(true)
+    })
+    request.mockResolvedValueOnce(stream(description, filter, call(Funcs.GET_USER_STAT_RESULT)))
+    await expect(submit()).rejects.toMatchObject({ name: 'AbortError' })
+    expect(
+      history()
+        .filter((m) => m.role === 'tool')
+        .map((m) => m.display?.kind),
+    ).toEqual(['report', 'error', 'skipped'])
+    expect(useData.getState().filterExpression).toBe('')
+    expect(request).toHaveBeenCalledOnce()
+    request.mockResolvedValueOnce(stream())
+    await submit(new AbortController().signal)
+    expect(checkPrefix()[1].filter((m) => m.role === 'tool')).toHaveLength(3)
+  })
+  it('下一轮断流不会抹去已确认的修改', async () => {
+    const { submit, request, history, checkPrefix } = runner()
+    request.mockResolvedValueOnce(stream(filter)).mockRejectedValueOnce(new Error('连接中断'))
+    await expect(submit()).rejects.toThrow('连接中断')
+    expect(history().at(-1)?.display?.kind).toBe('action')
+    expect(useData.getState().dataRows).toHaveLength(3)
+    request.mockResolvedValueOnce(stream())
+    await submit()
+    expect(checkPrefix()[2].filter((m) => m.role === 'tool')).toHaveLength(1)
+  })
+  it('用户确认前数据已变化，旧操作失效', async () => {
+    const { submit, request } = runner(async () => {
+      await useData.getState().setFilterExpression(':::x::: === 1')
+      return true
+    })
+    request.mockResolvedValueOnce(stream(filter, description))
+    await expect(submit()).rejects.toThrow('数据已变更')
+    expect(useData.getState().dataRows).toHaveLength(1)
+    expect(request).toHaveBeenCalledOnce()
+  })
+  it('工具清单始终完整，无数据时执行层拒绝所有需要数据的工具', async () => {
+    await useData.getState().setData(null)
+    const standalone = new Set<string>([
+      Funcs.CONVERT_STATISTIC,
+      Funcs.SHOW_DISTRIBUTION,
+      Funcs.NAV_TO_DATA_VIEW,
+      Funcs.NAV_TO_TOOLS_VIEW,
+      Funcs.OPEN_EXAMPLE,
+    ])
+    const confirm = vi.fn<Confirm>()
+    const signal = new AbortController().signal
+    for (const name of Object.values(Funcs)) {
+      if (!standalone.has(name))
+        await expect(executeTool(call(name), signal, confirm)).rejects.toThrow('请先导入数据')
+    }
+    expect(confirm).not.toHaveBeenCalled()
+    expect(useData.getState().data).toBeNull()
+  })
+  it('有无数据的首轮请求共用前缀，同一工作区连续提问不重复附加摘要', async () => {
+    await useData.getState().setData([{ 私有列标识: '不应发送的原始值' }])
+    const first = runner()
+    first.request.mockResolvedValueOnce(stream()).mockResolvedValueOnce(stream())
+    await first.submit()
+    await first.submit()
+    const [, followup] = first.checkPrefix()
+    expect(followup.filter((m) => m.content?.includes('私有列标识'))).toHaveLength(1)
+    await useData.getState().setData(null)
+    const cleared = runner()
+    cleared.request.mockResolvedValueOnce(stream())
+    await cleared.submit()
+    const before = first.payload(0)
+    const after = cleared.payload(0)
+    expect(before.messages.at(-1)?.content).toContain('私有列标识')
+    expect(first.body(0)).not.toContain('不应发送的原始值')
+    expect(cleared.body(0)).not.toContain('私有列标识')
+    expect(after.messages).toHaveLength(2)
+    expect(JSON.stringify(after.messages[0])).toBe(JSON.stringify(before.messages[0]))
+    expect(JSON.stringify(after.tools)).toBe(JSON.stringify(before.tools))
+  })
+  it('没有数据时可导航到数据和工具页、演示和换算，但不能进入绘图页', async () => {
+    await useData.getState().setData(null)
+    const { request, submit, history, checkPrefix } = runner()
+    request
+      .mockResolvedValueOnce(
+        stream(
+          call(Funcs.NAV_TO_DATA_VIEW),
+          call(Funcs.NAV_TO_TOOLS_VIEW, { page: '正态分布动态演示' }),
+          call(Funcs.SHOW_DISTRIBUTION, { distribution: 'normal', running: false }),
+          call(Funcs.CONVERT_STATISTIC, { distribution: 't2', from: 'p', value: 0.05, df1: 30 }),
+          call(Funcs.NAV_TO_PLOTS_VIEW, { page: '基础饼图' }),
+        ),
+      )
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(useNav.getState().activeMainPage).toBe('工具')
+    expect(
+      history()
+        .filter((m) => m.role === 'tool')
+        .map((m) => m.display?.kind),
+    ).toEqual(['workspace', 'workspace', 'utility', 'utility', 'error'])
+    checkPrefix()
+  })
+  it('同页重算更新表单；一旦切换方法，旧结果不能读回', async () => {
+    const signal = new AbortController().signal
+    const confirm = vi.fn<Confirm>()
+    const first = await executeTool(description, signal, confirm)
+    const analysis = first.display.analysis
+    if (!analysis) throw new Error('缺少报告')
+    const version = useAnalysisState.getState().version
+    await executeTool(call(Funcs.DESCRIPTION, { variables: ['y'] }), signal, confirm)
+    expect(useAnalysisState.getState().version).toBeGreaterThan(version)
+    expect(useAnalysisState.getState().initialValues).toMatchObject({ variables: ['y'] })
+    showAnalysis(analysis)
+    expect(useAnalysisState.getState().report).toBe(first.content)
+    useNav.getState().setStatisticsViewSubPage('一元线性回归')
+    await expect(executeTool(call(Funcs.GET_USER_STAT_RESULT), signal, confirm)).rejects.toThrow(
+      '没有统计结果',
+    )
+  })
+  it('确认加载示例后在同一对话中继续分析，工具与系统前缀不变，不能覆盖已有数据', async () => {
+    const current = useData.getState().dataset
+    const confirm = vi.fn<Confirm>().mockResolvedValue(true)
+    const { submit, request, checkPrefix } = runner(confirm)
+    const sample = call(Funcs.OPEN_EXAMPLE)
+    await expect(executeTool(sample, new AbortController().signal, confirm)).rejects.toThrow(
+      '已有数据',
+    )
+    expect(confirm).not.toHaveBeenCalled()
+    await useData.getState().setData(null)
+    request
+      .mockResolvedValueOnce(stream(sample))
+      .mockResolvedValueOnce(new Response('x,示例独有列\n1,私有值甲\n3,私有值乙'))
+      .mockResolvedValueOnce(stream(description))
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(request.mock.calls[1][0]).toBe('/demo.csv')
+    const [initial, imported, analyzed] = checkPrefix()
+    expect(JSON.stringify(initial)).not.toContain('示例独有列')
+    expect(imported.at(-1)?.content).toContain('示例独有列')
+    expect(JSON.stringify(analyzed)).not.toContain('私有值')
+    expect(analyzed.at(-1)?.content).toContain('| x | 2 |')
+    expect(useData.getState().dataset).toBe(current + 1)
+    expect(useAnalysisState.getState().report).toContain('| x | 2 |')
+    await useData.getState().setData(rows)
+    expect(useData.getState().dataset).toBe(current + 2)
+    expect(useAnalysisState.getState().report).toBe('')
+  })
+  it('模型返回工具调用前用户已切换工作区时，不覆盖新页面', async () => {
+    const { request, submit } = runner()
+    request.mockImplementationOnce(() => {
+      useNav.getState().setMainPage('变量')
+      return Promise.resolve(stream(description))
+    })
+    await expect(submit()).rejects.toThrow('工作区已变更')
+    expect(useNav.getState().activeMainPage).toBe('变量')
+    expect(useAnalysisState.getState().report).toBe('')
+  })
+  it('迟到的报告只写入对话，不覆盖更新的手动报告或导出错误的文件', async () => {
+    const tool = analysisTools.find((item) => item.name === Funcs.DESCRIPTION)
+    if (!tool) throw new Error('缺少描述统计')
+    const old = Promise.withResolvers<Awaited<ReturnType<typeof tool.execute>>>()
+    const deferred = vi.spyOn(tool, 'execute').mockReturnValueOnce(old.promise)
+    const confirm = vi.fn<Confirm>()
+    const { request, submit, history } = runner(confirm)
+    request.mockResolvedValueOnce(
+      stream(description, call(Funcs.EXPORT_RESULT, { target: 'report' })),
+    )
+    const result = submit()
+    await vi.waitFor(() => expect(deferred).toHaveBeenCalledOnce())
+    showAnalysis({ method: '描述统计', values: { variables: ['y'] }, report: '手动报告' })
+    old.resolve({
+      method: '描述统计',
+      values: { type: 'peer', variables: ['x'], statistic: ['count'] },
+      report: '较早的报告',
+    })
+    await result
+    expect(useAnalysisState.getState().report).toBe('手动报告')
+    expect(history().at(-2)).toMatchObject({ content: '较早的报告', display: { detached: true } })
+    expect(history().at(-1)?.display?.kind).toBe('skipped')
+    expect(confirm).not.toHaveBeenCalled()
+    expect(request).toHaveBeenCalledOnce()
+    const manual = await executeTool(
+      call(Funcs.GET_USER_STAT_RESULT),
+      new AbortController().signal,
+      confirm,
+    )
+    expect(manual.display.analysis?.values).toEqual({ variables: ['y'] })
+  })
+  it('待确认的报告下载不能改用后来的另一个报告', async () => {
+    const { submit, request, history } = runner(() => {
+      showAnalysis({ method: '描述统计', values: {}, report: '新报告' })
+      return Promise.resolve(true)
+    })
+    request.mockResolvedValueOnce(
+      stream(description, call(Funcs.EXPORT_RESULT, { target: 'report' })),
+    )
+    await submit()
+    expect(history().at(-1)?.content).toContain('报告已变更')
+    expect(request).toHaveBeenCalledOnce()
+    expect(useAnalysisState.getState().report).toBe('新报告')
+  })
+  it('读取当前图表仅暴露已知选项，不包含手写标签、过滤规则或未知字段', async () => {
+    useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: '基础散点图' })
+    usePlotRequest.setState({
+      current: {
+        page: '基础散点图',
+        plotId: 'mock',
+        values: {
+          xVar: 'x',
+          yVar: 'y',
+          regression: 'linear',
+          xLabel: '个人标签',
+          filter: ['个人规则'],
+          rawRows: rows,
+        },
+      },
+    })
+    const cmd = call(Funcs.GET_CURRENT_PLOT)
+    const signal = new AbortController().signal
+    const result = await executeTool(cmd, signal, vi.fn())
+    expect(JSON.parse(result.content)).toEqual({
+      page: '基础散点图',
+      xVar: 'x',
+      yVar: 'y',
+      regression: 'linear',
+    })
+    await useData.getState().setFilterExpression(':::x::: > 1')
+    await expect(executeTool(cmd, signal, vi.fn())).rejects.toThrow('没有已生成的图表')
+  })
+  it('宽表按页提供摘要，按列名查询可以访问末列并进行计算', async () => {
+    const wide = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => ['题号' + i, i]))
+    await useData.getState().setData([{ ...wide, endScore: 20, comment: '不传输的记录' }])
+    const { request, submit, body, history, checkPrefix } = runner()
+    request
+      .mockResolvedValueOnce(stream(call(Funcs.GET_VARIABLE_INFO, { query: 'score' })))
+      .mockResolvedValueOnce(stream(call(Funcs.DESCRIPTION, { variables: ['endScore'] })))
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(body(0)).not.toContain('endScore')
+    expect(body(0)).toContain('\\"nextOffset\\":40')
+    expect(body(1)).toContain('endScore')
+    expect(body(1)).not.toContain('不传输的记录')
+    expect(history().at(-2)?.content).toContain('| endScore |')
+    checkPrefix()
+  })
+  it('变量查询区分原表与当前筛选，清除与更换筛选时不保留旧水平数', async () => {
+    await useData
+      .getState()
+      .setData([{ g: '甲', x: 1 }, { g: '乙', x: 2 }, { g: '丙', x: 3 }, { x: 4 }])
+    const signal = new AbortController().signal
+    const info = async () => {
+      const result = await executeTool(
+        call(Funcs.GET_VARIABLE_INFO, { query: 'g' }),
+        signal,
+        vi.fn(),
+      )
+      const page: { variables: unknown[] } = JSON.parse(result.content)
+      return page.variables[0]
+    }
+    await useData.getState().setFilterExpression(':::x::: >= 2')
+    expect(await info()).toMatchObject({
+      unique: 3,
+      valid: 3,
+      afterFilter: { unique: 2, valid: 2, missing: 1 },
+    })
+    await useData.getState().setFilterExpression(':::x::: === 1')
+    expect(await info()).toMatchObject({
+      unique: 3,
+      afterFilter: { unique: 1, valid: 1, missing: 0 },
+    })
+    await useData.getState().setFilterExpression('')
+    expect(await info()).not.toHaveProperty('afterFilter')
+  })
+  it('接着修改手动画出的图时，未改动的标签保持在本机，可原样重绘但不上传', async () => {
+    const page = '基础散点图'
+    const plot = { page, xVar: 'x', yVar: 'y' }
+    useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: page })
+    usePlotRequest.setState({
+      current: {
+        page,
+        plotId: 'mock',
+        values: {
+          xVar: 'x',
+          yVar: 'y',
+          xLabel: '仅在本机可见的标签_72168',
+          regression: 'none',
+          dotSize: 13,
+          formula: false,
+        },
+      },
+    })
+    const { submit, request, history, body, checkPrefix } = runner()
+    request
+      .mockResolvedValueOnce(
+        stream(
+          call(Funcs.GET_CURRENT_PLOT),
+          call(Funcs.CREATE_PLOT, {
+            reuse_current: true,
+            plot: { ...plot, regression: 'linear', formula: true },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(stream())
+    const result = submit()
+    await vi.waitFor(() => expect(usePlotRequest.getState().pending).toBeDefined())
+    const pending = usePlotRequest.getState().pending
+    expect(pending?.values).toMatchObject({
+      xLabel: '仅在本机可见的标签_72168',
+      dotSize: 13,
+      regression: 'linear',
+      formula: true,
+    })
+    pending?.complete()
+    await result
+    expect(history().at(-2)?.display?.plot?.values).toEqual(pending?.values)
+    expect(body(1)).not.toContain('仅在本机可见的标签_72168')
+    checkPrefix()
+  })
+})

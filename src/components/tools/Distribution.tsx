@@ -4,10 +4,9 @@ import { useEffect, useEffectEvent, useState } from 'react'
 
 import { chartFor, useChartId } from '../../hooks/useChart'
 import { useStates } from '../../hooks/useStates'
+import { useUtility } from '../../hooks/useUtility'
+import { initialDemo, samplingRows, updateDemo } from '../../lib/calculates/distributionDemo'
 import {
-  accumulate,
-  drawTrial,
-  emptySummary,
   intervals,
   tAxis,
   valueAxis,
@@ -39,6 +38,7 @@ function Histogram({
       axisTick: { alignWithLabel: true },
     }
     chart.setOption({
+      animationDuration: 200,
       animationDurationUpdate: 200,
       grid: { left: 45, right: 15, top: 32, bottom: 55 },
       tooltip: { trigger: 'item', renderMode: 'richText' },
@@ -107,24 +107,8 @@ function Histogram({
 }
 
 function SamplingTable({ summary, population }: { summary: Summary; population: Population }) {
-  const { mean, std, df } = population
-  const { count, meanSem, squaredDeviation } = summary
-  const rows: [string, number | undefined][] = [
-    [df ? '抽样次数' : '样本量', count],
-    [df ? '样本均值的均值' : '样本均值', count ? summary.mean : undefined],
-    [
-      df ? '样本均值的标准差' : '样本标准差',
-      count > 1 ? Math.sqrt(squaredDeviation / (count - 1)) : undefined,
-    ],
-  ]
-  if (df)
-    rows.push(
-      ['估计标准误均值', count ? meanSem : undefined],
-      ['真实标准误', std / Math.sqrt(df + 1)],
-      ['单个样本量', df + 1],
-      ['自由度', df],
-    )
-  rows.push(['总体均值', mean], ['总体标准差', std])
+  const { df } = population
+  const rows = samplingRows(summary, population)
   return (
     <div className="sampling-summary">
       <table className="three-line-table">
@@ -138,7 +122,7 @@ function SamplingTable({ summary, population }: { summary: Summary; population: 
           {rows.map(([name, value]) => (
             <tr key={name}>
               <td>{name}</td>
-              <td>{value === undefined ? '—' : Number(value.toFixed(4))}</td>
+              <td>{value}</td>
             </tr>
           ))}
         </tbody>
@@ -155,36 +139,24 @@ function SamplingTable({ summary, population }: { summary: Summary; population: 
 }
 
 function Distribution({ student }: { student: boolean }) {
-  const [population, setPopulation] = useState<Population>({
-    mean: 0,
-    std: 2,
-    df: student ? 30 : 0,
-  })
-  const [summary, setSummary] = useState(emptySummary)
-  const [running, setRunning] = useState(false)
-  const [speed, setSpeed] = useState(1)
-  const [scores, setScores] = useState(student)
+  const [initial] = useState(() => initialDemo(student))
+  const demo = useUtility((s) => s.demo) ?? initial
+  const { population, summary, running, speed, scores } = demo
   const message = useStates((s) => s.messageApi)
   const axis = scores ? tAxis : valueAxis(population)
 
-  function clear() {
-    setRunning(false)
-    setSummary(emptySummary())
-  }
-  function update(values: Partial<Population>) {
-    clear()
-    setPopulation({ ...population, ...values })
-  }
-  function sample(times: number) {
+  function update(changes: Parameters<typeof updateDemo>[1]) {
     try {
-      const trials = Array.from({ length: times }, () => drawTrial(population))
-      setSummary((prev) => accumulate(prev, trials, population))
+      useUtility.setState({ demo: updateDemo(demo, changes) })
     } catch (error) {
-      setRunning(false)
+      useUtility.setState({ demo: { ...demo, running: false } })
       message?.error(error instanceof Error ? error.message : '抽样失败')
     }
   }
-  const tick = useEffectEvent(() => sample(speed))
+  const tick = useEffectEvent(() => {
+    // 页面已切换或用户刚暂停时，不让旧计时器覆盖新的助手操作。
+    if (running && useUtility.getState().demo === demo) update({ samples: speed })
+  })
   useEffect(() => {
     if (!running) return
     const timer = setInterval(tick, 500)
@@ -231,7 +203,7 @@ function Distribution({ student }: { student: boolean }) {
             <Radio.Group
               buttonStyle="solid"
               value={scores}
-              onChange={(event) => setScores(event.target.value === true)}
+              onChange={(event) => update({ display: event.target.value === true ? 't' : 'mean' })}
               aria-label="展示统计量"
             >
               <Radio.Button value={true}>t 值</Radio.Button>
@@ -252,7 +224,7 @@ function Distribution({ student }: { student: boolean }) {
         <div>
           <span>手动抽样</span>
           {[1, 10, 100, 1000].map((times) => (
-            <Button key={times} onClick={() => sample(times)}>
+            <Button key={times} onClick={() => update({ samples: times })}>
               {times} 次
             </Button>
           ))}
@@ -267,7 +239,7 @@ function Distribution({ student }: { student: boolean }) {
               min={1}
               max={100}
               precision={0}
-              onChange={(v) => setSpeed(v ?? 1)}
+              onChange={(v) => update({ speed: v ?? 1 })}
             />
             次
           </label>
@@ -275,11 +247,15 @@ function Distribution({ student }: { student: boolean }) {
             type="primary"
             autoInsertSpace={false}
             icon={running ? <Pause size={14} /> : <Play size={14} />}
-            onClick={() => setRunning((v) => !v)}
+            onClick={() => update({ running: !running })}
           >
             {running ? '暂停' : '开始'}
           </Button>
-          <Button disabled={!running && !summary.count} icon={<Trash2 size={14} />} onClick={clear}>
+          <Button
+            disabled={!running && !summary.count}
+            icon={<Trash2 size={14} />}
+            onClick={() => update({ reset: true })}
+          >
             清空数据
           </Button>
         </div>

@@ -34,13 +34,15 @@ export class AlphaRealiability {
     if (items.some((item) => item.length !== n) || (group && n !== group.length)) {
       throw new Error('items and group must have the same length')
     }
+    if (n < 2) throw new Error('每组至少需要两个有效样本')
     if (group) this.group = Array.from(new Set(group)).toSorted((a, b) => Number(a) - Number(b))
     for (const g of this.group) {
       const samples = group ? items.map((item) => item.filter((_, i) => group[i] === g)) : items
       if (samples[0].length < 2) throw new Error('每组至少需要两个有效样本')
       const total = samples[0].map((_, i) => sum(samples.map((item) => item[i])))
       const totalVariance = vari(total)
-      if (!totalVariance) throw new Error('题目总分没有变异，无法计算信度')
+      if (!totalVariance || total.every((score) => score === total[0]))
+        throw new Error('题目总分没有变异，无法计算信度')
       this.alpha.push((k / (k - 1)) * (1 - sum(samples.map((item) => vari(item))) / totalVariance))
     }
   }

@@ -31,8 +31,11 @@ export function t2p(t: number, df: number, twoside = true): number {
     return 0.5
   }
   const ratio = (x * x) / df
+  // 只在 t 靠近 0 时用中心概率求补。自由度大时，即使 t² < df，尾概率也可能远小于机器精度。
   const p =
-    ratio < 1 ? 1 - ibeta(ratio / (1 + ratio), 0.5, df / 2) : ibeta(1 / (1 + ratio), df / 2, 0.5)
+    x <= 1 && ratio < 1
+      ? 1 - ibeta(ratio / (1 + ratio), 0.5, df / 2)
+      : ibeta(1 / (1 + ratio), df / 2, 0.5)
   return twoside ? p : p / 2
 }
 

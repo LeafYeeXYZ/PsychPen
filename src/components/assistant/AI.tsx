@@ -1,105 +1,78 @@
 import { useEffect, useRef, useState } from 'react'
-import { ZodError } from 'zod'
 
-import { complete, type Message } from '../../agent/completion'
-import { getPrompt } from '../../agent/prompt'
+import type { Message } from '../../agent/completion'
+import { runTurn } from '../../agent/turn'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
-import { useNav } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
-import { shortId } from '../../lib/utils'
+import type { Confirm } from '../../tools/executeTool'
 import { Chat } from './Chat'
+import type { Pending } from './ToolCall'
+import { recordUsage, type ConversationUsage } from './usage'
 
-const MAX_ROUNDS = 20
-export function AI() {
+export function AI({ close }: { close: () => void }) {
   const session = useAssistant((s) => s.session)
-  return <Conversation key={session} />
+  return <Conversation key={session} close={close} />
 }
 
-function Conversation() {
+function Conversation({ close }: { close: () => void }) {
   const ai = useAssistant((s) => s.ai)
   const api = useStates((s) => s.messageApi)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [waiting, setWaiting] = useState(false)
+  const [waiting, setWaiting] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
-  const [tokens, setTokens] = useState(0)
+  const [pending, setPending] = useState<Pending>()
+  const [usage, setUsage] = useState<ConversationUsage>()
   const active = useRef<AbortController | null>(null)
-  useEffect(() => {
-    if (ai) return () => active.current?.abort()
-  }, [ai])
+  useEffect(() => () => active.current?.abort(), [])
   function clear() {
     setInput('')
     setMessages([])
-    setTokens(0)
+    setUsage(undefined)
+  }
+  const confirm: Confirm = (preview, signal) => {
+    const { promise, resolve, reject } = Promise.withResolvers<boolean>()
+    const abort = () => reject(signal.reason)
+    const unsubscribe = useData.subscribe((next, previous) => {
+      if (next.revision !== previous.revision) reject(new Error('数据已变更，确认请求已失效'))
+    })
+    signal.addEventListener('abort', abort, { once: true })
+    setPending({ preview, resolve })
+    return promise.finally(() => {
+      signal.removeEventListener('abort', abort)
+      unsubscribe()
+      setPending(undefined)
+    })
   }
 
   async function onSubmit() {
     if (!ai || !input.trim() || active.current || useStates.getState().disabled) return
-    const { data, dataCols, dataRows, filterExpression } = useData.getState()
-    if (!data) return
     const controller = new AbortController()
     active.current = controller
-    const { signal } = controller
-    const user: Message = { role: 'user', id: shortId(), content: input }
-    let history = [...messages, user]
-    let usage = 0
     setLoading(true)
-    setWaiting(true)
-    setMessages(history)
     setInput('')
+    let keptHistory = false
     try {
-      for (let round = 0; round < MAX_ROUNDS; round++) {
-        signal.throwIfAborted()
-        const system = getPrompt({
-          vars: dataCols,
-          page: useNav.getState().currentPageInfo(),
-          filterExpression,
-          totalCount: data.length,
-          usableCount: dataRows.length,
-        })
-        const id = shortId()
-        const { content, calls } = await complete(
-          ai,
-          system,
-          history,
-          signal,
-          (text) => {
-            setWaiting(false)
-            setMessages([...history, { role: 'assistant', id, content: text }])
-          },
-          (count) => {
-            usage += count
-          },
-        )
-        signal.throwIfAborted()
-        if (!calls.length) {
-          setMessages([...history, { role: 'assistant', id, content }])
-          setTokens(tokens + usage)
-          return
-        }
-        const { executeTool } = await import('./executeTool')
-        const replies: Message[] = []
-        for (const call of calls) {
-          const result = await executeTool(call, dataCols, dataRows, signal)
-          replies.push({ role: 'tool', id: shortId(), tool_call_id: call.id, content: result })
-        }
-        signal.throwIfAborted()
-        history = [...history, { role: 'assistant', id, content, tool_calls: calls }, ...replies]
-        setWaiting(true)
-        setMessages(history)
-      }
-      throw new Error('已达到连续工具调用次数上限，请分步操作')
+      await runTurn({
+        ai,
+        input,
+        messages,
+        signal: controller.signal,
+        confirm,
+        onMessages: (next) => {
+          keptHistory = next === messages
+          setMessages(next)
+        },
+        onWaiting: setWaiting,
+        onUsage: (last) => setUsage((previous) => recordUsage(previous, last)),
+      })
     } catch (error) {
-      if (signal.aborted) api?.info('已取消请求')
-      else if (error instanceof ZodError || error instanceof SyntaxError)
-        api?.error('AI 返回的工具参数格式不正确')
+      if (controller.signal.aborted) api?.info('已取消请求')
       else api?.error(error instanceof Error ? error.message : '请求失败')
-      setMessages(messages)
-      setInput(input)
+      if (keptHistory) setInput(input)
     } finally {
       active.current = null
-      setWaiting(false)
       setLoading(false)
     }
   }
@@ -109,9 +82,11 @@ function Conversation() {
       setInput={setInput}
       messages={messages}
       setMessages={setMessages}
-      showLoading={waiting}
+      status={pending ? '' : waiting}
+      pending={pending}
+      close={close}
       loading={loading}
-      tokens={tokens}
+      usage={usage}
       onSubmit={onSubmit}
       onCancel={() => active.current?.abort()}
       onClear={clear}

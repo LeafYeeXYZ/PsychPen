@@ -1,102 +1,34 @@
 import { z } from 'zod'
 
-import type { AIFunction } from '../../../types.ts'
-import { ALLOWED_DISCRETE_METHODS } from '../../../types.ts'
-import { Funcs } from '../../enum.ts'
+import { ALLOWED_DISCRETE_METHODS } from '../../../types'
+import { defineTool } from '../../defineTool'
+import { Funcs } from '../../enum'
 
-export const create_sub_var_type = z.object({
-  variable_names: z.array(z.string()),
+const clear_sub_var_type = z.strictObject({
+  variable_names: z.array(z.string().min(1)).min(1).describe('数值型源变量名，不能传入子变量名'),
+})
+
+const create_sub_var_type = clear_sub_var_type.extend({
   standardize: z.boolean().optional(),
   centralize: z.boolean().optional(),
   discretize: z
-    .object({
+    .strictObject({
       method: z.enum(ALLOWED_DISCRETE_METHODS),
-      groups: z.number().int().min(2),
+      groups: z.int().min(2).describe('不超过有效样本数，聚类时不超过不同取值数'),
     })
     .optional(),
 })
 
-export const create_sub_var: AIFunction = {
-  name: Funcs.CREATE_SUB_VAR,
-  label: '生成子变量',
-  tool: {
-    type: 'function',
-    function: {
-      name: Funcs.CREATE_SUB_VAR,
-      description:
-        '你可以调用这个函数来帮助用户把指定变量的标准化/中心化/离散化子变量. 生成的子变量名为 `xxx_标准化`、`xxx_中心化`、`xxx_等宽离散`、`xxx_等频离散`、`xxx_聚类分析离散`, 其中 `xxx` 为原变量名',
-      parameters: {
-        type: 'object',
-        properties: {
-          variable_names: {
-            type: 'array',
-            description: '所有要生成子变量的变量名 (必须是等距或等比数据)',
-            items: {
-              type: 'string',
-              description: '变量名',
-            },
-          },
-          standardize: {
-            type: 'boolean',
-            description: '是否生成标准化子变量',
-          },
-          centralize: {
-            type: 'boolean',
-            description: '是否生成中心化子变量',
-          },
-          discretize: {
-            type: 'object',
-            description: '如果要生成离散化子变量, 则需要指定离散化算法和分组数',
-            properties: {
-              method: {
-                description: '离散化算法',
-                enum: Object.values(ALLOWED_DISCRETE_METHODS),
-              },
-              groups: {
-                type: 'number',
-                description: '离散化分组数',
-              },
-            },
-            required: ['method', 'groups'],
-            additionalProperties: false,
-          },
-        },
-        required: ['variable_names'],
-        additionalProperties: false,
-      },
-      strict: true,
-    },
-  },
-}
+export const create_sub_var = defineTool(
+  Funcs.CREATE_SUB_VAR,
+  '生成子变量',
+  '至少选择标准化、中心化、离散化之一，生成「变量名_标准化」「变量名_中心化」「变量名_方法名离散」。保留其他种类的子变量，重新离散化会替换原离散列。',
+  create_sub_var_type,
+)
 
-export const clear_sub_var_type = z.object({
-  variable_names: z.array(z.string()),
-})
-
-export const clear_sub_var: AIFunction = {
-  name: Funcs.CLEAR_SUB_VAR,
-  label: '清除子变量',
-  tool: {
-    type: 'function',
-    function: {
-      name: Funcs.CLEAR_SUB_VAR,
-      description: '你可以调用这个函数来帮助用户清除指定变量的所有子变量',
-      parameters: {
-        type: 'object',
-        properties: {
-          variable_names: {
-            type: 'array',
-            description: '所有要清除子变量的变量名 (必须是等距或等比数据)',
-            items: {
-              type: 'string',
-              description: '变量名',
-            },
-          },
-        },
-        required: ['variable_names'],
-        additionalProperties: false,
-      },
-      strict: true,
-    },
-  },
-}
+export const clear_sub_var = defineTool(
+  Funcs.CLEAR_SUB_VAR,
+  '清除子变量',
+  '清除所选源变量的全部标准化、中心化和离散化子变量。',
+  clear_sub_var_type,
+)

@@ -21,6 +21,7 @@ import { ToolsView } from './components/views/ToolsView'
 import { VariableView } from './components/views/VariableView'
 import { useData } from './hooks/useData'
 import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
+import { useProcessing } from './hooks/useProcessing'
 import { useStates } from './hooks/useStates'
 
 const Drawer = lazy(() => import('antd/es/drawer'))
@@ -112,7 +113,8 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
 export function App() {
   const dark = useStates((s) => s.isDarkMode)
   const hasData = useData((s) => Boolean(s.data))
-  const status = useStates((s) => s.titleContent)
+  const processing = useProcessing()
+  const status = useStates((s) => s.titleContent) || (processing ? '正在处理数据…' : '')
   const setMessage = useStates((s) => s.setMessageApi)
   const [api, holder] = message.useMessage({ top: 72 })
   const page = useNav((s) => s.activeMainPage)
@@ -122,16 +124,10 @@ export function App() {
   const [drawerWidth, setDrawerWidth] = useState(680)
   const Page = sections[page][0]
   const showTable = page === MAIN_PAGES_LABELS.DATA && hasData
+  const dataset = useData((s) => s.dataset)
   const revision = useData((s) => s.revision)
   // AI助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
-  useEffect(
-    () =>
-      useData.subscribe((next, previous) => {
-        if (next.revision !== previous.revision) useStates.getState().setStatResult('')
-      }),
-    [],
-  )
   useEffect(() => {
     setMessage(api)
   }, [api, setMessage])
@@ -218,7 +214,7 @@ export function App() {
               }}
             >
               <Suspense fallback={<p role="status">正在加载 AI助手…</p>}>
-                <AI key={String(hasData)} />
+                <AI key={dataset} close={() => setShowAI(false)} />
               </Suspense>
             </Drawer>
           </Suspense>

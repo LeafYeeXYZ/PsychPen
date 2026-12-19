@@ -1,11 +1,15 @@
 import type OpenAI from 'openai'
 
+import type { ToolDisplay } from '../tools/executeTool'
 import { funcsTools } from '../tools/tools'
-import { ChatCompletionState } from './completionState'
+import { requestByteLimit } from './budget'
+import { ChatCompletionState, type CompletionUsage } from './completionState'
+import type { ContextMetadata } from './history'
 import { readChatEventStream } from './stream'
 import { appendToolCalls, isCompleteFunctionToolCall } from './toolCalls'
 
-export type Message = OpenAI.ChatCompletionMessageParam & { id: string }
+export type Message = OpenAI.ChatCompletionMessageParam &
+  ContextMetadata & { id: string; display?: ToolDisplay }
 
 export function answerText(text: string) {
   return text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim()
@@ -17,32 +21,119 @@ export interface Connection {
   model: string
 }
 
-async function openStream(ai: Connection, body: string, signal: AbortSignal) {
-  if (new TextEncoder().encode(body).length > 8 * 1024 * 1024)
+const requestIssues = {
+  context: '对话超出模型的上下文长度，请缩短输入或减少分析变量',
+  tools: '请确认所选模型支持工具调用及其参数格式',
+  usage: '当前接口不支持流式用量统计',
+}
+
+function classifyRequestError(value: unknown): keyof typeof requestIssues | undefined {
+  if (!value || typeof value !== 'object' || !('error' in value)) return
+  const error = value.error
+  const detail = error && typeof error === 'object' ? error : {}
+  const code = 'code' in detail ? detail.code : undefined
+  const param = 'param' in detail ? detail.param : undefined
+  if (code === 'context_length_exceeded' || code === 'context_window_exceeded') return 'context'
+  if (
+    code === 'invalid_function_parameters' ||
+    (typeof param === 'string' && /^tools\b/.test(param))
+  )
+    return 'tools'
+  if (param != null && param !== 'stream_options' && param !== 'stream_options.include_usage')
+    return
+  if (param && (code === 'unsupported_parameter' || code === 'unknown_parameter')) return 'usage'
+  const message = 'message' in detail ? detail.message : error
+  if (typeof message !== 'string') return
+  const reason = message.trim().toLowerCase().replace(/['"]/g, '')
+  if (
+    /^(?:json: )?(?:unknown field|unrecognized request argument supplied|unsupported parameter):?\s*stream_options(?:\.include_usage)?(?:\s|[.,:]?$)/.test(
+      reason,
+    ) ||
+    /^stream_options(?:\.include_usage)? is not supported\b/.test(reason)
+  )
+    return 'usage'
+}
+
+// 错误响应可能包含密钥、输入或工具结果，仅识别限长 JSON 中的已知问题。
+async function readRequestIssue(response: Response, signal: AbortSignal) {
+  if (!response.body) return
+  if (response.status !== 400 && response.status !== 422) {
+    void response.body.cancel().catch(() => {})
+    return
+  }
+  const reader = response.body.getReader()
+  const cancel = () => void reader.cancel().catch(() => {})
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    const bytes = new Uint8Array(8192)
+    let length = 0
+    while (!signal.aborted) {
+      const { done, value } = await reader.read()
+      if (done) {
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length))
+        return classifyRequestError(JSON.parse(text))
+      }
+      if (length + value.length > bytes.length) return
+      bytes.set(value, length)
+      length += value.length
+    }
+  } catch {
+    // 无法识别时仅显示 HTTP 状态。
+  } finally {
+    signal.removeEventListener('abort', cancel)
+    cancel()
+    reader.releaseLock()
+  }
+}
+
+// 兼容性只随当前连接保留。压缩请求沿用已知选项，不能为可选参数重发大段历史。
+const withoutUsage = new WeakSet<Connection>()
+
+async function openStream(
+  ai: Connection,
+  body: string,
+  signal: AbortSignal,
+  canRetryWithoutUsage: boolean,
+) {
+  if (new TextEncoder().encode(body).length > requestByteLimit)
     throw new Error('对话内容过长，请先清空历史对话')
   const controller = new AbortController()
   const timer = setTimeout(
     () => controller.abort(new DOMException('AI 服务响应超时', 'TimeoutError')),
     60_000,
   )
-  try {
-    const response = await fetch(ai.endpoint.replace(/\/+$/, '') + '/chat/completions', {
+  const requestSignal = AbortSignal.any([signal, controller.signal])
+  const send = (payload: string) =>
+    fetch(ai.endpoint.replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(ai.apiKey && { Authorization: 'Bearer ' + ai.apiKey }),
         Accept: 'text/event-stream',
       },
-      body,
-      signal: AbortSignal.any([signal, controller.signal]),
+      body: payload,
+      signal: requestSignal,
       credentials: 'omit',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
       redirect: 'error',
     })
-    if (!response.ok) {
-      void response.body?.cancel().catch(() => {})
-      throw new Error('AI 服务请求失败（HTTP ' + response.status + '）')
+  try {
+    requestSignal.throwIfAborted()
+    let response = await send(body)
+    while (!response.ok) {
+      const issue = await readRequestIssue(response, requestSignal)
+      requestSignal.throwIfAborted()
+      if (issue !== 'usage' || !canRetryWithoutUsage) {
+        const hint = issue ? '。' + requestIssues[issue] : ''
+        throw new Error('AI 服务请求失败（HTTP ' + response.status + '）' + hint)
+      }
+      // 只在接口明确拒绝可选字段且尚未开始流式回复时重试一次。
+      const fallback: { stream_options?: unknown } = JSON.parse(body)
+      delete fallback.stream_options
+      canRetryWithoutUsage = false
+      response = await send(JSON.stringify(fallback))
+      if (response.ok) withoutUsage.add(ai)
     }
     return readChatEventStream(response, {
       idleTimeoutMs: 60_000,
@@ -60,28 +151,27 @@ async function openStream(ai: Connection, body: string, signal: AbortSignal) {
 export async function complete(
   ai: Connection,
   system: string,
-  messages: Message[],
+  messages: OpenAI.ChatCompletionMessageParam[],
   signal: AbortSignal,
-  onText: (text: string) => void,
-  onUsage: (tokens: number) => void,
+  onText: ((text: string) => void) | undefined,
+  onUsage: (usage: CompletionUsage) => void,
+  purpose: 'reply' | 'compaction' = 'reply',
 ) {
   const state = new ChatCompletionState()
+  const compressing = purpose === 'compaction'
+  const includeUsage = !withoutUsage.has(ai)
   const stream = await openStream(
     ai,
     JSON.stringify({
       model: ai.model,
-      messages: [
-        { role: 'system', content: system },
-        ...messages.map(({ id, ...message }) => {
-          if (!id) throw new Error('消息缺少标识')
-          return message
-        }),
-      ],
+      messages: [{ role: 'system', content: system }, ...messages],
       stream: true,
       tools: funcsTools,
-      stream_options: { include_usage: true },
+      stream_options: includeUsage ? { include_usage: true } : undefined,
+      tool_choice: compressing ? 'none' : undefined,
     }),
     signal,
+    !compressing && includeUsage,
   )
   let text = ''
   let reasoning = ''
@@ -90,17 +180,16 @@ export async function complete(
   for await (const event of stream) {
     const chunk = state.accept(event)
     signal.throwIfAborted()
-    if (chunk.usage?.total_tokens) onUsage(chunk.usage.total_tokens)
     const choice = chunk.choices[0]
     if (!choice) continue
     const { delta } = choice
-    if ('reasoning_content' in delta && typeof delta.reasoning_content === 'string') {
+    if (onText && 'reasoning_content' in delta && typeof delta.reasoning_content === 'string') {
       reasoning += delta.reasoning_content
       if (!text) onText('__think__' + reasoning)
     }
     if (delta.content) {
       text += delta.content
-      onText(answerText(text))
+      onText?.(answerText(text))
     }
     if (delta.tool_calls?.length) calls = appendToolCalls(parts, delta.tool_calls)
   }
@@ -112,5 +201,7 @@ export async function complete(
     throw new Error('工具调用信息不完整或重复')
   const content = answerText(text)
   state.complete(content, calls.length, signal.aborted)
+  onUsage(compressing ? { ...state.usage, purpose } : state.usage)
+  if (compressing && calls.length) throw new Error('压缩对话时不可调用工具')
   return { content, calls }
 }

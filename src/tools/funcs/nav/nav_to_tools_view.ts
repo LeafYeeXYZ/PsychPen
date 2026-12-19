@@ -1,49 +1,31 @@
 import { z } from 'zod'
 
-import { TOOLS_VIEW_SUB_PAGES_LABELS } from '../../../hooks/useNav.ts'
-import type { AIFunction } from '../../../types.ts'
-import { Funcs } from '../../enum.ts'
+import { TOOLS_VIEW_SUB_PAGES_LABELS } from '../../../hooks/useNav'
+import { defineTool } from '../../defineTool'
+import { Funcs } from '../../enum'
 
-export const nav_to_tools_view_type = z.object({
+const nav_to_tools_view_type = z.strictObject({
   page: z.enum(TOOLS_VIEW_SUB_PAGES_LABELS),
 })
 
 export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, string> = new Map([
   [
     TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE,
-    '输入统计量或 P 值 (t 分布和 F 分布等还需要输入自由度), 查看对应的 P 值或统计量结果',
+    '在「统计量转 P 值」或「P 值转统计量」中找到对应分布和尾部方向，输入数值即可查看结果。t 和卡方分布需填自由度，F 分布需分别填分子和分母自由度。',
   ],
   [
     TOOLS_VIEW_SUB_PAGES_LABELS.NORMAL_DISTRIBUTION,
-    '正态分布是心理学和教育学研究中经常使用的分布. 在正态分布可视化演示工具中, 可以调整正态分布(总体)的均值和标准差, 并进行手动或自动(动态演示)抽样, 以便更好地理解正态分布的性质. 视图左侧将分别显示 `样本` 和 `总体` 的一些信息, 右侧将显示当前样本的直方图和分布曲线. 底部可以进行 `手动抽样`、`动态演示`、`清除数据` 等操作',
+    '设置总体均值和标准差，点击「手动抽样」下的次数，或设定每半秒的抽样次数后点击「开始」。可随时「暂停」查看直方图。修改总体参数或点击「清空数据」会清除本次抽样记录。',
   ],
   [
     TOOLS_VIEW_SUB_PAGES_LABELS.T_DISTRIBUTION,
-    '设置正态总体均值、标准差和自由度。每轮抽取 df + 1 个观测，记录 t 值、样本均值和估计标准误。支持手动或动态抽样，直方图可在 t 值与样本均值之间切换。',
+    '设置总体均值、标准差和自由度 df，手动抽样或点击「开始」。每次抽取 df + 1 个观测。切换「t 值」和「样本均值」可查看同一批样本的两种分布。修改总体参数或自由度会清空抽样记录。',
   ],
 ])
 
-export const nav_to_tools_view: AIFunction = {
-  name: Funcs.NAV_TO_TOOLS_VIEW,
-  label: '将页面导航到工具视图的指定页面',
-  tool: {
-    type: 'function',
-    function: {
-      name: Funcs.NAV_TO_TOOLS_VIEW,
-      description:
-        '你可以调用这个函数来帮用户将页面导航到工具视图的指定页面, 每个页面的操作方法将在调用结果中给出',
-      parameters: {
-        type: 'object',
-        properties: {
-          page: {
-            description: '页面',
-            enum: Object.values(TOOLS_VIEW_SUB_PAGES_LABELS),
-          },
-        },
-        required: ['page'],
-        additionalProperties: false,
-      },
-      strict: true,
-    },
-  },
-}
+export const nav_to_tools_view = defineTool(
+  Funcs.NAV_TO_TOOLS_VIEW,
+  '打开工具页面',
+  '仅导航到工具方法并返回操作说明。',
+  nav_to_tools_view_type,
+)

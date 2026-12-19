@@ -2,6 +2,7 @@ import { Button, Input, Popconfirm, Select } from 'antd'
 import { useMemo, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { showProcessing } from '../../hooks/useProcessing'
 import { useStates } from '../../hooks/useStates'
 import { submit } from '../../lib/actions'
 import { compileExpression } from '../../lib/calculates/expression'
@@ -78,7 +79,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   }
 
   async function apply(formula: string) {
-    const loading = message?.loading('正在处理数据…', 0)
+    const loading = showProcessing()
     try {
       if (isLargeData) await sleep()
       if (compute) {
@@ -87,13 +88,12 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
         setName('')
       } else {
         await setFilterExpression(formula)
-        setText(formula)
         message?.success(formula ? '已更新筛选条件' : '已清除筛选条件')
       }
     } catch (error) {
       message?.error(error instanceof Error ? error.message : '数据处理失败')
     } finally {
-      loading?.()
+      loading()
     }
   }
 
@@ -255,5 +255,6 @@ export function ComputeVar() {
   return <ExpressionEditor compute />
 }
 export function DataFilter() {
-  return <ExpressionEditor compute={false} />
+  const activeFilter = useData((state) => state.filterExpression)
+  return <ExpressionEditor key={activeFilter} compute={false} />
 }

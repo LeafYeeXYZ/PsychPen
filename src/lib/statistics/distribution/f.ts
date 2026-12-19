@@ -1,6 +1,6 @@
 import { centralF } from 'jstat-esm'
 
-import { ibeta } from './utils.ts'
+import { ibeta, positiveQuantile } from './utils.ts'
 
 /**
  * F distribution f value to p value
@@ -37,8 +37,9 @@ export function f2p(f: number, df1: number, df2: number, twoside = false): numbe
   }
   const x: number = df2 / (df2 + df1 * f)
   const p: number = ibeta(x, df2 / 2, df1 / 2)
-  if (!twoside) return p
-  return 2 * (p <= 0.5 ? p : ibeta((df1 * f) / (df2 + df1 * f), df1 / 2, df2 / 2))
+  if (p <= 0.5) return twoside ? 2 * p : p
+  const lower = ibeta((df1 * f) / (df2 + df1 * f), df1 / 2, df2 / 2)
+  return twoside ? Math.min(1, 2 * lower) : 1 - lower
 }
 
 /**
@@ -73,9 +74,10 @@ export function p2f(p: number, df1: number, df2: number, twoside = false): numbe
   if (p === 0) {
     return Number.POSITIVE_INFINITY
   }
-  // 调整p值(单侧转换)
-  const _p = twoside ? p / 2 : p
-  return _p < 1e-8 ? 1 / centralF.inv(_p, df2, df1) : centralF.inv(1 - _p, df1, df2)
+  // 用 F 的倒数交换自由度，始终在概率较小的一侧搜索。
+  const tail = twoside ? p / 2 : p
+  if (tail > 0.5) return 1 / p2f(1 - tail, df2, df1)
+  return positiveQuantile(1, (f) => f2p(f, df1, df2) > tail)
 }
 
 /**

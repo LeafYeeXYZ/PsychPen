@@ -1,0 +1,71 @@
+import { create } from 'zustand'
+
+import { useData } from './useData'
+import { type PLOTS_SUB_PAGES_LABELS, useNav } from './useNav'
+
+interface PlotRequest {
+  page: PLOTS_SUB_PAGES_LABELS
+  values: Record<string, unknown>
+  signal: AbortSignal
+  complete: () => void
+  fail: (error: unknown) => void
+}
+
+export const usePlotRequest = create<{
+  sequence: number
+  pending?: PlotRequest
+  current?: { plotId: string; page: PLOTS_SUB_PAGES_LABELS; values: object }
+}>()(() => ({
+  sequence: 0,
+}))
+
+useNav.subscribe((next, prev) => {
+  if (
+    next.activeMainPage !== prev.activeMainPage ||
+    next.activePlotsViewSubPage !== prev.activePlotsViewSubPage
+  )
+    usePlotRequest.setState({ current: undefined })
+})
+useData.subscribe((next, prev) => {
+  if (next.revision !== prev.revision) usePlotRequest.setState({ current: undefined })
+})
+
+/** 请求只在对应页面首次挂载时消费。须等页面实际生成图表后才向助手返回成功。 */
+export function requestPlot(
+  page: PLOTS_SUB_PAGES_LABELS,
+  values: Record<string, unknown>,
+  signal: AbortSignal,
+) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted()
+    usePlotRequest.getState().pending?.fail(new Error('已切换到新的绘图请求'))
+    const controller = new AbortController()
+    const combined = AbortSignal.any([signal, controller.signal])
+    const fail = (error: unknown) => controller.abort(error)
+    const timer = setTimeout(() => fail(new Error('绘图超时，请重试')), 120_000)
+    const unsubscribeNav = useNav.subscribe((state) => {
+      if (state.activeMainPage !== '绘图' || state.activePlotsViewSubPage !== page)
+        fail(new Error('已离开绘图页面'))
+    })
+    const unsubscribeData = useData.subscribe((next, previous) => {
+      if (next.revision !== previous.revision) fail(new Error('数据已更改，请重新绘图'))
+    })
+    function finish() {
+      clearTimeout(timer)
+      combined.removeEventListener('abort', finish)
+      unsubscribeNav()
+      unsubscribeData()
+      if (usePlotRequest.getState().pending?.signal === combined)
+        usePlotRequest.setState({ pending: undefined })
+      if (combined.aborted) reject(combined.reason)
+      else resolve()
+    }
+    combined.addEventListener('abort', finish)
+    usePlotRequest.setState(({ sequence }) => ({
+      sequence: sequence + 1,
+      current: undefined,
+      pending: { page, values, signal: combined, complete: finish, fail },
+    }))
+    useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: page })
+  })
+}

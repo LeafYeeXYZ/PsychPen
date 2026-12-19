@@ -1,12 +1,14 @@
 import { Button, Popover } from 'antd'
 import { ArrowUpRight, Download } from 'lucide-react'
 
+import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useNav } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
+import { downloadReport } from '../../lib/download'
 import { Result } from './Result'
 
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
-  const report = useStates((s) => s.statResult)
+  const report = useAnalysisState((s) => s.report)
   const message = useStates((s) => s.messageApi)
   const method = useNav((s) => s.activeStatisticsViewSubPage)
   async function copy() {
@@ -17,19 +19,18 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
       message?.error('无法访问剪贴板，请允许复制或下载 Markdown 文件')
     }
   }
-  function download() {
-    const file = new Blob([report], { type: 'text/markdown;charset=utf-8' })
-    const url = URL.createObjectURL(file)
-    const a = document.createElement('a')
-    a.download = 'PsychPen - ' + method + '.md'
-    a.href = url
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   return (
     <div className="mt-4 flex items-center gap-3">
       {onCancel ? (
-        <Button block disabled={false} onClick={onCancel}>
+        <Button
+          block
+          disabled={false}
+          onClick={(event) => {
+            // 取消后同一按钮会立即切回 submit，阻止本次点击再次提交表单。
+            event.preventDefault()
+            onCancel()
+          }}
+        >
           取消计算
         </Button>
       ) : (
@@ -65,14 +66,14 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
         title="下载 Markdown 结果"
         icon={<Download size={16} />}
         disabled={!report}
-        onClick={download}
+        onClick={() => downloadReport(method, report)}
       />
     </div>
   )
 }
 
 export function Report() {
-  const report = useStates((s) => s.statResult)
+  const report = useAnalysisState((s) => s.report)
   return (
     <div className="component-result">
       {report ? (

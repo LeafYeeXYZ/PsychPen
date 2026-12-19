@@ -18,6 +18,8 @@ import {
   OneWayAnova,
   PeerAnova,
   SimpleMediationModel,
+  mean,
+  std,
   quantile,
   mode,
   f2p,
@@ -25,7 +27,16 @@ import {
   t2p,
   p2t,
 } from '../src/lib/statistics'
-import { jsArrayToRMatrix, markS } from '../src/lib/utils'
+import { formatCoefficient, jsArrayToRMatrix, markCoefficient, markS } from '../src/lib/utils'
+
+it('回归方程只去除机器舍入产生的尾数，保留小斜率和大截距', () => {
+  expect(formatCoefficient(2.0000000000000018)).toBe('2')
+  expect(formatCoefficient(0.09999999999999984)).toBe('0.1')
+  for (const value of [1.000000001, 7.397683937294e-10, 1700000000.000004]) {
+    expect(Number(formatCoefficient(value))).toBe(value)
+  }
+  expect(markCoefficient(-1.4e-8, 0.0012)).toBe('<i>-1.400e-8**</i>')
+})
 
 const x = [1, 3, 4, 7, 8, 11, 13, 16]
 const y = [2, 2, 5, 9, 5, 14, 10, 17]
@@ -225,4 +236,13 @@ describe('假设方向与边界样本', () => {
     ).toEqual([-1, -1])
     expect(new PearsonCorrTest([1, 2, 3], [2, 1, 3]).ci).toBeUndefined()
   })
+})
+
+it('小数常量列的标准差精确为零，不能当作有显著相关或可检验正态性的变量', () => {
+  const scores = Array.from({ length: 6 }, () => 0.1)
+  expect(mean(scores)).toBe(0.1)
+  expect(std(scores)).toBe(0)
+  expect(() => new PearsonCorrTest(scores, scores)).toThrow('变异')
+  expect(() => new OneSampleKSTest(scores)).toThrow('变异')
+  expect(() => new KurtosisTest(scores)).toThrow('变异')
 })

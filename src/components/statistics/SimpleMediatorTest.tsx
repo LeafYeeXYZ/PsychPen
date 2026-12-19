@@ -1,86 +1,23 @@
 import { Collapse, Form, InputNumber, Tag } from 'antd'
-import { useEffect, useState, useRef } from 'react'
 
-import { useData } from '../../hooks/useData.ts'
-import { useStates } from '../../hooks/useStates.ts'
-import { submit } from '../../lib/actions'
-import { runMediation } from '../../lib/calculates/runMediation'
-import { numericValue } from '../../lib/checkers'
+import { useAnalysis } from '../../hooks/useAnalysis'
+import { mediationReport, type MediationOptions } from '../../lib/calculates/testReports'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
-type Option = {
-  /** 自变量 */
-  x: string
-  /** 中介变量 */
-  m: string
-  /** 因变量 */
-  y: string
-  /** Bootstrap 重抽样次数 */
-  B: number
-}
-
 export function SimpleMediatorTest() {
-  const dataRows = useData((state) => state.dataRows)
-  const messageApi = useStates((state) => state.messageApi)
-  const setStatResult = useStates((state) => state.setStatResult)
-
-  const pending = useRef<AbortController | null>(null)
-  useEffect(() => {
-    setStatResult('')
-    return () => pending.current?.abort()
-  }, [setStatResult])
-  const [disabled, setDisabled] = useState<boolean>(false)
-  const handleCalculate = async (values: Option) => {
-    const controller = new AbortController()
-    pending.current = controller
-    try {
-      messageApi?.loading({ key: 'mediation', content: '正在进行 Bootstrap 重抽样…', duration: 0 })
-      const { x, m, y, B } = values
-      const timestamp = Date.now()
-      const filteredRows = dataRows.filter((row) =>
-        [x, m, y].every((variable) => typeof row[variable] === 'number'),
-      )
-      const xData = filteredRows.map((row) => numericValue(row[x]))
-      const mData = filteredRows.map((row) => numericValue(row[m]))
-      const yData = filteredRows.map((row) => numericValue(row[y]))
-      setStatResult(
-        await runMediation(
-          {
-            x,
-            m,
-            y,
-            B,
-            N: filteredRows.length,
-            xData,
-            mData,
-            yData,
-          },
-          controller.signal,
-        ),
-      )
-
-      messageApi?.success(`数据处理完成, 用时 ${Date.now() - timestamp} 毫秒`)
-    } catch (error) {
-      if (controller.signal.aborted) return
-
-      messageApi?.error(`数据处理失败: ${error instanceof Error ? error.message : String(error)}`)
-    } finally {
-      pending.current = null
-      messageApi?.destroy('mediation')
-    }
-  }
-
+  const { disabled, onFinish, initialValues, cancel } =
+    useAnalysis<MediationOptions>(mediationReport)
   return (
     <div className="component-main">
       <div className="component-form">
-        <Form<Option>
+        <Form<MediationOptions>
           className="w-full overflow-auto py-4"
           layout="vertical"
-          onFinish={(values) => submit(setDisabled, handleCalculate, values)}
+          onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
-          initialValues={{ B: 5000 }}
+          initialValues={{ B: 5000, ...initialValues }}
         >
           <div className="mb-4">
             <Collapse
@@ -180,7 +117,7 @@ export function SimpleMediatorTest() {
               placeholder="请输入"
             />
           </Form.Item>
-          <ReportActions onCancel={disabled ? () => pending.current?.abort() : undefined} />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </div>
 

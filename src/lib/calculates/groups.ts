@@ -1,9 +1,17 @@
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
+
 export function numericColumns(rows: DataRow[], names: string[]) {
   const usable = rows.filter((row) => names.every((key) => typeof row[key] === 'number'))
   if (!usable.length) throw new Error('没有完整的数值记录')
   return names.map((name) => usable.map((row) => numericValue(row[name])))
+}
+
+const collator = new Intl.Collator('zh-CN', { numeric: true })
+export function sortGroupLabels(labels: Iterable<string>, numeric: boolean) {
+  return Array.from(labels).toSorted((a, b) =>
+    numeric ? Number(a) - Number(b) : collator.compare(a, b),
+  )
 }
 
 export function splitGroups(rows: DataRow[], variable: string, group: string) {
@@ -20,9 +28,7 @@ export function splitGroups(rows: DataRow[], variable: string, group: string) {
     groups.set(key, values)
   }
   if (!groups.size) throw new Error('没有有效的分组记录')
-  const labels = [...groups.keys()].toSorted((a, b) =>
-    numeric ? Number(a) - Number(b) : a.localeCompare(b, 'zh-CN', { numeric: true }),
-  )
+  const labels = sortGroupLabels(groups.keys(), numeric)
   return { groups: labels, data: labels.map((key) => groups.get(key) ?? []) }
 }
 /** 手动分析与 AI 调用共用相同的有效样本和组别顺序。 */

@@ -63,10 +63,8 @@ describe('AI 结束标记', () => {
     const state = new ChatCompletionState()
     expect(() => state.complete('', 1)).toThrow('结束标志')
     state.accept({ choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] })
-    expect(
-      state.accept({ choices: [], usage: { prompt_tokens: 6, completion_tokens: 3 } }).usage
-        ?.total_tokens,
-    ).toBe(9)
+    state.accept({ choices: [], usage: { prompt_tokens: 6, completion_tokens: 3 } })
+    expect(state.usage).toEqual({ promptTokens: 6, totalTokens: 9 })
     expect(() => state.complete('', 0)).toThrow('未返回工具调用')
     expect(() => state.complete('', 1)).not.toThrow()
     expect(() => state.accept({ choices: [{ index: 0, delta: { content: '额外内容' } }] })).toThrow(

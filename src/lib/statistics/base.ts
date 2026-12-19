@@ -329,6 +329,8 @@ export function sum(n: number[]): number {
  * ```
  */
 export function mean(data: number[]): number {
+  // 重复累加 0.1 等小数会产生舍入误差，使常数列被误判为有变异。
+  if (data.length && data.every((value) => value === data[0])) return data[0]
   return sum(data) / data.length
 }
 

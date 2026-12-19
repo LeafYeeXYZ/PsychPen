@@ -18,6 +18,7 @@ export function appendToolCalls(parts: Map<number, Call>, deltas: unknown[]): Ca
       throw new Error('工具调用 index 必须是非负整数')
     }
     const index = value.index
+    if (!parts.has(index) && parts.size >= 32) throw new Error('单次请求操作过多，请拆分任务')
     if (value.type !== undefined && value.type !== null && value.type !== 'function')
       throw new Error('不支持的工具调用类型')
     const call = parts.get(index) ?? {
