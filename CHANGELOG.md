@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.16.0
+
+- 两因素方差分析、混合设计方差分析、ANCOVA、MANOVA 和 MANCOVA 改用 TypeScript。保留 III 型平方和、球形性校正、简单效应与交互图、调整均值、条件比较、四项多元检验及单变量后续检验。可完全脱离 webR 的统计入口从 35/48 增至 39/48（81.3%）
+- 按单元格拟合两因素交互项，按组内残差估计共同斜率。完全拟合时避免将数值误差当作可检验的残差。球形性检验或部分多元近似 F 无法估计时给出提示
+- 240 行练习首次生成报告从 596.7–630.7 ms 降至 1.2–2.2 ms，12,000 行复算耗时减少 93.0%–96.9%。单独调用的 gzip 资源降至 12,486–12,709 B（减少 99.91%），首页减少 4 B，全部 JS/CSS 增加 1,573 B
+- 与 R 独立核对 358 个设计、65,590 个数值。两版 48 份练习报告、11 份结构化表格和 9 组绘图参数一致。详见[性能与体积](docs/performance.md#3160-一般线性模型)、[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/verification.md)
+
 ## 3.15.0
 
 - Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H 和 Friedman 改用 TypeScript。保留单双侧、并列秩、配对零差、精确分布、正态近似、效应量和三种多重比较校正

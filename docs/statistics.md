@@ -19,8 +19,8 @@
 | [t 检验](basic-statistics.md#t-检验)         | 单样本、独立样本、配对样本、Welch                                 | TS                                     |
 | [方差分析](anova.md)                         | 单因素、重复测量                                                  | TS                                     |
 | [方差分析](anova.md)                         | Welch 单因素与 Games–Howell 两两比较                              | TS                                     |
-| [方差分析](anova.md)                         | 两因素、混合设计                                                  | webR · stats                           |
-| [协方差与多元](anova.md)                     | ANCOVA、MANOVA（含 MANCOVA）                                      | webR · stats                           |
+| [方差分析](anova.md)                         | 两因素、混合设计                                                  | TS                                     |
+| [协方差与多元](anova.md)                     | ANCOVA、MANOVA（含 MANCOVA）                                      | TS                                     |
 | [秩检验](basic-statistics.md#秩检验)         | Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H、Friedman       | TS                                     |
 | [前提检验](basic-statistics.md#前提检验)     | 单样本 KS（Lilliefors）、峰度和偏度、Levene                       | TS                                     |
 | [前提检验](basic-statistics.md#前提检验)     | Shapiro–Wilk                                                      | TS                                     |
