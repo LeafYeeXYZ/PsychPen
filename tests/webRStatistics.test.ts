@@ -238,6 +238,29 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaa
     expect(fit.report).toContain('多分相关')
     expect(fit.chart.series[1].data).toHaveLength(6)
   }, 140000)
+  it('等载荷构造数据的 CR、AVE、HTMT 与潜均值差符合解析值', async () => {
+    const fixture = Array.from({ length: 512 }, (_, i) => {
+      const bit = (j: number) => (i & (1 << j) ? 1 : -1)
+      const g = Number(i >= 256),
+        a = bit(0),
+        b = 0.5 * a + Math.sqrt(0.75) * bit(1)
+      return {
+        g,
+        ...Object.fromEntries(
+          variables.map((key, j) => [key, 0.8 * (j < 3 ? a + 0.4 * g : b) + 0.6 * bit(j + 2)]),
+        ),
+      }
+    })
+    const result = await cfaReport(
+      fixture,
+      { factors, group: 'g', estimator: 'ML', missing: 'listwise', invariance: 'scalar' },
+      signal,
+    )
+    const plain = result.replaceAll(/<\/?i>/g, '')
+    expect(plain).toContain('| 0 | A | .842 | .640 | .800 |')
+    expect(plain).toContain('| 0 | A | B | .500 |')
+    expect(plain).toContain('| 1 | A | .320 |')
+  }, 160000)
   it('单因子比较与测量等价性的自由度逐级变化，FIML 保留部分缺失', async () => {
     const options = {
       factors,
@@ -261,9 +284,12 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaa
       )
     }
     expect(report).not.toMatch(/NaN|undefined|拟合失败/)
+    for (const key of ['潜均值差', '组合信度 CR', 'HTMT', '√AVE']) expect(report).toContain(key)
     const missing = sample.map((row, i) => (i % 10 ? row : { ...row, a2: undefined }))
     const fiml = await cfaReport(missing, { factors, estimator: 'MLR', missing: 'fiml' }, signal)
     expect(fiml).toContain('使用 480 条记录')
+    expect(fiml).toContain('HTMT')
+    expect(fiml).not.toContain('潜均值差')
     const one = await cfaReport(
       sample,
       { factors: factors.slice(0, 1), estimator: 'ML', missing: 'listwise' },
@@ -285,6 +311,8 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaa
     const report = await cfaReport(ordered, opts, signal)
     expect(report).toContain('0 n = 239，1 n = 240')
     expect(report).toContain('阈值等价')
+    expect(report).toContain('潜均值差')
+    expect(report).toContain('HTMT')
     expect(report).toContain('强等价（阈值、载荷、截距）')
     expect(report).not.toMatch(/NaN|undefined|拟合失败/)
     expect(

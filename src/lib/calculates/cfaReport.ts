@@ -3,6 +3,7 @@ import { cfaEstimators, invarianceLevels } from './analysisOptions'
 import { coefficient, interval, probability, stat, table } from './analysisResult'
 import { encodeGroups, uniqueVariables } from './groups'
 import script from './r/cfa.R?raw'
+import fitMeasures from './r/fitMeasures.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
@@ -96,7 +97,7 @@ export async function cfaReport(
     : Array.from({ length: last }, (_, i) => i + 1)
   const result = await runR(
     {
-      script,
+      script: fitMeasures + '\n' + script,
       columns,
       dependency: orderedGroups ? 'semTools' : 'lavaan',
       params: {
@@ -190,6 +191,64 @@ export async function cfaReport(
         ]),
     ),
   )
+  if (result.has('quality')) {
+    const quality = result.matrix('quality')
+    parts.push(
+      '### 组合信度与平均方差提取量',
+      '按完全标准化载荷 λ 计算。CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)]，AVE 为 λ² 的平均数。' +
+        (ordinal ? '有序题针对潜在连续反应，不等同于原始等级总分的信度。' : ''),
+      table(
+        ['组别', '因子', '组合信度 CR', 'AVE', '√AVE'],
+        quality.map(([g, f, cr, ave]) => [
+          groupNames[g - 1],
+          names[f - 1],
+          stat(cr),
+          stat(ave),
+          stat(Math.sqrt(ave)),
+        ]),
+      ),
+    )
+    if (quality.some((row) => row[4] === 1))
+      parts.push('存在负载荷，解读等权组合信度前请核对反向计分与因子方向。')
+  }
+  if (result.has('htmt'))
+    parts.push(
+      '### 区分效度 · HTMT',
+      '按题间相关的绝对值计算。跨因子相关的算术均值除以两因子各自内部相关均值的几何平均数。' +
+        (ordinal
+          ? '有序题使用潜在连续反应相关。'
+          : missing === 'fiml'
+            ? '采用 FIML 的无约束样本协方差估计。'
+            : ''),
+      table(
+        ['组别', '因子 A', '因子 B', 'HTMT'],
+        result
+          .matrix('htmt')
+          .map(([g, a, b, r]) => [groupNames[g - 1], names[a - 1], names[b - 1], stat(r)]),
+      ),
+    )
+  if (result.has('means'))
+    parts.push(
+      '### 强等价模型的潜均值比较',
+      `以 ${groupNames[0]} 的潜均值为 0，报告各组减去参照组的非标准化差值。只有强等价假设得到支持时才能解释。Holm 校正覆盖表内全部比较，区间为逐项 95% CI。`,
+      table(
+        ['组别', '因子', '潜均值差', 'SE', 'z', 'p', 'Holm p', '95% CI'],
+        result
+          .matrix('means')
+          .map(([g, f, b, se, z, p, l, h, q]) => [
+            groupNames[g - 1],
+            names[f - 1],
+            coefficient(b),
+            coefficient(se),
+            stat(z),
+            probability(p),
+            probability(q),
+            interval(l, h),
+          ]),
+      ),
+    )
+  else if (group && (invariance === 'strict' || invariance === 'scalar'))
+    parts.push('强等价模型未能可靠估计潜均值差，已省略比较。')
   if (result.has('correlations'))
     parts.push(
       '### 因子相关',

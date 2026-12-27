@@ -1,0 +1,106 @@
+import { uniqueVariables } from './groups'
+
+export interface StructuralOptions {
+  factors?: { name: string; items: string[] }[]
+  equations: { outcome: string; predictors: string[] }[]
+  covariances?: string[][]
+  estimator: 'ML' | 'MLR' | 'WLSMV'
+  missing: 'listwise' | 'fiml'
+  group?: string
+  B?: number
+  seed?: number
+}
+
+type Effect = { kind: string; nodes: string[]; products: number[][] }
+export function structuralModel({
+  factors = [],
+  equations,
+  covariances = [],
+  group,
+}: Pick<StructuralOptions, 'factors' | 'equations' | 'covariances' | 'group'>) {
+  if (!equations?.length || equations.some((eq) => !eq?.outcome || !eq.predictors?.length))
+    throw new Error('请为每条方程指定因变量和至少一个预测变量')
+  const latent = factors.map((f) => f?.name?.trim())
+  if (factors.some((f) => !f?.name?.trim() || f.items?.length < 2 || !f.items))
+    throw new Error('请命名每个潜变量，并至少选择两个指标')
+  const items = factors.flatMap((f) => f.items)
+  uniqueVariables([...items, ...latent])
+  const edges = equations.flatMap(({ outcome, predictors }) => {
+    uniqueVariables(predictors)
+    return predictors.map((from) => ({ from, to: outcome }))
+  })
+  const outcomes = equations.map((eq) => eq.outcome)
+  if (new Set(outcomes).size !== outcomes.length)
+    throw new Error('同一因变量的所有预测变量请放在一条方程中')
+  const nodes = [...new Set(edges.flatMap((edge) => [edge.from, edge.to]))]
+  if (latent.some((v) => !nodes.includes(v)))
+    throw new Error('每个潜变量都需参与结构方程，请检查因子名')
+  if (nodes.some((v) => items.includes(v)))
+    throw new Error('测量指标不能同时作为结构方程变量，请改用对应潜变量')
+  const observed = [...items, ...nodes.filter((v) => !latent.includes(v))]
+  const names = [...observed, ...latent]
+  uniqueVariables(group ? [...names, group] : names)
+  const id = (name: string) => names.indexOf(name) + 1
+  const exogenous = nodes.filter((v) => !outcomes.includes(v))
+  const covPairs = new Set<string>()
+  const pairs = covariances.map((pair) => {
+    if (pair?.length !== 2 || pair[0] === pair[1] || pair.some((n) => !names.includes(n)))
+      throw new Error('残差相关须选择模型中两个不同的变量')
+    if (pair.some((v) => exogenous.includes(v)))
+      throw new Error('外生变量之间已允许相关，残差相关请选择指标或内生变量')
+    const key = pair
+      .map(id)
+      .toSorted((a, b) => a - b)
+      .join(',')
+    if (covPairs.has(key)) throw new Error('请勿重复指定同一对残差相关')
+    covPairs.add(key)
+    return pair.map(id)
+  })
+  const effects: Effect[] = []
+  const totals = new Map<string, { nodes: string[]; products: number[][] }>()
+  const walk = (path: string[], terms: number[]) => {
+    const from = path.at(-1)
+    edges.forEach((edge, i) => {
+      if (edge.from !== from) return
+      if (path.includes(edge.to)) throw new Error('路径中存在循环或自我预测，请指定无环结构')
+      const route = [...path, edge.to],
+        product = [...terms, i + 1]
+      if (product.length >= 2) {
+        const key = id(path[0]) + ',' + id(edge.to)
+        const total = totals.get(key) ?? { nodes: [path[0], edge.to], products: [] }
+        total.products.push(product)
+        totals.set(key, total)
+        effects.push({ kind: '特定间接', nodes: route, products: [product] })
+        if (effects.length > 250) throw new Error('间接路径超过 250 条，请简化模型')
+      }
+      walk(route, product)
+    })
+  }
+  nodes.forEach((start) => walk([start], []))
+  totals.forEach(({ nodes: ends, products }) => {
+    const direct = edges.findIndex(({ from, to }) => from === ends[0] && to === ends[1])
+    if (products.length > 1) effects.push({ kind: '合计间接', nodes: ends, products })
+    if (direct >= 0)
+      effects.push({ kind: '总效应', nodes: ends, products: [...products, [direct + 1]] })
+  })
+  return {
+    observed,
+    names,
+    edges,
+    effects,
+    params: {
+      sizes: factors.length ? factors.map((f) => f.items.length) : [0],
+      from: edges.map((e) => id(e.from)),
+      to: edges.map((e) => id(e.to)),
+      exogenous: exogenous.map(id),
+      pairs: pairs.length ? pairs.flat() : [0],
+      products: effects.length
+        ? effects.flatMap((e) => [
+            e.products.length,
+            ...e.products.flatMap((p) => [p.length, ...p]),
+          ])
+        : [0],
+      effectCount: effects.length,
+    },
+  }
+}

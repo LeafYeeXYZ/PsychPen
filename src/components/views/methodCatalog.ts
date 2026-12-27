@@ -34,6 +34,14 @@ export const methodDetails: Record<CatalogMethod, [string, string]> = {
   [stats.ITEM_ANALYSIS]: ['题总相关、删除后 α 与区分度', 'CITC 难度 反向计分 题目分析'],
   [stats.LOGISTIC]: ['二元、有序或多项分类结果', '逻辑回归 logit 二分类 多分类 比例优势'],
   [stats.ROC]: ['AUC、敏感度、特异度与阈值', '诊断曲线 灵敏度 Youden'],
+  [stats.MODERATED_MEDIATION]: [
+    '条件间接效应与调节中介指数',
+    '调节中介 第一阶段 第二阶段 moderated mediation PROCESS 模型7 模型14',
+  ],
+  [stats.STRUCTURAL_EQUATION_MODEL]: [
+    '观测或潜变量路径与多组比较',
+    '结构方程 路径分析 潜变量中介 多组 lavaan path analysis structural equation modeling',
+  ],
   [stats.DESCRIPTION]: ['均值、标准差、分位数等', 'descriptive'],
   [stats.FREQUENCY]: ['类别占比与预期分布', 'frequency 卡方 chi square 拟合优度'],
   [stats.CROSS_TAB]: ['列联表、Fisher 精确检验与效应量', '卡方 chi square cramer phi 费舍尔'],
@@ -71,12 +79,18 @@ export const methodDetails: Record<CatalogMethod, [string, string]> = {
     '并行、链式、协变量与组间差异',
     '平行中介 串联中介 serial parallel mediation bootstrap 控制变量',
   ],
-  [stats.MODERATION]: ['交互项、简单斜率与交互图', '调节效应 moderation'],
+  [stats.MODERATION]: [
+    '交互图、简单斜率和显著区间',
+    '调节效应 moderation JN Johnson-Neyman 探查点',
+  ],
   [stats.CORR_RELIABILITY]: ['比较两次测验或两份复本', '重测信度 复本信度 reliability'],
   [stats.HALF_RELIABILITY]: ['比较两半题目的得分', 'split half reliability'],
   [stats.HOMO_RELIABILITY]: ['内部一致性，α 与 ω 系数', 'cronbach alpha omega reliability'],
   [stats.EFA]: ['KMO、平行分析、旋转与载荷', '探索性因子分析 Bartlett 碎石图 共同度 效度'],
-  [stats.CFA]: ['模型拟合与多组测量等价性', '验证性因子分析 lavaan 测量不变性 效度'],
+  [stats.CFA]: [
+    '测量等价性、组合信度与潜均值',
+    '验证性因子分析 lavaan 测量不变性 效度 HTMT CR AVE',
+  ],
 }
 function normalize(value: string) {
   return value

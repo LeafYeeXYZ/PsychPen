@@ -15,6 +15,7 @@ import {
   type ReportChart,
 } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns, uniqueVariables } from './groups'
+import { johnsonNeyman, probePoints } from './probes'
 import { reportLabel } from './reportLabel'
 
 export type BlockOptions = { blocks: string[][]; y: string }
@@ -24,6 +25,7 @@ export type ModerationOptions = {
   y: string
   kind: 'continuous' | 'categorical'
   reference?: string
+  points?: string
   controls?: string[]
 }
 
@@ -186,7 +188,7 @@ const design = (covariates: number[], a: number, b: number[]) => [
 
 export function moderation(
   rows: DataRow[],
-  { x, w, y, kind, reference, controls = [] }: ModerationOptions,
+  { x, w, y, kind, reference, points, controls = [] }: ModerationOptions,
 ) {
   const categorical = kind === 'categorical'
   const numeric = [y, x, ...controls, ...(categorical ? [] : [w])]
@@ -215,10 +217,7 @@ export function moderation(
     const avg = mean(values)
     const sd = std(values)
     moderator = values.map((v) => [v - avg])
-    probes = ['M − 1 SD', 'M', 'M + 1 SD'].map((title, i) => ({
-      name: `${title} (${Number((avg + (i - 1) * sd).toPrecision(5))})`,
-      values: [(i - 1) * sd],
-    }))
+    probes = probePoints(values, points).map(({ name, value }) => ({ name, values: [value - avg] }))
     terms = [w]
     coding = `W 按均值 ${stat(avg)} 中心化，标准差为 ${stat(sd)}。`
   }
@@ -271,6 +270,9 @@ export function moderation(
   }
   const last = blocks.length - 1
   const interaction = fit.pChanges[last]
+  const region = categorical
+    ? undefined
+    : johnsonNeyman(model, others[controls.length], controls.length)
   const report = [
     '## 调节效应分析',
     `X 为“${reportLabel(x)}”，W 为“${reportLabel(w)}”，Y 为“${reportLabel(y)}”。${sampleSize(valid.length, rows.length)}X 按均值 ${stat(center)} 中心化。${coding}`,
@@ -290,6 +292,9 @@ export function moderation(
         interval(s.low, s.high),
       ]),
     ),
+    ...(categorical
+      ? []
+      : [region?.report ?? '模型完全拟合或协方差不可用，无法估计 Johnson–Neyman 区间。']),
     '### 交互图预测值',
     `X 取均值上下一个标准差及均值。${controls.length ? '控制变量固定在各自均值。' : ''}`,
     table(
@@ -297,7 +302,7 @@ export function moderation(
       slopes.map((s) => [reportLabel(s.name), ...s.predictions.map(stat)]),
     ),
   ].join('\n\n')
-  return { report, chart, fit, slopes }
+  return { report, chart, fit, slopes, region }
 }
 
 export function moderationReport(rows: DataRow[], options: ModerationOptions) {

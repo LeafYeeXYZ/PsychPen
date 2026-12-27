@@ -18,7 +18,9 @@ describe('方法选择器', () => {
     }
   })
   it('跨分类查找别名、缩写和带连字符的方法', () => {
-    expect(groupFor(stats, stat.CFA)).toBe('因素分析')
+    expect(groupFor(stats, stat.CFA)).toBe('因素与结构')
+    expect(searchMethods(stats, 'SEM')).toContain(stat.STRUCTURAL_EQUATION_MODEL)
+    expect(searchMethods(stats, 'Johnson Neyman')).toContain(stat.MODERATION)
     expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])
     expect(searchMethods(stats, 'Wilcoxon')[0]).toBe(stat.WILCOXON)
     expect(searchMethods(stats, '卡方')).toEqual([stat.FREQUENCY, stat.CROSS_TAB, stat.MCNEMAR])

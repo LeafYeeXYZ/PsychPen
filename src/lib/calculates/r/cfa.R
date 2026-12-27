@@ -29,10 +29,7 @@ analyze <- function() {
   usable <- function(f) !is.null(f) && isTRUE(lavaan::lavInspect(f, "converged"))
   measures <- function(f) {
     if (!usable(f)) return(c(0, rep(NA_real_, 11L)))
-    stats <- lavaan::fitMeasures(f)
-    keys <- c("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "rmsea.ci.lower", "rmsea.ci.upper")
-    if (estimator != "ML") keys <- paste0(keys, ".scaled")
-    c(1 + as.numeric(isTRUE(lavaan::lavInspect(f, "post.check"))), stats[c(keys, "srmr", "aic", "bic")])
+    c(1 + as.numeric(isTRUE(lavaan::lavInspect(f, "post.check"))), modelMeasures(f,estimator))
   }
   target <- fit(model)
   if (!usable(target)) return(list(error = 1))
@@ -47,6 +44,32 @@ analyze <- function() {
     loadings = with(load, cbind(group, match(lhs, factors), match(rhs, items), est, se, z, pvalue, std.all))
   )
   if (nrow(corr)) output$correlations <- with(corr, cbind(group, match(lhs, factors), match(rhs, factors), std.all))
+  # 单归属且残差独立，按完全标准化载荷计算等权合成分数的信度。
+  if (output$fit[1] == 2) {
+    output$quality <- do.call(rbind,lapply(seq_len(groupCount),function(g) {
+      t(vapply(seq_along(factors),function(j) {
+        lambda <- load$std.all[load$group==g & load$lhs==factors[j]]
+        num <- sum(lambda)^2
+        c(g,j,num/(num+sum(1-lambda^2)),mean(lambda^2),as.numeric(any(lambda<0)))
+      },numeric(5)))
+    }))
+  }
+  if (length(factors)>1L) {
+    raw <- lavaan::lavInspect(target,"sampstat")
+    if (!grouped) raw <- list(raw)
+    output$htmt <- do.call(rbind,lapply(seq_along(raw),function(g) {
+      r <- abs(cov2cor(raw[[g]]$cov[items,items,drop=FALSE]))
+      mono <- vapply(blocks,function(keys) {
+        z <- r[keys,keys]
+        mean(z[lower.tri(z)])
+      },numeric(1))
+      t(combn(length(factors),2,function(ix) {
+        denom <- sqrt(prod(mono[ix]))
+        value <- if(is.finite(denom) && denom>0) mean(r[blocks[[ix[1]]],blocks[[ix[2]]]])/denom else NA_real_
+        c(g,ix,value)
+      }))
+    }))
+  }
   if (compare && length(factors) > 1L) {
     single <- tryCatch(fit(paste("F1 =~", paste(items, collapse = " + "))), error = function(e) NULL)
     output$single <- measures(single)
@@ -66,6 +89,13 @@ analyze <- function() {
         c(comparison[2L, "Chisq diff"], comparison[2L, "Df diff"], comparison[2L, "Pr(>Chisq)"])
       }, error = function(e) rep(NA_real_, 3L))
       if (length(diff) == 3L) output[[paste0("diff", i)]] <- diff
+      if (constraints[i]=="intercepts" && output[[key]][1]==2) {
+        pars <- lavaan::parameterEstimates(nextFit,ci=TRUE)
+        means <- pars[pars$lhs %in% factors & pars$op=="~1" & pars$group>1,]
+        if (nrow(means) && all(is.finite(means$se) & means$se>0)) {
+          output$means <- with(means,cbind(group,match(lhs,factors),est,se,z,pvalue,ci.lower,ci.upper,p.adjust(pvalue,"holm")))
+        }
+      }
       previous <- nextFit
     }
   }

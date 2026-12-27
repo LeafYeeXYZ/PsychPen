@@ -123,11 +123,17 @@ export function Seed() {
   return <IntegerField name="seed" label="随机种子" min={0} max={2147483647} />
 }
 
-export function BlockList({ factors = false }: { factors?: boolean }) {
+export function BlockList({
+  factors = false,
+  optional = false,
+}: {
+  factors?: boolean
+  optional?: boolean
+}) {
   const noun = factors ? '因子' : '区块'
   const form = Form.useFormInstance<{ factors: { name?: string }[] }>()
   function newFactor() {
-    const names = new Set(form.getFieldsValue().factors.map((f) => f.name?.trim()))
+    const names = new Set((form.getFieldsValue().factors ?? []).map((f) => f.name?.trim()))
     let i = 1
     while (names.has(`F${i}`)) i++
     return { name: `F${i}`, items: [] }
@@ -158,7 +164,7 @@ export function BlockList({ factors = false }: { factors?: boolean }) {
                     onClick={() => move(i, i + 1)}
                   />
                 )}
-                {fields.length > 1 && (
+                {(optional || fields.length > 1) && (
                   <Button
                     type="text"
                     aria-label={`删除${noun} ${i + 1}`}
@@ -194,7 +200,7 @@ export function BlockList({ factors = false }: { factors?: boolean }) {
             </div>
           ))}
           <Button type="dashed" block onClick={() => add(factors ? newFactor() : [])}>
-            添加{noun}
+            添加{optional && factors ? '潜变量' : noun}
           </Button>
         </div>
       )}

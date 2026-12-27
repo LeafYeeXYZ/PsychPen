@@ -10,6 +10,14 @@ const nav_to_statistics_view_type = z.strictObject({
 
 export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, string> = new Map([
   [
+    STATISTICS_SUB_PAGES_LABELS.MODERATED_MEDIATION,
+    '选择 X、M、Y 和连续或二分类 W。选择第一或第二阶段，设置探查点、Bootstrap 次数和随机种子，检查调节中介指数与区间。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.STRUCTURAL_EQUATION_MODEL,
+    '用因变量和预测变量列表指定各条回归方程。可先创建潜变量及其指标，或直接拟合观测变量模型。支持残差相关、间接效应、组间路径差异及 ML 重抽样。',
+  ],
+  [
     STATISTICS_SUB_PAGES_LABELS.WELCH_ANOVA,
     '选择一个数值因变量和一个分组变量。报告 Welch 总体检验与 Games–Howell 两两比较。',
   ],
@@ -78,7 +86,7 @@ export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, strin
   ],
   [
     STATISTICS_SUB_PAGES_LABELS.MODERATION,
-    '选择自变量、因变量和调节变量。分类调节可指定参照组，控制变量可选。交互项自动生成。',
+    '选择自变量、因变量和调节变量。分类调节可指定参照组，控制变量可选。交互项自动生成。连续 W 可以指定原始量尺探查点，并报告 Johnson–Neyman 区间。',
   ],
   [
     STATISTICS_SUB_PAGES_LABELS.MULTIPLE_MEDIATION,
@@ -90,7 +98,7 @@ export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, strin
   ],
   [
     STATISTICS_SUB_PAGES_LABELS.CFA,
-    '为每个因子命名并指定所属题目，选择估计方法和缺失处理。可比较单因子模型或选分组列做测量等价性。',
+    '为每个因子命名并指定所属题目，选择估计方法和缺失处理。可查看 CR、AVE、HTMT，比较单因子或做多组测量等价性。强等价模型可比较潜均值。',
   ],
   [
     STATISTICS_SUB_PAGES_LABELS.DESCRIPTION,

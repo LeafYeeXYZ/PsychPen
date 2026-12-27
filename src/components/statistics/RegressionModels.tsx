@@ -1,4 +1,4 @@
-import { Form, Select } from 'antd'
+import { Form, Input, Select } from 'antd'
 
 import { useData } from '../../hooks/useData'
 import { sortGroupLabels } from '../../lib/calculates/groups'
@@ -19,7 +19,7 @@ export function BlockRegression() {
   )
 }
 
-function ModeratorFields() {
+export function ModeratorFields() {
   const kind = Form.useWatch<string>('kind')
   const w = Form.useWatch<string>('w')
   const rows = useData((s) => s.dataRows)
@@ -32,6 +32,11 @@ function ModeratorFields() {
   return (
     <>
       <VariableField name="w" label="调节变量 W" kind={categorical ? 'group' : 'numeric'} />
+      {!categorical && (
+        <Form.Item name="points" label="W 探查点（可选，原始量尺）" preserve={false}>
+          <Input placeholder="用逗号分隔，如 1, 3, 5" allowClear />
+        </Form.Item>
+      )}
       {categorical && (
         <Form.Item name="reference" label="参照组" preserve={false}>
           <Select
@@ -51,7 +56,7 @@ export function Moderation() {
     <AnalysisForm
       calculate={moderationReport}
       defaults={{ kind: 'continuous' }}
-      note="自动中心化连续的 X、W，生成交互项。连续 W 取均值及上下一个标准差，分类 W 按组报告简单斜率。"
+      note="自动中心化连续的 X、W，生成交互项。连续 W 报告 Johnson–Neyman 区间，默认取均值及上下一个标准差，分类 W 按组报告简单斜率。"
     >
       <VariableField name="x" label="自变量 X" />
       <VariableField name="y" label="因变量 Y" />

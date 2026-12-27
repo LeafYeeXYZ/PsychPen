@@ -1,4 +1,6 @@
 export const Funcs = {
+  MODERATED_MEDIATION: 'moderated_mediation',
+  STRUCTURAL_EQUATION_MODEL: 'structural_equation_model',
   WELCH_ANOVA: 'welch_anova',
   ANCOVA: 'ancova',
   MANOVA: 'manova',

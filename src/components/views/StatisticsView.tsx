@@ -12,7 +12,14 @@ const regression = () => import('../statistics/RegressionModels')
 const factors = () => import('../statistics/Factors')
 const RankTest = lazy(() => group().then((m) => ({ default: m.RankTest })))
 const research = () => import('../statistics/Research')
+const structuralmodels = () => import('../statistics/StructuralModels')
 const pages = {
+  [STATISTICS_SUB_PAGES_LABELS.MODERATED_MEDIATION]: lazy(() =>
+    structuralmodels().then((m) => ({ default: m.ModeratedMediation })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.STRUCTURAL_EQUATION_MODEL]: lazy(() =>
+    structuralmodels().then((m) => ({ default: m.Structural })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.WELCH_ANOVA]: lazy(() =>
     research().then((m) => ({ default: m.WelchAnova })),
   ),

@@ -8,6 +8,7 @@ import {
   invarianceLevels,
   rotationKeys,
 } from '../../../lib/calculates/analysisOptions'
+import { structuralModel } from '../../../lib/calculates/structuralModel'
 import { alternatives } from '../../../lib/statistics/ttest/inference'
 import { Funcs } from '../../enum'
 import { analysis, column } from './analysis'
@@ -129,13 +130,14 @@ export const additionalTools = [
   analysis(
     Funcs.MODERATION,
     methods.MODERATION,
-    '自动中心化连续的 x、w，检验交互项并计算简单斜率。分类 w 可指定参照组。',
+    '自动中心化连续的 x、w，检验交互项、简单斜率及 Johnson–Neyman 区间。points 为原量尺探查值，用逗号分隔。分类 w 可指定参照组。',
     z.strictObject({
       x: column,
       w: column,
       y: column,
       kind: z.enum(['continuous', 'categorical']),
       reference: column.optional(),
+      points: z.string().optional(),
       controls,
     }),
     (values) => ({
@@ -149,6 +151,51 @@ export const additionalTools = [
       group: values.kind === 'categorical' ? values.w : undefined,
     }),
     async (values, { rows }) => (await regression()).moderationReport(rows, values),
+  ),
+  analysis(
+    Funcs.MODERATED_MEDIATION,
+    methods.MODERATED_MEDIATION,
+    'stage=first 表示 W 调节 X → M，second 表示 W 调节 M → Y。W 可连续或二分类。points 为逗号分隔的原始取值。报告条件间接效应及调节中介指数的 Bootstrap 区间。',
+    z.strictObject({
+      x: column,
+      m: column,
+      y: column,
+      w: column,
+      stage: z.enum(['first', 'second']),
+      kind: z.enum(['continuous', 'categorical']).default('continuous'),
+      points: z.string().optional(),
+      reference: column.optional(),
+      controls,
+      B: z.number().int().min(100).max(100000).default(5000),
+      seed,
+    }),
+    (v) => ({
+      values: v,
+      numeric: [v.x, v.m, v.y, ...(v.controls ?? []), ...(v.kind === 'continuous' ? [v.w] : [])],
+      group: v.kind === 'categorical' ? v.w : undefined,
+    }),
+    async (v, { rows, signal }) =>
+      (await import('../../../lib/calculates/conditional')).conditionalReport(rows, v, signal),
+  ),
+  analysis(
+    Funcs.STRUCTURAL_EQUATION_MODEL,
+    methods.STRUCTURAL_EQUATION_MODEL,
+    '自定义无环结构方程。factors 为空时做观测变量路径分析。每条 equation 用 predictors 预测 outcome，可填潜变量名。covariances 每对为两个残差相关项。多组时比较路径。WLSMV 仅单组有序指标整行删除。ML 可设 B=100 至 10000 次重抽样，默认 0。',
+    z.strictObject({
+      factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).default([]),
+      equations: z
+        .array(z.strictObject({ outcome: column, predictors: z.array(column).min(1) }))
+        .min(1),
+      covariances: z.array(z.array(column).length(2)).default([]),
+      estimator: z.enum(cfaEstimators).default('MLR'),
+      missing: z.enum(['listwise', 'fiml']).default('listwise'),
+      group: column.optional(),
+      B: z.number().int().min(0).max(10000).default(0),
+      seed,
+    }),
+    (v) => ({ values: v, numeric: structuralModel(v).observed, group: v.group }),
+    async (v, { rows, signal }) =>
+      (await import('../../../lib/calculates/structural')).structuralReport(rows, v, signal),
   ),
   analysis(
     Funcs.MULTIPLE_MEDIATION,
@@ -197,7 +244,7 @@ export const additionalTools = [
   analysis(
     Funcs.CFA,
     methods.CFA,
-    '按题目归属拟合测量模型。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时不能单独检验 metric。首用联网加载 lavaan，有序题多组另需 semTools。',
+    '按题目归属拟合测量模型，报告 CR、AVE 和 HTMT，强等价模型比较潜均值。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时不能单独检验 metric。首用联网加载 lavaan，有序题多组另需 semTools。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).min(1),
       estimator: z.enum(cfaEstimators).default('MLR'),

@@ -19,11 +19,17 @@ export function closeIdleR() {
   idle = undefined
 }
 
-async function prepareSession(session: Session, dependency?: Dependency) {
+async function prepareSession(session: Session, signal: AbortSignal, dependency?: Dependency) {
   const { r, packages } = session
   await r.init()
   if (dependency && !packages.has(dependency)) {
-    await r.installPackages([dependency])
+    try {
+      await r.installPackages([dependency])
+    } catch (error) {
+      // 依赖可能来自多个下载地址，只重试一次明确的传输失败。
+      if (signal.aborted || !/download|network|fetch|timeout/i.test(String(error))) throw error
+      await r.installPackages([dependency])
+    }
     if (
       !(await r.evalRBoolean('requireNamespace(pkg, quietly=TRUE)', { env: { pkg: dependency } }))
     )
@@ -76,7 +82,7 @@ export async function runR(
   let ready = false
   try {
     timer = setTimeout(() => reject(new Error('R 初始化超时')), 120000)
-    await Promise.race([prepareSession(session, dependency), interrupted])
+    await Promise.race([prepareSession(session, signal, dependency), interrupted])
     clearTimeout(timer)
     signal.throwIfAborted()
     ready = true
