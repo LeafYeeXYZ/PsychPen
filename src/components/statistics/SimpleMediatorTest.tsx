@@ -5,7 +5,7 @@ import { mediationReport, type MediationOptions } from '../../lib/calculates/tes
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
-
+import { Seed } from './AnalysisForm'
 export function SimpleMediatorTest() {
   const { disabled, onFinish, initialValues, cancel } =
     useAnalysis<MediationOptions>(mediationReport)
@@ -19,7 +19,7 @@ export function SimpleMediatorTest() {
           onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
-          initialValues={{ B: 5000, ...initialValues }}
+          initialValues={{ B: 5000, seed: 2026, ...initialValues }}
         >
           <details className="model-help">
             <summary>查看简单中介模型示意图</summary>
@@ -95,6 +95,7 @@ export function SimpleMediatorTest() {
               placeholder="请输入"
             />
           </Form.Item>
+          <Seed />
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>

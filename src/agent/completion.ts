@@ -159,8 +159,9 @@ export async function complete(
   signal: AbortSignal,
   onText: ((text: string) => void) | undefined,
   onUsage: (usage: CompletionUsage) => void,
-  purpose: 'reply' | 'compaction' = 'reply',
+  purpose: 'reply' | 'compaction' | 'private' = 'reply',
 ) {
+  const tools = purpose === 'private' ? undefined : funcsTools
   const state = new ChatCompletionState()
   const compressing = purpose === 'compaction'
   const protocol = modelProtocol(ai.endpoint, ai.model)
@@ -170,13 +171,13 @@ export async function complete(
     ai,
     JSON.stringify(
       responses
-        ? responseBody(ai.model, system, messages, funcsTools, compressing)
+        ? responseBody(ai.model, system, messages, tools ?? [], compressing)
         : {
             ...protocol.chat,
             model: ai.model,
             messages: [{ role: 'system', content: system }, ...messages],
             stream: true,
-            tools: funcsTools,
+            tools,
             stream_options: includeUsage ? { include_usage: true } : undefined,
             tool_choice: compressing ? 'none' : undefined,
           },

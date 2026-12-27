@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { Message } from '../../agent/completion'
+import { fullSharing, type Sharing } from '../../agent/prompt'
 import { runTurn } from '../../agent/turn'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
@@ -18,6 +19,7 @@ export function AI({ close }: { close: () => void }) {
 function Conversation({ close }: { close: () => void }) {
   const ai = useAssistant((s) => s.ai)
   const api = useStates((s) => s.messageApi)
+  const [sharing, share] = useState<Sharing>(fullSharing)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [waiting, setWaiting] = useState('')
@@ -62,6 +64,7 @@ function Conversation({ close }: { close: () => void }) {
     let keptHistory = false
     try {
       await runTurn({
+        sharing,
         ai,
         input,
         messages,
@@ -85,6 +88,12 @@ function Conversation({ close }: { close: () => void }) {
   }
   return (
     <Chat
+      sharing={sharing}
+      onShare={(next) => {
+        share(next)
+        setMessages([])
+        setUsage(undefined)
+      }}
       input={input}
       setInput={setInput}
       messages={messages}

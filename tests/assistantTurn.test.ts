@@ -72,8 +72,9 @@ function runner(confirm: Confirm = () => Promise.resolve(true)) {
   const request = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', request)
   let localMessages: Message[] = []
-  const submit = (signal = controller.signal) =>
+  const submit = (signal = controller.signal, sharing?: import('../src/agent/prompt').Sharing) =>
     runTurn({
+      sharing,
       ai: { endpoint: 'https://example.org/v1', model: 'test', apiKey: 'mock' },
       input: question,
       messages: localMessages,
@@ -143,6 +144,28 @@ afterEach(() => {
 })
 
 describe('助手与软件集成', () => {
+  it('限量分享不发送筛选、隐藏变量、工具定义和报告，也拒绝模型主动调用工具', async () => {
+    await useData.getState().setFilterExpression(':::y::: > 2')
+    showAnalysis({
+      method: STATISTICS_SUB_PAGES_LABELS.DESCRIPTION,
+      values: {},
+      report: '保密报告',
+    })
+    const data = useData.getState()
+    useData.setState({
+      dataCols: data.dataCols.map((v) => (v.name === 'x' ? { ...v, missingRefer: '隐私列' } : v)),
+    })
+    const { submit, request, body } = runner()
+    request.mockResolvedValueOnce(stream(description))
+    await expect(
+      submit(undefined, { variables: ['x'], filter: false, reports: false }),
+    ).rejects.toThrow('关闭工具')
+    expect(body(0)).toContain('filterHidden')
+    expect(body(0)).not.toMatch(
+      /:::y:::|隐私列|私有原始记录|保密报告|统计报告|descriptive_statistics|"tools"/,
+    )
+    expect(useData.getState().records).toHaveLength(0)
+  })
   it('剖面归属文件仅保留在当前结果，既不传给模型也不保留在工具历史', async () => {
     const attachment = new Blob(['individual-posterior'])
     const worker = await import('../src/lib/calculates/runProfiles')

@@ -36,7 +36,6 @@ const mathFunctions: Record<string, (...args: number[]) => number> = {
   asinh: Math.asinh,
   acosh: Math.acosh,
   atanh: Math.atanh,
-  random: Math.random,
   sign: Math.sign,
   hypot: Math.hypot,
   fround: Math.fround,
@@ -125,7 +124,7 @@ function mathMember(node: jsep.Expression) {
 }
 
 /** 只解析一次表达式，每行直接传值，数据内容不参与语法解析 */
-export function compileExpression(expression: string, variables: Variable[]) {
+export function compileExpression(expression: string, variables: Variable[], random = Math.random) {
   const refs = new Map<string, Variable>()
   const source = expression.replace(
     /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|:::(.+?):::/g,
@@ -174,6 +173,7 @@ export function compileExpression(expression: string, variables: Variable[]) {
       }
       case 'CallExpression': {
         const name = mathMember(node.callee)
+        if (name === 'random') return () => random()
         if (Object.hasOwn(mathFunctions, name)) {
           const args = node.arguments.map(build)
           return (row) => mathFunctions[name](...args.map((arg) => Number(arg(row))))

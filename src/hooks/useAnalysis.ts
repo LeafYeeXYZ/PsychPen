@@ -9,6 +9,7 @@ import {
 import { trackTask } from '../lib/calculates/task'
 import { sleep } from '../lib/utils'
 import type { DataRow } from '../types'
+import { remember } from './records'
 import { useData } from './useData'
 import { useNav, type STATISTICS_SUB_PAGES_LABELS } from './useNav'
 
@@ -103,6 +104,9 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       signal.throwIfAborted()
       const output = analysisOutput(await calculate(dataRows, values, signal))
       if (signal.aborted || !isCurrent()) return
+      const nav = useNav.getState()
+      if (nav.activeMainPage === '统计')
+        remember({ ...output, method: nav.activeStatisticsViewSubPage, values }, 'manual', signal)
       useAnalysisState.setState({ ...output, initialValues: values, notice: undefined })
     } catch (error) {
       if (isCurrent()) {

@@ -96,7 +96,7 @@ export function DataActions() {
         </button>
         <Popconfirm
           title="清除当前数据？"
-          description="原始文件不受影响，未导出的修改将丢失。"
+          description="原始文件不受影响，本机分析记录和未导出的修改将一并清除。"
           okText="清除"
           okButtonProps={{ danger: true }}
           onConfirm={() => void clear()}

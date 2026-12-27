@@ -8,10 +8,18 @@ import { captureWorkspace } from '../tools/workspace'
 import { complete, type Connection, type Message } from './completion'
 import type { CompletionUsage } from './completionState'
 import { applyModelSummary, prepareHistory, checkToolBatch } from './history'
-import { systemPrompt, workspaceSnapshot } from './prompt'
+import {
+  fullSharing,
+  limited,
+  privatePrompt,
+  type Sharing,
+  systemPrompt,
+  workspaceSnapshot,
+} from './prompt'
 import { summaryInstruction } from './summary'
 
 interface Options {
+  sharing?: Sharing
   ai: Connection
   messages: Message[]
   input: string
@@ -73,7 +81,21 @@ function failure(error: unknown) {
 }
 
 /** 工具批次按返回顺序串行执行。先确认再继续，始终保持请求和工具回执一一配对。 */
+export function sharedSnapshot(sharing: Sharing, workspace = captureWorkspace()) {
+  const { revision, data, dataRows, dataCols, filterExpression } = useData.getState()
+  return workspaceSnapshot({
+    revision,
+    sharing,
+    page: workspace.page,
+    currentResult: workspace.currentResult,
+    vars: dataCols,
+    filterExpression,
+    totalCount: data?.length ?? 0,
+    usableCount: dataRows.length,
+  })
+}
 export async function runTurn({
+  sharing = fullSharing,
   ai,
   messages,
   input,
@@ -90,17 +112,8 @@ export async function runTurn({
     for (let round = 0; round < 20; round++) {
       signal.throwIfAborted()
       checkRevision(revision)
-      const { data, dataRows, dataCols, filterExpression } = useData.getState()
       const workspace = captureWorkspace()
-      const snapshot = workspaceSnapshot({
-        revision,
-        page: workspace.page,
-        currentResult: workspace.currentResult,
-        vars: dataCols,
-        filterExpression,
-        totalCount: data?.length ?? 0,
-        usableCount: dataRows.length,
-      })
+      const snapshot = sharedSnapshot(sharing, workspace)
       const id = shortId()
       let prepared = prepareHistory(history, snapshot)
       if (prepared.archive) {
@@ -117,7 +130,7 @@ export async function runTurn({
       onMessages(history)
       const { content, calls } = await complete(
         ai,
-        systemPrompt,
+        limited(sharing) ? privatePrompt : systemPrompt,
         prepared.messages,
         signal,
         (text) => {
@@ -132,9 +145,11 @@ export async function runTurn({
               : usage,
           )
         },
+        limited(sharing) ? 'private' : 'reply',
       )
       signal.throwIfAborted()
       checkRevision(revision)
+      if (limited(sharing) && calls.length) throw new Error('当前分享范围已关闭工具，未执行请求')
       if (!calls.length) {
         onMessages([...history, { role: 'assistant', id, content, promptTokens }])
         return

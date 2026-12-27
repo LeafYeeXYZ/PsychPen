@@ -1,4 +1,5 @@
 import type { DataRow, Variable } from '../../types'
+import { generator } from '../random'
 import { transformData } from '../utils'
 import { derive } from './derive'
 import { describe } from './describe'
@@ -22,7 +23,7 @@ export function prepareRows(raw: Record<string, unknown>[]) {
   return { data, cols: [...columns.keys()].map((name) => ({ name })) }
 }
 
-export function calculate(columns: Variable[], data: DataRow[], expression = '') {
+export function calculate(columns: Variable[], data: DataRow[], expression = '', seed = 2026) {
   const original = columns.filter((c) => !c.derived)
   // 只有插值、缺失编码和子变量会写入行。纯描述和筛选共享只读源行。
   const writes = original.some(
@@ -35,7 +36,7 @@ export function calculate(columns: Variable[], data: DataRow[], expression = '')
   const dataCols = [...describe(added, cleaned).updatedCols, ...before]
   if (new Set(dataCols.map((col) => col.name)).size !== dataCols.length)
     throw new Error('子变量与已有变量重名')
-  return { dataCols, dataRows: filter(dataCols, cleaned, expression) }
+  return { dataCols, dataRows: filter(dataCols, cleaned, expression, generator(seed)) }
 }
 
 export function columnValue(value: unknown, i: number) {
@@ -52,10 +53,11 @@ export function computeColumn(
   cols: Variable[],
   data: DataRow[],
   rows: DataRow[],
+  seed = 2026,
 ) {
   if (!name) throw new Error('变量名不能为空')
   if (cols.some((c) => c.name === name)) throw new Error('变量名 ' + name + ' 已存在')
-  const compute = compileExpression(expression, cols)
+  const compute = compileExpression(expression, cols, generator(seed))
   const complete = rows.length === data.length ? rows : calculate(cols, data).dataRows
   return data.map((row, i) => {
     const value = columnValue(compute(complete[i]), i)

@@ -1,4 +1,4 @@
-import { Input, Popconfirm, Select } from 'antd'
+import { Input, InputNumber, Popconfirm, Select } from 'antd'
 import { Check, Filter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -8,16 +8,23 @@ import { useStates } from '../../hooks/useStates'
 import { submit } from '../../lib/actions'
 import { compileExpression } from '../../lib/calculates/expression'
 import { calculate, columnValue } from '../../lib/calculates/pipeline'
+import { generator } from '../../lib/random'
 import { displayValue, sleep } from '../../lib/utils'
 import type { DataRow, Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 import { FormPanel } from '../widgets/FormPanel'
 
-function previewFormula(expression: string, cols: Variable[], rows: DataRow[], compute: boolean) {
+function previewFormula(
+  expression: string,
+  cols: Variable[],
+  rows: DataRow[],
+  compute: boolean,
+  seed: number,
+) {
   if (!expression) return null
   try {
-    const evaluate = compileExpression(expression, cols)
+    const evaluate = compileExpression(expression, cols, generator(seed))
     const results = rows.map((row, index) => {
       const value = evaluate(row)
       return compute ? columnValue(value, index) : value ? '保留' : '排除'
@@ -35,6 +42,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     dataRows,
     isLargeData,
     filterExpression,
+    study,
     addNewVar,
     setFilterExpression,
   } = useData()
@@ -43,6 +51,10 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   const message = useStates((s) => s.messageApi)
   const [name, setName] = useState('')
   const [text, setText] = useState(compute ? '' : filterExpression)
+  const savedSeed = compute ? 2026 : (study?.recipe.seed ?? 2026)
+  const [seed, setSeed] = useState<number | null>(savedSeed)
+  const random = /Math\s*\.\s*random\s*\(/.test(text)
+  const chosenSeed = random ? (seed ?? -1) : 2026
   const busy = useProcessing()
   const frame = useRef<number | undefined>(undefined)
   useEffect(
@@ -60,13 +72,15 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     return rows.slice(0, 5)
   }, [data, dataCols, dataRows])
   const preview = useMemo(
-    () => previewFormula(expression, dataCols, sample, compute),
-    [expression, dataCols, sample, compute],
+    () => previewFormula(expression, dataCols, sample, compute, chosenSeed),
+    [expression, dataCols, sample, compute, chosenSeed],
   )
   const invalid =
     disabled ||
     !!preview?.error ||
-    (compute ? !expression || !name.trim() || !!conflict : expression === filterExpression)
+    (compute
+      ? !expression || !name.trim() || !!conflict
+      : expression === filterExpression && (!random || chosenSeed === savedSeed))
   const numeric = dataCols.find((c) => c.mean !== undefined)
   const column = ':::' + (numeric ?? dataCols[0])?.name + ':::'
   const example = numeric
@@ -97,11 +111,11 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     try {
       if (isLargeData) await sleep()
       if (compute) {
-        await addNewVar(name, formula)
+        await addNewVar(name, formula, chosenSeed)
         message?.success('已生成变量「' + name.trim() + '」')
         setName('')
       } else {
-        await setFilterExpression(formula)
+        await setFilterExpression(formula, formula ? chosenSeed : 2026)
         message?.success(formula ? '已更新筛选条件' : '已清除筛选条件')
       }
     } catch (error) {
@@ -171,6 +185,21 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
             />
             {preview?.error && <p role="alert">{preview.error}</p>}
           </div>
+          {random && (
+            <div>
+              <label htmlFor="formula-seed">随机种子</label>
+              <InputNumber
+                id="formula-seed"
+                className="w-full"
+                value={seed}
+                onChange={setSeed}
+                min={0}
+                max={2147483647}
+                precision={0}
+                disabled={disabled}
+              />
+            </div>
+          )}
           <div className="form-actions">
             {compute ? (
               <Popconfirm

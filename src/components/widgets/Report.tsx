@@ -8,10 +8,12 @@ import {
   FileSpreadsheet,
   ChartSpline,
   FileText,
+  History,
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useData } from '../../hooks/useData'
 import { useNav } from '../../hooks/useNav'
 import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
@@ -19,6 +21,7 @@ import { downloadReport, downloadFile } from '../../lib/download'
 import { Activity, ResultHint } from './Activity'
 import { Result } from './Result'
 
+const RecordBook = lazy(() => import('./Records').then((m) => ({ default: m.RecordBook })))
 const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
 
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
@@ -122,22 +125,28 @@ export function Report() {
   const notice = useAnalysisState((s) => s.notice)
   const busy = typeof notice === 'object'
   const resultRef = useResultView(busy, Boolean(report || typeof notice === 'string'))
+  const statistics = useNav((s) => s.activeMainPage === '统计')
+  const count = useData((s) => s.records.length)
+  const warning = useData((s) => s.archiveNotice)
+  const [open, setOpen] = useState(false)
   const [showChart, setShowChart] = useState(false)
   if (!chart && showChart) setShowChart(false)
   return (
     <div className="component-result" ref={resultRef} aria-busy={busy}>
-      {chart && (
+      {(statistics || chart) && (
         <div className="report-bar">
-          <div className="panel-options" role="group" aria-label="切换结果">
-            <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>
-              <FileText size={15} aria-hidden />
-              统计报告
-            </button>
-            <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>
-              <ChartSpline size={15} aria-hidden />
-              {chart.title}
-            </button>
-          </div>
+          {chart && (
+            <div className="panel-options" role="group" aria-label="切换结果">
+              <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>
+                <FileText size={15} aria-hidden />
+                统计报告
+              </button>
+              <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>
+                <ChartSpline size={15} aria-hidden />
+                {chart.title}
+              </button>
+            </div>
+          )}
           {attachment && (
             <button
               type="button"
@@ -148,7 +157,29 @@ export function Report() {
               下载后验概率
             </button>
           )}
+          {statistics && (
+            <button
+              type="button"
+              className="action-button ml-auto"
+              disabled={busy}
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+            >
+              <History size={16} aria-hidden />
+              分析记录 {count || ''}
+            </button>
+          )}
         </div>
+      )}
+      {statistics && warning && (
+        <p className="sheet-warning" role="status">
+          {warning}
+        </p>
+      )}
+      {statistics && open && (
+        <Suspense fallback={<Activity label="正在读取分析记录" />}>
+          <RecordBook close={() => setOpen(false)} />
+        </Suspense>
       )}
       {chart && showChart ? (
         <Suspense fallback={<Activity label="正在加载图表" />}>

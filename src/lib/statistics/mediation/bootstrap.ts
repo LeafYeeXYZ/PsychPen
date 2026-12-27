@@ -159,6 +159,7 @@ export function mediationBootstrap(
   y: number[],
   times: number,
   alpha: number,
+  random = Math.random,
 ) {
   const n = x.length
   if (n < 4 || m.length !== n || y.length !== n)
@@ -177,7 +178,7 @@ export function mediationBootstrap(
     // 常数列或完全共线的重抽样没有唯一解，仅对这类样本重新抽取。
     if (attempt >= times * 3) throw new Error('可估计的重抽样不足，请检查变量变异和共线性')
     for (let i = 0; i < n; i++) {
-      const index = Math.floor(Math.random() * n)
+      const index = Math.floor(random() * n)
       xs[i] = x[index]
       ms[i] = m[index]
       ys[i] = y[index]

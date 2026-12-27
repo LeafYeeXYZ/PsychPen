@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import { analysisOutput, type AnalysisResult } from '../../../lib/calculates/analysisResult'
+import { trackEngine } from '../../../lib/calculates/task'
 import { checkColumns } from '../../../lib/checkers'
 import type { DataRow, Variable } from '../../../types'
 import { defineTool } from '../../defineTool'
@@ -29,15 +30,22 @@ export function analysis<N extends Funcs, S extends z.ZodObject, V extends objec
   },
   calculate: (values: V, context: Context) => Promise<AnalysisResult>,
 ) {
+  function resolve(raw: unknown, cols: Variable[]) {
+    const { values, numeric, group, groups = group ? [group] : [] } = prepare(schema.parse(raw))
+    checkColumns(cols, numeric, groups)
+    const columns = [...numeric, ...groups]
+    if (new Set(columns).size !== columns.length)
+      throw new Error('请选择互不重复的数据变量和分组变量')
+    return { values, columns }
+  }
   return {
     ...defineTool(name, method, method + '。' + help, schema),
     method,
+    resolve,
     async execute(raw: unknown, context: Context) {
-      const { values, numeric, group, groups = group ? [group] : [] } = prepare(schema.parse(raw))
-      checkColumns(context.cols, numeric, groups)
-      if (new Set([...numeric, ...groups]).size !== numeric.length + groups.length)
-        throw new Error('请选择互不重复的数据变量和分组变量')
+      const { values } = resolve(raw, context.cols)
       context.signal.throwIfAborted()
+      trackEngine(context.signal, 'TypeScript')
       const output = analysisOutput(await calculate(values, context))
       context.signal.throwIfAborted()
       return { method, values, ...output }

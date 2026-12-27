@@ -1,0 +1,100 @@
+import { version } from '../../../package.json'
+import { STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
+import type { DataRow } from '../../types'
+import type { AnalysisOutput } from '../calculates/analysisResult'
+import { uniqueId, type Recipe, type Study } from './recipe'
+
+export type MethodId = keyof typeof labels
+export type Method = (typeof labels)[MethodId]
+export function methodId(name: Method): MethodId {
+  for (const key in labels) if (isMethod(key) && labels[key] === name) return key
+  throw new Error('无法识别统计方法')
+}
+export function isMethod(key: string): key is MethodId {
+  return Object.hasOwn(labels, key)
+}
+export interface Plan {
+  method: MethodId
+  values: object
+  recipe: Recipe
+}
+export type Origin = 'manual' | 'assistant' | 'replay'
+export interface Entry extends Plan, Omit<AnalysisOutput, 'attachment'> {
+  id: string
+  study: string
+  revision: number
+  created: number
+  origin: Origin
+  app: string
+  engine: string
+  columns: string[]
+  inputRows: number
+  complete?: number
+  previous?: { id: string; inputRows: number; complete?: number }
+}
+export interface Completed extends AnalysisOutput {
+  method: Method
+  values: object
+}
+export function entryOf(
+  result: Completed,
+  columns: string[],
+  study: Study,
+  rows: DataRow[],
+  origin: Origin,
+  engine?: string,
+  previous?: Entry,
+): Entry {
+  const { report, chart, values, method } = result
+  const complete = columns.length
+    ? rows.reduce(
+        (sum, row) =>
+          sum + Number(columns.every((c) => Object.hasOwn(row, c) && row[c] !== undefined)),
+        0,
+      )
+    : undefined
+  return {
+    id: uniqueId(),
+    study: study.id,
+    revision: study.revision,
+    created: Date.now(),
+    app: version,
+    engine: engine ?? 'TypeScript',
+    origin,
+    method: methodId(method),
+    values: structuredClone(values),
+    report,
+    chart,
+    recipe: study.recipe,
+    columns,
+    inputRows: rows.length,
+    complete,
+    previous: previous
+      ? { id: previous.id, inputRows: previous.inputRows, complete: previous.complete }
+      : undefined,
+  }
+}
+export function isCurrent(entry: Entry, study: Study | null) {
+  return !!study && entry.study === study.id && entry.revision === study.revision
+}
+export const maxRecords = 60
+export const maxBytes = 8 * 1024 * 1024
+const sizes = new WeakMap<Entry, number>()
+export function archiveSize(entry: Entry) {
+  const old = sizes.get(entry)
+  if (old !== undefined) return old
+  const size = new TextEncoder().encode(JSON.stringify(entry)).length
+  sizes.set(entry, size)
+  return size
+}
+export function prepend(entries: Entry[], entry: Entry) {
+  const next: Entry[] = []
+  let bytes = 0
+  for (const item of [entry, ...entries]) {
+    bytes += archiveSize(item)
+    if (bytes > maxBytes || next.length === maxRecords) break
+    next.push(item)
+  }
+  if (!next.length) throw new Error('单次报告超出 8 MiB，请直接下载当前结果')
+  return next
+}

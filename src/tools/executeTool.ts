@@ -1,5 +1,6 @@
 import type OpenAI from 'openai'
 
+import { remember } from '../hooks/records'
 import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysis'
 import { useData } from '../hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
@@ -188,6 +189,7 @@ export async function executeTool(
     })
     checkRevision(revision)
     const detached = before.changed()
+    remember(analysis, 'assistant', signal)
     if (!detached) showAnalysis({ ...analysis, attachment })
     return {
       content: analysis.report,

@@ -1,0 +1,314 @@
+.sheet-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(72rem, 96vw);
+  height: min(54rem, 92dvh);
+  max-height: 100dvh;
+  max-width: 100vw;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--line);
+  font-size: 0.875rem;
+  text-align: start;
+  overflow: hidden;
+  box-shadow: 0 18px 60px #02061725;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-dialog[open],
+.record-reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sheet-dialog::backdrop {
+  background: #02061766;
+}
+.sheet-dialog.compact {
+  width: min(43rem, 94vw);
+  height: fit-content;
+  max-height: 90dvh;
+}
+.sheet-title,
+.record-tools,
+.sheet-actions,
+.sheet-title h2,
+.record-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.sheet-title,
+.record-tools {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.sheet-title {
+  justify-content: space-between;
+  border-color: var(--line);
+  flex-wrap: nowrap;
+}
+.sheet-title h2 {
+  font-weight: 650;
+  font-size: 1.075rem;
+}
+.sheet-title .action-button {
+  padding: 0.45rem;
+  border-color: transparent;
+}
+.record-tools {
+  max-height: 24dvh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.record-tools > span:first-child {
+  margin-right: auto;
+  color: var(--muted);
+}
+.sheet-foot,
+.sheet-warning,
+.record-status {
+  font-size: 0.8125rem;
+  padding: 0.56rem 1.25rem;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+.sheet-warning,
+.record-status {
+  border-top: 0;
+  background: var(--soft);
+  max-height: 18dvh;
+  overflow: auto;
+}
+.sheet-warning,
+.record-status p {
+  color: var(--danger);
+}
+.sheet-body,
+.record-heading {
+  padding: 1rem 1.25rem;
+  overflow: auto;
+}
+.sheet-body {
+  flex: 1 1 auto;
+  line-height: 1.7;
+}
+.sheet-body > * + * {
+  margin-top: 0.9rem;
+}
+.sheet-dialog h3 {
+  font-size: 1.03rem;
+  font-weight: 650;
+}
+.sheet-dialog pre {
+  font-size: 0.825rem;
+  padding: 0.75rem;
+  background: var(--soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sheet-dialog input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.sheet-dialog .text-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  cursor: pointer;
+}
+.record-split {
+  display: grid;
+  grid-template-columns: minmax(14rem, 27%) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.record-index {
+  overflow: auto;
+  border-right: 1px solid var(--rule);
+  overscroll-behavior: contain;
+}
+.record-check {
+  position: sticky;
+  top: 0;
+  padding: 0.62rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  cursor: pointer;
+}
+.record-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-left: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.record-item[data-active='true'] {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.record-item button {
+  min-width: 0;
+  flex: 1;
+  padding: 0.75rem 1rem 0.75rem 0;
+  text-align: start;
+  cursor: pointer;
+}
+.record-item button:hover strong {
+  color: var(--accent);
+}
+.record-item button > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.record-item span {
+  margin: 0.18rem 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.record-item small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.record-heading {
+  max-height: 48%;
+  border-bottom: 1px solid var(--rule);
+}
+.record-heading p {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin-top: 0.18rem;
+}
+.record-info {
+  margin: 0.45rem 0 0.75rem;
+  font-size: 0.8rem;
+}
+.record-info summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 500;
+}
+.record-info ol {
+  list-style: decimal;
+  padding-inline-start: 1.25rem;
+}
+.record-info pre {
+  margin-top: 0.5rem;
+}
+.record-result {
+  min-height: 0;
+  flex: 1;
+  padding: 0 0.65rem;
+}
+.sheet-dialog .action-button {
+  font-size: 0.82rem;
+  padding-inline: 0.65rem;
+}
+.sheet-dialog:has(.record-split[data-reading='true'])
+  :is(
+    .record-tools,
+    .record-status,
+    .sheet-foot,
+    .record-index,
+    .record-heading > p,
+    .record-heading > details,
+    .record-heading > .sheet-actions
+  ) {
+  display: none;
+}
+.record-split[data-reading='true'] {
+  display: flex;
+  flex-direction: column;
+}
+.record-split[data-reading='true'] .record-reader {
+  flex: 1;
+}
+.record-split[data-reading='true'] .record-heading {
+  flex-shrink: 0;
+}
+@media (max-width: 46rem) {
+  .sheet-dialog:not(.compact) {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  }
+  .sheet-title,
+  .record-tools,
+  .record-heading,
+  .sheet-foot,
+  .sheet-body {
+    padding: 0.56rem 0.8rem;
+  }
+  .record-split {
+    display: flex;
+    flex-direction: column;
+  }
+  .record-index {
+    max-height: 22dvh;
+    flex-shrink: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .record-check {
+    padding: 0.42rem 0.82rem;
+  }
+  .record-item {
+    padding-left: 0.8rem;
+  }
+  .record-item button {
+    padding-block: 0.45rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.5rem;
+  }
+  .record-item small {
+    grid-area: 1/2;
+  }
+  .record-item span {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .record-reader {
+    flex: 1;
+  }
+  .record-heading {
+    max-height: 55%;
+    padding-block: 0.6rem;
+  }
+  .sheet-foot {
+    font-size: 0.74rem;
+  }
+  .record-tools > span:first-child {
+    font-size: 0.78rem;
+  }
+  .sheet-dialog .action-button {
+    min-height: 2.15rem;
+    padding-inline: 0.5rem;
+  }
+}
+@media (max-height: 34rem) {
+  .sheet-foot {
+    display: none;
+  }
+  .record-split {
+    overflow: auto;
+  }
+  .record-reader {
+    min-height: 23rem;
+  }
+  .record-index {
+    min-height: 6rem;
+  }
+}

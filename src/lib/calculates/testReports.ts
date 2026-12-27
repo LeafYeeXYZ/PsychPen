@@ -20,7 +20,7 @@ export type SampleOptions = {
   center?: 'mean' | 'median'
 }
 export type OneLinearOptions = { x: string; y: string }
-export type MediationOptions = Pick<MediationInput, 'x' | 'm' | 'y' | 'B'>
+export type MediationOptions = Pick<MediationInput, 'x' | 'm' | 'y' | 'B' | 'seed'>
 
 /** 正态性和方差齐性检验按列分别剔除缺失值，回归和中介模型才要求完整行。 */
 function samples(rows: DataRow[], { type, variable, group, variables }: SampleOptions) {
@@ -172,5 +172,8 @@ export function mediationReport(rows: DataRow[], values: MediationOptions, signa
   if (xData.length < 4) throw new Error('中介模型至少需要四行完整记录')
   if ([xData, mData, yData].some(isConstant))
     throw new Error('自变量、中介变量或因变量缺少变异，无法估计中介模型')
-  return runMediation({ x, m, y, B, xData, mData, yData, N: xData.length }, signal)
+  return runMediation(
+    { x, m, y, B, seed: values.seed, xData, mData, yData, N: xData.length },
+    signal,
+  )
 }

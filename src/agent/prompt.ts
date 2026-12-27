@@ -18,6 +18,17 @@ export const systemPrompt = [
   '当前工作区（JSON）。variables 为筛选前摘要，derived 为 true 表示子变量。若有 nextOffset，用 get_variable_info 按需按列名搜索或翻页，避免遗漏后面的列。筛选后的统计量请调用 descriptive_statistics。',
 ].join('\n\n')
 
+export interface Sharing {
+  variables?: string[]
+  filter: boolean
+  reports: boolean
+}
+export const fullSharing: Sharing = { filter: true, reports: true }
+export function limited(s: Sharing) {
+  return !!s.variables || !s.filter || !s.reports
+}
+export const privatePrompt =
+  '你是 PsychPen 心理统计助手。仅根据对话和获准的工作区摘要回答。未共享的变量、筛选和报告不代表不存在。当前未启用工具，不得声称已执行分析，不能编造数值。'
 export function workspaceSnapshot({
   revision,
   vars,
@@ -26,7 +37,9 @@ export function workspaceSnapshot({
   filterExpression,
   totalCount,
   usableCount,
+  sharing = fullSharing,
 }: {
+  sharing?: Sharing
   revision: number
   vars: Variable[]
   page: string
@@ -35,22 +48,32 @@ export function workspaceSnapshot({
   totalCount: number
   usableCount: number
 }) {
+  const allowed = sharing.variables && new Set(sharing.variables)
+  const shared = allowed
+    ? vars
+        .filter((v) => allowed.has(v.name))
+        .map((v) => ({
+          ...v,
+          missingRefer: v.missingRefer && allowed.has(v.missingRefer) ? v.missingRefer : undefined,
+        }))
+    : vars
+  const visibleResult = limited(sharing) ? undefined : currentResult
   const context = totalCount
     ? {
         page,
         revision,
         totalCount,
         usableCount,
-        ...filterSummary(filterExpression),
-        currentResult,
-        ...variablePage(vars),
+        ...(sharing.filter && !allowed ? filterSummary(filterExpression) : { filterHidden: true }),
+        currentResult: visibleResult,
+        ...variablePage(shared),
       }
     : {
         page,
         revision,
         status: '尚未导入数据，仅可换算 P 值、演示分布、打开示例或引导用户导入数据',
       }
-  return { revision, json: JSON.stringify(context), page, currentResult }
+  return { revision, json: JSON.stringify(context), page, currentResult: visibleResult }
 }
 
 export type WorkspaceSnapshot = ReturnType<typeof workspaceSnapshot>

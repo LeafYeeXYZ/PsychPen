@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ShieldCheck,
   BotMessageSquare,
   ChartNoAxesCombined,
   Download,
@@ -13,17 +14,21 @@ import {
 import { useRef, useState } from 'react'
 
 import type { Message } from '../../agent/completion'
+import { limited, type Sharing } from '../../agent/prompt'
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
 import { usePlotRequest } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
 import { ConfigAI } from './ConfigAI'
+import { ContextPreview } from './ContextPreview'
 import { Messages } from './Messages'
 import type { Pending } from './ToolCall'
 import { describeUsage, type ConversationUsage } from './usage'
 
 interface Props {
+  sharing: Sharing
+  onShare: (s: Sharing) => void
   pending?: Pending
   close: () => void
   input: string
@@ -39,6 +44,8 @@ interface Props {
 }
 
 export function Chat({
+  sharing,
+  onShare,
   pending,
   close,
   input,
@@ -59,10 +66,12 @@ export function Chat({
   const numeric = useData((s) => s.dataCols.find((c) => c.type === '等距或等比数据')?.name)
   const drawing = usePlotRequest((s) => Boolean(s.pending))
   const disabled = useStates((s) => s.disabled) || drawing
+  const [preview, setPreview] = useState(false)
   const [editing, setEditing] = useState(false)
   const textarea = useRef<HTMLTextAreaElement>(null)
+  const privateMode = limited(sharing)
   const suggestions = [
-    ...(hasReport
+    ...(hasReport && !privateMode
       ? [
           {
             title: '解读当前报告',
@@ -71,7 +80,7 @@ export function Chat({
           },
         ]
       : []),
-    ...(currentPlot
+    ...(currentPlot && !privateMode
       ? [
           {
             title: '调整当前图表',
@@ -81,7 +90,7 @@ export function Chat({
         ]
       : []),
     { title: '功能介绍', message: '你能为我做什么？', icon: BotMessageSquare },
-    ...(numeric
+    ...(numeric && !privateMode
       ? [
           {
             title: '筛选数据',
@@ -102,20 +111,22 @@ export function Chat({
       : []),
     { title: '讲解概念', message: '请问什么是最小二乘法？', icon: BookOpen },
     { title: '分布演示', message: '我想体验 t 分布动态演示。', icon: Waypoints },
-    ...(hasData
-      ? [{ title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿。', icon: Download }]
-      : [
-          {
-            title: '打开示例',
-            message: '请打开示例数据，并介绍其中的变量。',
-            icon: BotMessageSquare,
-          },
-          {
-            title: '换算 P 值',
-            message: '双尾 t 检验，t = 2.3，自由度 30，P 值是多少？',
-            icon: ChartNoAxesCombined,
-          },
-        ]),
+    ...(privateMode
+      ? []
+      : hasData
+        ? [{ title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿。', icon: Download }]
+        : [
+            {
+              title: '打开示例',
+              message: '请打开示例数据，并介绍其中的变量。',
+              icon: BotMessageSquare,
+            },
+            {
+              title: '换算 P 值',
+              message: '双尾 t 检验，t = 2.3，自由度 30，P 值是多少？',
+              icon: ChartNoAxesCombined,
+            },
+          ]),
   ]
   function edit(text: string) {
     setInput(text)
@@ -142,14 +153,28 @@ export function Chat({
   const stats = messages.length > 0 && usage && describeUsage(usage)
   return (
     <div className="agent-chat">
+      {preview && (
+        <ContextPreview
+          input={input}
+          messages={messages}
+          sharing={sharing}
+          apply={onShare}
+          close={() => setPreview(false)}
+        />
+      )}
+      {privateMode && (
+        <p className="sheet-warning">限量分享中 · 仅按已选摘要与对话回答，工具已关闭</p>
+      )}
       {messages.length === 0 ? (
         <div className="agent-intro">
           <BotMessageSquare size={38} strokeWidth={1.4} />
           <h2>{hasData ? '想了解这份数据的什么？' : '想了解哪种统计方法？'}</h2>
           <p>
-            {hasData
-              ? '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认。'
-              : '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例。'}
+            {privateMode
+              ? '我可以根据你选择的摘要解释方法。请在发送前核对问题中是否含有敏感信息。'
+              : hasData
+                ? '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认。'
+                : '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例。'}
           </p>
           <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-label="示例问题">
             {suggestions.map(({ title, message, icon: Icon }) => (
@@ -208,6 +233,15 @@ export function Chat({
               <span>清空对话</span>
             </button>
           )}
+          <button
+            className="bd agent-small"
+            disabled={loading}
+            onClick={() => setPreview(true)}
+            aria-haspopup="dialog"
+          >
+            <ShieldCheck size={14} />
+            发送预览
+          </button>
           <button className="bd agent-small" disabled={loading} onClick={() => setEditing(true)}>
             <Settings2 size={14} />
             设置

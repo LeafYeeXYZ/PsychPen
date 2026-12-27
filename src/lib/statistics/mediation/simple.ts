@@ -65,6 +65,7 @@ export class SimpleMediationModel {
   bootstrap(
     times = 5000,
     alpha = 0.05,
+    random = Math.random,
   ): {
     a: [number, number]
     b: [number, number]
@@ -72,7 +73,7 @@ export class SimpleMediationModel {
     cPrime: [number, number]
     ab: [number, number]
   } {
-    return mediationBootstrap(this.x, this.m, this.y, times, alpha)
+    return mediationBootstrap(this.x, this.m, this.y, times, alpha, random)
   }
   /**
    * Effect size
