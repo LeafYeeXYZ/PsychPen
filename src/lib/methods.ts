@@ -55,7 +55,6 @@ export type STATISTICS_SUB_PAGES_LABELS =
 export const engines = {
   native: 'TypeScript',
   worker: 'TypeScript · Worker',
-  stats: 'webR · stats',
   omega: 'TypeScript，ω 另用 webR · psych',
   psych: 'webR · psych',
   lavaan: 'webR · lavaan',
@@ -437,7 +436,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     summary: '并行、链式、协变量与组间差异',
     aliases: '平行中介 串联中介 serial parallel mediation bootstrap 控制变量',
     shape: '数值型 X、多个中介与 Y',
-    engine: 'lavaan',
+    engine: 'worker',
     guide: '选择 X、Y 和一个或多个中介变量，链式按选择顺序拟合。可加控制变量和分组变量。',
     sample: 'practice',
     parameters: {
@@ -464,7 +463,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     summary: '条件间接效应与调节中介指数',
     aliases: '调节中介 第一阶段 第二阶段 moderated mediation PROCESS 模型7 模型14',
     shape: '数值型 X、M、Y，连续或二分类 W',
-    engine: 'stats',
+    engine: 'worker',
     guide:
       '选择 X、M、Y 和连续或二分类 W。选择第一或第二阶段，设置探查点、Bootstrap 次数和随机种子，检查调节中介指数与区间。',
     sample: 'practice',

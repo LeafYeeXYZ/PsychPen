@@ -20,6 +20,7 @@ import { examples } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 
 // Node 没有浏览器 Worker，直接执行相同的计算函数。
+vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 vi.mock(import('../src/lib/calculates/runMediation'), () => ({
   runMediation: (input) => Promise.resolve(buildMediationReport(input)),
 }))

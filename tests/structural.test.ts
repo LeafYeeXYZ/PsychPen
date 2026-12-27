@@ -7,6 +7,7 @@ import { closeIdleR } from '../src/lib/calculates/r/runtime'
 import { moderation } from '../src/lib/calculates/regressionReports'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { structuralModel } from '../src/lib/calculates/structuralModel'
+vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 vi.mock('../src/hooks/useStates', () => ({ useStates: { getState: () => ({ disabled: false }) } }))
 vi.mock('webr', async (original) => {
   const w = await original<typeof import('webr')>()

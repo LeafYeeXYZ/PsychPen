@@ -12,10 +12,14 @@ const byVersion = {
   3.14: ['shapiroReport', 'repeatedAnalysis', 'iccReport'],
   3.15: ['mann', 'wilcoxon', 'kruskal', 'friedman'],
   3.16: ['twoWay', 'mixed', 'ancovaReport', 'manovaReport', 'mancova'],
+  3.17: ['model7', 'model14', 'parallel', 'serialGroup'],
 }
 const methods = byVersion[target]
+const mediation = target === '3.17'
 const rank = target === '3.15'
 function exportName(key) {
+  if (mediation)
+    return key.startsWith('model') ? 'conditionalAnalysis' : 'multipleMediationAnalysis'
   if (rank) return 'rankReport'
   if (key === 'twoWay' || key === 'mixed') return 'factorialReport'
   if (key === 'mancova') return 'manovaReport'
@@ -27,7 +31,7 @@ if (
   (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
 )
   throw new Error(
-    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16]，exact 仅用于 3.15',
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
@@ -44,7 +48,7 @@ async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
     if (
-      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport)-.*\.js$/.test(
+      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation)-.*\.js$/.test(
         f,
       )
     )
@@ -94,7 +98,9 @@ async function serve(root) {
       'Content-Type': type,
       'Content-Encoding': 'gzip',
       'Content-Length': body.length,
-      'Cache-Control': 'no-store',
+      'Cache-Control': url.startsWith('/build/bootstrap.worker-')
+        ? 'public, max-age=31536000, immutable'
+        : 'no-store',
     })
     res.end(body)
   })
@@ -116,7 +122,7 @@ async function measure(src, key, version, round) {
     // 预热时取一次包仓库响应，计时轮在内存中重放，避免跨网延迟和重复下载。
     let packageBytes = 0,
       packageRequests = 0
-    if (key === 'iccReport' && version === 0)
+    if ((key === 'iccReport' || exportName(key) === 'multipleMediationAnalysis') && version === 0)
       await ctx.route(/^https:\/\//, async (route) => {
         const url = route.request().url()
         if (!packages.has(url)) {
@@ -137,6 +143,9 @@ async function measure(src, key, version, round) {
       })
     const page = await ctx.newPage()
     const failures = []
+    const closing = []
+    if (mediation && version === 1)
+      page.on('worker', (worker) => closing.push(worker.waitForEvent('close')))
     page.on('pageerror', (e) => failures.push(e.message))
     page.on('requestfailed', (r) => failures.push(r.url() + ' ' + r.failure()?.errorText))
     await page.goto(src.base)
@@ -155,7 +164,25 @@ async function measure(src, key, version, round) {
         )
         if (rows.length !== 240) throw Error('练习数据的行数已改变')
         const fn = (await import(url))[entry]
+        const boot = { x: '支持', y: '投入', B: expand ? 100 : 1000, seed: 2026 }
         const opts = {
+          model7: { ...boot, m: '动机', w: '效能', kind: 'continuous', stage: 'first' },
+          model14: {
+            ...boot,
+            m: '动机',
+            w: '组别',
+            kind: 'categorical',
+            stage: 'second',
+            controls: ['前测'],
+          },
+          parallel: { ...boot, mediators: ['动机', '效能'], model: 'parallel' },
+          serialGroup: {
+            ...boot,
+            mediators: ['动机', '效能'],
+            model: 'serial',
+            group: '组别',
+            controls: ['前测'],
+          },
           mcnemarReport: { variables: ['首次达标', '再次达标'] },
           partialAnalysis: {
             variables: ['动机', '效能', '投入'],
@@ -223,21 +250,21 @@ async function measure(src, key, version, round) {
         url: src.entries[key],
         expand: large,
         rankTest: rank,
-        linear: target === '3.16',
+        linear: target === '3.16' || mediation,
         exact: mode === 'exact',
       },
     )
     const modules = summarize(loads.filter((f) => f.url !== '/practice.csv'))
     loads = []
     const result = await page.evaluate(
-      async (warm) => {
+      async ({ warm, repeat }) => {
         const start = performance.now()
         const first = await window.work()
         const cold = performance.now() - start
         const output = typeof first === 'string' ? first : first.report
         const timings = []
         if (warm) {
-          for (let j = -3; j < 9; j++) {
+          for (let j = repeat ? -3 : 0; j < (repeat ? 9 : 1); j++) {
             let last
             const init = performance.now()
             for (let i = 0; i < warm; i++) last = await window.work()
@@ -249,8 +276,15 @@ async function measure(src, key, version, round) {
         }
         return { cold, output, timings, chart: JSON.stringify(first.chart) }
       },
-      round < 0 ? 0 : key === 'iccReport' ? 1 : large ? 2 : 5,
+      {
+        warm: round < 0 ? 0 : mediation || key === 'iccReport' ? 1 : large ? 2 : 5,
+        repeat: !mediation,
+      },
     )
+    if (mediation && version === 1) {
+      if (closing.length !== (round < 0 ? 1 : 2)) throw Error('Worker 数量异常')
+      await Promise.all(closing)
+    }
     const worker = page.workers().length
     const calls = summarize(loads)
     const r = summarize(loads.filter((f) => f.url.startsWith('/_webr/')))
@@ -259,12 +293,15 @@ async function measure(src, key, version, round) {
       .replace('\\|ρ\\|', '|ρ|')
       .replace('webR · psych，', '')
       .replace('使用 webR 的 stats 包。', '')
+      .replace('webR · lavaan 估计连续变量路径模型。', '用逐式最小二乘回归估计连续变量路径模型。')
+      .replace('以等价的最小二乘回归重新拟合全部方程。', '重新拟合全部方程。')
     if (rank && !text.includes(mode === 'exact' ? '精确 |' : '正态近似 |'))
       throw Error('秩检验分布与预期不符 ' + key)
     const hash = createHash('sha256').update(text).digest('hex').slice(0, 16)
     if (failures.length || !result.output || result.output.includes('NaN'))
       throw Error(JSON.stringify(failures))
-    if (version === 1 && (worker || calls.requests)) throw Error('原生计算启动了 R')
+    if (version === 1 && (worker || r.requests || calls.requests !== (mediation ? 1 : 0)))
+      throw Error('原生计算出现异常请求或遗留 Worker ' + JSON.stringify({ worker, loads }))
     if (version === 0 && (!r.requests || !worker)) throw Error('未加载 webR')
     if (exportName(key) === 'factorialReport' && !result.chart) throw Error('缺少交互图')
     return {

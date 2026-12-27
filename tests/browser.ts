@@ -3,10 +3,12 @@ import { getInstanceByDom } from 'echarts/core'
 import { chartFor, watchChart } from '../src/hooks/useChart'
 import { useStates } from '../src/hooks/useStates'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
+import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 import { iccReport } from '../src/lib/calculates/measurement'
 import { multilevelReport } from '../src/lib/calculates/mixed'
+import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { powerReport } from '../src/lib/calculates/power'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
@@ -286,6 +288,32 @@ async function checkNative(signal: AbortSignal) {
   await cancel((s) => ancovaReport(rows, covariate, s))
   await cancel((s) => manovaReport(rows, mult, s))
   note('两因素、混合设计、ANCOVA、MANOVA 和 MANCOVA 的 16 张表及交互图数据通过')
+  const paths = { x: '支持', y: '投入', controls: ['前测'], seed: 2026, B: 100 }
+  const multiple = {
+    ...paths,
+    mediators: ['动机', '效能'],
+    model: 'serial' as const,
+    group: '组别',
+  }
+  const conditional = {
+    ...paths,
+    m: '动机',
+    w: '效能',
+    kind: 'continuous' as const,
+    stage: 'second' as const,
+  }
+  await cancel((s) => multipleMediationAnalysis(rows, { ...multiple, B: 50000 }, s))
+  await cancel((s) => conditionalAnalysis(rows, { ...conditional, B: 50000 }, s))
+  const chain = await multipleMediationAnalysis(rows, multiple, signal)
+  const moderated = await conditionalAnalysis(rows, conditional, signal)
+  check(
+    chain.tables.length === 5 &&
+      chain.report.includes('支持 → 动机 → 效能 → 投入') &&
+      moderated.tables.length === 4 &&
+      moderated.report.includes('100 / 100'),
+    '中介效应表或重抽样次数异常',
+  )
+  note('中介分析 Worker 取消、分组链式路径和模型 14 复算通过')
   const { active, idle } = rSessionCounts()
   check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
   note(

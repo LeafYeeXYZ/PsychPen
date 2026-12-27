@@ -5,8 +5,8 @@ import {
   frequencyReport,
   spearmanAnalysis,
 } from '../src/lib/calculates/categoricalReports'
-import { mediationPaths } from '../src/lib/calculates/multipleMediation'
 import { blockReport, moderation } from '../src/lib/calculates/regressionReports'
+import { mediationPaths } from '../src/lib/statistics/mediation/paths'
 import { fisherExact, ranks, spearman } from '../src/lib/statistics/nonparam/rank'
 import { LinearRegressionSequential } from '../src/lib/statistics/regression/linear'
 

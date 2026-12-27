@@ -1,0 +1,87 @@
+import { quantile, sortedCopy, ss, std } from '../base.ts'
+import { isNegligibleSS } from '../center.ts'
+import { t2p } from '../distribution/index.ts'
+import { reflect, solveUpper } from '../qr.ts'
+
+export type Bootstrap = { columns: Float64Array[]; B: number; seed: number }
+export type Progress = (step: number, total: number) => void
+
+// 先平移再中心化，避免大基值淹没列内变异。每次只覆盖同一份工作矩阵。
+export function center(source: Float64Array, target: Float64Array, rows?: Uint32Array) {
+  const n = target.length
+  const origin = source[rows ? rows[0] : 0]
+  let sum = 0,
+    correction = 0
+  for (let i = 0; i < n;) {
+    const stop = Math.min(i + 16, n)
+    let chunk = 0
+    for (; i < stop; i++) {
+      const v = source[rows ? rows[i] : i] - origin
+      target[i] = v
+      chunk += v
+    }
+    const value = chunk - correction
+    const next = sum + value
+    correction = next - sum - value
+    sum = next
+  }
+  const offset = sum / n
+  for (let i = 0; i < n; i++) target[i] -= offset
+  return origin + offset
+}
+
+export function regressions(columns: Float64Array[]) {
+  const p = columns.length - 1
+  const n = columns[0].length
+  const matrix = columns.map(() => new Float64Array(n))
+  const means = new Float64Array(columns.length)
+  const sums = new Float64Array(columns.length)
+  function fit(rows?: Uint32Array) {
+    for (let i = 0; i <= p; i++) {
+      means[i] = center(columns[i], matrix[i], rows)
+      if (!rows) sums[i] = ss(matrix[i], 0)
+    }
+    for (let i = 0; i < p; i++) if (!reflect(matrix, i)) return false
+    return true
+  }
+  // 前 k 列为预测项。其余反射不再改变这 k 行，可读出各嵌套模型的斜率。
+  const slopes = (response = p, k = p) => solveUpper(matrix, matrix[response], k)
+
+  const error = () => ss(matrix[p].subarray(p), 0)
+  function coefficients() {
+    const df = n - p - 1
+    const rss = error()
+    if (df < 1 || !Number.isFinite(rss) || isNegligibleSS(rss, sums[p])) return
+    const mse = rss / df
+    const b = slopes()
+    let intercept = means[p]
+    const variance = new Float64Array(p + 1)
+    variance[0] = 1 / n
+    for (let j = 0; j < p; j++) {
+      intercept -= means[j] * b[j]
+      const unit = new Float64Array(p)
+      unit[j] = 1
+      const column = solveUpper(matrix, unit, p)
+      let v = 0
+      for (let i = 0; i <= j; i++) {
+        variance[i + 1] += column[i] ** 2
+        v += column[i] * means[i]
+      }
+      variance[0] += v * v
+    }
+    return [intercept, ...b].map((value, i) => {
+      const se = Math.sqrt(mse * variance[i])
+      const t = value / se
+      return [value, se, t, t2p(t, df), 1 - rss / sums[p], df]
+    })
+  }
+  return { fit, slopes, sums, error, coefficients }
+}
+
+// 组间差值使用同次抽样配对，排序不能打乱原来的抽样顺序。
+export function summary(point: number, draws: Float64Array) {
+  const sorted = sortedCopy(draws)
+  const row = [point, std(draws), quantile(sorted, 0.025, true), quantile(sorted, 0.975, true)]
+  if (!row.every(Number.isFinite)) throw new Error('重抽样存在无效估计，请检查数据量纲')
+  return row
+}

@@ -1,7 +1,7 @@
 import { ss, sum } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 import { f2p } from '../distribution/index.ts'
-import { type Checkpoint, project } from './qr.ts'
+import { type Checkpoint, project } from '../qr.ts'
 
 function center(data: number[], groups: number[][]) {
   const origin = data[0]

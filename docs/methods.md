@@ -224,7 +224,7 @@ AUC、敏感度、特异度与阈值。二分类结果与连续分数。TypeScri
 
 ### 多重中介分析
 
-并行、链式、协变量与组间差异。数值型 X、多个中介与 Y。webR · lavaan。
+并行、链式、协变量与组间差异。数值型 X、多个中介与 Y。TypeScript · Worker。
 
 `MULTIPLE_MEDIATION` · [统计练习](../public/practice.csv) · `{"x":"支持","mediators":["动机","效能"],"model":"parallel","y":"投入","B":1000,"seed":2026}`
 
@@ -236,7 +236,7 @@ AUC、敏感度、特异度与阈值。二分类结果与连续分数。TypeScri
 
 ### 有调节的中介分析
 
-条件间接效应与调节中介指数。数值型 X、M、Y，连续或二分类 W。webR · stats。
+条件间接效应与调节中介指数。数值型 X、M、Y，连续或二分类 W。TypeScript · Worker。
 
 `MODERATED_MEDIATION` · [统计练习](../public/practice.csv) · `{"x":"支持","m":"动机","y":"投入","w":"效能","stage":"first","B":1000,"seed":2026}`
 

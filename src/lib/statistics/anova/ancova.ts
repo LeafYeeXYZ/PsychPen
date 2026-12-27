@@ -1,7 +1,7 @@
 import { ss, ssDiff } from '../base.ts'
 import { p2t, t2p } from '../distribution/index.ts'
+import type { Checkpoint } from '../qr.ts'
 import { groupModel, modelTest } from './model.ts'
-import type { Checkpoint } from './qr.ts'
 
 interface Prediction {
   estimate: number

@@ -200,7 +200,7 @@ export const additionalTools = [
   analysis(
     Funcs.MULTIPLE_MEDIATION,
     methods.MULTIPLE_MEDIATION,
-    '含控制变量、分组差异的中介模型，支持一个或多个中介。parallel 并行，serial 按 mediators 的顺序构建链式路径。首次联网加载 lavaan。',
+    '含控制变量、分组差异的中介模型，支持一个或多个中介。parallel 并行，serial 按 mediators 的顺序构建链式路径。各组在本地独立重抽样。',
     z.strictObject({
       x: column,
       y: column,

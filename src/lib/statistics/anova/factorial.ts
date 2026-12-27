@@ -1,7 +1,7 @@
 import { mean, sum } from '../base.ts'
 import { centerGroups, isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
-import { project, type Checkpoint } from './qr.ts'
+import { project, type Checkpoint } from '../qr.ts'
 import { pairedDifference, sphere } from './repeated.ts'
 
 function weightedSS(values: number[], weights: number[]) {

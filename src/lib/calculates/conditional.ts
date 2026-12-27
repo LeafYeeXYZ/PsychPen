@@ -4,10 +4,9 @@ import { mean } from '../statistics/base'
 import { stat, sampleSize } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns } from './groups'
 import { probePoints } from './probes'
-import script from './r/conditional.R?raw'
-import { runR } from './r/runtime'
 import type { ModerationOptions } from './regressionReports'
 import { reportLabel } from './reportLabel'
+import { runConditional } from './runBootstrap'
 
 type ConditionalOptions = ModerationOptions & {
   m: string
@@ -27,6 +26,7 @@ export async function conditionalAnalysis(
   options: ConditionalOptions,
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   const { x, m, y, w, stage, kind, reference, controls = [], points, B, seed } = options
   if (!Number.isInteger(B) || B < 100 || B > 100000)
     throw new Error('Bootstrap 次数须为 100 至 100000 的整数')
@@ -55,21 +55,21 @@ export async function conditionalAnalysis(
     coding = `W 按均值 ${stat(avg)} 中心化。指数为 W 每增加一个原始单位时，间接效应的变化量。`
   }
   columns.splice(3, 0, values)
-  const result = await runR(
+  const {
+    a,
+    b: outcome,
+    used,
+    effects,
+  } = await runConditional(
     {
-      script,
-      columns,
-      params: { first, probes: probes.map((p) => p.value), B, seed },
-      failure: '调节中介拟合失败，请检查共线性、组内样本量与变量是否有变异',
+      columns: columns.map((v) => Float64Array.from(v)),
+      first,
+      probes: probes.map((p) => p.value),
+      B,
+      seed,
     },
     signal,
   )
-  const used = result.row('n')[0]
-  if (!result.has('effects'))
-    throw new Error(`仅 ${used} / ${B} 次重抽样可估计，少于 90%。请检查稀疏组别或共线性`)
-  const effects = result.matrix('effects')
-  if (effects.flat().some((v) => !Number.isFinite(v)))
-    throw new Error('重抽样存在无效估计，请检查数据量纲')
   const other = controls
   const sample =
     '完整记录。X = ' +
@@ -98,7 +98,7 @@ export async function conditionalAnalysis(
     ['截距', 'X', 'M', ...(first ? [] : ['W', 'M × W']), ...other],
   ]
   const regressions = equations.map((names, i) => {
-    const coefs = result.matrix(i ? 'b' : 'a')
+    const coefs = i ? outcome : a
     const equation = i ? 'Y' : 'M'
     const t: pub.ResultTable = {
       ...context,

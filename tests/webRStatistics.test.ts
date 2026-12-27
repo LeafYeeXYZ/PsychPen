@@ -2,7 +2,6 @@ import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
 import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
-import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { intraclass } from '../src/lib/statistics/reliability/icc'
@@ -65,25 +64,6 @@ describe('模型输入检查', () => {
       '整行删除',
     )
     await expect(cfaReport(rankData, options, signal)).rejects.toThrow('3 道题')
-  })
-  it('中介模型检查组内常数和重复控制变量', async () => {
-    const options = {
-      x: 'a',
-      y: 'b',
-      mediators: ['x'],
-      controls: ['a'],
-      model: 'parallel' as const,
-      B: 100,
-      seed: 19,
-    }
-    await expect(multipleMediationAnalysis(rankData, options, signal)).rejects.toThrow('重复')
-    await expect(
-      multipleMediationAnalysis(
-        rankData.map((r) => ({ ...r, z: 1 })),
-        { ...options, controls: ['z'] },
-        signal,
-      ),
-    ).rejects.toThrow('变异')
   })
 })
 
@@ -279,27 +259,4 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaa
       '联合约束',
     )
   }, 180000)
-  it('重复运行链式、并行和分组中介，随机种子复现区间', async () => {
-    const cfg = {
-      x: 'x',
-      y: 'y',
-      controls: ['z'],
-      mediators: ['a', 'b'],
-      model: 'serial' as const,
-      group: 'g',
-      B: 150,
-      seed: 2026,
-    }
-    const first = (await multipleMediationAnalysis(sample, cfg, signal)).report
-    expect(first).toContain('x → a → b → y')
-    expect(first).toContain('组间效应差异')
-    expect(first).toContain('z → b')
-    expect(first).not.toMatch(/undefined|NaN/)
-    expect((await multipleMediationAnalysis(sample, cfg, signal)).report).toEqual(first)
-    const parallel = (
-      await multipleMediationAnalysis(sample, { ...cfg, model: 'parallel' }, signal)
-    ).report
-    expect(parallel).not.toContain('x → a → b → y')
-    expect(parallel).toContain('x → a → y')
-  }, 140000)
 })

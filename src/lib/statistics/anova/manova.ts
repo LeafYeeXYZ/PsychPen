@@ -1,7 +1,7 @@
 import { sp, sum } from '../base.ts'
 import { f2p } from '../distribution/index.ts'
+import { project, type Checkpoint } from '../qr.ts'
 import { groupModel } from './model.ts'
-import { project, type Checkpoint } from './qr.ts'
 
 // 对称半正定矩阵的循环 Jacobi 旋转。只求特征值，矩阵阶数不超过组数。
 function roots(matrix: Float64Array[], count: number) {
