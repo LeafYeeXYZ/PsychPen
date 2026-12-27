@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vite-plus/test'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/hooks/useNav'
 import { descriptionAnalysis, pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import { buildMediationReport } from '../src/lib/calculates/mediationReport'
-import { blockReport } from '../src/lib/calculates/regressionReports'
+import { blockReport, moderation } from '../src/lib/calculates/regressionReports'
 import { activeWorkers } from '../src/lib/calculates/task'
 import { oneLinearAnalysis } from '../src/lib/calculates/testReports'
 import {
@@ -94,6 +94,15 @@ it('同一批样本的有效数、均值、标准差、Pearson 方向及 Fisher 
   expect(matrix.rows[0][3]).toEqual(matrix.rows[2][1])
   expect(content[0].notes.join('')).toContain('N = 240')
   expect(content[0].notes.join('')).toContain('Holm')
+})
+
+it('t 临界值与 R 的普通区间、HC3 区间和 Johnson–Neyman 两根相符', () => {
+  const { tables } = blockReport(rows, { y: '后测', blocks: [['前测'], ['动机', '效能']] })
+  expect(tables[2].rows[0][3]).toMatchObject({ lower: expect.closeTo(20.66839660817122, 10) })
+  expect(tables[3].rows[0][3]).toMatchObject({ lower: expect.closeTo(20.43187653265667, 10) })
+  const { region } = moderation(rows, { x: '动机', w: '支持', y: '投入', kind: 'continuous' })
+  expect(region?.borders[0]).toBeCloseTo(-263.079190918146, 8)
+  expect(region?.borders[1]).toBeCloseTo(48.206819247945, 10)
 })
 
 it('回归系数与增量 F 保留完整精度，Bootstrap 保留方向、有效次数和区间上下限', () => {

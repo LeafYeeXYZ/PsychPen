@@ -1,6 +1,4 @@
-import { studentt } from 'jstat-esm'
-
-import { ibeta } from './utils.ts'
+import { ibeta, positiveQuantile } from './utils.ts'
 
 /**
  * Student's t-distribution t value to p value
@@ -67,7 +65,8 @@ export function p2t(p: number, df: number, twoside = true): number {
   if (p === 0) {
     return Number.POSITIVE_INFINITY
   }
-  // 调整p值(单侧转换)
-  const _p = twoside ? p / 2 : p
-  return -studentt.inv(_p, df)
+  // 在较小一侧反查，双尾 p 很小时也不必先除以二。
+  if (!twoside && p > 0.5) return -p2t(1 - p, df, false)
+  const target = twoside ? p : 2 * p
+  return positiveQuantile(1, (t) => t2p(t, df) > target)
 }

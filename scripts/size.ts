@@ -29,11 +29,11 @@ report(
   sizes.filter((f) => entry.has(f.name)),
 )
 report('全部 JS/CSS', sizes)
-const r = join(root, '_webr')
-console.log(
-  '独立 webR 资源',
-  readdirSync(r, { recursive: true, withFileTypes: true }).reduce(
+function directoryBytes(path: string) {
+  return readdirSync(path, { recursive: true, withFileTypes: true }).reduce(
     (n, f) => n + (f.isFile() ? statSync(join(f.parentPath, f.name)).size : 0),
     0,
-  ) + ' B',
-)
+  )
+}
+console.log('独立 webR 资源', directoryBytes(join(root, '_webr')) + ' B')
+console.log('全部静态资源（含 webR）', directoryBytes(root) + ' B')

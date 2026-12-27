@@ -243,9 +243,6 @@ importers:
       jsep:
         specifier: ^1.6.0
         version: 1.6.0
-      jstat-esm:
-        specifier: 2.0.2
-        version: 2.0.2
       lucide-react:
         specifier: ^1.93.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -2559,9 +2556,6 @@ packages:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
     hasBin: true
-
-  jstat-esm@2.0.2:
-    resolution: {integrity: sha512-D/TKdqsiS4Xa1QfzXsllvOtVArr6xlNkZ9JdboCRuaQh5Uj85+lER4NAJON73tphu2bqGc5FIm9l3WDbDR4lOw==}
 
   jszip@3.10.2:
     resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
@@ -5169,8 +5163,6 @@ snapshots:
       string-convert: 0.2.1
 
   json5@2.2.3: {}
-
-  jstat-esm@2.0.2: {}
 
   jszip@3.10.2:
     dependencies:

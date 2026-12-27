@@ -1,8 +1,7 @@
-import { tukey } from 'jstat-esm'
-
 import { ss } from '../base.ts'
 import { centerGroups, isNegligibleSS } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
+import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
 
 /**
@@ -332,13 +331,14 @@ export class PeerAnova {
     const n = this.n
     const results: TukeyResult[] = []
     const sem = Math.sqrt(this.MSerror / n)
-    const HSD = tukey.inv(0.95, this.k, this.dfError) * sem
+    const range = studentizedRange(k, this.dfError)
+    const HSD = range.critical95() * sem
     // 两两比较
     for (let i = 0; i < k - 1; i++) {
       for (let j = i + 1; j < k; j++) {
         const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
         const q = Math.abs(diff) / sem
-        const p = 1 - tukey.cdf(q, this.k, this.dfError)
+        const p = range.p(q)
         results.push({
           groupA: this.groups[i],
           groupB: this.groups[j],

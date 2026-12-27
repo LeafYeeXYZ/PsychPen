@@ -66,7 +66,7 @@ export function regularizedGamma(shape: number, x: number, tail: 'lower' | 'uppe
   return tail === 'upper' ? upper : 1 - upper
 }
 
-function gammaln(x: number): number {
+export function gammaln(x: number): number {
   if (x < 0.5) {
     return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * x)) - gammaln(1 - x)
   }

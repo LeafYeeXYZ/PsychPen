@@ -222,7 +222,7 @@ export function ssDiff(a: number[], b: number[]): number {
  * ```
  * @throws {Error} the length of a and b must be the same
  */
-export function sp(a: number[], b: number[], _mean?: [number, number]): number {
+export function sp(a: Sample, b: Sample, _mean?: [number, number]): number {
   const n = a.length
   if (n !== b.length) {
     throw new Error('the length of a and b must be the same')

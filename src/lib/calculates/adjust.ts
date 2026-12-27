@@ -4,11 +4,14 @@ export const correlationCorrections = { none: '不校正', ...adjustmentLabels }
 export function adjust(values: number[], method: Correction = 'none') {
   if (method === 'none') return values
   const n = values.length
-  const order = values.map((_, i) => i).toSorted((a, b) => values[a] - values[b])
-  const result = Array<number>(n)
+  // 只给有效的 p 排序，比较总数仍包括无法检验的项目，与 p.adjust(..., n=总数) 一致。
+  const order: number[] = []
+  for (let i = 0; i < n; i++) if (Number.isFinite(values[i])) order.push(i)
+  order.sort((a, b) => values[a] - values[b])
+  const result = Array<number>(n).fill(NaN)
   let previous = method === 'BH' ? 1 : 0
-  for (let k = 0; k < n; k++) {
-    const rank = method === 'BH' ? n - k - 1 : k
+  for (let k = 0; k < order.length; k++) {
+    const rank = method === 'BH' ? order.length - k - 1 : k
     const i = order[rank],
       p = values[i]
     if (method === 'BH') previous = Math.min(previous, (p * n) / (rank + 1))

@@ -2,9 +2,12 @@ import { getInstanceByDom } from 'echarts/core'
 
 import { chartFor, watchChart } from '../src/hooks/useChart'
 import { useStates } from '../src/hooks/useStates'
+import { mcnemarReport, partialAnalysis } from '../src/lib/calculates/associations'
 import { multilevelReport } from '../src/lib/calculates/mixed'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
+import { powerReport } from '../src/lib/calculates/power'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
+import { welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { activeWorkers, engineFor } from '../src/lib/calculates/task'
 import { chartPNG } from '../src/lib/downloadImage'
@@ -197,8 +200,33 @@ async function checkWebGL() {
   note(canLose ? '三维图主题切换和 WebGL 回收通过' : '三维图主题切换通过，浏览器不支持主动回收')
 }
 
+async function checkNative(signal: AbortSignal) {
+  const rows = prepareRows((await loadRows(undefined, signal, 'practice')).rows).data
+  const mc = mcnemarReport(rows, { variables: ['首次达标', '再次达标'] }, signal)
+  const partial = await partialAnalysis(
+    rows,
+    { variables: ['动机', '效能', '投入'], controls: ['前测'] },
+    signal,
+  )
+  const welch = await welchAnalysis(rows, { value: '后测', group: '年级' }, signal)
+  const power = await powerReport(
+    [],
+    { kind: 'correlation', mode: 'size', alpha: 0.05, target: 0.8, effect: 0.3 },
+    signal,
+  )
+  const template = document.createElement('template')
+  template.innerHTML = renderMarkdown([mc, partial.report, welch, power].join('\n\n'))
+  const tables = template.content.querySelectorAll('table')
+  check(tables.length === 6 && tables[5].rows[0].cells[0].textContent === '|ρ|', '原生报告表格异常')
+  await cancel((s) => welchAnalysis(rows, { value: '后测', group: '年级' }, s))
+  const { active, idle } = rSessionCounts()
+  check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
+  note('McNemar、偏相关、Welch 和 Pearson 检验力表格通过，后台任务和 R 会话均为 0')
+}
+
 async function run(signal: AbortSignal) {
   checkReport()
+  await checkNative(signal)
   await checkWebGL()
   await fileRoundTrip(signal)
   await largeFile(signal)

@@ -1,0 +1,254 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { resolve, extname, join, sep } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+// 可选的浏览器生产构建对照，运行环境和复测说明见 docs/performance.md。
+const [baseline, mode = 'small'] = process.argv.slice(2)
+if (!baseline || !['small', 'large'].includes(mode))
+  throw new Error('用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large]')
+const { chromium } = createRequire(import.meta.url)('playwright')
+const rounds = 7
+const large = mode === 'large'
+const methods = ['mcnemarReport', 'partialAnalysis', 'welchAnalysis']
+if (!large) methods.push('powerReport')
+const sources = [resolve(baseline), resolve('.cloudflare/output/v1/workers/default/assets')]
+const records = []
+const servers = []
+let browser
+let loads = []
+const cache = new Map()
+async function serve(root) {
+  const entries = {}
+  for (const f of readdirSync(join(root, 'build'))) {
+    if (!/^(associations|robustAnova|power)-.*\.js$/.test(f)) continue
+    const data = readFileSync(join(root, 'build', f), 'utf8')
+    for (const key of methods) if (data.includes(' as ' + key)) entries[key] = '/build/' + f
+  }
+  for (const key of methods) if (!entries[key]) throw Error('找不到产物 ' + key)
+  const app = createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost').pathname
+    if (url === '/') {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      })
+      res.end('<!doctype html><title>PsychPen test</title>')
+      return
+    }
+    if (!/^\/(build\/|_webr\/|practice\.csv)/.test(url)) {
+      res.writeHead(404)
+      res.end()
+      return
+    }
+    const p = resolve(root, '.' + url)
+    if (!p.startsWith(root + sep)) {
+      res.writeHead(403)
+      res.end()
+      return
+    }
+    if (!cache.has(p)) {
+      try {
+        const raw = readFileSync(p)
+        cache.set(p, { bytes: raw.length, body: gzipSync(raw, { level: 6 }) })
+      } catch {
+        res.writeHead(404)
+        res.end()
+        return
+      }
+    }
+    const { bytes, body } = cache.get(p)
+    const type =
+      { '.js': 'text/javascript', '.wasm': 'application/wasm', '.csv': 'text/csv' }[extname(p)] ||
+      'application/octet-stream'
+    loads.push({ url, raw: bytes, gzip: body.length })
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Content-Encoding': 'gzip',
+      'Content-Length': body.length,
+      'Cache-Control': 'no-store',
+    })
+    res.end(body)
+  })
+  await new Promise((done, fail) => app.on('error', fail).listen(0, '127.0.0.1', done))
+  servers.push(app)
+  return { base: 'http://127.0.0.1:' + app.address().port + '/', entries }
+}
+const median = (xs) => xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)]
+function summarize(responses) {
+  return {
+    requests: responses.length,
+    raw: responses.reduce((s, x) => s + x.raw, 0),
+    gzip: responses.reduce((s, x) => s + x.gzip, 0),
+  }
+}
+async function measure(src, key, version, round) {
+  const ctx = await browser.newContext()
+  try {
+    const page = await ctx.newPage()
+    const failures = []
+    page.on('pageerror', (e) => failures.push(e.message))
+    page.on('requestfailed', (r) => failures.push(r.url() + ' ' + r.failure()?.errorText))
+    await page.goto(src.base)
+    loads = []
+    await page.evaluate(
+      async ({ method, url, expand }) => {
+        const raw = await (await fetch('/practice.csv')).text()
+        const [names, ...data] = raw
+          .trim()
+          .split(/\r?\n/)
+          .map((s) => s.split(','))
+        const rows = data.map((lines) =>
+          Object.fromEntries(
+            lines.map((x, i) => [names[i], Number.isNaN(Number(x)) ? x : Number(x)]),
+          ),
+        )
+        if (rows.length !== 240) throw Error('练习数据的行数已改变')
+        const fn = (await import(url))[method]
+        const opts = {
+          mcnemarReport: { variables: ['首次达标', '再次达标'] },
+          partialAnalysis: {
+            variables: ['动机', '效能', '投入'],
+            controls: ['前测'],
+            correction: 'holm',
+          },
+          welchAnalysis: { value: '后测', group: '年级' },
+          powerReport: {
+            kind: 'correlation',
+            mode: 'size',
+            alpha: 0.05,
+            target: 0.8,
+            effect: 0.3,
+            alternative: 'two',
+          },
+        }
+        let d = rows
+        if (expand) {
+          let seed = 313
+          const random = () => {
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+            return seed / 4294967296
+          }
+          const fields = Array.from({ length: 20 }, (_, i) => 'v' + i)
+          d = Array.from({ length: 12000 }, (_, i) => ({
+            ...rows[i % rows.length],
+            ...Object.fromEntries(fields.map((n) => [n, random()])),
+          }))
+          opts.partialAnalysis = {
+            variables: fields.slice(0, 16),
+            controls: fields.slice(16),
+            correction: 'holm',
+          }
+        }
+        const signal = new AbortController().signal
+        window.work = () => fn(method === 'powerReport' ? [] : d, opts[method], signal)
+      },
+      { method: key, url: src.entries[key], expand: large },
+    )
+    const modules = summarize(loads.filter((f) => f.url !== '/practice.csv'))
+    loads = []
+    const result = await page.evaluate(
+      async (warm) => {
+        const start = performance.now()
+        const first = await window.work()
+        const cold = performance.now() - start
+        const output = typeof first === 'string' ? first : first.report
+        const timings = []
+        if (warm) {
+          for (let j = -3; j < 9; j++) {
+            let last
+            const init = performance.now()
+            for (let i = 0; i < warm; i++) last = await window.work()
+            const cost = (performance.now() - init) / warm
+            if ((typeof last === 'string' ? last : last.report) !== output)
+              throw Error('报告不一致')
+            if (j >= 0) timings.push(cost)
+          }
+        }
+        return { cold, output, timings }
+      },
+      round < 0 ? 0 : large ? 2 : 5,
+    )
+    const worker = page.workers().length
+    const calls = summarize(loads)
+    const r = summarize(loads.filter((f) => f.url.startsWith('/_webr/')))
+    // 3.13 修正了 |ρ| 的 Markdown 转义，比较时保留表头文字。
+    const text = result.output.replace('\\|ρ\\|', '|ρ|')
+    const hash = createHash('sha256').update(text).digest('hex').slice(0, 16)
+    if (failures.length || !result.output || result.output.includes('NaN'))
+      throw Error(JSON.stringify(failures))
+    if (version === 1 && (worker || calls.requests)) throw Error('原生计算启动了 R')
+    if (version === 0 && (!r.requests || !worker)) throw Error('未加载 webR')
+    return {
+      key,
+      version,
+      round,
+      cold: result.cold,
+      warm: round < 0 ? 0 : median(result.timings),
+      worker,
+      calls,
+      modules,
+      r,
+      hash,
+    }
+  } finally {
+    await ctx.close()
+  }
+}
+try {
+  const endpoints = []
+  for (const source of sources) endpoints.push(await serve(source))
+  browser = await chromium.launch()
+  console.log('Chromium', browser.version(), process.version, process.arch, mode)
+  for (let round = -1; round < rounds; round++) {
+    for (const key of methods)
+      for (const version of round % 2 ? [1, 0] : [0, 1]) {
+        const row = await measure(endpoints[version], key, version, round)
+        if (round >= 0) records.push(row)
+      }
+  }
+  for (const key of methods) {
+    const pair = records.filter((row) => row.key === key)
+    if (new Set(pair.map((row) => row.hash)).size !== 1) throw Error('两版报告不一致 ' + key)
+    for (const version of [0, 1]) {
+      const rows = pair.filter((row) => row.version === version)
+      const { modules, calls, worker, hash } = rows[0]
+      if (
+        rows.some(
+          (row) =>
+            row.worker !== worker ||
+            row.calls.gzip !== calls.gzip ||
+            row.modules.gzip !== modules.gzip,
+        )
+      )
+        throw Error('请求量或 Worker 数不稳定 ' + key)
+      const cold = rows.map((row) => row.cold),
+        warm = rows.map((row) => row.warm)
+      console.log(
+        JSON.stringify({
+          key,
+          version,
+          coldMs: median(cold),
+          warmMs: median(warm),
+          modules,
+          calls,
+          worker,
+          hash,
+          cold,
+          warm,
+        }),
+      )
+    }
+  }
+} finally {
+  try {
+    await browser?.close()
+  } finally {
+    for (const server of servers) {
+      server.closeAllConnections()
+      server.close()
+    }
+  }
+}

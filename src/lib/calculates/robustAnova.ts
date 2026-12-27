@@ -1,12 +1,18 @@
 import type { DataRow } from '../../types'
 import { PeerAnova } from '../statistics/anova/peer'
+import { welchAnova } from '../statistics/anova/welch'
 import type { PeerAnovaOptions } from './analysisOptions'
 import { peerAnovaReport } from './analysisReports'
 import { stat, table, interval, probability, sampleSize } from './analysisResult'
-import { checkPairCount, numericColumns, completeRows, encodeGroups } from './groups'
+import {
+  calculationBreaks,
+  checkPairCount,
+  numericColumns,
+  splitGroups,
+  uniqueVariables,
+} from './groups'
 import repeated from './r/repeated.R?raw'
 import { runR } from './r/runtime'
-import welch from './r/welch.R?raw'
 import { reportLabel } from './reportLabel'
 
 export async function repeatedAnalysis(
@@ -74,51 +80,45 @@ export async function welchAnalysis(
   { value, group }: { value: string; group: string },
   signal: AbortSignal,
 ) {
-  const valid = completeRows(rows, [value], [group])
-  const { labels, codes } = encodeGroups(valid, group)
+  signal.throwIfAborted()
+  uniqueVariables([value, group])
+  const { groups: labels, data } = splitGroups(rows, value, group)
   checkPairCount(labels.length)
   const groups = labels.map(reportLabel)
-  const [y] = numericColumns(valid, [value])
-  const distinct = groups.map(() => new Set<number>())
-  codes.forEach((v, i) => distinct[v].add(y[i]))
-  if (distinct.some((s) => s.size < 2)) throw new Error('各组至少需要两条记录且组内有变异')
-  const fit = await runR(
-    {
-      script: welch,
-      columns: [codes, y],
-      params: {},
-      failure: 'Welch 方差分析失败，请检查组内变异和样本量',
-    },
-    signal,
-  )
-  const [f, d1, d2, p] = fit.row('test')
-  if (!Number.isFinite(p)) throw new Error('无法估计 Welch 统计量，请检查组内方差')
+  const pause = calculationBreaks(signal)
+  const fit = welchAnova(data)
+  const pairs: string[][] = []
+  let omitted = false
+  for (let i = 0; i < groups.length - 1; i++) {
+    for (let j = i + 1; j < groups.length; j++) {
+      const result = fit.compare(i, j)
+      if (groups.length > 2 && result.df < 2) omitted = true
+      pairs.push([
+        groups[i],
+        groups[j],
+        stat(result.diff),
+        stat(result.df),
+        stat(result.q),
+        probability(result.p),
+        interval(result.low, result.high),
+      ])
+      await pause()
+    }
+  }
+  const count = data.reduce((total, values) => total + values.length, 0)
   return [
     '## Welch 单因素方差分析',
-    sampleSize(valid.length, rows.length),
-    `F(${d1}, ${stat(d2)}) = ${stat(f)}，p = ${probability(p)}。不假设各组方差相等。`,
+    sampleSize(count, rows.length),
+    `F(${fit.df1}, ${stat(fit.df2)}) = ${stat(fit.f)}，p = ${probability(fit.p)}。不假设各组方差相等。`,
     table(
       ['组别', 'n', '均值', '标准差'],
-      fit.matrix('groups').map(([n, m, s], i) => [groups[i], n, stat(m), stat(s)]),
+      fit.groups.map(({ n, mean, sd }, i) => [groups[i], n, stat(mean), stat(sd)]),
     ),
     '### Games–Howell 两两比较',
     '差值按 A 减 B 计算。p 值和区间使用学生化极差分布校正。' +
-      (groups.length > 2 && fit.matrix('pairs').some((pair) => pair[3] < 2)
-        ? '有比较的自由度小于 2，超出 R 学生化极差分布的支持范围，已省略该对的 p 值和区间。'
+      (omitted
+        ? '有比较的自由度小于 2，超出学生化极差分布的计算范围，已省略该对的 p 值和区间。'
         : ''),
-    table(
-      ['组 A', '组 B', '差值', 'df', 'q', '校正 p', '95% CI'],
-      fit
-        .matrix('pairs')
-        .map(([a, b, d, df, q, pairP, l, h]) => [
-          groups[a - 1],
-          groups[b - 1],
-          stat(d),
-          stat(df),
-          stat(q),
-          probability(pairP),
-          interval(l, h),
-        ]),
-    ),
+    table(['组 A', '组 B', '差值', 'df', 'q', '校正 p', '95% CI'], pairs),
   ].join('\n\n')
 }

@@ -1,11 +1,15 @@
 import type { DataRow } from '../../types'
 import * as pub from '../publication/table'
+import { sp } from '../statistics/base'
+import { unitResidual } from '../statistics/correlation/partial'
 import { PearsonCorrTest } from '../statistics/correlation/pearson'
-import { z2p } from '../statistics/distribution'
+import { t2p, z2p } from '../statistics/distribution'
+import { mcnemar } from '../statistics/nonparam/mcnemar'
 import type { Correction } from './adjust'
-import { correlationCorrections } from './adjust'
+import { adjust, correlationCorrections } from './adjust'
 import { stat, probability, table, sampleSize } from './analysisResult'
 import {
+  calculationBreaks,
   splitGroups,
   checkPairCount,
   completeRows,
@@ -13,7 +17,6 @@ import {
   numericColumns,
   sortGroupLabels,
 } from './groups'
-import partial from './r/partial.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
@@ -24,22 +27,48 @@ export async function partialAnalysis(
   { variables, controls, correction = 'holm' }: PartialOptions,
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   if (variables.length < 2 || !controls.length)
     throw new Error('请至少选择两个相关变量和一个控制变量')
   checkPairCount(variables.length)
-  const all = [...variables, ...controls]
+  const all = [...controls, ...variables]
   const valid = completeRows(rows, all)
   const df = valid.length - controls.length - 2
   if (df < 1) throw new Error('有效样本数须大于控制变量数加 2')
-  const fit = await runR(
-    {
-      script: partial,
-      columns: numericColumns(valid, all),
-      params: { k: variables.length, correction },
-      failure: '控制变量共线，或控制后的残差无变异',
-    },
-    signal,
-  )
+  const basis: Float64Array[] = []
+  const residuals: Float64Array[] = []
+  const matrix = variables.map(() => variables.map(() => 1))
+  const pairs: pub.Cell[][] = []
+  const ps: number[] = []
+  const width = df > 1 ? 1.959963984540054 / Math.sqrt(df - 1) : NaN
+  const pause = calculationBreaks(signal)
+  for (const name of all) {
+    const control = basis.length < controls.length
+    const x = new Float64Array(valid.length)
+    for (let i = 0; i < valid.length; i++) x[i] = Number(valid[i][name])
+    unitResidual(x, basis, control)
+    if (control) basis.push(x)
+    else residuals.push(x)
+    await pause()
+  }
+  for (let i = 0; i < variables.length - 1; i++) {
+    for (let j = i + 1; j < variables.length; j++) {
+      const r = Math.min(1, Math.max(-1, sp(residuals[i], residuals[j], [0, 0])))
+      matrix[i][j] = matrix[j][i] = r
+      const z = Math.atanh(r)
+      const p = t2p(r * Math.sqrt(df / (1 - r * r)), df)
+      ps.push(p)
+      pairs.push([
+        variables[i],
+        variables[j],
+        pub.value(r),
+        pub.bounds(Math.tanh(z - width), Math.tanh(z + width)),
+        pub.probability(p),
+      ])
+    }
+    await pause()
+  }
+  adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   const sample = {
     n: valid.length,
     sample: '排除所选列缺失的记录。共同控制 ' + controls.join('、') + '，df = ' + df + '。',
@@ -51,9 +80,7 @@ export async function partialAnalysis(
       id: 'matrix',
       title: 'Pearson 偏相关矩阵',
       headers: ['偏相关', ...variables],
-      rows: fit
-        .matrix('correlations')
-        .map((row, i) => [variables[i], ...row.map((x) => pub.value(x))]),
+      rows: matrix.map((row, i) => [variables[i], ...row.map((x) => pub.value(x))]),
     },
     {
       ...sample,
@@ -61,16 +88,7 @@ export async function partialAnalysis(
       title: '偏相关检验',
       headers: ['变量 A', '变量 B', '偏相关', '95% CI', '双侧 p', '调整后 p'],
       confidence: 95,
-      rows: fit
-        .matrix('pairs')
-        .map(([a, b, r, l, h, p, q]) => [
-          variables[a - 1],
-          variables[b - 1],
-          pub.value(r),
-          pub.bounds(l, h),
-          pub.probability(p),
-          pub.probability(q),
-        ]),
+      rows: pairs,
       notes: ['95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。'],
     },
   ]
@@ -156,9 +174,14 @@ export function pairedCategories(rows: DataRow[], variables: string[], max: numb
   if (variables.length !== 2) throw new Error('请选择两列配对分类数据')
   const valid = completeRows(rows, [], variables)
   const [a, b] = variables
-  const values = valid.flatMap((r) => [r[a], r[b]])
-  const numeric = values.every((v) => typeof v === 'number')
-  const labels = sortGroupLabels(new Set(values.map(String)), numeric)
+  const values = new Set<string>()
+  let numeric = true
+  for (const row of valid) {
+    if (typeof row[a] !== 'number' || typeof row[b] !== 'number') numeric = false
+    values.add(String(row[a])).add(String(row[b]))
+    if (values.size > max) break
+  }
+  const labels = sortGroupLabels(values, numeric)
   if (labels.length < 2 || labels.length > max)
     throw new Error(
       `两列合并后须有 ${max === 2 ? '两个' : '2 至 ' + max + ' 个'}不同类别，编码须一致`,
@@ -177,35 +200,22 @@ export function pairedCategories(rows: DataRow[], variables: string[], max: numb
     ),
   }
 }
-export async function mcnemarReport(
+export function mcnemarReport(
   rows: DataRow[],
   { variables }: { variables: string[] },
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   const { counts, n, summary } = pairedCategories(rows, variables, 2)
   const b = counts[0][1],
     c = counts[1][0]
-  const test =
-    b + c
-      ? (
-          await runR(
-            {
-              script:
-                'output <- list(test=c(mcnemar.test(matrix(dat[[1]],2),correct=TRUE)$p.value,binom.test(dat[[1]][2],sum(dat[[1]][2:3]))$p.value))',
-              columns: [counts.flat()],
-              params: {},
-              failure: '配对分类比较失败',
-            },
-            signal,
-          )
-        ).row('test')
-      : null
+  const test = mcnemar(b, c)
   return [
     '## McNemar 配对检验',
     sampleSize(n, rows.length) + '行与列使用相同的类别顺序。',
     summary,
     test
-      ? `不一致对共 ${b + c} 对。连续性校正 χ²(1) = ${stat(Math.max(0, Math.abs(b - c) - 1) ** 2 / (b + c))}，p = ${probability(test[0])}。双侧精确二项检验 p = ${probability(test[1])}。`
+      ? `不一致对共 ${b + c} 对。连续性校正 χ²(1) = ${stat(test.chi)}，p = ${probability(test.p)}。双侧精确二项检验 p = ${probability(test.exact)}。`
       : '没有不一致对，无法估计差异检验。',
   ].join('\n\n')
 }

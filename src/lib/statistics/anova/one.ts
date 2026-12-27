@@ -1,7 +1,6 @@
-import { tukey } from 'jstat-esm'
-
 import { centerGroups, isNegligibleSS } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
+import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
 
 /**
@@ -269,7 +268,8 @@ export class OneWayAnova {
    */
   tukey(): TukeyResult[] {
     const results: TukeyResult[] = []
-    const critical = tukey.inv(0.95, this.k, this.dfW)
+    const range = studentizedRange(this.k, this.dfW)
+    const critical = range.critical95()
     // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
@@ -277,7 +277,7 @@ export class OneWayAnova {
         const sem = Math.sqrt((this.MSw / 2) * (1 / this.groupsCount[i] + 1 / this.groupsCount[j]))
         const HSD = critical * sem
         const q = Math.abs(diff) / sem
-        const p = 1 - tukey.cdf(q, this.k, this.dfW)
+        const p = range.p(q)
         results.push({
           groupA: this.groups[i],
           groupB: this.groups[j],

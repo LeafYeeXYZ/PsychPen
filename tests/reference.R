@@ -49,3 +49,37 @@ print(c(mean(practice$动机), sd(practice$动机), pair$estimate, pair$conf.int
         slopes[2], increment$F[2], indirect), digits = 14)
 stopifnot(nrow(practice) == 240, abs(pair$estimate - .48055598751856) < 1e-10,
           abs(increment$F[2] - 65.34394) < 5e-6, abs(indirect - .14286442032029) < 1e-10)
+
+# 3.13 的四种原生计算。多组的校正 p 与临界值另见 tests/rangeReference.ts。
+tab <- with(practice, table(首次达标, 再次达标))
+mc <- mcnemar.test(tab, correct=TRUE)
+exact <- binom.test(tab[1,2],tab[1,2]+tab[2,1])$p.value
+partial <- cor(resid(lm(cbind(动机,效能,投入) ~ 前测, practice)))
+welch <- oneway.test(后测 ~ 年级, practice)
+power.r <- function(n, r=.3) {
+  t <- qt(.975,n-2)
+  z <- atanh(t/sqrt(t^2+n-2))
+  mu <- atanh(r)+r/(2*(n-1))
+  pnorm((mu-z)*sqrt(n-3))+pnorm((-mu-z)*sqrt(n-3))
+}
+print(c(mc$statistic,mc$p.value,exact,partial[upper.tri(partial)],welch$statistic,
+        welch$parameter,welch$p.value,power.r(84),power.r(85)))
+stopifnot(tab[1,2]==50,tab[2,1]==27,round(mc$p.value,3)==.012,round(exact,3)==.012,
+          all(round(partial[upper.tri(partial)],3)==c(.237,.478,.460)),
+          round(welch$statistic,3)==1.010,round(welch$p.value,3)==.367,
+          power.r(84)<.8,round(power.r(85),6)==.804396)
+
+# 在未中心化的量尺上用 polyroot 独立求解显著区间边界，另复核常规与 HC3 标准误。
+fit <- lm(投入 ~ 动机 * 支持, practice)
+slope <- coef(fit)[c(2,4)]
+v <- vcov(fit)[c(2,4),c(2,4)]
+delta <- tcrossprod(slope) - qt(.975,df.residual(fit))^2*v
+jn <- sort(Re(polyroot(c(delta[1,1],2*delta[1,2],delta[2,2]))))
+multi <- lm(后测 ~ 前测 + 动机 + 效能, practice)
+X <- model.matrix(multi)
+bread <- solve(crossprod(X))
+meat <- crossprod(X*as.numeric(resid(multi)/(1-hatvalues(multi))))
+hc3 <- coef(multi)[1] - qt(.975,df.residual(multi))*sqrt((bread %*% meat %*% bread)[1,1])
+print(c(jn,confint(multi)[1,1],hc3),digits=16)
+stopifnot(max(abs(jn-c(-263.079190918146,48.206819247945)))<1e-8,
+          abs(confint(multi)[1,1]-20.66839660817122)<1e-10,abs(hc3-20.43187653265667)<1e-10)

@@ -1,4 +1,4 @@
-import { upperRegGamma } from './utils'
+import { upperRegGamma } from './utils.ts'
 /**
  * Convert p value to z value (the z value from the left tail to p)
  *

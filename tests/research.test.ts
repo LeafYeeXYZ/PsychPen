@@ -162,7 +162,7 @@ describe('统计方法与分析报告', () => {
     expect(r).toContain('.346')
     expect(r).toContain('df = 57')
     expect(await shapiroReport(data, { variables: ['y'] }, signal)).toContain('.979')
-    expect(await mcnemarReport(pairs, { variables: ['a', 'b'] }, signal)).toContain('.264')
+    expect(mcnemarReport(pairs, { variables: ['a', 'b'] }, signal)).toContain('.264')
   })
   it('二元 Logistic 自动编码参照组，拒绝分离', async () => {
     const v = { kind: 'binary' as const, y: 'd', x: ['x', 'y'], factor: 'g' }

@@ -28,7 +28,7 @@
 
 ### McNemar 配对检验
 
-两次二分类测量的变化。每人一行，两列二分类结果。webR · stats。
+两次二分类测量的变化。每人一行，两列二分类结果。TypeScript。
 
 `MCNEMAR` · [统计练习](../public/practice.csv) · `{"variables":["首次达标","再次达标"]}`
 
@@ -68,7 +68,7 @@
 
 ### Welch 单因素方差分析
 
-独立组方差不齐，Games–Howell 比较。一个组间因素，一列数值结果。webR · stats。
+独立组方差不齐，Games–Howell 比较。一个组间因素，一列数值结果。TypeScript。
 
 `WELCH_ANOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"年级"}`
 
@@ -172,7 +172,7 @@
 
 ### 偏相关矩阵
 
-控制相同协变量后的 Pearson 相关。多列数值与独立的控制变量。webR · stats。
+控制相同协变量后的 Pearson 相关。多列数值与独立的控制变量。TypeScript。
 
 `PARTIAL_CORRELATION` · [统计练习](../public/practice.csv) · `{"variables":["动机","效能","投入"],"controls":["前测"]}`
 

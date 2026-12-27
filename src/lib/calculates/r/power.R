@@ -1,14 +1,8 @@
 two <- as.numeric(twoSided)
 ng <- switch(kind, independent=2, anova=groups, 1)
-minN <- switch(kind, regression=predictors+2, correlation=4, 2)
+minN <- switch(kind, regression=predictors+2, 2)
 getPower <- function(n,e) {
   if(e==0) return(alpha)
-  if(kind=="correlation"){
-    t <- qt(alpha/(1+two),n-2,lower.tail=FALSE)
-    z <- atanh(t/sqrt(t^2+n-2))
-    mu <- atanh(e)+e/(2*(n-1))
-    return(pnorm((mu-z)*sqrt(n-3))+two*pnorm((-mu-z)*sqrt(n-3)))
-  }
   if(kind %in% c("anova","regression")){
     df1 <- if(kind=="anova") ng-1 else tested
     df2 <- if(kind=="anova") ng*(n-1) else n-predictors-1
@@ -35,10 +29,8 @@ if (mode=="size") {
   number <- hi
 } else if(number<minN) stop("small")
 if (mode=="sensitivity") {
-  upper <- if(kind=="correlation") 1-1e-12 else .1
-  if(kind!="correlation"){
-    while(getPower(number,upper)<target && upper<1000) upper <- upper*2
-  }
+  upper <- .1
+  while(getPower(number,upper)<target && upper<1000) upper <- upper*2
   effect <- uniroot(function(v) getPower(number,v)-target,c(0,upper),tol=1e-10)$root
 }
 output <- list(result=c(number,ng,effect,getPower(number,effect)))

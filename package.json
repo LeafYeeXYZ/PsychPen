@@ -44,7 +44,6 @@
     "hyparquet": "^1.35.2",
     "idb-keyval": "^6.3.0",
     "jsep": "^1.6.0",
-    "jstat-esm": "2.0.2",
     "lucide-react": "^1.93.0",
     "marked": "^18.4.2",
     "ml-kmeans": "^7.0.1",

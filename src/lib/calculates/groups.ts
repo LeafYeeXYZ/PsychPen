@@ -1,5 +1,6 @@
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
+import { yieldToPaint } from '../utils'
 
 export function numericColumns(rows: DataRow[], names: string[]) {
   const usable = rows.filter((row) => names.every((key) => typeof row[key] === 'number'))
@@ -8,6 +9,18 @@ export function numericColumns(rows: DataRow[], names: string[]) {
 }
 
 const collator = new Intl.Collator('zh-CN', { numeric: true })
+
+/** 批量比较时让出主线程，短任务不创建帧回调和定时器。 */
+export function calculationBreaks(signal: AbortSignal) {
+  let start = performance.now()
+  return async () => {
+    if (performance.now() - start > 16) {
+      await yieldToPaint(signal)
+      start = performance.now()
+    }
+    signal.throwIfAborted()
+  }
+}
 
 // 高基数分组可能导致两两比较表耗尽页面内存。
 export function checkPairCount(size: number) {
@@ -58,7 +71,7 @@ export function splitGroups(rows: DataRow[], variable: string, group: string) {
   for (const row of rows) {
     const value = row[variable],
       label = row[group]
-    if (typeof value !== 'number' || label === undefined) continue
+    if (typeof value !== 'number' || !Number.isFinite(value) || label === undefined) continue
     if (typeof label !== 'number') numeric = false
     const key = String(label)
     const values = groups.get(key) ?? []
