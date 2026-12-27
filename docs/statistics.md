@@ -17,13 +17,13 @@
 | [描述与频数](basic-statistics.md#描述与频数) | 描述统计、频数与 χ² 拟合优度、交叉表与 χ² 独立性（含 2×2 Fisher） | TS                                     |
 | [描述与频数](basic-statistics.md#描述与频数) | McNemar 配对检验（连续性校正与精确二项检验）                      | TS                                     |
 | [t 检验](basic-statistics.md#t-检验)         | 单样本、独立样本、配对样本、Welch                                 | TS                                     |
-| [方差分析](anova.md)                         | 单因素、重复测量                                                  | TS，重复测量校正用 webR · stats        |
+| [方差分析](anova.md)                         | 单因素、重复测量                                                  | TS                                     |
 | [方差分析](anova.md)                         | Welch 单因素与 Games–Howell 两两比较                              | TS                                     |
 | [方差分析](anova.md)                         | 两因素、混合设计                                                  | webR · stats                           |
 | [协方差与多元](anova.md)                     | ANCOVA、MANOVA（含 MANCOVA）                                      | webR · stats                           |
 | [秩检验](basic-statistics.md#秩检验)         | Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H、Friedman       | webR · stats                           |
 | [前提检验](basic-statistics.md#前提检验)     | 单样本 KS（Lilliefors）、峰度和偏度、Levene                       | TS                                     |
-| [前提检验](basic-statistics.md#前提检验)     | Shapiro–Wilk                                                      | webR · stats                           |
+| [前提检验](basic-statistics.md#前提检验)     | Shapiro–Wilk                                                      | TS                                     |
 | [相关分析](regression.md)                    | Pearson、Spearman、偏相关矩阵、两独立组相关系数比较               | TS                                     |
 | [回归与预测](regression.md)                  | Logistic 回归（二元、有序、多项）                                 | webR · stats、MASS、nnet               |
 | [回归与预测](regression.md)                  | ROC 曲线、一元线性回归、多元线性回归、分块回归                    | TS                                     |
@@ -31,7 +31,7 @@
 | [中介与调节](regression.md#多重中介分析)     | 多重中介（并行、链式、协变量、分组）                              | webR · lavaan、stats                   |
 | [中介与调节](regression.md#有调节的中介分析) | 有调节的中介（第一或第二阶段）                                    | webR · stats                           |
 | [多层与追踪](cluster-models.md)              | 多层线性模型（HLM）、线性混合效应模型（LMM）                      | webR · nlme                            |
-| [评分一致性](factors.md)                     | 组内相关 ICC、Cohen’s Kappa                                       | webR · psych；Kappa 使用 TS            |
+| [评分一致性](factors.md)                     | 组内相关 ICC、Cohen’s Kappa                                       | TS                                     |
 | [信度分析](factors.md#信度分析)              | 量表项目分析、重测或复本、分半、同质性                            | TS，可选的 Omega 使用 webR · psych     |
 | [因素与结构](factors.md#探索性因素分析)      | 探索性因素分析（EFA）                                             | webR · psych                           |
 | [因素与结构](factors.md#验证性因素分析)      | 验证性因素分析（CFA）与多组测量等价性                             | webR · lavaan，多组有序题另用 semTools |

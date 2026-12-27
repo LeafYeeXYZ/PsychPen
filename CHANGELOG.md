@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.14.0
+
+- Shapiro–Wilk 正态性检验、六种组内相关系数 ICC 与重复测量方差分析的球形性检验、GG 和 HF 校正、配对 Holm 比较全部改用 TypeScript。可完全脱离 webR 的统计入口由 28 项增至 31 项，共 48 项
+- 评分与重复测量共用逐人累加的方差分解，ICC 不再下载 psych。对照两版 48 份练习，报告数值、结构化表格和绘图参数一致
+- 本机 240 行练习首次计算从 586.3–1,524.8 ms 降至 1.0–1.6 ms，单次冷启动省下约 13.38–13.73 MB 本站 gzip 资源。ICC 另省去包索引和扩展包的 6 次请求。12,000 行重复测量再次计算耗时减少 95.4%
+- 首页 gzip 减少 5 B，全部 JS/CSS gzip 增加 1,011 B。详见[性能和体积对照](docs/performance.md#3140-原生统计)及[数值复核](docs/verification.md)
+
 ## 3.13.0
 
 - McNemar 配对检验、偏相关矩阵、Welch 单因素方差分析及 Games–Howell 两两比较改用 TypeScript。全部选项均无需启动 webR 的统计入口从 25 项增至 28 项，共 48 项

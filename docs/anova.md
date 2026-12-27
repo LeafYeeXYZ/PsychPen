@@ -17,7 +17,7 @@
 
 Welch 与 Games–Howell 在浏览器中直接计算。两组比较使用等价的 Welch t 检验。三组及以上时，若某一对的自由度小于 2，报告仍列出差值、自由度和 q，该对的校正 p 和区间显示为「—」。
 
-三个及以上重复条件自动报告 Mauchly 检验、Greenhouse–Geisser（GG）与 Huynh–Feldt（HF）校正。首表为未校正结果。若不满足球形性，优先参考校正后的自由度和 p。末表按每对测量的差值计算标准误并做 Holm 校正，与基于公共误差均方的可选事后比较分开。
+三个及以上重复条件自动报告 [Mauchly 检验](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/mauchly.test.html)、Greenhouse–Geisser（GG）与 Huynh–Feldt（HF）校正。首表为未校正结果。若不满足球形性，优先参考校正后的自由度和 p。样本不足或矩阵奇异时会提示无法检验球形性，仍保留可估计的校正。末表按每对测量的差值计算标准误，对可以检验的配对做 Holm 校正，与基于公共误差均方的可选事后比较分开。这些计算均无需启动 webR。
 
 ### 单因素方差分析
 
