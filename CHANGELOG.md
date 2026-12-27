@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.18.0
+
+- 二元 Logistic 改用 TypeScript，保留事件与分类参照组、优势比、区间、预测概率和分类表。有序与多项模式仍用 webR，完全原生入口维持 41/48
+- 与 R 核对 134 个模型的 3,706 项拟合及预测结果。分类阈值处平局归为事件，避免浮点舍入翻转整组预测，增加对准完全分离的检查
+- 240 行首次报告从约 778 ms 降至 2.1–2.6 ms，12,000 行复算耗时减少 90.4%–92.1%。单独使用所需的本站 gzip 资源从 13,387,222 B 降至 9,657 B，首页增加 28 B，全部 JS/CSS 增加 1,290 B。详见[性能与体积](docs/performance.md#3180-二元-logistic)、[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/verification.md#二元-logistic)
+
 ## 3.17.0
 
 - 多重中介和有调节的中介改用 TypeScript Worker，支持并行与链式、组间差异、控制变量、模型 7 与 14。无需下载 lavaan 即可完成这两类分析，41/48 个统计入口可完全脱离 webR
