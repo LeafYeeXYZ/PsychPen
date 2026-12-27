@@ -108,25 +108,25 @@
 
 ### Mann–Whitney U 检验
 
-两个独立样本的秩和检验。两独立组与一列有序数值。webR · stats。
+两个独立样本的秩和检验。两独立组与一列有序数值。TypeScript。
 
 `MANN_WHITNEY` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"组别"}`
 
 ### Wilcoxon 符号秩检验
 
-两个配对样本的差值。同一对象的两列数值。webR · stats。
+两个配对样本的差值。同一对象的两列数值。TypeScript。
 
 `WILCOXON` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
 
 ### Kruskal–Wallis H 检验
 
-三个及以上独立样本。至少三组与一列有序数值。webR · stats。
+三个及以上独立样本。至少三组与一列有序数值。TypeScript。
 
 `KRUSKAL_WALLIS` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"年级"}`
 
 ### Friedman 检验
 
-三次及以上配对测量。同一对象的三列或更多次测量。webR · stats。
+三次及以上配对测量。同一对象的三列或更多次测量。TypeScript。
 
 `FRIEDMAN` · [统计练习](../public/practice.csv) · `{"variables":["前测","中测","后测"]}`
 

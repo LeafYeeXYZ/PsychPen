@@ -1,19 +1,19 @@
-import { corr } from '../base'
-import { t2p } from '../distribution/t'
+import { corr, sortedCopy } from '../base.ts'
+import { t2p } from '../distribution/t.ts'
 
 /** 平均秩法，秩从 1 开始。 */
 export function ranks(values: number[]) {
-  const order = values.map((_, i) => i).toSorted((a, b) => values[a] - values[b])
-  const result = Array<number>(values.length).fill(0)
+  const ordered = sortedCopy(values)
+  const positions = new Map<number, number>()
   let tied = 0
-  for (let i = 0; i < order.length;) {
+  for (let i = 0; i < ordered.length;) {
     let j = i + 1
-    while (j < order.length && values[order[i]] === values[order[j]]) j++
-    for (let k = i; k < j; k++) result[order[k]] = (i + 1 + j) / 2
+    while (j < ordered.length && ordered[i] === ordered[j]) j++
+    positions.set(ordered[i], (i + 1 + j) / 2)
     if (j - i > 1) tied += j - i
     i = j
   }
-  return { values: result, tied }
+  return { values: values.map((v) => Number(positions.get(v))), tied }
 }
 
 // 无并列值的小样本中，秩差平方和的精确零分布只依赖 n，可供整张矩阵共用。

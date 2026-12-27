@@ -1,3 +1,4 @@
+import { sortedCopy } from '../base.ts'
 import { p2z, z2p } from '../distribution/z.ts'
 
 // Royston AS 181 / R94，系数参照 R stats 的 swilk.c（R Core Team，GPL-2.0-or-later）。
@@ -49,8 +50,7 @@ export function shapiroWilk() {
   return (sample: number[]) => {
     const n = sample.length
     if (n < 3 || n > 5000) throw new Error('每组或每列须有 3 至 5000 个有效值')
-    // oxlint-disable-next-line unicorn/no-array-sort -- 直接排序新建的数值缓冲区，避免再复制一次。
-    const x = new Float64Array(sample).sort()
+    const x = sortedCopy(sample)
     const low = x[0],
       high = x[n - 1],
       span = high - low

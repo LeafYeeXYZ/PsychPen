@@ -7,15 +7,24 @@ import { gzipSync } from 'node:zlib'
 
 // 可选的浏览器生产构建对照，运行环境和复测说明见 docs/performance.md。
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
-if (!baseline || !['small', 'large'].includes(mode) || !['3.13', '3.14'].includes(target))
-  throw new Error('用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large] [3.13|3.14]')
+const byVersion = {
+  3.13: ['mcnemarReport', 'partialAnalysis', 'welchAnalysis'],
+  3.14: ['shapiroReport', 'repeatedAnalysis', 'iccReport'],
+  3.15: ['mann', 'wilcoxon', 'kruskal', 'friedman'],
+}
+const methods = byVersion[target]
+const rank = target === '3.15'
+if (
+  !baseline ||
+  !Array.isArray(methods) ||
+  (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
+)
+  throw new Error(
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15]，exact 仅用于 3.15',
+  )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
 const large = mode === 'large'
-const methods =
-  target === '3.14'
-    ? ['shapiroReport', 'repeatedAnalysis', 'iccReport']
-    : ['mcnemarReport', 'partialAnalysis', 'welchAnalysis']
 if (target === '3.13' && !large) methods.push('powerReport')
 const sources = [resolve(baseline), resolve('.cloudflare/output/v1/workers/default/assets')]
 const records = []
@@ -27,9 +36,10 @@ const packages = new Map()
 async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
-    if (!/^(associations|robustAnova|measurement|power)-.*\.js$/.test(f)) continue
+    if (!/^(associations|robustAnova|measurement|power|rankReports)-.*\.js$/.test(f)) continue
     const data = readFileSync(join(root, 'build', f), 'utf8')
-    for (const key of methods) if (data.includes(' as ' + key)) entries[key] = '/build/' + f
+    for (const key of methods)
+      if (data.includes(' as ' + (rank ? 'rankReport' : key))) entries[key] = '/build/' + f
   }
   for (const key of methods) if (!entries[key]) throw Error('找不到产物 ' + key)
   const app = createServer((req, res) => {
@@ -120,7 +130,7 @@ async function measure(src, key, version, round) {
     await page.goto(src.base)
     loads = []
     await page.evaluate(
-      async ({ method, url, expand }) => {
+      async ({ method, url, expand, rankTest, exact }) => {
         const raw = await (await fetch('/practice.csv')).text()
         const [names, ...data] = raw
           .trim()
@@ -132,7 +142,7 @@ async function measure(src, key, version, round) {
           ),
         )
         if (rows.length !== 240) throw Error('练习数据的行数已改变')
-        const fn = (await import(url))[method]
+        const fn = (await import(url))[rankTest ? 'rankReport' : method]
         const opts = {
           mcnemarReport: { variables: ['首次达标', '再次达标'] },
           partialAnalysis: {
@@ -144,6 +154,10 @@ async function measure(src, key, version, round) {
           shapiroReport: { variables: ['前测', '后测'] },
           repeatedAnalysis: { value: ['前测', '中测', '后测'] },
           iccReport: { variables: ['评分甲', '评分乙'] },
+          mann: { value: '后测', group: '组别' },
+          wilcoxon: { variables: ['前测', '后测'] },
+          kruskal: { value: '后测', group: '年级' },
+          friedman: { variables: ['前测', '中测', '后测'] },
           powerReport: {
             kind: 'correlation',
             mode: 'size',
@@ -154,7 +168,13 @@ async function measure(src, key, version, round) {
           },
         }
         let d = rows
-        if (expand) {
+        if (exact) {
+          d = rows.slice(0, 24)
+          for (const row of d)
+            for (const name of opts.friedman.variables) row[name] = Math.round(row[name] / 5)
+        } else if (expand && rankTest) {
+          d = Array.from({ length: 12000 }, (_, i) => ({ ...rows[i % rows.length] }))
+        } else if (expand) {
           let seed = 313
           const random = () => {
             seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
@@ -172,9 +192,17 @@ async function measure(src, key, version, round) {
           }
         }
         const signal = new AbortController().signal
-        window.work = () => fn(method === 'powerReport' ? [] : d, opts[method], signal)
+        window.work = rankTest
+          ? () => fn(d, opts[method], method, signal)
+          : () => fn(method === 'powerReport' ? [] : d, opts[method], signal)
       },
-      { method: key, url: src.entries[key], expand: large },
+      {
+        method: key,
+        url: src.entries[key],
+        expand: large,
+        rankTest: rank,
+        exact: mode === 'exact',
+      },
     )
     const modules = summarize(loads.filter((f) => f.url !== '/practice.csv'))
     loads = []
@@ -204,7 +232,12 @@ async function measure(src, key, version, round) {
     const calls = summarize(loads)
     const r = summarize(loads.filter((f) => f.url.startsWith('/_webr/')))
     // 3.13 修正了 |ρ| 的 Markdown 转义，比较时保留表头文字。
-    const text = result.output.replace('\\|ρ\\|', '|ρ|').replace('webR · psych，', '')
+    const text = result.output
+      .replace('\\|ρ\\|', '|ρ|')
+      .replace('webR · psych，', '')
+      .replace('使用 webR 的 stats 包。', '')
+    if (rank && !text.includes(mode === 'exact' ? '精确 |' : '正态近似 |'))
+      throw Error('秩检验分布与预期不符 ' + key)
     const hash = createHash('sha256').update(text).digest('hex').slice(0, 16)
     if (failures.length || !result.output || result.output.includes('NaN'))
       throw Error(JSON.stringify(failures))

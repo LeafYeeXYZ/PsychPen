@@ -5,9 +5,9 @@ import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
-import { rankReport } from '../src/lib/calculates/rankReports'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { intraclass } from '../src/lib/statistics/reliability/icc'
+import { rankData } from './fixtures/rankData'
 
 // 与常规浏览器一样使用 PostMessage，防止 Node 默认的共享内存通道掩盖二进制传输问题。
 vi.mock('webr', async (importOriginal) => {
@@ -24,15 +24,6 @@ vi.mock('webr', async (importOriginal) => {
 const signal = new AbortController().signal
 afterAll(closeIdleR)
 
-const rankData = Array.from({ length: 12 }, (_, i) => ({
-  x: i < 6 ? i + 1 : i < 9 ? 4 : 6,
-  g: i < 6 ? 'A' : 'B',
-  g3: i % 3,
-  a: i % 6,
-  b: i % 3,
-  c: i % 4,
-}))
-
 const cells = Array.from({ length: 25 }, (_, i) => {
   const g = Number(i > 13),
     h = i % 3
@@ -40,42 +31,6 @@ const cells = Array.from({ length: 25 }, (_, i) => {
 })
 
 describe('webR 内置 stats', () => {
-  it('独立秩和、配对符号秩处理并列组和零差记录', async () => {
-    const independent = await rankReport(rankData, { value: 'x', group: 'g' }, 'mann', signal)
-    expect(independent).toContain('| A | B | <i>9.000</i> | <i>.175</i>')
-    const paired = await rankReport(rankData, { variables: ['a', 'b'] }, 'wilcoxon', signal)
-    expect(paired).toContain('21.000')
-    expect(paired).toContain('.031*')
-    expect(paired).toContain('| 6 | 6 | 精确 |')
-    const oneSide = await rankReport(
-      rankData,
-      { variables: ['a', 'b'], alternative: 'greater' },
-      'wilcoxon',
-      signal,
-    )
-    expect(oneSide).toContain('.016*')
-    await expect(
-      rankReport(
-        rankData.map((r) => ({ ...r, b: r.a })),
-        { variables: ['a', 'b'] },
-        'wilcoxon',
-        signal,
-      ),
-    ).rejects.toThrow('均为零')
-  }, 20000)
-  it('多组秩检验按完整样本计算，Holm 校正后的 p 与 R 一致', async () => {
-    const k = await rankReport(rankData, { value: 'x', group: 'g3' }, 'kruskal', signal)
-    expect(k).toContain('H(2) = <i>.507</i>')
-    const f = await rankReport(
-      [...rankData, { a: 0, b: 0 }],
-      { variables: ['a', 'b', 'c'] },
-      'friedman',
-      signal,
-    )
-    expect(f).toContain('因缺失排除 1 条')
-    expect(f).toContain('5.688')
-    expect(f).toContain('| <i>.031*</i> | <i>.094</i>')
-  })
   it('不平衡 2×3 组间设计使用 III 型平方和和共同误差项', async () => {
     const opt = { factorA: 'g', factorB: 'h', value: 'y', correction: 'holm' as const }
     const { report, chart } = await factorialReport(cells, opt, signal)

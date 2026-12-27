@@ -1,0 +1,191 @@
+import { c2p } from '../distribution/c.ts'
+import { z2p } from '../distribution/z.ts'
+import type { Alternative } from '../ttest/inference.ts'
+import { ranks } from './rank.ts'
+
+/** 配对差沿用原报告的 signif(a - b, 12)，半单位取最近的偶数。 */
+function difference(d: number) {
+  const x = Math.abs(d)
+  if (!Number.isFinite(x)) throw new Error('配对差值超出可计算范围')
+  if (x === 0 || (Number.isInteger(x) && x < 1e12)) return d
+  const exponent = 11 - Math.floor(Math.log10(x))
+  const scale = 10 ** Math.abs(exponent)
+  if (!Number.isFinite(scale)) return Number(d.toPrecision(12))
+  const scaled = exponent > 0 ? x * scale : x / scale
+  let rounded = Math.round(scaled)
+  if (rounded % 2 && rounded - scaled === 0.5) rounded--
+  return Math.sign(d) * (exponent > 0 ? rounded / scale : rounded * scale)
+}
+
+/** 固定观测到的平均秩。符号秩枚举正号子集，独立样本固定抽取 count 个秩。 */
+function distribution(weights: number[], count: number) {
+  const n = weights.length
+  const prefix = [0]
+  for (const weight of weights) prefix.push(prefix[prefix.length - 1] + weight)
+  if (!count) {
+    const ways = new Float64Array(prefix[n] + 1)
+    ways[0] = 1
+    for (let i = 0; i < n; i++) {
+      for (let t = prefix[i]; t >= 0; t--) ways[t + weights[i]] += ways[t]
+    }
+    return { ways, offset: 0 }
+  }
+
+  // 第 j 行只存比最小 j 项之和多出的部分。倒序更新，避免重复选择同一人。
+  const rows = Array.from(
+    { length: count + 1 },
+    (_, j) => new Float64Array(prefix[n] - prefix[n - j] - prefix[j] + 1),
+  )
+  rows[0][0] = 1
+  for (let i = 0; i < n; i++) {
+    const lower = Math.max(1, count - (n - i - 1))
+    for (let j = Math.min(i + 1, count); j >= lower; j--) {
+      const from = rows[j - 1],
+        to = rows[j]
+      const shift = weights[i] - weights[j - 1]
+      const limit = prefix[i] - prefix[i - j + 1] - prefix[j - 1]
+      for (let t = 0; t <= limit; t++) to[t + shift] += from[t]
+    }
+  }
+  return { ways: rows[count], offset: prefix[count] }
+}
+
+function probability(lower: number, upper: number, alternative: Alternative) {
+  if (alternative === 'less') return lower
+  if (alternative === 'greater') return upper
+  return Math.min(1, 2 * Math.min(lower, upper))
+}
+
+/** 一份报告最多保留上一次精确分布。相同样本量和并列结构的相邻比较可复用。 */
+export function rankComparison(paired: boolean, alternative: Alternative = 'two.sided') {
+  let lastKey = ''
+  let last: ReturnType<typeof distribution>
+  function exactP(values: number[], score: number, size: number) {
+    const scale = values.every(Number.isInteger) ? 1 : 2
+    const weights = values.map((v) => v * scale).toSorted((a, b) => a - b)
+    const n = values.length
+    const reversed = size > n / 2
+    const count = reversed ? n - size : size
+    const key = count + ':' + weights.join(',')
+    if (lastKey !== key) {
+      last = distribution(weights, count)
+      lastKey = key
+    }
+    const target = (reversed ? (n * (n + 1)) / 2 - score : score) * scale - last.offset
+    let lower = 0,
+      upper = 0,
+      total = 0
+    // 两端都直接求和。极小上尾概率不能用 1 减去几乎等于 1 的累积概率。
+    for (let i = 0; i < last.ways.length; i++) {
+      const weight = last.ways[i]
+      if (i <= target) lower += weight
+      if (i >= target) upper += weight
+      total += weight
+    }
+    return reversed
+      ? probability(upper / total, lower / total, alternative)
+      : probability(lower / total, upper / total, alternative)
+  }
+
+  return (a: number[], b: number[], pooled?: ReturnType<typeof ranks>) => {
+    const diffs: number[] = []
+    if (paired) {
+      for (let i = 0; i < a.length; i++) {
+        const d = difference(a[i] - b[i])
+        if (d !== 0) diffs.push(d)
+      }
+    }
+    const { values, tied } = pooled ?? ranks(paired ? diffs.map(Math.abs) : a.concat(b))
+    const n = values.length
+    const zero = paired ? a.length - n : 0
+    const exact = paired ? n < 50 : a.length < 50 && b.length < 50
+    const denominator = paired ? (n * (n + 1)) / 2 : a.length * b.length
+    let score = 0,
+      squares = 0
+    for (let i = 0; i < n; i++) {
+      if (paired ? diffs[i] > 0 : i < a.length) score += values[i]
+      squares += (paired ? values[i] : values[i] - (n + 1) / 2) ** 2
+    }
+    if (!denominator || !squares) return { statistic: NaN, p: NaN, effect: NaN, zero, tied, exact }
+    const statistic = paired ? score : score - (a.length * (a.length + 1)) / 2
+    const effect = (2 * statistic) / denominator - 1
+    let p: number
+    if (exact) p = exactP(values, score, paired ? 0 : a.length)
+    else {
+      // 直接用平均秩的平方和计算零假设方差，已包含并列修正。
+      const variance = paired ? squares / 4 : (denominator * squares) / (n * (n - 1))
+      const delta = statistic - denominator / 2
+      const correction =
+        alternative === 'two.sided' ? Math.sign(delta) : alternative === 'less' ? -1 : 1
+      const z = (delta - correction / 2) / Math.sqrt(variance)
+      p = probability(z2p(z), z2p(-z), alternative)
+    }
+    return { statistic, p, effect, zero, tied, exact }
+  }
+}
+
+/** 被试内平均秩。少量测量时直接计胜负，避免为每名被试单独分配和排序。 */
+function withinRows(samples: number[][]) {
+  const k = samples.length,
+    n = samples[0].length
+  const center = (k + 1) / 2
+  const sums = samples.map(() => 0)
+  const row = new Float64Array(k)
+  let squares = 0
+  for (let r = 0; r < n; r++) {
+    if (k <= 8) {
+      row.fill(center)
+      for (let i = 0; i < k - 1; i++)
+        for (let j = i + 1; j < k; j++) {
+          const step = Math.sign(samples[i][r] - samples[j][r]) / 2
+          row[i] += step
+          row[j] -= step
+        }
+    } else row.set(ranks(samples.map((s) => s[r])).values)
+    for (let i = 0; i < k; i++) {
+      sums[i] += row[i]
+      squares += (row[i] - center) ** 2
+    }
+  }
+  const between = sums.reduce((s, v) => s + (v - n * center) ** 2, 0)
+  return { meanRanks: sums.map((v) => v / n), statistic: ((k - 1) * between) / squares }
+}
+
+/** Friedman 在被试内取秩，Kruskal–Wallis 在全部独立观测中取秩。 */
+export function rankSummary(samples: number[][], paired: boolean) {
+  const df = samples.length - 1
+  if (paired) {
+    const { meanRanks, statistic } = withinRows(samples)
+    return {
+      meanRanks,
+      statistic,
+      df,
+      p: Number.isFinite(statistic) ? c2p(statistic, df) : NaN,
+      pooled: undefined,
+    }
+  }
+  const pooled = ranks(samples.flat())
+  const n = pooled.values.length
+  const center = (n + 1) / 2
+  let offset = 0,
+    between = 0,
+    squares = 0
+  const meanRanks = samples.map((sample) => {
+    let total = 0
+    for (let i = 0; i < sample.length; i++) {
+      const score = pooled.values[offset++]
+      total += score
+      squares += (score - center) ** 2
+    }
+    between += (total - sample.length * center) ** 2 / sample.length
+    return total / sample.length
+  })
+  const statistic = ((n - 1) * between) / squares
+  return {
+    meanRanks,
+    statistic,
+    df,
+    p: Number.isFinite(statistic) ? c2p(statistic, df) : NaN,
+    pooled: df === 1 ? pooled : undefined,
+  }
+}

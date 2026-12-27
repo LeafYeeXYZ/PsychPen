@@ -1,5 +1,10 @@
 type Sample = number[] | Float64Array
 
+export function sortedCopy(data: Sample) {
+  // oxlint-disable-next-line unicorn/no-array-sort -- 数值缓冲区按数值原地排序，输入保持原顺序。
+  return new Float64Array(data).sort()
+}
+
 /**
  * Sum all values
  *
@@ -53,7 +58,7 @@ export function mean(data: Sample): number {
  * console.log(median([1, 2, 3, 4, 5])) // 3
  * ```
  */
-export function median(data: number[], sorted = false): number {
+export function median(data: Sample, sorted = false): number {
   const n = data.length
   const a = sorted ? data : data.toSorted((x, y) => x - y)
   if (n % 2 === 0) {

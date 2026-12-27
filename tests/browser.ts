@@ -8,6 +8,7 @@ import { multilevelReport } from '../src/lib/calculates/mixed'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { powerReport } from '../src/lib/calculates/power'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
+import { rankReport } from '../src/lib/calculates/rankReports'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { activeWorkers, engineFor } from '../src/lib/calculates/task'
@@ -234,10 +235,27 @@ async function checkNative(signal: AbortSignal) {
     '正态性、评分或球形性结果异常',
   )
   await cancel((s) => repeatedAnalysis(rows, measurements, s))
+  const mann = await rankReport(rows, { value: '后测', group: '组别' }, 'mann', signal)
+  const wilcoxon = await rankReport(rows, { variables: ['前测', '后测'] }, 'wilcoxon', signal)
+  const kruskal = await rankReport(rows, { value: '后测', group: '年级' }, 'kruskal', signal)
+  const waves = { variables: measurements.value }
+  const friedman = await rankReport(rows, waves, 'friedman', signal)
+  template.innerHTML = renderMarkdown([mann, wilcoxon, kruskal, friedman].join('\n\n'))
+  check(
+    template.content.querySelectorAll('table').length === 8 &&
+      mann.includes('5142.500') &&
+      wilcoxon.includes('9979.500') &&
+      kruskal.includes('1.951') &&
+      friedman.includes('13.490'),
+    '秩检验表格或统计量异常',
+  )
+  const exact = await rankReport(rows.slice(0, 24), waves, 'friedman', signal)
+  check((exact.match(/精确 \|/g) ?? []).length === 3, '小样本未使用精确分布')
+  await cancel((s) => rankReport(rows, waves, 'friedman', s))
   const { active, idle } = rSessionCounts()
   check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
   note(
-    'McNemar、偏相关、Welch、Pearson 检验力、正态性、ICC 和重复测量通过，后台任务和 R 会话均为 0',
+    'McNemar、偏相关、Welch、Pearson 检验力、正态性、ICC、重复测量和四种秩检验通过，后台任务和 R 会话均为 0',
   )
 }
 
