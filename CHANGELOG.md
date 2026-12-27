@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.19.0
+
+- 完成第二阶段。三种 Logistic 模型以及检验力与样本量的全部六种设计均使用 TypeScript。移除这两条计算路径的 R 脚本与 MASS、nnet 直接依赖。统计入口中 42/48（87.5%）可完全脱离 webR，另有独立的检验力工具
+- 修正多项 Logistic 整体似然比检验的自由度，扣除仅截距模型的参数。已保存的报告保留原值，按原参数复算可获得修正结果。用 R 核对有序和多项模型 98 个设计、4,808 个原值，以及 4,158 组非中心分布概率和 192 组样本量设计
+- 240 行有序与多项回归首次报告从 1,338.7–1,355.9 ms 降至 3.5–3.6 ms，五种检验力任务从 584.9–589.5 ms 降至 1.0–1.9 ms。单独调用时本站 gzip 资源分别减少 99.91% 和 99.94%。首页 gzip 减少 13 B，全部 JS/CSS 增加 2,015 B
+- 对照[主线程与 Worker](docs/performance.md#主线程与-worker-实测)的总耗时、回调等待与取消，保留三个中介入口和潜在剖面分析按次创建的 Worker。详见[阶段小结](docs/performance.md#第二阶段小结)、[本版实测](docs/performance.md#3190-有序与多项-logistic-及检验力)、[逐轮数据](docs/native-benchmarks.csv)与[数值验证](docs/verification.md#有序与多项-logistic)
+
 ## 3.18.0
 
 - 二元 Logistic 改用 TypeScript，保留事件与分类参照组、优势比、区间、预测概率和分类表。有序与多项模式仍用 webR，完全原生入口维持 41/48

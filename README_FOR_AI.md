@@ -8,7 +8,7 @@
 
 首页可手动导入或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet、JSON 对象数组。工作簿取首表，首行为列名。无数据时可确认打开 demo 综合示例、mixed 多层与追踪、profiles 潜在剖面、questionnaire 量表计分与追踪或 practice 统计练习。导出支持 xlsx、csv、numbers、json。清除只影响本站数据。存储不可用时提醒刷新前导出。
 
-统计在浏览器内计算，webR 按需加载 psych、lavaan、semTools、MASS、nnet 或 nlme。
+统计在浏览器内计算。Logistic 回归和检验力全部使用 TypeScript。需 webR 的方法按需加载 psych、lavaan、semTools 或 nlme 及其依赖。
 
 AI 默认关闭。在顶部「AI助手」或对话「设置」配置。本机 Ollama 用 `http://localhost:11434/v1` 和 `qwen4:latest`，无需密钥。远程用 HTTPS 与 API 密钥。DeepSeek 预设 `deepseek-flash`，阿里云百炼 `qwen4-max`，OpenAI `gpt-6.3-astra`。官方 GPT-6 系列走 Responses，其他预设走 Chat Completions。对话、允许发送的变量摘要与筛选条件、相关工具结果会发给所选服务。更换接口、模型或密钥会清空对话。
 

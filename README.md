@@ -21,4 +21,4 @@
 
 ## 引用信息
 
-叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.18.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.18.0
+叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.19.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.19.0
