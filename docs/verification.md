@@ -1,10 +1,12 @@
 # 发布前检查
 
+[报告编排测试](../tests/publication.test.ts)用统计练习数据核对均值、标准差、Pearson 区间、回归斜率、增量 F 和中介路径乘积。交叉检查取整、显著性、校正说明、可编辑单元格、续表和取消任务。再按[编排示例](publication.md)在浏览器实际下载，核对标题、脚注、区间和插图。
+
 ## 每次改动
 
 使用 `vp run ci` 依次执行类型生成、格式检查、lint、类型检查、离线测试和生产构建。测试按文件串行运行，不使用常驻监听。网络环境准备好后运行 `TEST_WEBR_PACKAGES=1 vp run ci`，保存测试日志中的 `[runtime]` 行和失败原因。普通 CI 通过不代表已安装所有可选的 R 包。
 
-在有原生 R 和 nlme 的机器上进入仓库根目录，执行 `Rscript --vanilla tests/reference.R`。脚本直接读取两份公开 CSV，输出 R 与 nlme 版本、混合模型拟合以及两种方差约束下的剖面似然，对照 [混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)。基准数值变化时先定位原因，保留原始容差。
+在有原生 R 和 nlme 的机器上进入仓库根目录，执行 `Rscript --vanilla tests/reference.R`。脚本直接读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合以及两种方差约束下的剖面似然，对照 [混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)。基准数值变化时先定位原因，保留原始容差。
 
 ## 浏览器资源回收
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.9.0
+
+- 在分析记录里勾选结果、排列图表、调整精度与显著性、添加注释，核对筛选和样本差异后导出可编辑 Word 或 Markdown
+- 描述统计、相关、回归和中介等 11 个入口保留未取整表格，支持复制到电子表格、区间分列与跨页表头，其他方法和旧记录沿用原显示精度
+- AI 解读可定位本轮实际计算报告和表格行，提示无法定位的引用及历史结果
+- 统一 48 个统计入口的用途、别名、依赖和示例，加入 240 行模拟练习数据与逐项验证
+
 ## 3.8.0
 
 - 新增变量核对、量表计分与模板。可确认 SAV 值标签、缺失编码和区间，逐行核对反向、有效题数、越界、直线作答和作答时长。

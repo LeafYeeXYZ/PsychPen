@@ -13,12 +13,12 @@
 2. 前往「统计」，搜索 `Spearman`，选择 `RcnNormCR` 和 `RusStarCR`，点击「计算」。示例数据中有 85 条完整记录，ρ = .226，双侧 p = .037。
 3. 前往「绘图」，搜索「散点」，用同两列变量画图。报告可保存为 Markdown，图表可保存为 PNG。
 
-首页「打开示例数据」右侧的箭头可选三份模拟数据。先用[12 行问卷](docs/study.md)练习计分、核查重复时点和宽长表转换。参照[多层、追踪和潜在剖面教程](docs/cluster-models.md)，可以复现零模型 ICC、组别变化轨迹和剖面分类结果。
+首页「打开示例数据」右侧的箭头可选四份模拟数据。用[统计练习](docs/methods.md)熟悉各个入口。先用[12 行问卷](docs/study.md)练习计分、核查重复时点和宽长表转换。参照[多层、追踪和潜在剖面教程](docs/cluster-models.md)，可以复现零模型 ICC、组别变化轨迹和剖面分类结果。
 
-[48 个统计入口与计算方式](docs/statistics.md) · [分析记录与复算](docs/records.md) · [11 种图表](docs/plots.md) · [AI 助手](docs/assistant.md) · [分布演示与换算](docs/tools.md) · [更新记录](CHANGELOG.md)
+[48 个统计入口与计算方式](docs/statistics.md) · [分析记录与复算](docs/records.md) · [编排报告与导出 Word](docs/publication.md) · [11 种图表](docs/plots.md) · [AI 助手](docs/assistant.md) · [分布演示与换算](docs/tools.md) · [更新记录](CHANGELOG.md)
 
 [深色主题](readme/intro-3.png) · [手机预览](readme/mobile.png) · [GPL-3.0](LICENSE)
 
 ## 引用信息
 
-叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.8.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.8.0
+叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.9.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.9.0
