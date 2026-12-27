@@ -1,11 +1,10 @@
-import { ChartNoAxesCombined, Download, Square } from 'lucide-react'
+import { ChartNoAxesCombined, Square } from 'lucide-react'
 
 import { useNav } from '../../hooks/useNav'
 import { useResultView } from '../../hooks/useResultView'
-import { useStates } from '../../hooks/useStates'
-import { downloadImage } from '../../lib/downloadImage'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
+import { SaveImage } from './SaveImage'
 
 interface PlotProps {
   plotId: string
@@ -15,24 +14,6 @@ interface PlotProps {
   notice?: string
   cancel: () => void
 }
-function SaveImage({ plotId, disabled }: { plotId: string; disabled?: boolean }) {
-  const message = useStates((s) => s.messageApi)
-  function save() {
-    try {
-      downloadImage(plotId)
-      message?.success('图片保存成功')
-    } catch (error) {
-      message?.error(error instanceof Error ? error.message : '图片保存失败')
-    }
-  }
-  return (
-    <button type="button" className="action-button" disabled={disabled} onClick={save}>
-      <Download size={16} aria-hidden />
-      保存图片
-    </button>
-  )
-}
-
 export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
   return (
     <div className="form-actions">

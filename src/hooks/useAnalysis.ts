@@ -8,7 +8,7 @@ import {
 } from '../lib/calculates/analysisResult'
 import { trackTask } from '../lib/calculates/task'
 import { checkReverse } from '../lib/study/score'
-import { sleep } from '../lib/utils'
+import { yieldToPaint } from '../lib/utils'
 import type { DataRow } from '../types'
 import { remember } from './records'
 import { useData } from './useData'
@@ -122,7 +122,7 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       useAnalysisState.setState({ notice })
     })
     try {
-      if (isLargeData) await sleep()
+      if (isLargeData) await yieldToPaint(signal)
       signal.throwIfAborted()
       if (
         useNav.getState().activeStatisticsViewSubPage ===

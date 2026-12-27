@@ -8,7 +8,7 @@ import manova from './r/manova.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
-export interface AncovaOptions {
+interface AncovaOptions {
   value: string
   group: string
   controls: string[]

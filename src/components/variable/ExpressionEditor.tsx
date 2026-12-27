@@ -9,7 +9,7 @@ import { submit } from '../../lib/actions'
 import { compileExpression } from '../../lib/calculates/expression'
 import { calculate, columnValue } from '../../lib/calculates/pipeline'
 import { generator } from '../../lib/random'
-import { displayValue, sleep } from '../../lib/utils'
+import { displayValue, yieldToPaint } from '../../lib/utils'
 import type { DataRow, Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
@@ -111,7 +111,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   async function apply(formula: string) {
     const loading = showProcessing()
     try {
-      if (isLargeData) await sleep()
+      if (isLargeData) await yieldToPaint()
       if (compute) {
         await addNewVar(name, formula, chosenSeed)
         message?.success('已生成变量「' + name.trim() + '」')

@@ -1,4 +1,6 @@
 import type { BarSeriesOption, CustomSeriesOption, EChartsOption } from 'echarts'
+import { CustomChart } from 'echarts/charts'
+import { use as registerCharts } from 'echarts/core'
 
 import { useStates } from '../../hooks/useStates'
 import {
@@ -8,6 +10,8 @@ import {
   type GroupedBarOptions,
 } from '../../lib/plots/seriesData'
 import type { DataRow } from '../../types'
+
+registerCharts(CustomChart)
 
 export function barOptions(
   rows: DataRow[],

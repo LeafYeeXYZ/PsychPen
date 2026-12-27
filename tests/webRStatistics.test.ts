@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 import { cfaReport } from '../src/lib/calculates/cfaReport'
 import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
-import { multipleMediationReport } from '../src/lib/calculates/multipleMediation'
+import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
 import { rankReport } from '../src/lib/calculates/rankReports'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
@@ -175,9 +175,9 @@ describe('模型输入检查', () => {
       B: 100,
       seed: 19,
     }
-    await expect(multipleMediationReport(rankData, options, signal)).rejects.toThrow('重复')
+    await expect(multipleMediationAnalysis(rankData, options, signal)).rejects.toThrow('重复')
     await expect(
-      multipleMediationReport(
+      multipleMediationAnalysis(
         rankData.map((r) => ({ ...r, z: 1 })),
         { ...options, controls: ['z'] },
         signal,
@@ -357,13 +357,15 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaa
       B: 150,
       seed: 2026,
     }
-    const first = await multipleMediationReport(sample, cfg, signal)
+    const first = (await multipleMediationAnalysis(sample, cfg, signal)).report
     expect(first).toContain('x → a → b → y')
     expect(first).toContain('组间效应差异')
     expect(first).toContain('z → b')
     expect(first).not.toMatch(/undefined|NaN/)
-    expect(await multipleMediationReport(sample, cfg, signal)).toEqual(first)
-    const parallel = await multipleMediationReport(sample, { ...cfg, model: 'parallel' }, signal)
+    expect((await multipleMediationAnalysis(sample, cfg, signal)).report).toEqual(first)
+    const parallel = (
+      await multipleMediationAnalysis(sample, { ...cfg, model: 'parallel' }, signal)
+    ).report
     expect(parallel).not.toContain('x → a → b → y')
     expect(parallel).toContain('x → a → y')
   }, 140000)

@@ -16,9 +16,7 @@ import {
 import { reportLabel } from './reportLabel'
 
 type RankOptions = { variables: string[]; correction?: Correction }
-export function spearmanReport(rows: DataRow[], options: RankOptions) {
-  return spearmanAnalysis(rows, options).report
-}
+
 export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'none' }: RankOptions) {
   if (variables.length < 2) throw new Error('请至少选择两个变量')
   uniqueVariables(variables)
@@ -74,13 +72,13 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
   return { report, tables }
 }
 
-export type FrequencyOptions = {
+type FrequencyOptions = {
   variable: string
   kind: 'frequency' | 'uniform' | 'custom'
   expected?: { category: string; weight: number }[]
   count?: string
 }
-export type CrossOptions = { row: string; column: string; count?: string }
+type CrossOptions = { row: string; column: string; count?: string }
 
 function observations(rows: DataRow[], groups: string[], count?: string) {
   const valid = completeRows(rows, count ? [count] : [], groups)

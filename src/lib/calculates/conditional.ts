@@ -9,7 +9,7 @@ import { runR } from './r/runtime'
 import type { ModerationOptions } from './regressionReports'
 import { reportLabel } from './reportLabel'
 
-export type ConditionalOptions = ModerationOptions & {
+type ConditionalOptions = ModerationOptions & {
   m: string
   stage: 'first' | 'second'
   B: number
@@ -21,13 +21,7 @@ export const stageNames = {
 }
 
 const display = ([b, se, l, h]: number[]) => [pub.estimate(b), pub.estimate(se), pub.bounds(l, h)]
-export async function conditionalReport(
-  rows: DataRow[],
-  options: ConditionalOptions,
-  signal: AbortSignal,
-) {
-  return (await conditionalAnalysis(rows, options, signal)).report
-}
+
 export async function conditionalAnalysis(
   rows: DataRow[],
   options: ConditionalOptions,

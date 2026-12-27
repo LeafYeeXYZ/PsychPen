@@ -15,7 +15,7 @@ export interface ScaleRule {
   minTime?: number
   maxTime?: number
 }
-export function scoreNames(rule: ScaleRule) {
+function scoreNames(rule: ScaleRule) {
   return [rule.name, ...rule.items.map((n) => rule.name + '_' + n), rule.name + '_核查']
 }
 export function describeRule(rule: ScaleRule, detailed = false) {

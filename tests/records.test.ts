@@ -21,7 +21,7 @@ import type { Variable } from '../src/types'
 
 const storage = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('idb-keyval', () => ({
-  get: (k: string) => Promise.resolve(storage.get(k)),
+  getMany: (keys: string[]) => Promise.resolve(structuredClone(keys.map((k) => storage.get(k)))),
   set: (k: string, v: unknown) => Promise.resolve(storage.set(k, structuredClone(v))),
   update: (key: string, change: (old: unknown) => unknown) => {
     return Promise.resolve(storage.set(key, structuredClone(change(storage.get(key)))))
@@ -149,6 +149,25 @@ describe('本机分析记录', () => {
   beforeEach(async () => {
     await state().setData(null)
     await state().setData(rows)
+  })
+  it('变量核对和缺失规则一起保存，后续修改和刷新保留标签，清除时删除全部快照字段', async () => {
+    const fields = [{ name: 'x', label: '测验分数', lower: 0, upper: 10 }]
+    const before = state()
+    await expect(state().updateData(before.dataCols, [{ ...fields[0], upper: 0 }])).rejects.toThrow(
+      '量程',
+    )
+    expect(state()).toBe(before)
+    await state().updateData(before.dataCols, fields)
+    await state().updateData(
+      state().dataCols.map((c) => (c.name === 'x' ? { ...c, missingValues: [2] } : c)),
+    )
+    vi.resetModules()
+    const { useData: restored } = await import('../src/hooks/useData')
+    expect(restored.getState().study?.fields).toEqual(fields)
+    expect(restored.getState().dataRows[1].x).toBeUndefined()
+    expect(restored.getState().data?.[1].x).toBe(2)
+    await restored.getState().setData(null)
+    expect(storage.size).toBe(0)
   })
   it('只改筛选时复用完整处理行和摘要，重新打开后保留种子，初始快照不持有数据', async () => {
     await state().updateData(

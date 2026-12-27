@@ -17,7 +17,7 @@ interface Fit {
   ll: number
   iterations: number
 }
-export interface Candidate {
+interface Candidate {
   k: number
   parameters: number
   attempts: number
@@ -137,7 +137,7 @@ function fit(
   }
 }
 
-export function classify(solution: Fit) {
+function classify(solution: Fit) {
   const { posterior, k, means } = solution
   const p = means.length / k,
     n = posterior.length / k

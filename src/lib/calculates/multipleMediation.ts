@@ -6,7 +6,7 @@ import script from './r/mediation.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
-export type MultipleMediationOptions = {
+type MultipleMediationOptions = {
   x: string
   mediators: string[]
   y: string
@@ -41,13 +41,6 @@ export function mediationPaths(nM: number, nControls: number, serial: boolean) {
   return { edges, routes, pathIndex }
 }
 
-export async function multipleMediationReport(
-  rows: DataRow[],
-  options: MultipleMediationOptions,
-  signal: AbortSignal,
-) {
-  return (await multipleMediationAnalysis(rows, options, signal)).report
-}
 export async function multipleMediationAnalysis(
   rows: DataRow[],
   options: MultipleMediationOptions,

@@ -1,5 +1,7 @@
 import { Form, Select } from 'antd'
 import type { EChartsOption } from 'echarts'
+import { PieChart } from 'echarts/charts'
+import { use as registerCharts } from 'echarts/core'
 
 import { useChartId, chartFor } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
@@ -9,6 +11,8 @@ import { pieLabels } from '../../lib/plots/options'
 import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
+
+registerCharts(PieChart)
 
 type Option = {
   /** 变量 */

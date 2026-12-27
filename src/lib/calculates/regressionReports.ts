@@ -11,7 +11,7 @@ import { completeRows, encodeGroups, numericColumns, uniqueVariables } from './g
 import { johnsonNeyman, probePoints } from './probes'
 import { reportLabel } from './reportLabel'
 
-export type BlockOptions = { blocks: string[][]; y: string }
+type BlockOptions = { blocks: string[][]; y: string }
 export type ModerationOptions = {
   x: string
   w: string
@@ -150,7 +150,7 @@ export function residualChart(model: LinearRegressionStandard): ReportChart {
   }
 }
 
-export function blockTable(
+function blockTable(
   fit: LinearRegressionSequential,
   blocks: string[][],
   sample: string,

@@ -3,14 +3,14 @@ import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 import { useAnalysisState } from '../src/hooks/useAnalysis'
 import { useNav } from '../src/hooks/useNav'
 import { adjust } from '../src/lib/calculates/adjust'
-import { pearsonReport } from '../src/lib/calculates/analysisReports'
+import { pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import {
   mcnemarReport,
-  partialCorrelation,
+  partialAnalysis,
   shapiroReport,
   compareCorrelations,
 } from '../src/lib/calculates/associations'
-import { crossReport, spearmanReport } from '../src/lib/calculates/categoricalReports'
+import { crossReport, spearmanAnalysis } from '../src/lib/calculates/categoricalReports'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 import { logisticReport } from '../src/lib/calculates/logistic'
 import { itemReport, kappaReport, iccReport } from '../src/lib/calculates/measurement'
@@ -71,11 +71,11 @@ describe('统计方法与分析报告', () => {
     expect(adjust(ps, 'BH')[0]).toBeCloseTo(0.053333333)
     expect(adjust(ps, 'bonferroni')).toEqual([0.16, 0.04, 1, 0.16])
     expect(
-      pearsonReport(data, { variable: ['x', 'y', 'z'], alpha: 0.05, correction: 'holm' }),
+      pearsonAnalysis(data, { variable: ['x', 'y', 'z'], alpha: 0.05, correction: 'holm' }).report,
     ).toContain('Holm p')
-    expect(spearmanReport(data, { variables: ['x', 'y', 'z'], correction: 'BH' })).toContain(
-      'Benjamini–Hochberg p',
-    )
+    expect(
+      spearmanAnalysis(data, { variables: ['x', 'y', 'z'], correction: 'BH' }).report,
+    ).toContain('Benjamini–Hochberg p')
     expect(compareCorrelations(data, { x: 'x', y: 'y', group: 'd' })).toContain('Fisher z')
   })
   it('校正题总相关、反向题、删除后信度及同分边界', () => {
@@ -157,7 +157,8 @@ describe('统计方法与分析报告', () => {
     expect(multi).toContain('112')
   })
   it('偏相关自由度、正态性与 McNemar', async () => {
-    const r = await partialCorrelation(data, { variables: ['x', 'y'], controls: ['z'] }, signal)
+    const r = (await partialAnalysis(data, { variables: ['x', 'y'], controls: ['z'] }, signal))
+      .report
     expect(r).toContain('.346')
     expect(r).toContain('df = 57')
     expect(await shapiroReport(data, { variables: ['y'] }, signal)).toContain('.979')

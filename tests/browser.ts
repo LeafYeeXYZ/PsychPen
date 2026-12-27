@@ -1,16 +1,19 @@
 import { getInstanceByDom } from 'echarts/core'
 
 import { chartFor, watchChart } from '../src/hooks/useChart'
+import { useStates } from '../src/hooks/useStates'
 import { multilevelReport } from '../src/lib/calculates/mixed'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { activeWorkers, engineFor } from '../src/lib/calculates/task'
+import { chartPNG } from '../src/lib/downloadImage'
+import { renderMarkdown } from '../src/lib/markdown'
 import { printChart } from '../src/lib/publication/capture'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 
-function get<T extends HTMLElement>(item: T | null, name: string): T {
+function get<T>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
   return item
 }
@@ -81,7 +84,122 @@ async function largeFile(signal: AbortSignal) {
   )
 }
 
+function checkReport() {
+  const html = renderMarkdown(
+    [
+      '## 统计表',
+      '| 变量 | 结果 |',
+      '| --- | ---: |',
+      '| x<sub>1</sub> | <i>p</i> < .05<br>R<sup>2</sup> |',
+      '',
+      '<img src="/ignored"><svg></svg><form></form><script>ignored</script>',
+      '<a onclick="ignored" style="display:none">文本</a>',
+    ].join('\n'),
+  )
+  const template = document.createElement('template')
+  template.innerHTML = html
+  const body = template.content
+  check(
+    body.querySelector('.table-container table td sub')?.textContent === '1' &&
+      body.querySelector('td i')?.textContent === 'p' &&
+      body.querySelector('td br') &&
+      body.querySelector('td sup')?.textContent === '2' &&
+      body.textContent?.includes('< .05'),
+    '报告表格或统计符号缺失',
+  )
+  check(
+    !body.querySelector('img,svg,form,script,[onclick],[style],[src]'),
+    '报告中保留了外部资源或主动内容',
+  )
+  note('报告排版和内容过滤通过')
+}
+
+async function checkWebGL() {
+  const { prepare3DPlot } = await import('../src/components/plots/webgl')
+  const dark = useStates.getState().isDarkMode
+  const release = watchChart(host)
+  let context: WebGLRenderingContext | null = null
+  let canLose = false
+  try {
+    let plot
+    try {
+      plot = prepare3DPlot(host.id, 235)
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes('不支持 WebGL'))) throw error
+      note('当前环境不支持 WebGL，跳过三维图检查')
+      return
+    }
+    useStates.setState({ isDarkMode: true })
+    plot.render({
+      xAxis3D: { type: 'category', data: ['甲', '乙'] },
+      yAxis3D: { type: 'category', data: ['一'] },
+      zAxis3D: { type: 'value' },
+      grid3D: { viewControl: plot.viewControl },
+      animation: false,
+      // @ts-expect-error echarts-gl 没有提供类型定义
+      series: [
+        {
+          type: 'bar3D',
+          itemStyle: { color: '#e81442' },
+          data: [
+            [0, 0, 1],
+            [1, 0, 2],
+          ],
+        },
+      ],
+    })
+    const chart = chartFor(host)
+    const matches = (color: string) => {
+      const { xAxis3D, zAxis3D } = chart.getOption()
+      return [xAxis3D, zAxis3D].every((axes) => {
+        const axis: unknown = Array.isArray(axes) ? axes[0] : null
+        if (!axis || typeof axis !== 'object' || !('nameTextStyle' in axis && 'axisLabel' in axis))
+          return false
+        return [axis.nameTextStyle, axis.axisLabel].every(
+          (style) =>
+            style && typeof style === 'object' && 'color' in style && style.color === color,
+        )
+      })
+    }
+    check(matches('#e2e8f0'), '深色三维坐标文字颜色错误')
+    useStates.setState({ isDarkMode: false })
+    check(matches('#172554'), '浅色三维坐标文字颜色错误')
+    const png = await chartPNG(host.id)
+    check(png.type === 'image/png', '导出格式错误')
+    const bitmap = await createImageBitmap(png)
+    const sample = document.createElement('canvas')
+    try {
+      const ctx = get(sample.getContext('2d'), '缺少画布')
+      ctx.drawImage(bitmap, 0, 0, 160, 90)
+      const { data } = ctx.getImageData(0, 0, 160, 90)
+      let red = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 120 && data[i] > 2 * data[i + 1] && data[i] > 1.5 * data[i + 2]) red++
+      }
+      check(red > 30, '导出图片缺少三维柱体')
+      note(`PNG ${bitmap.width} × ${bitmap.height}，三维柱体已保留`)
+    } finally {
+      bitmap.close()
+      sample.width = sample.height = 0
+    }
+    for (const canvas of host.querySelectorAll('canvas')) {
+      context = canvas.getContext('webgl')
+      if (context) break
+    }
+    check(context && !context.isContextLost(), '未创建三维绘图上下文')
+    canLose = Boolean(context?.getExtension('WEBGL_lose_context'))
+  } finally {
+    release()
+    useStates.setState({ isDarkMode: dark })
+  }
+  check(!host.querySelector('canvas') && !getInstanceByDom(host), '三维图未释放')
+  check(!canLose || context?.isContextLost(), 'WebGL 上下文未回收')
+  note(canLose ? '三维图主题切换和 WebGL 回收通过' : '三维图主题切换通过，浏览器不支持主动回收')
+}
+
 async function run(signal: AbortSignal) {
+  checkReport()
+  await checkWebGL()
   await fileRoundTrip(signal)
   await largeFile(signal)
   const mixed = prepareRows((await loadRows(undefined, signal, 'mixed')).rows).data

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   crossReport,
   frequencyReport,
-  spearmanReport,
+  spearmanAnalysis,
 } from '../src/lib/calculates/categoricalReports'
 import { mediationPaths } from '../src/lib/calculates/multipleMediation'
 import { blockReport, moderation } from '../src/lib/calculates/regressionReports'
@@ -110,7 +110,7 @@ describe('等级相关与分类数据（参考 R stats）', () => {
     expect(test.rho).toBeCloseTo(0.8696566, 7)
     expect(test.p).toBeCloseTo(0.02438, 5)
     expect(() =>
-      spearmanReport(
+      spearmanAnalysis(
         rows.map((r) => ({ ...r, c: 1 })),
         { variables: ['x', 'c'] },
       ),

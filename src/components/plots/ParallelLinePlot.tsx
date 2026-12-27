@@ -1,5 +1,8 @@
 import { ColorPicker, Form, InputNumber, Select, Space } from 'antd'
 import type { Color } from 'antd/es/color-picker'
+import { ParallelChart } from 'echarts/charts'
+import { ParallelComponent } from 'echarts/components'
+import { use as registerCharts } from 'echarts/core'
 
 import { useChartId, chartFor } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
@@ -8,6 +11,8 @@ import { numericValue } from '../../lib/checkers'
 import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
+
+registerCharts([ParallelChart, ParallelComponent])
 
 type Option = {
   /** 变量 */

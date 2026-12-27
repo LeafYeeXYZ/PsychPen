@@ -125,9 +125,6 @@ function isConstant(column: number[]) {
   return column.every((value) => value === column[0])
 }
 
-export function oneLinearReport(rows: DataRow[], values: OneLinearOptions) {
-  return oneLinearAnalysis(rows, values).report
-}
 export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
   if (values.x === values.y) throw new Error('自变量和因变量不能相同')
   const [xData, yData] = numericColumns(rows, [values.x, values.y])
@@ -193,9 +190,6 @@ ${pub.tableMarkdown(tables[2])}
   return { report, tables }
 }
 
-export function mediationReport(rows: DataRow[], values: MediationOptions, signal: AbortSignal) {
-  return mediationAnalysis(rows, values, signal).then((output) => output.report)
-}
 export function mediationAnalysis(rows: DataRow[], values: MediationOptions, signal: AbortSignal) {
   signal.throwIfAborted()
   const { x, m, y, B } = values

@@ -45,7 +45,7 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
           const { downloadImage } = await import('../lib/downloadImage')
           signal.throwIfAborted()
           if (usePlotRequest.getState().current !== current) throw new Error('图表已变更，请重试')
-          downloadImage(current.plotId)
+          await downloadImage(current.plotId, signal)
         },
       }
     }

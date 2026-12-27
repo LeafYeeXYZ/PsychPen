@@ -1,22 +1,5 @@
-import {
-  BarChart,
-  BoxplotChart,
-  LineChart,
-  PieChart,
-  ScatterChart,
-  CustomChart,
-  ParallelChart,
-} from 'echarts/charts'
-import {
-  DatasetComponent,
-  AriaComponent,
-  GridComponent,
-  LegendComponent,
-  ParallelComponent,
-  TooltipComponent,
-  TransformComponent,
-  VisualMapComponent,
-} from 'echarts/components'
+import { BarChart, LineChart, ScatterChart } from 'echarts/charts'
+import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { getInstanceByDom, init, use as registerCharts } from 'echarts/core'
 import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -27,20 +10,12 @@ import { useStates } from './useStates'
 
 registerCharts([
   BarChart,
-  BoxplotChart,
   LineChart,
-  PieChart,
   ScatterChart,
-  CustomChart,
-  ParallelChart,
-  DatasetComponent,
   AriaComponent,
   GridComponent,
   LegendComponent,
-  ParallelComponent,
   TooltipComponent,
-  TransformComponent,
-  VisualMapComponent,
   LabelLayout,
   CanvasRenderer,
 ])
@@ -66,9 +41,9 @@ function theme(dark: boolean) {
     categoryAxis: axis,
     valueAxis: axis,
     parallelAxis: axis,
-    xAxis3D: axis,
-    yAxis3D: axis,
-    zAxis3D: axis,
+    // echarts-gl 按轴类型读取主题，同一张图可以同时有分类轴和数值轴。
+    categoryAxis3D: axis,
+    valueAxis3D: axis,
   }
 }
 
@@ -97,9 +72,22 @@ export function watchChart(host: HTMLElement) {
   return () => {
     unsubscribe()
     stopObserving()
-    getInstanceByDom(host)?.dispose()
+    disposeChart(host)
   }
 }
+
+export function disposeChart(host: HTMLElement) {
+  // dispose 会先移除画布，提前保留引用，等渲染器释放纹理后再归还 WebGL 上下文。
+  const canvases = host.dataset.webgl ? host.querySelectorAll('canvas') : []
+  delete host.dataset.webgl
+  try {
+    getInstanceByDom(host)?.dispose()
+  } finally {
+    for (const canvas of canvases)
+      canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+}
+
 export function chartFor(host: HTMLElement | null, dark = useStates.getState().isDarkMode) {
   if (!host?.isConnected) throw new Error('无法找到图表容器')
   return getInstanceByDom(host) ?? init(host, theme(dark))

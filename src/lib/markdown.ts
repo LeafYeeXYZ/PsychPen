@@ -1,45 +1,19 @@
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
-import katex from 'marked-katex-extension'
 
-const markdown = new Marked(
-  katex({ output: 'mathml', throwOnError: false, trust: false, maxSize: 20, maxExpand: 500 }),
-)
+// 统计报告和历史记录使用 Markdown 表格与上下标，助手消息由 ChatMarkdown 独立渲染。
+const markdown = new Marked()
+const tags =
+  'h1 h2 h3 h4 h5 h6 p br hr blockquote ul ol li a em strong b i u del s span sup sub pre code table thead tbody tfoot tr th td caption'.split(
+    ' ',
+  )
+
 export function renderMarkdown(source: string) {
   const html = markdown.parse(source, { async: false })
   return DOMPurify.sanitize(html, {
-    FORBID_TAGS: [
-      'script',
-      'template',
-      'iframe',
-      'style',
-      'form',
-      'input',
-      'object',
-      'embed',
-      'img',
-      'video',
-      'audio',
-      'source',
-      'svg',
-      'link',
-      'meta',
-      'base',
-    ],
-    ADD_FORBID_CONTENTS: ['annotation', 'annotation-xml'],
-    FORBID_ATTR: [
-      'src',
-      'srcset',
-      'srcdoc',
-      'background',
-      'style',
-      'ping',
-      'autofocus',
-      'formaction',
-      'action',
-      'name',
-      'id',
-    ],
+    ALLOWED_TAGS: tags,
+    ALLOWED_ATTR: ['class', 'href', 'title', 'align', 'start', 'colspan', 'rowspan', 'scope'],
+    ALLOW_DATA_ATTR: false,
   })
     .replaceAll('<table>', '<div class="table-container"><table>')
     .replaceAll('</table>', '</table></div>')

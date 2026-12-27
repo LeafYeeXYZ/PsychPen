@@ -28,8 +28,6 @@ import {
 import { checkPairCount, numericColumns, splitGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
-export { multiLinearReport } from './multiLinearReport'
-
 const metrics: Record<Metric, (rows: number[]) => number | undefined> = {
   count: (rows) => rows.length,
   unique: (rows) => new Set(rows).size,
@@ -60,9 +58,6 @@ function describeSample(sample: number[], statistic: Metric[]) {
   })
 }
 
-export function descriptionReport(rows: DataRow[], options: DescriptionOptions) {
-  return descriptionAnalysis(rows, options).report
-}
 export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions) {
   const { type, variable, group, variables, statistic } = options
   if (!statistic.length) throw new Error('请选择描述统计量')
@@ -115,9 +110,6 @@ ${notes.join('\n')}
   return { report, tables: [result] }
 }
 
-export function pearsonReport(rows: DataRow[], options: PearsonOptions) {
-  return pearsonAnalysis(rows, options).report
-}
 export function pearsonAnalysis(
   rows: DataRow[],
   { variable, alpha, correction = 'none' }: PearsonOptions,

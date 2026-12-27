@@ -205,10 +205,6 @@ ${pub.tableMarkdown(summary)}
   return { report, tables, sample, model, selected, predictors, outcome }
 }
 
-export function multiLinearReport(rows: DataRow[], options: MultiLinearOptions) {
-  return fitReport(rows, options).report
-}
-
 export function multiLinearAnalysis(rows: DataRow[], options: MultiLinearOptions) {
   const { report, tables, sample, model, selected, predictors, outcome } = fitReport(rows, options)
   if (!selected.length) return { report, tables }

@@ -6,7 +6,7 @@ import { numericColumns, uniqueVariables } from './groups'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
-export type ItemOptions = { variables: string[]; reverse?: string[]; lower: number; upper: number }
+type ItemOptions = { variables: string[]; reverse?: string[]; lower: number; upper: number }
 export function itemReport(
   rows: DataRow[],
   { variables, reverse = [], lower, upper }: ItemOptions,

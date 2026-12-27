@@ -7,8 +7,8 @@ import {
   ksReport,
   kurtosisReport,
   leveneReport,
-  mediationReport,
-  oneLinearReport,
+  mediationAnalysis,
+  oneLinearAnalysis,
 } from '../src/lib/calculates/testReports'
 import { tTestReport } from '../src/lib/calculates/tTest'
 import { LeveneTest } from '../src/lib/statistics'
@@ -130,14 +130,14 @@ describe('手动提交与助手共用的统计报告', () => {
   })
 
   it('一元回归只使用成对有效样本并给出模型细节', () => {
-    const result = oneLinearReport(rows, { x: 'x', y: 'y' })
+    const result = oneLinearAnalysis(rows, { x: 'x', y: 'y' }).report
     expect(result).toContain('8 条完整记录')
     expect(result).toContain('| <i>.370</i> | <i>.969</i> |')
     expect(result).toContain('残差 (E) | 6')
-    expect(() => oneLinearReport(rows, { x: 'x', y: 'x' })).toThrow('相同')
-    expect(() => oneLinearReport(rows.slice(0, 2), { x: 'x', y: 'y' })).toThrow('三条')
+    expect(() => oneLinearAnalysis(rows, { x: 'x', y: 'x' })).toThrow('相同')
+    expect(() => oneLinearAnalysis(rows.slice(0, 2), { x: 'x', y: 'y' })).toThrow('三条')
     expect(() =>
-      oneLinearReport(
+      oneLinearAnalysis(
         rows.map((row) => ({ ...row, y: 1 })),
         { x: 'x', y: 'y' },
       ),
@@ -146,13 +146,13 @@ describe('手动提交与助手共用的统计报告', () => {
 
   it('一元回归小斜率保留在方程和表格中，完全拟合时不推断显著性', () => {
     const values = [1.2, 1.9, 5, 4.3, 4.9].map((v, i) => ({ x: (i + 1) * 1e5, y: v }))
-    const fitted = oneLinearReport(values, { x: 'x', y: 'y' })
+    const fitted = oneLinearAnalysis(values, { x: 'x', y: 'y' }).report
     expect(fitted).toContain('y = 0.52 + 0.0000098 × x')
     expect(fitted).toContain('| <i>9.800e-6</i> |')
-    const perfect = oneLinearReport(
+    const perfect = oneLinearAnalysis(
       [1, 2, 3, 4, 5].map((v) => ({ x: 1e12 + v * 1e5, y: 6 - v })),
       { x: 'x', y: 'y' },
-    )
+    ).report
     expect(perfect).toContain('y = 10000006 − 0.00001 × x')
     expect(perfect).toContain('模型完全拟合')
     expect(perfect).toContain('| <i>-1.000e-5</i> | (无) | (无) | (无) |')
@@ -188,7 +188,7 @@ describe('中介分析 Worker', () => {
     }
     vi.stubGlobal('Worker', TestWorker)
     try {
-      const result = await mediationReport(rows, config, new AbortController().signal)
+      const result = (await mediationAnalysis(rows, config, new AbortController().signal)).report
       expect(input).toEqual({ ...config, N: 8, xData: x, mData: m, yData: y })
       expect(result).toContain('样本量为 8')
       expect(result).toContain('| <i>.362</i> |')
@@ -202,11 +202,11 @@ describe('中介分析 Worker', () => {
   it('拒绝重复变量和非法抽样次数，中断时终止 Worker', async () => {
     const controller = new AbortController()
     const { signal } = controller
-    expect(() => mediationReport(rows, { ...config, y: 'x' }, signal)).toThrow('相同')
-    expect(() => mediationReport(rows, { ...config, B: 0 }, signal)).toThrow('抽样次数')
-    expect(() => mediationReport(rows.slice(0, 3), config, signal)).toThrow('四行')
+    expect(() => mediationAnalysis(rows, { ...config, y: 'x' }, signal)).toThrow('相同')
+    expect(() => mediationAnalysis(rows, { ...config, B: 0 }, signal)).toThrow('抽样次数')
+    expect(() => mediationAnalysis(rows.slice(0, 3), config, signal)).toThrow('四行')
     const constant = rows.map((row) => ({ ...row, m: 1 }))
-    expect(() => mediationReport(constant, config, signal)).toThrow('变异')
+    expect(() => mediationAnalysis(constant, config, signal)).toThrow('变异')
     const terminate = vi.fn()
     class PendingWorker extends EventTarget {
       terminate = terminate
@@ -214,7 +214,7 @@ describe('中介分析 Worker', () => {
     }
     vi.stubGlobal('Worker', PendingWorker)
     try {
-      const pending = mediationReport(rows, config, signal)
+      const pending = mediationAnalysis(rows, config, signal)
       controller.abort()
       await expect(pending).rejects.toBe(signal.reason)
       expect(terminate).toHaveBeenCalledOnce()

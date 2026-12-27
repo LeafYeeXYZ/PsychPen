@@ -1,9 +1,39 @@
-import { Matrix, sp, ssDiff } from '../base.ts'
+import { sp, ssDiff } from '../base.ts'
 import { isNegligibleSS, RELATIVE_TOLERANCE } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 
 function dot(a: number[], b: number[]) {
   return sp(a, b, [0, 0])
+}
+
+// 标准化列的 Gram 矩阵对称。每对列只做一次内积，再用列主元高斯–约旦消元求逆。
+function inverseGram(columns: number[][]) {
+  const n = columns.length
+  const rows = Array.from({ length: n }, () => Array<number>(2 * n).fill(0))
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      rows[i][j] = rows[j][i] = dot(columns[i], columns[j])
+    }
+    rows[i][i + n] = 1
+  }
+  for (let i = 0; i < n; i++) {
+    let pivot = i
+    for (let j = i + 1; j < n; j++) {
+      if (Math.abs(rows[j][i]) > Math.abs(rows[pivot][i])) pivot = j
+    }
+    const divisor = rows[pivot][i]
+    if (Math.abs(divisor) < 1e-10) throw new Error('无法求逆，请检查自变量共线性')
+    if (pivot !== i) [rows[i], rows[pivot]] = [rows[pivot], rows[i]]
+    const current = rows[i]
+    for (let k = 0; k < current.length; k++) current[k] /= divisor
+    for (let j = 0; j < n; j++) {
+      if (j === i) continue
+      const row = rows[j]
+      const factor = row[i]
+      for (let k = 0; k < row.length; k++) row[k] -= factor * current[k]
+    }
+  }
+  return rows.map((row) => row.slice(n))
 }
 
 // 相邻模型的残差平方和可能仅有浮点舍入差异。使用相对容差以保留小量纲的信号。
@@ -775,8 +805,7 @@ export class LinearRegressionStandard extends RegressionData {
       this.iv.map((row) => this.centeredPredictor(row[i], i) / scale),
     )
     const y = this.dv.map((v) => v - this.dv[0] - this.dvOffset)
-    const gram = new Matrix(columns.map((a) => columns.map((b) => dot(a, b))))
-    const inverse = gram.inverse().data
+    const inverse = inverseGram(columns)
     this.vif = inverse.map((row, i) => Math.max(1, row[i] * (this.n - 1)))
     // 对高度相关的自变量，初解可能残留数值误差。用同一逆矩阵拟合中心化残差，
     // 当残差与自变量正交时停止，最多再修正两次。

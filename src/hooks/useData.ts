@@ -1,28 +1,24 @@
-import { delMany, get as read, set as write, setMany, update } from 'idb-keyval'
 import { create } from 'zustand'
 
 import { prepend, type Entry } from '../lib/records/archive'
 import type { Study, Recipe } from '../lib/records/recipe'
-import { validateFields, type Field } from '../lib/study/fields'
-import { addScale, reverseFormula, type ScaleRule } from '../lib/study/score'
+import {
+  clearSnapshot,
+  empty,
+  restore,
+  storeFilter,
+  storeRecords,
+  storeSnapshot,
+  type Snapshot,
+} from '../lib/records/storage'
+import type { Field } from '../lib/study/fields'
+import type { ScaleRule } from '../lib/study/score'
 import type { Shape } from '../lib/study/waves'
 import type { DataRow, Variable } from '../types'
 
-interface Snapshot {
-  base: DataRow[] | null
-  data: DataRow[] | null
-  dataCols: Variable[]
-  /** 处理完缺失与子变量的完整行，旧版筛选快照首次修改时重建。 */
-  unfiltered: DataRow[] | undefined
-  dataRows: DataRow[]
-  isLargeData: boolean
-  filterExpression: string
-  temporary: boolean
-  legacySnapshot: boolean
-  study: Study | null
-  records: Entry[]
-  archiveNotice?: string
-}
+const loadPipeline = () => import('../lib/calculates/pipeline')
+const loadRecipe = () => import('../lib/records/recipe')
+
 interface DataState extends Snapshot {
   dataset: number
   revision: number
@@ -31,121 +27,25 @@ interface DataState extends Snapshot {
     isLarge?: boolean,
     fields?: Field[],
   ) => Promise<void>
-  setFields: (fields: Field[], cols: Variable[]) => Promise<void>
   applyScale: (rule: ScaleRule, replace?: boolean) => Promise<void>
   convert: (shape: Shape) => Promise<void>
   restoreSource: () => Promise<void>
-  updateData: (cols: Variable[]) => Promise<void>
+  updateData: (cols: Variable[], fields?: Field[]) => Promise<void>
   addNewVar: (name: string, expression: string, seed?: number) => Promise<void>
   setFilterExpression: (expression: string, seed?: number) => Promise<void>
   record: (entry: Entry) => void
   removeEntries: (ids: string[]) => void
 }
-const keys = [
-  'data',
-  'source_rows',
-  'data_cols',
-  'data_rows',
-  'is_large_data',
-  'filter_expression',
-  'snapshot_version',
-  'study',
-  'records',
-]
-const empty: Snapshot = {
-  base: null,
-  data: null,
-  dataCols: [],
-  unfiltered: undefined,
-  dataRows: [],
-  isLargeData: false,
-  filterExpression: '',
-  temporary: false,
-  legacySnapshot: false,
-  study: null,
-  records: [],
-  archiveNotice: undefined,
-}
-async function restore(): Promise<Snapshot> {
-  const [data, dataCols, dataRows, isLargeData, filterExpression, version, saved, entries, base] =
-    await Promise.all([
-      read<DataRow[]>('data'),
-      read<Variable[]>('data_cols'),
-      read<DataRow[] | null>('data_rows'),
-      read<boolean>('is_large_data'),
-      read<string>('filter_expression'),
-      read<number>('snapshot_version'),
-      read<Study>('study'),
-      read<Entry[]>('records'),
-      read<DataRow[] | null>('source_rows'),
-    ])
-  if (!data?.length) return empty
-  const cols = dataCols?.length
-    ? dataCols
-    : (await import('../lib/calculates/pipeline')).prepareRows(data).cols
-  const expression = (version === 2 ? saved?.recipe.filter : filterExpression) ?? ''
-  const study =
-    saved ?? (await (await import('../lib/records/recipe')).newStudy(data, cols, true, expression))
-  let temporary = false
-  if (!saved)
-    try {
-      await write('study', study)
-    } catch {
-      temporary = true
-    }
-  const result = {
-    ...empty,
-    study,
-    temporary,
-    data,
-    isLargeData: isLargeData ?? false,
-    filterExpression: expression,
-    base: base ?? null,
-    records: entries?.filter((r) => r.study === study.id) ?? [],
-  }
-  if (version === 1 && dataCols?.length && dataRows !== undefined)
-    return { ...result, dataCols, dataRows: dataRows ?? data }
-  try {
-    if (version === 2 && saved && dataCols?.length && dataRows !== undefined) {
-      const unfiltered = dataRows ?? data
-      return {
-        ...result,
-        dataCols,
-        unfiltered,
-        dataRows: expression
-          ? (await import('../lib/calculates/pipeline')).applyFilter(
-              dataCols,
-              unfiltered,
-              expression,
-              study.recipe.seed,
-            )
-          : unfiltered,
-      }
-    }
-    // 旧快照可能缺少原表或列元数据，下一次修改时完整保存。
-    const { calculate } = await import('../lib/calculates/pipeline')
-    const recalculated = calculate(cols, data, expression, study.recipe.seed)
-    return { ...result, dataCols: recalculated.dataCols, dataRows: recalculated.dataRows }
-  } catch {
-    return {
-      ...result,
-      dataCols: cols,
-      dataRows: version === 2 && expression ? [] : (dataRows ?? data),
-      legacySnapshot: true,
-    }
-  }
-}
-
 export const useData = create<DataState>()((set, get) => {
   async function save(
     data: DataRow[],
     cols: Variable[],
     study: Study,
-    isLargeData: boolean,
-    replace = false,
-    base = replace ? null : get().base,
+    options: { replace?: boolean; base?: DataRow[] | null; isLargeData?: boolean } = {},
   ) {
-    const { calculate } = await import('../lib/calculates/pipeline')
+    const previous = get()
+    const { replace = false, base = previous.base, isLargeData = previous.isLargeData } = options
+    const { calculate } = await loadPipeline()
     const { filter: filterExpression, seed } = study.recipe
     const { dataCols, dataRows, unfiltered } = calculate(cols, data, filterExpression, seed)
     const next = {
@@ -159,20 +59,7 @@ export const useData = create<DataState>()((set, get) => {
       filterExpression,
       legacySnapshot: false,
     }
-    if (!get().temporary) {
-      const writes: [string, unknown][] = [
-        ['snapshot_version', 2],
-        ['data', data],
-        ['data_cols', dataCols],
-        ['data_rows', unfiltered === data ? null : unfiltered],
-        ['is_large_data', isLargeData],
-        ['filter_expression', ''], // 旧快照使用的键，v2 仅读取 study.recipe.filter。
-        ['study', study],
-      ]
-      if (replace || base !== get().base) writes.push(['source_rows', base])
-      if (replace) writes.push(['records', []])
-      await setMany(writes)
-    }
+    if (!previous.temporary) await storeSnapshot(next, previous, replace)
     set((state) => ({
       ...next,
       ...(replace ? { records: [], archiveNotice: undefined } : {}),
@@ -194,7 +81,7 @@ export const useData = create<DataState>()((set, get) => {
   function saveRecords(records: Entry[], archiveNotice?: string) {
     set({ records, archiveNotice })
     if (!get().temporary)
-      void write('records', records).catch(() => {
+      void storeRecords(records).catch(() => {
         if (get().records === records)
           set({ archiveNotice: '本机存储空间不足或不可用，记录更改仅在本次会话生效，请及时导出' })
       })
@@ -206,7 +93,7 @@ export const useData = create<DataState>()((set, get) => {
     async setData(raw, isLarge = false, fields) {
       if (raw === null) {
         const { temporary } = get()
-        if (!temporary) await delMany(keys)
+        if (!temporary) await clearSnapshot()
         set((state) => ({
           ...empty,
           temporary,
@@ -215,22 +102,21 @@ export const useData = create<DataState>()((set, get) => {
         }))
         return
       }
-      const [{ prepareRows }, { newStudy }] = await Promise.all([
-        import('../lib/calculates/pipeline'),
-        import('../lib/records/recipe'),
-      ])
+      const [{ prepareRows }, { newStudy }] = await Promise.all([loadPipeline(), loadRecipe()])
       const { data, cols } = prepareRows(raw)
-      await save(data, cols, { ...(await newStudy(data, cols)), fields }, isLarge, true)
-    },
-    async setFields(fields, cols) {
-      const { configure } = await import('../lib/records/recipe')
-      validateFields(fields)
-      const { data, recipe, revise, isLargeData } = current()
-      return save(data, cols, { ...revise(configure(recipe, cols)), fields }, isLargeData)
+      await save(
+        data,
+        cols,
+        { ...(await newStudy(data, cols)), fields },
+        { replace: true, base: null, isLargeData: isLarge },
+      )
     },
     async applyScale(rule, replace = false) {
-      const { materialize, sourceRows } = await import('../lib/records/recipe')
-      const { data, dataCols, base, recipe, revise, isLargeData } = current()
+      const [{ replaySteps, sourceRows }, { addScale }] = await Promise.all([
+        loadRecipe(),
+        import('../lib/study/score'),
+      ])
+      const { data, dataCols, base, recipe, revise } = current()
       const step = { kind: 'score' as const, rule }
       if (replace) {
         const index = recipe.steps.findLastIndex(
@@ -242,23 +128,22 @@ export const useData = create<DataState>()((set, get) => {
         )
           throw new Error('请确认要修订的计分列')
         const next = revise({ ...recipe, steps: recipe.steps.with(index, step) })
-        const result = materialize(base ?? sourceRows(data, recipe), next.recipe)
-        return save(result.data, result.dataCols, { ...next, inverse: result.inverse }, isLargeData)
+        const result = replaySteps(base ?? sourceRows(data, recipe), next.recipe)
+        return save(result.data, result.columns, { ...next, inverse: result.inverse })
       }
       const result = addScale(data, dataCols, rule)
       return save(
         result.data,
         result.columns,
         revise({ ...recipe, steps: [...recipe.steps, step] }),
-        isLargeData,
       )
     },
     async convert(shape) {
       const [{ reshape }, { sourceRows }] = await Promise.all([
         import('../lib/study/waves'),
-        import('../lib/records/recipe'),
+        loadRecipe(),
       ])
-      const { data, dataCols, base, recipe, revise, isLargeData } = current()
+      const { data, dataCols, base, recipe, revise } = current()
       if (recipe.filter !== shape.filter || recipe.seed !== shape.seed)
         throw new Error('筛选已变化，请刷新预览')
       const result = reshape(data, dataCols, shape)
@@ -267,42 +152,35 @@ export const useData = create<DataState>()((set, get) => {
         result.data,
         result.columns,
         { ...next, inverse: result.inverse },
-        isLargeData,
-        false,
-        base ?? sourceRows(data, recipe),
+        { base: base ?? sourceRows(data, recipe) },
       )
     },
     async restoreSource() {
-      const { sourceRows } = await import('../lib/records/recipe')
-      const { data, base, recipe, revise, isLargeData } = current()
+      const { sourceRows } = await loadRecipe()
+      const { data, base, recipe, revise } = current()
       const original = base ?? sourceRows(data, recipe)
       const next = revise({ ...recipe, steps: [], filter: '', seed: 2026 })
       return save(
         original,
         recipe.source.names.map((name) => ({ name })),
         { ...next, inverse: undefined },
-        isLargeData,
-        false,
-        null,
+        { base: null },
       )
     },
-    async updateData(cols) {
-      const { configure } = await import('../lib/records/recipe')
-      const { data, recipe, revise, isLargeData } = current()
-      return save(data, cols, revise(configure(recipe, cols)), isLargeData)
+    async updateData(cols, fields) {
+      const { configure } = await loadRecipe()
+      if (fields) (await import('../lib/study/fields')).validateFields(fields)
+      const { data, recipe, revise } = current()
+      const next = revise(configure(recipe, cols))
+      return save(data, cols, fields ? { ...next, fields } : next)
     },
     async setFilterExpression(expression, seed = 2026) {
-      const { applyFilter } = await import('../lib/calculates/pipeline')
-      const { data, dataCols, unfiltered, temporary, isLargeData, recipe, revise } = current()
+      const { applyFilter } = await loadPipeline()
+      const { data, dataCols, unfiltered, temporary, recipe, revise } = current()
       const study = revise({ ...recipe, filter: expression, seed })
-      if (!unfiltered) return save(data, dataCols, study, isLargeData)
+      if (!unfiltered) return save(data, dataCols, study)
       const dataRows = applyFilter(dataCols, unfiltered, expression, seed)
-      if (!temporary)
-        await update<Study>('study', (stored) => {
-          if (!stored || stored.id !== study.id || stored.revision !== study.revision - 1)
-            throw new Error('本机数据已在其他页面更新，请刷新后重试')
-          return study
-        })
+      if (!temporary) await storeFilter(study)
       set((state) => ({
         study,
         dataRows,
@@ -311,8 +189,11 @@ export const useData = create<DataState>()((set, get) => {
       }))
     },
     async addNewVar(rawName, expression, seed = 2026) {
-      const { computeColumn } = await import('../lib/calculates/pipeline')
-      const { data, dataCols, dataRows, unfiltered, isLargeData, recipe, revise } = current()
+      const [{ computeColumn }, { reverseFormula }] = await Promise.all([
+        loadPipeline(),
+        import('../lib/study/score'),
+      ])
+      const { data, dataCols, dataRows, unfiltered, recipe, revise } = current()
       const name = rawName.trim()
       const rows = computeColumn(name, expression, dataCols, data, unfiltered ?? dataRows, seed)
       const next = revise({
@@ -323,7 +204,6 @@ export const useData = create<DataState>()((set, get) => {
         rows,
         [{ name, reversed: reverseFormula(expression) || undefined }, ...dataCols],
         next,
-        isLargeData,
       )
     },
     record(entry) {

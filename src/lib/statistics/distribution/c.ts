@@ -1,5 +1,3 @@
-import { chisquare } from 'jstat-esm'
-
 import { positiveQuantile, regularizedGamma, upperRegGamma } from './utils.ts'
 
 /**
@@ -58,15 +56,4 @@ export function p2c(p: number, df: number): number {
   // jStat 的迭代次数随自由度线性增长。二分时直接比较较小一侧的尾概率。
   if (p > 0.5) return positiveQuantile(df, (x) => regularizedGamma(df / 2, x / 2, 'lower') < 1 - p)
   return positiveQuantile(df, (x) => c2p(x, df) > p)
-}
-
-/**
- * Generate a random number from chi-square distribution
- *
- * 从卡方分布中生成一个随机数
- * @param df degree of freedom
- * @returns random number from chi-square distribution
- */
-export function randomChi2(df: number): number {
-  return chisquare.sample(df)
 }

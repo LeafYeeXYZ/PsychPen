@@ -180,7 +180,7 @@ export function sections(items: BookItem[], settings: BookSettings, study: Study
       return { item, caption, notes }
     })
 }
-export function sectionMarkdown(section: Section, style: TableStyle, png?: string) {
+function sectionMarkdown(section: Section, style: TableStyle, png?: string) {
   const { item, caption, notes } = section
   let body = ''
   if (item.kind === 'table') body = tableMarkdown(item.table, style)

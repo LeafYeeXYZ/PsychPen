@@ -1,4 +1,6 @@
 import { Form } from 'antd'
+import { BoxplotChart } from 'echarts/charts'
+import { use as registerCharts } from 'echarts/core'
 
 import { chartFor, useChartId } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData'
@@ -9,6 +11,8 @@ import { selectedColumns, type Samples } from '../../lib/plots/seriesData'
 import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { SampleFields } from './SampleFields'
+
+registerCharts(BoxplotChart)
 
 export function BasicBoxPlot() {
   const rows = useData((s) => s.dataRows)

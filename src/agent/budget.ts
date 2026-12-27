@@ -1,7 +1,7 @@
 // 窗口按 1M 规划。输入达到四成时压缩旧对话，回落到约 20 万，避免每轮都移动起点。
 export const contextWindow = 1_000_000
-export const contextLimit = 400_000
-export const compactTarget = 200_000
+export const contextLimit = contextWindow * 0.4
+export const compactTarget = contextWindow * 0.2
 export const requestByteLimit = 8 * 1024 * 1024
 
 /**

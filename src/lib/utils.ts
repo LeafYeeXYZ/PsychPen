@@ -17,13 +17,24 @@ export function shortId(): string {
   )
 }
 
-/**
- * 在指定时间后兑现
- * @param ms 时间 (毫秒)
- * @returns Promise
- */
-export function sleep(ms = 100): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+// 让进度提示先绘制一帧。切至后台后帧回调可能暂停，限定最长等待时间。
+export function yieldToPaint(signal?: AbortSignal) {
+  if (signal?.aborted || typeof requestAnimationFrame !== 'function' || document.hidden)
+    return Promise.resolve()
+  return new Promise<void>((resolve) => {
+    const frame = requestAnimationFrame(() => {
+      clearTimeout(timer)
+      timer = setTimeout(finish, 0)
+    })
+    let timer = setTimeout(finish, 50)
+    signal?.addEventListener('abort', finish, { once: true })
+    function finish() {
+      signal?.removeEventListener('abort', finish)
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      resolve()
+    }
+  })
 }
 
 /** 公式仅简化舍入误差范围内的尾数，保留大截距与微小斜率的有效精度。 */

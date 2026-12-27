@@ -6,7 +6,7 @@ import script from './r/efa.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
-export type EfaOptions = {
+type EfaOptions = {
   variables: string[]
   ordinal: boolean
   factors?: number

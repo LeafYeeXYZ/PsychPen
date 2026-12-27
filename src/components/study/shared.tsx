@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
-import { sleep } from '../../lib/utils'
+import { yieldToPaint } from '../../lib/utils'
 import type { Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
 import { SheetDialog } from '../widgets/SheetDialog'
@@ -104,7 +104,7 @@ export function useConfirmChange() {
     setDisabled(true)
     warn('')
     try {
-      await sleep()
+      await yieldToPaint()
       if (useData.getState().revision !== next.revision) throw new Error('数据已变更，请重新预览')
       await next.action()
       set(undefined)
@@ -170,7 +170,7 @@ export function useConfirmChange() {
   }
 }
 
-export function resetRequest(): Request {
+function resetRequest(): Request {
   return {
     label: '恢复原表',
     body: (

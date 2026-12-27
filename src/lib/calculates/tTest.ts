@@ -17,7 +17,7 @@ type TRequest = TOptions &
     | { kind: 'paired'; variable1: string; variable2: string }
     | { kind: 'independent' | 'welch'; dataVar: string; groupVar: string }
   )
-export const directionNames = { 'two.sided': '双尾', less: '左尾', greater: '右尾' }
+const directionNames = { 'two.sided': '双尾', less: '左尾', greater: '右尾' }
 const hypotheses = { 'two.sided': '≠', less: '＜', greater: '＞' }
 
 function sample(rows: DataRow[], request: TRequest) {

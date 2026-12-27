@@ -7,7 +7,8 @@ import { usePlot } from '../../hooks/usePlot'
 import { numericColumns } from '../../lib/calculates/groups'
 import { qqDotCount } from '../../lib/plots/columns'
 import { normalAxis, maxQQDots } from '../../lib/plots/options'
-import { p2z, quantile, sort, standardize, z2p } from '../../lib/statistics'
+import { quantile, standardize } from '../../lib/statistics/base'
+import { p2z, z2p } from '../../lib/statistics/distribution/z'
 import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { ScatterFields, dotSizes, type ScatterOptions } from './ScatterFields'
@@ -29,7 +30,7 @@ export function QQPlot() {
       const column = columns[vars.indexOf(name)]
       const sampleValues = std ? standardize(column) : column
       if (!sampleValues.every(Number.isFinite)) throw new Error('标准化要求变量的标准差大于零')
-      return sort(sampleValues)
+      return sampleValues.toSorted((a, b) => a - b)
     }
     const xData = sample(xVar),
       yData = sample(yVar)
@@ -62,26 +63,16 @@ export function QQPlot() {
         min: yMin,
         max: yMax,
       },
-      dataset: [
+      aria: { enabled: true },
+      series: [
+        { type: 'scatter', data, symbolSize: values.dotSize },
         {
-          source: data,
-        },
-        {
-          source: [
+          type: 'line',
+          data: [
             [xMin, yMin],
             [xMax, yMax],
           ],
-        },
-      ],
-      series: [
-        {
-          type: 'scatter',
-          datasetIndex: 0,
-          symbolSize: values.dotSize,
-        },
-        {
-          type: 'line',
-          datasetIndex: 1,
+          showSymbol: false,
         },
       ],
     }

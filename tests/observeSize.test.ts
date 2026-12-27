@@ -1,8 +1,44 @@
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { observeSize } from '../src/lib/observeSize'
+import { yieldToPaint } from '../src/lib/utils'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('进度提示等待一次绘制，取消任务或后台暂停帧回调时不会遗留计时器', async () => {
+  vi.useFakeTimers()
+  const cancel = vi.fn()
+  const frame = vi.fn((_cb: FrameRequestCallback) => 28)
+  vi.stubGlobal('document', { hidden: false })
+  vi.stubGlobal('requestAnimationFrame', frame)
+  vi.stubGlobal('cancelAnimationFrame', cancel)
+  const ready = vi.fn()
+  const next = yieldToPaint().then(ready)
+  frame.mock.calls[0][0](0)
+  expect(ready).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  await next
+  expect(ready).toHaveBeenCalledOnce()
+  expect(vi.getTimerCount()).toBe(0)
+
+  const controller = new AbortController()
+  const aborted = yieldToPaint(controller.signal)
+  controller.abort()
+  await aborted
+  expect(cancel).toHaveBeenCalledWith(28)
+  expect(vi.getTimerCount()).toBe(0)
+
+  const paused = yieldToPaint()
+  await vi.advanceTimersByTimeAsync(50)
+  await paused
+  expect(vi.getTimerCount()).toBe(0)
+  vi.stubGlobal('document', { hidden: true })
+  await yieldToPaint()
+  expect(frame).toHaveBeenCalledTimes(3)
+})
 
 it('快速缩放只在一帧后重绘一次，移除图表时断开观察并取消后续重绘', () => {
   let notify: () => void = vi.fn()

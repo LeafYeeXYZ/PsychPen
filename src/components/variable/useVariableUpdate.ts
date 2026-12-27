@@ -3,7 +3,7 @@ import { showProcessing } from '../../hooks/useProcessing'
 import { useStates } from '../../hooks/useStates'
 import { submit } from '../../lib/actions'
 import { prepareVariableChange, type VariableChange } from '../../lib/calculates/variableActions'
-import { sleep } from '../../lib/utils'
+import { yieldToPaint } from '../../lib/utils'
 
 export function useVariableUpdate() {
   const dataCols = useData((state) => state.dataCols)
@@ -15,7 +15,7 @@ export function useVariableUpdate() {
     const loading = showProcessing()
     try {
       const data = useData.getState()
-      if (data.isLargeData) await sleep()
+      if (data.isLargeData) await yieldToPaint()
       if (useData.getState().dataCols !== dataCols) throw new Error('数据已变更，请核对变量后重试')
       const timestamp = Date.now()
       const { columns } = prepareVariableChange(dataCols, change)

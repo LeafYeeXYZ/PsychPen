@@ -145,7 +145,7 @@ function outputColumn(name: string, source?: Variable): Variable {
       : {}),
   }
 }
-export function toWide(rows: Observation[], cols: Variable[], step: WideStep) {
+function toWide(rows: Observation[], cols: Variable[], step: WideStep) {
   const { id, time, policy } = step
   if (![id, time].every((key) => cols.some((c) => c.name === key)))
     throw new Error('找不到被试 ID 或时点列')

@@ -5,7 +5,7 @@ import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnaly
 import { useData } from '../hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
-import { sleep } from '../lib/utils'
+import { yieldToPaint } from '../lib/utils'
 import { prepareAction } from './dataActions'
 import { Funcs } from './enum'
 import { executeUtility } from './executeUtility'
@@ -212,7 +212,7 @@ export async function executeTool(
   if (disabled) throw new Error('正在处理其他数据操作，请稍后重试')
   setDisabled(true)
   try {
-    if (isLargeData) await sleep()
+    if (isLargeData) await yieldToPaint(signal)
     signal.throwIfAborted()
     checkRevision(revision)
     await run()

@@ -17,14 +17,8 @@ import partial from './r/partial.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
-export type PartialOptions = { variables: string[]; controls: string[]; correction?: Correction }
-export async function partialCorrelation(
-  rows: DataRow[],
-  options: PartialOptions,
-  signal: AbortSignal,
-) {
-  return (await partialAnalysis(rows, options, signal)).report
-}
+type PartialOptions = { variables: string[]; controls: string[]; correction?: Correction }
+
 export async function partialAnalysis(
   rows: DataRow[],
   { variables, controls, correction = 'holm' }: PartialOptions,

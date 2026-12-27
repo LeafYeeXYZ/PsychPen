@@ -6,7 +6,7 @@ export interface TableStyle {
   digits: number
   stars: boolean
 }
-export const standardStyle: TableStyle = { digits: 3, stars: true }
+const standardStyle: TableStyle = { digits: 3, stars: true }
 /** 整数用于计数与序号。带格式的估计和区间保留计算精度。 */
 export type Cell =
   | string

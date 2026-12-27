@@ -15,7 +15,7 @@ export interface DocumentInput {
   sections: Content[]
 }
 export type Grid = { kind: 'grid'; headers: string[]; rows: string[][]; repeat: number }
-export type Block =
+type Block =
   | Grid
   | { kind: 'image'; png: Uint8Array; caption: string }
   | { kind: 'heading' | 'detail' | 'note' | 'body'; text: string }

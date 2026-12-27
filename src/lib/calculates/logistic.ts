@@ -11,7 +11,7 @@ export const logisticKinds = {
   ordinal: '有序 Logistic',
   multinomial: '多项 Logistic',
 }
-export interface LogisticOptions {
+interface LogisticOptions {
   y: string
   x?: string[]
   factor?: string

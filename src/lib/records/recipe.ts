@@ -5,11 +5,11 @@ import { addScale, describeRule, reverseFormula, type ScaleRule } from '../study
 import { reshape, describeShape, type Shape, type LongStep } from '../study/waves'
 import { shortId } from '../utils'
 
-export type ColumnSetting = Pick<
+type ColumnSetting = Pick<
   Variable,
   'name' | 'missingRange' | 'missingValues' | 'missingMethod' | 'missingRefer' | 'subVars'
 >
-export type Step =
+type Step =
   | Shape
   | { kind: 'score'; rule: ScaleRule }
   | { kind: 'settings'; columns: ColumnSetting[] }
@@ -136,7 +136,7 @@ export function sourceRows(data: DataRow[], recipe: Recipe) {
     ),
   )
 }
-export function materialize(source: DataRow[], recipe: Recipe) {
+export function replaySteps(source: DataRow[], recipe: Recipe) {
   let inverse: LongStep | undefined
   let data = source
   let columns: Variable[] = recipe.source.names.map((name) => ({ name }))
@@ -177,6 +177,11 @@ export function materialize(source: DataRow[], recipe: Recipe) {
       ]
     }
   }
+  return { data, columns, inverse }
+}
+
+export function materialize(source: DataRow[], recipe: Recipe) {
+  const { data, columns, inverse } = replaySteps(source, recipe)
   return { data, inverse, ...calculate(columns, data, recipe.filter, recipe.seed) }
 }
 

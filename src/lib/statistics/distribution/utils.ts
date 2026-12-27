@@ -66,7 +66,7 @@ export function regularizedGamma(shape: number, x: number, tail: 'lower' | 'uppe
   return tail === 'upper' ? upper : 1 - upper
 }
 
-export function gammaln(x: number): number {
+function gammaln(x: number): number {
   if (x < 0.5) {
     return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * x)) - gammaln(1 - x)
   }
@@ -79,7 +79,7 @@ export function gammaln(x: number): number {
   return LOG_SQRT_2PI + (x_ + 0.5) * Math.log(tmp) - tmp + Math.log(t)
 }
 
-export function betacf(x: number, a: number, b: number): number {
+function betacf(x: number, a: number, b: number): number {
   const fpmin = 1e-30
   const eps = 3e-14
   const maxIter = 1000

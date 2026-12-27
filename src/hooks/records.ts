@@ -2,7 +2,7 @@ import { engineFor } from '../lib/calculates/task'
 import { entryOf, type Origin, type Completed, type Plan, type Entry } from '../lib/records/archive'
 import { validateForm, parameters } from '../lib/records/parameters'
 import { checkSource, materialize, sameRecipe, sourceRows } from '../lib/records/recipe'
-import { sleep } from '../lib/utils'
+import { yieldToPaint } from '../lib/utils'
 import { useData } from './useData'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from './useNav'
 
@@ -33,6 +33,9 @@ export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, 
   if (!study || !data) throw new Error('请先导入数据')
   if (!previous || previous.study !== study.id) checkSource(study.recipe.source, plan.recipe.source)
   signal.throwIfAborted()
+  await yieldToPaint(signal)
+  signal.throwIfAborted()
+  if (useData.getState().revision !== revision) throw new Error('数据已变更，请重新复算')
   const different = original && !sameRecipe(plan.recipe, study.recipe)
   const method = methods[plan.method]
   const { tool, raw } = parameters(method, plan.values)
@@ -46,8 +49,6 @@ export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, 
   }
   if (!rows.length) throw new Error('本次筛选没有可用记录')
   const { columns } = tool.resolve(raw, cols)
-  await sleep()
-  signal.throwIfAborted()
   const result = await tool.execute(raw, { rows, cols, signal })
   signal.throwIfAborted()
   if (useData.getState().revision !== revision) throw new Error('数据已变更，未写入过期结果')

@@ -2,7 +2,7 @@ import { Form } from 'antd'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { trackTask } from '../lib/calculates/task'
-import { sleep } from '../lib/utils'
+import { yieldToPaint } from '../lib/utils'
 import { useData } from './useData'
 import { useNav } from './useNav'
 import { usePlotRequest } from './usePlotRequest'
@@ -60,7 +60,7 @@ export function usePlot<T extends object>(
       signal.throwIfAborted()
       const options = values ?? (await form.validateFields())
       signal.throwIfAborted()
-      if (useData.getState().isLargeData) await sleep()
+      if (useData.getState().isLargeData) await yieldToPaint(signal)
       signal.throwIfAborted()
       await generate(options, signal)
       signal.throwIfAborted()

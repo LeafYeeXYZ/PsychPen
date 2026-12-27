@@ -69,7 +69,7 @@ export function Fields() {
           列的缺失规则，并重新计算统计摘要与筛选。原始值保留，值标签只在数据表中显示。已有计分列保持当时的规则，可在量表计分中修订
         </p>
       ),
-      action: () => useData.getState().setFields([...fields, ...retained], next),
+      action: () => useData.getState().updateData(next, [...fields, ...retained]),
     })
   }
   return (

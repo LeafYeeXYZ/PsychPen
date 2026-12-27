@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 
-import { conditionalReport } from '../src/lib/calculates/conditional'
+import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { closeIdleR } from '../src/lib/calculates/r/runtime'
 import { moderation } from '../src/lib/calculates/regressionReports'
 import { structuralReport } from '../src/lib/calculates/structural'
@@ -53,25 +53,26 @@ describe('有调节的中介与显著区间', () => {
     expect(() => moderation(data, { ...base, y: 'm', points: '1,e' })).toThrow('W 取值')
   })
   it('两阶段指数与独立 R 回归乘积一致，固定种子完整复现', async () => {
-    const a = await conditionalReport(data, opts, signal)
+    const a = (await conditionalAnalysis(data, opts, signal)).report
     expect(a).toContain('.419')
     expect(a).toContain('-.201')
     expect(a).toContain('200 / 200')
-    expect(await conditionalReport(data, opts, signal)).toBe(a)
-    const b = await conditionalReport(data, { ...opts, stage: 'second', points: '4' }, signal)
+    expect((await conditionalAnalysis(data, opts, signal)).report).toBe(a)
+    const b = (await conditionalAnalysis(data, { ...opts, stage: 'second', points: '4' }, signal))
+      .report
     expect(b).toContain('-.243')
     expect(b).not.toMatch(/NaN|undefined/)
   }, 30000)
   it('二分类参照顺序决定指数方向，拒绝共线和重复列', async () => {
     const c = { ...opts, kind: 'categorical' as const, w: 'g', controls: [] }
-    const first = await conditionalReport(data, c, signal),
-      other = await conditionalReport(data, { ...c, reference: 'B' }, signal)
+    const first = (await conditionalAnalysis(data, c, signal)).report,
+      other = (await conditionalAnalysis(data, { ...c, reference: 'B' }, signal)).report
 
     expect(index(first)).toBeCloseTo(-index(other), 6)
     expect(other).toContain('0 = B')
-    await expect(conditionalReport(data, { ...opts, w: 'x' }, signal)).rejects.toThrow('重复')
+    await expect(conditionalAnalysis(data, { ...opts, w: 'x' }, signal)).rejects.toThrow('重复')
     await expect(
-      conditionalReport(
+      conditionalAnalysis(
         data.map((d) => ({ ...d, w: d.x })),
         opts,
         signal,

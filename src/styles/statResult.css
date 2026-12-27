@@ -192,12 +192,6 @@ body {
 a {
   color: inherit;
 }
-.katex-display {
-  display: block;
-  overflow-x: auto;
-  margin: 1rem auto;
-}
-
 .cited-row {
   background: color-mix(in srgb, currentColor 12%, transparent);
   outline: 2px solid currentColor;

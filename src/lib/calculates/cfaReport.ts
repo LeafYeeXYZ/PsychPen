@@ -7,7 +7,7 @@ import fitMeasures from './r/fitMeasures.R?raw'
 import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
-export type CfaOptions = {
+type CfaOptions = {
   factors: { name: string; items: string[] }[]
   estimator: (typeof cfaEstimators)[number]
   missing: 'listwise' | 'fiml'

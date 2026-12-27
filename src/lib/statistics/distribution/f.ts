@@ -1,5 +1,3 @@
-import { centralF } from 'jstat-esm'
-
 import { ibeta, positiveQuantile } from './utils.ts'
 
 /**
@@ -78,16 +76,4 @@ export function p2f(p: number, df1: number, df2: number, twoside = false): numbe
   const tail = twoside ? p / 2 : p
   if (tail > 0.5) return 1 / p2f(1 - tail, df2, df1)
   return positiveQuantile(1, (f) => f2p(f, df1, df2) > tail)
-}
-
-/**
- * Generate a random number from a f distribution
- *
- * 从 f 分布中生成一个随机数
- * @param df1 degree of freedom 1
- * @param df2 degree of freedom 2
- * @returns random number from a f distribution
- */
-export function randomF(df1: number, df2: number): number {
-  return centralF.sample(df1, df2)
 }
