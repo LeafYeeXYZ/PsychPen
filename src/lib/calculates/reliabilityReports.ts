@@ -1,10 +1,10 @@
-import type { WebR } from 'webr'
-
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { AlphaRealiability, CorrRealiability, HalfRealiability } from '../statistics/reliability'
-import { jsArrayToRMatrix, markS } from '../utils'
+import { markS } from '../utils'
 import { sortGroupLabels } from './groups'
+import omegaScript from './r/omega.R?raw'
+import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
 export interface CorrReliabilityOptions {
@@ -106,21 +106,6 @@ ${table.join('\n')}
 `
 }
 
-// webR 实例由各次分析共用。取消当前等待并丢弃迟到的结果，避免中断其他任务。
-async function waitForR<T>(start: () => Promise<T>, signal: AbortSignal) {
-  signal.throwIfAborted()
-  const { promise, reject } = Promise.withResolvers<never>()
-  const cancel = () => reject(signal.reason)
-  signal.addEventListener('abort', cancel, { once: true })
-  try {
-    const result = await Promise.race([start(), promise])
-    signal.throwIfAborted()
-    return result
-  } finally {
-    signal.removeEventListener('abort', cancel)
-  }
-}
-
 const reference = `
 ##### 参考文献
 
@@ -131,7 +116,6 @@ export async function homoReliabilityReport(
   rows: DataRow[],
   { variables, group, calculateOmega, manualNFactors }: HomoReliabilityOptions,
   signal: AbortSignal,
-  getR: () => Promise<Pick<WebR, 'evalRNumber'>>,
 ) {
   signal.throwIfAborted()
   const groups = samples(rows, variables, group)
@@ -145,20 +129,22 @@ export async function homoReliabilityReport(
         manualNFactors > variables.length)
     )
       throw new Error('Omega 因子数须为不超过题目数的正整数')
-    const factors = manualNFactors == null ? '' : `, nfactors = ${manualNFactors}`
-    const r = await waitForR(getR, signal)
+    const failure = 'Omega 计算失败，请检查题目变异、样本量和因子数'
     for (const { items } of groups) {
       signal.throwIfAborted()
-      const code = `psych::omega(${jsArrayToRMatrix(items, true)}${factors}, plot = FALSE)$omega.tot`
-      try {
-        const value = await waitForR(() => r.evalRNumber(code), signal)
-        if (!Number.isFinite(value)) throw new Error('Omega 系数无效')
-        omega.push(value)
-      } catch (cause) {
-        signal.throwIfAborted()
-        // R 错误可能带有原始矩阵，不能直接返回给 AI 服务。
-        throw new Error('Omega 计算失败，请检查题目变异、样本量和因子数', { cause })
-      }
+      const result = await runR(
+        {
+          script: omegaScript,
+          dependency: 'psych',
+          columns: items,
+          params: { factors: manualNFactors ?? 0 },
+          failure,
+        },
+        signal,
+      )
+      const [value] = result.row('omega')
+      if (!Number.isFinite(value)) throw new Error(failure)
+      omega.push(value)
     }
   }
   const table = groups.map(

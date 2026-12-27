@@ -6,6 +6,7 @@ import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { multipleMediationReport } from '../src/lib/calculates/multipleMediation'
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
 import { rankReport } from '../src/lib/calculates/rankReports'
+import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 
 // 与常规浏览器一样使用 PostMessage，防止 Node 默认的共享内存通道掩盖二进制传输问题。
 vi.mock('webr', async (importOriginal) => {
@@ -187,6 +188,23 @@ describe('模型输入检查', () => {
 
 // 常规 CI 离线运行。设置 TEST_WEBR_PACKAGES=1 时在临时 WASM 文件系统安装真实 R 包。
 describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaan 集成', () => {
+  it('Omega 复用可取消的会话，按整行输入题目矩阵', async () => {
+    const items = Array.from({ length: 150 }, (_, i) => {
+      const f = Math.sin(i * 0.37)
+      return {
+        a: f + Math.cos(i * 0.57),
+        b: f + Math.sin(i * 0.67),
+        c: f + Math.cos(i * 0.83),
+        d: f + Math.sin(i * 0.91),
+      }
+    })
+    const result = await homoReliabilityReport(
+      items,
+      { variables: ['a', 'b', 'c', 'd'], calculateOmega: true, manualNFactors: 1 },
+      signal,
+    )
+    expect(result).toMatch(/150 \| <i>\.\d+<\/i> \| <i>\.(79|80|81)\d<\/i>/)
+  }, 120000)
   const variables = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
   let state = 21
   function noise() {

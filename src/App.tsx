@@ -22,7 +22,8 @@ import { VariableView } from './components/views/VariableView'
 import { useData } from './hooks/useData'
 import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
 import { useProcessing } from './hooks/useProcessing'
-import { useStates } from './hooks/useStates'
+import { useStates, watchTheme } from './hooks/useStates'
+import { closeR } from './lib/calculates/r/runtime'
 
 const Drawer = lazy(() => import('antd/es/drawer'))
 const AI = lazy(() => import('./components/assistant/AI').then((m) => ({ default: m.AI })))
@@ -114,7 +115,7 @@ export function App() {
   const dark = useStates((s) => s.isDarkMode)
   const hasData = useData((s) => Boolean(s.data))
   const processing = useProcessing()
-  const status = useStates((s) => s.titleContent) || (processing ? '正在处理数据…' : '')
+  const status = processing ? '正在处理数据' : ''
   const setMessage = useStates((s) => s.setMessageApi)
   const [api, holder] = message.useMessage({ top: 72 })
   const page = useNav((s) => s.activeMainPage)
@@ -130,7 +131,20 @@ export function App() {
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
   useEffect(() => {
     setMessage(api)
+    return () => setMessage(null)
   }, [api, setMessage])
+  useEffect(watchTheme, [])
+  useEffect(() => {
+    window.addEventListener('pagehide', closeR)
+    const unsubscribe = useData.subscribe((next, prev) => {
+      if (next.dataset !== prev.dataset) closeR()
+    })
+    return () => {
+      unsubscribe()
+      window.removeEventListener('pagehide', closeR)
+      closeR()
+    }
+  }, [])
   useEffect(() => {
     document.title =
       'PsychPen · ' + (hasData || page !== '数据' ? page : '在线统计分析与数据可视化')

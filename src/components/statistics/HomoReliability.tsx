@@ -1,7 +1,6 @@
 import { Form, InputNumber, Radio, Space } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
-import { useStates } from '../../hooks/useStates'
 import {
   homoReliabilityReport,
   type HomoReliabilityOptions as Option,
@@ -10,10 +9,7 @@ import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function HomoReliability() {
-  const getR = useStates((state) => state.getR)
-  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(
-    (rows, values, signal) => homoReliabilityReport(rows, values, signal, getR),
-  )
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(homoReliabilityReport)
 
   return (
     <div className="component-main">

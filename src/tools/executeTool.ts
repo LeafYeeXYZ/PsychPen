@@ -184,7 +184,6 @@ export async function executeTool(
       rows,
       cols,
       signal,
-      getR: useStates.getState().getR,
     })
     checkRevision(revision)
     const detached = before.changed()

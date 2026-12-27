@@ -62,17 +62,6 @@ export function sleep(ms = 100): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-/**
- * 把二维数组转换为 R 的矩阵
- * @param arr 二维数组
- * @param transpose 是否转置 (默认不转置)
- * @returns R 的矩阵
- */
-export function jsArrayToRMatrix(arr: number[][], transpose = false): string {
-  const matrix = `matrix(c(${arr.flat().join(', ')}), nrow = ${arr.length}, byrow = TRUE)`
-  return transpose ? `t(${matrix})` : matrix
-}
-
 /** 公式仅简化舍入误差范围内的尾数，保留大截距与微小斜率的有效精度。 */
 export function formatCoefficient(value: number) {
   const simple = Number(value.toPrecision(12))

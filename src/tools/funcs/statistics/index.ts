@@ -233,8 +233,8 @@ export const analysisTools = [
       numeric: input.variables,
       group: input.group,
     }),
-    async (values, { rows, signal, getR }) =>
-      (await reliability()).homoReliabilityReport(rows, values, signal, getR),
+    async (values, { rows, signal }) =>
+      (await reliability()).homoReliabilityReport(rows, values, signal),
   ),
   analysis(
     Funcs.SIMPLE_MEDIATOR_TEST,

@@ -31,7 +31,6 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
   const [drawing, setDrawing] = useState<{ display: ToolDisplay; controller: AbortController }>()
   const revision = useData((s) => s.revision)
   const currentPage = useNav((s) => s.currentPageInfo())
-  const runtimeStatus = useStates((s) => s.titleContent)
   const api = useStates((s) => s.messageApi)
   const ref = useRef<HTMLDivElement>(null)
   const entries = useRef<HTMLDivElement>(null)
@@ -212,7 +211,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
           {pending && <ToolCall pending={pending} />}
           {status && (
             <p role="status" className="agent-hint">
-              {runtimeStatus || status}
+              {status}
             </p>
           )}
         </div>

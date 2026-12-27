@@ -2,7 +2,7 @@ import type { WebR } from 'webr'
 
 import wrapper from './wrapper.R?raw'
 
-type Dependency = 'psych' | 'lavaan' | 'semTools' | 'MASS' | 'nnet'
+type Dependency = 'psych' | 'lavaan' | 'semTools' | 'MASS' | 'nnet' | 'nlme'
 type Session = { r: WebR; packages: Set<Dependency> }
 interface Job {
   script: string
@@ -14,15 +14,40 @@ interface Job {
 
 // 一次只借出一个实例给一个任务。取消长时间拟合时直接关闭该 Worker，不影响并发分析。
 let idle: Session | undefined
+let expiry: ReturnType<typeof setTimeout> | undefined
+let lifecycle = new AbortController()
+const reporters = new WeakMap<AbortSignal, (label: string) => void>()
+
+export function trackR(signal: AbortSignal, report: (label: string) => void) {
+  reporters.set(signal, report)
+  return () => reporters.delete(signal)
+}
+
+export function closeR() {
+  lifecycle.abort()
+  lifecycle = new AbortController()
+  closeIdleR()
+}
+
+if (import.meta.hot) import.meta.hot.dispose(closeR)
+
 export function closeIdleR() {
+  clearTimeout(expiry)
   idle?.r.close()
   idle = undefined
 }
 
-async function prepareSession(session: Session, signal: AbortSignal, dependency?: Dependency) {
+async function prepareSession(
+  session: Session,
+  signal: AbortSignal,
+  dependency?: Dependency,
+  progress?: (label: string) => void,
+) {
   const { r, packages } = session
   await r.init()
+  signal.throwIfAborted()
   if (dependency && !packages.has(dependency)) {
+    progress?.(`正在加载 ${dependency} 扩展包`)
     try {
       await r.installPackages([dependency])
     } catch (error) {
@@ -30,6 +55,7 @@ async function prepareSession(session: Session, signal: AbortSignal, dependency?
       if (signal.aborted || !/download|network|fetch|timeout/i.test(String(error))) throw error
       await r.installPackages([dependency])
     }
+    signal.throwIfAborted()
     if (
       !(await r.evalRBoolean('requireNamespace(pkg, quietly=TRUE)', { env: { pkg: dependency } }))
     )
@@ -60,11 +86,16 @@ function unpack(lines: string[]) {
 
 export async function runR(
   { script, dependency, columns, params, failure }: Job,
-  signal: AbortSignal,
+  owner: AbortSignal,
 ) {
+  const timeout = new AbortController()
+  const signal = AbortSignal.any([owner, lifecycle.signal, timeout.signal])
   signal.throwIfAborted()
+  const progress = reporters.get(owner)
+  if (!idle) progress?.('正在启动 R 计算环境')
   const { WebR } = await import('webr')
   signal.throwIfAborted()
+  clearTimeout(expiry)
   const session: Session = idle ?? {
     r: new WebR({
       ...(typeof location !== 'undefined'
@@ -81,11 +112,12 @@ export async function runR(
   let timer: ReturnType<typeof setTimeout> | undefined
   let ready = false
   try {
-    timer = setTimeout(() => reject(new Error('R 初始化超时')), 120000)
-    await Promise.race([prepareSession(session, signal, dependency), interrupted])
+    timer = setTimeout(() => timeout.abort(new Error('R 初始化超时')), 120000)
+    await Promise.race([prepareSession(session, signal, dependency, progress), interrupted])
     clearTimeout(timer)
     signal.throwIfAborted()
     ready = true
+    progress?.('正在计算')
     const n = columns[0].length
     const buffer = new Float64Array(n * columns.length)
     columns.forEach((column, j) => {
@@ -111,13 +143,18 @@ export async function runR(
       interrupted,
     ])
     signal.throwIfAborted()
+    // 清空包安装与计算期间的输出消息，避免复用时不断积累。
+    await Promise.race([session.r.flush(), interrupted])
+    signal.throwIfAborted()
     const result = unpack(output)
-    if (!idle) idle = session
-    else session.r.close()
+    if (!idle) {
+      idle = session
+      expiry = setTimeout(closeIdleR, 60_000)
+    } else session.r.close()
     return result
   } catch (cause) {
     session.r.close()
-    signal.throwIfAborted()
+    if (!timeout.signal.aborted) signal.throwIfAborted()
     throw new Error(ready ? failure : `webR ${dependency ?? ''} 加载失败，请检查网络后重试`, {
       cause,
     })

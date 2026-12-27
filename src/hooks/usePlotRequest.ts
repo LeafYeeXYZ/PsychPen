@@ -19,16 +19,23 @@ export const usePlotRequest = create<{
   sequence: 0,
 }))
 
-useNav.subscribe((next, prev) => {
+const unsubscribePage = useNav.subscribe((next, prev) => {
   if (
     next.activeMainPage !== prev.activeMainPage ||
     next.activePlotsViewSubPage !== prev.activePlotsViewSubPage
   )
     usePlotRequest.setState({ current: undefined })
 })
-useData.subscribe((next, prev) => {
+const unsubscribeRows = useData.subscribe((next, prev) => {
   if (next.revision !== prev.revision) usePlotRequest.setState({ current: undefined })
 })
+
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    unsubscribePage()
+    unsubscribeRows()
+    usePlotRequest.getState().pending?.fail(new Error('绘图页面已更新'))
+  })
 
 /** 请求只在对应页面首次挂载时消费。须等页面实际生成图表后才向助手返回成功。 */
 export function requestPlot(

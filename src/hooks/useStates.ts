@@ -1,5 +1,4 @@
 import type { MessageInstance } from 'antd/es/message/interface'
-import type { WebR } from 'webr'
 import { create } from 'zustand'
 
 const system = matchMedia('(prefers-color-scheme: dark)')
@@ -10,10 +9,8 @@ function prefersDark() {
 }
 
 interface GlobalState {
-  getR: () => Promise<WebR>
-  titleContent: string
   messageApi: MessageInstance | null
-  setMessageApi: (api: MessageInstance) => void
+  setMessageApi: (api: MessageInstance | null) => void
   isDarkMode: boolean
   toggleTheme: () => void
   disabled: boolean
@@ -21,38 +18,7 @@ interface GlobalState {
 }
 
 export const useStates = create<GlobalState>()((set, get) => {
-  let ready: Promise<WebR> | undefined
-  async function initR() {
-    set({ titleContent: '正在加载 R 语言模块…' })
-    let session: WebR | undefined
-    let timer: ReturnType<typeof setTimeout> | undefined
-    try {
-      const { WebR } = await import('webr')
-      const r = new WebR({
-        baseUrl: new URL('/_webr/', location.origin).href,
-        downloadTimeout: 60_000,
-      })
-      session = r
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('R 初始化超时')), 120000)
-      })
-      await Promise.race([r.init(), timeout])
-      set({ titleContent: '正在安装 R 依赖包…' })
-      await Promise.race([r.installPackages(['psych']), timeout])
-      await r.evalRVoid('library(psych)')
-      return r
-    } catch (cause) {
-      ready = undefined
-      session?.close()
-      throw new Error('R 语言模块加载失败，请检查网络后重试', { cause })
-    } finally {
-      clearTimeout(timer)
-      set({ titleContent: '' })
-    }
-  }
   return {
-    getR: () => (ready ??= initR()),
-    titleContent: '',
     messageApi: null,
     setMessageApi: (messageApi) => set({ messageApi }),
     disabled: false,
@@ -72,4 +38,8 @@ export const useStates = create<GlobalState>()((set, get) => {
     },
   }
 })
-system.addEventListener('change', () => useStates.setState({ isDarkMode: prefersDark() }))
+const update = () => useStates.setState({ isDarkMode: prefersDark() })
+export function watchTheme() {
+  system.addEventListener('change', update)
+  return () => system.removeEventListener('change', update)
+}

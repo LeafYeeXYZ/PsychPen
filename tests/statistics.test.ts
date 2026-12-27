@@ -27,7 +27,7 @@ import {
   t2p,
   p2t,
 } from '../src/lib/statistics'
-import { formatCoefficient, jsArrayToRMatrix, markCoefficient, markS } from '../src/lib/utils'
+import { formatCoefficient, markCoefficient, markS } from '../src/lib/utils'
 
 it('回归方程只去除机器舍入产生的尾数，保留小斜率和大截距', () => {
   expect(formatCoefficient(2.0000000000000018)).toBe('2')
@@ -115,17 +115,6 @@ describe('统计量与 R 参考值一致', () => {
     expect(split.alpha[0]).toBeCloseTo(0.9440789473684, 9)
     expect(split.alpha[1]).toBeCloseTo(0.8346268656716, 9)
     expect(new HalfRealiability([x, x], [y, y]).r[0]).toBeCloseTo(0.9553548502081, 9)
-  })
-  it('传给 R 的项目矩阵按每行一个被试排列', () => {
-    expect(
-      jsArrayToRMatrix(
-        [
-          [1, 2, 3],
-          [4, 5, 6],
-        ],
-        true,
-      ),
-    ).toBe('t(matrix(c(1, 2, 3, 4, 5, 6), nrow = 2, byrow = TRUE))')
   })
   it('总效应来自 lm(y ~ x)，并等于直接效应与间接效应之和', () => {
     const model = new SimpleMediationModel(x, z, y)

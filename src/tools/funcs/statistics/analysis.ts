@@ -1,4 +1,3 @@
-import type { WebR } from 'webr'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
@@ -12,7 +11,6 @@ interface Context {
   rows: DataRow[]
   cols: Variable[]
   signal: AbortSignal
-  getR: () => Promise<WebR>
 }
 
 type Method = (typeof methods)[keyof typeof methods]
