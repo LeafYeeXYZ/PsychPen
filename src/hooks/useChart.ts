@@ -77,24 +77,28 @@ export function useChartId() {
   useEffect(() => {
     const host = document.getElementById(id)
     if (!host) return
-    const stopObserving = observeSize(host, () => {
-      const instance = getInstanceByDom(host)
-      if (
-        instance &&
-        (instance.getWidth() !== host.clientWidth || instance.getHeight() !== host.clientHeight)
-      )
-        instance.resize()
-    })
-    const unsubscribe = useStates.subscribe(({ isDarkMode }, previous) => {
-      if (previous.isDarkMode !== isDarkMode) getInstanceByDom(host)?.setTheme(theme(isDarkMode))
-    })
-    return () => {
-      unsubscribe()
-      stopObserving()
-      getInstanceByDom(host)?.dispose()
-    }
+    return watchChart(host)
   }, [id])
   return id
+}
+
+export function watchChart(host: HTMLElement) {
+  const stopObserving = observeSize(host, () => {
+    const instance = getInstanceByDom(host)
+    if (
+      instance &&
+      (instance.getWidth() !== host.clientWidth || instance.getHeight() !== host.clientHeight)
+    )
+      instance.resize()
+  })
+  const unsubscribe = useStates.subscribe(({ isDarkMode }, previous) => {
+    if (previous.isDarkMode !== isDarkMode) getInstanceByDom(host)?.setTheme(theme(isDarkMode))
+  })
+  return () => {
+    unsubscribe()
+    stopObserving()
+    getInstanceByDom(host)?.dispose()
+  }
 }
 export function chartFor(host: HTMLElement | null) {
   if (!host?.isConnected) throw new Error('无法找到图表容器')

@@ -19,7 +19,10 @@ export default defineConfig({
     !process.env.VITEST && cloudflare(),
   ],
   // 每个 webR 测试文件会启动独立的 WASM Worker，按文件串行执行以限制峰值内存。
-  test: { fileParallelism: false },
+  test: {
+    fileParallelism: false,
+    ...(process.env.TEST_WEBR_PACKAGES === '1' && { reporters: ['default'], silent: false }),
+  },
   optimizeDeps: { exclude: ['jieba-wasm', 'webr'] },
   staged: {
     '*': 'vp check --fix',

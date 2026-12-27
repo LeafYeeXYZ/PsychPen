@@ -59,11 +59,16 @@
   font-weight: 600;
   border-color: var(--accent);
 }
-.component-form :is(.ant-input-number, .ant-select, .ant-input-affix-wrapper).ant-select-focused,
+.component-form .ant-select-focused,
 .component-form .ant-input-number-focused,
+.component-form .ant-input-affix-wrapper-focused,
+.component-form .ant-input:not(.ant-input-affix-wrapper input):focus-visible,
 .agent-config .ant-input:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+.ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  box-shadow: inset 3px 0 var(--accent);
 }
 .ant-select-dropdown .ant-select-item-option-selected::after {
   color: var(--accent);
@@ -260,6 +265,14 @@
   }
 }
 @media (pointer: coarse) {
+  .component-form :is(.ant-select, .ant-input-number, .ant-input),
+  .ant-select-dropdown .ant-select-item-option {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+  .component-form :is(.ant-input, .ant-input-number-input, .ant-select-input) {
+    font-size: 1rem;
+  }
   .action-button,
   .form-actions .action-button,
   .panel-options button {

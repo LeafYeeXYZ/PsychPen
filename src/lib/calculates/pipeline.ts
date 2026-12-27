@@ -24,7 +24,11 @@ export function prepareRows(raw: Record<string, unknown>[]) {
 
 export function calculate(columns: Variable[], data: DataRow[], expression = '') {
   const original = columns.filter((c) => !c.derived)
-  const cleaned = missing(original, data).updatedRows
+  // 只有插值、缺失编码和子变量会写入行。纯描述和筛选共享只读源行。
+  const writes = original.some(
+    (col) => col.missingMethod || col.missingValues?.length || col.subVars,
+  )
+  const cleaned = writes ? missing(original, data).updatedRows : data
   const before = describe(original, cleaned).updatedCols
   const derived = derive(before, cleaned)
   const added = derived.updatedCols.filter((c) => c.derived)

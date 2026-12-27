@@ -44,7 +44,7 @@ async function restore(): Promise<Snapshot> {
   const [data, dataCols, dataRows, isLargeData, filterExpression, version] = await Promise.all([
     read<DataRow[]>('data'),
     read<Variable[]>('data_cols'),
-    read<DataRow[]>('data_rows'),
+    read<DataRow[] | null>('data_rows'),
     read<boolean>('is_large_data'),
     read<string>('filter_expression'),
     read<number>('snapshot_version'),
@@ -54,7 +54,8 @@ async function restore(): Promise<Snapshot> {
   const expression = filterExpression ?? ''
   const result = { ...empty, data, isLargeData: isLargeData ?? false, filterExpression: expression }
   // 当前版本已经原子保存所有列和行，避免刷新时重新抽取随机筛选样本
-  if (version === 1 && dataCols?.length && dataRows) return { ...result, dataCols, dataRows }
+  if (version === 1 && dataCols?.length && dataRows !== undefined)
+    return { ...result, dataCols, dataRows: dataRows ?? data }
   try {
     return { ...result, ...calculate(cols, data, expression) }
   } catch {
@@ -80,7 +81,7 @@ export const useData = create<DataState>()((set, get) => {
         ['snapshot_version', 1],
         ['data', data],
         ['data_cols', dataCols],
-        ['data_rows', dataRows],
+        ['data_rows', dataRows === data ? null : dataRows],
         ['is_large_data', isLargeData],
         ['filter_expression', filterExpression],
       ])

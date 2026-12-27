@@ -7,6 +7,21 @@ import { displayValue } from '../src/lib/utils'
 import type { Variable } from '../src/types'
 
 describe('原始数据、变量和筛选', () => {
+  it('只读筛选共用源行，写入型转换隔离数据', () => {
+    const { data, cols } = prepareRows([{ x: 1 }, { x: 2 }, { x: 3 }])
+    const original = structuredClone(data)
+    data.forEach(Object.freeze)
+    expect(calculate(cols, data).dataRows).toBe(data)
+    expect(calculate(cols, data, ':::x::: > 1').dataRows[0]).toBe(data[1])
+    const { dataRows } = calculate(
+      [{ name: 'x', missingValues: [1], subVars: { center: true } }],
+      data,
+    )
+    expect(dataRows[0].x).toBeUndefined()
+    expect(dataRows[1].x_中心化).toBe(-0.5)
+    expect(data).toEqual(original)
+  })
+
   it('预览隐藏浮点尾差并保留极小值，原始数值不变', () => {
     const { data, cols } = prepareRows([{ a: 0.1, b: 0.2 }])
     const result = computeColumn('sum', ':::a::: + :::b:::', cols, data, data)

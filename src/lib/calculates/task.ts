@@ -1,3 +1,16 @@
+const engines = new WeakMap<AbortSignal, string>()
+export function trackEngine(signal: AbortSignal, engine: string) {
+  engines.set(signal, engine)
+}
+export function engineFor(signal: AbortSignal) {
+  return engines.get(signal)
+}
+
+let workers = 0
+export function activeWorkers() {
+  return workers
+}
+
 const reporters = new WeakMap<AbortSignal, (label: string) => void>()
 
 export function trackTask(signal: AbortSignal, report: (label: string) => void) {
@@ -20,6 +33,7 @@ export async function runWorker<T>(
 ) {
   signal.throwIfAborted()
   const worker = start()
+  workers++
   const { promise, resolve, reject } = Promise.withResolvers<T>()
   const listeners = new AbortController()
   const options = { signal: listeners.signal }
@@ -59,5 +73,6 @@ export async function runWorker<T>(
   } finally {
     listeners.abort()
     worker.terminate()
+    workers--
   }
 }

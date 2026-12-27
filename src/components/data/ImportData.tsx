@@ -29,6 +29,7 @@ export function ImportData() {
   const setDisabled = useStates((s) => s.setDisabled)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
+  const [reading, setReading] = useState(false)
   const picker = useRef<HTMLDialogElement>(null)
   const active = useRef<AbortController | null>(null)
   useEffect(
@@ -45,16 +46,20 @@ export function ImportData() {
     window.addEventListener('pagehide', () => controller.abort(), { signal })
     setDisabled(true)
     setError('')
+    setReading(true)
     setProgress(file ? '正在导入 ' + file.name : '正在加载' + examples[example].label)
     try {
       const { rows, large } = await loadRows(file, signal, example)
       signal.throwIfAborted()
+      setReading(false)
+      setProgress('正在汇总变量')
       await setData(rows, large)
     } catch (e) {
       if (!signal.aborted) setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
     } finally {
       controller.abort()
       active.current = null
+      setReading(false)
       setDisabled(false)
       setProgress('')
     }
@@ -157,7 +162,18 @@ export function ImportData() {
           </div>
           <div className="import-status">
             {progress ? (
-              <Activity variant="inline" label={progress} />
+              <>
+                <Activity variant="inline" label={progress} />
+                {reading && (
+                  <button
+                    type="button"
+                    className="action-button shrink-0"
+                    onClick={() => active.current?.abort()}
+                  >
+                    取消导入
+                  </button>
+                )}
+              </>
             ) : (
               <>
                 <Upload size={16} aria-hidden />

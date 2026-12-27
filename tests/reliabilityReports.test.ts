@@ -32,6 +32,7 @@ vi.mock('webr', () => ({
     close = close
     installPackages = install
     evalRBoolean = () => Promise.resolve(true)
+    evalRString = () => Promise.resolve('R psych')
     evalRRaw = evaluate
     flush = () => Promise.resolve([])
   },

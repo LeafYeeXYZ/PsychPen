@@ -152,7 +152,7 @@ export function App() {
     <ConfigProvider
       locale={zhCN}
       button={{ autoInsertSpace: false }}
-      form={{ colon: false, scrollToFirstError: { block: 'nearest' } }}
+      form={{ colon: false, scrollToFirstError: { block: 'nearest', focus: true } }}
       renderEmpty={() => <div className="empty-choice">没有可选项</div>}
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,

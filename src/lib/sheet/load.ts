@@ -1,3 +1,4 @@
+import { runWorker } from '../calculates/task'
 import { ImportTypes } from './formats'
 
 export const exampleNames = ['demo', 'mixed', 'profiles'] as const
@@ -19,9 +20,18 @@ export async function loadRows(file?: File, signal?: AbortSignal, example: Examp
   const ext = file.name.split('.').pop()?.toLowerCase()
   const type = Object.values(ImportTypes).find((name) => name === ext)
   if (!type) throw new Error('不支持该文件格式，请选择下方列出的格式')
+  const large = file.size > 1024 * 1024
+  if (large && typeof Worker !== 'undefined') {
+    const rows = await runWorker<Record<string, unknown>[]>(
+      () => new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' }),
+      { file, type },
+      signal ?? new AbortController().signal,
+    )
+    return { rows, large }
+  }
   const [{ importSheet }, buffer] = await Promise.all([import('./index'), file.arrayBuffer()])
   signal?.throwIfAborted()
   const rows = await importSheet(buffer, type)
   signal?.throwIfAborted()
-  return { rows, large: file.size > 1024 * 1024 }
+  return { rows, large }
 }

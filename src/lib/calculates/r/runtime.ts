@@ -1,10 +1,10 @@
 import type { WebR } from 'webr'
 
-import { progressFor } from '../task'
+import { progressFor, trackEngine } from '../task'
 import wrapper from './wrapper.R?raw'
 
 type Dependency = 'psych' | 'lavaan' | 'semTools' | 'MASS' | 'nnet' | 'nlme'
-type Session = { r: WebR; packages: Set<Dependency> }
+type Session = { r: WebR; packages: Set<Dependency>; versions: Map<string, string> }
 interface Job {
   script: string
   dependency?: Dependency
@@ -14,7 +14,11 @@ interface Job {
 }
 
 // 一次只借出一个实例给一个任务。取消长时间拟合时直接关闭该 Worker，不影响并发分析。
+let active = 0
 let idle: Session | undefined
+export function rSessionCounts() {
+  return { active, idle: idle ? 1 : 0 }
+}
 let expiry: ReturnType<typeof setTimeout> | undefined
 let lifecycle = new AbortController()
 export function closeR() {
@@ -98,8 +102,10 @@ export async function runR(
       downloadTimeout: 60000,
     }),
     packages: new Set(),
+    versions: new Map(),
   }
   idle = undefined
+  active++
   const { promise: interrupted, reject } = Promise.withResolvers<never>()
   const cancel = () => reject(signal.reason)
   signal.addEventListener('abort', cancel, { once: true })
@@ -108,6 +114,21 @@ export async function runR(
   try {
     timer = setTimeout(() => timeout.abort(new Error('R 初始化超时')), 120000)
     await Promise.race([prepareSession(session, signal, dependency, progress), interrupted])
+    const pkg = dependency ?? 'stats'
+    let version = session.versions.get(pkg)
+    if (!version) {
+      version = await Promise.race([
+        session.r.evalRString(
+          'paste(R.version.string, pkg, as.character(utils::packageVersion(pkg)))',
+          { env: { pkg } },
+        ),
+        interrupted,
+      ])
+      session.versions.set(pkg, version)
+      if (import.meta.env.MODE === 'test' && version.startsWith('R version '))
+        console.info('[runtime]', version)
+    }
+    trackEngine(owner, version)
     clearTimeout(timer)
     signal.throwIfAborted()
     ready = true
@@ -153,6 +174,7 @@ export async function runR(
       cause,
     })
   } finally {
+    active--
     clearTimeout(timer)
     signal.removeEventListener('abort', cancel)
   }
