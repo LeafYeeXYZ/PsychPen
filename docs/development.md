@@ -46,9 +46,11 @@ pnpm run dev
 
 [统计方法一览](statistics.md)列出了各入口使用的引擎。`src/hooks/useNav.ts` 定义入口和分类，`src/components/views/methodCatalog.ts` 维护用途与搜索别名。统计表单和助手共用 `src/lib/calculates` 下的报告函数。纯文本报告直接返回 Markdown，带图的结果额外保留供页面渲染的图表参数。
 
-`src/lib/calculates/r` 中的脚本随应用打包，`runtime.ts` 将数据作为数值矩阵传入 webR，分类编码、变量名和报告标签由 TypeScript 处理。运行中的任务独占会话，取消会关闭对应的 Worker。Omega 沿用独立会话，取消行为见[信度说明](factors.md)。
+`src/lib/calculates/r` 中的脚本随应用打包，`runtime.ts` 将数据作为数值矩阵传入 webR，分类编码、变量名和报告标签由 TypeScript 处理。运行中的任务独占会话，取消会关闭对应的 Worker。Omega 与其他模型使用同一套会话管理。最多保留一个空闲实例，闲置 60 秒、切换数据集、离开页面或卸载时回收。简单中介、潜在剖面和词云分词通过 `runWorker` 在完成、失败、取消或页面离开时终止对应实例。潜在剖面传输所选数值列和行号，返回的 CSV 仅在当前统计结果中持有。
 
-`pnpm test` 包含 TypeScript 数值对照、助手参数和基础 webR 测试。设置 `TEST_WEBR_PACKAGES=1` 可追加真实 `psych`、`lavaan` 和 `semTools` 测试，需要连接 webR 包仓库。在项目根目录运行 `TEST_WEBR_PACKAGES=1 pnpm run ci` 可连同类型、格式和构建一起检查。
+`tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。
+
+`pnpm test` 按测试文件串行执行，避免多个 webR 实例同时初始化。测试包含 TypeScript 数值对照、助手参数和基础 webR 测试。设置 `TEST_WEBR_PACKAGES=1` 可追加真实 `psych`、`lavaan`、`semTools`、`nlme` 等扩展包测试，需要连接 webR 包仓库。在项目根目录运行 `TEST_WEBR_PACKAGES=1 pnpm run ci` 可连同类型、格式和构建一起检查。
 
 ## 部署到 Cloudflare Workers
 
