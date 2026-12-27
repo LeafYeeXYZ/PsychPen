@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.7.0
+
+- 为 48 个统计入口增加本机分析记录。可回看手动与助手报告、恢复参数、查看数据修订和模型设置、比较前后样本数，并依次复算或取消。
+- 支持预览、导出和重新导入 JSON 步骤。按原表摘要核对数据，重放缺失处理、插值、子变量、计算列及筛选。随机抽样和简单中介 Bootstrap 可以指定种子。
+- 增加助手发送预览，支持限制可见变量、隐藏筛选及关闭工具读取。分析记录不保存逐行后验概率。
+
 ## 3.6.1
 
 - 超过 1 MiB 的文件改由独立线程解析，可在读取时取消。纯描述和筛选复用源行，减少重复存储和内存副本。

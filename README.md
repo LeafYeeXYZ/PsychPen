@@ -15,10 +15,10 @@
 
 首页「打开示例数据」右侧的箭头可选两份模拟数据。参照[多层、追踪和潜在剖面教程](docs/cluster-models.md)，可以复现零模型 ICC、组别变化轨迹和剖面分类结果。
 
-[48 个统计入口与计算方式](docs/statistics.md) · [12 种图表](docs/plots.md) · [AI 助手](docs/assistant.md) · [分布演示与换算](docs/tools.md) · [更新记录](CHANGELOG.md)
+[48 个统计入口与计算方式](docs/statistics.md) · [分析记录与复算](docs/records.md) · [12 种图表](docs/plots.md) · [AI 助手](docs/assistant.md) · [分布演示与换算](docs/tools.md) · [更新记录](CHANGELOG.md)
 
 [深色主题](readme/intro-3.png) · [手机预览](readme/mobile.png) · [GPL-3.0](LICENSE)
 
 ## 引用信息
 
-叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.6.1) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.6.1
+叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.7.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.7.0
