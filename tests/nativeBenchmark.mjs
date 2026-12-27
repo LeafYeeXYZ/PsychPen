@@ -13,11 +13,13 @@ const byVersion = {
   3.15: ['mann', 'wilcoxon', 'kruskal', 'friedman'],
   3.16: ['twoWay', 'mixed', 'ancovaReport', 'manovaReport', 'mancova'],
   3.17: ['model7', 'model14', 'parallel', 'serialGroup'],
+  3.18: ['binary', 'binaryFactor'],
 }
 const methods = byVersion[target]
 const mediation = target === '3.17'
 const rank = target === '3.15'
 function exportName(key) {
+  if (key.startsWith('binary')) return 'logisticReport'
   if (mediation)
     return key.startsWith('model') ? 'conditionalAnalysis' : 'multipleMediationAnalysis'
   if (rank) return 'rankReport'
@@ -31,7 +33,7 @@ if (
   (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
 )
   throw new Error(
-    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17]，exact 仅用于 3.15',
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
@@ -48,7 +50,7 @@ async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
     if (
-      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation)-.*\.js$/.test(
+      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation|logistic)-.*\.js$/.test(
         f,
       )
     )
@@ -166,6 +168,15 @@ async function measure(src, key, version, round) {
         const fn = (await import(url))[entry]
         const boot = { x: '支持', y: '投入', B: expand ? 100 : 1000, seed: 2026 }
         const opts = {
+          binary: { kind: 'binary', y: '再次达标', x: ['前测', '动机'], event: '1' },
+          binaryFactor: {
+            kind: 'binary',
+            y: '再次达标',
+            x: ['前测', '动机'],
+            factor: '年级',
+            reference: '高二',
+            event: '0',
+          },
           model7: { ...boot, m: '动机', w: '效能', kind: 'continuous', stage: 'first' },
           model14: {
             ...boot,
@@ -250,7 +261,7 @@ async function measure(src, key, version, round) {
         url: src.entries[key],
         expand: large,
         rankTest: rank,
-        linear: target === '3.16' || mediation,
+        linear: target === '3.16' || mediation || target === '3.18',
         exact: mode === 'exact',
       },
     )

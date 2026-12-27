@@ -59,7 +59,7 @@ export const engines = {
   psych: 'webR · psych',
   lavaan: 'webR · lavaan',
   cfa: 'webR · lavaan，多组有序题另用 semTools',
-  logistic: 'webR · stats，有序和多项另用 MASS 和 nnet',
+  logistic: '二元使用 TypeScript，有序和多项使用 webR · MASS 和 nnet',
   nlme: 'webR · nlme',
 }
 interface MethodInfo {

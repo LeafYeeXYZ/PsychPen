@@ -6,6 +6,7 @@ import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calcul
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
+import { logisticReport } from '../src/lib/calculates/logistic'
 import { iccReport } from '../src/lib/calculates/measurement'
 import { multilevelReport } from '../src/lib/calculates/mixed'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
@@ -314,6 +315,24 @@ async function checkNative(signal: AbortSignal) {
     '中介效应表或重抽样次数异常',
   )
   note('中介分析 Worker 取消、分组链式路径和模型 14 复算通过')
+  const binary = {
+    kind: 'binary' as const,
+    y: '再次达标',
+    x: ['前测', '动机'],
+    factor: '年级',
+    reference: '高二',
+    event: '0',
+  }
+  await cancel((s) => logisticReport(rows, binary, s))
+  const prediction = await logisticReport(rows, binary, signal)
+  template.innerHTML = renderMarkdown(prediction)
+  check(
+    prediction.includes('事件为 0') &&
+      prediction.includes('参照水平为 高二') &&
+      template.content.querySelectorAll('table').length === 3,
+    '二元 Logistic 编码或输出异常',
+  )
+  note('二元 Logistic 取消、改选事件与参照水平、预测和分类通过')
   const { active, idle } = rSessionCounts()
   check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
   note(

@@ -1,9 +1,9 @@
 import type { DataRow } from '../../types'
 import { c2p } from '../statistics/distribution'
+import { binaryLogit } from '../statistics/regression/binary'
+import { rankError, unstable } from '../statistics/regression/logitBase'
 import { coefficient, stat, table, interval, probability, sampleSize } from './analysisResult'
-import { completeRows, encodeGroups, numericColumns } from './groups'
-import script from './r/logistic.R?raw'
-import { runR } from './r/runtime'
+import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
 
 export const logisticKinds = {
@@ -19,11 +19,39 @@ interface LogisticOptions {
   event?: string
   kind: keyof typeof logisticKinds
 }
+async function categorical(
+  columns: number[][],
+  kind: 'ordinal' | 'multinomial',
+  signal: AbortSignal,
+) {
+  const [{ default: script }, { runR }] = await Promise.all([
+    import('./r/logistic.R?raw'),
+    import('./r/runtime'),
+  ])
+  const result = await runR(
+    {
+      script,
+      columns,
+      params: { kind },
+      dependency: kind === 'ordinal' ? 'MASS' : 'nnet',
+      failure: rankError,
+    },
+    signal,
+  )
+  if (result.has('unstable')) throw new Error(unstable)
+  return {
+    test: result.matrix('test'),
+    likelihood: result.row('likelihood'),
+    prediction: undefined,
+  }
+}
+
 export async function logisticReport(
   rows: DataRow[],
   { y, x = [], factor, reference, event, kind }: LogisticOptions,
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   if (!x.length && !factor) throw new Error('请至少选择一个预测变量')
   const valid = completeRows(rows, x, factor ? [y, factor] : [y])
   const binary = kind === 'binary',
@@ -55,22 +83,13 @@ export async function logisticReport(
   }
   if (valid.length <= columns.length || columns.length * labels.length > 500)
     throw new Error('样本量不足或模型参数过多')
-  const fit = await runR(
-    {
-      script,
-      columns,
-      params: { kind, nNumeric: x.length },
-      dependency: ordered ? 'MASS' : binary ? undefined : 'nnet',
-      failure: '无法拟合模型，请检查共线性、完全分离、稀疏类别或数值量纲',
-    },
-    signal,
-  )
-  if (fit.has('unstable'))
-    throw new Error('未收敛或存在极端预测概率，可能发生分离或参数不可识别，请检查稀疏类别和量纲')
+  const fit = binary
+    ? await binaryLogit(columns[0], columns.slice(1), x.length, calculationBreaks(signal))
+    : await categorical(columns, kind, signal)
   const outcomes = labels.map(reportLabel)
-  const [chi, df, aic, bic] = fit.row('likelihood')
+  const [chi, df, aic, bic] = fit.likelihood
   if (!ordered) names.unshift('截距')
-  const params = fit.matrix('test').map(([level, b, se, z, p], i) => {
+  const params = fit.test.map(([level, b, se, z, p], i) => {
     const cut = ordered && i >= names.length
     const name = cut
       ? `阈值 ${outcomes[i - names.length]} / ${outcomes[i - names.length + 1]}`
@@ -115,14 +134,14 @@ export async function logisticReport(
       params,
     ),
   ]
-  if (binary) {
-    const [p, l, h] = fit.row('prob')
+  if (fit.prediction) {
+    const [p, l, h] = fit.prediction.prob
     parts.push(
       `数值预测变量取样本均值、分类变量取参照水平时，事件预测概率为 ${stat(p)}，95% CI ${interval(l, h)}。`,
       '### 样本内分类（阈值 0.5）',
       table(
         ['实际类别', '预测对照', '预测事件'],
-        fit.matrix('counts').map((c, i) => [outcomes[i ? target : 1 - target], ...c]),
+        fit.prediction.counts.map((c, i) => [outcomes[i ? target : 1 - target], ...c]),
       ),
       '样本内分类结果未经过外部验证。',
     )
