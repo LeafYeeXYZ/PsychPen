@@ -28,8 +28,8 @@
 | [回归与预测](regression.md)                  | Logistic 回归（二元、有序、多项）                                 | webR · stats、MASS、nnet               |
 | [回归与预测](regression.md)                  | ROC 曲线、一元线性回归、多元线性回归、分块回归                    | TS                                     |
 | [中介与调节](regression.md#中介与调节)       | 简单中介、调节效应                                                | TS，简单中介在 Worker 中重抽样         |
-| [中介与调节](regression.md#多重中介分析)     | 多重中介（并行、链式、协变量、分组）                              | webR · lavaan、stats                   |
-| [中介与调节](regression.md#有调节的中介分析) | 有调节的中介（第一或第二阶段）                                    | webR · stats                           |
+| [中介与调节](regression.md#多重中介分析)     | 多重中介（并行、链式、协变量、分组）                              | TS · Worker                            |
+| [中介与调节](regression.md#有调节的中介分析) | 有调节的中介（第一或第二阶段）                                    | TS · Worker                            |
 | [多层与追踪](cluster-models.md)              | 多层线性模型（HLM）、线性混合效应模型（LMM）                      | webR · nlme                            |
 | [评分一致性](factors.md)                     | 组内相关 ICC、Cohen’s Kappa                                       | TS                                     |
 | [信度分析](factors.md#信度分析)              | 量表项目分析、重测或复本、分半、同质性                            | TS，可选的 Omega 使用 webR · psych     |

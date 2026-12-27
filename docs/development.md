@@ -51,7 +51,7 @@ pnpm run dev
 
 [统计方法一览](statistics.md)列出了各入口使用的引擎。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态、计算依赖与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具，执行 `pnpm run methods` 更新[练习索引](methods.md)。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
-`src/lib/calculates/r` 中的脚本随应用打包，`runtime.ts` 将数据作为数值矩阵传入 webR，分类编码、变量名和报告标签由 TypeScript 处理。运行中的任务独占会话，取消会关闭对应的 Worker。Omega 与其他模型使用同一套会话管理。最多保留一个空闲实例，闲置 60 秒、切换数据集、离开页面或卸载时回收。简单中介和潜在剖面通过 `runWorker` 在完成、失败、取消或页面离开时终止对应实例。潜在剖面传输所选数值列和行号，返回的 CSV 仅在当前统计结果中持有。
+`src/lib/calculates/r` 中的脚本随应用打包，`runtime.ts` 将数据作为数值矩阵传入 webR，分类编码、变量名和报告标签由 TypeScript 处理。运行中的任务独占会话，取消会关闭对应的 Worker。Omega 与其他模型使用同一套会话管理。最多保留一个空闲实例，闲置 60 秒、切换数据集、离开页面或卸载时回收。简单中介、多重中介、有调节的中介和潜在剖面通过 `runWorker` 在完成、失败、取消或页面离开时终止对应实例。潜在剖面传输所选数值列和行号，返回的 CSV 仅在当前统计结果中持有。
 
 `tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
 

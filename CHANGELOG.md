@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.17.0
+
+- 多重中介和有调节的中介改用 TypeScript Worker，支持并行与链式、组间差异、控制变量、模型 7 与 14。无需下载 lavaan 即可完成这两类分析，41/48 个统计入口可完全脱离 webR
+- 沿用 R 的种子和整行抽样顺序。对照 787,476 个抽样行号及 96 个模型的 14,808 个数值，剔除及补抽次数一致
+- 240 行重抽样 1,000 次，首次报告由 944.7–2,187.3 ms 降至 13.3–19.9 ms。单独调用的本站 gzip 资源减少 99.89%–99.92%，首页减少 13 B，全部 JS/CSS 增加 1,226 B。详见[性能对照](docs/performance.md#3170-中介模型)、[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/verification.md#中介模型)
+
 ## 3.16.0
 
 - 两因素方差分析、混合设计方差分析、ANCOVA、MANOVA 和 MANCOVA 改用 TypeScript。保留 III 型平方和、球形性校正、简单效应与交互图、调整均值、条件比较、四项多元检验及单变量后续检验。可完全脱离 webR 的统计入口从 35/48 增至 39/48（81.3%）
