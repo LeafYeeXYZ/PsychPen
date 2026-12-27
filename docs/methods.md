@@ -80,13 +80,13 @@
 
 ### 两因素方差分析
 
-两个组间因素与交互作用。两列组间因素，一列数值结果。webR · stats。
+两个组间因素与交互作用。两列组间因素，一列数值结果。TypeScript。
 
 `TWO_WAY_ANOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","factorA":"年级","factorB":"组别"}`
 
 ### 混合设计方差分析
 
-组别 × 时间，比较各组变化。宽表，一列组别与多次测量。webR · stats。
+组别 × 时间，比较各组变化。宽表，一列组别与多次测量。TypeScript。
 
 `MIXED_ANOVA` · [统计练习](../public/practice.csv) · `{"variables":["前测","中测","后测"],"group":"组别"}`
 
@@ -94,13 +94,13 @@
 
 ### 协方差分析 (ANCOVA)
 
-控制前测等协变量后比较均值。分组、连续结果与数值协变量。webR · stats。
+控制前测等协变量后比较均值。分组、连续结果与数值协变量。TypeScript。
 
 `ANCOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"组别","controls":["前测"]}`
 
 ### 多元方差分析 (MANOVA)
 
-比较多个因变量，可加协变量。一列分组与多个连续结果。webR · stats。
+比较多个因变量，可加协变量。一列分组与多个连续结果。TypeScript。
 
 `MANOVA` · [统计练习](../public/practice.csv) · `{"variables":["后测","投入"],"group":"组别"}`
 

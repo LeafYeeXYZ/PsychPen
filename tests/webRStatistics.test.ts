@@ -2,7 +2,6 @@ import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
 import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
-import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
@@ -24,61 +23,7 @@ vi.mock('webr', async (importOriginal) => {
 const signal = new AbortController().signal
 afterAll(closeIdleR)
 
-const cells = Array.from({ length: 25 }, (_, i) => {
-  const g = Number(i > 13),
-    h = i % 3
-  return { g, h, y: g + h + Math.sin(i * 7), t2: g + Math.cos(i * 2), t3: 3 * g + Math.cos(i * 3) }
-})
-
 describe('webR 内置 stats', () => {
-  it('不平衡 2×3 组间设计使用 III 型平方和和共同误差项', async () => {
-    const opt = { factorA: 'g', factorB: 'h', value: 'y', correction: 'holm' as const }
-    const { report, chart } = await factorialReport(cells, opt, signal)
-    expect(report).toContain('4.241')
-    expect(report).toContain('15.275') // 独立按各水平调和平均样本量加权得到 15.275471623447
-    expect(report).toContain('.947')
-    expect(chart.categories).toEqual(['0', '1', '2'])
-    expect(chart.series).toHaveLength(2)
-    await expect(
-      factorialReport(
-        cells.filter(({ g, h }) => !g || h !== 2),
-        opt,
-        signal,
-      ),
-    ).rejects.toThrow('空单元格')
-  })
-  it('混合设计的球形性、时间和交互项参考多元线性模型的正交对比', async () => {
-    const options = { group: 'g', variables: ['y', 't2', 't3'], correction: 'holm' as const }
-    const { report } = await factorialReport(cells, options, signal)
-    expect(report).toContain('69.234')
-    expect(report).toContain('8.828')
-    expect(report).toContain('9.971')
-    expect(report).toContain('W = <i>.778</i>')
-    expect(report).toContain('ε = <i>.818</i>')
-    const two = await factorialReport(cells, { ...options, variables: ['y', 't2'] }, signal)
-    expect(two.report).not.toContain('球形性')
-  })
-  it('组内没有变异或每次测量相差常数时，不把舍入误差当成可检验的效应', async () => {
-    const deterministic = cells.map(({ g, h }, i) => {
-      const x = (i % 4) * 0.1 + g
-      return { g, h, y: 2 * g + h + (g + 1) * (h + 1), x, x2: x + 1, x3: x + 2 }
-    })
-    const between = await factorialReport(
-      deterministic,
-      { factorA: 'g', factorB: 'h', value: 'y', correction: 'holm' },
-      signal,
-    )
-    expect(between.report).toContain('误差项缺少变异')
-    expect(between.report).not.toMatch(/e\+\d+|NaN|Infinity/)
-    const repeated = await factorialReport(
-      deterministic,
-      { group: 'g', variables: ['x', 'x2', 'x3'], correction: 'holm' },
-      signal,
-    )
-    expect(repeated.report).toContain('误差项缺少变异')
-    expect(repeated.report).toContain('W = —')
-    expect(repeated.report).not.toMatch(/e\+\d+|NaN|Infinity/)
-  })
   it('取消正在运行的 R 任务后可以重新初始化，数据中的缺失值不会变成零', async () => {
     const controller = new AbortController()
     const job = { columns: [[15, NaN, 8]], params: {}, failure: '计算未完成' }

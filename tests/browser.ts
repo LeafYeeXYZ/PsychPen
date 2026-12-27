@@ -3,6 +3,8 @@ import { getInstanceByDom } from 'echarts/core'
 import { chartFor, watchChart } from '../src/hooks/useChart'
 import { useStates } from '../src/hooks/useStates'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
+import { factorialReport } from '../src/lib/calculates/factorialReport'
+import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 import { iccReport } from '../src/lib/calculates/measurement'
 import { multilevelReport } from '../src/lib/calculates/mixed'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
@@ -252,6 +254,38 @@ async function checkNative(signal: AbortSignal) {
   const exact = await rankReport(rows.slice(0, 24), waves, 'friedman', signal)
   check((exact.match(/精确 \|/g) ?? []).length === 3, '小样本未使用精确分布')
   await cancel((s) => rankReport(rows, waves, 'friedman', s))
+  const twoWay = { factorA: '年级', factorB: '组别', value: '后测', correction: 'holm' as const }
+  const mixed = { group: '组别', ...waves, correction: 'BH' as const }
+  const covariate = {
+    group: '组别',
+    value: '后测',
+    controls: ['前测'],
+    correction: 'bonferroni' as const,
+  }
+  const mult = { group: '年级', variables: ['后测', '投入', '效能'], controls: ['前测', '中测'] }
+  const between = await factorialReport(rows, twoWay, signal)
+  const within = await factorialReport(rows, mixed, signal)
+  const ancova = await ancovaReport(rows, covariate, signal)
+  const manova = await manovaReport(rows, { group: '组别', variables: ['后测', '投入'] }, signal)
+  const mancova = await manovaReport(rows, mult, signal)
+  template.innerHTML = renderMarkdown(
+    [between.report, within.report, ancova, manova, mancova].join('\n\n'),
+  )
+  check(
+    template.content.querySelectorAll('table').length === 16 &&
+      between.chart.series.length === 3 &&
+      within.chart.categories?.join() === waves.variables.join() &&
+      within.report.includes('12.051') &&
+      ancova.includes('共同取值范围') &&
+      manova.includes('Hotelling–Lawley') &&
+      mancova.includes('.784'),
+    '一般线性模型报告、交互图或多元检验异常',
+  )
+  await cancel((s) => factorialReport(rows, twoWay, s))
+  await cancel((s) => factorialReport(rows, mixed, s))
+  await cancel((s) => ancovaReport(rows, covariate, s))
+  await cancel((s) => manovaReport(rows, mult, s))
+  note('两因素、混合设计、ANCOVA、MANOVA 和 MANCOVA 的 16 张表及交互图数据通过')
   const { active, idle } = rSessionCounts()
   check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
   note(

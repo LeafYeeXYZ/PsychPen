@@ -1,4 +1,7 @@
 import type { DataRow } from '../../types'
+import { numericValue } from '../checkers'
+import { factorial } from '../statistics/anova/factorial'
+import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
 import {
   coefficient,
@@ -8,9 +11,7 @@ import {
   table,
   type ReportChart,
 } from './analysisResult'
-import { completeRows, encodeGroups, numericColumns } from './groups'
-import script from './r/anova.R?raw'
-import { runR } from './r/runtime'
+import { calculationBreaks, completeRows, encodeGroups } from './groups'
 import type { Adjustment } from './rankReports'
 import { reportLabel } from './reportLabel'
 
@@ -22,11 +23,16 @@ export type FactorialOptions = {
 }
 export type MixedOptions = { group: string; variables: string[]; correction: Adjustment }
 
+// 与原报告和交互图传递均值、差值时使用的 16 位有效数字一致，检验仍用未取整值。
+const reportValue = (value: number) => Number(value.toPrecision(16))
+
 export async function factorialReport(
   rows: DataRow[],
   options: FactorialOptions | MixedOptions,
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
+  const pause = calculationBreaks(signal)
   const mixed = 'variables' in options
   const { correction } = options
   const factorA = mixed ? options.group : options.factorA
@@ -40,31 +46,32 @@ export async function factorialReport(
     m = b.labels.length
   if ((k * m * (k + m - 2)) / 2 > 10000)
     throw new Error('两两比较超过 10000 对，请减少分组水平或测量次数')
-  const cells = Array<number>(mixed ? k : k * m).fill(0)
-  a.codes.forEach((code, i) => cells[mixed ? code : code * m + b.codes[i]]++)
-  if (mixed && cells.some((n) => n < 2))
+  const cells = a.labels.map(() => b.labels.map(() => Array<number>()))
+  for (let i = 0; i < valid.length; i++) {
+    const cell = cells[a.codes[i]]
+    if (mixed) {
+      for (let j = 0; j < m; j++) cell[j].push(numericValue(valid[i][variables[j]]))
+    } else cell[b.codes[i]].push(numericValue(valid[i][options.value]))
+    if ((i + 1) % 8192 === 0) await pause()
+  }
+  if (mixed && cells.some((row) => row[0].length < 2))
     throw new Error('混合设计每组至少需要两名具有完整测量的被试')
-  if (!mixed && cells.includes(0)) throw new Error('两因素设计中存在空单元格，无法估计完整交互模型')
-  if (!mixed && valid.length <= cells.length)
-    throw new Error('残差自由度不足，请增加每个组合的观测数')
-  const columns = [a.codes, ...(mixed ? [] : [b.codes]), ...numericColumns(valid, variables)]
-  const result = await runR(
-    {
-      script,
-      columns,
-      params: { mixed, correction },
-      failure: '方差分析失败，请检查因子水平、样本量与组内变异',
-    },
-    signal,
-  )
+  if (!mixed && cells.some((row) => row.some((v) => !v.length)))
+    throw new Error('两因素设计中存在空单元格，无法估计完整交互模型')
+  if (!mixed && valid.length <= k * m) throw new Error('残差自由度不足，请增加每个组合的观测数')
+  const {
+    counts,
+    means: rawMeans,
+    deviations,
+    main,
+    simple,
+    sphericity,
+  } = await factorial(cells, mixed, pause, numericValue(valid[0][variables[0]]))
+  const means = rawMeans.map((row) => row.map(reportValue))
   const namesA = a.labels.map(reportLabel),
     namesB = b.labels.map(reportLabel)
   const x = reportLabel(factorA),
     w = reportLabel(factorB)
-  const means = result.matrix('means'),
-    counts = result.matrix('counts'),
-    deviations = result.matrix('deviations')
-  const main = result.matrix('main')
   const gg = mixed && m > 2
   const header = [
     '效应',
@@ -79,7 +86,17 @@ export async function factorialReport(
   ]
   function describe(
     label: string,
-    [ss, d1, d2, mse, f, p, eta, eps, adjusted]: number[],
+    {
+      ss,
+      df1: d1,
+      df2: d2,
+      mse,
+      f,
+      p,
+      eta,
+      epsilon: eps,
+      corrected: adjusted,
+    }: (typeof main)[number],
     within: boolean,
   ) {
     const corrected = within
@@ -117,15 +134,46 @@ export async function factorialReport(
       main.map((row, i) => describe([x, w, x + ' × ' + w][i], row, i > 0)),
     ),
   ]
-  if (main.some((v) => !Number.isFinite(v[4])))
+  if (main.some((v) => !Number.isFinite(v.f)))
     parts.push('> 部分效应的误差项缺少变异，无法检验，相应统计量用“—”标记。')
-  if (gg) {
-    const [test, p, eps] = result.row('sphericity')
+  if (sphericity) {
+    const { w: test, p, gg: eps } = sphericity
     parts.push(
       `Mauchly 球形性检验 W = ${stat(test)}，p = ${probability(p)}。Greenhouse–Geisser ε = ${stat(eps)}。若球形性不成立，请参考 GG 校正后的自由度和 p 值。`,
     )
+    if (!Number.isFinite(p)) parts.push('> 样本量不足或协方差矩阵奇异，无法可靠检验球形性。')
   }
-  const simple = result.matrix('simple')
+  const adjusted = adjust(
+    simple.map(({ test }) => test.corrected),
+    correction,
+    'valid',
+  )
+  const comparisons = []
+  for (const [level, { pairs }] of simple.entries()) {
+    const atA = level < k
+    const names = atA ? namesB : namesA
+    const fixed = atA ? `${x} = ${namesA[level]}` : `${w} = ${namesB[level - k]}`
+    const values = adjust(
+      pairs.map(({ p }) => p),
+      correction,
+      'valid',
+    )
+    for (const [index, { i, j, diff, se, df, t, p }] of pairs.entries()) {
+      comparisons.push([
+        fixed,
+        names[i],
+        names[j],
+        coefficient(reportValue(diff)),
+        coefficient(se),
+        df,
+        stat(t),
+        probability(p),
+        probability(values[index]),
+      ])
+      if (comparisons.length % 256 === 0) await pause()
+    }
+  }
+  signal.throwIfAborted()
   parts.push(
     '### 简单效应',
     (mixed
@@ -134,34 +182,20 @@ export async function factorialReport(
       `对所有简单效应一起做 ${adjustmentLabels[correction]} 校正。${gg ? '组内检验在多重校正前先校正球形性。' : ''}`,
     table(
       [...header, '校正 p'],
-      simple.map((row, i) => [
+      simple.map(({ test }, i) => [
         ...describe(
           i < k ? `${x} = ${namesA[i]} 时的 ${w}` : `${w} = ${namesB[i - k]} 时的 ${x}`,
-          row,
+          test,
           i < k,
         ),
-        probability(row[9]),
+        probability(adjusted[i]),
       ]),
     ),
     '### 简单效应的两两比较',
     `差值为第一项减第二项。每个固定水平内分别使用 ${adjustmentLabels[correction]} 校正。${mixed ? '同组不同测量按行配对。' : ''}`,
     table(
       ['固定水平', '第一项', '第二项', '差值', 'SE', 'df', 't', '双侧 p', '校正 p'],
-      result.matrix('pairs').map(([direction, level, i, j, d, se, df, t, p, adjusted]) => {
-        const atA = direction === 1
-        const names = atA ? namesB : namesA
-        return [
-          atA ? `${x} = ${namesA[level - 1]}` : `${w} = ${namesB[level - 1]}`,
-          names[i - 1],
-          names[j - 1],
-          coefficient(d),
-          coefficient(se),
-          df,
-          stat(t),
-          probability(p),
-          probability(adjusted),
-        ]
-      }),
+      comparisons,
     ),
   )
   const chart: ReportChart = {

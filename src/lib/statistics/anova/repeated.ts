@@ -49,13 +49,15 @@ function logProduct(matrix: Float64Array[]) {
   return log
 }
 
-/** 复用配对差值方差矩阵 D。−HDH/2 即正交于均值方向的协方差矩阵，不复制原始数据。 */
-export function sphericity(distances: Float64Array[], n: number, f: number) {
+/** 复用配对差值方差矩阵 D。−HDH/2 即正交于均值方向的协方差矩阵。
+ * 混合设计汇总各组差值的组内平方和，统一比例不影响 W 和 ε。 */
+export function sphere(distances: Float64Array[], residualDf?: number) {
   const k = distances.length,
     d = k - 1
   const means = distances.map((row) => sum(row) / k)
   const grand = sum(means) / k
   const scale = (k * grand) / 2 / d
+  if (!(scale > 0)) return { w: NaN, p: NaN, gg: NaN }
   const matrix = Array.from({ length: k }, () => new Float64Array(k))
   let squares = 0
   for (let i = 0; i < k; i++) {
@@ -66,6 +68,23 @@ export function sphericity(distances: Float64Array[], n: number, f: number) {
     }
   }
   const gg = Math.min(1, Math.max(1 / d, d / squares))
+  if (residualDf === undefined || residualDf < d) return { w: NaN, p: NaN, gg }
+  const logW = Math.min(0, logProduct(matrix))
+  if (!Number.isFinite(logW)) return { w: NaN, p: NaN, gg }
+  // 与 stats::mauchly.test 的二阶近似一致，k 为原始测量数，d 为对比数。
+  const rho = 1 - (2 * d ** 2 + d + 2) / (6 * d * residualDf)
+  const weight =
+    ((d + 2) * (d - 1) * (d - 2) * (2 * d ** 3 + 6 * d ** 2 + 3 * k + 2)) /
+    (288 * (residualDf * d * rho) ** 2)
+  const z = -residualDf * rho * logW
+  const df = (d * (d + 1)) / 2 - 1
+  const tail = c2p(z, df)
+  return { w: Math.exp(logW), p: tail + weight * (c2p(z, df + 4) - tail), gg }
+}
+
+export function sphericity(distances: Float64Array[], n: number, f: number) {
+  const d = distances.length - 1
+  const { w, p, gg } = sphere(distances, n - 1)
   const estimate = (n * d * gg - 2) / (d * (n - 1 - d * gg))
   const hf = Number.isFinite(estimate) && estimate >= gg ? Math.min(1, estimate) : NaN
   const corrections = [gg, hf].map((epsilon) => {
@@ -73,15 +92,5 @@ export function sphericity(distances: Float64Array[], n: number, f: number) {
       df2 = df1 * (n - 1)
     return { epsilon, df1, df2, p: Number.isFinite(epsilon) ? f2p(f, df1, df2) : NaN }
   })
-  const logW = n >= k ? Math.min(0, logProduct(matrix)) : NaN
-  if (!Number.isFinite(logW)) return { w: NaN, p: NaN, corrections }
-  // 与 stats::mauchly.test 的二阶近似一致，k 为原始测量数，d 为对比数。
-  const rho = 1 - (2 * d ** 2 + d + 2) / (6 * d * (n - 1))
-  const weight =
-    ((d + 2) * (d - 1) * (d - 2) * (2 * d ** 3 + 6 * d ** 2 + 3 * k + 2)) /
-    (288 * ((n - 1) * d * rho) ** 2)
-  const z = -(n - 1) * rho * logW
-  const df = (d * (d + 1)) / 2 - 1
-  const tail = c2p(z, df)
-  return { w: Math.exp(logW), p: tail + weight * (c2p(z, df + 4) - tail), corrections }
+  return { w, p, corrections }
 }

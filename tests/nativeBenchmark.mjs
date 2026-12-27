@@ -11,16 +11,23 @@ const byVersion = {
   3.13: ['mcnemarReport', 'partialAnalysis', 'welchAnalysis'],
   3.14: ['shapiroReport', 'repeatedAnalysis', 'iccReport'],
   3.15: ['mann', 'wilcoxon', 'kruskal', 'friedman'],
+  3.16: ['twoWay', 'mixed', 'ancovaReport', 'manovaReport', 'mancova'],
 }
 const methods = byVersion[target]
 const rank = target === '3.15'
+function exportName(key) {
+  if (rank) return 'rankReport'
+  if (key === 'twoWay' || key === 'mixed') return 'factorialReport'
+  if (key === 'mancova') return 'manovaReport'
+  return key
+}
 if (
   !baseline ||
   !Array.isArray(methods) ||
   (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
 )
   throw new Error(
-    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15]，exact 仅用于 3.15',
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
@@ -36,10 +43,15 @@ const packages = new Map()
 async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
-    if (!/^(associations|robustAnova|measurement|power|rankReports)-.*\.js$/.test(f)) continue
+    if (
+      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport)-.*\.js$/.test(
+        f,
+      )
+    )
+      continue
     const data = readFileSync(join(root, 'build', f), 'utf8')
     for (const key of methods)
-      if (data.includes(' as ' + (rank ? 'rankReport' : key))) entries[key] = '/build/' + f
+      if (data.includes(' as ' + exportName(key))) entries[key] = '/build/' + f
   }
   for (const key of methods) if (!entries[key]) throw Error('找不到产物 ' + key)
   const app = createServer((req, res) => {
@@ -130,7 +142,7 @@ async function measure(src, key, version, round) {
     await page.goto(src.base)
     loads = []
     await page.evaluate(
-      async ({ method, url, expand, rankTest, exact }) => {
+      async ({ method, entry, url, expand, rankTest, exact, linear }) => {
         const raw = await (await fetch('/practice.csv')).text()
         const [names, ...data] = raw
           .trim()
@@ -142,7 +154,7 @@ async function measure(src, key, version, round) {
           ),
         )
         if (rows.length !== 240) throw Error('练习数据的行数已改变')
-        const fn = (await import(url))[rankTest ? 'rankReport' : method]
+        const fn = (await import(url))[entry]
         const opts = {
           mcnemarReport: { variables: ['首次达标', '再次达标'] },
           partialAnalysis: {
@@ -158,6 +170,15 @@ async function measure(src, key, version, round) {
           wilcoxon: { variables: ['前测', '后测'] },
           kruskal: { value: '后测', group: '年级' },
           friedman: { variables: ['前测', '中测', '后测'] },
+          twoWay: { value: '后测', factorA: '年级', factorB: '组别', correction: 'holm' },
+          mixed: { group: '组别', variables: ['前测', '中测', '后测'], correction: 'holm' },
+          ancovaReport: { value: '后测', group: '组别', controls: ['前测'], correction: 'holm' },
+          manovaReport: { group: '组别', variables: ['后测', '投入'] },
+          mancova: {
+            group: '年级',
+            variables: ['后测', '投入', '效能'],
+            controls: ['前测', '中测'],
+          },
           powerReport: {
             kind: 'correlation',
             mode: 'size',
@@ -172,7 +193,7 @@ async function measure(src, key, version, round) {
           d = rows.slice(0, 24)
           for (const row of d)
             for (const name of opts.friedman.variables) row[name] = Math.round(row[name] / 5)
-        } else if (expand && rankTest) {
+        } else if (expand && (rankTest || linear)) {
           d = Array.from({ length: 12000 }, (_, i) => ({ ...rows[i % rows.length] }))
         } else if (expand) {
           let seed = 313
@@ -198,9 +219,11 @@ async function measure(src, key, version, round) {
       },
       {
         method: key,
+        entry: exportName(key),
         url: src.entries[key],
         expand: large,
         rankTest: rank,
+        linear: target === '3.16',
         exact: mode === 'exact',
       },
     )
@@ -224,7 +247,7 @@ async function measure(src, key, version, round) {
             if (j >= 0) timings.push(cost)
           }
         }
-        return { cold, output, timings }
+        return { cold, output, timings, chart: JSON.stringify(first.chart) }
       },
       round < 0 ? 0 : key === 'iccReport' ? 1 : large ? 2 : 5,
     )
@@ -243,6 +266,7 @@ async function measure(src, key, version, round) {
       throw Error(JSON.stringify(failures))
     if (version === 1 && (worker || calls.requests)) throw Error('原生计算启动了 R')
     if (version === 0 && (!r.requests || !worker)) throw Error('未加载 webR')
+    if (exportName(key) === 'factorialReport' && !result.chart) throw Error('缺少交互图')
     return {
       key,
       version,
@@ -256,6 +280,7 @@ async function measure(src, key, version, round) {
       modules,
       r,
       hash,
+      chart: result.chart,
     }
   } finally {
     await ctx.close()
@@ -278,6 +303,8 @@ try {
   for (const key of methods) {
     const pair = records.filter((row) => row.key === key)
     if (new Set(pair.map((row) => row.hash)).size !== 1) throw Error('两版报告不一致 ' + key)
+    if (target === '3.16' && new Set(pair.map((row) => row.chart)).size !== 1)
+      throw Error('两版交互图不一致 ' + key)
     for (const version of [0, 1]) {
       const rows = pair.filter((row) => row.version === version)
       if (!rows.length) continue
