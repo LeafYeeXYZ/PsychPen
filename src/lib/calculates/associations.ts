@@ -5,6 +5,7 @@ import { unitResidual } from '../statistics/correlation/partial'
 import { PearsonCorrTest } from '../statistics/correlation/pearson'
 import { t2p, z2p } from '../statistics/distribution'
 import { mcnemar } from '../statistics/nonparam/mcnemar'
+import { shapiroWilk } from '../statistics/nonparam/shapiro'
 import type { Correction } from './adjust'
 import { adjust, correlationCorrections } from './adjust'
 import { stat, probability, table, sampleSize } from './analysisResult'
@@ -17,7 +18,6 @@ import {
   numericColumns,
   sortGroupLabels,
 } from './groups'
-import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
 type PartialOptions = { variables: string[]; controls: string[]; correction?: Correction }
@@ -140,32 +140,27 @@ export async function shapiroReport(
   { variables, group }: { variables: string[]; group?: string },
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   if (!variables.length || (group && variables.length !== 1))
     throw new Error('按组时请选择一个数值变量')
   const groups = group ? splitGroups(rows, variables[0], group) : undefined
   const names = (groups?.groups ?? variables).map(reportLabel)
-  const data = groups?.data ?? variables.map((v) => numericColumns(rows, [v])[0])
-  if (data.some((y) => y.length < 3 || y.length > 5000 || y.every((v) => v === y[0])))
-    throw new Error('每组或每列须有 3 至 5000 个有效值且存在变异')
-  const fit = await runR(
-    {
-      columns: [data.flat()],
-      params: { sizes: data.map((y) => y.length) },
-      script:
-        'output <- list(test=t(vapply(split(dat[[1]], rep(seq_along(sizes), sizes)),function(y) {s <- shapiro.test(y); c(s$statistic,s$p.value)},numeric(2))))',
-      failure: 'Shapiro–Wilk 检验失败',
-    },
-    signal,
-  )
+  const test = shapiroWilk()
+  const pause = calculationBreaks(signal)
+  const results = []
+  for (const [i, name] of names.entries()) {
+    const sample = groups ? groups.data[i] : numericColumns(rows, [variables[i]])[0]
+    const { w, p } = test(sample)
+    results.push([name, sample.length, stat(w), probability(p)])
+    await pause()
+  }
+  signal.throwIfAborted()
   return [
     '## Shapiro–Wilk 正态性检验',
     group
       ? `按 ${reportLabel(group)} 比较 ${reportLabel(variables[0])}。`
       : '按列分别去除缺失记录。',
-    table(
-      [group ? '组别' : '变量', 'n', 'W', 'p'],
-      fit.matrix('test').map(([w, p], i) => [names[i], data[i].length, stat(w), probability(p)]),
-    ),
+    table([group ? '组别' : '变量', 'n', 'W', 'p'], results),
     '未拒绝正态性假设时，仍请结合 Q-Q 图判断。',
   ].join('\n\n')
 }

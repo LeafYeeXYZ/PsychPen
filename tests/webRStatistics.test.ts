@@ -7,6 +7,7 @@ import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediati
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
 import { rankReport } from '../src/lib/calculates/rankReports'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
+import { intraclass } from '../src/lib/statistics/reliability/icc'
 
 // 与常规浏览器一样使用 PostMessage，防止 Node 默认的共享内存通道掩盖二进制传输问题。
 vi.mock('webr', async (importOriginal) => {
@@ -188,6 +189,38 @@ describe('模型输入检查', () => {
 
 // 常规 CI 离线运行。设置 TEST_WEBR_PACKAGES=1 时在临时 WASM 文件系统安装真实 R 包。
 describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaan 集成', () => {
+  it('六类 ICC 的估计、F 检验和置信限与 psych::ICC 的方差分析法一致', async () => {
+    let max = 0
+    for (const k of [2, 3, 4, 6])
+      for (const n of [6, 9, 18, 40, 80]) {
+        const columns = Array.from({ length: k }, (_, j) =>
+          Array.from(
+            { length: n },
+            (_row, i) => Math.sin(i * (j + 1) + n) + Math.cos(i * 0.37) * (n % 3) + j * 0.31,
+          ),
+        )
+        const result = await runR(
+          {
+            columns,
+            params: {},
+            dependency: 'psych',
+            script:
+              'res <- psych::ICC(dat, lmer=FALSE, check.keys=FALSE)$results; output <- list(test=as.matrix(res[,2:8]))',
+            failure: 'psych::ICC 对照失败',
+          },
+          signal,
+        )
+        const reference = result.matrix('test')
+        intraclass(columns).forEach(({ icc, f, df1, df2, p, low, high }, i) => {
+          const values = [icc, f, df1, df2, p, low, high]
+          values.forEach((v, j) => {
+            const expected = reference[i][j]
+            max = Math.max(max, Math.abs(v - expected) / Math.max(1, Math.abs(expected)))
+          })
+        })
+      }
+    expect(max).toBeLessThan(1e-8)
+  }, 120000)
   it('Omega 复用可取消的会话，按整行输入题目矩阵', async () => {
     const items = Array.from({ length: 150 }, (_, i) => {
       const f = Math.sin(i * 0.37)

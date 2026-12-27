@@ -2,12 +2,13 @@ import { getInstanceByDom } from 'echarts/core'
 
 import { chartFor, watchChart } from '../src/hooks/useChart'
 import { useStates } from '../src/hooks/useStates'
-import { mcnemarReport, partialAnalysis } from '../src/lib/calculates/associations'
+import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
+import { iccReport } from '../src/lib/calculates/measurement'
 import { multilevelReport } from '../src/lib/calculates/mixed'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { powerReport } from '../src/lib/calculates/power'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
-import { welchAnalysis } from '../src/lib/calculates/robustAnova'
+import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { activeWorkers, engineFor } from '../src/lib/calculates/task'
 import { chartPNG } from '../src/lib/downloadImage'
@@ -219,9 +220,25 @@ async function checkNative(signal: AbortSignal) {
   const tables = template.content.querySelectorAll('table')
   check(tables.length === 6 && tables[5].rows[0].cells[0].textContent === '|ρ|', '原生报告表格异常')
   await cancel((s) => welchAnalysis(rows, { value: '后测', group: '年级' }, s))
+  const sw = await shapiroReport(rows, { variables: ['前测', '后测'] }, signal)
+  const icc = iccReport(rows, { variables: ['评分甲', '评分乙'] }, signal)
+  const measurements = { value: ['前测', '中测', '后测'] }
+  const repeated = await repeatedAnalysis(rows, measurements, signal)
+  template.innerHTML = renderMarkdown([sw, icc, repeated].join('\n\n'))
+  const result = template.content.querySelectorAll('table')
+  check(
+    result[0].rows.length === 3 &&
+      result[1].rows.length === 7 &&
+      repeated.includes('Mauchly W') &&
+      repeated.includes('| 前测 | 中测 | <i>-1.563</i> | <i>.482</i>'),
+    '正态性、评分或球形性结果异常',
+  )
+  await cancel((s) => repeatedAnalysis(rows, measurements, s))
   const { active, idle } = rSessionCounts()
   check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
-  note('McNemar、偏相关、Welch 和 Pearson 检验力表格通过，后台任务和 R 会话均为 0')
+  note(
+    'McNemar、偏相关、Welch、Pearson 检验力、正态性、ICC 和重复测量通过，后台任务和 R 会话均为 0',
+  )
 }
 
 async function run(signal: AbortSignal) {

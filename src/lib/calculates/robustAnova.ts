@@ -1,18 +1,11 @@
 import type { DataRow } from '../../types'
-import { PeerAnova } from '../statistics/anova/peer'
+import { pairedDifference, sphericity } from '../statistics/anova/repeated'
 import { welchAnova } from '../statistics/anova/welch'
+import { adjust } from './adjust'
 import type { PeerAnovaOptions } from './analysisOptions'
-import { peerAnovaReport } from './analysisReports'
+import { peerAnovaFit } from './analysisReports'
 import { stat, table, interval, probability, sampleSize } from './analysisResult'
-import {
-  calculationBreaks,
-  checkPairCount,
-  numericColumns,
-  splitGroups,
-  uniqueVariables,
-} from './groups'
-import repeated from './r/repeated.R?raw'
-import { runR } from './r/runtime'
+import { calculationBreaks, checkPairCount, splitGroups, uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
 
 export async function repeatedAnalysis(
@@ -20,21 +13,33 @@ export async function repeatedAnalysis(
   values: PeerAnovaOptions,
   signal: AbortSignal,
 ) {
-  const summary = peerAnovaReport(rows, values)
-  if (values.value.length === 2) return summary
-  const columns = numericColumns(rows, values.value)
-  const model = new PeerAnova(columns)
-  const fit = await runR(
-    {
-      script: repeated,
-      columns,
-      params: { fValue: model.f },
-      failure: '球形性检验失败，请检查配对测量和样本量',
-    },
-    signal,
-  )
-  const [w, p] = fit.row('test')
+  signal.throwIfAborted()
+  const pause = calculationBreaks(signal)
+  const { model, report: summary } = peerAnovaFit(rows, values)
+  if (model.k === 2) return summary
   const labels = values.value.map(reportLabel)
+  const distances = labels.map(() => new Float64Array(model.k))
+  const pairs: string[][] = []
+  const ps: number[] = []
+  for (let i = 0; i < model.k - 1; i++) {
+    for (let j = i + 1; j < model.k; j++) {
+      const pair = pairedDifference(model.values[i], model.values[j])
+      distances[i][j] = distances[j][i] = pair.variance
+      ps.push(pair.p)
+      pairs.push([
+        labels[i],
+        labels[j],
+        stat(pair.diff),
+        stat(pair.se),
+        stat(pair.t),
+        probability(pair.p),
+      ])
+      await pause()
+    }
+  }
+  signal.throwIfAborted()
+  adjust(ps, 'holm', 'valid').forEach((p, i) => pairs[i].push(probability(p)))
+  const { w, p, corrections } = sphericity(distances, model.n, model.f)
   const corrected = [
     '## 球形性与校正',
     Number.isFinite(p)
@@ -43,36 +48,21 @@ export async function repeatedAnalysis(
     '表 1 为未校正结果。球形性不成立时可参考 GG 校正。校正保留 F 值，调整自由度。HF 无法估计时显示“—”。',
     table(
       ['方法', 'ε', '分子 df', '分母 df', 'F', '校正 p'],
-      fit
-        .matrix('eps')
-        .map(([e, d1, d2, q], i) => [
-          i ? 'Huynh–Feldt (HF)' : 'Greenhouse–Geisser (GG)',
-          stat(e),
-          stat(d1),
-          stat(d2),
-          stat(model.f),
-          probability(q),
-        ]),
+      corrections.map(({ epsilon, df1, df2, p: adjusted }, i) => [
+        i ? 'Huynh–Feldt (HF)' : 'Greenhouse–Geisser (GG)',
+        stat(epsilon),
+        stat(df1),
+        stat(df2),
+        stat(model.f),
+        probability(adjusted),
+      ]),
     ),
   ].join('\n\n')
   return [
     summary.replace('> 表 2 - 分析细节', corrected + '\n\n> 表 2 - 分析细节'),
     '## 配对比较 · Holm 校正',
     `按各对差值的标准差估计标准误，df = ${model.n - 1}。差值无变异时不检验。`,
-    table(
-      ['条件 A', '条件 B', '差值', 'SE', 't', '双侧 p', 'Holm p'],
-      fit
-        .matrix('pairs')
-        .map(([a, b, d, se, t, pairP, adj]) => [
-          labels[a - 1],
-          labels[b - 1],
-          stat(d),
-          stat(se),
-          stat(t),
-          probability(pairP),
-          probability(adj),
-        ]),
-    ),
+    table(['条件 A', '条件 B', '差值', 'SE', 't', '双侧 p', 'Holm p'], pairs),
   ].join('\n\n')
 }
 export async function welchAnalysis(

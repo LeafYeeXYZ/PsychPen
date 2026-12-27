@@ -74,7 +74,7 @@
 
 ### 重复测量方差分析
 
-同一批被试的多次测量。宽表，每人一行，测量按顺序分列。TypeScript，三次及以上测量另用 webR · stats。
+同一批被试的多次测量。宽表，每人一行，测量按顺序分列。TypeScript。
 
 `PEER_ANOVA` · [统计练习](../public/practice.csv) · `{"value":["前测","中测","后测"]}`
 
@@ -134,7 +134,7 @@
 
 ### Shapiro–Wilk 正态性检验
 
-按列或按组检验正态性。按列或按组，每组 3 至 5000 个有效数值。webR · stats。
+按列或按组检验正态性。按列或按组，每组 3 至 5000 个有效数值。TypeScript。
 
 `SHAPIRO` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
 
@@ -258,7 +258,7 @@ AUC、敏感度、特异度与阈值。二分类结果与连续分数。TypeScri
 
 ### 组内相关系数 (ICC)
 
-连续评分的绝对一致性与相对一致性。每行一名对象，每位评分者一列数值。webR · psych。
+连续评分的绝对一致性与相对一致性。每行一名对象，每位评分者一列数值。TypeScript。
 
 `ICC` · [统计练习](../public/practice.csv) · `{"variables":["评分甲","评分乙"]}`
 

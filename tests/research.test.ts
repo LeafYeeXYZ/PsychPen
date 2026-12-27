@@ -111,7 +111,7 @@ describe('统计方法与分析报告', () => {
     ])
     expect(rocReport(obs, { ...opts, direction: 'low' }).report).toContain('.125')
   })
-  it('独立 webR 复核 GG、HF 和 Holm 配对比较', async () => {
+  it('复核 GG、HF 和 Holm 配对比较', async () => {
     const rows = Array.from({ length: 16 }, (_, i) => {
       const [s, a, b, c] = [1, 2, 4, 8].map((h) => (i & h ? 1 : -1))
       return {
@@ -141,10 +141,16 @@ describe('统计方法与分析报告', () => {
     const opts = { value: 'y', group: 'g' }
     expect(await welchAnalysis(rows.slice(0, 4), opts, signal)).not.toContain('—')
     expect(await welchAnalysis(rows, opts, signal)).toContain('自由度小于 2')
+  })
+  it('测量列等于逐人均值时，改变列顺序也应识别协方差矩阵奇异', async () => {
     const singular = data.map(({ x, y }) => ({ x, y, z: 2 * x - y }))
-    expect(await repeatedAnalysis(singular, { value: ['x', 'y', 'z'] }, signal)).toContain(
-      '协方差矩阵奇异',
-    )
+    for (const value of [
+      ['x', 'y', 'z'],
+      ['z', 'x', 'y'],
+      ['y', 'z', 'x'],
+    ]) {
+      expect(await repeatedAnalysis(singular, { value }, signal)).toContain('协方差矩阵奇异')
+    }
   })
   it('ANCOVA 使用共同斜率模型的残差项，MANCOVA 先控制协变量', async () => {
     const conf = { group: 'g', controls: ['x'] }
@@ -219,12 +225,14 @@ describe('统计方法与分析报告', () => {
     ).toContain('0.49')
   })
 })
+it('组内相关六种模型不需要加载 psych', () => {
+  const icc = iccReport(data, { variables: ['x', 'y', 'z'] }, signal)
+  expect(icc).toContain('ICC(3,k)')
+  expect(icc).not.toContain('NaN')
+})
 it.runIf(process.env.TEST_WEBR_PACKAGES === '1')(
-  '真实 psych、MASS、nnet 包与运行时兼容',
+  '真实 MASS、nnet 包与运行时兼容',
   async () => {
-    const icc = await iccReport(data, { variables: ['x', 'y', 'z'] }, signal)
-    expect(icc).toContain('ICC(3,k)')
-    expect(icc).not.toContain('NaN')
     for (const kind of ['ordinal', 'multinomial'] as const) {
       const out = await logisticReport(data, { kind, y: 'category', x: ['x', 'y'] }, signal)
       expect(out).toContain('似然比')

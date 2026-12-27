@@ -6,24 +6,28 @@ import { resolve, extname, join, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 // 可选的浏览器生产构建对照，运行环境和复测说明见 docs/performance.md。
-const [baseline, mode = 'small'] = process.argv.slice(2)
-if (!baseline || !['small', 'large'].includes(mode))
-  throw new Error('用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large]')
+const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
+if (!baseline || !['small', 'large'].includes(mode) || !['3.13', '3.14'].includes(target))
+  throw new Error('用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large] [3.13|3.14]')
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
 const large = mode === 'large'
-const methods = ['mcnemarReport', 'partialAnalysis', 'welchAnalysis']
-if (!large) methods.push('powerReport')
+const methods =
+  target === '3.14'
+    ? ['shapiroReport', 'repeatedAnalysis', 'iccReport']
+    : ['mcnemarReport', 'partialAnalysis', 'welchAnalysis']
+if (target === '3.13' && !large) methods.push('powerReport')
 const sources = [resolve(baseline), resolve('.cloudflare/output/v1/workers/default/assets')]
 const records = []
 const servers = []
 let browser
 let loads = []
 const cache = new Map()
+const packages = new Map()
 async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
-    if (!/^(associations|robustAnova|power)-.*\.js$/.test(f)) continue
+    if (!/^(associations|robustAnova|measurement|power)-.*\.js$/.test(f)) continue
     const data = readFileSync(join(root, 'build', f), 'utf8')
     for (const key of methods) if (data.includes(' as ' + key)) entries[key] = '/build/' + f
   }
@@ -87,6 +91,28 @@ function summarize(responses) {
 async function measure(src, key, version, round) {
   const ctx = await browser.newContext()
   try {
+    // 预热时取一次包仓库响应，计时轮在内存中重放，避免跨网延迟和重复下载。
+    let packageBytes = 0,
+      packageRequests = 0
+    if (key === 'iccReport' && version === 0)
+      await ctx.route(/^https:\/\//, async (route) => {
+        const url = route.request().url()
+        if (!packages.has(url)) {
+          if (round >= 0) return route.abort()
+          const response = await route.fetch({ maxRetries: 2 })
+          const headers = response.headers()
+          delete headers['content-encoding']
+          delete headers['content-length']
+          const body = await response.body()
+          packages.set(url, { status: response.status(), headers, body })
+          console.log('package', response.status(), url, body.length)
+          await response.dispose()
+        }
+        const entry = packages.get(url)
+        packageBytes += entry.body.length
+        packageRequests++
+        await route.fulfill(entry)
+      })
     const page = await ctx.newPage()
     const failures = []
     page.on('pageerror', (e) => failures.push(e.message))
@@ -115,6 +141,9 @@ async function measure(src, key, version, round) {
             correction: 'holm',
           },
           welchAnalysis: { value: '后测', group: '年级' },
+          shapiroReport: { variables: ['前测', '后测'] },
+          repeatedAnalysis: { value: ['前测', '中测', '后测'] },
+          iccReport: { variables: ['评分甲', '评分乙'] },
           powerReport: {
             kind: 'correlation',
             mode: 'size',
@@ -132,7 +161,7 @@ async function measure(src, key, version, round) {
             return seed / 4294967296
           }
           const fields = Array.from({ length: 20 }, (_, i) => 'v' + i)
-          d = Array.from({ length: 12000 }, (_, i) => ({
+          d = Array.from({ length: method === 'shapiroReport' ? 5000 : 12000 }, (_, i) => ({
             ...rows[i % rows.length],
             ...Object.fromEntries(fields.map((n) => [n, random()])),
           }))
@@ -169,13 +198,13 @@ async function measure(src, key, version, round) {
         }
         return { cold, output, timings }
       },
-      round < 0 ? 0 : large ? 2 : 5,
+      round < 0 ? 0 : key === 'iccReport' ? 1 : large ? 2 : 5,
     )
     const worker = page.workers().length
     const calls = summarize(loads)
     const r = summarize(loads.filter((f) => f.url.startsWith('/_webr/')))
     // 3.13 修正了 |ρ| 的 Markdown 转义，比较时保留表头文字。
-    const text = result.output.replace('\\|ρ\\|', '|ρ|')
+    const text = result.output.replace('\\|ρ\\|', '|ρ|').replace('webR · psych，', '')
     const hash = createHash('sha256').update(text).digest('hex').slice(0, 16)
     if (failures.length || !result.output || result.output.includes('NaN'))
       throw Error(JSON.stringify(failures))
@@ -188,6 +217,8 @@ async function measure(src, key, version, round) {
       cold: result.cold,
       warm: round < 0 ? 0 : median(result.timings),
       worker,
+      packageBytes,
+      packageRequests,
       calls,
       modules,
       r,
@@ -201,10 +232,12 @@ try {
   const endpoints = []
   for (const source of sources) endpoints.push(await serve(source))
   browser = await chromium.launch()
-  console.log('Chromium', browser.version(), process.version, process.arch, mode)
+  console.log('Chromium', browser.version(), process.version, process.arch, mode, target)
   for (let round = -1; round < rounds; round++) {
     for (const key of methods)
       for (const version of round % 2 ? [1, 0] : [0, 1]) {
+        // 旧版将每名被试展开成虚拟变量。避免在 webR 中构造 24000 × 12000 的设计矩阵。
+        if (large && version === 0 && key === 'iccReport') continue
         const row = await measure(endpoints[version], key, version, round)
         if (round >= 0) records.push(row)
       }
@@ -214,11 +247,14 @@ try {
     if (new Set(pair.map((row) => row.hash)).size !== 1) throw Error('两版报告不一致 ' + key)
     for (const version of [0, 1]) {
       const rows = pair.filter((row) => row.version === version)
-      const { modules, calls, worker, hash } = rows[0]
+      if (!rows.length) continue
+      const { modules, calls, worker, hash, packageBytes, packageRequests } = rows[0]
       if (
         rows.some(
           (row) =>
             row.worker !== worker ||
+            row.packageBytes !== packageBytes ||
+            row.packageRequests !== packageRequests ||
             row.calls.gzip !== calls.gzip ||
             row.modules.gzip !== modules.gzip,
         )
@@ -234,6 +270,8 @@ try {
           warmMs: median(warm),
           modules,
           calls,
+          packageBytes,
+          packageRequests,
           worker,
           hash,
           cold,

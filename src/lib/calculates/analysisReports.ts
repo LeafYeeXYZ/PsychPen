@@ -213,7 +213,11 @@ export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: One
   )
 }
 
-export function peerAnovaReport(rows: DataRow[], { value, method }: PeerAnovaOptions) {
+export function peerAnovaReport(rows: DataRow[], options: PeerAnovaOptions) {
+  return peerAnovaFit(rows, options).report
+}
+
+export function peerAnovaFit(rows: DataRow[], { value, method }: PeerAnovaOptions) {
   if (value.length < 2 || new Set(value).size !== value.length) {
     throw new Error('请选择至少两个互不重复的配对变量')
   }
@@ -222,7 +226,8 @@ export function peerAnovaReport(rows: DataRow[], { value, method }: PeerAnovaOpt
   if (samples[0].length < 2) throw new Error('重复测量方差分析至少需要两名被试的完整记录')
   const model = new PeerAnova(samples, value)
   const names = value.map((name) => `“${reportLabel(name)}”`).join('、')
-  return anovaReport(model, `比较配对变量${names}，仅使用所有变量均有效的完整记录`, method)
+  const report = anovaReport(model, `比较配对变量${names}，仅使用所有变量均有效的完整记录`, method)
+  return { model, report }
 }
 
 function anovaReport(

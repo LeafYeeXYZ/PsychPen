@@ -1,5 +1,4 @@
-import { ss } from '../base.ts'
-import { centerGroups, isNegligibleSS } from '../center.ts'
+import { isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
@@ -44,7 +43,7 @@ export class PeerAnova {
     this.n = n
     this.values = values
     this.groups = values.map((_, i) => group?.[i] ?? `Group ${i + 1}`)
-    const centered = centerGroups(values)
+    const centered = pairedSums(values)
     this.groupsMean = centered.means
     this.groupsSum = centered.sums
     this.#shiftedMeans = centered.shifted
@@ -52,20 +51,8 @@ export class PeerAnova {
     this.dfB = k - 1
     this.dfW = this.dfT - this.dfB
     this.SSb = centered.between
-    this.SSsubj = 0
-    this.SSerror = 0
-    // 去掉各列均值后，行均值即被试效应。直接累加残差平方，保留小误差项。
-    const deviations: number[] = []
-    for (let j = 0; j < n; j++) {
-      let total = 0
-      for (let i = 0; i < k; i++) {
-        deviations[i] = values[i][j] - values[i][0] - centered.local[i]
-        total += deviations[i] - deviations[0]
-      }
-      const subject = deviations[0] + total / k
-      this.SSsubj += k * subject ** 2
-      this.SSerror += ss(deviations, subject)
-    }
+    this.SSsubj = centered.subjects
+    this.SSerror = centered.error
     this.SSw = this.SSsubj + this.SSerror
     this.SSt = this.SSb + this.SSw
     if (isNegligibleSS(this.SSerror, this.SSt))

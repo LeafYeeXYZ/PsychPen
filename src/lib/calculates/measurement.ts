@@ -1,9 +1,9 @@
 import type { DataRow } from '../../types'
 import { corr, mean, std, sum, vari } from '../statistics/base'
+import { intraclass } from '../statistics/reliability/icc'
 import { interval, probability, sampleSize, stat, table } from './analysisResult'
 import { pairedCategories } from './associations'
 import { numericColumns, uniqueVariables } from './groups'
-import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
 
 type ItemOptions = { variables: string[]; reverse?: string[]; lower: number; upper: number }
@@ -139,47 +139,35 @@ export function kappaReport(
   ].join('\n\n')
 }
 
-export async function iccReport(
+export function iccReport(
   rows: DataRow[],
   { variables }: { variables: string[] },
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   uniqueVariables(variables)
   if (variables.length < 2) throw new Error('至少选择两列评分')
   const columns = numericColumns(rows, variables)
   const n = columns[0].length
-  if (n < 3 || columns.every((c) => c.every((v) => v === c[0])))
-    throw new Error('至少三名对象且评分须有变异')
-  const result = await runR(
-    {
-      columns,
-      params: {},
-      dependency: 'psych',
-      script:
-        'res <- psych::ICC(dat, lmer=FALSE, check.keys=FALSE)$results; output <- list(test=as.matrix(res[,2:8]))',
-      failure: 'ICC 估计失败，请检查评分是否存在变异',
-    },
-    signal,
-  )
+  const results = intraclass(columns)
   const labels = ['单向随机 · 绝对一致', '双向随机 · 绝对一致', '双向混合 · 一致性']
-  const results = result.matrix('test')
-  if (!results.some((row) => Number.isFinite(row[0])))
+  if (!results.some((row) => Number.isFinite(row.icc)))
     throw new Error('无法估计 ICC，请检查评分和残差变异')
   return [
     '## 组内相关系数 ICC',
     sampleSize(n, rows.length) +
-      `评分列为 ${variables.map(reportLabel).join('、')}。webR · psych，使用完整配对的方差分析。`,
+      `评分列为 ${variables.map(reportLabel).join('、')}。使用完整配对的方差分析。`,
     table(
       ['类型', '设计', '计分', 'ICC', '95% CI', 'F', 'df₁', 'df₂', 'p'],
-      results.map(([v, f, d1, d2, p, l, h], i) => [
+      results.map(({ icc, f, df1, df2, p, low, high }, i) => [
         `ICC(${1 + (i % 3)},${i < 3 ? '1' : 'k'})`,
         labels[i % 3],
         i < 3 ? '单人' : '平均',
-        stat(v),
-        interval(l, h),
-        stat(f),
-        d1,
-        d2,
+        stat(icc),
+        interval(low, high),
+        f === Infinity ? '∞' : stat(f),
+        df1,
+        df2,
         probability(p),
       ]),
     ),
