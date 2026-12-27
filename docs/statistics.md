@@ -4,29 +4,38 @@
 
 在「统计」左上角选择分类，右侧显示该类方法和用途。也可以输入「卡方」「前后测」「分层回归」或 `CFA` 直接搜索。选择变量、填写参数后点击「计算」。
 
-## 31 个统计入口
+## 43 个统计入口
 
 下表按界面顺序列出方法。TS 表示 TypeScript，webR 在浏览器内运行 R。分组比较、图表和多个可选检验可共用一个入口。
 
 | 分类                                         | 方法                                                              | 计算方式                               |
 | -------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------- |
 | [描述与频数](basic-statistics.md#描述与频数) | 描述统计、频数与 χ² 拟合优度、交叉表与 χ² 独立性（含 2×2 Fisher） | TS                                     |
+| [描述与频数](basic-statistics.md#描述与频数) | McNemar 配对检验                                                  | webR · stats                           |
 | [t 检验](basic-statistics.md#t-检验)         | 单样本、独立样本、配对样本、Welch                                 | TS                                     |
-| [方差分析](anova.md)                         | 单因素、重复测量                                                  | TS                                     |
-| [方差分析](anova.md)                         | 两因素、混合设计                                                  | webR · stats                           |
+| [方差分析](anova.md)                         | 单因素、重复测量                                                  | TS，重复测量校正用 webR · stats        |
+| [方差分析](anova.md)                         | Welch 与 Games–Howell、两因素、混合设计                           | webR · stats                           |
+| [协方差与多元](anova.md)                     | ANCOVA、MANOVA（含 MANCOVA）                                      | webR · stats                           |
 | [秩检验](basic-statistics.md#秩检验)         | Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H、Friedman       | webR · stats                           |
 | [前提检验](basic-statistics.md#前提检验)     | 单样本 KS（Lilliefors）、峰度和偏度、Levene                       | TS                                     |
-| [相关与回归](regression.md)                  | Pearson、Spearman、一元线性回归、多元线性回归、分块回归           | TS                                     |
+| [前提检验](basic-statistics.md#前提检验)     | Shapiro–Wilk                                                      | webR · stats                           |
+| [相关分析](regression.md)                    | Pearson、Spearman、两独立组相关系数比较                           | TS                                     |
+| [相关分析](regression.md)                    | 偏相关矩阵                                                        | webR · stats                           |
+| [回归与预测](regression.md)                  | Logistic 回归（二元、有序、多项）                                 | webR · stats、MASS、nnet               |
+| [回归与预测](regression.md)                  | ROC 曲线、一元线性回归、多元线性回归、分块回归                    | TS                                     |
 | [中介与调节](regression.md#中介与调节)       | 简单中介、调节效应                                                | TS，简单中介在 Worker 中重抽样         |
 | [中介与调节](regression.md#多重中介分析)     | 多重中介（并行、链式、协变量、分组）                              | webR · lavaan、stats                   |
-| [信度分析](factors.md#信度分析)              | 重测或复本、分半、同质性                                          | TS，可选的 Omega 使用 webR · psych     |
+| [评分一致性](factors.md)                     | 组内相关 ICC、Cohen’s Kappa                                       | webR · psych；Kappa 使用 TS            |
+| [信度分析](factors.md#信度分析)              | 量表项目分析、重测或复本、分半、同质性                            | TS，可选的 Omega 使用 webR · psych     |
 | [因素分析](factors.md#探索性因素分析)        | 探索性因素分析（EFA）                                             | webR · psych                           |
 | [因素分析](factors.md#验证性因素分析)        | 验证性因素分析（CFA）与多组测量等价性                             | webR · lavaan，多组有序题另用 semTools |
+
+[检验力与样本量](tools.md)位于「工具」，无需导入数据，使用 webR · stats。
 
 ## 计算和导出
 
 - 分析使用[筛选后](variables.md#数据筛选)的数据。先把缺失编码标成缺失值，再核对报告中的有效样本量、变量顺序和组别。配对或重复测量时，同一行应来自同一个人。
-- 首次运行 webR 会从本站加载运行时。`stats` 随运行时提供，`psych`、`lavaan` 和 `semTools` 按需联网下载。大样本的多组模型、FIML 和大量 Bootstrap 可能需要数分钟。详见[数据保存和隐私](data.md#数据保存和隐私)。
+- 首次运行 webR 会从本站加载运行时。`stats` 随运行时提供，`psych`、`MASS`、`nnet`、`lavaan` 和 `semTools` 按需联网下载。大样本的多组模型、FIML 和大量 Bootstrap 可能需要数分钟。详见[数据保存和隐私](data.md#数据保存和隐私)。
 - 报告支持复制和下载 Markdown。带图的结果可在「统计报告」与图表之间切换，单独保存 PNG。修改变量、筛选或参数后请重新计算，切换工作区前请保存需要的结果。
 - 报告中的 `*`、`**` 和 `***` 分别表示 p < .05、p < .01 和 p < .001。请同时看估计值、区间、效应量和多重比较的校正方法。
 - 若提示比较数量超限，请检查分组变量是否误用了学号等唯一标识，或减少同时分析的列数。

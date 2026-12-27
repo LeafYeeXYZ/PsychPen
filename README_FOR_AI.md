@@ -6,7 +6,7 @@
 
 首页可打开示例数据，也可以通过「导入数据」或拖放载入 xls、xlsx、csv、txt、numbers、dta、sav、parquet 或 JSON 对象数组。工作簿读取第一张表，第一行是列名。点击「导出数据」可将处理后的数据保存为 xlsx、csv、numbers 或 json。「清除数据」仅移除当前站点保存的数据，原文件不变。禁用浏览器存储时，请提醒用户在刷新前导出。
 
-统计在浏览器内进行。秩检验、两因素和混合设计方差分析使用 webR 自带的 stats。Omega 和 EFA 用 psych，CFA 和多重中介用 lavaan，多组有序题另用 semTools，首次使用需联网下载 R 包。其他入口用 TypeScript，详见[统计方法一览](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/statistics.md)。
+统计在浏览器内进行。检验力、偏相关、秩检验、重复测量校正及多种方差模型使用 webR 内置 stats。扩展模型按需加载 psych、lavaan、semTools、MASS 或 nnet，详见[统计方法一览](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/statistics.md)。
 
 AI助手默认关闭。首次点击顶部「AI助手」可配置服务，启用后可在对话窗口点击「设置」。本机 Ollama 示例使用 `http://localhost:11434/v1` 和 `qwen4:35b-a3b`，无需密钥。远程接口需要 HTTPS 和 API 密钥。发送消息会将对话、变量摘要、筛选条件和相关工具结果发送到所选 AI 服务。更换接口、模型或密钥会清空对话。
 
@@ -25,7 +25,9 @@ AI助手默认关闭。首次点击顶部「AI助手」可配置服务，启用�
 
 直接调用统计工具会打开相应的可编辑表单并显示报告。用 create_plot 绘图，参数放在 plot 对象内。读取当前图表时只能获得部分设置。切换工作区前先读取或下载当前结果。生成报告或图表后可用 export_result 下载，导出筛选后的表格请用 export_data。数据变化后要重新计算。报告若标明截断，只解读已收到的部分。
 
-按有效观测分组，数值组按数值升序排列，文字组按中文排序。Pearson、Spearman 和重复测量方差分析使用所有所选变量均有效的记录。若超过 10,000 对比较，请检查分组或减少变量。单因素方差分析的 Tukey 检验要求各组样本量相等。
+按有效观测分组，数值组按数值升序排列，文字组按中文排序。Pearson、Spearman 和重复测量方差分析使用所有所选变量均有效的记录。若超过 10,000 对比较，请检查分组或减少变量。组人数不同可用 Tukey–Kramer，方差不同可用 Welch 方差分析与 Games–Howell。三次以上重复测量检查球形性并报告校正结果。
+
+无需导入数据即可用 power_analysis。等组设计输入每组人数，loss 为百分数。指定效应量要有依据。二元 Logistic 和 ROC 请核对目标事件。项目分析的反向题仅在本次报告内处理。
 
 原始分类数据不填频数列，汇总数据指定非负整数频数列。2×2 交叉表会自动给出双侧 Fisher 精确检验。独立组选择 Mann–Whitney U 或 Kruskal–Wallis，配对数据选择 Wilcoxon 或 Friedman。混合设计选择组别和按顺序排列的多次测量列，每行一人。
 

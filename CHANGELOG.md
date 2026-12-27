@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.4.0
+
+### 新功能
+
+- 新增 12 个统计入口和一项无需导入数据的检验力工具。支持事前样本量、灵敏度分析和预期检验力，按流失率换算招募人数。
+- 支持 Welch 方差分析与 Games–Howell、ANCOVA、MANOVA 和 MANCOVA，新增偏相关矩阵、两独立组相关比较、Shapiro–Wilk 和 McNemar 检验。
+- 支持二元、有序及多项 Logistic 回归和 ROC 曲线。新增项目分析、六类 ICC、Cohen’s κ 与加权 κ。
+
+### 改进
+
+- 重复测量增加球形性检验、GG 和 HF 校正、Holm 配对比较。单因素方差分析的 Tukey 比较支持组间人数不同。
+- 相关矩阵可校正多重比较，2×2 交叉表增加优势比与区间，多元及分块回归增加 HC3 稳健推断与 Cook 距离。
+- AI 助手、方法搜索、报告与使用手册同步更新。
+
 ## 3.3.0
 
 ### Features
