@@ -15,16 +15,16 @@
 | 分类                                         | 方法                                                              | 计算方式                               |
 | -------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------- |
 | [描述与频数](basic-statistics.md#描述与频数) | 描述统计、频数与 χ² 拟合优度、交叉表与 χ² 独立性（含 2×2 Fisher） | TS                                     |
-| [描述与频数](basic-statistics.md#描述与频数) | McNemar 配对检验                                                  | webR · stats                           |
+| [描述与频数](basic-statistics.md#描述与频数) | McNemar 配对检验（连续性校正与精确二项检验）                      | TS                                     |
 | [t 检验](basic-statistics.md#t-检验)         | 单样本、独立样本、配对样本、Welch                                 | TS                                     |
 | [方差分析](anova.md)                         | 单因素、重复测量                                                  | TS，重复测量校正用 webR · stats        |
-| [方差分析](anova.md)                         | Welch 与 Games–Howell、两因素、混合设计                           | webR · stats                           |
+| [方差分析](anova.md)                         | Welch 单因素与 Games–Howell 两两比较                              | TS                                     |
+| [方差分析](anova.md)                         | 两因素、混合设计                                                  | webR · stats                           |
 | [协方差与多元](anova.md)                     | ANCOVA、MANOVA（含 MANCOVA）                                      | webR · stats                           |
 | [秩检验](basic-statistics.md#秩检验)         | Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H、Friedman       | webR · stats                           |
 | [前提检验](basic-statistics.md#前提检验)     | 单样本 KS（Lilliefors）、峰度和偏度、Levene                       | TS                                     |
 | [前提检验](basic-statistics.md#前提检验)     | Shapiro–Wilk                                                      | webR · stats                           |
-| [相关分析](regression.md)                    | Pearson、Spearman、两独立组相关系数比较                           | TS                                     |
-| [相关分析](regression.md)                    | 偏相关矩阵                                                        | webR · stats                           |
+| [相关分析](regression.md)                    | Pearson、Spearman、偏相关矩阵、两独立组相关系数比较               | TS                                     |
 | [回归与预测](regression.md)                  | Logistic 回归（二元、有序、多项）                                 | webR · stats、MASS、nnet               |
 | [回归与预测](regression.md)                  | ROC 曲线、一元线性回归、多元线性回归、分块回归                    | TS                                     |
 | [中介与调节](regression.md#中介与调节)       | 简单中介、调节效应                                                | TS，简单中介在 Worker 中重抽样         |
@@ -38,7 +38,7 @@
 | [因素与结构](factors.md#路径与结构方程模型)  | 观测变量路径分析、潜变量 SEM 与多组路径比较                       | webR · lavaan                          |
 | [因素与结构](cluster-models.md#潜在剖面分析) | 潜在剖面分析（LPA）                                               | TS · Worker                            |
 
-[检验力与样本量](tools.md)位于「工具」，无需导入数据，使用 webR · stats。
+[检验力与样本量](tools.md)位于「工具」，无需导入数据。Pearson 相关使用 TS，其他设计使用 webR · stats。
 
 ## 计算和导出
 

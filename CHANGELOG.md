@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.13.0
+
+- McNemar 配对检验、偏相关矩阵、Welch 单因素方差分析及 Games–Howell 两两比较改用 TypeScript。全部选项均无需启动 webR 的统计入口从 25 项增至 28 项，共 48 项
+- 「工具」中的 Pearson 相关可直接计算样本量、最小可检出效应和检验力，修复相关绝对值表头导致报告表格无法显示的问题
+- Tukey 和 Games–Howell 共用原生学生化极差分布，移除 jstat-esm 依赖。提高 t 分布临界值精度，部分回归区间及 Johnson–Neyman 边界末位可能变化。修复多重比较中无法检验的项目干扰其他 p 值校正的问题
+- 本机生产构建对测中，四项计算首次生成报告从 583.0–595.9 ms 降至 0.5–4.0 ms，每次独立冷启动约少传 13.38 MB（gzip）。12,000 行偏相关矩阵重复计算耗时减少 94.6%
+- 全部 JS/CSS 的 gzip 体积减少 440 B，首页增加 25 B，其他分析仍按需加载 webR。详见[性能数据和复测方法](docs/performance.md#3130-原生统计)与[数值对照](docs/verification.md)
+
 ## 3.12.0
 
 - 修复深色模式下三维图的坐标轴文字对比度，切换主题时同步更新。按图表类型加载组件，退出三维图时主动释放支持回收的 WebGL 上下文

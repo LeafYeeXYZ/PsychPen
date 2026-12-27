@@ -20,6 +20,8 @@
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
+Tukey 和 Games–Howell 在 `src/lib/statistics/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[浏览器计算耗时与加载量](performance.md)。
+
 `pnpm-workspace.yaml` 中的补丁分别处理 Numbers 负数写入和 3D 图表合成器的动态代码执行。升级上游库时请核对补丁及相应功能。`public/fonts` 包含 Maple Mono 和基于 Chill Round Gothic 制作的 PsychPen Round 子集及其 OFL 许可。
 
 ## 开发说明
