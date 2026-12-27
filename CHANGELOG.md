@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.6.1
+
+- 超过 1 MiB 的文件改由独立线程解析，可在读取时取消。纯描述和筛选复用源行，减少重复存储和内存副本。
+- 统一表单校验聚焦、选择器键盘反馈与触屏操作区域。
+- 新增可重复的浏览器资源回收检查、会话异常与重试测试和独立 R 数值复核脚本。真实 R 测试会输出所用版本。
+
 ## 3.6.0
 
 ### 多层、追踪和潜在剖面
