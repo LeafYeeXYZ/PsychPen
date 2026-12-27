@@ -1,0 +1,237 @@
+/** 局部独立的连续高斯混合。数据按列存储，在标准化尺度上优化以便统一检查方差退化。 */
+export interface ProfileInput {
+  columns: Float64Array[]
+  maxClasses: number
+  starts: number
+  seed: number
+  varying: boolean
+  selected?: number
+  standardized: boolean
+}
+interface Fit {
+  k: number
+  means: Float64Array
+  variances: Float64Array
+  prior: Float64Array
+  posterior: Float64Array
+  ll: number
+  iterations: number
+}
+export interface Candidate {
+  k: number
+  parameters: number
+  attempts: number
+  converged: number
+  repeated: number
+  ll: number
+  bic: number
+  aic: number
+  sabic: number
+  entropy: number
+  minCount: number
+}
+
+function generator(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+// 按与最近中心的平方距离抽取新中心，每次以等先验和总体方差开始。
+function initialize(x: Float64Array[], k: number, random: () => number) {
+  const p = x.length,
+    n = x[0].length
+  const means = new Float64Array(k * p)
+  const distance = new Float64Array(n).fill(Infinity)
+  let index = Math.floor(random() * n)
+  for (let c = 0; c < k; c++) {
+    for (let j = 0; j < p; j++) means[c * p + j] = x[j][index]
+    if (c === k - 1) break
+    let total = 0
+    for (let i = 0; i < n; i++) {
+      let d = 0
+      for (let j = 0; j < p; j++) d += (x[j][i] - means[c * p + j]) ** 2
+      distance[i] = Math.min(distance[i], d)
+      total += distance[i]
+    }
+    if (total === 0) return
+    let target = random() * total
+    index = 0
+    while (index < n - 1 && (target -= distance[index]) >= 0) index++
+  }
+  return means
+}
+
+function fit(
+  x: Float64Array[],
+  k: number,
+  varying: boolean,
+  random: () => number,
+): Fit | undefined {
+  const p = x.length,
+    n = x[0].length
+  const means = initialize(x, k, random)
+  if (!means) return
+  const variances = new Float64Array(k * p).fill((n - 1) / n)
+  const prior = new Float64Array(k).fill(1 / k)
+  const posterior = new Float64Array(n * k)
+  const weights = new Float64Array(k)
+  const normalizer = new Float64Array(k)
+  let previous = -Infinity
+  for (let step = 1; step <= 500; step++) {
+    for (let c = 0; c < k; c++) {
+      let norm = Math.log(prior[c])
+      for (let j = 0; j < p; j++) norm -= 0.5 * Math.log(2 * Math.PI * variances[c * p + j])
+      normalizer[c] = norm
+    }
+    let ll = 0
+    weights.fill(0)
+    for (let i = 0; i < n; i++) {
+      const offset = i * k
+      let peak = -Infinity
+      for (let c = 0; c < k; c++) {
+        let log = normalizer[c]
+        for (let j = 0; j < p; j++)
+          log -= (0.5 * (x[j][i] - means[c * p + j]) ** 2) / variances[c * p + j]
+        posterior[offset + c] = log
+        peak = Math.max(peak, log)
+      }
+      let sum = 0
+      for (let c = 0; c < k; c++) {
+        const prob = Math.exp(posterior[offset + c] - peak)
+        posterior[offset + c] = prob
+        sum += prob
+      }
+      ll += peak + Math.log(sum)
+      for (let c = 0; c < k; c++) {
+        posterior[offset + c] /= sum
+        weights[c] += posterior[offset + c]
+      }
+    }
+    if (!Number.isFinite(ll) || ll < previous - 1e-7) return
+    if (Math.abs(ll - previous) <= 1e-9 * (1 + Math.abs(ll))) {
+      if (weights.some((v) => v < 2 - 1e-8)) return
+      return { k, means, variances, prior, posterior, ll, iterations: step }
+    }
+    if (weights.some((v) => v < 1e-8)) return
+    previous = ll
+    means.fill(0)
+    variances.fill(0)
+    for (let c = 0; c < k; c++) {
+      prior[c] = weights[c] / n
+      for (let j = 0; j < p; j++) {
+        const index = c * p + j
+        let sum = 0,
+          ss = 0
+        for (let i = 0; i < n; i++) sum += posterior[i * k + c] * x[j][i]
+        means[index] = sum / weights[c]
+        for (let i = 0; i < n; i++) ss += posterior[i * k + c] * (x[j][i] - means[index]) ** 2
+        if (varying) variances[index] = ss / weights[c]
+        else variances[j] += ss / n
+      }
+    }
+    if (!varying) for (let c = 1; c < k; c++) variances.copyWithin(c * p, 0, p)
+    if (variances.some((v) => !Number.isFinite(v) || v <= 1e-6)) return
+  }
+}
+
+export function classify(solution: Fit) {
+  const { posterior, k, means } = solution
+  const p = means.length / k,
+    n = posterior.length / k
+  // 类别排序只用于固定输出标签，不暗示高低等级。
+  const order = Array.from({ length: k }, (_, i) => i).toSorted((a, b) => {
+    for (let j = 0; j < p; j++) {
+      const delta = means[a * p + j] - means[b * p + j]
+      if (Math.abs(delta) > 1e-10) return delta
+    }
+    return a - b
+  })
+  const counts = order.map(() => 0)
+  const sums = order.map(() => 0)
+  const membership = new Uint8Array(n)
+  let uncertainty = 0
+  for (let i = 0; i < n; i++) {
+    let winner = 0,
+      best = -1
+    for (let c = 0; c < k; c++) {
+      const v = posterior[i * k + order[c]]
+      if (v > 0) uncertainty -= v * Math.log(v)
+      if (v > best) {
+        winner = c
+        best = v
+      }
+    }
+    membership[i] = winner
+    counts[winner]++
+    sums[winner] += best
+  }
+  return {
+    order,
+    counts,
+    membership,
+    average: sums.map((s, i) => s / counts[i]),
+    entropy: k === 1 ? NaN : Math.max(0, 1 - uncertainty / (n * Math.log(k))),
+  }
+}
+
+function standardize(column: Float64Array) {
+  const n = column.length
+  const mean = column.reduce((s, x) => s + x, 0) / n
+  const sd = Math.sqrt(column.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1))
+  if (!Number.isFinite(sd) || sd === 0 || column.every((x) => x === column[0]))
+    throw new Error('各剖面指标必须有变异且量尺有限')
+  for (let i = 0; i < n; i++) column[i] = (column[i] - mean) / sd
+  return { mean, sd }
+}
+
+export function estimateProfiles(input: ProfileInput, progress?: (message: string) => void) {
+  const { columns, maxClasses, seed, starts, selected, varying, standardized } = input
+  const p = columns.length,
+    n = columns[0].length
+  const scales = columns.map(standardize)
+  const adjustment = standardized ? 0 : n * scales.reduce((s, v) => s + Math.log(v.sd), 0)
+  let chosen: Fit | undefined,
+    lowest = Infinity,
+    bestK = 1
+  const candidates: Candidate[] = []
+  for (let k = 1; k <= maxClasses; k++) {
+    const attempts = k === 1 ? 1 : starts
+    const random = generator(seed + Math.imul(k, 2654435761))
+    let best: Fit | undefined
+    const likelihoods: number[] = []
+    for (let start = 0; start < attempts; start++) {
+      progress?.(`正在拟合 ${k} 类模型 · 起点 ${start + 1} / ${attempts}`)
+      const result = fit(columns, k, varying, random)
+      if (!result) continue
+      likelihoods.push(result.ll)
+      if (!best || result.ll > best.ll) best = result
+    }
+    const parameters = k * p + (varying ? k : 1) * p + k - 1
+    const ll = best ? best.ll - adjustment : NaN
+    const bic = -2 * ll + parameters * Math.log(n)
+    const classified = best && classify(best)
+    candidates.push({
+      k,
+      attempts,
+      parameters,
+      ll,
+      bic,
+      aic: -2 * ll + 2 * parameters,
+      sabic: -2 * ll + parameters * Math.log((n + 2) / 24),
+      entropy: classified?.entropy ?? NaN,
+      minCount: classified ? Math.min(...classified.counts) : NaN,
+      converged: likelihoods.length,
+      repeated: likelihoods.filter((l) => Math.abs(l - ll - adjustment) <= 1e-4).length,
+    })
+    if (best && (selected === k || (selected === undefined && bic < lowest))) chosen = best
+    if (bic < lowest) {
+      lowest = bic
+      bestK = k
+    }
+  }
+  if (!chosen) throw new Error('指定类别数没有得到有效解，请减少类别数、增加起点或改用等方差模型')
+  return { chosen, scales, candidates, bestK, ...classify(chosen) }
+}

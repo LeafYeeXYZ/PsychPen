@@ -1,10 +1,9 @@
 import { buildMediationReport, type MediationInput } from './mediationReport'
-
-export type MediationResult = { report: string } | { error: string }
+import type { WorkerReply } from './task'
 globalThis.addEventListener('message', ({ data }: MessageEvent<MediationInput>) => {
-  let result: MediationResult
+  let result: WorkerReply<string>
   try {
-    result = { report: buildMediationReport(data) }
+    result = { result: buildMediationReport(data) }
   } catch (error) {
     result = { error: error instanceof Error ? error.message : '中介效应计算失败' }
   }

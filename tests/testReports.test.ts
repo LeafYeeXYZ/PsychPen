@@ -2,6 +2,7 @@ import { Marked } from 'marked'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { buildMediationReport, type MediationInput } from '../src/lib/calculates/mediationReport'
+import type { WorkerReply } from '../src/lib/calculates/task'
 import {
   ksReport,
   kurtosisReport,
@@ -179,8 +180,8 @@ describe('中介分析 Worker', () => {
       terminate = terminate
       postMessage(value: MediationInput) {
         input = value
-        const report = buildMediationReport(value)
-        this.dispatchEvent(new MessageEvent('message', { data: { report } }))
+        const data: WorkerReply<string> = { result: buildMediationReport(value) }
+        this.dispatchEvent(new MessageEvent('message', { data }))
       }
     }
     vi.stubGlobal('Worker', TestWorker)

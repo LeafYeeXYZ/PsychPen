@@ -8,9 +8,15 @@ export interface ReportChart {
   categories?: string[]
   series: { name: string; data: number[] | [number, number][]; scatter?: boolean }[]
 }
-export type AnalysisResult = string | { report: string; chart: ReportChart }
+export interface AnalysisOutput {
+  report: string
+  chart?: ReportChart
+  /** 逐行分类仅随当前结果存在，不写入历史消息。 */
+  attachment?: Blob
+}
+export type AnalysisResult = string | AnalysisOutput
 
-export function analysisOutput(result: AnalysisResult): { report: string; chart?: ReportChart } {
+export function analysisOutput(result: AnalysisResult): AnalysisOutput {
   return typeof result === 'string' ? { report: result, chart: undefined } : result
 }
 

@@ -1,5 +1,6 @@
 import type { WebR } from 'webr'
 
+import { progressFor } from '../task'
 import wrapper from './wrapper.R?raw'
 
 type Dependency = 'psych' | 'lavaan' | 'semTools' | 'MASS' | 'nnet' | 'nlme'
@@ -16,13 +17,6 @@ interface Job {
 let idle: Session | undefined
 let expiry: ReturnType<typeof setTimeout> | undefined
 let lifecycle = new AbortController()
-const reporters = new WeakMap<AbortSignal, (label: string) => void>()
-
-export function trackR(signal: AbortSignal, report: (label: string) => void) {
-  reporters.set(signal, report)
-  return () => reporters.delete(signal)
-}
-
 export function closeR() {
   lifecycle.abort()
   lifecycle = new AbortController()
@@ -91,7 +85,7 @@ export async function runR(
   const timeout = new AbortController()
   const signal = AbortSignal.any([owner, lifecycle.signal, timeout.signal])
   signal.throwIfAborted()
-  const progress = reporters.get(owner)
+  const progress = progressFor(owner)
   if (!idle) progress?.('正在启动 R 计算环境')
   const { WebR } = await import('webr')
   signal.throwIfAborted()
