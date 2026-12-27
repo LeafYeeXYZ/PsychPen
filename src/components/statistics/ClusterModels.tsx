@@ -232,7 +232,7 @@ export function Profiles() {
       />
       <div className="grid grid-cols-2 gap-3">
         <IntegerField name="maxClasses" label="候选类别上限" min={1} max={8} />
-        <IntegerField name="starts" label="每个模型的起点数" min={2} max={100} />
+        <IntegerField name="starts" label="随机起点数" min={2} max={100} />
       </div>
       <DisplayClasses />
       <Seed />

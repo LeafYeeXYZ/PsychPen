@@ -303,6 +303,8 @@ describe('助手发送的上下文', () => {
   })
 
   it('提问自身能放下时，优先缩减已归档的摘要', () => {
+    const overhead = prepareHistory([user('甲')], snapshot).tokens - 1
+    expect(overhead).toBeLessThan(contextLimit - 382000)
     const current = user('甲'.repeat(382000))
     const alone = prepareHistory([current], snapshot)
     expect(alone.tokens).toBeLessThan(contextLimit)
