@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.11.0
+
+- 首页按需加载工作区，统一表头和表格的显示时机，减少入口文件和重复打包的表格解析代码
+- 合并数据整理步骤，复用数值列排序缓冲区和 Pearson 各列摘要。连续切换筛选条件仅更新处理步骤，恢复时沿用种子，兼容旧数据
+- 表格读写均在独立线程中运行，导出可取消，成功、异常、取消与离开页面时释放资源。清除或更换数据后，初始状态不再保留旧数据
+- 增加[性能对照及复测方法](docs/performance.md)，在浏览器逐一检查四种导出格式及后台任务回收
+
 ## 3.10.0
 
 - 统计与绘图支持展开结果、Esc 返回设置，宽表滚动时保留首列，补齐组合绘图控件的无障碍名称

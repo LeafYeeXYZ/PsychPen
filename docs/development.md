@@ -45,7 +45,7 @@ pnpm run dev
 
 ### 统计实现与验证
 
-见[发布前检查](verification.md)，包含浏览器十轮资源检查、R 参考值重建和生产环境验证。
+见[发布前检查](verification.md)和[性能对照](performance.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
 
 [统计方法一览](statistics.md)列出了各入口使用的引擎。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态、计算依赖与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具，执行 `pnpm run methods` 更新[练习索引](methods.md)。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
