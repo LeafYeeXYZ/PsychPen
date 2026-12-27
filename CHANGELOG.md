@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.5.0
+
+### 新功能
+
+- 新增有调节的中介分析。支持第一阶段和第二阶段调节、连续和二分类调节变量，报告条件间接效应、调节中介指数与 Bootstrap 区间。
+- 新增路径与结构方程模型。可用下拉框定义测量模型和结构方程，比较多组路径，查看间接效应、总效应和解释量。
+- 连续调节支持指定探查点和 Johnson–Neyman 显著区间。CFA 增加 CR、AVE、HTMT 和强等价模型的潜均值比较。
+- 修正 CFA 与 SEM 在部分校正拟合统计量下 RMSEA 区间上限异常为零的问题。
+
+### AI 助手
+
+- 移除硅基流动预设。Ollama、DeepSeek、阿里云百炼和 OpenAI 分别预填 `qwen4:latest`、`deepseek-flash`、`qwen4-max` 和 `gpt-6.3-astra`。升级保留已有配置。
+- 官方 OpenAI 的 GPT-6 系列使用 Responses API，支持流式回复和连续调用统计工具。其余接口沿用 Chat Completions。
+
 ## 3.4.0
 
 ### 新功能

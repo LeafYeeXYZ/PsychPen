@@ -4,7 +4,7 @@
 
 在「统计」左上角选择分类，右侧显示该类方法和用途。也可以输入「卡方」「前后测」「分层回归」或 `CFA` 直接搜索。选择变量、填写参数后点击「计算」。
 
-## 43 个统计入口
+## 45 个统计入口
 
 下表按界面顺序列出方法。TS 表示 TypeScript，webR 在浏览器内运行 R。分组比较、图表和多个可选检验可共用一个入口。
 
@@ -25,10 +25,12 @@
 | [回归与预测](regression.md)                  | ROC 曲线、一元线性回归、多元线性回归、分块回归                    | TS                                     |
 | [中介与调节](regression.md#中介与调节)       | 简单中介、调节效应                                                | TS，简单中介在 Worker 中重抽样         |
 | [中介与调节](regression.md#多重中介分析)     | 多重中介（并行、链式、协变量、分组）                              | webR · lavaan、stats                   |
+| [中介与调节](regression.md#有调节的中介分析) | 有调节的中介（第一或第二阶段）                                    | webR · stats                           |
 | [评分一致性](factors.md)                     | 组内相关 ICC、Cohen’s Kappa                                       | webR · psych；Kappa 使用 TS            |
 | [信度分析](factors.md#信度分析)              | 量表项目分析、重测或复本、分半、同质性                            | TS，可选的 Omega 使用 webR · psych     |
-| [因素分析](factors.md#探索性因素分析)        | 探索性因素分析（EFA）                                             | webR · psych                           |
-| [因素分析](factors.md#验证性因素分析)        | 验证性因素分析（CFA）与多组测量等价性                             | webR · lavaan，多组有序题另用 semTools |
+| [因素与结构](factors.md#探索性因素分析)      | 探索性因素分析（EFA）                                             | webR · psych                           |
+| [因素与结构](factors.md#验证性因素分析)      | 验证性因素分析（CFA）与多组测量等价性                             | webR · lavaan，多组有序题另用 semTools |
+| [因素与结构](factors.md#路径与结构方程模型)  | 观测变量路径分析、潜变量 SEM 与多组路径比较                       | webR · lavaan                          |
 
 [检验力与样本量](tools.md)位于「工具」，无需导入数据，使用 webR · stats。
 
