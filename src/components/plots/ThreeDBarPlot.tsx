@@ -139,7 +139,7 @@ export function ThreeDBarPlot() {
                 name="statistic"
                 rules={[{ required: true, message: '请选择柱状图统计量' }]}
               >
-                <Select className="w-full" options={statisticOptions} />
+                <Select aria-label="统计量" className="w-full" options={statisticOptions} />
               </Form.Item>
               <Space.Addon className="text-nowrap">透明度</Space.Addon>
               <Form.Item
@@ -148,6 +148,7 @@ export function ThreeDBarPlot() {
                 rules={[{ required: true, message: '请选择柱状图透明度' }]}
               >
                 <InputNumber
+                  aria-label="透明度"
                   className="w-full!"
                   min={0}
                   max={1}

@@ -96,6 +96,7 @@ export function BasicScatterPlot() {
                 rules={[{ required: true, message: '请选择回归类型' }]}
               >
                 <Select
+                  aria-label="回归线类型"
                   options={Object.entries(regressionLabels).map(([value, label]) => ({
                     value,
                     label,
@@ -110,14 +111,14 @@ export function BasicScatterPlot() {
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (getFieldValue('regression') === 'none' && value) {
-                        return Promise.reject('如果要显示公式, 请选择回归线类型')
+                        return Promise.reject('如果要显示公式，请选择回归线类型')
                       }
                       return Promise.resolve()
                     },
                   }),
                 ]}
               >
-                <Select>
+                <Select aria-label="显示回归公式">
                   <Select.Option value={true}>显示公式</Select.Option>
                   <Select.Option value={false}>不显示公式</Select.Option>
                 </Select>

@@ -8,11 +8,13 @@ export function CatalogPicker<T extends CatalogMethod>({
   active,
   onChange,
   groups,
+  recent,
   title,
 }: {
   active: T
   onChange: (next: T) => void
   groups: Record<string, T[]>
+  recent?: T[]
   title: '绘图' | '统计'
 }) {
   const disabled = useStates((s) => s.disabled)
@@ -26,10 +28,39 @@ export function CatalogPicker<T extends CatalogMethod>({
   const id = useId()
   const open = category !== null && !disabled
   const filtering = Boolean(query.trim())
-  const categories = Object.keys(groups)
-  const methods = filtering ? searchMethods(groups, query) : category ? groups[category] : []
+  const menu: Record<string, T[]> = recent?.length ? { 最近使用: recent, ...groups } : groups
+  const categories = Object.keys(menu)
+  const methods = filtering ? searchMethods(groups, query) : category ? (menu[category] ?? []) : []
   const label = '选择' + title + '功能'
 
+  useEffect(() => {
+    if (disabled || open) return
+    function shortcut(event: globalThis.KeyboardEvent) {
+      if (
+        event.key !== '/' ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.repeat
+      )
+        return
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          'input, textarea, select, [contenteditable], [role="combobox"], [role="textbox"], [role="dialog"], dialog',
+        )
+      )
+        return
+      if (document.querySelector('dialog[open],.ant-drawer-open,.ant-select-open')) return
+      event.preventDefault()
+      setQuery('')
+      setCategory(groupFor(groups, active))
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [active, disabled, groups, open])
   useEffect(() => {
     if (!open) return
     function outside(event: Event) {
@@ -134,11 +165,13 @@ export function CatalogPicker<T extends CatalogMethod>({
         aria-haspopup="dialog"
         aria-controls={open ? id : undefined}
         aria-expanded={open}
-        title={active}
+        title={active + '　按 / 搜索'}
+        aria-keyshortcuts="/"
         disabled={disabled}
         onClick={open ? close : show}
       >
         <span>{active}</span>
+        <kbd aria-hidden>/</kbd>
         <ChevronDown size={16} aria-hidden />
       </button>
       {open && (
@@ -187,7 +220,7 @@ export function CatalogPicker<T extends CatalogMethod>({
                     {category === name ? (
                       <ChevronRight size={16} aria-hidden />
                     ) : (
-                      <small>{groups[name].length}</small>
+                      <small>{menu[name].length}</small>
                     )}
                   </button>
                 ))}

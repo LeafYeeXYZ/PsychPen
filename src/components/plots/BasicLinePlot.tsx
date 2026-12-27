@@ -84,16 +84,16 @@ export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
           <Form.Item label="折线统计量和图形设置">
             <Space.Compact className="w-full">
               <Form.Item noStyle name="statistic">
-                <Select className="w-full" options={statisticOptions} />
+                <Select aria-label="统计量" className="w-full" options={statisticOptions} />
               </Form.Item>
               <Form.Item noStyle name="smooth">
-                <Select className="w-full" placeholder="曲线平滑">
+                <Select aria-label="曲线平滑" className="w-full" placeholder="曲线平滑">
                   <Select.Option value={true}>启用曲线平滑</Select.Option>
                   <Select.Option value={false}>关闭曲线平滑</Select.Option>
                 </Select>
               </Form.Item>
               <Form.Item noStyle name="label">
-                <Select className="w-full" placeholder="数据标签">
+                <Select aria-label="数据标签" className="w-full" placeholder="数据标签">
                   <Select.Option value={true}>显示数据标签</Select.Option>
                   <Select.Option value={false}>隐藏数据标签</Select.Option>
                 </Select>
@@ -104,11 +104,11 @@ export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
             <Space.Compact className="w-full">
               <Space.Addon className="text-nowrap">最小值</Space.Addon>
               <Form.Item noStyle name="minY">
-                <InputNumber className="w-full!" placeholder="默认自动" />
+                <InputNumber aria-label="Y 轴最小值" className="w-full!" placeholder="默认自动" />
               </Form.Item>
               <Space.Addon className="text-nowrap">最大值</Space.Addon>
               <Form.Item noStyle name="maxY">
-                <InputNumber className="w-full!" placeholder="默认自动" />
+                <InputNumber aria-label="Y 轴最大值" className="w-full!" placeholder="默认自动" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

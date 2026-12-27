@@ -102,6 +102,19 @@ table.three-line-table {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.method-trigger kbd {
+  display: none;
+}
+@media (pointer: fine) and (min-width: 74rem) {
+  .method-trigger kbd {
+    display: block;
+    color: var(--muted);
+    background: var(--panel);
+    padding: 0 0.32rem;
+    border: 1px solid var(--rule);
+    font-size: 0.7rem;
+  }
+}
 .method-trigger[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
@@ -308,7 +321,7 @@ table.three-line-table {
   min-width: 0;
   min-height: 0;
   isolation: isolate;
-  container-type: inline-size;
+  container: workspace / inline-size;
   overflow: auto;
 }
 .component-main {

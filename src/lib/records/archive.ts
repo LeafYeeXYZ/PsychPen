@@ -75,6 +75,18 @@ export function entryOf(
       : undefined,
   }
 }
+/** 同一搜索范围用于当前预览、全选与批量操作，筛掉的项不参与操作。 */
+export function filterEntries<T extends Pick<Entry, 'method' | 'columns'>>(
+  list: T[],
+  query: string,
+) {
+  const terms = query.normalize('NFKC').trim().toLowerCase().split(/\s+/)
+  if (!terms[0]) return list
+  return list.filter((x) => {
+    const words = [labels[x.method], ...x.columns].map((v) => v.normalize('NFKC').toLowerCase())
+    return terms.every((q) => words.some((w) => w.includes(q)))
+  })
+}
 export function isCurrent(entry: Entry, study: Study | null) {
   return !!study && entry.study === study.id && entry.revision === study.revision
 }

@@ -1,17 +1,18 @@
 :root {
   color-scheme: light;
   color: #172554;
-  background: #fff;
+  --paper: #fff;
+  background: var(--paper);
   --significant: #b91c1c;
 }
 :root.dark {
   color-scheme: dark;
-  background: #020617;
+  --paper: #020617;
   color: #eff6ff;
   --significant: #fca5a5;
 }
 :root.dark.chat {
-  background: #0f172a;
+  --paper: #0f172a;
 }
 * {
   scrollbar-width: thin;
@@ -149,6 +150,28 @@ body {
   }
   table :is(th, td) {
     padding: 0.22rem 0.55rem;
+  }
+  .table-container:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+  .table-container tr > :first-child:not(:only-child) {
+    position: sticky;
+    inset-inline-start: 0;
+    min-inline-size: 3.5em;
+    max-inline-size: clamp(5rem, 29vw, 12rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: var(--paper);
+  }
+  .table-container[tabindex] tr > :first-child:not(:only-child) {
+    box-shadow: 1px 0 color-mix(in srgb, currentColor 21%, transparent);
+  }
+  .table-container tr:is(:hover, .cited-row) > * {
+    background: color-mix(in srgb, currentColor 8%, var(--paper));
+  }
+  .table-container[tabindex] tr:is(:hover, .cited-row) > :first-child:not(:only-child) {
+    background: color-mix(in srgb, currentColor 12%, var(--paper));
   }
   blockquote > p {
     font-size: 13px;

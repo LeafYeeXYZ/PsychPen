@@ -16,20 +16,46 @@ function label(col: Variable, kind: Kind, rows?: DataRow[]) {
   return name
 }
 
+const renderOption: NonNullable<SelectProps['optionRender']> = ({ data }) =>
+  data.hint ? (
+    <div className="variable-option">
+      <span>{data.label}</span>
+      <small>{data.hint}</small>
+    </div>
+  ) : (
+    data.label
+  )
+
 export function VariableSelect({
   kind,
   ...props
 }: Omit<SelectProps<string | string[]>, 'showSearch' | 'options'> & { kind: Kind }) {
   const columns = useData((s) => s.dataCols)
   const rows = useData((s) => (s.dataRows.length === s.data?.length ? undefined : s.dataRows))
+  const fields = useData((s) => s.study?.fields)
+  const dictionary = new Map(fields?.map((field) => [field.name, field]))
   const filtered =
     kind === 'numeric' ? columns.filter((col) => col.type === '等距或等比数据') : columns
+  const options = filtered.map((col) => {
+    const f = dictionary.get(col.name)
+    const hint = [
+      f?.label === col.name ? undefined : f?.label,
+      f?.role === '未指定' ? undefined : f?.role,
+      f?.scale,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const text = label(col, kind, rows)
+    const title = hint ? col.name + ' · ' + hint : text
+    return { value: col.name, label: text, hint, title }
+  })
   return (
     <Select
       {...props}
       className="w-full"
-      showSearch={{ optionFilterProp: 'value' }}
-      options={filtered.map((col) => ({ value: col.name, label: label(col, kind, rows) }))}
+      showSearch={{ optionFilterProp: 'title' }}
+      options={options}
+      optionRender={renderOption}
     />
   )
 }

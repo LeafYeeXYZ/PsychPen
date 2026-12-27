@@ -29,6 +29,7 @@ import { uiText } from '../../lib/uiText'
 import { errorMessage, ResultGrid } from '../study/shared'
 import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
+import { useNarrowSheet } from '../widgets/SheetDialog'
 
 const ChartPanel = lazy(() =>
   import('../widgets/ReportChart').then((m) => ({ default: m.ChartPanel })),
@@ -66,6 +67,8 @@ function TablePreview({ table, settings }: { table: ResultTable; settings: BookS
 }
 
 export default function Builder({ entries, back }: { entries: Entry[]; back: () => void }) {
+  const narrow = useNarrowSheet()
+  const [mode, setMode] = useState<'图表' | '编辑' | '预览'>('预览')
   const study = useData((s) => s.study)
   const [items, setItems] = useState(() => bookItems(entries))
   const [key, select] = useState(items[0].key)
@@ -96,8 +99,13 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
     setItems(items.map((v) => (v === target ? { ...v, ...change } : v)))
   }
   useEffect(() => {
+    if (narrow && mode !== '图表') return
     document.getElementById(prefix + position)?.scrollIntoView({ block: 'nearest' })
-  }, [prefix, position])
+  }, [prefix, position, mode, narrow])
+  function changeMode(next: typeof mode) {
+    setMode(next)
+    if (editor.current) editor.current.scrollTop = 0
+  }
   function shift(offset: number) {
     setItems(moveItem(items, key, position + offset))
   }
@@ -122,12 +130,21 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
   return (
     <>
       <div className="book-bar sheet-actions">
-        <button type="button" className="action-button" disabled={busy} onClick={back}>
-          <ArrowLeft size={14} /> 返回记录
+        <button
+          type="button"
+          className="action-button"
+          aria-label="返回记录"
+          title="返回记录"
+          disabled={busy}
+          onClick={back}
+        >
+          <ArrowLeft size={16} /> {!narrow && '返回记录'}
         </button>
-        <span>
-          {entries.length} 条记录 · 已选 {content.length} / {items.length} 项
-        </span>
+        {!narrow && (
+          <span>
+            {entries.length} 条记录 · 已选 {content.length} / {items.length} 项
+          </span>
+        )}
         {busy ? (
           <>
             <Activity variant="inline" label={progress} />
@@ -165,7 +182,26 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
           {message}
         </p>
       )}
-      <fieldset className="record-split book-body" disabled={busy}>
+      {narrow && (
+        <div role="group" aria-label="编排视图" className="panel-options book-tabs">
+          {(['图表', '编辑', '预览'] as const).map((tab) => (
+            <button
+              type="button"
+              key={tab}
+              aria-pressed={mode === tab}
+              onClick={() => changeMode(tab)}
+            >
+              {tab}
+              {tab === '图表' && ` ${content.length}/${items.length}`}
+            </button>
+          ))}
+        </div>
+      )}
+      <fieldset
+        className="record-split book-body"
+        data-mode={narrow ? mode : undefined}
+        disabled={busy}
+      >
         <div className="record-index">
           <label className="record-check">
             <input
@@ -188,7 +224,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 aria-current={key === v.key}
                 onClick={() => {
                   select(v.key)
-                  if (editor.current) editor.current.scrollTop = 0
+                  changeMode('预览')
                 }}
               >
                 <strong>
@@ -305,21 +341,25 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               onChange={(e) => edit(item, { note: e.target.value })}
             />
           </label>
-          <h3>{active?.caption ?? '本项未勾选，导出时将跳过'}</h3>
-          {item.kind === 'table' ? (
-            <TablePreview key={key} table={item.table} settings={settings} />
-          ) : item.kind === 'chart' ? (
-            <div className="book-chart">
-              <Suspense fallback={<Activity label="正在生成图表预览" />}>
-                <ChartPanel chart={item.chart} />
-              </Suspense>
-            </div>
-          ) : (
-            <div className="book-original">
-              <Result result={source.report} title="原始报告" />
-            </div>
+          {(!narrow || mode === '预览') && (
+            <>
+              <h3>{active?.caption ?? '本项未勾选，导出时将跳过'}</h3>
+              {item.kind === 'table' ? (
+                <TablePreview key={key} table={item.table} settings={settings} />
+              ) : item.kind === 'chart' ? (
+                <div className="book-chart">
+                  <Suspense fallback={<Activity label="正在生成图表预览" />}>
+                    <ChartPanel chart={item.chart} />
+                  </Suspense>
+                </div>
+              ) : (
+                <div className="book-original">
+                  <Result result={source.report} title="原始报告" />
+                </div>
+              )}
+              {!!active?.notes.length && <p className="book-notes">注　{active.notes.join(' ')}</p>}
+            </>
           )}
-          {!!active?.notes.length && <p className="book-notes">注　{active.notes.join(' ')}</p>}
         </div>
       </fieldset>
       <p className="sheet-foot">

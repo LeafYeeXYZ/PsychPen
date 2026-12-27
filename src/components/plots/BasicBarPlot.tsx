@@ -38,11 +38,16 @@ export function BasicBarPlot() {
           <Form.Item label="误差棒与 Y 轴最大值">
             <Space.Compact block>
               <Form.Item noStyle name="error">
-                <Select className="w-full" placeholder="误差棒内容" options={errorOptions} />
+                <Select
+                  aria-label="误差棒"
+                  className="w-full"
+                  placeholder="误差棒内容"
+                  options={errorOptions}
+                />
               </Form.Item>
               <Space.Addon className="text-nowrap">最大值</Space.Addon>
               <Form.Item noStyle name="maxY">
-                <InputNumber className="w-full!" placeholder="默认自动" />
+                <InputNumber aria-label="Y 轴最大值" className="w-full!" placeholder="默认自动" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

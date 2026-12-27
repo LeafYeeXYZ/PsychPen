@@ -5,6 +5,7 @@ import { useData } from '../src/hooks/useData'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/hooks/useNav'
 import {
   entryOf,
+  filterEntries,
   isCurrent,
   maxBytes,
   maxRecords,
@@ -26,6 +27,19 @@ vi.mock('idb-keyval', () => ({
     Promise.resolve(pairs.forEach(([k, v]) => storage.set(k, structuredClone(v)))),
   delMany: (keys: string[]) => Promise.resolve(keys.forEach((k) => storage.delete(k))),
 }))
+
+it('搜索按方法和列名组合匹配，不改变时间顺序，兼容全角与大小写', () => {
+  const list: { method: MethodId; columns: string[] }[] = [
+    { method: 'CROSS_TAB', columns: ['Q1', '班级'] },
+    { method: 'CROSS_TAB', columns: ['Q2', '班级'] },
+    { method: 'CFA', columns: ['q1', 'Q2'] },
+  ]
+  expect(filterEntries(list, '  ')).toBe(list)
+  expect(filterEntries(list, '交叉 Ｑ１')).toEqual([list[0]])
+  expect(filterEntries(list, 'q2')).toEqual(list.slice(1))
+  expect(filterEntries(list, 'Q1 班级')).toEqual([list[0]])
+  expect(filterEntries(list, '反向题')).toEqual([])
+})
 
 const pair = { variables: ['x', 'y'] }
 const grouped = { value: 'y', group: 'g' }

@@ -102,11 +102,18 @@ export function ParallelLinePlot() {
           <Form.Item label="线宽度和颜色">
             <Space.Compact block>
               <Form.Item name="lineWidth" noStyle>
-                <InputNumber mode="spinner" className="w-full!" min={1} max={10} step={1} />
+                <InputNumber
+                  aria-label="线宽"
+                  mode="spinner"
+                  className="w-full!"
+                  min={1}
+                  max={10}
+                  step={1}
+                />
               </Form.Item>
               <Space.Addon className="text-nowrap">px</Space.Addon>
               <Form.Item name="lineColor" noStyle>
-                <ColorPicker className="w-full" showText format="hex" />
+                <ColorPicker aria-label="线条颜色" className="w-full" showText format="hex" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

@@ -53,10 +53,14 @@ export function GroupedBarPlot() {
                 name="group"
                 rules={[{ required: true, message: '请选择分组变量' }]}
               >
-                <VariableSelect placeholder="请选择分组变量" kind="group" />
+                <VariableSelect
+                  aria-label="X 轴分组变量"
+                  placeholder="请选择分组变量"
+                  kind="group"
+                />
               </Form.Item>
               <Form.Item noStyle name="xLabel">
-                <Input className="w-full" placeholder="默认为分组变量名" />
+                <Input aria-label="X 轴标签" className="w-full" placeholder="默认为分组变量名" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
@@ -67,30 +71,55 @@ export function GroupedBarPlot() {
                 name="variables"
                 rules={[{ required: true, message: '请选择数据变量' }]}
               >
-                <VariableSelect placeholder="可多选" mode="multiple" kind="numeric" />
+                <VariableSelect
+                  aria-label="Y 轴数据变量"
+                  placeholder="可多选"
+                  mode="multiple"
+                  kind="numeric"
+                />
               </Form.Item>
               <Form.Item noStyle name="yLabel">
-                <Input className="w-full" placeholder="默认为Y" />
+                <Input aria-label="Y 轴标签" className="w-full" placeholder="默认为Y" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
           <Form.Item label="数据标签和误差棒内容">
             <Space.Compact className="w-full">
               <Form.Item noStyle name="label">
-                <Select className="w-full" placeholder="数据标签内容" options={labelOptions} />
+                <Select
+                  aria-label="数据标签"
+                  className="w-full"
+                  placeholder="数据标签内容"
+                  options={labelOptions}
+                />
               </Form.Item>
               <Form.Item noStyle name="error">
-                <Select className="w-full" placeholder="误差棒内容" options={errorOptions} />
+                <Select
+                  aria-label="误差棒"
+                  className="w-full"
+                  placeholder="误差棒内容"
+                  options={errorOptions}
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
           <Form.Item label="自定义分组和变量标签" extra={order + '。变量标签按选择顺序填写'}>
             <Space.Compact block>
               <Form.Item noStyle name="gLabel">
-                <Select className="w-full" placeholder="默认为分组变量值" mode="tags" />
+                <Select
+                  aria-label="分组标签"
+                  className="w-full"
+                  placeholder="默认为分组变量值"
+                  mode="tags"
+                />
               </Form.Item>
               <Form.Item noStyle name="iLabel">
-                <Select className="w-full" placeholder="默认为数据变量名" mode="tags" />
+                <Select
+                  aria-label="数据标签名称"
+                  className="w-full"
+                  placeholder="默认为数据变量名"
+                  mode="tags"
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
@@ -98,11 +127,19 @@ export function GroupedBarPlot() {
             <Space.Compact className="w-full">
               <Space.Addon className="text-nowrap">最大值</Space.Addon>
               <Form.Item noStyle name="maxY">
-                <InputNumber className="w-full!" placeholder="默认自动设置" />
+                <InputNumber
+                  aria-label="Y 轴最大值"
+                  className="w-full!"
+                  placeholder="默认自动设置"
+                />
               </Form.Item>
               <Space.Addon className="text-nowrap">最小值</Space.Addon>
               <Form.Item noStyle name="minY">
-                <InputNumber className="w-full!" placeholder="默认自动设置" />
+                <InputNumber
+                  aria-label="Y 轴最小值"
+                  className="w-full!"
+                  placeholder="默认自动设置"
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

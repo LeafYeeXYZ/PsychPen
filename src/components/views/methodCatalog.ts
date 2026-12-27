@@ -20,6 +20,14 @@ export const methodDetails: Record<CatalogMethod, { summary: string; aliases: st
   [plots.BASIC_PIE_PLOT]: { summary: '展示各类别占比', aliases: 'pie' },
   ...statistics,
 }
+export function recentMethods(records: readonly { method: keyof typeof stats }[]) {
+  const names = new Set<stats>()
+  for (const entry of records) {
+    names.add(stats[entry.method])
+    if (names.size === 5) break
+  }
+  return [...names]
+}
 function normalize(value: string) {
   return value
     .normalize('NFKC')

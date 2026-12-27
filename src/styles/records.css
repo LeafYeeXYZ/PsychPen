@@ -162,9 +162,46 @@
   border-right: 1px solid var(--rule);
   overscroll-behavior: contain;
 }
+.record-filters,
 .record-check {
   position: sticky;
   top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.record-filters .record-check {
+  position: static;
+}
+.record-search {
+  display: flex;
+  align-items: center;
+  margin-inline: 1rem;
+  padding: 0.32rem 0 0.18rem;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+}
+.sheet-dialog .record-search input[type='search'] {
+  border: 0;
+  margin-block: 0;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  color: var(--line);
+  outline: none;
+}
+.record-search:focus-within {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.record-secondary {
+  display: contents;
+}
+.sheet-dialog :is(.record-more, .record-back, .record-compose),
+.record-foot > span {
+  display: none;
+}
+.record-check {
   padding: 0.62rem 1rem;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
@@ -212,6 +249,7 @@
   border-bottom: 1px solid var(--rule);
 }
 .record-heading p {
+  text-wrap: pretty;
   font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 0.18rem;
@@ -243,8 +281,7 @@
 }
 .sheet-dialog:has(.record-split[data-reading='true'])
   :is(
-    .record-tools,
-    .record-status,
+    .record-tools:not(:has(.activity)),
     .sheet-foot,
     .record-index,
     .record-heading > p,
@@ -281,11 +318,53 @@
     display: flex;
     flex-direction: column;
   }
+  .record-split[data-detail='true'][data-reading='false'] .record-heading {
+    max-height: 100%;
+    flex: 1;
+    border-bottom: 0;
+  }
+  .record-split[data-detail='true'][data-reading='false'] .record-result,
+  .record-split[data-detail='true'] .record-index,
+  .sheet-dialog:has(.record-split[data-detail='true'])
+    :is(.record-foot, .record-tools:not(:has(.activity))),
+  .record-tools > span:first-child,
+  .record-tools[data-more='false'] .record-secondary {
+    display: none;
+  }
+  .sheet-dialog .record-back {
+    display: inline-flex;
+    margin-inline-end: 0.5rem;
+    margin-block-end: 0.55rem;
+  }
+  .sheet-dialog :is(.record-more, .record-compose) {
+    display: flex;
+  }
+  .record-more {
+    margin-inline-start: auto;
+  }
+  .record-more[aria-expanded='true'] {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .record-tools[data-more='true'] {
+    max-height: 38dvh;
+  }
+  .record-secondary {
+    display: flex;
+    width: 100%;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .record-foot > span {
+    display: block;
+    font-weight: 600;
+  }
+  .record-search {
+    margin-inline: 0.8rem;
+  }
   .record-index {
-    max-height: 22dvh;
-    flex-shrink: 0;
+    flex: 1;
     border: 0;
-    border-bottom: 1px solid var(--line);
   }
   .record-check {
     padding: 0.42rem 0.82rem;
@@ -317,8 +396,8 @@
   .sheet-foot {
     font-size: 0.74rem;
   }
-  .record-tools > span:first-child {
-    font-size: 0.78rem;
+  .record-tools .action-button {
+    gap: 0.32rem;
   }
   .sheet-dialog .action-button {
     min-height: 2.15rem;

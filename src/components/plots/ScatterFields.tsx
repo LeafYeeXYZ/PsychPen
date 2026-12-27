@@ -36,7 +36,7 @@ export function AxisFields({ kind }: { kind: keyof typeof dotSizes | 'bar3D' }) 
   return (
     <>
       {axes.map((axis) => {
-        const axisName = axis.toUpperCase() + '轴'
+        const axisName = axis.toUpperCase() + ' 轴'
         const category = kind === 'bar3D' && axis !== 'z'
         const qualifier = kind === 'bar3D' ? (category ? '(分类)' : '(数据)') : ''
         const title = axisName + qualifier + '变量'
@@ -64,13 +64,21 @@ export function AxisFields({ kind }: { kind: keyof typeof dotSizes | 'bar3D' }) 
                 ]}
               >
                 {kind === 'qq' ? (
-                  <QuantileSelect placeholder={prompt} />
+                  <QuantileSelect aria-label={title} placeholder={prompt} />
                 ) : (
-                  <VariableSelect placeholder={prompt} kind={category ? 'group' : 'numeric'} />
+                  <VariableSelect
+                    aria-label={title}
+                    placeholder={prompt}
+                    kind={category ? 'group' : 'numeric'}
+                  />
                 )}
               </Form.Item>
               <Form.Item name={axis + 'Label'} noStyle>
-                <Input className="w-max" placeholder="标签默认为变量名" />
+                <Input
+                  aria-label={axisName + '标签'}
+                  className="w-max"
+                  placeholder="标签默认为变量名"
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

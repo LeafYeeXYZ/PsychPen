@@ -1,9 +1,11 @@
 import { ChartNoAxesCombined, Download, Square } from 'lucide-react'
 
+import { useNav } from '../../hooks/useNav'
 import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
 import { downloadImage } from '../../lib/downloadImage'
 import { Activity, ResultHint } from './Activity'
+import { ExpandResult } from './ExpandResult'
 
 interface PlotProps {
   plotId: string
@@ -13,7 +15,7 @@ interface PlotProps {
   notice?: string
   cancel: () => void
 }
-export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
+function SaveImage({ plotId, disabled }: { plotId: string; disabled?: boolean }) {
   const message = useStates((s) => s.messageApi)
   function save() {
     try {
@@ -23,6 +25,15 @@ export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
       message?.error(error instanceof Error ? error.message : '图片保存失败')
     }
   }
+  return (
+    <button type="button" className="action-button" disabled={disabled} onClick={save}>
+      <Download size={16} aria-hidden />
+      保存图片
+    </button>
+  )
+}
+
+export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
   return (
     <div className="form-actions">
       {busy ? (
@@ -43,19 +54,34 @@ export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
           生成
         </button>
       )}
-      <button type="button" className="action-button" disabled={!rendered || busy} onClick={save}>
-        <Download size={16} aria-hidden />
-        保存图片
-      </button>
+      <SaveImage plotId={plotId} disabled={!rendered || busy} />
     </div>
   )
 }
 
 export function Plot({ plotId, rendered, busy, progress, notice }: PlotProps) {
-  const resultRef = useResultView(busy, Boolean(rendered || notice))
+  const title = useNav((s) => s.activePlotsViewSubPage)
+  const { ref, expanded, toggle } = useResultView(busy, Boolean(rendered || notice))
   return (
-    <div className="component-result" ref={resultRef} aria-busy={busy}>
-      <div className="h-full w-full overflow-auto">
+    <div
+      className="component-result plot-result"
+      data-expanded={expanded}
+      ref={ref}
+      aria-busy={busy}
+    >
+      {rendered && !busy && (
+        <div className="report-bar">
+          <h2>
+            <ChartNoAxesCombined size={17} aria-hidden />
+            {title}
+          </h2>
+          <div className="report-actions">
+            {expanded && <SaveImage plotId={plotId} />}
+            <ExpandResult expanded={expanded} toggle={toggle} />
+          </div>
+        </div>
+      )}
+      <div className="min-h-0 w-full flex-1 overflow-auto">
         <div id={plotId} className="h-full w-full" />
       </div>
       {busy ? (

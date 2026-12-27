@@ -25,7 +25,7 @@ AI 默认关闭。在顶部「AI助手」或对话「设置」配置。本机 Ol
 
 ## 统计与绘图
 
-「分析记录」可复算，勾选后「编排报告」可导出 Word、Markdown 和复制表格。发送预览可限制分享并停用工具。create_plot 参数放 plot，仅读部分设置。export_result 下载当前报告或图表，export_data 导出数据。数据变更后重算。仅解读收到的内容，Markdown 不含配图。
+「编排报告」可导出 Word、Markdown 和复制表格。「分析记录」可搜索、合并编排与复算。发送预览可限制分享并停用工具。create_plot 参数放 plot，仅读部分设置。export_result 下载当前报告或图表，export_data 导出数据。数据变更后重算。仅解读收到的内容，Markdown 不含配图。
 
 - power_analysis 无需数据，等组设计输入每组人数，loss 为百分数。效应量要有依据。二元 Logistic 和 ROC 核对目标事件。项目分析反向计分仅对本报告生效。
 - 数值组升序、文本组中文排序，按有效观测分组。t 检验默认双尾 two.sided。配对计算 A − B，独立样本和 Welch 按页面组序相减。单尾 less（左）或 greater（右）、相减方向有疑问时先澄清。

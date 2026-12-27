@@ -99,13 +99,30 @@
   .book-editor {
     padding: 0.55rem 0.8rem;
   }
-  .book-bar > span:first-of-type {
-    font-size: 0.775rem;
-    margin-inline-start: auto;
-    margin-inline-end: 0;
+  .book-tabs {
+    padding: 0.4rem 0.8rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .book-tabs button {
+    flex: 1;
+    font-size: 0.8rem;
+    padding: 0.4rem;
+    min-height: 2.15rem;
+  }
+  .book-body[data-mode='图表'] .book-editor,
+  .book-body:not([data-mode='图表']) .record-index,
+  .book-body[data-mode='预览'] .book-editor > :is(.book-form, .book-options, .book-order, label) {
+    display: none;
+  }
+  .book-editor h3 {
+    margin-top: 0.65rem;
   }
   .book-bar {
+    gap: 0.4rem;
     justify-content: flex-end;
+  }
+  .book-bar .action-button {
+    gap: 0.35rem;
   }
   .book-bar > button:first-child {
     margin-inline-end: auto;

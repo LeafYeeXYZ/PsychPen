@@ -73,6 +73,24 @@
 .ant-select-dropdown .ant-select-item-option-selected::after {
   color: var(--accent);
 }
+.variable-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+.variable-option > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.variable-option > span {
+  flex: 0 0 auto;
+  max-width: 68%;
+}
+.variable-option small {
+  color: var(--muted);
+  font-size: 0.775rem;
+}
 .empty-choice {
   padding: 1rem;
   color: var(--muted);
@@ -238,8 +256,20 @@
 .report-bar h2 svg {
   color: var(--accent);
 }
-.report-bar .record-toggle {
+.report-actions {
+  display: flex;
   margin-inline-start: auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.plot-result:has(.report-bar) {
+  padding-block-start: 0;
+}
+.report-actions .action-button,
+.expand-result {
+  padding-inline: 0.55rem;
+}
+.report-bar .record-toggle {
   min-height: 2.25rem;
   padding: 0.3rem 0.6rem;
   gap: 0.45rem;
@@ -264,6 +294,58 @@
 }
 .report-bar:has(.panel-options) {
   justify-content: flex-start;
+}
+.analysis-output,
+.plot-result {
+  container: output / inline-size;
+}
+@container output (max-width: 42rem) {
+  :where(.report-bar:has(.panel-options)) .report-actions > button:not(.record-toggle) span {
+    display: none;
+  }
+}
+@container output (max-width: 29rem) {
+  .report-actions {
+    gap: 0.35rem;
+  }
+  .report-actions button.expand-result span {
+    display: none;
+  }
+  .report-bar:has(.record-toggle, .panel-options) .report-actions {
+    width: 100%;
+  }
+  .report-bar .record-toggle {
+    margin-inline-start: auto;
+  }
+  .report-bar:has(.record-toggle):has(.expand-result) h2 {
+    display: none;
+  }
+  .report-bar:not(:has(.expand-result)) .report-actions {
+    width: auto;
+  }
+  .report-bar h2 {
+    font-size: 0.9rem;
+    gap: 0.3rem;
+  }
+  .report-actions button.compose-current:first-child span {
+    display: inline;
+  }
+}
+@container output (max-width: 21rem) {
+  .report-bar:has(.expand-result) h2 {
+    display: none;
+  }
+  .report-bar:has(.expand-result) .report-actions {
+    width: 100%;
+  }
+  .report-bar .panel-options {
+    max-width: 100%;
+  }
+  .report-bar .panel-options button {
+    min-width: 0;
+    white-space: normal;
+    padding-inline: 0.45rem;
+  }
 }
 .report-body[data-output='true'] > div {
   padding-block-start: 0.65rem;
@@ -298,7 +380,7 @@
   place-items: center;
   pointer-events: none;
 }
-@container (max-width:50rem) {
+@container workspace (max-width:50rem) {
   .form-actions {
     position: static;
     margin-block-start: 0.2rem;
@@ -315,6 +397,17 @@
     height: max(26rem, 68dvh);
   }
 }
+.component-main:has(> .component-result[data-expanded='true']) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.component-main:has(> .component-result[data-expanded='true']) > .component-form {
+  display: none;
+}
+.component-main > .component-result[data-expanded='true'] {
+  height: 100%;
+}
 @media (pointer: coarse) {
   .component-form :is(.ant-select, .ant-input-number, .ant-input),
   .ant-select-dropdown .ant-select-item-option {
@@ -325,6 +418,7 @@
     font-size: 1rem;
   }
   .action-button,
+  .report-bar .record-toggle,
   .form-actions .action-button,
   .panel-options button {
     min-height: 2.75rem;

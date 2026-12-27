@@ -30,10 +30,14 @@ export function SampleFields({
                 name="groupVar"
                 rules={[{ required: true, message: '请选择分组变量' }]}
               >
-                <VariableSelect placeholder="请选择分组变量" kind="group" />
+                <VariableSelect
+                  aria-label="X 轴分组变量"
+                  placeholder="请选择分组变量"
+                  kind="group"
+                />
               </Form.Item>
               <Form.Item name="xLabel" noStyle>
-                <Input className="w-max" placeholder="标签默认为变量名" />
+                <Input aria-label="X 轴标签" className="w-max" placeholder="标签默认为变量名" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
@@ -44,10 +48,14 @@ export function SampleFields({
                 name="dataVar"
                 rules={[{ required: true, message: '请选择数据变量' }]}
               >
-                <VariableSelect placeholder="请选择数据变量" kind="numeric" />
+                <VariableSelect
+                  aria-label="Y 轴数据变量"
+                  placeholder="请选择数据变量"
+                  kind="numeric"
+                />
               </Form.Item>
               <Form.Item name="yLabel" noStyle>
-                <Input className="w-max" placeholder="标签默认为变量名" />
+                <Input aria-label="Y 轴标签" className="w-max" placeholder="标签默认为变量名" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
@@ -64,10 +72,18 @@ export function SampleFields({
           <Form.Item label="X 轴与 Y 轴标签">
             <Space.Compact block>
               <Form.Item noStyle name="xLabel">
-                <Input className="w-full" placeholder={`X 轴默认显示${xDefault}`} />
+                <Input
+                  aria-label="X 轴标签"
+                  className="w-full"
+                  placeholder={`X 轴默认显示${xDefault}`}
+                />
               </Form.Item>
               <Form.Item noStyle name="yLabel">
-                <Input className="w-full" placeholder={`Y 轴默认显示${yDefault}`} />
+                <Input
+                  aria-label="Y 轴标签"
+                  className="w-full"
+                  placeholder={`Y 轴默认显示${yDefault}`}
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

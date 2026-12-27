@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   ChartSpline,
   FileText,
+  FilePenLine,
   History,
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -18,6 +19,7 @@ import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
 import { downloadReport } from '../../lib/download'
 import { Activity, ResultHint } from './Activity'
+import { ExpandResult } from './ExpandResult'
 import { Result } from './Result'
 
 const Posterior = lazy(() => import('../study/Posterior').then((m) => ({ default: m.Posterior })))
@@ -61,8 +63,7 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
       <Popover
         content={
           <div className="max-w-60 text-sm">
-            复制或下载 Markdown。要导出 Word
-            或复制到电子表格，请在「分析记录」中勾选结果并选择「编排报告」
+            复制或下载 Markdown。统计结果可通过「编排报告」导出 Word 或复制到电子表格
           </div>
         }
         trigger={['hover', 'focus']}
@@ -115,22 +116,34 @@ export function Report() {
   const attachment = useAnalysisState((s) => s.attachment)
   const notice = useAnalysisState((s) => s.notice)
   const busy = typeof notice === 'object'
-  const resultRef = useResultView(busy, Boolean(report || typeof notice === 'string'))
+  const { ref, expanded, toggle } = useResultView(
+    busy,
+    Boolean(report || typeof notice === 'string'),
+  )
   const statistics = useNav((s) => s.activeMainPage === '统计')
   const count = useData((s) => s.records.length)
   const warning = useData((s) => s.archiveNotice)
   const [align, setAlign] = useState(false)
-  const [open, setOpen] = useState(false)
+  const recordId = useAnalysisState((s) => s.recordId)
+  const current = useData((s) =>
+    recordId ? s.records.find((entry) => entry.id === recordId) : undefined,
+  )
+  const [open, setOpen] = useState<'list' | 'compose'>()
   const [showChart, setShowChart] = useState(false)
   if (!chart && showChart) setShowChart(false)
   return (
-    <div className="component-result analysis-output" ref={resultRef} aria-busy={busy}>
-      {(statistics || chart) && (
+    <div
+      className="component-result analysis-output"
+      ref={ref}
+      data-expanded={expanded}
+      aria-busy={busy}
+    >
+      {(statistics || chart || report) && (
         <div className="report-bar">
           {!chart && (
             <h2>
               <FileText size={17} aria-hidden />
-              统计结果
+              {statistics ? '统计结果' : '计算结果'}
             </h2>
           )}
           {chart && (
@@ -145,29 +158,47 @@ export function Report() {
               </button>
             </div>
           )}
-          {attachment && (
-            <button
-              type="button"
-              className="action-button"
-              aria-haspopup="dialog"
-              onClick={() => setAlign(true)}
-            >
-              <FileSpreadsheet size={16} aria-hidden />
-              下载后验概率
-            </button>
-          )}
-          {statistics && (
-            <button
-              type="button"
-              className="action-button record-toggle"
-              disabled={busy}
-              onClick={() => setOpen(true)}
-              aria-haspopup="dialog"
-            >
-              <History size={16} aria-hidden />
-              分析记录 {count > 0 && <span>{count}</span>}
-            </button>
-          )}
+          <div className="report-actions">
+            {attachment && (
+              <button
+                type="button"
+                className="action-button"
+                aria-haspopup="dialog"
+                title="下载后验概率"
+                aria-label="下载后验概率"
+                onClick={() => setAlign(true)}
+              >
+                <FileSpreadsheet size={16} aria-hidden />
+                <span>下载后验概率</span>
+              </button>
+            )}
+            {statistics && current && (
+              <button
+                type="button"
+                className="action-button compose-current"
+                title="编排报告"
+                aria-label="编排报告"
+                aria-haspopup="dialog"
+                onClick={() => setOpen('compose')}
+              >
+                <FilePenLine size={16} aria-hidden />
+                <span>编排报告</span>
+              </button>
+            )}
+            {statistics && (
+              <button
+                type="button"
+                className="action-button record-toggle"
+                disabled={busy}
+                onClick={() => setOpen('list')}
+                aria-haspopup="dialog"
+              >
+                <History size={16} aria-hidden />
+                分析记录 {count > 0 && <span>{count}</span>}
+              </button>
+            )}
+            {report && <ExpandResult expanded={expanded} toggle={toggle} />}
+          </div>
         </div>
       )}
       {statistics && warning && (
@@ -182,7 +213,10 @@ export function Report() {
       )}
       {statistics && open && (
         <Suspense fallback={<Activity label="正在读取分析记录" />}>
-          <RecordBook close={() => setOpen(false)} />
+          <RecordBook
+            initial={open === 'compose' ? current : undefined}
+            close={() => setOpen(undefined)}
+          />
         </Suspense>
       )}
       <div className="report-body" data-output={Boolean(report || chart)}>

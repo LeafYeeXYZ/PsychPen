@@ -113,6 +113,7 @@ export function QQPlot() {
               <Space.Compact block>
                 <Form.Item name="standardize" noStyle>
                   <Select
+                    aria-label="标准化"
                     className="w-full"
                     placeholder="标准化"
                     options={[
@@ -127,7 +128,13 @@ export function QQPlot() {
                   noStyle
                   rules={[{ required: true, message: '请输入取点数' }]}
                 >
-                  <InputNumber min={4} step={1} precision={0} max={maxQQDots} />
+                  <InputNumber
+                    aria-label="分位点数"
+                    min={4}
+                    step={1}
+                    precision={0}
+                    max={maxQQDots}
+                  />
                 </Form.Item>
                 <Space.Addon className="text-nowrap">个点</Space.Addon>
               </Space.Compact>
