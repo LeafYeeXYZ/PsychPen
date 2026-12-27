@@ -124,6 +124,33 @@
   text-underline-offset: 0.16em;
   cursor: pointer;
 }
+.comparison {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.comparison .record-reader + .record-reader {
+  border-inline-start: 1px solid var(--rule);
+}
+.comparison .comparison-change {
+  color: var(--accent);
+}
+.comparison .record-info {
+  margin-bottom: 0;
+}
+@media (max-width: 47rem) {
+  .comparison {
+    grid-template-columns: 1fr;
+    grid-auto-rows: max(62dvh, 21rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .comparison .record-reader + .record-reader {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+}
 .record-split {
   display: grid;
   grid-template-columns: minmax(14rem, 27%) minmax(0, 1fr);

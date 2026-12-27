@@ -13,6 +13,7 @@ const summaryKeys = [
   'missing',
   'unique',
   'missingValues',
+  'missingRange',
   'missingMethod',
   'missingRefer',
   'derived',

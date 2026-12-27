@@ -1,4 +1,5 @@
 import { useStates } from '../../hooks/useStates'
+import { uiText } from '../../lib/uiText'
 import type { Preview } from '../../tools/executeTool'
 import { Expression } from '../widgets/Expression'
 
@@ -10,7 +11,7 @@ export interface Pending {
 export function ActionPreview({ preview }: { preview: Preview }) {
   return (
     <>
-      <p>{preview.summary}</p>
+      <p>{uiText(preview.summary)}</p>
       {preview.expression && <Expression value={preview.expression} />}
       {preview.code && (
         <pre className="max-h-56 overflow-auto border p-2 text-xs">{preview.code}</pre>
@@ -25,7 +26,7 @@ export function ToolCall({ pending }: { pending: Pending }) {
     <article className="agent-entry agent-tool bd" aria-label="等待确认">
       <strong>{pending.preview.label}</strong>
       <ActionPreview preview={pending.preview} />
-      <p className="agent-hint">确认后将执行此操作，助手会根据实际结果继续。</p>
+      <p className="agent-hint">确认后将执行此操作，助手会根据实际结果继续</p>
       <div className="flex flex-wrap gap-2">
         <button
           className="paper-button primary"

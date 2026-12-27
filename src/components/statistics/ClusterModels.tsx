@@ -58,7 +58,7 @@ function GroupOptions({ long = false }: { long?: boolean }) {
   }
   const labels = sortGroupLabels(levels, numeric)
   if (labels.length > 10)
-    return <p className="field-note">组别最多支持 10 个水平。请将个人或班级编号填在 ID 栏。</p>
+    return <p className="field-note">组别最多支持 10 个水平。请将个人或班级编号填在 ID 栏</p>
   return (
     <>
       <Subset
@@ -94,7 +94,7 @@ function RandomEffects() {
       />
       {between.length > 0 && (
         <p className="field-note">
-          除保留原始值外，二层数值变量按有效记录的总均值中心化。组内分解只用于一层变量。
+          除保留原始值外，二层数值变量按有效记录的总均值中心化。组内分解只用于一层变量
         </p>
       )}
       {within.length > 0 && (
@@ -115,7 +115,7 @@ export function Multilevel() {
     <AnalysisForm
       calculate={multilevelReport}
       defaults={{ method: 'REML', center: 'decompose' }}
-      note="仅选 ID 与因变量即可估计零模型和 ICC。二层变量在同一 ID 内须保持不变。首次计算需联网加载 nlme。"
+      note="仅选 ID 与因变量即可估计零模型和 ICC。二层变量在同一 ID 内须保持不变。首次计算需联网加载 nlme"
     >
       <VariableField
         name="cluster"
@@ -162,7 +162,7 @@ export function Longitudinal() {
         timeMode: 'linear',
         interaction: true,
       }}
-      note="使用长表，每行记录一次测量。缺少某个时点仍可保留其他有效观测。AR(1) 需要被试内不重复的整数时间。首次计算需联网加载 nlme。"
+      note="使用长表，每行记录一次测量。缺少某个时点仍可保留其他有效观测。AR(1) 需要被试内不重复的整数时间。首次计算需联网加载 nlme"
     >
       <VariableField name="subject" label="被试 ID" kind="group" />
       <VariableField name="y" label="连续因变量" />
@@ -215,7 +215,7 @@ export function Profiles() {
     <AnalysisForm
       calculate={profileReport}
       defaults={{ scale: 'z', variance: 'equal', maxClasses: 4, starts: 20, seed: 1234 }}
-      note="每行一人，选择连续指标。比较从 1 类到指定上限的模型，类内协方差固定为零。请结合理论、类别规模与重复命中情况判断。"
+      note="每行一人，选择连续指标。比较从 1 类到指定上限的模型，类内协方差固定为零。请结合理论、类别规模与重复命中情况判断"
     >
       <VariableField
         name="variables"

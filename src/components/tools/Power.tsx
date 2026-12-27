@@ -100,7 +100,7 @@ export function Power() {
         tested: 1,
         loss: 0,
       }}
-      note="无需导入数据。请根据已有研究或研究目标指定效应量。"
+      note="无需导入数据。请根据已有研究或研究目标指定效应量"
     >
       <Choice name="kind" label="研究设计" options={powerKinds} />
       <Choice name="mode" label="计算目标" options={powerModes} />

@@ -198,21 +198,22 @@ export class SavParser {
       trailers: 0,
     }
   }
-  private getLevel(feeder: Feeder): [number, string] {
+  private getLevel(feeder: Feeder): [number, string, string] {
     this.log.push('Scale level at ' + feeder.position())
     const view = new DataView(feeder.next(9))
-    const length = view.getInt8(8)
+    const length = view.getUint8(8)
     const size = (length + 1) % 8 ? length + (8 - ((length + 1) % 8)) : length
     return [
       view.getFloat64(0, true),
-      this.decoder.decode(feeder.next(size)).substring(0, length).trim(),
+      this.decoder.decode(feeder.next(size).slice(0, length)).trim(),
+      this.decoder.decode(view.buffer.slice(0, 8)).replace(/[\0 ]+$/g, ''),
     ]
   }
   private readScale(feeder: Feeder): Scale {
     this.log.push('Scale definition at ' + feeder.position())
     const count = new DataView(feeder.next(4)).getInt32(0, true)
     const readArray = Array.from({ length: count }, () => 0)
-    const levels = new Map(readArray.map(() => this.getLevel(feeder)))
+    const levels = readArray.map(() => this.getLevel(feeder))
     const view = new DataView(feeder.next(8))
     const magic = view.getInt32(0, true)
     const icount = view.getInt32(4, true)
@@ -224,7 +225,8 @@ export class SavParser {
       Array.from({ length: icount }, () => 0).map((_, idx) => iview.getInt32(idx * 4, true)),
     )
     return {
-      map: levels,
+      map: new Map(levels.map(([v, label]) => [v, label])),
+      text: new Map(levels.map(([, label, v]) => [v, label])),
       indices: indices,
     }
   }

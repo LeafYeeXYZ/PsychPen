@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { pieSlices, qqDotCount } from '../src/lib/plots/columns'
-import { normalAxis, wordSizes } from '../src/lib/plots/options'
+import { normalAxis } from '../src/lib/plots/options'
 import { fitScatter, scatterPoints } from '../src/lib/plots/scatterFit'
-import { wordCloudList } from '../src/lib/plots/wordCloud'
 import { plotTool } from '../src/tools/plots'
 import { plotFields } from '../src/tools/plots/execute'
 import type { DataRow, Variable } from '../src/types'
@@ -34,7 +33,6 @@ const spatial = { ...scatter, page: P.THREE_D_SCATTER_PLOT, zVar: 'Z' }
 const qq = { ...scatter, page: P.QQ_PLOT }
 const pie = { page: P.BASIC_PIE_PLOT, variable: '组别' }
 const parallel = { page: P.PARALLEL_LINE_PLOT, variables: ['组别', 'X', 'Z'] }
-const cloud = { page: P.WORD_CLOUD_PLOT, variable: '组别' }
 
 describe('助手绘图的变量、选项与有效样本', () => {
   it.each([
@@ -43,7 +41,6 @@ describe('助手绘图的变量、选项与有效样本', () => {
     { ...qq, xVar: normalAxis, dotCount: 60, standardize: true },
     { ...pie, label: 'both', labels: ['A', 'B'] },
     { ...parallel, lineColor: '#AABBCC', labels: ['组', '甲', '乙'] },
-    { ...cloud, filter: ['__single', '__number'], split: false, color: '#123456' },
   ])('$page 将参数原样交给手动表单', ({ page, ...options }) => {
     expect(fields({ page, ...options })).toEqual(options)
   })
@@ -182,31 +179,6 @@ describe('助手绘图的变量、选项与有效样本', () => {
     ])
   })
 
-  it('词云使用有效文本，分词和整项计数都遵守过滤设置', () => {
-    const options = {
-      values: ['苹果 香蕉', '苹果 !', '橙子', ' ', undefined],
-      filter: ['__punctuation'],
-      split: true,
-      ...wordSizes,
-    }
-    expect(wordCloudList(options, (value) => value.split(' '))).toEqual([
-      ['苹果', 60],
-      ['香蕉', 12],
-      ['橙子', 12],
-    ])
-    expect(wordCloudList({ ...options, split: false })).toEqual([
-      ['苹果 香蕉', 12],
-      ['橙子', 12],
-    ])
-    expect(() => wordCloudList({ ...options, filter: ['.*'] })).toThrow('没有符合')
-  })
-
-  it('无效词云过滤规则和缺失列给出错误，不返回半份词表', () => {
-    const options = { values: ['a', 'b'], split: false, ...wordSizes }
-    expect(() => wordCloudList({ ...options, filter: ['['] })).toThrow()
-    expect(() => wordCloudList({ ...options, values: [undefined, ' '] })).toThrow('没有符合')
-  })
-
   it.each([
     { ...scatter, yVar: '组别' },
     { ...scatter, formula: true },
@@ -220,11 +192,6 @@ describe('助手绘图的变量、选项与有效样本', () => {
     { ...pie, labels: ['重复', '重复'] },
     { ...parallel, labels: ['缺少其他标签'] },
     { ...parallel, variables: ['X', 'X'] },
-    { ...cloud, min: 70 },
-    { ...cloud, max: 12 },
-    { ...cloud, filter: ['.*'] },
-    { ...cloud, color: 'url(example)' },
-    { ...cloud, unrelated: true },
   ])('拒绝不符合原表单、列类型或工具限制的参数 %j', (input) => {
     expect(() => fields(input)).toThrow()
   })

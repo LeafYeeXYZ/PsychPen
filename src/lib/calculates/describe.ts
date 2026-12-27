@@ -40,8 +40,28 @@ export function describe(
   updatedRows: DataRow[]
 } {
   const updatedCols = dataCols.map(
-    ({ name, missingValues, missingMethod, missingRefer, subVars, derived }) => {
-      const col = { name, missingValues, missingMethod, missingRefer, subVars, derived }
+    ({
+      name,
+      missingValues,
+      missingRange,
+      missingMethod,
+      missingRefer,
+      subVars,
+      derived,
+      scored,
+      reversed,
+    }) => {
+      const col = {
+        name,
+        missingValues,
+        missingRange,
+        missingMethod,
+        missingRefer,
+        subVars,
+        derived,
+        scored,
+        reversed,
+      }
       // 原始数据
       const data = dataRows.map((row) => row[col.name])
       // 基础统计量

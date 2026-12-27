@@ -1,6 +1,7 @@
 import { AgGridReact } from 'ag-grid-react'
 
 import { useData } from '../../hooks/useData'
+import { labelsFor } from '../../lib/study/fields'
 import { displayValue } from '../../lib/utils'
 import type { DataRow } from '../../types'
 import { gridTheme } from './grid'
@@ -8,6 +9,8 @@ import { gridTheme } from './grid'
 export function PreviewData() {
   const dataCols = useData((s) => s.dataCols)
   const dataRows = useData((s) => s.dataRows)
+  const fields = useData((s) => s.study?.fields)
+  const labels = new Map(fields?.map((field) => [field.name, labelsFor(field)]))
   const temporary = useData((s) => s.temporary)
   const legacySnapshot = useData((s) => s.legacySnapshot)
   return (
@@ -31,7 +34,10 @@ export function PreviewData() {
         columnDefs={dataCols.map((col) => ({
           field: col.name,
           headerName: col.name + ' [' + (col.type === '等距或等比数据' ? '数值' : '分类') + ']',
-          valueFormatter: ({ value }) => displayValue(value),
+          valueFormatter: ({ value }) => {
+            const label = value == null ? undefined : labels.get(col.name)?.get(String(value))
+            return displayValue(value) + (label ? ' · ' + label : '')
+          },
         }))}
       />
     </div>

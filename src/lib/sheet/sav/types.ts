@@ -57,6 +57,7 @@ export interface Header {
 export interface Scale {
   /** key-value pairs for underlying numeric value and string label */
   map: Map<number, string>
+  text: Map<string, string>
   /** a set of column indices which these scale labels apply to */
   indices: Set<number>
 }

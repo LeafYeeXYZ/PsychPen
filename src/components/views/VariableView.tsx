@@ -1,8 +1,18 @@
 import { lazy } from 'react'
 
+import { useData } from '../../hooks/useData'
 import { VARIABLE_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
 
 const pages = {
+  [VARIABLE_SUB_PAGES_LABELS.FIELDS]: lazy(() =>
+    import('../study/Fields').then((m) => ({ default: m.Fields })),
+  ),
+  [VARIABLE_SUB_PAGES_LABELS.SCALE]: lazy(() =>
+    import('../study/Scale').then((m) => ({ default: m.Scale })),
+  ),
+  [VARIABLE_SUB_PAGES_LABELS.WAVES]: lazy(() =>
+    import('../study/Waves').then((m) => ({ default: m.Waves })),
+  ),
   [VARIABLE_SUB_PAGES_LABELS.VARIABLE_TABLE]: lazy(() =>
     import('../variable/VariableTable.tsx').then((m) => ({ default: m.VariableTable })),
   ),
@@ -25,5 +35,9 @@ const pages = {
 export function VariableView() {
   const active = useNav((s) => s.activeVariableViewSubPage)
   const Current = pages[active]
-  return <Current />
+  const revision = useData((s) => s.revision)
+  const { FIELDS, SCALE, WAVES } = VARIABLE_SUB_PAGES_LABELS
+  return (
+    <Current key={active === FIELDS || active === SCALE || active === WAVES ? revision : active} />
+  )
 }

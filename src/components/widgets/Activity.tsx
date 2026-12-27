@@ -2,6 +2,7 @@ import { CircleAlert, CircleStop, FileChartColumn, ChartSpline } from 'lucide-re
 import type { ReactNode } from 'react'
 
 import { useNav } from '../../hooks/useNav'
+import { uiText } from '../../lib/uiText'
 import { methodDetails } from '../views/methodCatalog'
 
 export function Activity({
@@ -13,11 +14,12 @@ export function Activity({
   variant?: 'panel' | 'inline' | 'overlay' | 'message'
   children?: ReactNode
 }) {
+  const title = uiText(label)
   return (
     <span className={'activity activity-' + variant}>
       <span className="activity-line">
-        <progress aria-label={label} />
-        <span aria-hidden="true">{label}</span>
+        <progress aria-label={title} />
+        <span aria-hidden="true">{title}</span>
       </span>
       {children}
     </span>
@@ -57,8 +59,8 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
       <p>
         {notice
           ? cancelled
-            ? '参数已保留，可调整后重试。'
-            : notice
+            ? '参数已保留，可调整后重试'
+            : uiText(notice)
           : power
             ? '估算所需样本量、检验力或最小可检出效应'
             : methodDetails[method][0]}

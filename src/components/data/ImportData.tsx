@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
 import { useData } from '../../hooks/useData'
+import { useNav, VARIABLE_SUB_PAGES_LABELS } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
 import { ImportTypes } from '../../lib/sheet/formats'
 import { examples, exampleNames, type Example, loadRows } from '../../lib/sheet/load'
@@ -49,11 +50,16 @@ export function ImportData() {
     setReading(true)
     setProgress(file ? '正在导入 ' + file.name : '正在加载' + examples[example].label)
     try {
-      const { rows, large } = await loadRows(file, signal, example)
+      const { rows, large, fields } = await loadRows(file, signal, example)
       signal.throwIfAborted()
       setReading(false)
       setProgress('正在汇总变量')
-      await setData(rows, large)
+      await setData(rows, large, fields)
+      if (fields?.length)
+        useNav.setState({
+          activeMainPage: '变量',
+          activeVariableViewSubPage: VARIABLE_SUB_PAGES_LABELS.FIELDS,
+        })
     } catch (e) {
       if (!signal.aborted) setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
     } finally {

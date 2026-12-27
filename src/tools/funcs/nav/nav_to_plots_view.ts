@@ -62,11 +62,6 @@ export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, string> = new M
       plotActions,
   ],
   [
-    PLOTS_SUB_PAGES_LABELS.WORD_CLOUD_PLOT,
-    '选择一列，设置自动分词和内容过滤规则。关闭分词时，每个单元格的内容作为一个词。页面支持手动输入正则表达式，助手只使用内置过滤规则。' +
-      plotActions,
-  ],
-  [
     PLOTS_SUB_PAGES_LABELS.QQ_PLOT,
     '选择两个不同的数值列，或将其中一轴设为「标准正态分布」。至少需要两条完整记录。可选择是否标准化，并将取点数设为 4 至 1000。' +
       plotActions,

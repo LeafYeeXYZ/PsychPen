@@ -7,7 +7,7 @@ import { Funcs } from '../../enum'
 export const openExample = defineTool(
   Funcs.OPEN_EXAMPLE,
   '打开示例数据',
-  '未导入数据时，确认后加载内置数据。demo 为综合示例，mixed 为多层与追踪模拟长表，profiles 为潜在剖面模拟数据。',
+  '未导入数据时，确认后加载内置数据。demo 为综合示例，mixed 为多层与追踪模拟长表，profiles 为潜在剖面，questionnaire 为量表计分与追踪。',
   z.strictObject({
     example: z.enum(exampleNames).optional(),
   }),

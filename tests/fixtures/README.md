@@ -9,6 +9,7 @@
 |    −3 | A     |
 |       | B     |
 
+- `labels.sav` 在 `uncompressed.sav` 的四行数据上补入两列的中文标签、数值和文本值标签、数值缺失区间 −9 至 −2、缺失码 99 和文本缺失码 B，用于验证确认前后的差异。
 - 使用 pyreadstat 的 `write_sav` 生成 `sample.sav`（`row_compress=True`）和 `uncompressed.sav`（默认设置），用 `write_dta` 生成 `sample.dta`。
 - 使用 PyArrow 的 `parquet.write_table` 生成 `sample.parquet`，分数列类型为双精度浮点数。
 - 使用 xlwt 生成 `sample.xls`，工作表名为 `Scores`，首行为列名。

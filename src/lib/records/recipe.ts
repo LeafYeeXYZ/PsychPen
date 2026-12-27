@@ -1,11 +1,16 @@
 import type { DataRow, Variable } from '../../types'
 import { calculate, computeColumn } from '../calculates/pipeline'
+import type { Field } from '../study/fields'
+import { addScale, describeRule, reverseFormula, type ScaleRule } from '../study/score'
+import { reshape, describeShape, type Shape, type LongStep } from '../study/waves'
 
 export type ColumnSetting = Pick<
   Variable,
-  'name' | 'missingValues' | 'missingMethod' | 'missingRefer' | 'subVars'
+  'name' | 'missingRange' | 'missingValues' | 'missingMethod' | 'missingRefer' | 'subVars'
 >
 export type Step =
+  | Shape
+  | { kind: 'score'; rule: ScaleRule }
   | { kind: 'settings'; columns: ColumnSetting[] }
   | { kind: 'compute'; name: string; expression: string; seed: number }
 export interface Source {
@@ -21,6 +26,8 @@ export interface Recipe {
   seed: number
 }
 export interface Study {
+  fields?: Field[]
+  inverse?: LongStep
   id: string
   revision: number
   recipe: Recipe
@@ -57,10 +64,14 @@ async function sourceDigest(data: DataRow[], names: string[]) {
 }
 export function settings(cols: Variable[]): ColumnSetting[] {
   return cols
-    .filter((c) => !c.derived && (c.missingValues?.length || c.missingMethod || c.subVars))
-    .map(({ name, missingMethod, missingValues, missingRefer, subVars }) => ({
+    .filter(
+      (c) =>
+        !c.derived && (c.missingValues?.length || c.missingRange || c.missingMethod || c.subVars),
+    )
+    .map(({ name, missingMethod, missingValues, missingRefer, missingRange, subVars }) => ({
       name,
       missingMethod,
+      missingRange,
       missingValues,
       missingRefer,
       subVars,
@@ -123,7 +134,16 @@ export function sameRecipe(a: Recipe, b: Recipe) {
   )
 }
 
+export function sourceRows(data: DataRow[], recipe: Recipe) {
+  if (!recipe.steps.some((s) => s.kind === 'score' || s.kind === 'compute')) return data
+  return data.map((row) =>
+    Object.fromEntries(
+      recipe.source.names.map((name) => [name, Object.hasOwn(row, name) ? row[name] : undefined]),
+    ),
+  )
+}
 export function materialize(source: DataRow[], recipe: Recipe) {
+  let inverse: LongStep | undefined
   let data = source
   let columns: Variable[] = recipe.source.names.map((name) => ({ name }))
   for (const step of recipe.steps) {
@@ -132,7 +152,21 @@ export function materialize(source: DataRow[], recipe: Recipe) {
       const applied = new Map(step.columns.map((c) => [c.name, c]))
       if (applied.size !== step.columns.length || step.columns.some((c) => !names.has(c.name)))
         throw new Error('变量设置重复或引用了不存在的列')
-      columns = columns.map(({ name }) => applied.get(name) ?? { name })
+      columns = columns.map(({ name, scored, reversed }) => ({
+        name,
+        scored,
+        reversed,
+        ...applied.get(name),
+      }))
+    } else if (step.kind === 'wide' || step.kind === 'long') {
+      const next = reshape(data, columns, step)
+      data = next.data
+      columns = next.columns
+      inverse = next.inverse
+    } else if (step.kind === 'score') {
+      const next = addScale(data, columns, step.rule)
+      data = next.data
+      columns = next.columns
     } else {
       const current = calculate(columns, data)
       data = computeColumn(
@@ -143,14 +177,19 @@ export function materialize(source: DataRow[], recipe: Recipe) {
         current.dataRows,
         step.seed,
       )
-      columns = [{ name: step.name }, ...columns]
+      columns = [
+        { name: step.name, reversed: reverseFormula(step.expression) || undefined },
+        ...columns,
+      ]
     }
   }
-  return { data, ...calculate(columns, data, recipe.filter, recipe.seed) }
+  return { data, inverse, ...calculate(columns, data, recipe.filter, recipe.seed) }
 }
 
 export function describeSteps(recipe: Recipe) {
   const lines = recipe.steps.map((step) => {
+    if (step.kind === 'wide' || step.kind === 'long') return describeShape(step)
+    if (step.kind === 'score') return '计分 ' + describeRule(step.rule, true)
     if (step.kind === 'compute')
       return (
         '生成 ' +
@@ -167,6 +206,7 @@ export function describeSteps(recipe: Recipe) {
           c.name +
           '（' +
           [
+            c.missingRange ? '缺失区间 ' + c.missingRange.join(' 至 ') : '',
             c.missingValues?.length ? '缺失编码 ' + c.missingValues.join('、') : '',
             c.missingMethod
               ? c.missingMethod + (c.missingRefer ? '，参考 ' + c.missingRefer : '')

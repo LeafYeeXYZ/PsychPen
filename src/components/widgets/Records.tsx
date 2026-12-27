@@ -1,5 +1,6 @@
 import {
   Check,
+  Columns2,
   Copy,
   Download,
   History,
@@ -52,7 +53,7 @@ function Summary({ item }: { item: Entry }) {
         数据集 {item.study.slice(0, 8)} · {item.revision ? '修订 ' + item.revision : '独立步骤'} ·
         原表 {item.recipe.source.rows} 行
       </p>
-      {item.recipe.source.legacy && <p>从旧版保存的原表开始，早期计算列无法追溯。</p>}
+      {item.recipe.source.legacy && <p>从旧版保存的原表开始，早期计算列无法追溯</p>}
       {steps.length ? (
         <ol>
           {steps.map((s, i) => (
@@ -60,10 +61,51 @@ function Summary({ item }: { item: Entry }) {
           ))}
         </ol>
       ) : (
-        <p>未配置数据预处理或筛选。</p>
+        <p>未配置数据预处理或筛选</p>
       )}
       <pre>{JSON.stringify(item.values, null, 2)}</pre>
     </details>
+  )
+}
+
+function Comparison({ items }: { items: Entry[] }) {
+  const steps = items.map((item) => describeSteps(item.recipe))
+  return (
+    <div className="comparison" aria-label="两条分析对照">
+      {items.map((item, i) => {
+        const changes = steps[i].filter((s, k) => steps[1 - i][k] !== s)
+        return (
+          <section key={item.id} className="record-reader" aria-label={i ? '较新记录' : '较早记录'}>
+            <div className="record-heading">
+              <h3>
+                {i ? '较新' : '较早'} · {methods[item.method]}
+              </h3>
+              <p>
+                {new Date(item.created).toLocaleString('zh-CN')} ·{' '}
+                {item.columns.join('、') || '见报告'}
+              </p>
+              <p>
+                筛选后 {item.inputRows} 行
+                {item.complete != null && ' · 所选列完整 ' + item.complete + ' 行'}
+              </p>
+              {changes.length ? (
+                changes.map((s, k) => (
+                  <p className="comparison-change" key={k}>
+                    {s}
+                  </p>
+                ))
+              ) : (
+                <p>{steps[i].length === steps[1 - i].length ? '处理步骤相同' : '无其他处理步骤'}</p>
+              )}
+              <Summary item={item} />
+            </div>
+            <div className="record-result">
+              <Result title={i ? '较新统计结果' : '较早统计结果'} result={item.report} />
+            </div>
+          </section>
+        )
+      })}
+    </div>
   )
 }
 
@@ -71,6 +113,7 @@ export function RecordBook({ close }: { close: () => void }) {
   const list = useData((s) => s.records)
   const study = useData((s) => s.study)
   const archiveNotice = useData((s) => s.archiveNotice)
+  const [comparing, compare] = useState(false)
   const [reading, read] = useState(false)
   const [selected, pick] = useState<string>()
   const [checked, check] = useState<string[]>([])
@@ -131,7 +174,7 @@ export function RecordBook({ close }: { close: () => void }) {
         : revision !== useData.getState().revision
           ? '数据已变化，已停止。'
           : ''
-      tell(interrupted + `完成 ${done} 项，失败 ${errors.length} 项。已完成的结果保留在列表中。`)
+      tell(interrupted + `完成 ${done} 项，失败 ${errors.length} 项。已完成的结果保留在列表中`)
       fail(retry ? [...failures.filter((x) => !jobs.includes(x.job)), ...errors] : errors)
       check([])
     } finally {
@@ -143,9 +186,9 @@ export function RecordBook({ close }: { close: () => void }) {
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text)
-      tell('已复制报告。')
+      tell('已复制报告')
     } catch {
-      tell('无法复制，请下载 Markdown。')
+      tell('无法复制，请下载 Markdown')
     }
   }
   async function upload(file: File) {
@@ -214,12 +257,13 @@ export function RecordBook({ close }: { close: () => void }) {
               取消复算
             </button>
           </>
-        ) : preview || remove ? (
+        ) : preview || remove || comparing ? (
           <button
             type="button"
             className="action-button"
             onClick={() => {
               view(undefined)
+              compare(false)
               confirm(false)
             }}
           >
@@ -227,6 +271,11 @@ export function RecordBook({ close }: { close: () => void }) {
           </button>
         ) : (
           <>
+            {selection.length === 2 && (
+              <button type="button" className="action-button" onClick={() => compare(true)}>
+                <Columns2 size={14} /> 对照两条
+              </button>
+            )}
             <button
               type="button"
               className="action-button"
@@ -298,9 +347,11 @@ export function RecordBook({ close }: { close: () => void }) {
           ))}
         </div>
       )}
-      {remove ? (
+      {comparing && selection.length === 2 ? (
+        <Comparison items={selection} />
+      ) : remove ? (
         <div className="sheet-body">
-          <p>确认删除所选的 {selection.length} 条本机记录？原始数据与当前报告会保留。</p>
+          <p>确认删除所选的 {selection.length} 条本机记录？原始数据与当前报告会保留</p>
           <button
             type="button"
             className="action-button"
@@ -309,7 +360,7 @@ export function RecordBook({ close }: { close: () => void }) {
               check([])
               confirm(false)
               fail([])
-              tell('已删除所选记录。')
+              tell('已删除所选记录')
             }}
           >
             确认删除
@@ -320,7 +371,7 @@ export function RecordBook({ close }: { close: () => void }) {
           {preview.incoming ? (
             <>
               <p>
-                原表匹配。将按文件内的设置和筛选独立复算，保留工作区当前设置。请先核对公式、随机种子与参数。
+                原表匹配。将按文件内的设置和筛选独立复算，保留工作区当前设置。请先核对公式、随机种子与参数
               </p>
               <button
                 type="button"
@@ -335,7 +386,7 @@ export function RecordBook({ close }: { close: () => void }) {
           ) : (
             <>
               <p>
-                文件不含原始数据、报告、逐行概率、对话或接口密钥。列名、数据摘要、公式和筛选值可能敏感，请先检查下方内容。
+                文件不含原始数据、报告、逐行概率、对话或接口密钥。列名、数据摘要、公式和筛选值可能敏感，请先检查下方内容
               </p>
               <button
                 type="button"
@@ -357,7 +408,7 @@ export function RecordBook({ close }: { close: () => void }) {
         <div className="sheet-body">
           <h3>还没有分析记录</h3>
           <p>
-            在统计页或通过助手完成计算后，就能在这里查看报告、恢复参数和批量复算。也可以导入与原表匹配的步骤。
+            在统计页或通过助手完成计算后，就能在这里查看报告、恢复参数和批量复算。也可以导入与原表匹配的步骤
           </p>
         </div>
       ) : (
@@ -422,12 +473,12 @@ export function RecordBook({ close }: { close: () => void }) {
               <p>
                 筛选后 {item.inputRows} 行
                 {item.complete != null && '，所选列完整 ' + item.complete + ' 行'}
-                。各模型实际样本量见报告。
+                。各模型实际样本量见报告
               </p>
               {item.previous && (
                 <p>
                   上次筛选后 {item.previous.inputRows} 行
-                  {item.previous.complete != null && '，完整 ' + item.previous.complete + ' 行'}。
+                  {item.previous.complete != null && '，完整 ' + item.previous.complete + ' 行'}
                 </p>
               )}
               {item.recipe.filter && <p>筛选　{item.recipe.filter}</p>}
@@ -486,7 +537,9 @@ export function RecordBook({ close }: { close: () => void }) {
         </div>
       )}
       <p className="sheet-foot">
-        记录随本机数据保存。达到上限时移出最早记录，清除或替换数据时一并清除。步骤导出与批量复算按完成时间从早到晚排列。
+        {comparing
+          ? '突出显示不同的数据处理步骤。完整行数供核对，各模型实际样本量见报告'
+          : '勾选两条可对照报告。记录随本机数据保存，达到上限时移出最早记录，清除或替换数据时一并清除。导出与批量复算从早到晚排列'}
       </p>
     </SheetDialog>
   )

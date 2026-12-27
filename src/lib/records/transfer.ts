@@ -12,6 +12,10 @@ const seedSchema = z.int().min(0).max(2147483647)
 const expression = z.string().max(32000)
 const column = z.strictObject({
   name,
+  missingRange: z
+    .tuple([z.number(), z.number()])
+    .refine(([a, b]) => a <= b)
+    .optional(),
   missingMethod: z.enum(ALLOWED_INTERPOLATION_METHODS).optional(),
   missingRefer: name.optional(),
   missingValues: z
@@ -31,7 +35,41 @@ const column = z.strictObject({
     })
     .optional(),
 })
+export const scaleSchema = z.strictObject({
+  name,
+  items: z.array(name).min(1).max(5000),
+  reverse: z.array(name).max(5000),
+  lower: z.number(),
+  upper: z.number(),
+  minimum: z.int().min(1),
+  aggregate: z.enum(['mean', 'sum']),
+  missing: z.array(z.union([name, z.number()])).max(10000),
+  itemMissing: z
+    .array(column.pick({ name: true, missingValues: true, missingRange: true }))
+    .max(5001)
+    .optional(),
+  duration: name.optional(),
+  minTime: z.number().min(0).optional(),
+  maxTime: z.number().min(0).optional(),
+})
+const basis = { id: name, time: name, filter: expression, seed: seedSchema }
 const step = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('wide'),
+    ...basis,
+    policy: z.enum(['ask', 'first', 'last', 'hold']),
+  }),
+  z.strictObject({
+    kind: z.literal('long'),
+    ...basis,
+    waves: z
+      .array(z.union([name, z.number()]))
+      .min(1)
+      .max(16384),
+    series: z.array(z.strictObject({ name, columns: z.array(name).min(1).max(16384) })).max(16384),
+    markers: z.array(name).min(1).max(16384).optional(),
+  }),
+  z.strictObject({ kind: z.literal('score'), rule: scaleSchema }),
   z.strictObject({ kind: z.literal('settings'), columns: z.array(column).max(50000) }),
   z.strictObject({ kind: z.literal('compute'), name, expression, seed: seedSchema }),
 ])

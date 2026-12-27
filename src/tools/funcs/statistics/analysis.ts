@@ -4,6 +4,7 @@ import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import { analysisOutput, type AnalysisResult } from '../../../lib/calculates/analysisResult'
 import { trackEngine } from '../../../lib/calculates/task'
 import { checkColumns } from '../../../lib/checkers'
+import { checkReverse } from '../../../lib/study/score'
 import type { DataRow, Variable } from '../../../types'
 import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
@@ -32,6 +33,8 @@ export function analysis<N extends Funcs, S extends z.ZodObject, V extends objec
 ) {
   function resolve(raw: unknown, cols: Variable[]) {
     const { values, numeric, group, groups = group ? [group] : [] } = prepare(schema.parse(raw))
+    if (method === methods.ITEM_ANALYSIS && 'reverse' in values && Array.isArray(values.reverse))
+      checkReverse(values.reverse, cols)
     checkColumns(cols, numeric, groups)
     const columns = [...numeric, ...groups]
     if (new Set(columns).size !== columns.length)

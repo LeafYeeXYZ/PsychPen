@@ -2,6 +2,7 @@ import { read, utils, write, type WorkBook } from '@e965/xlsx'
 import numbers from '@e965/xlsx/dist/xlsx.zahl.mjs'
 
 import { downloadFile } from '../download'
+import { savFields, type Field } from '../study/fields'
 import { ImportTypes, ExportTypes } from './formats'
 export { ImportTypes, ExportTypes } from './formats'
 
@@ -17,21 +18,33 @@ function isRow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+export type Sheet = { rows: Row[]; fields?: Field[] }
+export async function parseSheet(file: ArrayBuffer, type: ImportTypes): Promise<Sheet> {
+  if (type === ImportTypes.SAV) {
+    const { SavParser, Feeder } = await import('./sav/main')
+    const parsed = await new SavParser().all(new Feeder(file))
+    const fields = savFields(parsed)
+    if (new Set(fields.map((f) => f.name)).size !== fields.length) throw new Error('SAV 变量名重复')
+    return {
+      fields,
+      rows: parsed.rows.map((row) =>
+        Object.fromEntries(
+          Array.from(row, ([key, value]) => [parsed.internal.names.get(key) || key, value]),
+        ),
+      ),
+    }
+  }
+  return { rows: await rowsOnly(file, type) }
+}
 export async function importSheet(file: ArrayBuffer, type: ImportTypes): Promise<Row[]> {
+  return (await parseSheet(file, type)).rows
+}
+async function rowsOnly(file: ArrayBuffer, type: Exclude<ImportTypes, 'sav'>): Promise<Row[]> {
   switch (type) {
     case ImportTypes.DTA: {
       const dta = await import('./dta.min.js')
       dta.set_utils(utils)
       return firstSheet(dta.parse(new Uint8Array(file)))
-    }
-    case ImportTypes.SAV: {
-      const { SavParser, Feeder } = await import('./sav/main')
-      const parsed = await new SavParser().all(new Feeder(file))
-      return parsed.rows.map((row) =>
-        Object.fromEntries(
-          Array.from(row, ([key, value]) => [parsed.internal.names.get(key) || key, value]),
-        ),
-      )
     }
     case ImportTypes.PARQUET: {
       const { parquetReadObjects } = await import('hyparquet')

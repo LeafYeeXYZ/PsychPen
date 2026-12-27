@@ -1,0 +1,303 @@
+.study-content {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 1.25rem clamp(1rem, 2.2vw, 2rem) 2rem;
+  font-size: 0.8875rem;
+  color: var(--line);
+  line-height: 1.65;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.study-title,
+.study-title :is(h1, h2),
+.study-options,
+.review-pages,
+.study-commit,
+.item-pick > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.study-title {
+  justify-content: space-between;
+  padding-block-end: 0.8rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1rem;
+}
+.study-title :is(h1, h2) {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+.study-content h3 {
+  font-weight: 600;
+  font-size: 0.975rem;
+  margin: 1.2rem 0 0.45rem;
+}
+.study-content p,
+.study-form p {
+  font-size: 0.835rem;
+  line-height: 1.75;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.study-content .sheet-warning {
+  color: var(--danger);
+}
+.study-content > p,
+.study-content > details,
+.study-options {
+  margin: 0.85rem 0;
+}
+.study-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 var(--inset);
+  gap: 0.94rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.study-form > label,
+.study-form legend,
+.study-form :is(.study-pair, details, fieldset) > label {
+  display: block;
+  font-weight: 600;
+  line-height: 1.6;
+}
+:is(.study-form, .study-content, .sheet-dialog)
+  :is(input:not([type='checkbox'], [type='file']), select, textarea) {
+  display: block;
+  box-sizing: border-box;
+  min-height: 2.24rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 0.38rem 0.52rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--line);
+  background: var(--surface);
+}
+:is(.study-content, .study-form, .sheet-dialog) select {
+  cursor: pointer;
+}
+:is(.study-form, .study-content, .sheet-dialog) input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  margin-inline-end: 0.25rem;
+  cursor: pointer;
+}
+:is(.study-form, .study-content, .sheet-dialog) :is(input, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+:is(.study-form, .sheet-dialog) label :is(input:not([type='checkbox']), select),
+.study-form legend {
+  margin-block: 0.36rem 0;
+}
+.study-form fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.study-form fieldset > * + *,
+.study-form details > label,
+.study-form details > .study-pair {
+  margin-block-start: 0.5rem;
+}
+.study-options input[type='search'] {
+  width: min(18rem, 100%);
+}
+.study-options span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 0.825rem;
+}
+.study-form summary,
+.study-content summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.study-bounds,
+.study-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.study-bounds {
+  gap: 0.28rem;
+  min-width: 9.7rem;
+  max-width: 12rem;
+}
+.study-commit {
+  justify-content: flex-end;
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+  padding: 0.85rem 0;
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+}
+.item-pick {
+  max-height: 14rem;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.item-pick > div {
+  justify-content: space-between;
+  padding: 0.42rem 0.7rem;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+.item-pick > div + div {
+  border-top: 1px solid var(--rule);
+}
+.item-pick label {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.item-pick label:last-child {
+  color: var(--muted);
+  flex-shrink: 0;
+  font-size: 0.82rem;
+}
+.item-pick label:has(input:checked) {
+  color: var(--accent);
+  font-weight: 600;
+}
+.review-pages {
+  justify-content: flex-end;
+  margin-block: 0.6rem;
+  color: var(--muted);
+  font-size: 0.81rem;
+}
+.review-grid {
+  overflow: auto;
+  max-height: 62dvh;
+  overscroll-behavior: contain;
+  isolation: isolate;
+}
+.review-grid table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  text-align: left;
+  line-height: 1.6;
+  font-size: 0.855rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.review-grid th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  font-size: 0.81rem;
+  font-weight: 600;
+  z-index: 2;
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+}
+.review-grid :is(td, th) {
+  padding: 0.6rem 0.75rem;
+  vertical-align: middle;
+}
+.review-grid tr > td {
+  border-top: 1px solid var(--rule);
+}
+.review-grid tr:first-child > td {
+  border: 0;
+}
+.review-grid tr > :first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+  max-width: min(18rem, 40vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.review-grid tr > th:first-child {
+  z-index: 3;
+}
+.review-grid tr:hover > td {
+  background: var(--soft);
+}
+.field-review .review-grid :is(input[type='text'], select) {
+  min-width: 7rem;
+}
+.field-review .review-grid td:first-child {
+  min-width: min(10rem, 37vw);
+}
+.field-codes {
+  min-width: 9rem;
+}
+.value-labels {
+  max-height: 8rem;
+  overflow: auto;
+  padding: 0.4rem 0.3rem 0 0;
+}
+.study-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border-block: 1px solid var(--rule);
+  margin: 1rem 0;
+  padding: 0.9rem 0;
+}
+.study-counts div {
+  border-inline-start: 1px solid var(--rule);
+  padding-inline: 1rem;
+}
+.study-counts div:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.study-counts dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.study-counts dd {
+  font-weight: 600;
+  font-size: 1.35rem;
+}
+@container (max-width:50rem) {
+  .study-page .study-content {
+    height: auto;
+    overflow: visible;
+    padding-top: 1rem;
+  }
+  .study-content {
+    padding-inline: 1rem;
+  }
+  .study-content .review-grid {
+    max-height: 60dvh;
+  }
+  .study-counts div {
+    padding-inline: 0.4rem;
+  }
+  .study-counts dt {
+    font-size: 0.76rem;
+  }
+  .study-form {
+    padding-bottom: 0.7rem;
+  }
+}
+@media (pointer: coarse) {
+  :is(.study-form, .study-content, .sheet-dialog)
+    :is(input:not([type='checkbox'], [type='file']), select, textarea) {
+    font-size: 1rem;
+    min-height: 2.625rem;
+  }
+  .item-pick > div {
+    min-height: 2.625rem;
+  }
+}

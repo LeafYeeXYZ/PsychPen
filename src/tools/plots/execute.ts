@@ -3,7 +3,7 @@ import type { z } from 'zod'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { barGroups, pieSlices, qqDotCount, validateColumns } from '../../lib/plots/columns'
-import { checkRange, normalAxis, wordSizes } from '../../lib/plots/options'
+import { checkRange, normalAxis } from '../../lib/plots/options'
 import type { DataRow, Variable } from '../../types'
 import { preparePlot } from './current'
 import type { plotTool } from './index'
@@ -57,11 +57,6 @@ export function plotFields(plot: PlotOptions, cols: Variable[], rows: DataRow[])
         rows,
       )
       return { ...fields, dotCount: plot.dotCount ?? qqDotCount(rows, plot.xVar, plot.yVar) }
-    case P.WORD_CLOUD_PLOT:
-      validateColumns([], [plot.variable], cols, rows)
-      if ((plot.min ?? wordSizes.min) >= (plot.max ?? wordSizes.max))
-        throw new Error('词云最小尺寸必须小于最大尺寸')
-      break
     case P.PARALLEL_LINE_PLOT:
       validateColumns([], plot.variables, cols, rows)
       if (plot.labels?.length && plot.labels.length !== plot.variables.length)

@@ -58,7 +58,7 @@ export const useAssistant = create<AssistantState>()((set) => ({
     const ai = connect(settings)
     if (settings.enabled && !ai)
       throw new Error(
-        '请填写模型名称和有效的接口地址。远程接口须使用 HTTPS，除本机 Ollama 外均需填写密钥。',
+        '请填写模型名称和有效的接口地址。远程接口须使用 HTTPS，除本机 Ollama 外均需填写密钥',
       )
     try {
       // 先移除旧密钥，避免存储被中断时把旧凭据与新地址组合

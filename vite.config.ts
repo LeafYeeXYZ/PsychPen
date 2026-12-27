@@ -23,7 +23,7 @@ export default defineConfig({
     fileParallelism: false,
     ...(process.env.TEST_WEBR_PACKAGES === '1' && { reporters: ['default'], silent: false }),
   },
-  optimizeDeps: { exclude: ['jieba-wasm', 'webr'] },
+  optimizeDeps: { exclude: ['webr'] },
   staged: {
     '*': 'vp check --fix',
   },

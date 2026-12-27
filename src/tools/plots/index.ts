@@ -8,9 +8,6 @@ import {
   maxQQDots,
   pieLabels,
   regressionLabels,
-  wordFilters,
-  wordRotations,
-  wordShapes,
 } from '../../lib/plots/options'
 import { defineTool } from '../defineTool'
 import { Funcs } from '../enum'
@@ -51,7 +48,6 @@ const points = {
   ...axes,
   dotSize: z.number().min(1).optional(),
 }
-const fontSize = z.number().min(1).max(100).optional()
 
 export const plotSchemas = [
   z.strictObject({ page: z.literal(P.BASIC_BOX_PLOT), ...samples }),
@@ -96,17 +92,6 @@ export const plotSchemas = [
     xVar: name.describe('X 或 Y 可用 __stdnorm__ 表示标准正态分布'),
     standardize: z.boolean().optional(),
     dotCount: z.number().int().min(4).max(maxQQDots).optional(),
-  }),
-  z.strictObject({
-    page: z.literal(P.WORD_CLOUD_PLOT),
-    variable: name,
-    shape: z.enum(Object.keys(wordShapes)).optional(),
-    color,
-    min: fontSize,
-    max: fontSize,
-    rotation: z.enum(Object.keys(wordRotations)).describe('x 水平，y 加垂直，z 加倾斜').optional(),
-    filter: z.array(z.enum(wordFilters.map((item) => item.value))).optional(),
-    split: z.boolean().describe('自动分词，默认启用').optional(),
   }),
   z.strictObject({
     page: z.literal(P.PARALLEL_LINE_PLOT),

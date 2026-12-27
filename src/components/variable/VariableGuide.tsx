@@ -7,7 +7,12 @@ import { ALL_VARS_IDENTIFIER, type Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
 
 function setting(col: Variable, kind: VariableChange['kind']) {
-  if (kind === 'missing') return col.missingValues?.map(String).join('、') || '未定义'
+  if (kind === 'missing')
+    return (
+      [col.missingValues?.map(String).join('、'), col.missingRange?.join(' 至 ')]
+        .filter(Boolean)
+        .join('、') || '未定义'
+    )
   if (kind === 'interpolation')
     return col.missingMethod
       ? col.missingMethod + (col.missingRefer ? ' · ' + col.missingRefer : '')
@@ -82,11 +87,11 @@ export function VariableGuide({
             </div>
             <p className="field-note">
               共选择 {selected.length} 列{selected.length > 10 ? '，仅显示前 10 列' : ''}
-              。有效值包含已插值的记录，统计基于筛选前的数据。
+              。有效值包含已插值的记录，统计基于筛选前的数据
             </p>
           </>
         ) : (
-          <p>选择变量后，可在这里核对有效记录数、缺失数和{headings[kind]}。</p>
+          <p>选择变量后，可在这里核对有效记录数、缺失数和{headings[kind]}</p>
         )}
         {children}
       </section>

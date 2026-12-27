@@ -1,5 +1,6 @@
 import { ALLOWED_INTERPOLATION_METHODS as Method, type DataRow, type Variable } from '../../types'
 import { mean, median } from '../statistics'
+import { missingRule } from '../study/fields'
 
 type Point = { x: number; first: number; value: number; count: number }
 
@@ -84,11 +85,9 @@ function interpolate(
 /** 先统一标记缺失值。每列只参考原始有效配对，避免插值结果依赖列顺序。 */
 export function missing(dataCols: Variable[], dataRows: DataRow[]) {
   const copy = dataRows.map((row) => ({ ...row }))
-  for (const { name, missingValues } of dataCols) {
-    if (!missingValues?.length) continue
-    for (const row of copy) {
-      if (missingValues.some((value) => row[name] == value)) row[name] = undefined
-    }
+  for (const col of dataCols) {
+    if (!col.missingValues?.length && !col.missingRange) continue
+    for (const row of copy) if (missingRule(row[col.name], col)) row[col.name] = undefined
   }
   const changes = dataCols
     .filter((col) => col.missingMethod)

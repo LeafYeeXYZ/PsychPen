@@ -76,7 +76,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
         />
       </div>
       {local && !form.apiKey ? (
-        <p className="agent-hint">请先在本机启动 Ollama 并安装所选模型。本机连接无需密钥。</p>
+        <p className="agent-hint">请先在本机启动 Ollama 并安装所选模型。本机连接无需密钥</p>
       ) : (
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -131,7 +131,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
         />
       </div>
       <p className="agent-hint agent-privacy">
-        发送消息时，浏览器会将对话、当前页面、变量名和摘要、缺失值和插值设置、筛选条件及相关工具结果直接发给所选服务商。结果可能含分组名称、统计报告和绘图参数。请先去除敏感信息，并留意服务商的收费和隐私条款。更换接口、模型或密钥会清空当前对话。
+        发送消息时，浏览器会将对话、当前页面、变量名和摘要、缺失值和插值设置、筛选条件及相关工具结果直接发给所选服务商。结果可能含分组名称、统计报告和绘图参数。请先去除敏感信息，并留意服务商的收费和隐私条款。更换接口、模型或密钥会清空当前对话
       </p>
       {error && (
         <p role="alert" className="text-red-600 dark:text-red-300">

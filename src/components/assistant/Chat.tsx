@@ -75,7 +75,7 @@ export function Chat({
       ? [
           {
             title: '解读当前报告',
-            message: '请读取并解释当前统计报告，说明样本量、主要结果和解读时应注意的限制。',
+            message: '请读取并解释当前统计报告，说明样本量、主要结果和解读时应注意的限制',
             icon: BookOpen,
           },
         ]
@@ -84,46 +84,46 @@ export function Chat({
       ? [
           {
             title: '调整当前图表',
-            message: '请查看当前「' + currentPlot + '」的绘图参数，并告诉我可以怎样调整。',
+            message: '请查看当前「' + currentPlot + '」的绘图参数，并告诉我可以怎样调整',
             icon: ChartNoAxesCombined,
           },
         ]
       : []),
-    { title: '功能介绍', message: '你能为我做什么？', icon: BotMessageSquare },
+    { title: '功能介绍', message: '你能为我做什么', icon: BotMessageSquare },
     ...(numeric && !privateMode
       ? [
           {
             title: '筛选数据',
-            message: '请帮我筛选出「' + numeric + '」在三个标准差以内的数据。',
+            message: '请帮我筛选出「' + numeric + '」在三个标准差以内的数据',
             icon: Filter,
           },
           {
             title: '绘制箱线图',
-            message: '请先对「' + numeric + '」做描述统计，再绘制箱线图。',
+            message: '请先对「' + numeric + '」做描述统计，再绘制箱线图',
             icon: ChartNoAxesCombined,
           },
           {
             title: '单样本 t 检验',
-            message: '请对「' + numeric + '」进行单样本 t 检验。',
+            message: '请对「' + numeric + '」进行单样本 t 检验',
             icon: ChartNoAxesCombined,
           },
         ]
       : []),
-    { title: '讲解概念', message: '请问什么是最小二乘法？', icon: BookOpen },
-    { title: '分布演示', message: '我想体验 t 分布动态演示。', icon: Waypoints },
+    { title: '讲解概念', message: '请问什么是最小二乘法', icon: BookOpen },
+    { title: '分布演示', message: '我想体验 t 分布动态演示', icon: Waypoints },
     ...(privateMode
       ? []
       : hasData
-        ? [{ title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿。', icon: Download }]
+        ? [{ title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿', icon: Download }]
         : [
             {
               title: '打开示例',
-              message: '请打开示例数据，并介绍其中的变量。',
+              message: '请打开示例数据，并介绍其中的变量',
               icon: BotMessageSquare,
             },
             {
               title: '换算 P 值',
-              message: '双尾 t 检验，t = 2.3，自由度 30，P 值是多少？',
+              message: '双尾 t 检验，t = 2.3，自由度 30，P 值是多少',
               icon: ChartNoAxesCombined,
             },
           ]),
@@ -168,13 +168,13 @@ export function Chat({
       {messages.length === 0 ? (
         <div className="agent-intro">
           <BotMessageSquare size={38} strokeWidth={1.4} />
-          <h2>{hasData ? '想了解这份数据的什么？' : '想了解哪种统计方法？'}</h2>
+          <h2>{hasData ? '想了解这份数据的什么' : '想了解哪种统计方法'}</h2>
           <p>
             {privateMode
-              ? '我可以根据你选择的摘要解释方法。请在发送前核对问题中是否含有敏感信息。'
+              ? '我可以根据你选择的摘要解释方法。请在发送前核对问题中是否含有敏感信息'
               : hasData
-                ? '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认。'
-                : '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例。'}
+                ? '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认'
+                : '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例'}
           </p>
           <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-label="示例问题">
             {suggestions.map(({ title, message, icon: Icon }) => (

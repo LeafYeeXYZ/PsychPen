@@ -147,7 +147,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
                 placeholder="请输入新变量名"
                 status={conflict ? 'error' : undefined}
               />
-              {conflict && <p role="alert">该变量已存在，请换一个名称。</p>}
+              {conflict && <p role="alert">该变量已存在，请换一个名称</p>}
             </div>
           ) : (
             <div>
@@ -204,7 +204,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
             {compute ? (
               <Popconfirm
                 title="生成新变量"
-                description="将结果写入全部数据行，后续修改原变量不会同步更新。"
+                description="将结果写入全部数据行，后续修改原变量不会同步更新"
                 okText="生成"
                 cancelText="取消"
                 onConfirm={() => submit(setDisabled, apply, expression)}
@@ -255,7 +255,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
           {expression ? (
             <Expression value={expression} />
           ) : (
-            <p>输入表达式后，在这里核对前 {sample.length} 行的结果。</p>
+            <p>输入表达式后，在这里核对前 {sample.length} 行的结果</p>
           )}
           {preview?.results && (
             <div className="overflow-auto">
@@ -288,15 +288,15 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
             {compute
               ? '返回数值或文本。引用的变量有缺失时，新值也为缺失。'
               : '结果为真时保留该行。引用的变量有缺失时，该行会被排除。'}
-            计算和预览均基于筛选前的完整数据。
+            计算和预览均基于筛选前的完整数据
           </p>
           <p>
             用 <code>:::变量名:::</code> 引用一列。支持四则运算、比较、逻辑运算、三元条件和{' '}
-            <code>Math</code> 数学函数。
+            <code>Math</code> 数学函数
           </p>
           <p>
             可用的列统计量有 <code>min</code>、<code>max</code>、<code>mean</code>、<code>std</code>
-            、<code>mode</code> 和 <code>q1</code> 至 <code>q3</code>。
+            、<code>mode</code> 和 <code>q1</code> 至 <code>q3</code>
           </p>
           <button
             type="button"

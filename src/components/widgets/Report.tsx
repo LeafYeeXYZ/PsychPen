@@ -17,10 +17,11 @@ import { useData } from '../../hooks/useData'
 import { useNav } from '../../hooks/useNav'
 import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
-import { downloadReport, downloadFile } from '../../lib/download'
+import { downloadReport } from '../../lib/download'
 import { Activity, ResultHint } from './Activity'
 import { Result } from './Result'
 
+const Posterior = lazy(() => import('../study/Posterior').then((m) => ({ default: m.Posterior })))
 const RecordBook = lazy(() => import('./Records').then((m) => ({ default: m.RecordBook })))
 const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
 
@@ -71,7 +72,7 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
               EasyPaper
               <ArrowUpRight size={14} />
             </a>{' '}
-            生成三线表。
+            生成三线表
           </div>
         }
         trigger={['hover', 'focus']}
@@ -128,13 +129,20 @@ export function Report() {
   const statistics = useNav((s) => s.activeMainPage === '统计')
   const count = useData((s) => s.records.length)
   const warning = useData((s) => s.archiveNotice)
+  const [align, setAlign] = useState(false)
   const [open, setOpen] = useState(false)
   const [showChart, setShowChart] = useState(false)
   if (!chart && showChart) setShowChart(false)
   return (
-    <div className="component-result" ref={resultRef} aria-busy={busy}>
+    <div className="component-result analysis-output" ref={resultRef} aria-busy={busy}>
       {(statistics || chart) && (
         <div className="report-bar">
+          {!chart && (
+            <h2>
+              <FileText size={17} aria-hidden />
+              统计结果
+            </h2>
+          )}
           {chart && (
             <div className="panel-options" role="group" aria-label="切换结果">
               <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>
@@ -151,7 +159,8 @@ export function Report() {
             <button
               type="button"
               className="action-button"
-              onClick={() => downloadFile(attachment, 'PsychPen - 剖面归属概率.csv')}
+              aria-haspopup="dialog"
+              onClick={() => setAlign(true)}
             >
               <FileSpreadsheet size={16} aria-hidden />
               下载后验概率
@@ -160,13 +169,13 @@ export function Report() {
           {statistics && (
             <button
               type="button"
-              className="action-button ml-auto"
+              className="action-button record-toggle"
               disabled={busy}
               onClick={() => setOpen(true)}
               aria-haspopup="dialog"
             >
               <History size={16} aria-hidden />
-              分析记录 {count || ''}
+              分析记录 {count > 0 && <span>{count}</span>}
             </button>
           )}
         </div>
@@ -176,24 +185,31 @@ export function Report() {
           {warning}
         </p>
       )}
+      {attachment && align && (
+        <Suspense fallback={<Activity label="正在准备后验表" />}>
+          <Posterior file={attachment} close={() => setAlign(false)} />
+        </Suspense>
+      )}
       {statistics && open && (
         <Suspense fallback={<Activity label="正在读取分析记录" />}>
           <RecordBook close={() => setOpen(false)} />
         </Suspense>
       )}
-      {chart && showChart ? (
-        <Suspense fallback={<Activity label="正在加载图表" />}>
-          <ChartPanel chart={chart} />
-        </Suspense>
-      ) : report ? (
-        <div className="min-h-0 w-full flex-1">
-          <Result result={report} />
-        </div>
-      ) : typeof notice === 'object' ? (
-        <Elapsed {...notice} />
-      ) : (
-        <ResultHint notice={notice} />
-      )}
+      <div className="report-body" data-output={Boolean(report || chart)}>
+        {chart && showChart ? (
+          <Suspense fallback={<Activity label="正在加载图表" />}>
+            <ChartPanel chart={chart} />
+          </Suspense>
+        ) : report ? (
+          <div className="min-h-0 w-full flex-1">
+            <Result result={report} />
+          </div>
+        ) : typeof notice === 'object' ? (
+          <Elapsed {...notice} />
+        ) : (
+          <ResultHint notice={notice} />
+        )}
+      </div>
     </div>
   )
 }

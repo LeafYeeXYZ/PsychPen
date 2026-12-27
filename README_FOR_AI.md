@@ -6,13 +6,15 @@
 
 ## 数据和设置
 
-首页可手动导入或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet、JSON 对象数组。工作簿取首表，首行为列名。无数据时可确认打开 demo 综合示例、mixed 追踪长表或 profiles 剖面模拟数据。导出支持 xlsx、csv、numbers、json。清除只影响本站数据。存储不可用时提醒刷新前导出。
+首页可手动导入或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet、JSON 对象数组。工作簿取首表，首行为列名。无数据时可确认打开 demo 综合示例、mixed 追踪、profiles 剖面或 questionnaire 计分示例。导出支持 xlsx、csv、numbers、json。清除只影响本站数据。存储不可用时提醒刷新前导出。
 
 统计在浏览器内计算，webR 按需加载 psych、lavaan、semTools、MASS、nnet 或 nlme。
 
 AI 默认关闭。在顶部「AI助手」或对话「设置」配置。本机 Ollama 用 `http://localhost:11434/v1` 和 `qwen4:latest`，无需密钥。远程用 HTTPS 与 API 密钥。DeepSeek 预设 `deepseek-flash`，阿里云百炼 `qwen4-max`，OpenAI `gpt-6.3-astra`。官方 GPT-6 系列走 Responses，其他预设走 Chat Completions。对话、变量摘要、筛选条件和相关工具结果会发给所选服务。更换接口、模型或密钥会清空对话。
 
 ## 变量
+
+「变量核对」确认 SAV 标签与缺失码。「量表计分」用筛选前未插值的当前表作答，先排缺失再反向。「追踪与宽长转换」按 ID 和时点核查，重复键须处理。三项由用户预览确认。
 
 先定义缺失、插值、生成子变量与统计量，最后筛选。变量表、列统计、插值和生成新变量基于筛选前全表，插值不按 ID 分组。新变量保留生成时的值。分析、分组水平数、绘图与导出按筛选后数据。引用缺失值时该行被排除或新列记为缺失。多条记录均不重复时无众数，并列取最小值。13 位毫秒时间戳按文本保留，`:::时间戳::: / 1000` 可转为秒。
 

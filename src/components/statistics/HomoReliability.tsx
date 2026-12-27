@@ -68,7 +68,7 @@ export function HomoReliability() {
               )
             }
           </Form.Item>
-          <p className="field-note">首次计算 Omega 系数时需联网加载 R 的 psych 扩展包。</p>
+          <p className="field-note">首次计算 Omega 系数时需联网加载 R 的 psych 扩展包</p>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>

@@ -120,17 +120,17 @@ export function SubVariables() {
       <VariableGuide kind="subVariables" cols={dataCols} targets={targets}>
         <h2>如何转换变量</h2>
         <p>
-          <strong>中心化</strong>　原始得分减去均值，保留原来的计量单位。
+          <strong>中心化</strong>　原始得分减去均值，保留原来的计量单位
         </p>
         <p>
-          <strong>标准化</strong>　将中心化得分除以标准差，用标准差为单位比较不同量尺。
+          <strong>标准化</strong>　将中心化得分除以标准差，用标准差为单位比较不同量尺
         </p>
         <p>
           <strong>离散化</strong>
-          　按等宽、等频或聚类生成分组。重新离散化会替换所选源变量已有的离散列。
+          　按等宽、等频或聚类生成分组。重新离散化会替换所选源变量已有的离散列
         </p>
         <p>
-          添加子变量会保留其他类型的转换。将「生成子变量」留空并应用，才会清除所选源变量的全部子变量。
+          添加子变量会保留其他类型的转换。将「生成子变量」留空并应用，才会清除所选源变量的全部子变量
         </p>
       </VariableGuide>
     </div>

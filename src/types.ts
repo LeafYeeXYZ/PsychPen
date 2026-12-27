@@ -53,6 +53,9 @@ export type Variable = {
    * 在比较时故意使用 == 而不是 ===, 以规避数字和字符串的比较问题
    */
   missingValues?: unknown[]
+  missingRange?: [number, number]
+  reversed?: boolean
+  scored?: { scale: string; original?: string; reversed?: boolean }
   /**
    * 自定义的插值方法
    * 默认为空，保留缺失标记，各分析按所选变量排除缺失观测

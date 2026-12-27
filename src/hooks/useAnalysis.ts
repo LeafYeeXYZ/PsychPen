@@ -7,11 +7,12 @@ import {
   type AnalysisOutput,
 } from '../lib/calculates/analysisResult'
 import { trackTask } from '../lib/calculates/task'
+import { checkReverse } from '../lib/study/score'
 import { sleep } from '../lib/utils'
 import type { DataRow } from '../types'
 import { remember } from './records'
 import { useData } from './useData'
-import { useNav, type STATISTICS_SUB_PAGES_LABELS } from './useNav'
+import { useNav, STATISTICS_SUB_PAGES_LABELS } from './useNav'
 
 interface AnalysisState extends AnalysisOutput {
   notice?: string | { startedAt: number; label: string }
@@ -102,6 +103,13 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
     try {
       if (isLargeData) await sleep()
       signal.throwIfAborted()
+      if (
+        useNav.getState().activeStatisticsViewSubPage ===
+          STATISTICS_SUB_PAGES_LABELS.ITEM_ANALYSIS &&
+        'reverse' in values &&
+        Array.isArray(values.reverse)
+      )
+        checkReverse(values.reverse, useData.getState().dataCols)
       const output = analysisOutput(await calculate(dataRows, values, signal))
       if (signal.aborted || !isCurrent()) return
       const nav = useNav.getState()

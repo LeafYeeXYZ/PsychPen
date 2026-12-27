@@ -11,7 +11,7 @@ export function BlockRegression() {
     <AnalysisForm
       calculate={blockReport}
       defaults={{ blocks: [[], []] }}
-      note="每步保留此前的自变量。所有模型使用相同的完整记录。"
+      note="每步保留此前的自变量。所有模型使用相同的完整记录"
     >
       <VariableField name="y" label="因变量 Y" />
       <BlockList />
@@ -56,7 +56,7 @@ export function Moderation() {
     <AnalysisForm
       calculate={moderationReport}
       defaults={{ kind: 'continuous' }}
-      note="自动中心化连续的 X、W，生成交互项。连续 W 报告 Johnson–Neyman 区间，默认取均值及上下一个标准差，分类 W 按组报告简单斜率。"
+      note="自动中心化连续的 X、W，生成交互项。连续 W 报告 Johnson–Neyman 区间，默认取均值及上下一个标准差，分类 W 按组报告简单斜率"
     >
       <VariableField name="x" label="自变量 X" />
       <VariableField name="y" label="因变量 Y" />
@@ -76,7 +76,7 @@ export function MultipleMediation() {
     <AnalysisForm
       calculate={multipleMediationReport}
       defaults={{ model: 'parallel', B: 5000, seed: 2026 }}
-      note="单个中介也可加入控制变量。分组时自动比较各组效应之差。首次使用需联网加载 lavaan，数据在本地计算。"
+      note="单个中介也可加入控制变量。分组时自动比较各组效应之差。首次使用需联网加载 lavaan，数据在本地计算"
     >
       <VariableField name="x" label="自变量 X" />
       <VariableField name="y" label="因变量 Y" />

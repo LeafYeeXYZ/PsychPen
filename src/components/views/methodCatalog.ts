@@ -18,7 +18,6 @@ export const methodDetails: Record<CatalogMethod, [string, string]> = {
   [plots.BASIC_BOX_PLOT]: ['查看分布、中位数与离群值', 'boxplot 箱形图'],
   [plots.QQ_PLOT]: ['将样本分位数与理论分位数比较', 'qq 正态性'],
   [plots.BASIC_PIE_PLOT]: ['展示各类别占比', 'pie'],
-  [plots.WORD_CLOUD_PLOT]: ['按出现频率展示关键词', 'word cloud'],
   [stats.WELCH_ANOVA]: [
     '独立组方差不齐，Games–Howell 比较',
     'welch anova 不等方差 多组 games howell',

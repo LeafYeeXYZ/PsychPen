@@ -131,7 +131,7 @@ function SamplingTable({ summary, population }: { summary: Summary; population: 
         <p>
           每次抽取 {df + 1} 个观测，计算
           <br />
-          <strong>t = (x̄ − μ) / (s / √n)</strong>。
+          <strong>t = (x̄ − μ) / (s / √n)</strong>
         </p>
       )}
     </div>
@@ -218,7 +218,7 @@ function Distribution({ student }: { student: boolean }) {
       </div>
       <p className="sampling-note">
         横轴刻度为区间中心，组距为 {Number(axis.width.toPrecision(4))}
-        。首尾两组包含超出范围的观测，指向柱形查看区间和占比。
+        。首尾两组包含超出范围的观测，指向柱形查看区间和占比
       </p>
       <div className="distribution-controls sampling-actions">
         <div>

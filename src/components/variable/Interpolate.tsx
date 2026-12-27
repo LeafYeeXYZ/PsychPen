@@ -88,10 +88,10 @@ export function Interpolate() {
       <VariableGuide kind="interpolation" cols={dataCols} targets={targets} reference={reference}>
         <h2>如何选择插值方法</h2>
         <p>
-          均值和中位数使用该列的有效值。最临近点和拉格朗日插值还需要数值参考变量。插值基于整列有效配对，不会按被试自动分组。
+          均值和中位数使用该列的有效值。最临近点和拉格朗日插值还需要数值参考变量。插值基于整列有效配对，不会按被试自动分组
         </p>
         <p>
-          单次插值可能改变变异和相关。请先核对缺失原因，并记录所用方法。留空并应用可清除所选变量的插值设置。
+          单次插值可能改变变异和相关。请先核对缺失原因，并记录所用方法。留空并应用可清除所选变量的插值设置
         </p>
       </VariableGuide>
     </div>

@@ -84,7 +84,7 @@ export function GroupedBarPlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="自定义分组和变量标签" extra={order + '。变量标签按选择顺序填写。'}>
+          <Form.Item label="自定义分组和变量标签" extra={order + '。变量标签按选择顺序填写'}>
             <Space.Compact block>
               <Form.Item noStyle name="gLabel">
                 <Select className="w-full" placeholder="默认为分组变量值" mode="tags" />

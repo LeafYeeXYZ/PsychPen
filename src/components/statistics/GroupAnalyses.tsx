@@ -24,7 +24,7 @@ export function Spearman() {
     <AnalysisForm
       calculate={spearmanReport}
       defaults={{ correction: 'none' }}
-      note="至少选两列。等级请按顺序编码为数值，并列值使用平均秩。"
+      note="至少选两列。等级请按顺序编码为数值，并列值使用平均秩"
     >
       <VariableField name="variables" label="变量" multiple />
       <Choice name="correction" label="多重比较校正" options={correlationCorrections} />
@@ -61,7 +61,7 @@ function Expectations() {
     <Form.List name="expected">
       {(fields, { add, remove }) => (
         <div className="mb-4 flex flex-col gap-2">
-          <p className="field-note">按类别填写正权重，如 1、2、1。可补充样本中未出现的类别。</p>
+          <p className="field-note">按类别填写正权重，如 1、2、1。可补充样本中未出现的类别</p>
           {fields.map(({ key, name }) => (
             <div className="flex gap-1" key={key}>
               <Form.Item
@@ -122,7 +122,7 @@ export function CrossTab() {
   return (
     <AnalysisForm
       calculate={crossReport}
-      note="显示行列百分比与期望频数。2 × 2 表自动附双侧 Fisher 精确检验、优势比和 φ 系数。"
+      note="显示行列百分比与期望频数。2 × 2 表自动附双侧 Fisher 精确检验、优势比和 φ 系数"
     >
       <VariableField name="row" label="行变量" kind="group" />
       <VariableField name="column" label="列变量" kind="group" />
@@ -138,9 +138,7 @@ export function RankTest({ kind }: { kind: RankKind }) {
     <AnalysisForm<RankOptions>
       calculate={(rows, values, signal) => rankReport(rows, values, kind, signal)}
       defaults={{ alternative: 'two.sided', correction: 'holm' }}
-      note={
-        paired ? '同一行代表同一名被试，按选择顺序比较。' : '数值组按升序、文本组按中文顺序比较。'
-      }
+      note={paired ? '同一行代表同一名被试，按选择顺序比较' : '数值组按升序、文本组按中文顺序比较'}
     >
       {paired ? (
         <VariableField
@@ -173,7 +171,7 @@ export function TwoWayAnova() {
     <AnalysisForm<FactorialOptions>
       calculate={factorialReport}
       defaults={{ correction: 'holm' }}
-      note="每行一名被试。各组合都需要有观测。采用 III 型平方和，同时输出简单效应和交互图。"
+      note="每行一名被试。各组合都需要有观测。采用 III 型平方和，同时输出简单效应和交互图"
     >
       <VariableField name="value" label="因变量" />
       <VariableField name="factorA" kind="group" label="组间因素 A" />
@@ -187,7 +185,7 @@ export function MixedAnova() {
     <AnalysisForm<MixedOptions>
       calculate={factorialReport}
       defaults={{ correction: 'holm' }}
-      note="每行一名被试，每次测量一列。仅使用所有测量都有值的被试。"
+      note="每行一名被试，每次测量一列。仅使用所有测量都有值的被试"
     >
       <VariableField name="group" kind="group" label="组间因素" />
       <VariableField

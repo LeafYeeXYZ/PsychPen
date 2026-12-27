@@ -45,7 +45,9 @@ export function VariableTable() {
             count: col.count,
             valid: col.valid,
             missing: col.missing,
-            missingValues: col.missingValues?.join(', '),
+            missingValues: [col.missingValues?.join(', '), col.missingRange?.join(' 至 ')]
+              .filter(Boolean)
+              .join('、'),
             missingMethod: col.missingMethod ?? '删除法',
             missingRefer: col.missingRefer,
           }))}

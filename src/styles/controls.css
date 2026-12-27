@@ -209,14 +209,64 @@
 .panel-options button:focus-visible {
   z-index: 1;
 }
+.analysis-output.component-result {
+  justify-content: flex-start;
+  padding-block-start: 0;
+  padding-block-end: 0;
+}
+.report-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  width: 100%;
+}
+.report-body[data-output='true'] {
+  padding-block-end: 1rem;
+}
+.report-bar h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+  font-size: 1rem;
+  color: var(--line);
+}
+.report-bar h2 svg {
+  color: var(--accent);
+}
+.report-bar .record-toggle {
+  margin-inline-start: auto;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  gap: 0.45rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+.record-toggle span {
+  border-inline-start: 1px solid var(--rule);
+  padding-inline-start: 0.5rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
 .report-bar {
   width: 100%;
+  min-height: calc(3.525rem + 1px);
+  flex-shrink: 0;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.6rem;
-  padding-block-end: 0.8rem;
+  padding-block: 0.42rem;
   border-block-end: 1px solid var(--rule);
-  margin-block-end: 0.75rem;
+}
+.report-bar:has(.panel-options) {
+  justify-content: flex-start;
+}
+.report-body[data-output='true'] > div {
+  padding-block-start: 0.65rem;
 }
 .result-hint {
   padding: 1.5rem;
@@ -258,7 +308,8 @@
     margin-block-end: 0.875rem;
   }
   .report-bar {
-    padding-block-end: 0.55rem;
+    padding-block: 0.48rem;
+    min-height: calc(3.075rem + 1px);
   }
   .component-result:has(.report-bar) {
     height: max(26rem, 68dvh);

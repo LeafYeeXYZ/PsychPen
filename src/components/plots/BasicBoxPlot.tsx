@@ -78,7 +78,7 @@ export function BasicBoxPlot() {
         <Form<Samples> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <SampleFields xDefault="变量" yDefault="数值" />
           <p className="text-sm text-[var(--muted)]">
-            箱中横线表示中位数，橙色圆点标记超出 1.5 倍四分位距界限的观测。
+            箱中横线表示中位数，橙色圆点标记超出 1.5 倍四分位距界限的观测
           </p>
           <PlotActions {...plot} />
         </Form>

@@ -5,8 +5,7 @@ import { multilevelReport } from '../src/lib/calculates/mixed'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
 import { profileReport } from '../src/lib/calculates/runProfiles'
-import { activeWorkers, engineFor, runWorker } from '../src/lib/calculates/task'
-import type { WordJob, WordList } from '../src/lib/plots/wordCloud'
+import { activeWorkers, engineFor } from '../src/lib/calculates/task'
 import { loadRows } from '../src/lib/sheet/load'
 
 function get<T extends HTMLElement>(item: T | null, name: string): T {
@@ -89,24 +88,14 @@ async function run(signal: AbortSignal) {
         model.report.includes('BIC 最小的是 2 类'),
       'LPA 数值偏差',
     )
-    const job: WordJob = { values: profiles.map((row) => row.活动), min: 12, max: 60, split: true }
-    const words = await runWorker<WordList>(
-      () =>
-        new Worker(new URL('../src/lib/plots/words.worker.ts', import.meta.url), {
-          type: 'module',
-        }),
-      job,
-      signal,
-    )
-    check(words.length > 1, '分词结果异常')
     const release = watchChart(host)
     try {
       const chart = chartFor(host)
       chart.setOption({
         animation: false,
-        xAxis: { type: 'category', data: words.map(([label]) => label) },
+        xAxis: { type: 'category', data: model.chart.categories },
         yAxis: {},
-        series: [{ type: 'bar', data: words.map(([, value]) => value) }],
+        series: model.chart.series.map(({ name, data }) => ({ type: 'line', name, data })),
       })
       host.style.width = (round % 2 ? 320 : 390) + 'px'
       chart.resize()

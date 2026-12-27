@@ -7,6 +7,7 @@ import { useData } from '../../hooks/useData'
 import { useNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
+import { uiText } from '../../lib/uiText'
 import type { ToolDisplay } from '../../tools/executeTool'
 import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
@@ -14,9 +15,9 @@ import { ChatMarkdown } from './ChatMarkdown'
 import { ToolCall, ActionPreview, type Pending } from './ToolCall'
 
 const compactionHints = {
-  model: '已用当前模型压缩较早对话，完整记录仍可在这里查看。',
-  fallback: '模型压缩未成功，已改用本地摘录。完整记录仍可在这里查看。',
-  default: '已压缩较早对话，完整记录仍可在这里查看。',
+  model: '已用当前模型压缩较早对话，完整记录仍可在这里查看',
+  fallback: '模型压缩未成功，已改用本地摘录。完整记录仍可在这里查看',
+  default: '已压缩较早对话，完整记录仍可在这里查看',
 }
 
 interface Props {
@@ -143,8 +144,10 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                   <div className="agent-tool bd grid gap-2">
                     {display?.preview && <ActionPreview preview={display.preview} />}
                     <p role={display?.kind === 'error' ? 'alert' : undefined}>
-                      {display?.summary ??
-                        (display?.kind === 'workspace' ? text.split('。')[0] : text)}
+                      {uiText(
+                        display?.summary ??
+                          (display?.kind === 'workspace' ? text.split('。')[0] : text),
+                      )}
                     </p>
                   </div>
                 ) : text ? (
@@ -154,17 +157,17 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                     streaming={loading && last === message && message.role === 'assistant'}
                   />
                 ) : null}
-                {stale && <p className="agent-hint">数据已变更，以上为变更前的结果。</p>}
+                {stale && <p className="agent-hint">数据已变更，以上为变更前的结果</p>}
                 {message.excerpt !== undefined && (
                   <p className="agent-hint">
                     {report
-                      ? '这里显示完整报告，发送给模型时已截短。'
-                      : '本次结果过长，发给模型时已省略正文。'}
+                      ? '这里显示完整报告，发送给模型时已截短'
+                      : '本次结果过长，发给模型时已省略正文'}
                   </p>
                 )}
                 {display?.detached && (
                   <p className="agent-hint">
-                    计算期间工作区已变更，报告仅保存在对话中。后续操作已停止。
+                    计算期间工作区已变更，报告仅保存在对话中。后续操作已停止
                   </p>
                 )}
                 {!user && text && !thinking && (

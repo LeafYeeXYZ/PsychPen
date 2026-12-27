@@ -34,33 +34,6 @@ export const regressionLabels = {
   none: '不绘制回归线',
 } as const
 
-export const wordSizes = { min: 12, max: 60 }
-export const wordShapes = {
-  circle: '圆形',
-  cardioid: '心形',
-  diamond: '菱形',
-  'triangle-forward': '倒三角形',
-  triangle: '三角形',
-  pentagon: '五边形',
-  star: '星形',
-} as const
-export const wordRotations = {
-  x: '水平',
-  y: '水平/垂直',
-  z: '水平/垂直/倾斜',
-} as const
-export const wordFilters = [
-  {
-    value: '__punctuation',
-    label: '标点符号',
-    reg: /[\p{P}\p{S}\u2000-\u206F\u2E00-\u2E7F\u3000-\u303F]/u,
-  },
-  { value: '__number', label: '数字', reg: /\d/ },
-  { value: '__english', label: '英文', reg: /[a-zA-Z]/ },
-  { value: '__single', label: '单个字', reg: /^.$/u },
-  { value: '__nonChinese', label: '非中文常见字', reg: /[^\u4e00-\u9fa5]/ },
-] as const
-
 export const normalAxis = '__stdnorm__'
 export const maxQQDots = 1000
 

@@ -48,7 +48,7 @@ export function PeerANOVA() {
             <sub>within</sub>
           </p>
           <p className="field-note">
-            三个及以上条件自动给出球形性检验、GG 和 HF 校正及 Holm 配对比较。
+            三个及以上条件自动给出球形性检验、GG 和 HF 校正及 Holm 配对比较
           </p>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

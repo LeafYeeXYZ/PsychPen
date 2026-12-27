@@ -14,6 +14,18 @@ export const nav_to_variable_view_desc: Map<VARIABLE_SUB_PAGES_LABELS, string> =
     '查看筛选前各列的类型、有效值数、缺失值数和统计量。上表列出源变量和缺失值处理设置，生成的子变量单独列在下表。',
   ],
   [
+    VARIABLE_SUB_PAGES_LABELS.FIELDS,
+    '核对角色、题目范围、值标签与缺失规则。SAV 的用户缺失需在此确认。',
+  ],
+  [
+    VARIABLE_SUB_PAGES_LABELS.SCALE,
+    '选择题目和反向题、量程、缺失编码与最低有效题数，核对预览后生成计分列。',
+  ],
+  [
+    VARIABLE_SUB_PAGES_LABELS.WAVES,
+    '核查被试 ID 与时点、流失和组别变化，确认重复处理后转换宽长表。',
+  ],
+  [
     VARIABLE_SUB_PAGES_LABELS.MISSING_VALUE,
     '选择一个或多个源变量，或单独选择「全部变量」。逐个输入缺失编码并按回车，点击「应用缺失值设置」替换原有定义。留空并应用可清除自定义编码。',
   ],

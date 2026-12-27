@@ -76,7 +76,7 @@ export function MultiLinearRegression() {
           <p className="field-note">
             逐步回归的加入和剔除标准为 p {'<'} 0.05
             <br />
-            若要一次加入多个变量，请在方法菜单选择「分块回归」。
+            若要一次加入多个变量，请在方法菜单选择「分块回归」
           </p>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

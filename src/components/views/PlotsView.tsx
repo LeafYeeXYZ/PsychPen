@@ -16,9 +16,6 @@ const pages = {
   [PLOTS_SUB_PAGES_LABELS.BASIC_LINE_PLOT]: lazy(() =>
     import('../plots/BasicLinePlot.tsx').then((m) => ({ default: m.BasicLinePlot })),
   ),
-  [PLOTS_SUB_PAGES_LABELS.WORD_CLOUD_PLOT]: lazy(() =>
-    import('../plots/WordCloudPlot.tsx').then((m) => ({ default: m.WordCloudPlot })),
-  ),
   [PLOTS_SUB_PAGES_LABELS.STACK_LINE_PLOT]: lazy(() =>
     import('../plots/StackLinePlot.tsx').then((m) => ({ default: m.StackLinePlot })),
   ),

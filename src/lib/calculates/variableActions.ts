@@ -121,7 +121,11 @@ export function prepareVariableChange(cols: Variable[], change: VariableChange) 
     if (!targets.has(col.name)) return col
     switch (change.kind) {
       case 'missing':
-        return { ...col, missingValues: change.values?.length ? change.values : undefined }
+        return {
+          ...col,
+          missingRange: undefined,
+          missingValues: change.values?.length ? change.values : undefined,
+        }
       case 'interpolation':
         return { ...col, missingMethod: change.method, missingRefer: reference }
       case 'subVariables': {

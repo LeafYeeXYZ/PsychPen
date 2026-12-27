@@ -14,7 +14,7 @@ export function ModeratedMediation() {
     <AnalysisForm
       calculate={conditionalReport}
       defaults={{ stage: 'first', kind: 'continuous', B: 5000, seed: 2026 }}
-      note="模型 7 调节第一段路径，模型 14 调节第二段。控制变量进入两条方程。连续 W 默认为均值及上下一个标准差。"
+      note="模型 7 调节第一段路径，模型 14 调节第二段。控制变量进入两条方程。连续 W 默认为均值及上下一个标准差"
     >
       <Choice name="stage" label="受调节的路径" options={stageNames} />
       <VariableField name="x" label="自变量 X" />
@@ -54,12 +54,12 @@ function EquationList() {
     <>
       {collision && (
         <p role="alert" className="mb-2 text-sm">
-          潜变量 {collision} 和数据列重名，请修改因子名。
+          潜变量 {collision} 和数据列重名，请修改因子名
         </p>
       )}
       <strong className="mb-1 block text-sm">结构方程</strong>
       <p className="field-note">
-        每个因变量写一条方程。例如中介模型先用 X 预测 M，再用 X 和 M 预测 Y。
+        每个因变量写一条方程。例如中介模型先用 X 预测 M，再用 X 和 M 预测 Y
       </p>
       <Form.List name="equations">
         {(fields, { add, remove }) => (
@@ -191,7 +191,7 @@ function Estimation() {
         <VariableField name="group" label="多组路径比较" optional kind="group" />
       </div>
       {ordinal && (
-        <p className="field-note">有序指标仅支持单组整行删除，其他观测变量按连续量尺估计。</p>
+        <p className="field-note">有序指标仅支持单组整行删除，其他观测变量按连续量尺估计</p>
       )}
       {estimator === 'ML' && (
         <>
@@ -221,11 +221,11 @@ export function Structural() {
         B: 0,
         seed: 2026,
       }}
-      note="自动列出间接路径。多组潜变量模型假设载荷等价。ML 可另算 Bootstrap 区间，重拟合可能需要数分钟，可随时取消。"
+      note="自动列出间接路径。多组潜变量模型假设载荷等价。ML 可另算 Bootstrap 区间，重拟合可能需要数分钟，可随时取消"
     >
       <strong className="mb-1 block text-sm">测量模型（可选）</strong>
       <p className="field-note">
-        只分析观测变量时，直接填写下方方程。每个潜变量至少两个指标，第一个载荷固定为 1。
+        只分析观测变量时，直接填写下方方程。每个潜变量至少两个指标，第一个载荷固定为 1
       </p>
       <BlockList factors optional />
       <EquationList />

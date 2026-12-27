@@ -1,7 +1,7 @@
 import { engineFor } from '../lib/calculates/task'
 import { entryOf, type Origin, type Completed, type Plan, type Entry } from '../lib/records/archive'
 import { validateForm, parameters } from '../lib/records/parameters'
-import { checkSource, materialize, sameRecipe } from '../lib/records/recipe'
+import { checkSource, materialize, sameRecipe, sourceRows } from '../lib/records/recipe'
 import { sleep } from '../lib/utils'
 import { useData } from './useData'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from './useNav'
@@ -14,7 +14,7 @@ export function remember(result: Completed, origin: Origin, signal: AbortSignal)
     record(entryOf({ ...result, values }, columns, study, dataRows, origin, engineFor(signal)))
   } catch {
     record(entryOf(result, [], study, dataRows, origin, engineFor(signal)))
-    useData.setState({ archiveNotice: '已保留报告，但当前参数不支持自动复算。请恢复参数后检查。' })
+    useData.setState({ archiveNotice: '已保留报告，但当前参数不支持自动复算。请恢复参数后检查' })
   }
 }
 export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, previous?: Entry) {
@@ -28,11 +28,7 @@ export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, 
   let rows = dataRows,
     cols = dataCols
   if (different) {
-    const base = study.recipe.steps.some((step) => step.kind === 'compute')
-      ? data.map((row) =>
-          Object.fromEntries(study.recipe.source.names.map((name) => [name, row[name]])),
-        )
-      : data
+    const base = useData.getState().base ?? sourceRows(data, study.recipe)
     const other = materialize(base, plan.recipe)
     rows = other.dataRows
     cols = other.dataCols
