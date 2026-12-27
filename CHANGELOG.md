@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.10.0
+
+- 统计与绘图支持展开结果、Esc 返回设置，宽表滚动时保留首列，补齐组合绘图控件的无障碍名称
+- 统计结果可直接编排，手机分别查看图表、编辑和预览。分析记录可按方法和变量组合查找，勾选与批量操作限于匹配项
+- 统计菜单增加最近使用，绘图与统计可按 / 搜索，通用变量选择框支持按变量标签、角色和测量尺度搜索
+
 ## 3.9.0
 
 - 在分析记录里勾选结果、排列图表、调整精度与显著性、添加注释，核对筛选和样本差异后导出可编辑 Word 或 Markdown
