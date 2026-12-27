@@ -1,6 +1,6 @@
 {
   "name": "psych-pen",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "private": true,
   "description": "AI powered web statistic app for Psychology and Education",
   "homepage": "https://github.com/LeafYeeXYZ/PsychPen#readme",
@@ -45,10 +45,8 @@
     "idb-keyval": "^6.3.0",
     "jsep": "^1.6.0",
     "jstat-esm": "2.0.2",
-    "katex": "^0.18.10",
     "lucide-react": "^1.93.0",
     "marked": "^18.4.2",
-    "marked-katex-extension": "^5.1.13",
     "ml-kmeans": "^7.0.1",
     "pele": "^1.13.0",
     "react": "^19.3.1",
