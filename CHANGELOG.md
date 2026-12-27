@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.15.0
+
+- Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H 和 Friedman 改用 TypeScript。保留单双侧、并列秩、配对零差、精确分布、正态近似、效应量和三种多重比较校正
+- 48 个统计入口中，所有选项均无需 webR 的增至 35 个（72.9%），第一阶段比 3.12.0 增加 10 个。另有「工具」中的 Pearson 相关检验力
+- 240 行练习首次生成四种秩检验报告分别耗时 0.8–1.7 ms，旧版为 634.9–791.9 ms。12,000 行重复计算耗时减少 95.3%–99.8%
+- 单独运行任一秩检验，方法模块与首次计算共需的 gzip 响应体从 13,386,352 B 降到 11,136 B。首页 gzip 不变，全部 JS/CSS gzip 增加 1,059 B。附[第一阶段小结和复测方法](docs/performance.md#第一阶段小结)、[逐轮数据](docs/native-benchmarks.csv)和[数值对照](docs/verification.md)
+
 ## 3.14.0
 
 - Shapiro–Wilk 正态性检验、六种组内相关系数 ICC 与重复测量方差分析的球形性检验、GG 和 HF 校正、配对 Holm 比较全部改用 TypeScript。可完全脱离 webR 的统计入口由 28 项增至 31 项，共 48 项

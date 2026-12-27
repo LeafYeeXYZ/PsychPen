@@ -50,9 +50,11 @@ t 检验可用于比较样本均值与指定值、两次配对测量或两组独
 | 三个及以上独立组   | Kruskal–Wallis H | 数值列和分组列，报告秩 ε²                 |
 | 三次及以上配对测量 | Friedman         | 按顺序选择多列，报告 Kendall’s W          |
 
-两样本方法可选单侧或双侧，秩二列相关为正表示 A 倾向于较大。并列值取平均秩。符号秩检验将差值保留 12 位有效数字，移除零差后按绝对值取秩。两组分别少于 50 人或非零配对差少于 50 个时使用精确分布，其他情况使用含连续性校正的正态近似。
+四项检验都在浏览器中直接计算。两样本方法可选单侧或双侧，秩二列相关为正表示 A 倾向于较大。并列值取平均秩。符号秩检验将差值保留 12 位有效数字，移除零差后按绝对值取秩。两组分别少于 50 人或非零配对差少于 50 个时使用精确分布，其他情况使用含连续性校正的正态近似。
 
-多组方法给出总体检验及两两比较。独立组使用 Mann–Whitney，配对测量使用 Wilcoxon，可选择 Holm、Bonferroni 或 Benjamini–Hochberg 校正。注意秩检验反映的分布差异，解释为中位数差异需要额外的分布假设。
+小样本有并列值时，精确检验保留实际的平均秩。独立样本固定两组人数，统计各个可能的秩和出现次数。配对样本按非零差值的正负号组合计算概率。与 [R 的 wilcox.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/wilcox.test.html) 对照时，请将配对差先按上述规则处理，并使用同一组数据和检验方向。
+
+多组方法给出总体检验及两两比较。[Kruskal–Wallis](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/kruskal.test.html) 按全样本取秩，[Friedman](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/friedman.test.html) 只纳入所有测量均完整的行，在每名被试内取秩。两两比较分别使用 Mann–Whitney 和 Wilcoxon，可选择 Holm、Bonferroni 或 Benjamini–Hochberg 校正。没有可检验差异的配对显示“—”，仍计入计划比较总数。注意秩检验反映的分布差异，解释为中位数差异需要额外的分布假设。
 
 ## 前提检验
 

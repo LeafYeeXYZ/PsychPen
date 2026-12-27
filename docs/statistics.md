@@ -21,7 +21,7 @@
 | [方差分析](anova.md)                         | Welch 单因素与 Games–Howell 两两比较                              | TS                                     |
 | [方差分析](anova.md)                         | 两因素、混合设计                                                  | webR · stats                           |
 | [协方差与多元](anova.md)                     | ANCOVA、MANOVA（含 MANCOVA）                                      | webR · stats                           |
-| [秩检验](basic-statistics.md#秩检验)         | Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H、Friedman       | webR · stats                           |
+| [秩检验](basic-statistics.md#秩检验)         | Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H、Friedman       | TS                                     |
 | [前提检验](basic-statistics.md#前提检验)     | 单样本 KS（Lilliefors）、峰度和偏度、Levene                       | TS                                     |
 | [前提检验](basic-statistics.md#前提检验)     | Shapiro–Wilk                                                      | TS                                     |
 | [相关分析](regression.md)                    | Pearson、Spearman、偏相关矩阵、两独立组相关系数比较               | TS                                     |
