@@ -2,45 +2,9 @@ import { Input, Switch, Checkbox } from 'antd'
 import { ArrowUpRight, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 
-import { isLocalOllama, localOllama, useAssistant } from '../../hooks/useAssistant'
+import { providers, findProvider, isLocalOllama } from '../../agent/providers'
+import { useAssistant } from '../../hooks/useAssistant'
 import { useStates } from '../../hooks/useStates'
-
-const providers = [
-  {
-    name: 'Ollama（本机）',
-    url: localOllama.endpoint,
-    example: localOllama.model,
-  },
-  {
-    name: 'DeepSeek',
-    url: 'https://api.deepseek.com/v1',
-    key: 'https://platform.deepseek.com/api_keys',
-    example: 'deepseek-chat',
-  },
-  {
-    name: '硅基流动',
-    url: 'https://api.siliconflow.cn/v1',
-    key: 'https://cloud.siliconflow.cn/account/ak',
-    example: 'Pro/deepseek-ai/DeepSeek-V3.2-Exp',
-  },
-  {
-    name: '阿里云百炼',
-    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    key: 'https://bailian.console.aliyun.com/?apiKey=1#/api-key',
-    example: 'qwen-max',
-  },
-  {
-    name: 'OpenAI',
-    url: 'https://api.openai.com/v1',
-    key: 'https://platform.openai.com/api-keys',
-    example: 'gpt-5.1',
-  },
-]
-
-function findProvider(endpoint: string) {
-  const url = isLocalOllama(endpoint) ? localOllama.endpoint : endpoint
-  return providers.find((p) => p.url === url)
-}
 
 export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const { settings, save } = useAssistant()
@@ -49,7 +13,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const message = useStates((s) => s.messageApi)
   const provider = findProvider(form.endpoint)
   const local = isLocalOllama(form.endpoint)
-  function changeEndpoint(endpoint: string) {
+  function changeEndpoint(endpoint: string, preset?: string) {
     const changedOrigin =
       !URL.canParse(form.endpoint) ||
       !URL.canParse(endpoint) ||
@@ -58,7 +22,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
     setForm({
       ...form,
       endpoint,
-      model: useExample ? (findProvider(endpoint)?.example ?? '') : form.model,
+      model: preset ?? (useExample ? (findProvider(endpoint)?.example ?? '') : form.model),
       apiKey: changedOrigin ? '' : form.apiKey,
       remember: changedOrigin ? false : form.remember,
     })
@@ -96,7 +60,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
               key={p.url}
               className="bd agent-small"
               aria-pressed={provider === p}
-              onClick={() => changeEndpoint(p.url)}
+              onClick={() => changeEndpoint(p.url, p.example)}
             >
               {p.name}
             </button>
@@ -146,7 +110,18 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
         </div>
       )}
       <div className="grid gap-2">
-        <label htmlFor="ai-model">模型名称</label>
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="ai-model">模型名称</label>
+          {provider && provider.example !== form.model && (
+            <button
+              type="button"
+              className="agent-small text-xs"
+              onClick={() => setForm({ ...form, model: provider.example })}
+            >
+              使用 {provider.example}
+            </button>
+          )}
+        </div>
         <Input
           id="ai-model"
           value={form.model}

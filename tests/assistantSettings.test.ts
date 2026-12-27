@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { complete } from '../src/agent/completion'
+import { providers, findProvider, modelProtocol } from '../src/agent/providers'
 
-const local = { endpoint: 'http://localhost:11434/v1', model: 'qwen4:35b-a3b', apiKey: '' }
+const local = { endpoint: 'http://localhost:11434/v1', model: 'qwen4:latest', apiKey: '' }
 const remote = { endpoint: 'https://example.org/v1', model: 'custom-model', apiKey: 'test-key' }
 
 async function loadAssistant(saved: Record<string, string> = {}) {
@@ -22,6 +23,23 @@ afterEach(() => {
 })
 
 describe('AI助手配置', () => {
+  it('四个模型预设匹配各家接口，自定义地址保持通用协议', () => {
+    expect(providers.map((p) => [p.name, p.example])).toEqual([
+      ['Ollama（本机）', 'qwen4:latest'],
+      ['DeepSeek', 'deepseek-flash'],
+      ['阿里云百炼', 'qwen4-max'],
+      ['OpenAI', 'gpt-6.3-astra'],
+    ])
+    expect(findProvider('https://api.deepseek.com/v1/')).toBe(providers[1])
+    expect(modelProtocol('https://example.org/v1', providers[3].example)).toEqual({})
+    expect(modelProtocol(providers[1].url, 'custom')).toEqual({})
+    expect(modelProtocol(providers[1].url, providers[1].example)).toEqual({
+      chat: { thinking: { type: 'disabled' } },
+    })
+    expect(modelProtocol(providers[2].url, providers[2].example)).toEqual({
+      chat: { enable_thinking: false },
+    })
+  })
   it('首次打开预填本机 Ollama，明确启用后才允许请求', async () => {
     const store = await loadAssistant()
     const { settings, save, ai } = store.getState()

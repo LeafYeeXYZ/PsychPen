@@ -5,6 +5,7 @@ import { dataChanges, funcsTools } from '../tools/tools'
 import { compactTarget, contextLimit, estimateTokens, requestByteLimit } from './budget'
 import type { Message } from './completion'
 import { systemPrompt, type WorkspaceSnapshot } from './prompt'
+import { copyResponseContext } from './responses'
 import { localSummary, modelSummary, summaryText, type HistorySummary } from './summary'
 
 interface Compaction {
@@ -107,6 +108,7 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
         }
       : call,
   )
+  copyResponseContext(message.tool_calls, calls)
   return { role, content: text, ...(calls && { tool_calls: calls }) }
 }
 

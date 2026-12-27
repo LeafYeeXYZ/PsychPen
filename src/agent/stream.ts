@@ -5,6 +5,7 @@ class ResponseTooLargeError extends Error {
   }
 }
 type ChatStreamValidationOptions = {
+  responses?: boolean
   idleTimeoutMs?: number
   totalTimeoutMs?: number
   maxBytes?: number
@@ -112,10 +113,12 @@ function createChatStreamParser(maxEventBytes: number) {
     }
   }
 
-  const finish = (): typeof DONE_EVENT => {
+  const finish = (responseCompleted = false): typeof DONE_EVENT => {
     const tail = line + decoder.decode()
     if (tail) processLine(tail)
-    if (processLine('') !== DONE_EVENT) throw new Error('聊天 SSE 响应意外中断，未收到 DONE')
+    const last = processLine('')
+    if (last !== DONE_EVENT && (!responseCompleted || last !== undefined))
+      throw new Error('聊天 SSE 响应意外中断，未收到 DONE')
     return DONE_EVENT
   }
 
@@ -136,6 +139,7 @@ export async function* readChatEventStream(
   const totalTimeoutMs = isValidTimeout(options.totalTimeoutMs) ? options.totalTimeoutMs : undefined
   const idleTimeoutMs = isValidTimeout(options.idleTimeoutMs) ? options.idleTimeoutMs : undefined
   const parser = createChatStreamParser(maxEventBytes)
+  let responseCompleted = false
 
   let closed = false
   let completed = false
@@ -245,7 +249,7 @@ export async function* readChatEventStream(
       if (hasTerminalError) throw terminalError
 
       if (chunkResult.done) {
-        parser.finish()
+        parser.finish(responseCompleted)
         completed = true
         return
       }
@@ -262,6 +266,14 @@ export async function* readChatEventStream(
           completed = true
           return
         }
+        if (
+          options.responses &&
+          event.value &&
+          typeof event.value === 'object' &&
+          'type' in event.value &&
+          event.value.type === 'response.completed'
+        )
+          responseCompleted = true
         yield event.value
         if (hasTerminalError) throw terminalError
       }

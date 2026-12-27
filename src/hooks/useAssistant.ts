@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 import type { Connection } from '../agent/completion'
+import { isLocalOllama, localOllama } from '../agent/providers'
 
 interface Settings extends Connection {
   enabled: boolean
@@ -11,16 +12,6 @@ type AssistantState = {
   settings: Settings
   ai: Connection | null
   save: (settings: Settings) => void
-}
-
-export const localOllama = {
-  endpoint: 'http://localhost:11434/v1',
-  model: 'qwen4:35b-a3b',
-}
-
-export function isLocalOllama(endpoint: string) {
-  const base = endpoint.trim().replace(/\/+$/, '')
-  return base === localOllama.endpoint || base === 'http://127.0.0.1:11434/v1'
 }
 
 function readSettings(): Settings {

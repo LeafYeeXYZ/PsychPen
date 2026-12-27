@@ -5,6 +5,8 @@ import { funcsTools } from '../tools/tools'
 import { requestByteLimit } from './budget'
 import { ChatCompletionState, type CompletionUsage } from './completionState'
 import type { ContextMetadata } from './history'
+import { modelProtocol } from './providers'
+import { ResponseEvents, responseBody } from './responses'
 import { readChatEventStream } from './stream'
 import { appendToolCalls, isCompleteFunctionToolCall } from './toolCalls'
 
@@ -94,6 +96,7 @@ async function openStream(
   body: string,
   signal: AbortSignal,
   canRetryWithoutUsage: boolean,
+  responses: boolean,
 ) {
   if (new TextEncoder().encode(body).length > requestByteLimit)
     throw new Error('对话内容过长，请先清空历史对话')
@@ -104,7 +107,7 @@ async function openStream(
   )
   const requestSignal = AbortSignal.any([signal, controller.signal])
   const send = (payload: string) =>
-    fetch(ai.endpoint.replace(/\/+$/, '') + '/chat/completions', {
+    fetch(ai.endpoint.replace(/\/+$/, '') + (responses ? '/responses' : '/chat/completions'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -136,6 +139,7 @@ async function openStream(
       if (response.ok) withoutUsage.add(ai)
     }
     return readChatEventStream(response, {
+      responses,
       idleTimeoutMs: 60_000,
       totalTimeoutMs: 600_000,
       maxBytes: 16 * 1024 * 1024,
@@ -159,26 +163,34 @@ export async function complete(
 ) {
   const state = new ChatCompletionState()
   const compressing = purpose === 'compaction'
-  const includeUsage = !withoutUsage.has(ai)
+  const protocol = modelProtocol(ai.endpoint, ai.model)
+  const responses = protocol.responses ? new ResponseEvents() : undefined
+  const includeUsage = !responses && !withoutUsage.has(ai)
   const stream = await openStream(
     ai,
-    JSON.stringify({
-      model: ai.model,
-      messages: [{ role: 'system', content: system }, ...messages],
-      stream: true,
-      tools: funcsTools,
-      stream_options: includeUsage ? { include_usage: true } : undefined,
-      tool_choice: compressing ? 'none' : undefined,
-    }),
+    JSON.stringify(
+      responses
+        ? responseBody(ai.model, system, messages, funcsTools, compressing)
+        : {
+            ...protocol.chat,
+            model: ai.model,
+            messages: [{ role: 'system', content: system }, ...messages],
+            stream: true,
+            tools: funcsTools,
+            stream_options: includeUsage ? { include_usage: true } : undefined,
+            tool_choice: compressing ? 'none' : undefined,
+          },
+    ),
     signal,
     !compressing && includeUsage,
+    Boolean(responses),
   )
   let text = ''
   let reasoning = ''
   const parts = new Map<number, OpenAI.Chat.ChatCompletionMessageFunctionToolCall>()
   let calls: OpenAI.Chat.ChatCompletionMessageFunctionToolCall[] = []
   for await (const event of stream) {
-    const chunk = state.accept(event)
+    const chunk = state.accept(responses ? responses.accept(event) : event)
     signal.throwIfAborted()
     const choice = chunk.choices[0]
     if (!choice) continue
@@ -203,5 +215,6 @@ export async function complete(
   state.complete(content, calls.length, signal.aborted)
   onUsage(compressing ? { ...state.usage, purpose } : state.usage)
   if (compressing && calls.length) throw new Error('压缩对话时不可调用工具')
+  responses?.remember(ai.model, calls)
   return { content, calls }
 }
