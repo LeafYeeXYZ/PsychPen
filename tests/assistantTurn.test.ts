@@ -143,6 +143,31 @@ afterEach(() => {
 })
 
 describe('助手与软件集成', () => {
+  it('剖面归属文件仅保留在当前结果，既不传给模型也不保留在工具历史', async () => {
+    const attachment = new Blob(['individual-posterior'])
+    const worker = await import('../src/lib/calculates/runProfiles')
+    const run = vi.spyOn(worker, 'profileReport').mockResolvedValue({
+      report: '剖面概况',
+      chart: { title: '剖面图', x: '指标', y: '均值', series: [] },
+      attachment,
+    })
+    const signal = new AbortController().signal
+    const result = await executeTool(
+      call(Funcs.LATENT_PROFILE, { variables: ['x', 'y'] }),
+      signal,
+      vi.fn<Confirm>(),
+    )
+    expect(run).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ maxClasses: 4, variance: 'equal', starts: 20 }),
+      signal,
+    )
+    expect(result.content).toBe('剖面概况')
+    expect(result.display.analysis).not.toHaveProperty('attachment')
+    expect(useAnalysisState.getState().attachment).toBe(attachment)
+    useNav.setState({ activeMainPage: '变量' })
+    expect(useAnalysisState.getState().attachment).toBeUndefined()
+  })
   it('分块分析回填区块与本地图表，给模型的工具回执仅含 Markdown', async () => {
     const signal = new AbortController().signal
     const confirm = vi.fn<Confirm>()
@@ -164,7 +189,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(72)
+    expect(funcsTools).toHaveLength(75)
     expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_EXAMPLE } })
     for (const tool of funcsTools) {
       if (tool.type !== 'function') throw new Error('应为函数')
@@ -453,6 +478,28 @@ describe('助手与软件集成', () => {
     await expect(executeTool(call(Funcs.GET_USER_STAT_RESULT), signal, confirm)).rejects.toThrow(
       '没有统计结果',
     )
+  })
+  it('助手只能在确认后打开预设的示例文件', async () => {
+    const confirm = vi.fn<Confirm>().mockResolvedValue(true)
+    const { submit, request } = runner(confirm)
+    await useData.getState().setData(null)
+    await expect(
+      executeTool(
+        call(Funcs.OPEN_EXAMPLE, { example: 'other' }),
+        new AbortController().signal,
+        confirm,
+      ),
+    ).rejects.toThrow()
+    expect(confirm).not.toHaveBeenCalled()
+    request
+      .mockResolvedValueOnce(stream(call(Funcs.OPEN_EXAMPLE, { example: 'mixed' })))
+      .mockResolvedValueOnce(new Response('被试,时间,表现\n1,0,3\n1,1,5'))
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(request.mock.calls[1][0]).toBe('/mixed.csv')
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(useData.getState().dataRows).toHaveLength(2)
+    await useData.getState().setData(rows)
   })
   it('确认加载示例后在同一对话中继续分析，工具与系统前缀不变，不能覆盖已有数据', async () => {
     const current = useData.getState().dataset

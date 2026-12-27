@@ -1,15 +1,18 @@
-import { Button, Input, Popconfirm, Select } from 'antd'
-import { useMemo, useRef, useState } from 'react'
+import { Input, Popconfirm, Select } from 'antd'
+import { Check, Filter, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
-import { showProcessing } from '../../hooks/useProcessing'
+import { showProcessing, useProcessing } from '../../hooks/useProcessing'
 import { useStates } from '../../hooks/useStates'
 import { submit } from '../../lib/actions'
 import { compileExpression } from '../../lib/calculates/expression'
 import { calculate, columnValue } from '../../lib/calculates/pipeline'
 import { displayValue, sleep } from '../../lib/utils'
 import type { DataRow, Variable } from '../../types'
+import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
+import { FormPanel } from '../widgets/FormPanel'
 
 function previewFormula(expression: string, cols: Variable[], rows: DataRow[], compute: boolean) {
   if (!expression) return null
@@ -40,6 +43,14 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   const message = useStates((s) => s.messageApi)
   const [name, setName] = useState('')
   const [text, setText] = useState(compute ? '' : filterExpression)
+  const busy = useProcessing()
+  const frame = useRef<number | undefined>(undefined)
+  useEffect(
+    () => () => {
+      if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
   const input = useRef<HTMLTextAreaElement>(null)
   const expression = text.trim()
   const conflict = name.trim() && dataCols.some((c) => c.name === name.trim())
@@ -72,7 +83,10 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     const ref = ':::' + value + ':::'
     const cursor = el.selectionStart + ref.length
     setText(text.slice(0, el.selectionStart) + ref + text.slice(el.selectionEnd))
-    requestAnimationFrame(() => {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined
+      if (input.current !== el) return
       el.focus()
       el.setSelectionRange(cursor, cursor)
     })
@@ -99,7 +113,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <form
           className="formula-form"
           autoComplete="off"
@@ -157,33 +171,55 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
             />
             {preview?.error && <p role="alert">{preview.error}</p>}
           </div>
-          {compute ? (
-            <Popconfirm
-              title="生成新变量"
-              description="将结果写入全部数据行，后续修改原变量不会同步更新。"
-              okText="生成"
-              cancelText="取消"
-              onConfirm={() => submit(setDisabled, apply, expression)}
-              disabled={invalid}
-            >
-              <Button block disabled={invalid} type="primary">
-                生成
-              </Button>
-            </Popconfirm>
-          ) : (
-            <div className="flex gap-2">
-              <Button block htmlType="submit" disabled={invalid}>
-                应用筛选
-              </Button>
-              {filterExpression && (
-                <Button disabled={disabled} onClick={() => submit(setDisabled, apply, '')}>
-                  清除筛选
-                </Button>
-              )}
-            </div>
-          )}
+          <div className="form-actions">
+            {compute ? (
+              <Popconfirm
+                title="生成新变量"
+                description="将结果写入全部数据行，后续修改原变量不会同步更新。"
+                okText="生成"
+                cancelText="取消"
+                onConfirm={() => submit(setDisabled, apply, expression)}
+                disabled={invalid}
+              >
+                <button type="button" className="action-button primary" disabled={invalid}>
+                  {busy ? (
+                    <Activity label="正在生成" variant="inline" />
+                  ) : (
+                    <>
+                      <Check size={16} aria-hidden />
+                      生成变量
+                    </>
+                  )}
+                </button>
+              </Popconfirm>
+            ) : (
+              <>
+                <button type="submit" className="action-button primary" disabled={invalid}>
+                  {busy ? (
+                    <Activity label="正在筛选" variant="inline" />
+                  ) : (
+                    <>
+                      <Filter size={16} aria-hidden />
+                      应用筛选
+                    </>
+                  )}
+                </button>
+                {filterExpression && (
+                  <button
+                    type="button"
+                    className="action-button"
+                    disabled={disabled}
+                    onClick={() => submit(setDisabled, apply, '')}
+                  >
+                    <X size={16} aria-hidden />
+                    清除筛选
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </form>
-      </div>
+      </FormPanel>
       <div className="component-result variable-view">
         <section className="formula-guide">
           <h2>表达式预览</h2>

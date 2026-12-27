@@ -25,7 +25,14 @@ function Conversation({ close }: { close: () => void }) {
   const [pending, setPending] = useState<Pending>()
   const [usage, setUsage] = useState<ConversationUsage>()
   const active = useRef<AbortController | null>(null)
-  useEffect(() => () => active.current?.abort(), [])
+  useEffect(() => {
+    const abort = () => active.current?.abort()
+    window.addEventListener('pagehide', abort)
+    return () => {
+      window.removeEventListener('pagehide', abort)
+      abort()
+    }
+  }, [])
   function clear() {
     setInput('')
     setMessages([])

@@ -2,17 +2,20 @@ import {
   ArrowUpRight,
   BookOpen,
   FileSpreadsheet,
+  ChevronDown,
+  X,
   FolderOpen,
   LockKeyhole,
   Upload,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
 import { ImportTypes } from '../../lib/sheet/formats'
-import { loadRows } from '../../lib/sheet/load'
+import { examples, exampleNames, type Example, loadRows } from '../../lib/sheet/load'
+import { Activity } from '../widgets/Activity'
 import { GraphPaper } from './GraphPaper'
 
 const supported = Object.values(ImportTypes)
@@ -26,17 +29,32 @@ export function ImportData() {
   const setDisabled = useStates((s) => s.setDisabled)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
-  async function load(file?: File) {
+  const picker = useRef<HTMLDialogElement>(null)
+  const active = useRef<AbortController | null>(null)
+  useEffect(
+    () => () => {
+      active.current?.abort()
+    },
+    [],
+  )
+  async function load(file?: File, example: Example = 'demo') {
     if (useStates.getState().disabled) return
+    const controller = new AbortController()
+    active.current = controller
+    const { signal } = controller
+    window.addEventListener('pagehide', () => controller.abort(), { signal })
     setDisabled(true)
     setError('')
-    setProgress(file ? '正在导入 ' + file.name : '正在加载示例数据…')
+    setProgress(file ? '正在导入 ' + file.name : '正在加载' + examples[example].label)
     try {
-      const { rows, large } = await loadRows(file)
+      const { rows, large } = await loadRows(file, signal, example)
+      signal.throwIfAborted()
       await setData(rows, large)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
+      if (!signal.aborted) setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
     } finally {
+      controller.abort()
+      active.current = null
       setDisabled(false)
       setProgress('')
     }
@@ -89,15 +107,64 @@ export function ImportData() {
               <FolderOpen size={18} />
               导入数据
             </button>
-            <button className="paper-button" disabled={disabled} onClick={() => void load()}>
-              <FileSpreadsheet size={17} />
-              打开示例数据
-            </button>
+            <div className="example-choice">
+              <button
+                type="button"
+                className="paper-button"
+                disabled={disabled}
+                onClick={() => void load()}
+              >
+                <FileSpreadsheet size={17} aria-hidden />
+                打开示例数据
+              </button>
+              <button
+                type="button"
+                className="paper-button"
+                disabled={disabled}
+                title="选择示例数据"
+                aria-label="选择示例数据"
+                aria-haspopup="dialog"
+                onClick={() => picker.current?.showModal()}
+              >
+                <ChevronDown size={17} aria-hidden />
+              </button>
+            </div>
+            <dialog ref={picker} aria-labelledby="example-title" className="example-dialog">
+              <header>
+                <h2 id="example-title">选择示例数据</h2>
+                <button type="button" aria-label="关闭" onClick={() => picker.current?.close()}>
+                  <X size={18} aria-hidden />
+                </button>
+              </header>
+              {exampleNames.map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  disabled={disabled}
+                  onClick={() => {
+                    picker.current?.close()
+                    void load(undefined, key)
+                  }}
+                >
+                  <FileSpreadsheet size={18} aria-hidden />
+                  <span>
+                    {examples[key].label}
+                    <small>{examples[key].hint}</small>
+                  </span>
+                </button>
+              ))}
+            </dialog>
           </div>
-          <p className="import-status" role="status">
-            {!progress && <Upload size={16} aria-hidden />}
-            {progress || (over ? '松开以导入文件' : '也可以将文件拖到这里')}
-          </p>
+          <div className="import-status">
+            {progress ? (
+              <Activity variant="inline" label={progress} />
+            ) : (
+              <>
+                <Upload size={16} aria-hidden />
+                {over ? '松开以导入文件' : '也可以将文件拖到这里'}
+              </>
+            )}
+          </div>
           <p className="formats">{supported.map((type) => '.' + type).join('  ')}</p>
         </div>
         {error && (

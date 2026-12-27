@@ -6,13 +6,14 @@ import { usePlot } from '../../hooks/usePlot'
 import { boxSummary } from '../../lib/calculates/boxPlot'
 import { splitGroups } from '../../lib/calculates/groups'
 import { selectedColumns, type Samples } from '../../lib/plots/seriesData'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { SampleFields } from './SampleFields'
 
 export function BasicBoxPlot() {
   const rows = useData((s) => s.dataRows)
   const plotId = useChartId()
-  const { rendered, formProps } = usePlot<Samples>(plotId, generate, { type: 'peer' })
+  const { plot, formProps } = usePlot<Samples>(plotId, generate, { type: 'peer' })
   function generate(values: Samples) {
     const { xLabel, yLabel } = values
     const { variables, group: groupVar } = selectedColumns(values)
@@ -73,21 +74,16 @@ export function BasicBoxPlot() {
   }
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<Samples>
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-          {...formProps}
-        >
+      <FormPanel>
+        <Form<Samples> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <SampleFields xDefault="变量" yDefault="数值" />
           <p className="text-sm text-[var(--muted)]">
             箱中横线表示中位数，橙色圆点标记超出 1.5 倍四分位距界限的观测。
           </p>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
-      <Plot plotId={plotId} rendered={rendered} />
+      </FormPanel>
+      <Plot {...plot} />
     </div>
   )
 }

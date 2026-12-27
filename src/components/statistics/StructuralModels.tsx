@@ -1,10 +1,11 @@
-import { Button, Form, Select } from 'antd'
+import { Form, Select } from 'antd'
 import { X } from 'lucide-react'
 
 import { useData } from '../../hooks/useData'
 import { conditionalReport, stageNames } from '../../lib/calculates/conditional'
 import { structuralReport } from '../../lib/calculates/structural'
 import type { StructuralOptions } from '../../lib/calculates/structuralModel'
+import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 import { ModeratorFields } from './RegressionModels'
 
@@ -57,7 +58,7 @@ function EquationList() {
         </p>
       )}
       <strong className="mb-1 block text-sm">结构方程</strong>
-      <p className="mb-3 text-xs leading-5 text-[var(--muted)]">
+      <p className="field-note">
         每个因变量写一条方程。例如中介模型先用 X 预测 M，再用 X 和 M 预测 Y。
       </p>
       <Form.List name="equations">
@@ -68,8 +69,7 @@ function EquationList() {
                 <div className="mb-1 flex items-center justify-between gap-1">
                   <strong className="text-sm">方程 {i + 1}</strong>
                   {fields.length > 1 && (
-                    <Button
-                      type="text"
+                    <FieldAction
                       aria-label={`删除方程 ${i + 1}`}
                       icon={<X size={15} />}
                       onClick={() => remove(name)}
@@ -120,9 +120,9 @@ function EquationList() {
                 </Form.Item>
               </div>
             ))}
-            <Button type="dashed" block onClick={() => add({ predictors: [] })}>
+            <FieldAction add onClick={() => add({ predictors: [] })}>
               添加方程
-            </Button>
+            </FieldAction>
           </div>
         )}
       </Form.List>
@@ -145,17 +145,16 @@ function EquationList() {
                     placeholder="两个指标或内生变量"
                   />
                 </Form.Item>
-                <Button
+                <FieldAction
                   icon={<X size={15} />}
                   aria-label={`删除残差相关 ${i + 1}`}
-                  type="text"
                   onClick={() => remove(name)}
                 />
               </div>
             ))}
-            <Button type="dashed" block onClick={() => add([])}>
+            <FieldAction add onClick={() => add([])}>
               添加残差相关
-            </Button>
+            </FieldAction>
           </div>
         )}
       </Form.List>
@@ -192,7 +191,7 @@ function Estimation() {
         <VariableField name="group" label="多组路径比较" optional kind="group" />
       </div>
       {ordinal && (
-        <p className="mb-3 text-xs">有序指标仅支持单组整行删除，其他观测变量按连续量尺估计。</p>
+        <p className="field-note">有序指标仅支持单组整行删除，其他观测变量按连续量尺估计。</p>
       )}
       {estimator === 'ML' && (
         <>
@@ -225,7 +224,7 @@ export function Structural() {
       note="自动列出间接路径。多组潜变量模型假设载荷等价。ML 可另算 Bootstrap 区间，重拟合可能需要数分钟，可随时取消。"
     >
       <strong className="mb-1 block text-sm">测量模型（可选）</strong>
-      <p className="mb-3 text-xs leading-5 text-[var(--muted)]">
+      <p className="field-note">
         只分析观测变量时，直接填写下方方程。每个潜变量至少两个指标，第一个载荷固定为 1。
       </p>
       <BlockList factors optional />

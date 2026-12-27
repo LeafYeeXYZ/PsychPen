@@ -8,6 +8,7 @@ import { numericColumns } from '../../lib/calculates/groups'
 import { qqDotCount } from '../../lib/plots/columns'
 import { normalAxis, maxQQDots } from '../../lib/plots/options'
 import { p2z, quantile, sort, standardize, z2p } from '../../lib/statistics'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { ScatterFields, dotSizes, type ScatterOptions } from './ScatterFields'
 
@@ -87,7 +88,7 @@ export function QQPlot() {
     chart.setOption(option, true)
   }
 
-  const { rendered, formProps } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps } = usePlot<Option>(plotId, generate, {
     dotSize: dotSizes.qq,
     dotCount: DEFAULT_DOT_COUNT,
     standardize: false,
@@ -95,10 +96,10 @@ export function QQPlot() {
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
           {...formProps}
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
           autoComplete="off"
           onValuesChange={(change: Partial<Option>, all: Option) => {
@@ -132,17 +133,13 @@ export function QQPlot() {
               </Space.Compact>
             </Form.Item>
           </ScatterFields>
-          <PlotActions plotId={plotId} rendered={rendered} />
-          <p className="mt-5 w-full text-center text-xs text-gray-400">
-            横纵坐标轴的最高/低值为正/负3标准差所对应的值
-          </p>
-          <p className="mt-1 w-full text-center text-xs text-gray-400">
-            默认按两轴共同有效的记录数取点，最少 4 点，最多 1000 点
-          </p>
+          <p className="field-note">横纵坐标轴的最高/低值为正/负3标准差所对应的值</p>
+          <p className="field-note">默认按两轴共同有效的记录数取点，最少 4 点，最多 1000 点</p>
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

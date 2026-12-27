@@ -1,7 +1,9 @@
-import { Button, Form, Select, Tag } from 'antd'
+import { Form, Select } from 'antd'
 
 import { variableOptions } from '../../lib/calculates/variableActions'
+import { FormPanel } from '../widgets/FormPanel'
 import { useVariableUpdate } from './useVariableUpdate'
+import { VariableAction, VariableGuide } from './VariableGuide'
 
 type Option = {
   variable: string[]
@@ -9,13 +11,16 @@ type Option = {
 }
 
 export function MissingValue() {
+  const [form] = Form.useForm<Option>()
+  const targets = Form.useWatch('variable', form)
   const { dataCols, disabled, update } = useVariableUpdate()
 
   return (
     <div className="component-main variable-view">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          form={form}
+          className="w-full"
           layout="vertical"
           onFinish={({ variable, missing }) =>
             update({ kind: 'missing', names: variable, values: missing })
@@ -24,7 +29,7 @@ export function MissingValue() {
           disabled={disabled}
         >
           <Form.Item
-            label="变量名(可选择多个变量)"
+            label="变量（可多选）"
             name="variable"
             rules={[{ required: true, message: '请选择变量' }]}
           >
@@ -35,26 +40,22 @@ export function MissingValue() {
               options={variableOptions(dataCols, 'missing')}
             />
           </Form.Item>
-          <Form.Item label="缺失值(可输入多个值/留空)" name="missing">
-            <Select mode="tags" className="w-full" placeholder="请输入缺失值" />
+          <Form.Item label="缺失编码" name="missing">
+            <Select mode="tags" className="w-full" placeholder="输入编码后按回车，留空可清除" />
           </Form.Item>
-          <Form.Item>
-            <Button className="mt-4" htmlType="submit" disabled={disabled} block>
-              确定
-            </Button>
-          </Form.Item>
+          <VariableAction disabled={disabled}>应用缺失值设置</VariableAction>
         </Form>
-      </div>
-
-      <div className="component-result variable-view">
-        <p className="intro-text">通常, 在研究数据中不会直接将缺失值留空</p>
-        <p className="intro-text">而是将缺失值替换为特定的值, 以便于后续的数据处理</p>
-        <p className="intro-text">
-          例如用 <Tag variant="outlined">-1</Tag>、<Tag variant="outlined">-99</Tag>、
-          <Tag variant="outlined">99</Tag> 表示缺失值
+      </FormPanel>
+      <VariableGuide kind="missing" cols={dataCols} targets={targets}>
+        <h2>如何定义缺失值</h2>
+        <p>
+          如果问卷用 <code>-99</code> 代表未作答，在缺失编码框输入 <code>-99</code>{' '}
+          后按回车。每个编码单独确认。
         </p>
-        <p className="intro-text">你可以在此页面定义这些缺失值, 以便将它们删除或插值</p>
-      </div>
+        <p>
+          只添加编码表中明确标为缺失的值。留空并应用可清除所选列的自定义编码，原始空白仍按缺失处理。
+        </p>
+      </VariableGuide>
     </div>
   )
 }

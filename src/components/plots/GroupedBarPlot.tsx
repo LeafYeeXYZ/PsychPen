@@ -7,6 +7,7 @@ import { usePlot } from '../../hooks/usePlot'
 import { barGroups } from '../../lib/plots/columns'
 import { errorOptions, labelOptions } from '../../lib/plots/options'
 import type { GroupedBarOptions } from '../../lib/plots/seriesData'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
 import { barOptions } from './barOptions'
@@ -14,7 +15,7 @@ import { barOptions } from './barOptions'
 export function GroupedBarPlot() {
   const rows = useData((s) => s.dataRows)
   const plotId = useChartId()
-  const { rendered, formProps } = usePlot<GroupedBarOptions>(
+  const { plot, formProps } = usePlot<GroupedBarOptions>(
     plotId,
     (values) => {
       const option = barOptions(rows, values)
@@ -38,14 +39,14 @@ export function GroupedBarPlot() {
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<GroupedBarOptions>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
           autoComplete="off"
           {...formProps}
         >
-          <Form.Item label="分组(X)变量及其标签">
+          <Form.Item label="X 轴分组变量与标签">
             <Space.Compact block>
               <Form.Item
                 noStyle
@@ -59,7 +60,7 @@ export function GroupedBarPlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="数据(Y)变量及其标签">
+          <Form.Item label="Y 轴数据变量与标签">
             <Space.Compact block>
               <Form.Item
                 noStyle
@@ -93,7 +94,7 @@ export function GroupedBarPlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="自定义Y轴最大值和最小值">
+          <Form.Item label="Y 轴数值范围">
             <Space.Compact className="w-full">
               <Space.Addon className="text-nowrap">最大值</Space.Addon>
               <Form.Item noStyle name="maxY">
@@ -105,11 +106,11 @@ export function GroupedBarPlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

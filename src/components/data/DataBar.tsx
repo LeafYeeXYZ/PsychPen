@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
 import { ExportTypes } from '../../lib/sheet/formats'
+import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 
 export function DataSummary() {
@@ -47,8 +48,11 @@ export function DataActions() {
   const [exportOpen, setExportOpen] = useState(false)
   const [filename, setFilename] = useState('')
   const [format, setFormat] = useState<ExportTypes>('xlsx')
+  const [task, setTask] = useState<'save' | 'clear'>()
   async function save() {
+    if (disabled) return
     setDisabled(true)
+    setTask('save')
     try {
       const { downloadSheet } = await import('../../lib/sheet')
       downloadSheet(dataRows, format, filename.trim() || 'psychpen')
@@ -58,17 +62,21 @@ export function DataActions() {
     } catch (error) {
       messageApi?.error(error instanceof Error ? error.message : '导出失败')
     } finally {
+      setTask(undefined)
       setDisabled(false)
     }
   }
   async function clear() {
+    if (disabled) return
     setDisabled(true)
+    setTask('clear')
     try {
       await setData(null)
       messageApi?.success('数据已清除')
     } catch {
       messageApi?.error('清除失败，请重试')
     } finally {
+      setTask(undefined)
       setDisabled(false)
     }
   }
@@ -100,24 +108,64 @@ export function DataActions() {
             title="清除数据"
             disabled={disabled}
           >
-            <Trash2 size={16} />
-            <span className="data-action-label">清除数据</span>
+            {task === 'clear' ? (
+              <Activity variant="inline" label="正在清除" />
+            ) : (
+              <>
+                <Trash2 size={16} aria-hidden />
+                <span className="data-action-label">清除数据</span>
+              </>
+            )}
           </button>
         </Popconfirm>
       </div>
 
       <Modal
-        title="导出数据"
+        title={
+          <span className="drawer-title">
+            <Download size={18} aria-hidden />
+            导出数据
+          </span>
+        }
         open={exportOpen}
-        onCancel={() => setExportOpen(false)}
-        onOk={() => void save()}
-        okText="导出"
-        confirmLoading={disabled}
+        closable={!disabled}
+        onCancel={() => {
+          if (!disabled) setExportOpen(false)
+        }}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="action-button"
+              disabled={disabled}
+              onClick={() => setExportOpen(false)}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className="action-button primary"
+              disabled={disabled}
+              onClick={() => void save()}
+            >
+              {task === 'save' ? (
+                <Activity variant="inline" label="正在导出" />
+              ) : (
+                <>
+                  <Download size={16} aria-hidden />
+                  导出
+                </>
+              )}
+            </button>
+          </div>
+        }
       >
         <div className="my-5 grid gap-4">
           <label htmlFor="file-name">
             文件名
             <Input
+              disabled={disabled}
+              onPressEnter={() => void save()}
               id="file-name"
               placeholder="psychpen"
               value={filename}
@@ -127,6 +175,7 @@ export function DataActions() {
           <label htmlFor="file-format">
             导出格式
             <Select
+              disabled={disabled}
               id="file-format"
               className="w-full"
               aria-label="导出格式"

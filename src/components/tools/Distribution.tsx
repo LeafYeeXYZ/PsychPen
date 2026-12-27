@@ -1,4 +1,4 @@
-import { Button, InputNumber, Radio } from 'antd'
+import { InputNumber, Radio } from 'antd'
 import { Pause, Play, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 
@@ -224,9 +224,14 @@ function Distribution({ student }: { student: boolean }) {
         <div>
           <span>手动抽样</span>
           {[1, 10, 100, 1000].map((times) => (
-            <Button key={times} onClick={() => update({ samples: times })}>
+            <button
+              type="button"
+              className="action-button"
+              key={times}
+              onClick={() => update({ samples: times })}
+            >
               {times} 次
-            </Button>
+            </button>
           ))}
         </div>
         <div>
@@ -243,21 +248,23 @@ function Distribution({ student }: { student: boolean }) {
             />
             次
           </label>
-          <Button
-            type="primary"
-            autoInsertSpace={false}
-            icon={running ? <Pause size={14} /> : <Play size={14} />}
+          <button
+            type="button"
+            className="action-button primary"
             onClick={() => update({ running: !running })}
           >
+            {running ? <Pause size={15} aria-hidden /> : <Play size={15} aria-hidden />}
             {running ? '暂停' : '开始'}
-          </Button>
-          <Button
+          </button>
+          <button
+            type="button"
+            className="action-button"
             disabled={!running && !summary.count}
-            icon={<Trash2 size={14} />}
             onClick={() => update({ reset: true })}
           >
+            <Trash2 size={15} aria-hidden />
             清空数据
-          </Button>
+          </button>
         </div>
       </div>
     </div>

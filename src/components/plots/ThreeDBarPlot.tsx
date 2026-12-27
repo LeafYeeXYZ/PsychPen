@@ -6,6 +6,7 @@ import { usePlot } from '../../hooks/usePlot'
 import { statisticOptions } from '../../lib/plots/options'
 import { spatialBarData, formatPlotValue, type Statistic } from '../../lib/plots/seriesData'
 import { max, min } from '../../lib/statistics'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { AxisFields } from './ScatterFields'
 import { prepare3DPlot } from './webgl'
@@ -32,7 +33,7 @@ type Option = {
 export function ThreeDBarPlot() {
   const dataRows = useData((state) => state.dataRows)
   const plotId = useChartId()
-  const { rendered, formProps } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps } = usePlot<Option>(plotId, generate, {
     statistic: 'mean',
     opacity: 0.4,
   })
@@ -128,13 +129,8 @@ export function ThreeDBarPlot() {
   }
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<Option>
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-          {...formProps}
-        >
+      <FormPanel>
+        <Form<Option> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <AxisFields kind="bar3D" />
           <Form.Item label="柱状图统计量和透明度">
             <Space.Compact block>
@@ -161,11 +157,11 @@ export function ThreeDBarPlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

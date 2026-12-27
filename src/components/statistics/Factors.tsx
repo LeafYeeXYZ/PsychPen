@@ -116,7 +116,7 @@ function CfaSettings() {
         />
       )}
       {group && estimator === 'WLSMV' && (
-        <p className="mb-2 text-xs leading-5 text-[var(--muted)]">
+        <p className="field-note">
           有序题多组分析需加载
           semTools。含二分类题时请选形态、强或严格等价，阈值、载荷和截距需联合约束。
         </p>

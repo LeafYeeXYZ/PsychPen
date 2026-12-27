@@ -1,14 +1,15 @@
-import { ColorPicker, Form, InputNumber, Select, Space } from 'antd'
+import { ColorPicker, Form, InputNumber, Select } from 'antd'
 import type { Color } from 'antd/es/color-picker'
-import init, { cut } from 'jieba-wasm'
 import { useEffect, useId, useRef } from 'react'
 import WordCloud from 'wordcloud'
 
 import { useData } from '../../hooks/useData.ts'
 import { usePlot } from '../../hooks/usePlot'
 import { useStates } from '../../hooks/useStates.ts'
+import { progressFor, runWorker } from '../../lib/calculates/task'
 import { wordShapes, wordRotations, wordFilters, wordSizes } from '../../lib/plots/options'
-import { wordCloudList } from '../../lib/plots/wordCloud'
+import type { WordJob, WordList } from '../../lib/plots/wordCloud'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
 
@@ -59,17 +60,17 @@ export function WordCloudPlot() {
       throw new Error('无法找到图表容器')
     }
 
-    if (split) {
-      await init()
-      signal.throwIfAborted()
-    }
-    const list = await wordCloudList(
-      dataRows,
-      values,
+    const { variable, filter, min, max } = values
+    progressFor(signal)?.(split ? '正在分词并统计词频' : '正在统计词频')
+    const job: WordJob = { values: dataRows.map((row) => row[variable]), filter, min, max, split }
+    const list = await runWorker<WordList>(
+      () =>
+        new Worker(new URL('../../lib/plots/words.worker.ts', import.meta.url), { type: 'module' }),
+      job,
       signal,
-      split ? (text) => cut(text, true) : undefined,
     )
     signal.throwIfAborted()
+    progressFor(signal)?.('正在排布词云')
     const element = document.createElement('canvas')
     element.width = ele.clientWidth
     element.height = ele.clientHeight
@@ -131,10 +132,12 @@ export function WordCloudPlot() {
     }
     signal.throwIfAborted()
     recolorCloud(element, useStates.getState().isDarkMode)
+    const previous = ele.querySelector('canvas')
     ele.replaceChildren(element)
+    if (previous) previous.width = previous.height = 0
   }
 
-  const { rendered, formProps, preset } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps, preset } = usePlot<Option>(plotId, generate, {
     shape: 'circle',
     ...wordSizes,
     rotation: 'x',
@@ -143,6 +146,13 @@ export function WordCloudPlot() {
     split: true,
   })
 
+  useEffect(() => {
+    const host = document.getElementById(plotId)
+    return () => {
+      const canvas = host?.querySelector('canvas')
+      if (canvas) canvas.width = canvas.height = 0
+    }
+  }, [plotId])
   const form = formProps.form
   useEffect(() => {
     if (preset?.color !== undefined) manualColor.current = true
@@ -153,13 +163,13 @@ export function WordCloudPlot() {
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
           {...formProps}
           onValuesChange={(change: Partial<Option>) => {
             if (change.color !== undefined) manualColor.current = true
           }}
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
           autoComplete="off"
         >
@@ -170,83 +180,74 @@ export function WordCloudPlot() {
           >
             <VariableSelect placeholder="请选择变量" kind="repeat" />
           </Form.Item>
-          <Form.Item label="词云形状和颜色">
-            <Space.Compact block>
-              <Form.Item
-                noStyle
-                name="shape"
-                rules={[{ required: true, message: '请选择词云形状' }]}
-              >
-                <Select
-                  className="w-full"
-                  placeholder="词云形状"
-                  options={Object.entries(wordShapes).map(([value, label]) => ({ value, label }))}
-                />
-              </Form.Item>
-              <Form.Item
-                noStyle
-                name="color"
-                rules={[{ required: true, message: '请选择词云颜色' }]}
-              >
-                <ColorPicker className="w-full" showText format="hex" />
-              </Form.Item>
-            </Space.Compact>
+          <div className="grid grid-cols-2 gap-3">
+            <Form.Item
+              label="词云形状"
+              name="shape"
+              rules={[{ required: true, message: '请选择词云形状' }]}
+            >
+              <Select
+                options={Object.entries(wordShapes).map(([value, label]) => ({ value, label }))}
+              />
+            </Form.Item>
+            <Form.Item
+              label="词云颜色"
+              name="color"
+              rules={[{ required: true, message: '请选择颜色' }]}
+            >
+              <ColorPicker className="w-full" showText format="hex" />
+            </Form.Item>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Form.Item
+              label="最小字号（px）"
+              name="min"
+              rules={[
+                {
+                  required: true,
+                  type: 'integer',
+                  min: 1,
+                  max: 99,
+                  message: '请输入 1 至 99 的整数',
+                },
+              ]}
+            >
+              <InputNumber className="w-full!" step={1} min={1} max={99} precision={0} />
+            </Form.Item>
+            <Form.Item
+              label="最大字号（px）"
+              name="max"
+              dependencies={['min']}
+              rules={[
+                {
+                  required: true,
+                  type: 'integer',
+                  min: 2,
+                  max: 100,
+                  message: '请输入 2 至 100 的整数',
+                },
+                ({ getFieldValue }) => ({
+                  validator(_, value: number) {
+                    return value <= getFieldValue('min')
+                      ? Promise.reject(new Error('须大于最小字号'))
+                      : Promise.resolve()
+                  },
+                }),
+              ]}
+            >
+              <InputNumber className="w-full!" step={1} min={2} max={100} precision={0} />
+            </Form.Item>
+          </div>
+          <Form.Item
+            label="文字方向"
+            name="rotation"
+            rules={[{ required: true, message: '请选择文字方向' }]}
+          >
+            <Select
+              options={Object.entries(wordRotations).map(([value, label]) => ({ value, label }))}
+            />
           </Form.Item>
-          <Form.Item label="单词最小/最大尺寸和方向">
-            <Space.Compact block>
-              <Form.Item
-                noStyle
-                name="min"
-                rules={[
-                  { required: true, message: '请输入最小尺寸' },
-                  ({ getFieldValue }) => ({
-                    validator(_, value) {
-                      if (value >= getFieldValue('max')) {
-                        return Promise.reject('最小尺寸必须小于最大尺寸')
-                      }
-                      return Promise.resolve()
-                    },
-                  }),
-                ]}
-              >
-                <InputNumber className="w-52!" placeholder="最小尺寸" step={1} min={1} max={100} />
-              </Form.Item>
-              <Space.Addon className="text-nowrap">px</Space.Addon>
-              <Form.Item
-                noStyle
-                name="max"
-                rules={[
-                  { required: true, message: '请输入最大尺寸' },
-                  ({ getFieldValue }) => ({
-                    validator(_, value) {
-                      if (value <= getFieldValue('min')) {
-                        return Promise.reject('最大尺寸必须大于最小尺寸')
-                      }
-                      return Promise.resolve()
-                    },
-                  }),
-                ]}
-              >
-                <InputNumber className="w-52!" placeholder="最大尺寸" step={1} min={1} max={100} />
-              </Form.Item>
-              <Space.Addon className="text-nowrap">px</Space.Addon>
-              <Form.Item
-                noStyle
-                name="rotation"
-                rules={[{ required: true, message: '请选择单词方向' }]}
-              >
-                <Select
-                  className="w-full"
-                  placeholder="单词方向"
-                  options={Object.entries(wordRotations).map(([value, label]) => ({
-                    value,
-                    label,
-                  }))}
-                />
-              </Form.Item>
-            </Space.Compact>
-          </Form.Item>
-          <Form.Item label="内容过滤设置(可输入正则表达式)" name="filter">
+          <Form.Item label="过滤内容（可输入正则表达式）" name="filter">
             <Select
               className="w-full"
               placeholder="留空则不过滤"
@@ -267,17 +268,15 @@ export function WordCloudPlot() {
               ]}
             />
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
-          <p className="mt-5 w-full text-center text-xs text-gray-400">
-            如果启用词语切分, 首次生成时会加载分词模块, 请耐心等待
+          <p className="field-note">
+            启用后按词语计数，关闭后按整条文本计数。分词模块仅在使用时加载。
           </p>
-          <p className="mt-1 w-full text-center text-xs text-gray-400">
-            如果形状不明显, 请调小最小单词尺寸
-          </p>
+          <p className="field-note">轮廓不明显时，可调小最小字号。</p>
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

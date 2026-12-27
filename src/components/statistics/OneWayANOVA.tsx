@@ -7,17 +7,19 @@ import {
   type OneWayAnovaOptions as Option,
 } from '../../lib/calculates/analysisOptions'
 import { oneWayAnovaReport } from '../../lib/calculates/analysisReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function OneWayANOVA() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(oneWayAnovaReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(oneWayAnovaReport)
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           initialValues={initialValues}
           autoComplete="off"
@@ -57,7 +59,7 @@ export function OneWayANOVA() {
           >
             <VariableSelect placeholder="请选择分组变量" kind="group" />
           </Form.Item>
-          <Form.Item label="事后检验方法(可多选/留空)" name="method">
+          <Form.Item label="事后检验（可多选或留空）" name="method">
             <Select
               className="w-full"
               placeholder="请选择事后检验方法"
@@ -65,9 +67,9 @@ export function OneWayANOVA() {
               options={postHocKeys.map((value) => ({ value, label: postHocLabels[value] }))}
             />
           </Form.Item>
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

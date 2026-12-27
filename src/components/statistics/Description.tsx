@@ -8,18 +8,20 @@ import {
   type DescriptionOptions as Option,
 } from '../../lib/calculates/analysisOptions'
 import { descriptionReport } from '../../lib/calculates/analysisReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function Description() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(descriptionReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(descriptionReport)
   const [formType, setFormType] = useState<Option['type']>(initialValues?.type ?? 'peer')
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           initialValues={{
@@ -46,7 +48,7 @@ export function Description() {
           </Form.Item>
           {formType === 'peer' ? (
             <Form.Item
-              label="选择变量(可多选)"
+              label="选择变量（可多选）"
               name="variables"
               rules={[{ required: true, message: '请选择变量' }]}
             >
@@ -71,7 +73,7 @@ export function Description() {
             </>
           )}
           <Form.Item
-            label="描述统计量(可多选)"
+            label="描述统计量（可多选）"
             name="statistic"
             rules={[{ required: true, message: '请选择描述统计量' }]}
           >
@@ -82,9 +84,9 @@ export function Description() {
               options={metricKeys.map((value) => ({ value, label: metricLabels[value] }))}
             />
           </Form.Item>
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

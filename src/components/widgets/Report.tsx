@@ -1,11 +1,22 @@
-import { Button, Popover, Segmented } from 'antd'
-import { ArrowUpRight, Download } from 'lucide-react'
+import { Popover } from 'antd'
+import {
+  ArrowUpRight,
+  Download,
+  Calculator,
+  Copy,
+  Square,
+  FileSpreadsheet,
+  ChartSpline,
+  FileText,
+} from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useNav } from '../../hooks/useNav'
+import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
-import { downloadReport } from '../../lib/download'
+import { downloadReport, downloadFile } from '../../lib/download'
+import { Activity, ResultHint } from './Activity'
 import { Result } from './Result'
 
 const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
@@ -25,23 +36,24 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
     }
   }
   return (
-    <div className="mt-4 flex items-center gap-3">
+    <div className="form-actions">
       {onCancel ? (
-        <Button
-          block
-          disabled={false}
+        <button
+          className="action-button"
+          type="button"
           onClick={(event) => {
-            // 取消后同一按钮会立即切回 submit，阻止本次点击再次提交表单。
             event.preventDefault()
             onCancel()
           }}
         >
+          <Square size={15} aria-hidden />
           取消计算
-        </Button>
+        </button>
       ) : (
-        <Button block htmlType="submit" autoInsertSpace={false}>
+        <button className="action-button primary" type="submit">
+          <Calculator size={16} aria-hidden />
           计算
-        </Button>
+        </button>
       )}
       <Popover
         content={
@@ -61,23 +73,31 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
         }
         trigger={['hover', 'focus']}
       >
-        <Button block disabled={!report} onClick={() => void copy()}>
+        <button
+          className="action-button"
+          type="button"
+          disabled={!report}
+          onClick={() => void copy()}
+        >
+          <Copy size={16} aria-hidden />
           复制结果
-        </Button>
+        </button>
       </Popover>
-      <Button
-        className="shrink-0"
+      <button
+        type="button"
+        className="action-button icon-only"
         aria-label="下载 Markdown 结果"
         title="下载 Markdown 结果"
-        icon={<Download size={16} />}
         disabled={!report}
         onClick={() => downloadReport(method, report)}
-      />
+      >
+        <Download size={16} aria-hidden />
+      </button>
     </div>
   )
 }
 
-function Elapsed({ startedAt }: { startedAt: number }) {
+function Elapsed({ startedAt, label }: { startedAt: number; label: string }) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const interval = setInterval(
@@ -87,32 +107,51 @@ function Elapsed({ startedAt }: { startedAt: number }) {
     return () => clearInterval(interval)
   }, [startedAt])
   return (
-    <p className="text-sm text-[var(--muted)]">
-      <span role="status">正在计算…</span>{' '}
-      <span role="timer" className="tabular-nums">
+    <Activity label={label}>
+      <span role="timer" aria-label="已用时间">
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </span>
-    </p>
+    </Activity>
   )
 }
 
 export function Report() {
   const report = useAnalysisState((s) => s.report)
   const chart = useAnalysisState((s) => s.chart)
+  const attachment = useAnalysisState((s) => s.attachment)
   const notice = useAnalysisState((s) => s.notice)
-  const [panel, setPanel] = useState('统计报告')
+  const busy = typeof notice === 'object'
+  const resultRef = useResultView(busy, Boolean(report || typeof notice === 'string'))
+  const [showChart, setShowChart] = useState(false)
+  if (!chart && showChart) setShowChart(false)
   return (
-    <div className="component-result">
+    <div className="component-result" ref={resultRef} aria-busy={busy}>
       {chart && (
-        <Segmented
-          className="mb-3"
-          options={['统计报告', chart.title]}
-          value={panel === chart.title ? panel : '统计报告'}
-          onChange={setPanel}
-        />
+        <div className="report-bar">
+          <div className="panel-options" role="group" aria-label="切换结果">
+            <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>
+              <FileText size={15} aria-hidden />
+              统计报告
+            </button>
+            <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>
+              <ChartSpline size={15} aria-hidden />
+              {chart.title}
+            </button>
+          </div>
+          {attachment && (
+            <button
+              type="button"
+              className="action-button"
+              onClick={() => downloadFile(attachment, 'PsychPen - 剖面归属概率.csv')}
+            >
+              <FileSpreadsheet size={16} aria-hidden />
+              下载后验概率
+            </button>
+          )}
+        </div>
       )}
-      {chart && panel === chart.title ? (
-        <Suspense fallback={<p>正在加载图表…</p>}>
+      {chart && showChart ? (
+        <Suspense fallback={<Activity label="正在加载图表" />}>
           <ChartPanel chart={chart} />
         </Suspense>
       ) : report ? (
@@ -120,11 +159,9 @@ export function Report() {
           <Result result={report} />
         </div>
       ) : typeof notice === 'object' ? (
-        <Elapsed startedAt={notice.startedAt} />
+        <Elapsed {...notice} />
       ) : (
-        <p className="text-sm text-[var(--muted)]" role="status">
-          {notice ?? '请填写参数并点击计算'}
-        </p>
+        <ResultHint notice={notice} />
       )}
     </div>
   )

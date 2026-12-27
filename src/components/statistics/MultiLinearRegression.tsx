@@ -1,4 +1,4 @@
-import { Form, Select, Tag } from 'antd'
+import { Form, Select } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
 import {
@@ -7,17 +7,19 @@ import {
   type MultiLinearOptions as Option,
 } from '../../lib/calculates/analysisOptions'
 import { multiLinearAnalysis } from '../../lib/calculates/multiLinearReport'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function MultiLinearRegression() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(multiLinearAnalysis)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(multiLinearAnalysis)
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
@@ -27,14 +29,7 @@ export function MultiLinearRegression() {
           }}
         >
           <Form.Item
-            label={
-              <span>
-                自变量(可多选){' '}
-                <Tag color="blue" variant="outlined">
-                  X
-                </Tag>
-              </span>
-            }
+            label="自变量 X（可多选）"
             name="x"
             rules={[
               { required: true, message: '请选择自变量' },
@@ -51,14 +46,7 @@ export function MultiLinearRegression() {
             <VariableSelect placeholder="请选择自变量" mode="multiple" kind="numeric" />
           </Form.Item>
           <Form.Item
-            label={
-              <span>
-                因变量{' '}
-                <Tag color="blue" variant="outlined">
-                  Y
-                </Tag>
-              </span>
-            }
+            label="因变量 Y"
             name="y"
             rules={[
               { required: true, message: '请选择因变量' },
@@ -85,14 +73,14 @@ export function MultiLinearRegression() {
               options={regressionKeys.map((value) => ({ value, label: regressionLabels[value] }))}
             />
           </Form.Item>
-          <ReportActions />
-          <p className="mt-5 w-full text-center text-xs text-gray-400">
+          <p className="field-note">
             逐步回归的加入和剔除标准为 p {'<'} 0.05
             <br />
             若要一次加入多个变量，请在方法菜单选择「分块回归」。
           </p>
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

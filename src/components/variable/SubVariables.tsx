@@ -1,8 +1,10 @@
-import { Button, Form, InputNumber, Select, Space, Tag } from 'antd'
+import { Form, InputNumber, Select, Space } from 'antd'
 
 import { variableOptions } from '../../lib/calculates/variableActions'
 import { ALLOWED_DISCRETE_METHODS } from '../../types'
+import { FormPanel } from '../widgets/FormPanel'
 import { useVariableUpdate } from './useVariableUpdate'
+import { VariableAction, VariableGuide } from './VariableGuide'
 
 type Option = {
   /** 变量名 */
@@ -32,6 +34,7 @@ const ALLOW_SUBVARS: {
 export function SubVariables() {
   const { dataCols, disabled, update } = useVariableUpdate()
   const [form] = Form.useForm<Option>()
+  const targets = Form.useWatch('variables', form)
   const showDiscretize = Form.useWatch('subVars', form)?.includes('discretize')
 
   function onFinish({ variables, subVars, discretizeMethod, discretizeGroups }: Option) {
@@ -53,9 +56,9 @@ export function SubVariables() {
 
   return (
     <div className="component-main variable-view">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
           form={form}
           onFinish={onFinish}
@@ -63,7 +66,7 @@ export function SubVariables() {
           disabled={disabled}
         >
           <Form.Item
-            label="源变量(可多选)"
+            label="源变量（可多选）"
             name="variables"
             rules={[{ required: true, message: '请选择变量' }]}
           >
@@ -74,7 +77,7 @@ export function SubVariables() {
               options={variableOptions(dataCols, 'subVariables')}
             />
           </Form.Item>
-          <Form.Item label="子变量(可多选/留空)" name="subVars">
+          <Form.Item label="生成子变量（可多选）" name="subVars">
             <Select
               mode="multiple"
               className="w-full"
@@ -111,33 +114,22 @@ export function SubVariables() {
               </Space.Compact>
             </Form.Item>
           )}
-          <Form.Item>
-            <Button className="mt-4" htmlType="submit" disabled={disabled} block>
-              确定
-            </Button>
-          </Form.Item>
+          <VariableAction disabled={disabled}>应用子变量设置</VariableAction>
         </Form>
-      </div>
-
-      <div className="component-result variable-view">
-        <p className="intro-text">在数据分析中, 有时需要对原始数据进行处理</p>
-        <p className="intro-text">
-          标准化是指把 <Tag variant="outlined">x</Tag> 转换为{' '}
-          <Tag variant="outlined">(x - μ) / σ</Tag>, 从而让数据的均值为0, 方差为1
+      </FormPanel>
+      <VariableGuide kind="subVariables" cols={dataCols} targets={targets}>
+        <h2>如何转换变量</h2>
+        <p>
+          <strong>中心化</strong>　原始得分减去均值，保留原来的计量单位。
         </p>
-        <p className="intro-text">
-          中心化是指把 <Tag variant="outlined">x</Tag> 转换为 <Tag variant="outlined">x - μ</Tag>,
-          从而让数据的均值为0, 方差不变
+        <p>
+          <strong>标准化</strong>　将中心化得分除以标准差，用标准差为单位比较不同量尺。
         </p>
-        <p className="intro-text">两种处理均不会改变数据的分布形状</p>
-        <p className="intro-text">
-          离散化是指把数据转换为分类数据, 分为等宽、等频和聚类分析{' '}
-          <Tag variant="outlined">k-means</Tag> 三种方法
+        <p>
+          <strong>离散化</strong>
+          　按等距、等频或聚类生成分组。源列保留，未勾选的已有子变量会被移除。
         </p>
-        <p className="intro-text">
-          进行这些操作时, <b>PsychPen 不会改变原始数据, 而是生成新的子变量</b>
-        </p>
-      </div>
+      </VariableGuide>
     </div>
   )
 }

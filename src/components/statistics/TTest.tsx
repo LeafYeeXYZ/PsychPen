@@ -4,6 +4,7 @@ import { useAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { twoGroups } from '../../lib/calculates/groups'
 import { tTestReport, type TOptions } from '../../lib/calculates/tTest'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { TestInputs } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -37,15 +38,16 @@ function GroupOrder() {
 }
 
 export function TTest({ kind }: { kind: Kind }) {
-  const { disabled, onFinish, initialValues } = useAnalysis<Values>((rows, values) =>
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Values>((rows, values) =>
     tTestReport(rows, { ...values, kind }),
   )
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Values>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           initialValues={{ expect: 0, alternative: 'two.sided', alpha: 0.05, ...initialValues }}
@@ -96,9 +98,9 @@ export function TTest({ kind }: { kind: Kind }) {
             </>
           )}
           <TestInputs />
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
       <Report />
     </div>
   )

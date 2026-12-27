@@ -5,18 +5,20 @@ import {
   corrReliabilityReport,
   type CorrReliabilityOptions as Option,
 } from '../../lib/calculates/reliabilityReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function CorrReliability() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(corrReliabilityReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(corrReliabilityReport)
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
@@ -32,12 +34,12 @@ export function CorrReliability() {
           >
             <VariableSelect placeholder="请选择变量" mode="multiple" kind="numeric" />
           </Form.Item>
-          <Form.Item label="分组变量(可选)" name="group">
+          <Form.Item label="分组变量（可选）" name="group">
             <VariableSelect kind="group" placeholder="请选择变量" allowClear />
           </Form.Item>
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

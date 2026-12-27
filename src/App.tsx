@@ -1,6 +1,7 @@
 import { ConfigProvider, message, theme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import {
+  X,
   BotMessageSquare,
   ChartNoAxesCombined,
   ChartScatter,
@@ -19,9 +20,9 @@ import { PlotsView } from './components/views/PlotsView'
 import { StatisticsView } from './components/views/StatisticsView'
 import { ToolsView } from './components/views/ToolsView'
 import { VariableView } from './components/views/VariableView'
+import { Activity } from './components/widgets/Activity'
 import { useData } from './hooks/useData'
 import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
-import { useProcessing } from './hooks/useProcessing'
 import { useStates, watchTheme } from './hooks/useStates'
 import { closeR } from './lib/calculates/r/runtime'
 
@@ -114,8 +115,6 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
 export function App() {
   const dark = useStates((s) => s.isDarkMode)
   const hasData = useData((s) => Boolean(s.data))
-  const processing = useProcessing()
-  const status = processing ? '正在处理数据' : ''
   const setMessage = useStates((s) => s.setMessageApi)
   const [api, holder] = message.useMessage({ top: 72 })
   const page = useNav((s) => s.activeMainPage)
@@ -152,12 +151,26 @@ export function App() {
   return (
     <ConfigProvider
       locale={zhCN}
+      button={{ autoInsertSpace: false }}
+      form={{ colon: false, scrollToFirstError: { block: 'nearest' } }}
+      renderEmpty={() => <div className="empty-choice">没有可选项</div>}
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
           fontFamily: 'var(--font-sans)',
           fontFamilyCode: 'var(--font-sans)',
           borderRadius: 0,
+          controlHeight: 36,
+          lineHeight: 1.55,
+          colorTextSecondary: dark ? '#cbd5e1' : '#475569',
+          colorIcon: dark ? '#cbd5e1' : '#475569',
+          colorTextDisabled: dark ? '#94a3b8' : '#64748b',
+          colorBgContainerDisabled: dark ? '#111c32' : '#f1f5f9',
+          colorPrimaryBg: dark ? '#1e293b' : '#eff6ff',
+          colorFillAlter: dark ? '#1e293b' : '#f1f5f9',
+          colorSplit: dark ? '#475569' : '#cbd5e1',
+          boxShadowSecondary: '0 6px 22px rgb(15 23 42 / 0.12)',
+          boxShadow: '0 6px 22px rgb(15 23 42 / 0.12)',
           colorPrimary: dark ? '#93c5fd' : '#1e40af',
           colorTextLightSolid: dark ? '#020617' : '#ffffff',
           colorTextPlaceholder: dark ? '#94a3b8' : '#64748b',
@@ -166,6 +179,22 @@ export function App() {
           colorBgContainer: dark ? '#0f172a' : '#ffffff',
           colorBgElevated: dark ? '#0f172a' : '#fff',
           colorBgLayout: dark ? '#020617' : '#fff',
+        },
+        components: {
+          Form: { itemMarginBottom: 18, verticalLabelPadding: '0 0 6px' },
+          Select: {
+            optionSelectedBg: dark ? '#1e293b' : '#eff6ff',
+            optionActiveBg: dark ? '#20314c' : '#f1f5f9',
+            optionSelectedColor: dark ? '#93c5fd' : '#1e40af',
+            multipleItemBg: dark ? '#1e293b' : '#eff6ff',
+          },
+          Button: { defaultShadow: 'none', primaryShadow: 'none', dangerShadow: 'none' },
+          Radio: {
+            buttonSolidCheckedBg: dark ? '#1e293b' : '#eff6ff',
+            buttonSolidCheckedColor: dark ? '#93c5fd' : '#1e40af',
+            buttonSolidCheckedHoverBg: dark ? '#263755' : '#dbeafe',
+            buttonSolidCheckedActiveBg: dark ? '#263755' : '#dbeafe',
+          },
         },
       }}
     >
@@ -182,7 +211,7 @@ export function App() {
             className="site-header"
             data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
           >
-            <Suspense fallback={null}>
+            <Suspense fallback={<Activity label="正在读取数据" variant="inline" />}>
               {showTable ? <DataSummary /> : <MethodPicker key={page} />}
             </Suspense>
             <Menu openAssistant={() => setShowAI(true)} />
@@ -192,19 +221,8 @@ export function App() {
               </Suspense>
             )}
           </header>
-          {status && (
-            <p className="runtime-status" role="status">
-              {status}
-            </p>
-          )}
           <main key={view} className="workspace-body" aria-label={view}>
-            <Suspense
-              fallback={
-                <p className="loading" role="status">
-                  正在加载…
-                </p>
-              }
-            >
+            <Suspense fallback={<Activity label={`正在加载${page}工作区`} />}>
               <Page key={analysis ? revision : page} />
             </Suspense>
           </main>
@@ -212,13 +230,20 @@ export function App() {
         {showAI !== null && (
           <Suspense
             fallback={
-              <p className="runtime-status" role="status">
-                正在打开 AI助手…
-              </p>
+              <div className="runtime-status">
+                <Activity variant="inline" label="正在打开 AI 助手" />
+              </div>
             }
           >
             <Drawer
-              title="AI助手"
+              title={
+                <span className="drawer-title">
+                  <BotMessageSquare size={18} aria-hidden />
+                  AI 助手
+                </span>
+              }
+              closeIcon={<X size={18} aria-hidden />}
+              closable={{ placement: 'end' }}
               open={showAI}
               onClose={() => setShowAI(false)}
               size={drawerWidth}
@@ -227,7 +252,7 @@ export function App() {
                 onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
               }}
             >
-              <Suspense fallback={<p role="status">正在加载 AI助手…</p>}>
+              <Suspense fallback={<Activity label="正在加载 AI 助手" />}>
                 <AI key={dataset} close={() => setShowAI(false)} />
               </Suspense>
             </Drawer>

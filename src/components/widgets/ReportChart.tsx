@@ -1,4 +1,3 @@
-import { Button } from 'antd'
 import { Download } from 'lucide-react'
 import { useEffect } from 'react'
 
@@ -44,9 +43,10 @@ export function ChartPanel({ chart }: { chart: ReportChart }) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
       <div id={id} className="min-h-44 flex-1" />
-      <Button className="self-end" icon={<Download size={15} />} onClick={() => downloadImage(id)}>
+      <button type="button" className="action-button self-end" onClick={() => downloadImage(id)}>
+        <Download size={15} aria-hidden />
         保存图片
-      </Button>
+      </button>
     </div>
   )
 }

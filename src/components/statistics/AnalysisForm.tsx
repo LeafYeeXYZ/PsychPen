@@ -1,9 +1,11 @@
-import { Button, Form, Input, InputNumber, Select } from 'antd'
+import { Form, Input, InputNumber, Select } from 'antd'
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useAnalysis, type Calculate } from '../../hooks/useAnalysis'
 import { adjustmentLabels } from '../../lib/calculates/analysisOptions'
+import { FieldAction } from '../widgets/FieldAction'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
@@ -21,7 +23,7 @@ export function AnalysisForm<T extends object>({
   const { disabled, initialValues, onFinish, cancel } = useAnalysis<T>(calculate)
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<T>
           className="w-full"
           layout="vertical"
@@ -32,10 +34,10 @@ export function AnalysisForm<T extends object>({
           scrollToFirstError={{ block: 'nearest' }}
         >
           {children}
-          {note && <p className="text-xs leading-5 text-[var(--muted)]">{note}</p>}
+          {note && <p className="field-note">{note}</p>}
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
       <Report />
     </div>
   )
@@ -149,24 +151,21 @@ export function BlockList({
                   {noun} {i + 1}
                 </strong>
                 {i > 0 && (
-                  <Button
-                    type="text"
+                  <FieldAction
                     aria-label={`上移${noun} ${i + 1}`}
                     icon={<ArrowUp size={15} />}
                     onClick={() => move(i, i - 1)}
                   />
                 )}
                 {i < fields.length - 1 && (
-                  <Button
-                    type="text"
+                  <FieldAction
                     aria-label={`下移${noun} ${i + 1}`}
                     icon={<ArrowDown size={15} />}
                     onClick={() => move(i, i + 1)}
                   />
                 )}
                 {(optional || fields.length > 1) && (
-                  <Button
-                    type="text"
+                  <FieldAction
                     aria-label={`删除${noun} ${i + 1}`}
                     icon={<X size={15} />}
                     onClick={() => remove(i)}
@@ -199,9 +198,9 @@ export function BlockList({
               </Form.Item>
             </div>
           ))}
-          <Button type="dashed" block onClick={() => add(factors ? newFactor() : [])}>
+          <FieldAction add onClick={() => add(factors ? newFactor() : [])}>
             添加{optional && factors ? '潜变量' : noun}
-          </Button>
+          </FieldAction>
         </div>
       )}
     </Form.List>

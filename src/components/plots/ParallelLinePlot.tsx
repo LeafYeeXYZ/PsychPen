@@ -5,6 +5,7 @@ import { useChartId, chartFor } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
 import { usePlot } from '../../hooks/usePlot'
 import { numericValue } from '../../lib/checkers'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
 
@@ -63,29 +64,24 @@ export function ParallelLinePlot() {
     )
   }
 
-  const { rendered, formProps } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps } = usePlot<Option>(plotId, generate, {
     lineWidth: 2,
     lineColor: '#ffa0a0',
   })
 
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<Option>
-          {...formProps}
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-        >
+      <FormPanel>
+        <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <Form.Item
-            label="变量列表(X轴各点)(可多选)"
+            label="变量（按 X 轴顺序多选）"
             name="variables"
             rules={[{ required: true, type: 'array', min: 2, message: '请至少选择两个变量' }]}
           >
             <VariableSelect placeholder="请选择变量" mode="multiple" kind="all" />
           </Form.Item>
           <Form.Item
-            label="变量标签(可留空,默认为变量名)"
+            label="变量标签（默认使用变量名）"
             name="labels"
             rules={[
               ({ getFieldValue }) => ({
@@ -114,11 +110,11 @@ export function ParallelLinePlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { Form } from 'antd'
 import { useChartId } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
 import { usePlot } from '../../hooks/usePlot'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { ScatterFields, dotSizes, type ScatterOptions } from './ScatterFields'
 import { prepare3DPlot } from './webgl'
@@ -51,25 +52,20 @@ export function ThreeDScatterPlot() {
     })
   }
 
-  const { rendered, formProps } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps } = usePlot<Option>(plotId, generate, {
     dotSize: dotSizes.spatial,
   })
 
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<Option>
-          {...formProps}
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-        >
+      <FormPanel>
+        <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <ScatterFields kind="spatial" />
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

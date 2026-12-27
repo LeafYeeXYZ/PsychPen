@@ -8,6 +8,7 @@ import { useNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
 import type { ToolDisplay } from '../../tools/executeTool'
+import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ToolCall, ActionPreview, type Pending } from './ToolCall'
@@ -120,7 +121,19 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                 )}
                 <div className="agent-author">
                   {user ? <UserRound size={14} /> : <ChartNoAxesCombined size={14} />}
-                  {user ? '你' : result ? display?.label : thinking ? '正在思考…' : 'PsychPen'}
+                  {user ? (
+                    '你'
+                  ) : result ? (
+                    display?.label
+                  ) : thinking ? (
+                    loading && last === message && !status ? (
+                      <Activity label="正在思考" variant="inline" />
+                    ) : (
+                      '思考过程'
+                    )
+                  ) : (
+                    'PsychPen'
+                  )}
                 </div>
                 {report ? (
                   <div className="agent-report">
@@ -175,7 +188,11 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                         disabled={loading || Boolean(drawing && drawing.display !== display)}
                         onClick={() => void revisit(display)}
                       >
-                        {drawing?.display === display ? '取消重绘' : '重新查看图表'}
+                        {drawing?.display === display ? (
+                          <Activity variant="inline" label="取消重绘" />
+                        ) : (
+                          '重新查看图表'
+                        )}
                       </button>
                     )}
                     {visible && (
@@ -209,11 +226,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
             )
           })}
           {pending && <ToolCall pending={pending} />}
-          {status && (
-            <p role="status" className="agent-hint">
-              {status}
-            </p>
-          )}
+          {status && !pending && <Activity label={status.replace(/…$/, '')} variant="message" />}
         </div>
       </div>
       {!atEnd && (

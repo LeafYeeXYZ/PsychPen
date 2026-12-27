@@ -3,7 +3,7 @@ import { useData } from '../hooks/useData'
 import { useNav } from '../hooks/useNav'
 import { usePlotRequest } from '../hooks/usePlotRequest'
 import { downloadFile, downloadReport } from '../lib/download'
-import { loadRows } from '../lib/sheet/load'
+import { loadRows, examples } from '../lib/sheet/load'
 import { Funcs } from './enum'
 import { custom_export } from './funcs/data/custom_export'
 import { export_data } from './funcs/data/export_data'
@@ -20,12 +20,12 @@ interface Action {
 export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Action {
   const { dataRows, dataCols } = useData.getState()
   if (fn === Funcs.OPEN_EXAMPLE) {
-    openExample.schema.parse(raw)
+    const { example = 'demo' } = openExample.schema.parse(raw)
     if (useData.getState().data) throw new Error('已有数据，请勿覆盖')
     return {
-      summary: '加载并在本机保存 PsychPen 示例数据，然后将示例的变量摘要发给所选 AI 服务继续分析。',
+      summary: `加载并在本机保存「${examples[example].label}」数据，然后将示例的变量摘要发给所选 AI 服务继续分析。`,
       async run() {
-        const { rows, large } = await loadRows(undefined, signal)
+        const { rows, large } = await loadRows(undefined, signal, example)
         signal.throwIfAborted()
         if (useData.getState().data) throw new Error('已有数据，请勿覆盖')
         await useData.getState().setData(rows, large)

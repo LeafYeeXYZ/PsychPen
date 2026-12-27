@@ -7,20 +7,22 @@ import {
   leveneReport,
   type SampleOptions,
 } from '../../lib/calculates/testReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 const reports = { ks: ksReport, kurtosis: kurtosisReport, levene: leveneReport }
 
 export function SampleTest({ kind }: { kind: keyof typeof reports }) {
-  const { disabled, onFinish, initialValues } = useAnalysis<SampleOptions>(reports[kind])
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<SampleOptions>(reports[kind])
   const levene = kind === 'levene'
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<SampleOptions>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           initialValues={{ type: 'paired', center: 'mean', ...initialValues }}
@@ -85,9 +87,9 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
               </Radio.Group>
             </Form.Item>
           )}
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
       <Report />
     </div>
   )

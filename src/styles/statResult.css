@@ -121,6 +121,50 @@ body {
 }
 .table-container {
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+@media screen {
+  body {
+    padding-inline-end: 0.375rem;
+  }
+  h2 {
+    margin: 0.25rem 0 0.7rem;
+    line-height: 1.45;
+  }
+  h3,
+  h4 {
+    margin: 1rem 0 0.45rem;
+    font-weight: 600;
+  }
+  p {
+    line-height: 1.75;
+    margin-block: 0.35rem;
+  }
+  .table-container {
+    margin-block: 0.6rem 0.8rem;
+  }
+  table {
+    margin-bottom: 0.125rem;
+    font-size: 13px;
+  }
+  table :is(th, td) {
+    padding: 0.22rem 0.55rem;
+  }
+  blockquote > p {
+    font-size: 13px;
+    line-height: 1.65;
+    text-indent: 0;
+  }
+  @media (max-width: 32rem) {
+    p {
+      text-align: start;
+      text-indent: 0;
+      margin-block: 0.6rem;
+    }
+    .table-container {
+      padding-block-end: 0.35rem;
+    }
+  }
 }
 a {
   color: inherit;

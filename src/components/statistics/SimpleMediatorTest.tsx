@@ -1,7 +1,8 @@
-import { Collapse, Form, InputNumber, Tag } from 'antd'
+import { Form, InputNumber } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { mediationReport, type MediationOptions } from '../../lib/calculates/testReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
@@ -10,35 +11,26 @@ export function SimpleMediatorTest() {
     useAnalysis<MediationOptions>(mediationReport)
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<MediationOptions>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
           initialValues={{ B: 5000, ...initialValues }}
         >
-          <div className="mb-4">
-            <Collapse
-              items={[
-                {
-                  key: 'smm',
-                  label: '简单中介效应模型示意图 (点击展开)',
-                  children: <img src="/smm.png" alt="simple mediator model" className="w-full" />,
-                },
-              ]}
+          <details className="model-help">
+            <summary>查看简单中介模型示意图</summary>
+            <img
+              src="/smm.png"
+              loading="lazy"
+              alt="X 通过 M 间接预测 Y，同时保留 X 到 Y 的直接路径"
             />
-          </div>
+          </details>
           <Form.Item
-            label={
-              <span>
-                自变量{' '}
-                <Tag color="blue" variant="outlined">
-                  X
-                </Tag>
-              </span>
-            }
+            label="自变量 X"
             name="x"
             rules={[
               { required: true, message: '请选择自变量' },
@@ -55,14 +47,7 @@ export function SimpleMediatorTest() {
             <VariableSelect placeholder="请选择自变量" kind="numeric" />
           </Form.Item>
           <Form.Item
-            label={
-              <span>
-                中介变量{' '}
-                <Tag color="green" variant="outlined">
-                  M
-                </Tag>
-              </span>
-            }
+            label="中介变量 M"
             name="m"
             rules={[
               { required: true, message: '请选择中介变量' },
@@ -79,14 +64,7 @@ export function SimpleMediatorTest() {
             <VariableSelect placeholder="请选择中介变量" kind="numeric" />
           </Form.Item>
           <Form.Item
-            label={
-              <span>
-                因变量{' '}
-                <Tag color="blue" variant="outlined">
-                  Y
-                </Tag>
-              </span>
-            }
+            label="因变量 Y"
             name="y"
             rules={[
               { required: true, message: '请选择因变量' },
@@ -119,7 +97,7 @@ export function SimpleMediatorTest() {
           </Form.Item>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

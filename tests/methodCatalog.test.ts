@@ -19,6 +19,10 @@ describe('方法选择器', () => {
   })
   it('跨分类查找别名、缩写和带连字符的方法', () => {
     expect(groupFor(stats, stat.CFA)).toBe('因素与结构')
+    expect(searchMethods(stats, 'HLM')).toEqual([stat.MULTILEVEL_MODEL])
+    expect(searchMethods(stats, '多层线性模型HLM')).toEqual([stat.MULTILEVEL_MODEL])
+    expect(searchMethods(stats, 'AR(1)')).toContain(stat.LINEAR_MIXED_MODEL)
+    expect(searchMethods(stats, 'LPA')).toEqual([stat.LATENT_PROFILE])
     expect(searchMethods(stats, 'SEM')).toContain(stat.STRUCTURAL_EQUATION_MODEL)
     expect(searchMethods(stats, 'Johnson Neyman')).toContain(stat.MODERATION)
     expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])

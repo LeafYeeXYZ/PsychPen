@@ -6,6 +6,7 @@ import { useData } from '../../hooks/useData.ts'
 import { usePlot } from '../../hooks/usePlot'
 import { regressionLabels } from '../../lib/plots/options'
 import { fitScatter, scatterPoints } from '../../lib/plots/scatterFit'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { ScatterFields, dotSizes, type ScatterOptions } from './ScatterFields'
 
@@ -76,7 +77,7 @@ export function BasicScatterPlot() {
     chart.setOption(option, true)
   }
 
-  const { rendered, formProps } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps } = usePlot<Option>(plotId, generate, {
     dotSize: dotSizes.scatter,
     regression: 'none',
     formula: false,
@@ -84,13 +85,8 @@ export function BasicScatterPlot() {
 
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<Option>
-          {...formProps}
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-        >
+      <FormPanel>
+        <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <ScatterFields kind="scatter" />
           <Form.Item label="回归线类型与通项公式">
             <Space.Compact block>
@@ -128,11 +124,11 @@ export function BasicScatterPlot() {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

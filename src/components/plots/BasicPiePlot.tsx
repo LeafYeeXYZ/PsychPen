@@ -6,6 +6,7 @@ import { useData } from '../../hooks/useData.ts'
 import { usePlot } from '../../hooks/usePlot'
 import { pieSlices } from '../../lib/plots/columns'
 import { pieLabels } from '../../lib/plots/options'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { VariableSelect } from '../widgets/VariableSelect'
 
@@ -61,19 +62,14 @@ export function BasicPiePlot() {
     chart.setOption(option, true)
   }
 
-  const { rendered, formProps } = usePlot<Option>(plotId, generate, {
+  const { plot, formProps } = usePlot<Option>(plotId, generate, {
     label: 'percent',
   })
 
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<Option>
-          {...formProps}
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-        >
+      <FormPanel>
+        <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <Form.Item
             name="variable"
             label="变量"
@@ -94,11 +90,11 @@ export function BasicPiePlot() {
           <Form.Item name="labels" label="自定义标签（数值升序，文本按中文自然顺序）">
             <Select className="w-full" mode="tags" placeholder="默认为属性值" />
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

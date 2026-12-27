@@ -4,19 +4,21 @@ import { useAnalysis } from '../../hooks/useAnalysis'
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { type PearsonOptions as Option } from '../../lib/calculates/analysisOptions'
 import { pearsonReport } from '../../lib/calculates/analysisReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { SignificanceInput } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
 import { Choice } from './AnalysisForm'
 
 export function PearsonCorrelationTest() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(pearsonReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(pearsonReport)
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           initialValues={{
@@ -27,7 +29,7 @@ export function PearsonCorrelationTest() {
           disabled={disabled}
         >
           <Form.Item
-            label="选择变量(至少两个)"
+            label="选择变量（至少两个）"
             name="variable"
             rules={[
               { required: true, message: '请选择变量' },
@@ -36,13 +38,13 @@ export function PearsonCorrelationTest() {
           >
             <VariableSelect placeholder="请选择变量" mode="multiple" kind="numeric" />
           </Form.Item>
-          <Form.Item label="显著性水平 (α)" htmlFor="alpha">
+          <Form.Item label="显著性水平（α）" htmlFor="alpha">
             <SignificanceInput />
           </Form.Item>
           <Choice name="correction" label="多重比较校正" options={correlationCorrections} />
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

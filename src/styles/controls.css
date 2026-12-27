@@ -1,0 +1,298 @@
+.panel-heading,
+.panel-heading h1,
+.drawer-title,
+.form-actions,
+.report-bar,
+.panel-options,
+.panel-options button,
+.action-button {
+  display: flex;
+  align-items: center;
+}
+.panel-heading {
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 var(--inset) 1.125rem;
+  padding-block: 1.15rem 0.875rem;
+  border-bottom: 1px solid var(--rule);
+}
+.panel-heading h1,
+.drawer-title {
+  color: var(--line);
+  font-size: 1rem;
+  font-weight: 650;
+  gap: 0.5rem;
+}
+.panel-heading svg,
+.drawer-title svg {
+  color: var(--accent);
+}
+.panel-heading span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.component-form .ant-form-item {
+  min-width: 0;
+}
+.component-form .ant-form-item-explain-error {
+  font-size: 0.8125rem;
+  padding-block: 0.2rem;
+}
+.component-form .ant-form-item-required::before {
+  font-size: 0.8rem;
+}
+.component-form .ant-space-compact > :is(.ant-select, .ant-input, .ant-input-number) {
+  min-width: 0;
+}
+.component-form .ant-radio-group-block .ant-radio-button-wrapper {
+  white-space: normal;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  line-height: 1.4;
+  height: auto;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.4rem;
+}
+.component-form .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+  font-weight: 600;
+  border-color: var(--accent);
+}
+.component-form :is(.ant-input-number, .ant-select, .ant-input-affix-wrapper).ant-select-focused,
+.component-form .ant-input-number-focused,
+.agent-config .ant-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ant-select-dropdown .ant-select-item-option-selected::after {
+  color: var(--accent);
+}
+.empty-choice {
+  padding: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+.field-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.75;
+  text-wrap: pretty;
+  margin-block-end: 1rem;
+}
+.field-note + .field-note {
+  margin-top: -0.75rem;
+}
+.model-section {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  padding: 0.65rem 0.8rem 0;
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+.model-section legend {
+  width: auto;
+  padding: 0 0.4rem;
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--line);
+}
+.model-help {
+  padding: 0.65rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  font-size: 0.85rem;
+  margin-block-end: 1.125rem;
+}
+.model-help summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.model-help img {
+  margin-top: 0.75rem;
+  width: 100%;
+  background: white;
+}
+.form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: auto calc(-1 * var(--inset)) 0;
+  padding: 0.9rem var(--inset) max(0.9rem, env(safe-area-inset-bottom));
+  gap: 0.6rem;
+  background: var(--panel);
+  border-block-start: 1px solid var(--rule);
+}
+.action-button,
+.panel-options button {
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  gap: 0.45rem;
+  justify-content: center;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--field);
+  background: var(--surface);
+  color: var(--line);
+  white-space: nowrap;
+}
+.action-button svg,
+.panel-options svg {
+  flex: none;
+}
+.action-button.field-icon {
+  flex: none;
+  inline-size: 2.25rem;
+  color: var(--muted);
+  padding: 0.25rem;
+  background: transparent;
+  border-color: transparent;
+  align-self: flex-start;
+}
+.action-button.primary {
+  color: var(--surface);
+  background: var(--line);
+  border-color: var(--line);
+  font-weight: 650;
+}
+.action-button:disabled {
+  color: var(--muted);
+  border-color: var(--rule);
+  background: transparent;
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+.form-actions .action-button {
+  flex: 1 1 0;
+  min-height: 2.5rem;
+  padding-inline: 0.5rem;
+}
+.form-actions .action-button.icon-only {
+  flex: 0 0 2.5rem;
+}
+.action-button:not(:disabled):hover,
+.panel-options button:hover {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.action-button.primary:not(:disabled):hover {
+  background: var(--accent);
+  color: var(--surface);
+}
+:where(
+  .action-button,
+  .panel-options button,
+  .header-control,
+  .agent-small,
+  .model-help summary
+):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.panel-options button + button {
+  margin-inline-start: -1px;
+}
+.panel-options button[aria-pressed='true'] {
+  position: relative;
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.panel-options button:focus-visible {
+  z-index: 1;
+}
+.report-bar {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-block-end: 0.8rem;
+  border-block-end: 1px solid var(--rule);
+  margin-block-end: 0.75rem;
+}
+.result-hint {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.8;
+  max-width: 32rem;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.result-hint svg {
+  margin: 0 auto 0.85rem;
+  color: var(--accent);
+}
+.result-hint h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--line);
+  margin-bottom: 0.3rem;
+}
+.result-hint[data-error='true'] :is(svg, h2) {
+  color: var(--danger);
+}
+.plot-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+@container (max-width:50rem) {
+  .form-actions {
+    position: static;
+    margin-block-start: 0.2rem;
+  }
+  .panel-heading {
+    padding-block: 0.875rem 0.7rem;
+    margin-block-end: 0.875rem;
+  }
+  .report-bar {
+    padding-block-end: 0.55rem;
+  }
+  .component-result:has(.report-bar) {
+    height: max(26rem, 68dvh);
+  }
+}
+@media (pointer: coarse) {
+  .action-button,
+  .form-actions .action-button,
+  .panel-options button {
+    min-height: 2.75rem;
+  }
+  .form-actions .action-button.icon-only {
+    flex-basis: 2.75rem;
+  }
+}
+@media (max-width: 24rem) {
+  .panel-options button {
+    padding-inline: 0.6rem;
+  }
+  .report-bar .action-button {
+    font-size: 0.8125rem;
+  }
+  .form-actions {
+    gap: 0.4rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action-button,
+  .panel-options button {
+    transition:
+      color 0.14s,
+      background-color 0.14s,
+      border-color 0.14s;
+  }
+}
+@media (forced-colors: active) {
+  .panel-options button[aria-pressed='true'],
+  .header-control[aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}

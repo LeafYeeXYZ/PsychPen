@@ -1,5 +1,5 @@
 import { Input, Switch, Checkbox } from 'antd'
-import { ArrowUpRight, KeyRound } from 'lucide-react'
+import { ArrowUpRight, KeyRound, Save } from 'lucide-react'
 import { useState } from 'react'
 
 import { providers, findProvider, isLocalOllama } from '../../agent/providers'
@@ -35,7 +35,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
         event.preventDefault()
         try {
           save(form)
-          message?.success(form.enabled ? '已保存 AI设置' : '已关闭 AI 辅助分析')
+          message?.success(form.enabled ? '已保存 AI 设置' : '已关闭 AI 辅助分析')
           setError('')
           onSaved()
         } catch (e) {
@@ -53,12 +53,12 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
       </div>
       <div className="grid gap-2">
         <label htmlFor="ai-endpoint">接口地址</label>
-        <div className="flex flex-wrap gap-2">
+        <div className="agent-providers">
           {providers.map((p) => (
             <button
               type="button"
               key={p.url}
-              className="bd agent-small"
+              className="agent-small"
               aria-pressed={provider === p}
               onClick={() => changeEndpoint(p.url, p.example)}
             >
@@ -130,7 +130,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
           spellCheck={false}
         />
       </div>
-      <p className="agent-hint">
+      <p className="agent-hint agent-privacy">
         发送消息时，浏览器会将对话、当前页面、变量名和摘要、缺失值和插值设置、筛选条件及相关工具结果直接发给所选服务商。结果可能含分组名称、统计报告和绘图参数。请先去除敏感信息，并留意服务商的收费和隐私条款。更换接口、模型或密钥会清空当前对话。
       </p>
       {error && (
@@ -138,7 +138,8 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
           {error}
         </p>
       )}
-      <button type="submit" className="paper-button primary">
+      <button type="submit" className="action-button primary">
+        <Save size={16} aria-hidden />
         保存设置
       </button>
     </form>

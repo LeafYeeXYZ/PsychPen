@@ -1,4 +1,4 @@
-import { Button, Form, Input, InputNumber } from 'antd'
+import { Form, Input, InputNumber } from 'antd'
 import { X } from 'lucide-react'
 
 import { useData } from '../../hooks/useData'
@@ -16,6 +16,7 @@ import {
 } from '../../lib/calculates/factorialReport'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { rankReport, type RankOptions, type RankKind } from '../../lib/calculates/rankReports'
+import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function Spearman() {
@@ -60,9 +61,7 @@ function Expectations() {
     <Form.List name="expected">
       {(fields, { add, remove }) => (
         <div className="mb-4 flex flex-col gap-2">
-          <p className="text-xs leading-5 text-[var(--muted)]">
-            按类别填写正权重，如 1、2、1。可补充样本中未出现的类别。
-          </p>
+          <p className="field-note">按类别填写正权重，如 1、2、1。可补充样本中未出现的类别。</p>
           {fields.map(({ key, name }) => (
             <div className="flex gap-1" key={key}>
               <Form.Item
@@ -79,8 +78,7 @@ function Expectations() {
               >
                 <InputNumber placeholder="权重" aria-label={`第 ${name + 1} 类权重`} />
               </Form.Item>
-              <Button
-                type="text"
+              <FieldAction
                 icon={<X size={15} />}
                 aria-label={`删除第 ${name + 1} 类`}
                 onClick={() => remove(name)}
@@ -88,12 +86,12 @@ function Expectations() {
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={fill} disabled={!variable}>
+            <FieldAction onClick={fill} disabled={!variable}>
               按观测类别填入
-            </Button>
-            <Button type="dashed" onClick={() => add({ weight: 1 })}>
+            </FieldAction>
+            <FieldAction add onClick={() => add({ weight: 1 })}>
               添加类别
-            </Button>
+            </FieldAction>
           </div>
         </div>
       )}

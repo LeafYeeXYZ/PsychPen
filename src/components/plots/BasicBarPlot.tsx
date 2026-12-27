@@ -5,6 +5,7 @@ import { useData } from '../../hooks/useData'
 import { usePlot } from '../../hooks/usePlot'
 import { errorOptions, labelOptions } from '../../lib/plots/options'
 import type { BasicBarOptions } from '../../lib/plots/seriesData'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { barOptions } from './barOptions'
 import { SampleFields } from './SampleFields'
@@ -12,7 +13,7 @@ import { SampleFields } from './SampleFields'
 export function BasicBarPlot() {
   const rows = useData((s) => s.dataRows)
   const plotId = useChartId()
-  const { rendered, formProps } = usePlot<BasicBarOptions>(
+  const { plot, formProps } = usePlot<BasicBarOptions>(
     plotId,
     (values) => {
       const option = barOptions(rows, values)
@@ -23,9 +24,9 @@ export function BasicBarPlot() {
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<BasicBarOptions>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
           autoComplete="off"
           {...formProps}
@@ -34,22 +35,22 @@ export function BasicBarPlot() {
           <Form.Item label="数据标签内容" name="label">
             <Select className="w-full" placeholder="数据标签内容" options={labelOptions} />
           </Form.Item>
-          <Form.Item label="误差棒内容和Y轴最大值">
+          <Form.Item label="误差棒与 Y 轴最大值">
             <Space.Compact block>
               <Form.Item noStyle name="error">
                 <Select className="w-full" placeholder="误差棒内容" options={errorOptions} />
               </Form.Item>
-              <Space.Addon className="text-nowrap">Y轴最大为</Space.Addon>
+              <Space.Addon className="text-nowrap">最大值</Space.Addon>
               <Form.Item noStyle name="maxY">
                 <InputNumber className="w-full!" placeholder="默认自动" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
+      </FormPanel>
 
-      <Plot plotId={plotId} rendered={rendered} />
+      <Plot {...plot} />
     </div>
   )
 }

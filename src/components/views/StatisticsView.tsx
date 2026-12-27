@@ -13,7 +13,17 @@ const factors = () => import('../statistics/Factors')
 const RankTest = lazy(() => group().then((m) => ({ default: m.RankTest })))
 const research = () => import('../statistics/Research')
 const structuralmodels = () => import('../statistics/StructuralModels')
+const clustered = () => import('../statistics/ClusterModels')
 const pages = {
+  [STATISTICS_SUB_PAGES_LABELS.MULTILEVEL_MODEL]: lazy(() =>
+    clustered().then((m) => ({ default: m.Multilevel })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.LINEAR_MIXED_MODEL]: lazy(() =>
+    clustered().then((m) => ({ default: m.Longitudinal })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.LATENT_PROFILE]: lazy(() =>
+    clustered().then((m) => ({ default: m.Profiles })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.MODERATED_MEDIATION]: lazy(() =>
     structuralmodels().then((m) => ({ default: m.ModeratedMediation })),
   ),

@@ -1,11 +1,11 @@
 import { Form } from 'antd'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
+import { trackTask } from '../lib/calculates/task'
 import { sleep } from '../lib/utils'
 import { useData } from './useData'
 import { useNav } from './useNav'
 import { usePlotRequest } from './usePlotRequest'
-import { showProcessing } from './useProcessing'
 import { useStates } from './useStates'
 
 function plotError(error: unknown) {
@@ -37,24 +37,31 @@ export function usePlot<T extends object>(
   const [rendered, setRendered] = useState(false)
   const lifecycle = useRef<AbortController | null>(null)
 
-  const drawing = useRef(false)
+  const drawing = useRef<AbortController | null>(null)
+  const [notice, setNotice] = useState<string>()
+  const [progress, setProgress] = useState('正在生成图表')
   async function draw(values?: T) {
     const mounted = lifecycle.current
     if (!mounted || drawing.current) return
-    drawing.current = true
+    const controller = new AbortController()
+    drawing.current = controller
     const task = values ? undefined : request
-    const signal = task ? AbortSignal.any([task.signal, mounted.signal]) : mounted.signal
+    const signal = AbortSignal.any([
+      mounted.signal,
+      controller.signal,
+      ...(task ? [task.signal] : []),
+    ])
     const message = useStates.getState().messageApi
-    let hide: (() => void) | undefined
+    setNotice(undefined)
+    setProgress('正在生成图表')
+    const untrack = trackTask(signal, setProgress)
     setDisabled(true)
     try {
       signal.throwIfAborted()
       const options = values ?? (await form.validateFields())
       signal.throwIfAborted()
-      hide = showProcessing(signal)
       if (useData.getState().isLargeData) await sleep()
       signal.throwIfAborted()
-      const start = Date.now()
       await generate(options, signal)
       signal.throwIfAborted()
       usePlotRequest.setState({
@@ -62,16 +69,16 @@ export function usePlot<T extends object>(
       })
       setRendered(true)
       task?.complete()
-      if (!task) message?.success(`绘图完成，用时 ${Date.now() - start} 毫秒`)
     } catch (error) {
-      if (!signal.aborted) {
-        const reason = plotError(error)
-        if (task) task.fail(reason)
-        else message?.error(reason.message)
+      if (!mounted.signal.aborted) {
+        const reason = signal.aborted ? new Error('已取消绘图') : plotError(error)
+        setNotice(reason.message)
+        if (task && !task.signal.aborted) task.fail(reason)
+        else if (rendered && !signal.aborted) message?.error(reason.message)
       }
     } finally {
-      drawing.current = false
-      hide?.()
+      untrack()
+      drawing.current = null
       if (!mounted.signal.aborted) setDisabled(false)
     }
   }
@@ -80,6 +87,7 @@ export function usePlot<T extends object>(
   useEffect(() => {
     const mounted = new AbortController()
     lifecycle.current = mounted
+    window.addEventListener('pagehide', () => drawing.current?.abort(), { signal: mounted.signal })
     // StrictMode 首轮模拟挂载后会立即清理，等表单和图表容器就绪再生成一次。
     if (request)
       queueMicrotask(() => {
@@ -91,7 +99,14 @@ export function usePlot<T extends object>(
     }
   }, [request])
   return {
-    rendered,
+    plot: {
+      plotId,
+      rendered,
+      busy: disabled,
+      progress,
+      notice,
+      cancel: () => drawing.current?.abort(),
+    },
     preset: request?.values,
     formProps: {
       form,

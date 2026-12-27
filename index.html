@@ -21,16 +21,18 @@
       body {
         margin: 0;
       }
-      #start {
-        display: grid;
-        place-content: center;
-        height: 100dvh;
-        font: 1rem monospace;
-      }
     </style>
+    <link rel="stylesheet" href="/src/styles/activity.css" />
     <script type="module" src="/src/main.tsx"></script>
   </head>
   <body>
-    <div id="root"><div id="start" role="status">PsychPen</div></div>
+    <div id="root">
+      <div id="start" class="activity activity-panel">
+        <span class="activity-line">
+          <progress aria-label="正在打开 PsychPen"></progress>
+          <span aria-hidden="true">正在打开 PsychPen</span>
+        </span>
+      </div>
+    </div>
   </body>
 </html>

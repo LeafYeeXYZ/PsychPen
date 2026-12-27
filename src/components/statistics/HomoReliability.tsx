@@ -5,6 +5,7 @@ import {
   homoReliabilityReport,
   type HomoReliabilityOptions as Option,
 } from '../../lib/calculates/reliabilityReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
@@ -13,10 +14,11 @@ export function HomoReliability() {
 
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
@@ -32,7 +34,7 @@ export function HomoReliability() {
           >
             <VariableSelect placeholder="请选择变量" mode="multiple" kind="numeric" />
           </Form.Item>
-          <Form.Item label="分组变量(可选)" name="group">
+          <Form.Item label="分组变量（可选）" name="group">
             <VariableSelect kind="group" placeholder="请选择变量" allowClear />
           </Form.Item>
           <Form.Item
@@ -66,15 +68,10 @@ export function HomoReliability() {
               )
             }
           </Form.Item>
+          <p className="field-note">首次计算 Omega 系数时需联网加载 R 的 psych 扩展包。</p>
           <ReportActions onCancel={disabled ? cancel : undefined} />
-          <p className="mt-5 w-full text-center text-xs text-gray-400">
-            计算 Omega 系数依赖 R 语言模块及 psych 包
-          </p>
-          <p className="mt-1 w-full text-center text-xs text-gray-400">
-            首次运行会联网加载相关资源, 请耐心等待
-          </p>
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

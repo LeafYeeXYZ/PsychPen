@@ -10,6 +10,18 @@ const nav_to_statistics_view_type = z.strictObject({
 
 export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, string> = new Map([
   [
+    STATISTICS_SUB_PAGES_LABELS.MULTILEVEL_MODEL,
+    '指定二层 ID 和连续因变量即可拟合零模型。可增加组内和组间数值预测、二层分类变量、随机斜率与跨层交互。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.LINEAR_MIXED_MODEL,
+    '长表中每行一次测量。指定被试 ID、数值时间与连续结果。可比较时间与组别交互、设置随机斜率和 AR(1) 残差。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.LATENT_PROFILE,
+    '选择至少两项连续指标，比较不同类别数的高斯混合模型。查看类别规模、后验概率、似然重复命中次数和剖面图。',
+  ],
+  [
     STATISTICS_SUB_PAGES_LABELS.MODERATED_MEDIATION,
     '选择 X、M、Y 和连续或二分类 W。选择第一或第二阶段，设置探查点、Bootstrap 次数和随机种子，检查调节中介指数与区间。',
   ],

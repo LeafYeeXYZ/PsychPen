@@ -1,0 +1,105 @@
+.activity {
+  --activity-ink: var(--accent, light-dark(#1e40af, #93c5fd));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  color: var(--muted, light-dark(#475569, #cbd5e1));
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.activity-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  max-width: 100%;
+}
+.activity :where(progress) {
+  flex: none;
+  display: block;
+  appearance: none;
+  background: conic-gradient(from 20deg, transparent, var(--activity-ink) 85%);
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--activity-ink);
+  animation: activity-spin 0.9s linear infinite;
+}
+.activity progress::-webkit-progress-bar {
+  display: none;
+}
+.activity progress::-webkit-progress-value {
+  display: none;
+}
+.activity progress::-moz-progress-bar {
+  background: transparent;
+}
+@keyframes activity-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.activity-panel,
+.activity-overlay {
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: min(10rem, 100%);
+  padding: 1.5rem;
+}
+.activity-panel {
+  height: 100%;
+}
+:is(.activity-panel, .activity-overlay) .activity-line {
+  flex-direction: column;
+  gap: 0.95rem;
+}
+:is(.activity-panel, .activity-overlay) progress {
+  width: 2rem;
+  height: 2rem;
+}
+.activity-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.activity-inline {
+  font-size: inherit;
+  min-height: 1.5rem;
+}
+.activity-message {
+  justify-content: flex-start;
+  text-align: start;
+  padding: 0.75rem 0;
+  font-size: 0.8125rem;
+}
+.activity [role='timer'] {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+}
+#start {
+  height: 100dvh;
+  font-family: system-ui, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity progress {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .activity progress {
+    background: none;
+    mask: none;
+    border: 2px solid CanvasText;
+    border-inline-start-color: transparent;
+    forced-color-adjust: none;
+  }
+}

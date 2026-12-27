@@ -27,10 +27,6 @@ table.three-line-table {
   }
 }
 
-.intro-text {
-  @apply w-full text-center text-base leading-8 text-gray-700 dark:text-white;
-}
-
 .data-summary,
 .data-actions {
   display: flex;
@@ -318,7 +314,7 @@ table.three-line-table {
 .component-main {
   height: 100%;
   display: grid;
-  grid-template-columns: clamp(21rem, 31%, 25rem) minmax(0, 1fr);
+  grid-template-columns: clamp(22rem, 31%, 26rem) minmax(0, 1fr);
 }
 .component-form,
 .component-result,
@@ -335,26 +331,25 @@ table.three-line-table {
   border-inline-end: 1px solid var(--rule);
 }
 .component-form {
-  display: flex;
-  align-items: safe center;
-  background: color-mix(in srgb, var(--soft) 58%, var(--surface));
-}
-.component-form .ant-form {
-  overflow: visible;
+  --inset: 1.25rem;
+  background: var(--panel);
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  scroll-padding-block: 1rem 5rem;
+}
+.component-form > form {
+  flex: 1 0 auto;
+  width: 100%;
   min-width: 0;
+  padding-inline: var(--inset);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
 }
 .component-form .ant-form-item-label > label {
-  font-weight: bold;
-}
-.component-form button[type='submit'] {
-  background: var(--line);
-  border-color: var(--line);
-  color: var(--surface);
-}
-.component-form button[type='submit']:hover {
-  background: var(--accent);
-  color: var(--surface);
+  font-weight: 600;
+  min-height: 1.4rem;
 }
 .component-result {
   position: relative;
@@ -363,17 +358,8 @@ table.three-line-table {
   align-items: center;
   justify-content: safe center;
 }
-.component-result:not(.variable-view) > div:only-child:not(:has(iframe, canvas)) {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
 .component-result.variable-view {
   padding-inline: clamp(1rem, 4vw, 4rem);
-}
-.component-result .intro-text {
-  color: var(--line);
-  text-wrap: pretty;
-  line-height: 2.1;
 }
 .variable-tables {
   display: grid;
@@ -431,7 +417,10 @@ table.three-line-table {
     border-inline-end: none;
     border-bottom: 1px solid var(--rule);
   }
-  .component-form,
+  .component-form {
+    --inset: 1rem;
+    overflow: visible;
+  }
   .component-result,
   .distribution,
   .conversion-panel {
@@ -502,10 +491,6 @@ table.three-line-table {
   .ant-space-compact {
     max-width: 100%;
   }
-  .ant-modal-body .ant-tag {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 }
 
 .formula-form,
@@ -516,8 +501,13 @@ table.three-line-table {
   gap: 1.35rem;
   font-size: 0.9rem;
 }
-.formula-form {
-  grid-template-columns: 100%;
+.formula-guide .guide-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.guide-title svg {
+  color: var(--accent);
 }
 .formula-form label,
 .formula-form h2,
@@ -606,10 +596,29 @@ table.three-line-table {
   gap: 0.3rem;
   max-width: min(100%, 42rem);
 }
-.formula-tokens .ant-tag {
-  margin: 0;
-  white-space: normal;
+.formula-tokens code {
+  color: var(--line);
+  border: 1px solid transparent;
+  background: none;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  padding: 0.05rem 0.12rem;
   overflow-wrap: anywhere;
+}
+.formula-tokens [data-token='column'] {
+  padding-inline: 0.4rem;
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--rule);
+}
+.formula-tokens [data-token='function'] {
+  color: light-dark(#6d28a1, #d8b4fe);
+}
+.formula-tokens [data-token='operator'] {
+  color: light-dark(#92400e, #fdba74);
+}
+.formula-tokens [data-token='bracket'] {
+  color: light-dark(#0f766e, #5eead4);
 }
 .formula-form .formula-tokens {
   margin-top: 0.5rem;
@@ -637,7 +646,7 @@ table.three-line-table {
 .sampling-actions > div {
   flex-wrap: wrap;
 }
-.sampling-actions .ant-btn {
+.sampling-actions .action-button {
   padding-inline: 0.6rem;
 }
 .sampling-summary {

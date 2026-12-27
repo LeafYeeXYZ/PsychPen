@@ -6,13 +6,14 @@ import { useData } from '../../hooks/useData'
 import { usePlot } from '../../hooks/usePlot'
 import { statisticOptions } from '../../lib/plots/options'
 import { lineData, formatPlotValue, type LineOptions } from '../../lib/plots/seriesData'
+import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { SampleFields } from './SampleFields'
 
 export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
   const rows = useData((s) => s.dataRows)
   const plotId = useChartId()
-  const { rendered, formProps } = usePlot<LineOptions>(plotId, generate, {
+  const { plot, formProps } = usePlot<LineOptions>(plotId, generate, {
     type: 'independent',
     statistic: 'mean',
     smooth: false,
@@ -77,13 +78,8 @@ export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
 
   return (
     <div className="component-main">
-      <div className="component-form">
-        <Form<LineOptions>
-          className="w-full overflow-auto py-4"
-          layout="vertical"
-          autoComplete="off"
-          {...formProps}
-        >
+      <FormPanel>
+        <Form<LineOptions> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <SampleFields stacked={stacked} />
           <Form.Item label="折线统计量和图形设置">
             <Space.Compact className="w-full">
@@ -104,22 +100,22 @@ export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="Y轴数值范围">
+          <Form.Item label="Y 轴数值范围">
             <Space.Compact className="w-full">
-              <Space.Addon className="text-nowrap">Y轴最小为</Space.Addon>
+              <Space.Addon className="text-nowrap">最小值</Space.Addon>
               <Form.Item noStyle name="minY">
                 <InputNumber className="w-full!" placeholder="默认自动" />
               </Form.Item>
-              <Space.Addon className="text-nowrap">Y轴最大为</Space.Addon>
+              <Space.Addon className="text-nowrap">最大值</Space.Addon>
               <Form.Item noStyle name="maxY">
                 <InputNumber className="w-full!" placeholder="默认自动" />
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <PlotActions plotId={plotId} rendered={rendered} />
+          <PlotActions {...plot} />
         </Form>
-      </div>
-      <Plot plotId={plotId} rendered={rendered} />
+      </FormPanel>
+      <Plot {...plot} />
     </div>
   )
 }

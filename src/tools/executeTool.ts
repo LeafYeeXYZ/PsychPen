@@ -101,6 +101,7 @@ export async function executeTool(
         initialValues: values,
         notice: undefined,
         chart: undefined,
+        attachment: undefined,
         version: s.version + 1,
       }))
       return workspace(report, 'utility')
@@ -180,14 +181,14 @@ export async function executeTool(
   if (tool) {
     if (!rows.length) throw new Error('筛选后没有可用数据')
     const before = captureWorkspace()
-    const analysis = await tool.execute(raw, {
+    const { attachment, ...analysis } = await tool.execute(raw, {
       rows,
       cols,
       signal,
     })
     checkRevision(revision)
     const detached = before.changed()
-    if (!detached) showAnalysis(analysis)
+    if (!detached) showAnalysis({ ...analysis, attachment })
     return {
       content: analysis.report,
       display: { label, kind: 'report', analysis, revision, detached },

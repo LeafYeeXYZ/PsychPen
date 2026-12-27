@@ -182,44 +182,29 @@ describe('助手绘图的变量、选项与有效样本', () => {
     ])
   })
 
-  it('词云使用有效文本，分词和整项计数都遵守过滤设置', async () => {
-    const text = [
-      { word: '苹果 香蕉' },
-      { word: '苹果 !' },
-      { word: '橙子' },
-      { word: ' ' },
-      { word: undefined },
-    ]
-    const signal = new AbortController().signal
-    const options = { variable: 'word', filter: ['__punctuation'], ...wordSizes }
-    expect(await wordCloudList(text, options, signal, (value) => value.split(' '))).toEqual([
+  it('词云使用有效文本，分词和整项计数都遵守过滤设置', () => {
+    const options = {
+      values: ['苹果 香蕉', '苹果 !', '橙子', ' ', undefined],
+      filter: ['__punctuation'],
+      split: true,
+      ...wordSizes,
+    }
+    expect(wordCloudList(options, (value) => value.split(' '))).toEqual([
       ['苹果', 60],
       ['香蕉', 12],
       ['橙子', 12],
     ])
-    expect(await wordCloudList(text, options, signal)).toEqual([
+    expect(wordCloudList({ ...options, split: false })).toEqual([
       ['苹果 香蕉', 12],
       ['橙子', 12],
     ])
-    await expect(wordCloudList(text, { ...options, filter: ['.*'] }, signal)).rejects.toThrow(
-      '没有符合',
-    )
+    expect(() => wordCloudList({ ...options, filter: ['.*'] })).toThrow('没有符合')
   })
 
-  it('停止绘制时不再分词，也不返回半份词表', async () => {
-    const controller = new AbortController()
-    const options = { variable: '组别', ...wordSizes }
-    const signal = controller.signal
-    let tokenized = 0
-    await expect(
-      wordCloudList(rows, options, signal, (text) => {
-        tokenized++
-        controller.abort()
-        return [text]
-      }),
-    ).rejects.toMatchObject({ name: 'AbortError' })
-    expect(tokenized).toBe(1)
-    await expect(wordCloudList(rows, options, signal)).rejects.toMatchObject({ name: 'AbortError' })
+  it('无效词云过滤规则和缺失列给出错误，不返回半份词表', () => {
+    const options = { values: ['a', 'b'], split: false, ...wordSizes }
+    expect(() => wordCloudList({ ...options, filter: ['['] })).toThrow()
+    expect(() => wordCloudList({ ...options, values: [undefined, ' '] })).toThrow('没有符合')
   })
 
   it.each([

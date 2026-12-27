@@ -6,6 +6,7 @@ import { alternatives } from '../../../lib/statistics/ttest/inference'
 import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'
+import { clusterTools } from './cluster'
 import { researchTools } from './research'
 
 const alpha = z.number().gt(0).lt(1).describe('显著性水平，通常为 0.05')
@@ -36,6 +37,7 @@ function byColumn({ variables }: { variables: string[] }) {
 
 export const analysisTools = [
   ...additionalTools,
+  ...clusterTools,
   ...researchTools,
   analysis(
     Funcs.DESCRIPTION,

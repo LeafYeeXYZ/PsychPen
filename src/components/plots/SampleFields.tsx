@@ -23,7 +23,7 @@ export function SampleFields({
       </Form.Item>
       {type === 'independent' ? (
         <>
-          <Form.Item label="分组(X)变量及其标签">
+          <Form.Item label="X 轴分组变量与标签">
             <Space.Compact block>
               <Form.Item
                 noStyle
@@ -37,7 +37,7 @@ export function SampleFields({
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="数据(Y)变量及其标签">
+          <Form.Item label="Y 轴数据变量与标签">
             <Space.Compact block>
               <Form.Item
                 noStyle
@@ -56,18 +56,18 @@ export function SampleFields({
         <>
           <Form.Item
             name="variables"
-            label="选择配对变量(X轴各点)(可多选)"
+            label="配对变量（按 X 轴顺序多选）"
             rules={[{ required: true, message: '请选择配对变量' }]}
           >
             <VariableSelect placeholder="请选择配对变量" mode="multiple" kind="numeric" />
           </Form.Item>
-          <Form.Item label="自定义X轴和Y轴标签">
+          <Form.Item label="X 轴与 Y 轴标签">
             <Space.Compact block>
               <Form.Item noStyle name="xLabel">
-                <Input className="w-full" placeholder={`X轴标签默认为${xDefault}`} />
+                <Input className="w-full" placeholder={`X 轴默认显示${xDefault}`} />
               </Form.Item>
               <Form.Item noStyle name="yLabel">
-                <Input className="w-full" placeholder={`Y轴标签默认为${yDefault}`} />
+                <Input className="w-full" placeholder={`Y 轴默认显示${yDefault}`} />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

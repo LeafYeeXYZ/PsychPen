@@ -22,6 +22,7 @@ import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import { useId, useEffect } from 'react'
 
+import { observeSize } from '../lib/observeSize'
 import { useStates } from './useStates'
 
 registerCharts([
@@ -76,22 +77,26 @@ export function useChartId() {
   useEffect(() => {
     const host = document.getElementById(id)
     if (!host) return
-    const observer = new ResizeObserver(() => {
-      if (host.clientWidth && host.clientHeight) getInstanceByDom(host)?.resize()
+    const stopObserving = observeSize(host, () => {
+      const instance = getInstanceByDom(host)
+      if (
+        instance &&
+        (instance.getWidth() !== host.clientWidth || instance.getHeight() !== host.clientHeight)
+      )
+        instance.resize()
     })
-    observer.observe(host)
     const unsubscribe = useStates.subscribe(({ isDarkMode }, previous) => {
       if (previous.isDarkMode !== isDarkMode) getInstanceByDom(host)?.setTheme(theme(isDarkMode))
     })
     return () => {
       unsubscribe()
-      observer.disconnect()
+      stopObserving()
       getInstanceByDom(host)?.dispose()
     }
   }, [id])
   return id
 }
 export function chartFor(host: HTMLElement | null) {
-  if (!host) throw new Error('无法找到图表容器')
+  if (!host?.isConnected) throw new Error('无法找到图表容器')
   return getInstanceByDom(host) ?? init(host, theme(useStates.getState().isDarkMode))
 }

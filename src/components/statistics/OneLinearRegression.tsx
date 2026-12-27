@@ -1,32 +1,28 @@
-import { Form, Tag } from 'antd'
+import { Form } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { oneLinearReport, type OneLinearOptions } from '../../lib/calculates/testReports'
+import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function OneLinearRegression() {
-  const { disabled, onFinish, initialValues } = useAnalysis<OneLinearOptions>(oneLinearReport)
+  const { disabled, onFinish, initialValues, cancel } =
+    useAnalysis<OneLinearOptions>(oneLinearReport)
   return (
     <div className="component-main">
-      <div className="component-form">
+      <FormPanel>
         <Form<OneLinearOptions>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
+          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
           autoComplete="off"
           disabled={disabled}
           initialValues={initialValues}
         >
           <Form.Item
-            label={
-              <span>
-                自变量{' '}
-                <Tag color="blue" variant="outlined">
-                  X
-                </Tag>
-              </span>
-            }
+            label="自变量 X"
             name="x"
             rules={[
               { required: true, message: '请选择自变量' },
@@ -43,14 +39,7 @@ export function OneLinearRegression() {
             <VariableSelect placeholder="请选择自变量" kind="numeric" />
           </Form.Item>
           <Form.Item
-            label={
-              <span>
-                因变量{' '}
-                <Tag color="blue" variant="outlined">
-                  Y
-                </Tag>
-              </span>
-            }
+            label="因变量 Y"
             name="y"
             rules={[
               { required: true, message: '请选择因变量' },
@@ -66,9 +55,9 @@ export function OneLinearRegression() {
           >
             <VariableSelect placeholder="请选择因变量" kind="numeric" />
           </Form.Item>
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
-      </div>
+      </FormPanel>
 
       <Report />
     </div>

@@ -4,18 +4,15 @@ import { create } from 'zustand'
 import {
   analysisOutput,
   type AnalysisResult,
-  type ReportChart,
+  type AnalysisOutput,
 } from '../lib/calculates/analysisResult'
-import { trackR } from '../lib/calculates/r/runtime'
+import { trackTask } from '../lib/calculates/task'
 import { sleep } from '../lib/utils'
 import type { DataRow } from '../types'
 import { useData } from './useData'
 import { useNav, type STATISTICS_SUB_PAGES_LABELS } from './useNav'
-import { useStates } from './useStates'
 
-interface AnalysisState {
-  report: string
-  chart?: ReportChart
+interface AnalysisState extends AnalysisOutput {
   notice?: string | { startedAt: number; label: string }
   initialValues: object
   version: number
@@ -28,7 +25,13 @@ export const useAnalysisState = create<AnalysisState>(() => ({
 }))
 
 function resetAnalysis() {
-  useAnalysisState.setState({ report: '', chart: undefined, notice: undefined, initialValues: {} })
+  useAnalysisState.setState({
+    report: '',
+    chart: undefined,
+    attachment: undefined,
+    notice: undefined,
+    initialValues: {},
+  })
 }
 
 // 在切换方法和数据的同一时刻作废报告，避免连续工具调用读到上一页的结果。
@@ -50,19 +53,18 @@ if (import.meta.hot)
     unsubscribeData()
   })
 
-export interface Analysis {
+export interface Analysis extends AnalysisOutput {
   method: STATISTICS_SUB_PAGES_LABELS
   values: object
-  report: string
-  chart?: ReportChart
 }
 
-export function showAnalysis({ method, values, report, chart }: Analysis) {
+export function showAnalysis({ method, values, report, chart, attachment }: Analysis) {
   useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: method })
   useAnalysisState.setState((s) => ({
     initialValues: values,
     report,
     chart,
+    attachment,
     notice: undefined,
     version: s.version + 1,
   }))
@@ -86,13 +88,12 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
     active.current = controller
     const { signal } = controller
     const { dataRows, isLargeData } = useData.getState()
-    const api = useStates.getState().messageApi
     setDisabled(true)
     const start = Date.now()
     let notice = { startedAt: start, label: '正在计算' }
-    useAnalysisState.setState({ report: '', chart: undefined, notice })
+    useAnalysisState.setState({ report: '', chart: undefined, attachment: undefined, notice })
     const isCurrent = () => useAnalysisState.getState().notice === notice
-    const untrack = trackR(signal, (label) => {
+    const untrack = trackTask(signal, (label) => {
       if (!isCurrent() || signal.aborted || label === notice.label) return
       notice = { ...notice, label }
       useAnalysisState.setState({ notice })
@@ -103,7 +104,6 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       const output = analysisOutput(await calculate(dataRows, values, signal))
       if (signal.aborted || !isCurrent()) return
       useAnalysisState.setState({ ...output, initialValues: values, notice: undefined })
-      api?.success(`数据处理完成，用时 ${Date.now() - start} 毫秒`)
     } catch (error) {
       if (isCurrent()) {
         const message = signal.aborted
@@ -112,7 +112,6 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
             ? error.message
             : '数据处理失败'
         useAnalysisState.setState({ notice: message })
-        if (!signal.aborted) api?.error(message)
       }
     } finally {
       untrack()

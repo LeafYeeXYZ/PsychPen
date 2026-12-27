@@ -1,4 +1,7 @@
 export const Funcs = {
+  MULTILEVEL_MODEL: 'multilevel_model',
+  LINEAR_MIXED_MODEL: 'linear_mixed_model',
+  LATENT_PROFILE: 'latent_profile',
   MODERATED_MEDIATION: 'moderated_mediation',
   STRUCTURAL_EQUATION_MODEL: 'structural_equation_model',
   WELCH_ANOVA: 'welch_anova',

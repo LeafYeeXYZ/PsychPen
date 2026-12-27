@@ -1,8 +1,10 @@
-import { Button, Form, Select } from 'antd'
+import { Form, Select } from 'antd'
 
 import { needsReference, variableOptions } from '../../lib/calculates/variableActions'
 import { ALLOWED_INTERPOLATION_METHODS } from '../../types'
+import { FormPanel } from '../widgets/FormPanel'
 import { useVariableUpdate } from './useVariableUpdate'
+import { VariableAction, VariableGuide } from './VariableGuide'
 
 type Option = {
   /** 变量名 */
@@ -19,13 +21,14 @@ export function Interpolate() {
   const { dataCols, disabled, update } = useVariableUpdate()
   const [form] = Form.useForm<Option>()
   const showReference = needsReference(Form.useWatch('method', form))
+  const reference = Form.useWatch('peer', form)
   const targets = Form.useWatch('variables', form)
 
   return (
     <div className="component-main variable-view">
-      <div className="component-form">
+      <FormPanel>
         <Form<Option>
-          className="w-full overflow-auto py-4"
+          className="w-full"
           layout="vertical"
           form={form}
           onFinish={({ variables, method, peer }) =>
@@ -40,7 +43,7 @@ export function Interpolate() {
           disabled={disabled}
         >
           <Form.Item
-            label="变量名(可选择多个变量)"
+            label="变量（可多选）"
             name="variables"
             rules={[{ required: true, message: '请选择变量' }]}
           >
@@ -51,10 +54,10 @@ export function Interpolate() {
               options={variableOptions(dataCols, 'interpolation')}
             />
           </Form.Item>
-          <Form.Item label="插值方法(留空则清除插值设置)" name="method">
+          <Form.Item label="插值方法" name="method">
             <Select
               className="w-full"
-              placeholder="请选择插值方法"
+              placeholder="选择方法，留空可清除"
               allowClear
               options={INTERPOLATE_METHODS.map((method) => ({
                 label: method,
@@ -79,20 +82,18 @@ export function Interpolate() {
               />
             </Form.Item>
           )}
-          <Form.Item>
-            <Button className="mt-4" htmlType="submit" disabled={disabled} block>
-              确定
-            </Button>
-          </Form.Item>
+          <VariableAction disabled={disabled}>应用插值设置</VariableAction>
         </Form>
-      </div>
-
-      <div className="component-result variable-view">
-        <p className="intro-text">研究中会因为各种原因导致数据缺失</p>
-        <p className="intro-text">如果样本量较大, 直接删除缺失值是一个不错的选择</p>
-        <p className="intro-text">但在心理学研究中, 往往实验样本比较珍贵</p>
-        <p className="intro-text">因此, 研究者往往会选择合适的插值法来将缺失值替换为有效值</p>
-      </div>
+      </FormPanel>
+      <VariableGuide kind="interpolation" cols={dataCols} targets={targets} reference={reference}>
+        <h2>如何选择插值方法</h2>
+        <p>
+          均值和中位数使用该列的有效值。最邻近点和拉格朗日插值还需一个有实际意义的数值参考变量，例如测量时间。
+        </p>
+        <p>
+          单次插值可能改变变异和相关。请先核对缺失原因，并记录所用方法。留空并应用可清除所选变量的插值设置。
+        </p>
+      </VariableGuide>
     </div>
   )
 }

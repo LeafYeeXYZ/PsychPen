@@ -34,6 +34,18 @@ export const methodDetails: Record<CatalogMethod, [string, string]> = {
   [stats.ITEM_ANALYSIS]: ['题总相关、删除后 α 与区分度', 'CITC 难度 反向计分 题目分析'],
   [stats.LOGISTIC]: ['二元、有序或多项分类结果', '逻辑回归 logit 二分类 多分类 比例优势'],
   [stats.ROC]: ['AUC、敏感度、特异度与阈值', '诊断曲线 灵敏度 Youden'],
+  [stats.MULTILEVEL_MODEL]: [
+    '学生、班级等二层嵌套数据',
+    'hierarchical linear model multilevel HLM 零模型 随机截距 随机斜率 组均值中心化 跨层交互',
+  ],
+  [stats.LINEAR_MIXED_MODEL]: [
+    '比较长表中不同组的变化轨迹',
+    'longitudinal linear mixed model 追踪 日记 重复测量 随机斜率 线性混合模型 时间 序列相关 AR(1)',
+  ],
+  [stats.LATENT_PROFILE]: [
+    '从多个连续指标识别不同剖面',
+    'latent profile analysis 高斯混合 分类 分群 剖面图 后验概率 熵 LPA',
+  ],
   [stats.MODERATED_MEDIATION]: [
     '条件间接效应与调节中介指数',
     '调节中介 第一阶段 第二阶段 moderated mediation PROCESS 模型7 模型14',
@@ -107,8 +119,10 @@ export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[
   const terms = query.trim().split(/\s+/).map(normalize)
   const results = Object.entries(groups).flatMap(([name, items]) =>
     items.filter((item) => {
-      const text = normalize([item, name, ...methodDetails[item]].join(' '))
-      return terms.every((term) => text.includes(term))
+      // 保留不同别名的边界，避免 serial parallel 连写后误命中 LPA。
+      const [summary, aliases] = methodDetails[item]
+      const text = [item, name, summary, ...aliases.split(/\s+/)].map(normalize)
+      return terms.every((term) => text.some((word) => word.includes(term)))
     }),
   )
   const priority = (item: T) => terms.filter((term) => normalize(item).includes(term)).length
