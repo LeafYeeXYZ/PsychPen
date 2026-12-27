@@ -1,6 +1,6 @@
 {
   "name": "psych-pen",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "private": true,
   "description": "AI powered web statistic app for Psychology and Education",
   "homepage": "https://github.com/LeafYeeXYZ/PsychPen#readme",
@@ -41,7 +41,6 @@
     "echarts-stat": "^1.2.0",
     "hyparquet": "^1.35.2",
     "idb-keyval": "^6.3.0",
-    "jieba-wasm": "^2.4.0",
     "jsep": "^1.6.0",
     "jstat-esm": "2.0.2",
     "katex": "^0.18.10",
@@ -54,7 +53,6 @@
     "react-dom": "^19.3.1",
     "react-error-boundary": "^6.0.0",
     "webr": "^0.6.1",
-    "wordcloud": "^1.2.3",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
@@ -65,7 +63,6 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/wordcloud": "^1.2.2",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "cf": "^1.1.0",

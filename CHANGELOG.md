@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.8.0
+
+- 新增变量核对、量表计分与模板。可确认 SAV 值标签、缺失编码和区间，逐行核对反向、有效题数、越界、直线作答和作答时长。
+- 支持按被试与时点检查重复、各波流失和组别变化，转换宽长表并保留源行号。内置 12 行合成问卷和[操作教程](docs/study.md)。
+- 分析记录可对照两份报告，复算计分与转换步骤。潜在剖面后验概率可选择唯一标识在本地核对和导出。
+- 分析记录移至结果栏顶部，统一提示、说明和标签的段末标点。移除词云图、分词线程与相关依赖，保留 11 种图表。
+
 ## 3.7.0
 
 - 为 48 个统计入口增加本机分析记录。可回看手动与助手报告、恢复参数、查看数据修订和模型设置、比较前后样本数，并依次复算或取消。
