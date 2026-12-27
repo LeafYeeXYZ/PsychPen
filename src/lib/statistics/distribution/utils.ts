@@ -79,57 +79,33 @@ export function gammaln(x: number): number {
   return LOG_SQRT_2PI + (x_ + 0.5) * Math.log(tmp) - tmp + Math.log(t)
 }
 
-function betacf(x: number, a: number, b: number): number {
-  const fpmin = 1e-30
-  const eps = 3e-14
-  const maxIter = 1000
-
-  const qab = a + b
-  const qap = a + 1
-  const qam = a - 1
-
-  let c = 1
-  let d = 1 - (qab * x) / qap
-  if (Math.abs(d) < fpmin) {
-    d = fpmin
+// 合并相邻两层连分式。x 接近 1 时按余量 y 计算差值，避免大自由度下反复相消。
+export function betacf(x: number, a: number, b: number, y = 1 - x) {
+  const tiny = 1e-280
+  let c = 1,
+    d = x > 0.5 ? (1 - b + (a + b) * y) / (a + 1) : 1 - (x * (a + b)) / (a + 1)
+  if (Math.abs(d) < tiny) d = tiny
+  let value = 1 / d
+  for (let m = 1; m <= 1000; m++) {
+    const u = a + 2 * m
+    const even = (m * (b - m) * x) / ((u - 1) * u)
+    const den = u * (u + 1),
+      num = (a + m) * (a + b + m)
+    const base =
+      x > 0.5 ? (a * (2 * m + 1 - b) + m * (3 * m + 2 - b) + num * y) / den : 1 - (x * num) / den
+    const dc = even / c,
+      dd = even / d
+    const upper = base + dc,
+      lower = base + dd
+    const ratio = upper / lower
+    value *= ratio
+    if (Math.abs(ratio - 1) < 2e-15) break
+    c = upper / (1 + dc)
+    d = lower / (1 + dd)
+    if (Math.abs(c) < tiny) c = tiny
+    if (Math.abs(d) < tiny) d = tiny
   }
-  d = 1 / d
-  let h = d
-
-  for (let m = 1; m <= maxIter; m++) {
-    const m2 = 2 * m
-    // 第一次迭代
-    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2))
-    d = 1 + aa * d
-    c = 1 + aa / c
-    if (Math.abs(d) < fpmin) {
-      d = fpmin
-    }
-    if (Math.abs(c) < fpmin) {
-      c = fpmin
-    }
-    d = 1 / d
-    const del = d * c
-    h *= del
-    // 第二次迭代
-    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2))
-    d = 1 + aa * d
-    c = 1 + aa / c
-    if (Math.abs(d) < fpmin) {
-      d = fpmin
-    }
-    if (Math.abs(c) < fpmin) {
-      c = fpmin
-    }
-    d = 1 / d
-    const delNext = d * c
-    h *= delNext
-    // 提前退出条件
-    if (Math.abs(del - 1) < eps && Math.abs(delNext - 1) < eps) {
-      break
-    }
-  }
-  return h
+  return value
 }
 
 export function ibeta(x: number, a: number, b: number): number {

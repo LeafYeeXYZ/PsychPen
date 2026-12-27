@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { useAnalysisState } from '../src/hooks/useAnalysis'
 import { useNav } from '../src/hooks/useNav'
@@ -15,7 +15,6 @@ import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 import { logisticReport } from '../src/lib/calculates/logistic'
 import { itemReport, kappaReport, iccReport } from '../src/lib/calculates/measurement'
 import { powerReport } from '../src/lib/calculates/power'
-import { closeIdleR } from '../src/lib/calculates/r/runtime'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { rocReport } from '../src/lib/calculates/roc'
 import { LinearRegressionStandard } from '../src/lib/statistics'
@@ -23,19 +22,10 @@ import { Funcs } from '../src/tools/enum'
 import { executeTool } from '../src/tools/executeTool'
 
 vi.mock('../src/hooks/useStates', () => ({ useStates: { getState: () => ({ disabled: false }) } }))
-vi.mock('webr', async (original) => {
-  const w = await original<typeof import('webr')>()
-  return {
-    ...w,
-    WebR: class extends w.WebR {
-      constructor(opts: ConstructorParameters<typeof w.WebR>[0]) {
-        super({ ...opts, channelType: w.ChannelType.PostMessage })
-      }
-    },
-  }
+vi.mock('webr', () => {
+  throw Error('这些方法无需加载 webR')
 })
 const signal = new AbortController().signal
-afterAll(closeIdleR)
 const data = Array.from({ length: 60 }, (_, i) => {
   const g = i % 3,
     x = Math.sin(i * 0.31) + i / 30
@@ -230,14 +220,10 @@ it('组内相关六种模型不需要加载 psych', () => {
   expect(icc).toContain('ICC(3,k)')
   expect(icc).not.toContain('NaN')
 })
-it.runIf(process.env.TEST_WEBR_PACKAGES === '1')(
-  '真实 MASS、nnet 包与运行时兼容',
-  async () => {
-    for (const kind of ['ordinal', 'multinomial'] as const) {
-      const out = await logisticReport(data, { kind, y: 'category', x: ['x', 'y'] }, signal)
-      expect(out).toContain('似然比')
-      expect(out).not.toContain('NaN')
-    }
-  },
-  180000,
-)
+it('有序和多项 Logistic 无需加载 webR', async () => {
+  for (const kind of ['ordinal', 'multinomial'] as const) {
+    const out = await logisticReport(data, { kind, y: 'category', x: ['x', 'y'] }, signal)
+    expect(out).toContain('似然比')
+    expect(out).not.toContain('NaN')
+  }
+})

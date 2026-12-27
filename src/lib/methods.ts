@@ -59,7 +59,6 @@ export const engines = {
   psych: 'webR · psych',
   lavaan: 'webR · lavaan',
   cfa: 'webR · lavaan，多组有序题另用 semTools',
-  logistic: '二元使用 TypeScript，有序和多项使用 webR · MASS 和 nnet',
   nlme: 'webR · nlme',
 }
 interface MethodInfo {
@@ -373,7 +372,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     summary: '二元、有序或多项分类结果',
     aliases: '逻辑回归 logit 二分类 多分类 比例优势',
     shape: '分类因变量和预测变量',
-    engine: 'logistic',
+    engine: 'native',
     guide: '选择分类结果和预测变量。二元可指定事件。有序结果按数字升序，多项以首个有效组为参照。',
     sample: 'practice',
     parameters: { y: '再次达标', x: ['前测', '动机'], event: '1' },

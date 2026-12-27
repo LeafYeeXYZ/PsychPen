@@ -14,11 +14,17 @@ const byVersion = {
   3.16: ['twoWay', 'mixed', 'ancovaReport', 'manovaReport', 'mancova'],
   3.17: ['model7', 'model14', 'parallel', 'serialGroup'],
   3.18: ['binary', 'binaryFactor'],
+  3.19: ['ordinal', 'multinomial'],
 }
 const methods = byVersion[target]
 const mediation = target === '3.17'
 const rank = target === '3.15'
+function category(key) {
+  return key === 'ordinal' || key === 'multinomial'
+}
 function exportName(key) {
+  if (category(key)) return 'logisticReport'
+  if (key.startsWith('power')) return 'powerReport'
   if (key.startsWith('binary')) return 'logisticReport'
   if (mediation)
     return key.startsWith('model') ? 'conditionalAnalysis' : 'multipleMediationAnalysis'
@@ -33,12 +39,14 @@ if (
   (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
 )
   throw new Error(
-    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18]，exact 仅用于 3.15',
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18|3.19]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
 const large = mode === 'large'
 if (target === '3.13' && !large) methods.push('powerReport')
+if (target === '3.19' && !large)
+  methods.push('powerIndependent', 'powerPaired', 'powerOne', 'powerAnova', 'powerRegression')
 const sources = [resolve(baseline), resolve('.cloudflare/output/v1/workers/default/assets')]
 const records = []
 const servers = []
@@ -118,13 +126,61 @@ function summarize(responses) {
     gzip: responses.reduce((s, x) => s + x.gzip, 0),
   }
 }
+// 展示值通常只容许相差 0.001。z、指数化系数和区间还受旧版数值 Hessian 与迭代容差影响。
+function categoryLayout(report, values) {
+  return report
+    .split('\n')
+    .map((line) => {
+      const cells = line.split(' | ')
+      return cells
+        .map((cell, index) =>
+          cell.replace(/<i>(-?\d*\.\d+)(\**)<\/i>/g, (_, value, stars) => {
+            const number = Number(value)
+            const derived = cells.length === 8 && [4, 6, 7].includes(index)
+            values.push({
+              number,
+              tolerance: 0.001 + (derived ? Math.abs(number) * 0.0002 : 0),
+            })
+            return '#' + stars
+          }),
+        )
+        .join(' | ')
+    })
+    .join('\n')
+}
+
+// 旧版多项模型把截距也计入 LR 自由度。明确核验修正值，其余只允许已对照 R 的舍入差。
+function checkCategory(key, oldReport, report) {
+  if (key === 'multinomial') {
+    const old = large ? ' | 6 | <i><.001***</i> |' : ' | 6 | <i>.353</i> |'
+    const current = large ? ' | 4 | <i><.001***</i> |' : ' | 4 | <i>.155</i> |'
+    if (!oldReport.includes(old) || !report.includes(current)) throw Error('多项模型似然比检验异常')
+    oldReport = oldReport.replace(old, current)
+  }
+  const a = [],
+    b = []
+  if (
+    categoryLayout(oldReport, a) !== categoryLayout(report, b) ||
+    a.length !== b.length ||
+    !a.length
+  )
+    throw Error('分类模型表格或类别不一致')
+  const changes = a.map((value, i) => Math.abs(b[i].number - value.number))
+  if (changes.some((delta, i) => delta > a[i].tolerance + 1e-10))
+    throw Error('分类模型差异超过显示精度范围')
+  console.log('report', key, 'changed', changes.filter(Boolean).length, 'max', Math.max(...changes))
+}
+
 async function measure(src, key, version, round) {
   const ctx = await browser.newContext()
   try {
     // 预热时取一次包仓库响应，计时轮在内存中重放，避免跨网延迟和重复下载。
     let packageBytes = 0,
       packageRequests = 0
-    if ((key === 'iccReport' || exportName(key) === 'multipleMediationAnalysis') && version === 0)
+    if (
+      (category(key) || key === 'iccReport' || exportName(key) === 'multipleMediationAnalysis') &&
+      version === 0
+    )
       await ctx.route(/^https:\/\//, async (route) => {
         const url = route.request().url()
         if (!packages.has(url)) {
@@ -167,7 +223,22 @@ async function measure(src, key, version, round) {
         if (rows.length !== 240) throw Error('练习数据的行数已改变')
         const fn = (await import(url))[entry]
         const boot = { x: '支持', y: '投入', B: expand ? 100 : 1000, seed: 2026 }
+        const power = {
+          mode: 'size',
+          alpha: 0.05,
+          target: 0.8,
+          loss: 10,
+          alternative: 'two',
+          effect: 0.5,
+        }
         const opts = {
+          ordinal: { kind: 'ordinal', y: '效能1', x: ['前测', '动机'] },
+          multinomial: { kind: 'multinomial', y: '年级', x: ['前测', '动机'] },
+          powerIndependent: { ...power, kind: 'independent' },
+          powerPaired: { ...power, kind: 'paired', mode: 'sensitivity', number: 34 },
+          powerOne: { ...power, kind: 'one', mode: 'power', alternative: 'one', number: 34 },
+          powerAnova: { ...power, kind: 'anova', groups: 3, effect: 0.25 },
+          powerRegression: { ...power, kind: 'regression', predictors: 4, tested: 1, effect: 0.15 },
           binary: { kind: 'binary', y: '再次达标', x: ['前测', '动机'], event: '1' },
           binaryFactor: {
             kind: 'binary',
@@ -253,7 +324,7 @@ async function measure(src, key, version, round) {
         const signal = new AbortController().signal
         window.work = rankTest
           ? () => fn(d, opts[method], method, signal)
-          : () => fn(method === 'powerReport' ? [] : d, opts[method], signal)
+          : () => fn(method.startsWith('power') ? [] : d, opts[method], signal)
       },
       {
         method: key,
@@ -261,7 +332,7 @@ async function measure(src, key, version, round) {
         url: src.entries[key],
         expand: large,
         rankTest: rank,
-        linear: target === '3.16' || mediation || target === '3.18',
+        linear: target === '3.16' || mediation || target === '3.18' || target === '3.19',
         exact: mode === 'exact',
       },
     )
@@ -288,7 +359,16 @@ async function measure(src, key, version, round) {
         return { cold, output, timings, chart: JSON.stringify(first.chart) }
       },
       {
-        warm: round < 0 ? 0 : mediation || key === 'iccReport' ? 1 : large ? 2 : 5,
+        warm:
+          round < 0
+            ? 0
+            : target === '3.19' && key.startsWith('power')
+              ? 25
+              : mediation || key === 'iccReport'
+                ? 1
+                : large
+                  ? 2
+                  : 5,
         repeat: !mediation,
       },
     )
@@ -311,7 +391,9 @@ async function measure(src, key, version, round) {
     const hash = createHash('sha256').update(text).digest('hex').slice(0, 16)
     if (failures.length || !result.output || result.output.includes('NaN'))
       throw Error(JSON.stringify(failures))
-    if (version === 1 && (worker || r.requests || calls.requests !== (mediation ? 1 : 0)))
+    const lazy =
+      category(key) && loads.length === 1 && loads[0].url.startsWith('/build/categorical-')
+    if (version === 1 && (worker || r.requests || calls.requests !== (mediation || lazy ? 1 : 0)))
       throw Error('原生计算出现异常请求或遗留 Worker ' + JSON.stringify({ worker, loads }))
     if (version === 0 && (!r.requests || !worker)) throw Error('未加载 webR')
     if (exportName(key) === 'factorialReport' && !result.chart) throw Error('缺少交互图')
@@ -329,6 +411,7 @@ async function measure(src, key, version, round) {
       r,
       hash,
       chart: result.chart,
+      report: category(key) ? text : undefined,
     }
   } finally {
     await ctx.close()
@@ -350,7 +433,13 @@ try {
   }
   for (const key of methods) {
     const pair = records.filter((row) => row.key === key)
-    if (new Set(pair.map((row) => row.hash)).size !== 1) throw Error('两版报告不一致 ' + key)
+    if (category(key)) {
+      checkCategory(
+        key,
+        pair.find((row) => row.version === 0).report,
+        pair.find((row) => row.version === 1).report,
+      )
+    } else if (new Set(pair.map((row) => row.hash)).size !== 1) throw Error('两版报告不一致 ' + key)
     if (target === '3.16' && new Set(pair.map((row) => row.chart)).size !== 1)
       throw Error('两版交互图不一致 ' + key)
     for (const version of [0, 1]) {
@@ -360,6 +449,7 @@ try {
       if (
         rows.some(
           (row) =>
+            row.hash !== hash ||
             row.worker !== worker ||
             row.packageBytes !== packageBytes ||
             row.packageRequests !== packageRequests ||
@@ -367,7 +457,7 @@ try {
             row.modules.gzip !== modules.gzip,
         )
       )
-        throw Error('请求量或 Worker 数不稳定 ' + key)
+        throw Error('报告、请求量或 Worker 数不稳定 ' + key)
       const cold = rows.map((row) => row.cold),
         warm = rows.map((row) => row.warm)
       console.log(

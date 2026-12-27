@@ -186,7 +186,7 @@
 
 ### Logistic 回归
 
-二元、有序或多项分类结果。分类因变量和预测变量。二元使用 TypeScript，有序和多项使用 webR · MASS 和 nnet。
+二元、有序或多项分类结果。分类因变量和预测变量。TypeScript。
 
 `LOGISTIC` · [统计练习](../public/practice.csv) · `{"y":"再次达标","x":["前测","动机"],"event":"1"}`
 

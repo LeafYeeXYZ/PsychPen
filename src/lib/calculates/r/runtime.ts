@@ -3,7 +3,7 @@ import type { WebR } from 'webr'
 import { progressFor, trackEngine } from '../task'
 import wrapper from './wrapper.R?raw'
 
-type Dependency = 'psych' | 'lavaan' | 'semTools' | 'MASS' | 'nnet' | 'nlme'
+type Dependency = 'psych' | 'lavaan' | 'semTools' | 'nlme'
 type Session = { r: WebR; packages: Set<Dependency>; versions: Map<string, string> }
 interface Job {
   script: string

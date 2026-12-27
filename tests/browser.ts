@@ -333,6 +333,41 @@ async function checkNative(signal: AbortSignal) {
     '二元 Logistic 编码或输出异常',
   )
   note('二元 Logistic 取消、改选事件与参照水平、预测和分类通过')
+  const grade = { kind: 'multinomial' as const, y: '年级', x: ['前测', '动机'] }
+  const item = { kind: 'ordinal' as const, y: '效能1', x: ['前测', '动机'] }
+  for (const model of [grade, item]) {
+    await cancel((s) => logisticReport(rows, model, s))
+    const report = await logisticReport(rows, model, signal)
+    template.innerHTML = renderMarkdown(report)
+    check(
+      report.includes(model.kind === 'ordinal' ? '阈值' : '相对风险比') &&
+        (model.kind === 'ordinal' || report.includes('| <i>6.668</i> | 4 | <i>.155</i> |')) &&
+        template.content.querySelectorAll('table').length === 2,
+      '有序或多项 Logistic 表格异常',
+    )
+  }
+  const design = {
+    mode: 'size' as const,
+    alpha: 0.05,
+    target: 0.8,
+    groups: 3,
+    predictors: 4,
+    tested: 1,
+    loss: 10,
+  }
+  for (const [kind, effect, expected] of [
+    ['independent', 0.5, 144],
+    ['one', 0.5, 38],
+    ['paired', 0.5, 38],
+    ['anova', 0.25, 177],
+    ['regression', 0.15, 62],
+  ] as const) {
+    const params = { ...design, kind, effect }
+    await cancel((s) => powerReport([], params, s))
+    const recommendation = await powerReport([], params, signal)
+    check(recommendation.includes('**' + expected + ' 人**'), '样本量不符 ' + kind)
+  }
+  note('有序和多项 Logistic、t 和 F 设计检验力取消与复算通过')
   const { active, idle } = rSessionCounts()
   check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
   note(

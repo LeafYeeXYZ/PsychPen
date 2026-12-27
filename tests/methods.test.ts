@@ -96,7 +96,7 @@ describe('逐项执行手册示例', () => {
         expect(entry.report.trim()).not.toHaveLength(0)
         expect(entry.report).not.toMatch(/undefined|NaN/)
         expect(entry.engine.startsWith('R version ')).toBe(
-          !['native', 'omega', 'worker', 'logistic'].includes(m.engine),
+          !['native', 'omega', 'worker'].includes(m.engine),
         )
         expect(!!entry.tables?.length).toBe(structured.has(label))
         const items = bookItems([entry])

@@ -20,6 +20,7 @@ export function likelihood(counts: number[], deviance: number, parameters: numbe
   const nullDeviance = -2 * counts.reduce((total, k) => total + k * Math.log(k / n), 0)
   const chi = nullDeviance - deviance
   if (!Number.isFinite(chi) || chi < -1e-9 * (1 + nullDeviance)) throw new Error(unstable)
+  // 仅截距模型也估计 K−1 个截距或阈值。似然比只检验额外的斜率。
   return [
     Math.max(0, chi),
     parameters - counts.length + 1,

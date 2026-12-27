@@ -1,7 +1,6 @@
 import type { DataRow } from '../../types'
 import { c2p } from '../statistics/distribution'
 import { binaryLogit } from '../statistics/regression/binary'
-import { rankError, unstable } from '../statistics/regression/logitBase'
 import { coefficient, stat, table, interval, probability, sampleSize } from './analysisResult'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
@@ -18,32 +17,6 @@ interface LogisticOptions {
   reference?: string
   event?: string
   kind: keyof typeof logisticKinds
-}
-async function categorical(
-  columns: number[][],
-  kind: 'ordinal' | 'multinomial',
-  signal: AbortSignal,
-) {
-  const [{ default: script }, { runR }] = await Promise.all([
-    import('./r/logistic.R?raw'),
-    import('./r/runtime'),
-  ])
-  const result = await runR(
-    {
-      script,
-      columns,
-      params: { kind },
-      dependency: kind === 'ordinal' ? 'MASS' : 'nnet',
-      failure: rankError,
-    },
-    signal,
-  )
-  if (result.has('unstable')) throw new Error(unstable)
-  return {
-    test: result.matrix('test'),
-    likelihood: result.row('likelihood'),
-    prediction: undefined,
-  }
 }
 
 export async function logisticReport(
@@ -83,9 +56,12 @@ export async function logisticReport(
   }
   if (valid.length <= columns.length || columns.length * labels.length > 500)
     throw new Error('样本量不足或模型参数过多')
+  const predictors = columns.slice(1)
   const fit = binary
-    ? await binaryLogit(columns[0], columns.slice(1), x.length, calculationBreaks(signal))
-    : await categorical(columns, kind, signal)
+    ? await binaryLogit(columns[0], predictors, x.length, calculationBreaks(signal))
+    : await (
+        await import('../statistics/regression/categorical')
+      ).categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
   const outcomes = labels.map(reportLabel)
   const [chi, df, aic, bic] = fit.likelihood
   if (!ordered) names.unshift('截距')

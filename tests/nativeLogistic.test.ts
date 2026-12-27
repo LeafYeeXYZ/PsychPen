@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { logisticReport } from '../src/lib/calculates/logistic'
 import { engineFor } from '../src/lib/calculates/task'
 import { binaryLogit } from '../src/lib/statistics/regression/binary'
+import { categoricalLogit } from '../src/lib/statistics/regression/categorical'
 
 vi.mock('webr', () => {
   throw Error('原生回归不应加载 webR')
@@ -118,5 +119,154 @@ describe('二元 Logistic', () => {
       }),
     ).rejects.toBe(controller.signal.reason)
     expect(await logisticReport(rows, options, signal)).toContain('样本内分类')
+  })
+})
+const levels = [-1, 2, 10]
+const survey = Array.from({ length: 180 }, (_, i) => ({
+  category: levels[(i + (i % 5) + Number(i % 7 === 1)) % 3],
+  score: Math.sin(i * 0.31) + i / 150,
+  group: i % 2 ? '乙' : '甲',
+  id: i % 3,
+}))
+const y3 = survey.map((r) => levels.indexOf(r.category)),
+  x3 = survey.map((r) => r.score),
+  g3 = survey.map((r) => Number(r.group === '乙'))
+
+describe('有序与多项 Logistic', () => {
+  it('均衡类别下有序阈值用累计频率的 logit，多项使用首类为基准', async () => {
+    const d = survey.map((r) => r.id)
+    const a = await categoricalLogit(d, [g3], 3, true, pause)
+    expect(a.likelihood[0]).toBeCloseTo(0, 10)
+    expect(a.likelihood[1]).toBe(1)
+    expect(a.test.map((r) => r[1])).toEqual([0, -Math.log(2), Math.log(2)])
+    const b = await categoricalLogit(d, [g3], 3, false, pause)
+    expect(b.likelihood[1]).toBe(2)
+    expect(b.test.map((r) => r[0])).toEqual([1, 1, 2, 2])
+    expect(b.test.map((r) => r[1])).toEqual([0, 0, 0, 0])
+    expect(b.test[0][2]).toBeCloseTo(Math.sqrt(2 / 30), 12)
+    expect(b.test[1][2]).toBeCloseTo(Math.sqrt(4 / 30), 12)
+  })
+  it('在二组频数表上直接核对比例优势方向与相对风险比', async () => {
+    // 两组在两个分割点的累积优势依次为 1:1、3:1 和 1:3、1:1。
+    const d = [60, 30, 30, 30, 30, 60].flatMap((n, j) => Array<number>(n).fill(j % 3))
+    const xg = d.map((_, i) => Number(i >= 120))
+    const a = await categoricalLogit(d, [xg], 3, true, pause)
+    expect(a.test[0][1]).toBeCloseTo(Math.log(3), 11)
+    expect(a.test[1][1]).toBeCloseTo(0, 11)
+    expect(a.test[2][1]).toBeCloseTo(Math.log(3), 11)
+    const m = await categoricalLogit(d, [xg], 3, false, pause)
+    expect(m.test[1][1]).toBeCloseTo(Math.log(2), 11)
+    expect(m.test[3][1]).toBeCloseTo(Math.log(4), 11)
+  })
+  it('有序结果按数值升序，反转等级后斜率反号且阈值按相反顺序变换', async () => {
+    const a = await categoricalLogit(y3, [x3, g3], 3, true, pause)
+    const b = await categoricalLogit(
+      y3.map((v) => 2 - v),
+      [x3, g3],
+      3,
+      true,
+      pause,
+    )
+    for (const [j, r] of b.test.entries()) {
+      const other = a.test[j < 2 ? j : 5 - j]
+      expect(r[1]).toBeCloseTo(-other[1], 10)
+      expect(r[2]).toBeCloseTo(other[2], 10)
+    }
+    expect(a.test[2][1]).toBeLessThan(a.test[3][1])
+    const out = await logisticReport(
+      survey,
+      { kind: 'ordinal', y: 'category', x: ['score'], factor: 'group', reference: '乙' },
+      signal,
+    )
+    expect(out).toContain('从低到高为 -1、2、10')
+    expect(out).toContain('阈值 -1 / 2')
+    expect(out).toContain('阈值 2 / 10')
+    expect(out).toContain('参照水平为 乙')
+    expect(out).not.toContain('样本内分类')
+  })
+  it('更换多项结果的参照类别相当于系数作差', async () => {
+    const a = await categoricalLogit(y3, [x3, g3], 3, false, pause)
+    const b = await categoricalLogit(
+      y3.map((v) => (v + 2) % 3),
+      [x3, g3],
+      3,
+      false,
+      pause,
+    )
+    for (let j = 0; j < 3; j++) {
+      expect(b.test[j][1]).toBeCloseTo(a.test[j + 3][1] - a.test[j][1], 10)
+      expect(b.test[j + 3][1]).toBeCloseTo(-a.test[j][1], 10)
+      expect(b.test[j + 3][2]).toBeCloseTo(a.test[j][2], 10)
+    }
+    expect(a.likelihood[0]).toBeCloseTo(b.likelihood[0], 10)
+    const out = await logisticReport(
+      survey,
+      { kind: 'multinomial', y: 'category', x: ['score'] },
+      signal,
+    )
+    expect(out).toContain('以 -1 为参照类别')
+    expect(out).toContain('相对风险比')
+  })
+  for (const ordered of [true, false]) {
+    const kind = ordered ? 'ordinal' : 'multinomial'
+    it(kind + ' 的平移与缩放不改变模型似然和标准化检验', async () => {
+      const a = await categoricalLogit(y3, [x3, g3], 3, ordered, pause)
+      const b = await categoricalLogit(y3, [x3.map((v) => v * 20 + 120), g3], 3, ordered, pause)
+      const slopes = ordered ? [0] : [1, 4]
+      for (const j of slopes) {
+        expect(b.test[j][1] * 20).toBeCloseTo(a.test[j][1], 10)
+        expect(b.test[j][2] * 20).toBeCloseTo(a.test[j][2], 10)
+        expect(b.test[j][4]).toBeCloseTo(a.test[j][4], 10)
+      }
+      a.likelihood.forEach((v, j) => expect(b.likelihood[j]).toBeCloseTo(v, 10))
+    })
+    it(kind + ' 拒绝秩亏、分类稀疏导致的分离与不合适的水平数', async () => {
+      await expect(categoricalLogit(y3, [x3, x3], 3, ordered, pause)).rejects.toThrow('共线')
+      await expect(categoricalLogit(y3, [y3], 3, ordered, pause)).rejects.toThrow('分离')
+      await expect(
+        categoricalLogit(
+          y3.map((v, i) => (g3[i] ? 0 : v)),
+          [g3],
+          3,
+          ordered,
+          pause,
+        ),
+      ).rejects.toThrow('分离')
+      await expect(
+        logisticReport(survey, { kind, y: 'group', x: ['score'] }, signal),
+      ).rejects.toThrow('三个水平')
+      await expect(logisticReport(survey, { kind, y: 'score', x: ['id'] }, signal)).rejects.toThrow(
+        '最多支持',
+      )
+    })
+    it(kind + ' 的高类别数、取消和重试', async () => {
+      const d = Array.from({ length: 400 }, (_, i) => i % 20)
+      const controller = new AbortController()
+      const job = logisticReport(survey, { kind, y: 'category', x: ['score'] }, controller.signal)
+      controller.abort()
+      await expect(job).rejects.toBe(controller.signal.reason)
+      const fit = await categoricalLogit(
+        d,
+        [d.map((_, i) => Math.floor(i / 20))],
+        20,
+        ordered,
+        pause,
+      )
+      expect(fit.test).toHaveLength(ordered ? 20 : 38)
+      expect(fit.test.flat().every(Number.isFinite)).toBe(true)
+      expect(engineFor(signal)).toBeUndefined()
+    })
+  }
+  it('有序结果拒绝文字等级，多项允许类别名称和缺失行剔除', async () => {
+    const text = survey.map((r) => ({ ...r, label: ['A', 'B', 'C'][r.id] }))
+    const opts = { y: 'label', x: ['score'] }
+    await expect(logisticReport(text, { kind: 'ordinal', ...opts }, signal)).rejects.toThrow('数值')
+    const result = await logisticReport(
+      [...text, { label: 'D' }],
+      { kind: 'multinomial', ...opts },
+      signal,
+    )
+    expect(result).toContain('因缺失排除 1 条')
+    expect(result).toContain('以 A 为参照类别')
   })
 })
