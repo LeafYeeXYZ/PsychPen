@@ -1,5 +1,7 @@
 import { sort } from './sort.ts'
 
+type Sample = number[] | Float64Array
+
 /**
  * Matrix class
  *
@@ -308,7 +310,7 @@ export class Matrix {
  * console.log(sum([1, 2, 3, 4, 5])) // 15
  * ```
  */
-export function sum(n: number[]): number {
+export function sum(n: Sample): number {
   let r = 0
   for (let i = 0; i < n.length; i++) {
     r += n[i]
@@ -328,7 +330,7 @@ export function sum(n: number[]): number {
  * console.log(mean([1, 2, 3, 4, 5])) // 3
  * ```
  */
-export function mean(data: number[]): number {
+export function mean(data: Sample): number {
   // 重复累加 0.1 等小数会产生舍入误差，使常数列被误判为有变异。
   if (data.length && data.every((value) => value === data[0])) return data[0]
   return sum(data) / data.length
@@ -372,9 +374,9 @@ export function median(data: number[], sorted = false): number {
  * console.log(quantile([1, 2, 3, 4, 5], 0.5)) // 3
  * ```
  */
-export function quantile(data: number[], q: number, sorted = false): number {
+export function quantile(data: Sample, q: number, sorted = false): number {
   const n = data.length
-  const a = sorted ? data : sort(data)
+  const a = sorted ? data : Array.isArray(data) ? sort(data) : data.toSorted()
   const i = Math.floor(q * (n - 1))
   const f = q * (n - 1) - i
   return f === 0 ? a[i] : a[i] + f * (a[i + 1] - a[i])
@@ -468,7 +470,7 @@ export function range(data: number[], sorted = false): number {
  * console.log(ss([1, 2, 3, 4, 5])) // 10
  * ```
  */
-export function ss(data: number[], _mean?: number): number {
+export function ss(data: Sample, _mean?: number): number {
   const m = _mean ?? mean(data)
   let r = 0
   for (let i = 0; i < data.length; i++) {
@@ -643,7 +645,7 @@ export function skewness(data: number[], sample = true, _mean?: number): number 
  * console.log(vari([1, 2, 3, 4, 5])) // 2.5
  * ```
  */
-export function vari(data: number[], sample = true, _mean?: number): number {
+export function vari(data: Sample, sample = true, _mean?: number): number {
   return ss(data, _mean) / (data.length - (sample ? 1 : 0))
 }
 
@@ -661,7 +663,7 @@ export function vari(data: number[], sample = true, _mean?: number): number {
  * console.log(std([1, 2, 3, 4, 5])) // 1.581...
  * ```
  */
-export function std(data: number[], sample = true, _mean?: number): number {
+export function std(data: Sample, sample = true, _mean?: number): number {
   return Math.sqrt(vari(data, sample, _mean))
 }
 

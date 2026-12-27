@@ -23,6 +23,9 @@ const storage = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('idb-keyval', () => ({
   get: (k: string) => Promise.resolve(storage.get(k)),
   set: (k: string, v: unknown) => Promise.resolve(storage.set(k, structuredClone(v))),
+  update: (key: string, change: (old: unknown) => unknown) => {
+    return Promise.resolve(storage.set(key, structuredClone(change(storage.get(key)))))
+  },
   setMany: (pairs: [string, unknown][]) =>
     Promise.resolve(pairs.forEach(([k, v]) => storage.set(k, structuredClone(v)))),
   delMany: (keys: string[]) => Promise.resolve(keys.forEach((k) => storage.delete(k))),
@@ -146,6 +149,60 @@ describe('本机分析记录', () => {
   beforeEach(async () => {
     await state().setData(null)
     await state().setData(rows)
+  })
+  it('只改筛选时复用完整处理行和摘要，重新打开后保留种子，初始快照不持有数据', async () => {
+    await state().updateData(
+      state().dataCols.map((c) =>
+        c.name === 'x' ? { ...c, missingValues: [2], subVars: { center: true } } : c,
+      ),
+    )
+    const { unfiltered, dataCols } = state()
+    expect(unfiltered?.[1].x).toBeUndefined()
+    expect(storage.get('data_rows')).toEqual(unfiltered)
+    const saved = storage.get('data_rows')
+    await state().setFilterExpression(':::x_中心化::: > 0')
+    expect(state().dataRows.map((row) => row.x)).toEqual([3, 4])
+    await state().setFilterExpression('Math.random() < 0.6', 77)
+    expect(state().unfiltered).toBe(unfiltered)
+    expect(state().dataCols).toBe(dataCols)
+    expect(storage.get('data_rows')).toBe(saved)
+    expect(storage.get('snapshot_version')).toBe(2)
+    vi.resetModules()
+    const { useData: restored } = await import('../src/hooks/useData')
+    expect(restored.getInitialState().data).toBeNull()
+    expect(restored.getInitialState().unfiltered).toBeUndefined()
+    expect(restored.getState().dataRows).toEqual(state().dataRows)
+    expect(restored.getState().study?.recipe.seed).toBe(77)
+    await restored.getState().setFilterExpression('')
+    expect(restored.getState().dataRows).toEqual(unfiltered)
+    await restored.getState().setData(null)
+    expect(restored.getState().unfiltered).toBeUndefined()
+    expect(restored.getState().dataRows).toEqual([])
+  })
+  it('旧版保存的筛选子集在首次改动前保持不变，改筛选时回到完整表', async () => {
+    storage.set('snapshot_version', 1)
+    storage.set('data_rows', rows.slice(2))
+    storage.set('filter_expression', ':::x::: > 2')
+    const saved = state().study
+    if (!saved) throw new Error('未加载测试数据')
+    storage.set('study', { ...saved, recipe: { ...saved.recipe, filter: ':::x::: > 2' } })
+    vi.resetModules()
+    const { useData: restored } = await import('../src/hooks/useData')
+    expect(restored.getState().dataRows).toEqual(rows.slice(2))
+    await restored.getState().setFilterExpression(':::x::: <= 2')
+    expect(restored.getState().dataRows).toEqual(rows.slice(0, 2))
+    expect(storage.get('snapshot_version')).toBe(2)
+    expect(storage.get('data_rows')).toBeNull()
+    await restored.getState().setData(null)
+  })
+  it('语法错误或其他标签页换表时旧筛选不会覆盖当前快照', async () => {
+    const initialState = state()
+    await expect(state().setFilterExpression(':::x::: ===')).rejects.toThrow()
+    expect(state()).toBe(initialState)
+    storage.set('study', { ...state().study, id: 'other' })
+    await expect(state().setFilterExpression(':::x::: > 2')).rejects.toThrow('其他页面')
+    expect(state()).toBe(initialState)
+    expect(storage.get('study')).toMatchObject({ id: 'other' })
   })
   it('保留前后人数、按旧步骤单独运行，不回写当前数据', async () => {
     remember(report, 'manual', signal())

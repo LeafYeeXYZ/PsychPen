@@ -7,6 +7,7 @@ import {
   mode,
   OneWayAnova,
   PearsonCorrTest,
+  pearsonSample,
   PeerAnova,
   quantile,
   range,
@@ -126,7 +127,7 @@ export function pearsonAnalysis(
   }
   if (!(alpha > 0 && alpha < 1)) throw new Error('显著性水平须大于 0 且小于 1')
   checkPairCount(variable.length)
-  const samples = numericColumns(rows, variable)
+  const samples = numericColumns(rows, variable).map(pearsonSample)
   const names = variable.map(reportLabel)
   const pairs: pub.Cell[][] = []
   const ps: number[] = []
@@ -152,7 +153,7 @@ export function pearsonAnalysis(
   if (corrected) adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
   const sample = {
-    n: samples[0].length,
+    n: samples[0].values.length,
     sample: '所有所选变量均有效的记录。',
     correction: correlationCorrections[correction],
   }
@@ -188,7 +189,7 @@ export function pearsonAnalysis(
   const report = `
 ## 1 Pearson 相关系数检验
 
-对变量${names.map((name) => `“${name}”`).join('、')}进行 Pearson 相关系数检验。所有检验均基于所选变量全部有效的 ${samples[0].length} 条记录。原假设为两个变量的总体相关系数等于零，显著性水平 α = ${alpha}。
+对变量${names.map((name) => `“${name}”`).join('、')}进行 Pearson 相关系数检验。所有检验均基于所选变量全部有效的 ${samples[0].values.length} 条记录。原假设为两个变量的总体相关系数等于零，显著性水平 α = ${alpha}。
 
 > 表 1 - Pearson 相关系数检验结果${corrected ? '（最后一列为校正 p，前面各项及区间均未校正）' : ''}
 

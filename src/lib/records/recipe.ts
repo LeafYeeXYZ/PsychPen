@@ -3,6 +3,7 @@ import { calculate, computeColumn } from '../calculates/pipeline'
 import type { Field } from '../study/fields'
 import { addScale, describeRule, reverseFormula, type ScaleRule } from '../study/score'
 import { reshape, describeShape, type Shape, type LongStep } from '../study/waves'
+import { shortId } from '../utils'
 
 export type ColumnSetting = Pick<
   Variable,
@@ -31,13 +32,6 @@ export interface Study {
   id: string
   revision: number
   recipe: Recipe
-}
-
-export function uniqueId() {
-  return (
-    globalThis.crypto?.randomUUID?.() ??
-    Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
-  )
 }
 
 async function digest(value: string) {
@@ -88,7 +82,7 @@ export async function newStudy(
   const source = { names, rows: data.length, digest: await sourceDigest(data, names), legacy }
   const configured = settings(cols)
   return {
-    id: uniqueId(),
+    id: shortId(),
     revision: 1,
     recipe: {
       source,

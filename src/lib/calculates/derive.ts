@@ -1,7 +1,7 @@
 import { kmeans } from 'ml-kmeans'
 
 import { ALLOWED_DISCRETE_METHODS, type DataRow, type Variable } from '../../types.ts'
-import { max, min } from '../statistics'
+import { max, min } from '../statistics/base'
 
 /**
  * 生成子变量

@@ -1,6 +1,15 @@
 import { runWorker } from '../calculates/task'
-import { ImportTypes } from './formats'
+import { downloadFile } from '../download'
+import { ImportTypes, type ExportTypes } from './formats'
 import type { Sheet } from './index'
+
+export type SheetJob =
+  | { file: File; type: ImportTypes }
+  | { rows: Sheet['rows']; type: ExportTypes; filename: string }
+
+function worker() {
+  return new Worker(new URL('./sheet.worker.ts', import.meta.url), { type: 'module' })
+}
 
 export const exampleNames = ['demo', 'mixed', 'profiles', 'questionnaire', 'practice'] as const
 export type Example = (typeof exampleNames)[number]
@@ -24,17 +33,31 @@ export async function loadRows(file?: File, signal?: AbortSignal, example: Examp
   const type = Object.values(ImportTypes).find((name) => name === ext)
   if (!type) throw new Error('不支持该文件格式，请选择下方列出的格式')
   const large = file.size > 1024 * 1024
-  if (large && typeof Worker !== 'undefined') {
-    const sheet = await runWorker<Sheet>(
-      () => new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' }),
-      { file, type },
-      signal ?? new AbortController().signal,
-    )
-    return { ...sheet, large }
-  }
-  const [{ parseSheet }, buffer] = await Promise.all([import('./index'), file.arrayBuffer()])
-  signal?.throwIfAborted()
-  const sheet = await parseSheet(buffer, type)
+  // Node 中的测试和工具直接使用同一解析器，浏览器产物只在 Worker 中打包。
+  const job: SheetJob = { file, type }
+  const sheet = import.meta.env.SSR
+    ? await (await import('./index')).parseSheet(await file.arrayBuffer(), type)
+    : await runWorker<Sheet>(worker, job, signal ?? new AbortController().signal)
   signal?.throwIfAborted()
   return { ...sheet, large }
+}
+
+export async function encodeSheet(
+  rows: Sheet['rows'],
+  type: ExportTypes,
+  filename: string,
+  signal: AbortSignal,
+) {
+  const job: SheetJob = { rows, type, filename }
+  return runWorker<Uint8Array<ArrayBuffer>>(worker, job, signal)
+}
+export async function downloadSheet(
+  rows: Sheet['rows'],
+  type: ExportTypes,
+  filename: string,
+  signal: AbortSignal,
+) {
+  const bytes = await encodeSheet(rows, type, filename, signal)
+  signal.throwIfAborted()
+  downloadFile(new Blob([bytes], { type: 'application/octet-stream' }), filename + '.' + type)
 }

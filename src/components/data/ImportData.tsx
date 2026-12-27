@@ -50,7 +50,13 @@ export function ImportData() {
     setReading(true)
     setProgress(file ? '正在导入 ' + file.name : '正在加载' + examples[example].label)
     try {
-      const { rows, large, fields } = await loadRows(file, signal, example)
+      // 读文件时并行准备工作区，空首页不加载统计与表格控件。
+      const [{ rows, large, fields }] = await Promise.all([
+        loadRows(file, signal, example),
+        import('../../lib/calculates/pipeline'),
+        import('../../lib/records/recipe'),
+        import('../views/Controls'),
+      ])
       signal.throwIfAborted()
       setReading(false)
       setProgress('正在汇总变量')

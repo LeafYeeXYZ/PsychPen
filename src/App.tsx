@@ -1,5 +1,3 @@
-import { ConfigProvider, message, theme } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
 import {
   X,
   BotMessageSquare,
@@ -11,13 +9,12 @@ import {
   Table2,
   Wrench,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useState } from 'react'
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 
-import { DataViewElement } from './components/views/DataView'
+import { ImportData } from './components/data/ImportData'
 import { MethodPicker } from './components/views/MethodPicker'
 import { PlotsView } from './components/views/PlotsView'
-import { StatisticsView } from './components/views/StatisticsView'
 import { ToolsView } from './components/views/ToolsView'
 import { VariableView } from './components/views/VariableView'
 import { Activity } from './components/widgets/Activity'
@@ -26,8 +23,15 @@ import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
 import { useStates, watchTheme } from './hooks/useStates'
 import { closeR } from './lib/calculates/r/runtime'
 
+const Controls = lazy(() => import('./components/views/Controls'))
+const StatisticsView = lazy(() =>
+  import('./components/views/StatisticsView').then((m) => ({ default: m.StatisticsView })),
+)
 const Drawer = lazy(() => import('antd/es/drawer'))
 const AI = lazy(() => import('./components/assistant/AI').then((m) => ({ default: m.AI })))
+const PreviewData = lazy(() =>
+  import('./components/data/PreviewData').then((m) => ({ default: m.PreviewData })),
+)
 const DataSummary = lazy(() =>
   import('./components/data/DataBar').then((m) => ({ default: m.DataSummary })),
 )
@@ -35,7 +39,7 @@ const DataActions = lazy(() =>
   import('./components/data/DataBar').then((m) => ({ default: m.DataActions })),
 )
 const sections = {
-  [MAIN_PAGES_LABELS.DATA]: [DataViewElement, Table2],
+  [MAIN_PAGES_LABELS.DATA]: [ImportData, Table2],
   [MAIN_PAGES_LABELS.VARIABLE]: [VariableView, SlidersHorizontal],
   [MAIN_PAGES_LABELS.PLOTS]: [PlotsView, ChartScatter],
   [MAIN_PAGES_LABELS.STATISTICS]: [StatisticsView, ChartNoAxesCombined],
@@ -113,25 +117,24 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
 }
 
 export function App() {
-  const dark = useStates((s) => s.isDarkMode)
   const hasData = useData((s) => Boolean(s.data))
-  const setMessage = useStates((s) => s.setMessageApi)
-  const [api, holder] = message.useMessage({ top: 72 })
   const page = useNav((s) => s.activeMainPage)
   const view = useNav((s) => s.currentPageInfo())
   const navigate = useNav((s) => s.setMainPage)
   const [showAI, setShowAI] = useState<boolean | null>(null)
+  // 先响应导航，等表头和内容一起就绪后切换，避免连续显示多层加载页。
+  const screen = page === MAIN_PAGES_LABELS.DATA ? (hasData ? 'table' : 'landing') : view
+  const ready = useDeferredValue(screen, 'landing')
+  const waiting = ready !== screen
+  const [activated, activate] = useState(false)
+  if (!activated && (ready !== 'landing' || showAI !== null)) activate(true)
   const [drawerWidth, setDrawerWidth] = useState(680)
-  const Page = sections[page][0]
-  const showTable = page === MAIN_PAGES_LABELS.DATA && hasData
+  const showTable = !waiting && screen === 'table'
+  const Page = showTable ? PreviewData : sections[page][0]
   const dataset = useData((s) => s.dataset)
   const revision = useData((s) => s.revision)
   // AI助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
-  useEffect(() => {
-    setMessage(api)
-    return () => setMessage(null)
-  }, [api, setMessage])
   useEffect(watchTheme, [])
   useEffect(() => {
     window.addEventListener('pagehide', closeR)
@@ -148,118 +151,76 @@ export function App() {
     document.title =
       'PsychPen · ' + (hasData || page !== '数据' ? page : '在线统计分析与数据可视化')
   }, [page, hasData])
+  const content = (
+    <>
+      <div className="app-shell bg">
+        <header
+          className="site-header"
+          data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
+        >
+          {showTable ? <DataSummary /> : <MethodPicker key={page} />}
+          <Menu openAssistant={() => setShowAI(true)} />
+          {showTable && <DataActions />}
+        </header>
+        <main key={view} className="workspace-body" aria-label={view}>
+          {waiting ? (
+            <Activity label={`正在加载${page}工作区`} />
+          ) : (
+            <Page key={analysis ? revision : page} />
+          )}
+        </main>
+      </div>
+      {showAI !== null && (
+        <Suspense
+          fallback={
+            <div className="runtime-status">
+              <Activity variant="inline" label="正在打开 AI 助手" />
+            </div>
+          }
+        >
+          <Drawer
+            title={
+              <span className="drawer-title">
+                <BotMessageSquare size={18} aria-hidden />
+                AI 助手
+              </span>
+            }
+            closeIcon={<X size={18} aria-hidden />}
+            closable={{ placement: 'end' }}
+            open={showAI}
+            onClose={() => setShowAI(false)}
+            size={drawerWidth}
+            styles={{ wrapper: { maxWidth: '100vw' }, body: { padding: 0 } }}
+            resizable={{
+              onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
+            }}
+          >
+            <Suspense fallback={<Activity label="正在加载 AI 助手" />}>
+              <AI key={dataset} close={() => setShowAI(false)} />
+            </Suspense>
+          </Drawer>
+        </Suspense>
+      )}
+    </>
+  )
   return (
-    <ConfigProvider
-      locale={zhCN}
-      button={{ autoInsertSpace: false }}
-      form={{ colon: false, scrollToFirstError: { block: 'nearest', focus: true } }}
-      renderEmpty={() => <div className="empty-choice">没有可选项</div>}
-      theme={{
-        algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: {
-          fontFamily: 'var(--font-sans)',
-          fontFamilyCode: 'var(--font-sans)',
-          borderRadius: 0,
-          controlHeight: 36,
-          lineHeight: 1.55,
-          colorTextSecondary: dark ? '#cbd5e1' : '#475569',
-          colorIcon: dark ? '#cbd5e1' : '#475569',
-          colorTextDisabled: dark ? '#94a3b8' : '#64748b',
-          colorBgContainerDisabled: dark ? '#111c32' : '#f1f5f9',
-          colorPrimaryBg: dark ? '#1e293b' : '#eff6ff',
-          colorFillAlter: dark ? '#1e293b' : '#f1f5f9',
-          colorSplit: dark ? '#475569' : '#cbd5e1',
-          boxShadowSecondary: '0 6px 22px rgb(15 23 42 / 0.12)',
-          boxShadow: '0 6px 22px rgb(15 23 42 / 0.12)',
-          colorPrimary: dark ? '#93c5fd' : '#1e40af',
-          colorTextLightSolid: dark ? '#020617' : '#ffffff',
-          colorTextPlaceholder: dark ? '#94a3b8' : '#64748b',
-          colorText: dark ? '#eff6ff' : '#172554',
-          colorBorder: dark ? '#64748b' : '#94a3b8',
-          colorBgContainer: dark ? '#0f172a' : '#ffffff',
-          colorBgElevated: dark ? '#0f172a' : '#fff',
-          colorBgLayout: dark ? '#020617' : '#fff',
-        },
-        components: {
-          Form: { itemMarginBottom: 18, verticalLabelPadding: '0 0 6px' },
-          Select: {
-            optionSelectedBg: dark ? '#1e293b' : '#eff6ff',
-            optionActiveBg: dark ? '#20314c' : '#f1f5f9',
-            optionSelectedColor: dark ? '#93c5fd' : '#1e40af',
-            multipleItemBg: dark ? '#1e293b' : '#eff6ff',
-          },
-          Button: { defaultShadow: 'none', primaryShadow: 'none', dangerShadow: 'none' },
-          Radio: {
-            buttonSolidCheckedBg: dark ? '#1e293b' : '#eff6ff',
-            buttonSolidCheckedColor: dark ? '#93c5fd' : '#1e40af',
-            buttonSolidCheckedHoverBg: dark ? '#263755' : '#dbeafe',
-            buttonSolidCheckedActiveBg: dark ? '#263755' : '#dbeafe',
-          },
-        },
+    <ErrorBoundary
+      FallbackComponent={ErrorFallback}
+      resetKeys={[page]}
+      onReset={() => {
+        navigate('数据')
+        setShowAI(false)
       }}
     >
-      <ErrorBoundary
-        FallbackComponent={ErrorFallback}
-        resetKeys={[page]}
-        onReset={() => {
-          navigate('数据')
-          setShowAI(false)
-        }}
+      <Suspense
+        fallback={
+          <div className="bg h-full">
+            <Activity label="正在加载工作区" />
+          </div>
+        }
       >
-        <div className="app-shell bg">
-          <header
-            className="site-header"
-            data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
-          >
-            <Suspense fallback={<Activity label="正在读取数据" variant="inline" />}>
-              {showTable ? <DataSummary /> : <MethodPicker key={page} />}
-            </Suspense>
-            <Menu openAssistant={() => setShowAI(true)} />
-            {showTable && (
-              <Suspense fallback={null}>
-                <DataActions />
-              </Suspense>
-            )}
-          </header>
-          <main key={view} className="workspace-body" aria-label={view}>
-            <Suspense fallback={<Activity label={`正在加载${page}工作区`} />}>
-              <Page key={analysis ? revision : page} />
-            </Suspense>
-          </main>
-        </div>
-        {showAI !== null && (
-          <Suspense
-            fallback={
-              <div className="runtime-status">
-                <Activity variant="inline" label="正在打开 AI 助手" />
-              </div>
-            }
-          >
-            <Drawer
-              title={
-                <span className="drawer-title">
-                  <BotMessageSquare size={18} aria-hidden />
-                  AI 助手
-                </span>
-              }
-              closeIcon={<X size={18} aria-hidden />}
-              closable={{ placement: 'end' }}
-              open={showAI}
-              onClose={() => setShowAI(false)}
-              size={drawerWidth}
-              styles={{ wrapper: { maxWidth: '100vw' }, body: { padding: 0 } }}
-              resizable={{
-                onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
-              }}
-            >
-              <Suspense fallback={<Activity label="正在加载 AI 助手" />}>
-                <AI key={dataset} close={() => setShowAI(false)} />
-              </Suspense>
-            </Drawer>
-          </Suspense>
-        )}
-        {holder}
-      </ErrorBoundary>
-    </ConfigProvider>
+        {activated ? <Controls>{content}</Controls> : content}
+      </Suspense>
+    </ErrorBoundary>
   )
 }

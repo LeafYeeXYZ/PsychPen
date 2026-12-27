@@ -1,42 +1,3 @@
-import type { DataRow } from '../types.ts'
-
-const MAX_VALUE = Number.MAX_SAFE_INTEGER / 10000
-const MIN_VALUE = Number.MIN_SAFE_INTEGER / 10000
-/**
- * 把数据转换为 DataRow
- * @param data 数据
- * @returns DataRow
- */
-export function transformData(data: Record<string, unknown>): DataRow {
-  return Object.fromEntries(
-    Object.entries(data).map(([key, value]) => {
-      if (value == null || (typeof value === 'string' && !value.trim())) {
-        return [key, undefined]
-      }
-      if (typeof value === 'string' && /^[-+]?0\d+$/.test(value.trim())) return [key, value]
-      if (typeof value === 'object')
-        return [
-          key,
-          value instanceof Date
-            ? value.toISOString()
-            : JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? String(v) : v)),
-        ]
-      const num = Number(value)
-      if (Number.isNaN(num) || num > MAX_VALUE || num < MIN_VALUE) {
-        return [
-          key,
-          typeof value === 'bigint' || typeof value === 'string'
-            ? String(value)
-            : typeof value === 'number'
-              ? String(value)
-              : undefined,
-        ]
-      }
-      return [key, num]
-    }),
-  )
-}
-
 // 仅用于数据表及表达式预览，避免显示浮点尾差或将很小的非零数显示为 0。
 export function displayValue(value: unknown, missing = '') {
   if (typeof value === 'number' && !Number.isInteger(value))
@@ -50,7 +11,10 @@ export function displayValue(value: unknown, missing = '') {
  * @returns 随机 ID
  */
 export function shortId(): string {
-  return crypto.randomUUID()
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
+  )
 }
 
 /**

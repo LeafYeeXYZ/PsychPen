@@ -40,6 +40,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     data,
     dataCols,
     dataRows,
+    unfiltered,
     isLargeData,
     filterExpression,
     study,
@@ -68,9 +69,10 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   const conflict = name.trim() && dataCols.some((c) => c.name === name.trim())
   const sample = useMemo(() => {
     const rows =
-      data && data.length !== dataRows.length ? calculate(dataCols, data).dataRows : dataRows
+      unfiltered ??
+      (data && data.length !== dataRows.length ? calculate(dataCols, data).dataRows : dataRows)
     return rows.slice(0, 5)
-  }, [data, dataCols, dataRows])
+  }, [data, dataCols, dataRows, unfiltered])
   const preview = useMemo(
     () => previewFormula(expression, dataCols, sample, compute, chosenSeed),
     [expression, dataCols, sample, compute, chosenSeed],

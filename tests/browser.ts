@@ -7,7 +7,8 @@ import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { activeWorkers, engineFor } from '../src/lib/calculates/task'
 import { printChart } from '../src/lib/publication/capture'
-import { loadRows } from '../src/lib/sheet/load'
+import { ExportTypes } from '../src/lib/sheet/formats'
+import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 
 function get<T extends HTMLElement>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
@@ -36,6 +37,32 @@ async function cancel(job: (signal: AbortSignal) => Promise<unknown>) {
     if (error !== controller.signal.reason) throw error
   }
 }
+async function fileRoundTrip(signal: AbortSignal) {
+  const rows = [
+    { 编号: '001', 题目: 1 },
+    { 编号: '002', 题目: 2.5 },
+    { 编号: '003', 题目: -3 },
+  ]
+  await cancel((s) => encodeSheet(rows, 'xlsx', '模拟', s))
+  check(activeWorkers() === 0, '取消导出后后台任务未释放')
+  for (const format of Object.values(ExportTypes)) {
+    const bytes = await encodeSheet(rows, format, '模拟', signal)
+    const result = await loadRows(new File([bytes], '模拟.' + format), signal)
+    check(
+      JSON.stringify(prepareRows(result.rows).data) === JSON.stringify(rows),
+      format + ' 往返内容不一致',
+    )
+    check(activeWorkers() === 0, format + ' 读写后后台任务未释放')
+  }
+  let rejected = false
+  try {
+    await loadRows(new File(['{}'], '错误.json'), signal)
+  } catch (e) {
+    rejected = e instanceof Error && e.message.includes('JSON')
+  }
+  check(rejected && activeWorkers() === 0, '异常文件未拒绝或任务未释放')
+  note('XLSX、CSV、Numbers、JSON 往返通过，取消和异常后后台任务 0')
+}
 async function largeFile(signal: AbortSignal) {
   const file = new File(
     ['a,b,c,d,e,f,g,h,i,j,k,l\n', '12345,2,3,4,5,6,7,8,9,10,11,12\n'.repeat(34000)],
@@ -55,6 +82,7 @@ async function largeFile(signal: AbortSignal) {
 }
 
 async function run(signal: AbortSignal) {
+  await fileRoundTrip(signal)
   await largeFile(signal)
   const mixed = prepareRows((await loadRows(undefined, signal, 'mixed')).rows).data
   const profiles = prepareRows((await loadRows(undefined, signal, 'profiles')).rows).data

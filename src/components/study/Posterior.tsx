@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { downloadFile } from '../../lib/download'
+import { downloadSheet } from '../../lib/sheet/load'
 import { alignPosterior } from '../../lib/study/posterior'
 import { Activity } from '../widgets/Activity'
 import { SheetDialog } from '../widgets/SheetDialog'
@@ -27,12 +28,12 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
     tell('')
     try {
       if (exporting && joined) {
-        const { downloadSheet } = await import('../../lib/sheet')
         if (task.signal.aborted || useData.getState().dataRows !== rows) return
-        downloadSheet(
+        await downloadSheet(
           data.map((_, i) => joined.rowAt(i)),
           'xlsx',
           'PsychPen-按标识对齐的剖面概率',
+          task.signal,
         )
         close()
       } else {
@@ -41,7 +42,7 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
           show(alignPosterior(text, data, rows, col))
       }
     } catch (e) {
-      tell(errorMessage(e))
+      if (!task.signal.aborted) tell(errorMessage(e))
     } finally {
       active.current = null
       task.abort()

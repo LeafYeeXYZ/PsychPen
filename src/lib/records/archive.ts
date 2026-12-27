@@ -2,7 +2,8 @@ import { version } from '../../../package.json'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
 import type { DataRow } from '../../types'
 import type { AnalysisOutput } from '../calculates/analysisResult'
-import { uniqueId, type Recipe, type Study } from './recipe'
+import { shortId } from '../utils'
+import type { Recipe, Study } from './recipe'
 
 export type MethodId = keyof typeof labels
 export type Method = (typeof labels)[MethodId]
@@ -54,7 +55,7 @@ export function entryOf(
       )
     : undefined
   return {
-    id: uniqueId(),
+    id: shortId(),
     study: study.id,
     revision: study.revision,
     created: Date.now(),

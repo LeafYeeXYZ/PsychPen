@@ -1,15 +1,16 @@
 import type { DataRow, Variable } from '../../types.ts'
-import { max, mean, min, mode, quantile, std } from '../statistics'
+import { mean, quantile, std } from '../statistics/base'
 
-function counts(values: DataRow[string][]) {
+function counts(rows: DataRow[], name: string) {
   let valid = 0
   const levels = new Set<string | number>()
-  for (const value of values) {
-    if (value === undefined) continue
+  for (const row of rows) {
+    const value = row[name]
+    if (value === undefined || !Object.hasOwn(row, name)) continue
     valid++
     levels.add(value)
   }
-  return { valid, missing: values.length - valid, unique: levels.size }
+  return { valid, missing: rows.length - valid, unique: levels.size }
 }
 
 // 筛选不会改动变量表的完整摘要。下拉选项和助手按同一份筛选快照按需统计。
@@ -22,9 +23,28 @@ export function filteredCounts(rows: DataRow[], name: string) {
   }
   const saved = columns.get(name)
   if (saved) return saved
-  const result = counts(rows.map((row) => row[name]))
+  const result = counts(rows, name)
   columns.set(name, result)
   return result
+}
+
+// 已排序样本只扫描一次。并列时保留最小众数，多个观测各仅出现一次则没有众数。
+function frequencies(values: Float64Array) {
+  let unique = 0,
+    longest = 0,
+    run = 0
+  let mode: number | undefined
+  for (let i = 0; i < values.length; i++) {
+    if (i === 0 || values[i] !== values[i - 1]) {
+      unique++
+      run = 0
+    }
+    if (++run > longest) {
+      longest = run
+      mode = values[i]
+    }
+  }
+  return { unique, mode: values.length > 1 && longest === 1 ? undefined : mode }
 }
 
 /**
@@ -39,7 +59,9 @@ export function describe(
   updatedCols: Variable[]
   updatedRows: DataRow[]
 } {
-  const updatedCols = dataCols.map(
+  const count = dataRows.length
+  const scratch = new Float64Array(dataCols.length ? count : 0)
+  const updatedCols = dataCols.map<Variable>(
     ({
       name,
       missingValues,
@@ -62,38 +84,35 @@ export function describe(
         scored,
         reversed,
       }
-      // 原始数据
-      const data = dataRows.map((row) => row[col.name])
-      // 基础统计量
-      const count = data.length
-      const { valid, missing, unique } = counts(data)
-      let type: '称名或等级数据' | '等距或等比数据' = '称名或等级数据'
-      if (
-        data.every((v) => v === undefined || typeof v === 'number') &&
-        data.some((v) => typeof v === 'number')
-      ) {
-        type = '等距或等比数据'
-        const nums = data.filter((v) => typeof v === 'number')
-        nums.sort((a, b) => a - b)
-        const _mean = mean(nums)
-        return {
-          ...col,
-          count,
-          missing,
-          valid,
-          unique,
-          type,
-          min: min(nums, true),
-          max: max(nums, true),
-          mean: _mean,
-          std: valid > 1 ? std(nums, true, _mean) : undefined,
-          q1: quantile(nums, 0.25, true),
-          q2: quantile(nums, 0.5, true),
-          q3: quantile(nums, 0.75, true),
-          mode: mode(nums),
-        }
+      let valid = 0
+      for (const row of dataRows) {
+        const value = row[name]
+        if (value === undefined) continue
+        if (typeof value !== 'number')
+          return { ...col, count, ...counts(dataRows, name), type: '称名或等级数据' }
+        scratch[valid++] = value
       }
-      return { ...col, count, missing, valid, unique, type }
+      if (!valid) return { ...col, count, missing: count, valid, unique: 0, type: '称名或等级数据' }
+      const nums = scratch.subarray(0, valid)
+      nums.sort()
+      const { unique, mode } = frequencies(nums)
+      const average = mean(nums)
+      return {
+        ...col,
+        count,
+        missing: count - valid,
+        valid,
+        unique,
+        type: '等距或等比数据',
+        min: nums[0],
+        max: nums[valid - 1],
+        mean: average,
+        std: valid > 1 ? std(nums, true, average) : undefined,
+        q1: quantile(nums, 0.25, true),
+        q2: quantile(nums, 0.5, true),
+        q3: quantile(nums, 0.75, true),
+        mode,
+      }
     },
   )
   return { updatedCols, updatedRows: dataRows }

@@ -24,6 +24,7 @@ export default defineConfig({
     ...(process.env.TEST_WEBR_PACKAGES === '1' && { reporters: ['default'], silent: false }),
   },
   optimizeDeps: { exclude: ['webr'] },
+  worker: { format: 'es' },
   staged: {
     '*': 'vp check --fix',
   },
@@ -149,6 +150,22 @@ export default defineConfig({
     ],
   },
   build: {
+    // 首页图标与按需图标分开聚合，保留独立的 React 缓存。
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+            { name: 'navigation', tags: ['$initial'], test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+            {
+              name: 'form-icons',
+              test: /node_modules[\\/]@ant-design[\\/]icons(?:-svg)?[\\/]/,
+            },
+          ],
+        },
+      },
+    },
     license: { fileName: 'licenses/dependencies.md' },
     target: ['chrome124', 'edge124', 'firefox124', 'safari17.4', 'ios17.4'],
     chunkSizeWarningLimit: 1000,

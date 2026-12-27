@@ -61,7 +61,7 @@ const bytes = (s: string) => new TextEncoder().encode(s).buffer
 
 describe('表格适配器', () => {
   it.each(Object.values(ExportTypes))('%s 导出后可以读回中文和小数', async (type) => {
-    const file = exportSheet(rows, type, '问卷/分数')
+    const file = await exportSheet(rows, type, '问卷/分数')
     expect(prepareRows(await importSheet(file.buffer, type)).data).toEqual(rows)
   })
   it('保留分隔符、换行和日期文本，空单元格标为缺失', async () => {

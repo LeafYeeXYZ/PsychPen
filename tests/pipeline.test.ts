@@ -57,6 +57,25 @@ describe('原始数据、变量和筛选', () => {
     expect(() => prepareRows([{ ' ': 1 }])).toThrow('不能为空')
     expect(() => prepareRows([])).toThrow('数据行')
   })
+  it('混合类型、列名和连续不同有效数逐列独立，重复众数取最小', () => {
+    const rows = [
+      { x: 3, y: 1, z: 'A', w: 2 },
+      { x: 4, y: 7, z: 'A', w: undefined },
+      { x: 4, z: 1, w: undefined },
+      { x: 3, z: undefined, w: undefined },
+    ]
+    const { dataCols } = calculate(
+      ['x', 'y', 'z', 'w'].map((name) => ({ name })),
+      rows,
+    )
+    expect(dataCols[0]).toMatchObject({ unique: 2, mode: 3, q2: 3.5 })
+    expect(dataCols[1]).toMatchObject({ valid: 2, mode: undefined, q2: 4 })
+    expect(dataCols[2]).toMatchObject({ unique: 2, valid: 3, missing: 1, type: '称名或等级数据' })
+    expect(dataCols[3]).toMatchObject({ valid: 1, mode: 2, q3: 2 })
+    const named = prepareRows([{ ['__proto__']: '007', constructor: 1 }, { ['__proto__']: '002' }])
+    expect(Object.hasOwn(named.data[0], '__proto__')).toBe(true)
+    expect(named.data[0]['__proto__']).toBe('007')
+  })
   it('以原始数据重算缺失值，清除设置后恢复原值', () => {
     const { data, cols } = prepareRows([{ x: -1 }, { x: 999 }, { x: 1 }])
     const settings: Variable[] = [

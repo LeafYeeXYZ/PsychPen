@@ -1,5 +1,5 @@
 import { ALLOWED_INTERPOLATION_METHODS as Method, type DataRow, type Variable } from '../../types'
-import { mean, median } from '../statistics'
+import { mean, median } from '../statistics/base'
 import { missingRule } from '../study/fields'
 
 type Point = { x: number; first: number; value: number; count: number }

@@ -1,10 +1,11 @@
 import { Input, Modal, Popconfirm, Popover, Select } from 'antd'
 import { Download, Filter, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
 import { ExportTypes } from '../../lib/sheet/formats'
+import { downloadSheet } from '../../lib/sheet/load'
 import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 
@@ -49,19 +50,25 @@ export function DataActions() {
   const [filename, setFilename] = useState('')
   const [format, setFormat] = useState<ExportTypes>('xlsx')
   const [task, setTask] = useState<'save' | 'clear'>()
+  const exporting = useRef<AbortController | null>(null)
+  useEffect(() => () => exporting.current?.abort(), [])
   async function save() {
-    if (disabled) return
+    if (disabled || exporting.current) return
+    const controller = new AbortController()
+    exporting.current = controller
     setDisabled(true)
     setTask('save')
     try {
-      const { downloadSheet } = await import('../../lib/sheet')
-      downloadSheet(dataRows, format, filename.trim() || 'psychpen')
+      await downloadSheet(dataRows, format, filename.trim() || 'psychpen', controller.signal)
       setExportOpen(false)
       setFilename('')
       messageApi?.success('导出完成')
     } catch (error) {
-      messageApi?.error(error instanceof Error ? error.message : '导出失败')
+      if (!controller.signal.aborted)
+        messageApi?.error(error instanceof Error ? error.message : '导出失败')
     } finally {
+      exporting.current = null
+      controller.abort()
       setTask(undefined)
       setDisabled(false)
     }
@@ -137,10 +144,10 @@ export function DataActions() {
             <button
               type="button"
               className="action-button"
-              disabled={disabled}
-              onClick={() => setExportOpen(false)}
+              disabled={disabled && task !== 'save'}
+              onClick={() => (task === 'save' ? exporting.current?.abort() : setExportOpen(false))}
             >
-              取消
+              {task === 'save' ? '取消导出' : '取消'}
             </button>
             <button
               type="button"

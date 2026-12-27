@@ -3,7 +3,7 @@ import { useData } from '../hooks/useData'
 import { useNav } from '../hooks/useNav'
 import { usePlotRequest } from '../hooks/usePlotRequest'
 import { downloadFile, downloadReport } from '../lib/download'
-import { loadRows, examples } from '../lib/sheet/load'
+import { loadRows, examples, downloadSheet } from '../lib/sheet/load'
 import { Funcs } from './enum'
 import { custom_export } from './funcs/data/custom_export'
 import { export_data } from './funcs/data/export_data'
@@ -69,9 +69,8 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
     return {
       summary: `将当前筛选后的 ${dataRows.length} 行数据导出为「${name}.${file_type}」。`,
       async run() {
-        const { downloadSheet } = await import('../lib/sheet')
-        signal.throwIfAborted()
-        downloadSheet(dataRows, file_type, name)
+        if (useData.getState().dataRows !== dataRows) throw new Error('数据已变更，请重试')
+        await downloadSheet(dataRows, file_type, name, signal)
       },
     }
   }

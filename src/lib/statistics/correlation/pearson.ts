@@ -1,5 +1,13 @@
-import { corr } from '../base.ts'
+import { mean, sp, ss } from '../base.ts'
 import { p2z, t2p } from '../distribution/index.ts'
+
+/** 只在同一批完整观测内复用列统计量，缺失处理和行顺序由调用方统一。 */
+export function pearsonSample(values: number[]) {
+  const center = mean(values)
+  return { values, center, squares: ss(values, center) }
+}
+
+type Sample = number[] | ReturnType<typeof pearsonSample>
 
 /**
  * Pearson correlation test
@@ -29,26 +37,27 @@ export class PearsonCorrTest {
 	 * ```
 	 * @throws {Error} 两个变量的有效记录数须相同
 	 */
-  constructor(x: number[], y: number[], alpha = 0.05) {
-    if (x.length !== y.length) {
-      throw new Error('两个变量的有效记录数须相同')
-    }
+  constructor(x: Sample, y: Sample, alpha = 0.05) {
+    const a = Array.isArray(x) ? pearsonSample(x) : x
+    const b = Array.isArray(y) ? pearsonSample(y) : y
+    const n = a.values.length
+    if (n !== b.values.length) throw new Error('两个变量的有效记录数须相同')
+    if (n < 3) throw new Error('相关检验至少需要三对完整记录')
     this.alpha = alpha
-    this.df = x.length - 2
-    if (x.length < 3) throw new Error('相关检验至少需要三对完整记录')
-    const r = corr(x, y)
+    this.df = n - 2
+    const r = sp(a.values, b.values, [a.center, b.center]) / Math.sqrt(a.squares * b.squares)
     if (!Number.isFinite(r)) throw new Error('变量缺少变异，无法计算相关系数')
     this.r = Math.min(1, Math.max(-1, r))
     this.r2 = this.r ** 2
     this.t = this.r * Math.sqrt(this.df / (1 - this.r2))
     this.p = t2p(this.t, this.df)
     // 三对观测可以计算相关系数及 t 检验，Fisher 区间则至少需要四对。
-    if (x.length < 4) {
+    if (n < 4) {
       this.ci = undefined
       return
     }
     const fisherZ = Math.atanh(this.r)
-    const delta = p2z(1 - alpha / 2) / Math.sqrt(x.length - 3)
+    const delta = p2z(1 - alpha / 2) / Math.sqrt(n - 3)
     this.ci = [Math.tanh(fisherZ - delta), Math.tanh(fisherZ + delta)]
   }
   /**
