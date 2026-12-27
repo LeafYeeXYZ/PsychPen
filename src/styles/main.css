@@ -5,6 +5,7 @@
 @import './controls.css';
 @import './records.css';
 @import './study.css';
+@import './publication.css';
 
 @custom-variant dark {
   &:where(

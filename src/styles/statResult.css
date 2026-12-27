@@ -175,6 +175,11 @@ a {
   margin: 1rem auto;
 }
 
+.cited-row {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
 .significant {
   color: var(--significant);
 }

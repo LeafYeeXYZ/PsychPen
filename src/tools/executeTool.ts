@@ -39,6 +39,7 @@ export interface ToolDisplay {
   kind: 'report' | 'utility' | 'workspace' | 'action' | 'declined' | 'error' | 'skipped'
   preview?: Preview
   analysis?: Analysis
+  reportNumber?: number
   plot?: Awaited<ReturnType<typeof executePlot>>
   revision?: number
   page?: string
@@ -103,6 +104,8 @@ export async function executeTool(
         notice: undefined,
         chart: undefined,
         attachment: undefined,
+        tables: undefined,
+        recordId: undefined,
         version: s.version + 1,
       }))
       return workspace(report, 'utility')
@@ -132,13 +135,14 @@ export async function executeTool(
     }
     case Funcs.GET_USER_STAT_RESULT: {
       get_user_stat_result.schema.parse(raw)
-      const { report, chart, initialValues } = useAnalysisState.getState()
+      const { report, chart, initialValues, recordId } = useAnalysisState.getState()
       const nav = useNav.getState()
       if (!report || nav.activeMainPage !== '统计') throw new Error('当前页面没有统计结果')
       const analysis = {
         method: nav.activeStatisticsViewSubPage,
         values: initialValues,
         report,
+        recordId,
         chart,
       }
       return { content: report, display: { label, kind: 'report', revision, analysis } }
@@ -182,18 +186,18 @@ export async function executeTool(
   if (tool) {
     if (!rows.length) throw new Error('筛选后没有可用数据')
     const before = captureWorkspace()
-    const { attachment, ...analysis } = await tool.execute(raw, {
+    const { attachment, tables, ...analysis } = await tool.execute(raw, {
       rows,
       cols,
       signal,
     })
     checkRevision(revision)
     const detached = before.changed()
-    remember(analysis, 'assistant', signal)
-    if (!detached) showAnalysis({ ...analysis, attachment })
+    const recordId = remember({ ...analysis, tables }, 'assistant', signal)
+    if (!detached) showAnalysis({ ...analysis, attachment, tables, recordId })
     return {
       content: analysis.report,
-      display: { label, kind: 'report', analysis, revision, detached },
+      display: { label, kind: 'report', analysis: { ...analysis, recordId }, revision, detached },
     }
   }
 

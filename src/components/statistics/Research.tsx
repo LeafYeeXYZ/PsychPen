@@ -2,7 +2,7 @@ import { Form, InputNumber, Select } from 'antd'
 
 import { useData } from '../../hooks/useData'
 import {
-  partialCorrelation,
+  partialAnalysis,
   compareCorrelations,
   shapiroReport,
   mcnemarReport,
@@ -60,7 +60,7 @@ export function Shapiro() {
 export function PartialCorrelation() {
   return (
     <AnalysisForm
-      calculate={partialCorrelation}
+      calculate={partialAnalysis}
       defaults={{ correction: 'holm' }}
       note="同一组控制变量用于所有相关系数。分类协变量请先建立虚拟变量"
     >

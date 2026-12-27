@@ -1,5 +1,6 @@
 import type { DataRow } from '../../types'
-import { coefficient, interval, sampleSize, stat, table } from './analysisResult'
+import * as pub from '../publication/table'
+import { sampleSize } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns } from './groups'
 import script from './r/mediation.R?raw'
 import { runR } from './r/runtime'
@@ -41,6 +42,13 @@ export function mediationPaths(nM: number, nControls: number, serial: boolean) {
 }
 
 export async function multipleMediationReport(
+  rows: DataRow[],
+  options: MultipleMediationOptions,
+  signal: AbortSignal,
+) {
+  return (await multipleMediationAnalysis(rows, options, signal)).report
+}
+export async function multipleMediationAnalysis(
   rows: DataRow[],
   options: MultipleMediationOptions,
   signal: AbortSignal,
@@ -102,11 +110,30 @@ export async function multipleMediationReport(
           : '有效重抽样不足，请检查各组的样本量与变量变异',
     )
   }
-  const names = variables.map(reportLabel)
-  const formatPath = (path: number[]) => path.map((i) => names[i]).join(' → ')
+  const formatPath = (path: number[]) => path.map((i) => variables[i]).join(' → ')
   const paths = edges.map(formatPath)
   const effects = [...routes.map(formatPath), '总间接效应', '直接效应', '总效应']
-  const labels = groups.labels.map(reportLabel)
+  const labels = groups.labels
+  const tables: pub.ResultTable[] = []
+  const sample =
+    '完整记录。X = ' +
+    x +
+    '，M = ' +
+    mediators.join('、') +
+    '，Y = ' +
+    y +
+    '。' +
+    (controls.length ? '控制 ' + controls.join('、') + '。' : '') +
+    (group ? '按 ' + group + ' 分组。' : '')
+  const method =
+    (nM === 1 ? '简单' : serial ? '链式' : '并行') +
+    '中介。组内按行 Bootstrap 百分位区间，非标准化估计，每组有效抽样 ' +
+    B +
+    ' 次，随机种子 ' +
+    seed +
+    '。'
+  const caution =
+    '直接与间接效应方向相反，或总效应区间包含零。请报告效应及区间，避免将间接效应与总效应之比解释为中介百分比。'
   const attempts = result.row('attempts')
   const parts = [
     `## ${nM === 1 ? '含协变量或分组的简单' : serial ? '链式' : '并行'}中介分析`,
@@ -117,36 +144,47 @@ export async function multipleMediationReport(
   for (let i = 0; i < labels.length; i++) {
     const data = result.matrix('g' + (i + 1))
     const values = data.map(([b, se, low, high, std]) => [
-      coefficient(b),
-      coefficient(se),
-      interval(low, high),
+      pub.estimate(b),
+      pub.estimate(se),
+      pub.bounds(low, high),
       low <= 0 && high >= 0 ? '是' : '否',
-      stat(std),
+      pub.value(std),
     ])
     const [indirect, direct, total] = data.slice(-3)
-    parts.push(
-      `### ${labels[i]}（n = ${counts[i]}）`,
-      `剔除 ${attempts[i] - B} 次无法估计的重抽样。`,
-      table(
+    const uncertain = direct[0] * indirect[0] < 0 || (total[2] <= 0 && total[3] >= 0)
+    const skip = `剔除 ${attempts[i] - B} 次无法估计的重抽样。`
+    const base = { sample, n: counts[i], confidence: 95, notes: [method, skip] }
+    const groupTables: pub.ResultTable[] = [
+      {
+        ...base,
+        id: 'paths-' + (i + 1),
+        title: labels[i] + '的路径系数',
         headers,
-        paths.map((path, j) => [path, ...values[j]]),
-      ),
-      table(
-        ['效应', ...headers.slice(1)],
-        effects.map((path, j) => [path, ...values[paths.length + j]]),
-      ),
+        rows: paths.map((p, j) => [p, ...values[j]]),
+      },
+      {
+        ...base,
+        id: 'effects-' + (i + 1),
+        title: labels[i] + '的中介效应',
+        headers: ['效应', ...headers.slice(1)],
+        rows: effects.map((p, j) => [p, ...values[paths.length + j]]),
+        notes: uncertain ? [...base.notes, caution] : base.notes,
+      },
+    ]
+    tables.push(...groupTables)
+    parts.push(
+      `### ${reportLabel(labels[i])}（n = ${counts[i]}）`,
+      skip,
+      ...groupTables.map((t) => pub.tableMarkdown(t)),
     )
-    if (direct[0] * indirect[0] < 0 || (total[2] <= 0 && total[3] >= 0))
-      parts.push(
-        '> 直接与间接效应方向相反，或总效应区间包含零。请报告效应及区间，避免将间接效应与总效应之比解释为中介百分比。',
-      )
+    if (uncertain) parts.push('> ' + caution)
   }
   if (group) {
     parts.push(
       '### 组间效应差异',
       '组内独立重抽样，逐次计算 A − B。区间针对每一项比较，未校正多重比较。',
     )
-    const differences: string[][] = []
+    const differences: pub.Cell[][] = []
     for (let i = 1; i < labels.length; i++)
       for (let j = 0; j < i; j++) {
         const diff = result.matrix(`d${j + 1}_${i + 1}`).slice(paths.length)
@@ -155,16 +193,31 @@ export async function multipleMediationReport(
             labels[j],
             labels[i],
             effects[k],
-            coefficient(b),
-            coefficient(se),
-            interval(low, high),
+            pub.estimate(b),
+            pub.estimate(se),
+            pub.bounds(low, high),
             low <= 0 && high >= 0 ? '是' : '否',
           ]),
         )
       }
-    parts.push(
-      table(['A', 'B', '路径或效应', '差值', 'Bootstrap SE', '95% CI', '区间含零'], differences),
-    )
+    const diff: pub.ResultTable = {
+      id: 'contrasts',
+      title: '组间效应差异',
+      sample,
+      n: valid.length,
+      confidence: 95,
+      correction: '未校正多重比较',
+      headers: ['A', 'B', '路径或效应', '差值', 'Bootstrap SE', '95% CI', '区间含零'],
+      rows: differences,
+      notes: [
+        method,
+        '各组独立重抽样，逐次计算 A − B。' +
+          labels.map((s, k) => s + ' n = ' + counts[k]).join('，') +
+          '。',
+      ],
+    }
+    tables.push(diff)
+    parts.push(pub.tableMarkdown(diff))
   }
-  return parts.join('\n\n')
+  return { report: parts.join('\n\n'), tables }
 }

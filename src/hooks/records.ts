@@ -11,10 +11,21 @@ export function remember(result: Completed, origin: Origin, signal: AbortSignal)
   if (!study || signal.aborted) return
   try {
     const { columns, values } = validateForm(result.method, result.values, dataCols)
-    record(entryOf({ ...result, values }, columns, study, dataRows, origin, engineFor(signal)))
+    const entry = entryOf(
+      { ...result, values },
+      columns,
+      study,
+      dataRows,
+      origin,
+      engineFor(signal),
+    )
+    record(entry)
+    return entry.id
   } catch {
-    record(entryOf(result, [], study, dataRows, origin, engineFor(signal)))
+    const entry = entryOf(result, [], study, dataRows, origin, engineFor(signal))
+    record(entry)
     useData.setState({ archiveNotice: '已保留报告，但当前参数不支持自动复算。请恢复参数后检查' })
+    return entry.id
   }
 }
 export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, previous?: Entry) {

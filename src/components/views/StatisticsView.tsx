@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, type ComponentType } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { STATISTICS_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
@@ -14,7 +14,7 @@ const RankTest = lazy(() => group().then((m) => ({ default: m.RankTest })))
 const research = () => import('../statistics/Research')
 const structuralmodels = () => import('../statistics/StructuralModels')
 const clustered = () => import('../statistics/ClusterModels')
-const pages = {
+const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.MULTILEVEL_MODEL]: lazy(() =>
     clustered().then((m) => ({ default: m.Multilevel })),
   ),

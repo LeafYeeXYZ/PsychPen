@@ -14,7 +14,7 @@ describe('方法选择器', () => {
     expect(Object.values(plots).flat().toSorted()).toEqual(Object.values(plot).toSorted())
     for (const list of [...Object.values(stats), ...Object.values(plots)]) {
       expect(list.length).toBeLessThanOrEqual(5)
-      list.forEach((item) => expect(methodDetails[item][0]).toBeTruthy())
+      list.forEach((item) => expect(methodDetails[item].summary).toBeTruthy())
     }
   })
   it('跨分类查找别名、缩写和带连字符的方法', () => {

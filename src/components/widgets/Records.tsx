@@ -3,6 +3,7 @@ import {
   Columns2,
   Copy,
   Download,
+  FilePenLine,
   History,
   Maximize2,
   Minimize2,
@@ -12,7 +13,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { rerun } from '../../hooks/records'
 import { showAnalysis } from '../../hooks/useAnalysis'
@@ -34,6 +35,7 @@ import { Activity } from './Activity'
 import { Result } from './Result'
 import { SheetDialog } from './SheetDialog'
 
+const Builder = lazy(() => import('../publication/Builder'))
 const origins = { manual: '手动计算', assistant: '助手计算', replay: '复算' }
 function reason(error: unknown) {
   return error instanceof Error ? error.message : '操作失败，请重试'
@@ -113,6 +115,7 @@ export function RecordBook({ close }: { close: () => void }) {
   const list = useData((s) => s.records)
   const study = useData((s) => s.study)
   const archiveNotice = useData((s) => s.archiveNotice)
+  const [book, compose] = useState<Entry[]>()
   const [comparing, compare] = useState(false)
   const [reading, read] = useState(false)
   const [selected, pick] = useState<string>()
@@ -218,8 +221,26 @@ export function RecordBook({ close }: { close: () => void }) {
       values: entry.values,
       report: current ? entry.report : '',
       chart: current ? entry.chart : undefined,
+      tables: current ? entry.tables : undefined,
+      recordId: current ? entry.id : undefined,
     })
   }
+  if (book?.length)
+    return (
+      <SheetDialog
+        close={close}
+        title={
+          <>
+            <FilePenLine size={19} aria-hidden />
+            编排报告
+          </>
+        }
+      >
+        <Suspense fallback={<Activity label="正在准备报告编排" />}>
+          <Builder entries={book} back={() => compose(undefined)} />
+        </Suspense>
+      </SheetDialog>
+    )
   return (
     <SheetDialog
       title={
@@ -271,6 +292,14 @@ export function RecordBook({ close }: { close: () => void }) {
           </button>
         ) : (
           <>
+            <button
+              type="button"
+              className="action-button primary"
+              disabled={!selection.length}
+              onClick={() => compose(selection)}
+            >
+              <FilePenLine size={14} /> 编排报告
+            </button>
             {selection.length === 2 && (
               <button type="button" className="action-button" onClick={() => compare(true)}>
                 <Columns2 size={14} /> 对照两条
@@ -539,7 +568,7 @@ export function RecordBook({ close }: { close: () => void }) {
       <p className="sheet-foot">
         {comparing
           ? '突出显示不同的数据处理步骤。完整行数供核对，各模型实际样本量见报告'
-          : '勾选两条可对照报告。记录随本机数据保存，达到上限时移出最早记录，清除或替换数据时一并清除。导出与批量复算从早到晚排列'}
+          : '勾选记录可编排报告，勾选两条可对照。记录随本机数据保存，达到上限时移出最早记录，清除或替换数据时一并清除。导出与批量复算从早到晚排列'}
       </p>
     </SheetDialog>
   )

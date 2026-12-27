@@ -1,3 +1,4 @@
+import type { ResultTable } from '../publication/table'
 import { markCoefficient, markP, markS } from '../utils'
 
 /** 图形只交给本地绘图组件。复制、下载和向助手返回的内容仍是纯 Markdown。 */
@@ -10,6 +11,7 @@ export interface ReportChart {
 }
 export interface AnalysisOutput {
   report: string
+  tables?: ResultTable[]
   chart?: ReportChart
   /** 逐行分类仅随当前结果存在，不写入历史消息。 */
   attachment?: Blob

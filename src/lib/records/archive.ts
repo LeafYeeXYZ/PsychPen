@@ -45,7 +45,7 @@ export function entryOf(
   engine?: string,
   previous?: Entry,
 ): Entry {
-  const { report, chart, values, method } = result
+  const { report, chart, tables, values, method } = result
   const complete = columns.length
     ? rows.reduce(
         (sum, row) =>
@@ -65,6 +65,7 @@ export function entryOf(
     values: structuredClone(values),
     report,
     chart,
+    tables: tables?.map((t) => ({ ...t, precision: t.precision ?? 3 })),
     recipe: study.recipe,
     columns,
     inputRows: rows.length,

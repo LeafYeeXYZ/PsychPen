@@ -7,13 +7,13 @@ import {
   metricLabels,
   type DescriptionOptions as Option,
 } from '../../lib/calculates/analysisOptions'
-import { descriptionReport } from '../../lib/calculates/analysisReports'
+import { descriptionAnalysis } from '../../lib/calculates/analysisReports'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function Description() {
-  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(descriptionReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(descriptionAnalysis)
   const [formType, setFormType] = useState<Option['type']>(initialValues?.type ?? 'peer')
   return (
     <div className="component-main">

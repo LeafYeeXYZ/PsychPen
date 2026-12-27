@@ -231,6 +231,9 @@ importers:
       echarts-stat:
         specifier: ^1.2.0
         version: 1.2.0
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       hyparquet:
         specifier: ^1.35.2
         version: 1.35.2

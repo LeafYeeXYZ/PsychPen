@@ -189,6 +189,21 @@
 .agent-entry[data-user='true'] {
   align-items: flex-end;
 }
+.agent-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.agent-sources .agent-small {
+  min-width: 0;
+  height: auto;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.agent-sources svg {
+  flex-shrink: 0;
+}
 .agent-author {
   font-size: 0.8rem;
   font-weight: bold;

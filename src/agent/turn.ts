@@ -108,6 +108,7 @@ export async function runTurn({
   let history: Message[] = [...messages, { role: 'user', id: shortId(), content: input }]
   const errors = new Set<string>()
   let revision = useData.getState().revision
+  let reports = 0
   try {
     for (let round = 0; round < 20; round++) {
       signal.throwIfAborted()
@@ -186,6 +187,8 @@ export async function runTurn({
             errors.add(key)
           }
         }
+        if (result.display.kind === 'report' && !result.display.detached)
+          result.display.reportNumber = ++reports
         history = [...history, { role: 'tool', id: shortId(), tool_call_id: call.id, ...result }]
         onMessages(history)
       }

@@ -59,7 +59,7 @@ export const analysisTools = [
         group,
       }
     },
-    async (values, { rows }) => (await reports()).descriptionReport(rows, values),
+    async (values, { rows }) => (await reports()).descriptionAnalysis(rows, values),
   ),
   analysis(
     Funcs.ONE_SAMPLE_T_TEST,
@@ -173,7 +173,7 @@ export const analysisTools = [
       values: { variable: input.variables, alpha: input.alpha, correction: input.correction },
       numeric: input.variables,
     }),
-    async (values, { rows }) => (await reports()).pearsonReport(rows, values),
+    async (values, { rows }) => (await reports()).pearsonAnalysis(rows, values),
   ),
   analysis(
     Funcs.ONE_LINEAR_REGRESSION,
@@ -181,7 +181,7 @@ export const analysisTools = [
     '用 independent_var 预测 dependent_var。',
     z.strictObject({ independent_var: column, dependent_var: column }),
     ({ independent_var: x, dependent_var: y }) => ({ values: { x, y }, numeric: [x, y] }),
-    async (values, { rows }) => (await tests()).oneLinearReport(rows, values),
+    async (values, { rows }) => (await tests()).oneLinearAnalysis(rows, values),
   ),
   analysis(
     Funcs.MULTI_LINEAR_REGRESSION,
@@ -250,6 +250,6 @@ export const analysisTools = [
       seed: z.int().min(0).max(2147483647).default(2026),
     }),
     (values) => ({ values, numeric: [values.x, values.m, values.y] }),
-    async (values, { rows, signal }) => (await tests()).mediationReport(rows, values, signal),
+    async (values, { rows, signal }) => (await tests()).mediationAnalysis(rows, values, signal),
   ),
 ]

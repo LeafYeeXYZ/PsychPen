@@ -12,6 +12,7 @@ import type { ToolDisplay } from '../../tools/executeTool'
 import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
 import { ChatMarkdown } from './ChatMarkdown'
+import { Sources } from './Sources'
 import { ToolCall, ActionPreview, type Pending } from './ToolCall'
 
 const compactionHints = {
@@ -100,7 +101,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
         }}
       >
         <div ref={entries} className="agent-entries">
-          {messages.map((message) => {
+          {messages.map((message, index) => {
             const user = message.role === 'user'
             const result = message.role === 'tool'
             const raw = typeof message.content === 'string' ? message.content : ''
@@ -135,6 +136,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                   ) : (
                     'PsychPen'
                   )}
+                  {report && display.reportNumber && <span> · R{display.reportNumber}</span>}
                 </div>
                 {report ? (
                   <div className="agent-report">
@@ -157,6 +159,9 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                     streaming={loading && last === message && message.role === 'assistant'}
                   />
                 ) : null}
+                {message.role === 'assistant' && !thinking && !(loading && last === message) && (
+                  <Sources messages={messages} index={index} revision={revision} />
+                )}
                 {stale && <p className="agent-hint">数据已变更，以上为变更前的结果</p>}
                 {message.excerpt !== undefined && (
                   <p className="agent-hint">
@@ -178,7 +183,10 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                         disabled={loading || Boolean(drawing)}
                         onClick={() => {
                           if (useData.getState().revision !== display.revision) return
-                          showAnalysis(analysis)
+                          const record = useData
+                            .getState()
+                            .records.find((e) => e.id === analysis.recordId)
+                          showAnalysis({ ...analysis, tables: record?.tables })
                           close()
                         }}
                       >

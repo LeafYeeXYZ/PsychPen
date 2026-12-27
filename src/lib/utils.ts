@@ -70,9 +70,10 @@ export function formatCoefficient(value: number) {
 }
 
 /** 表格仍用三位小数，但不能把很小的非零斜率或标准误显示为零。 */
-export function markCoefficient(value: number, p?: number, hideZero = true) {
-  if (value !== 0 && Math.abs(value) < 0.0005) return significant(value.toExponential(3), p)
-  return markS(value, p, hideZero)
+export function markCoefficient(value: number, p?: number, hideZero = true, digits = 3) {
+  if (value !== 0 && Math.abs(value) < 0.5 * 10 ** -digits)
+    return significant(value.toExponential(digits), p)
+  return markS(value, p, hideZero, digits)
 }
 
 /**
@@ -82,7 +83,7 @@ export function markCoefficient(value: number, p?: number, hideZero = true) {
  * @param hideZero 是否隐藏统计量前的 0
  * @returns 统计量
  */
-export function markS(statistic: unknown, p?: unknown, hideZero = true): string {
+export function markS(statistic: unknown, p?: unknown, hideZero = true, digits = 3): string {
   if (typeof statistic !== 'number') {
     return '(无)'
   }
@@ -91,8 +92,8 @@ export function markS(statistic: unknown, p?: unknown, hideZero = true): string 
   }
   if (!Number.isFinite(statistic)) return statistic > 0 ? '+∞' : '−∞'
   // 先舍入再省略前导零，避免 .9999 被格式化成 .000。
-  let formattedStat = statistic.toFixed(3)
-  if (formattedStat === '-0.000') formattedStat = '0.000'
+  let formattedStat = statistic.toFixed(digits)
+  if (+formattedStat === 0) formattedStat = (0).toFixed(digits)
   if (hideZero) formattedStat = formattedStat.replace(/^(-?)0\./, '$1.')
   return significant(formattedStat, p)
 }
@@ -118,40 +119,16 @@ function significant(formattedStat: string, p: unknown) {
  * @param hideZero 是否隐藏 p 值前的 0
  * @returns p 值
  */
-export function markP(p: unknown, hideZero = true): string {
-  if (typeof p !== 'number') {
-    return '(无)'
-  }
-  if (Number.isNaN(p)) {
-    return '(无)'
-  }
-  // 处理极端情况
-  if (p <= 0) {
-    return hideZero ? '<i><.001***</i>' : '<i><0.001***</i>'
-  }
-  if (p >= 1) {
-    return '<i>1</i>'
-  }
-  // 处理非常小的p值
-  if (p < 0.001) {
-    return hideZero ? '<i><.001***</i>' : '<i><0.001***</i>'
-  }
-  // 格式化p值
-  let formattedP = p.toFixed(3)
-  if (+formattedP === 1) {
-    return '<i>1</i>'
-  }
-  if (hideZero) {
-    formattedP = formattedP.slice(1)
-  }
-  // 添加显著性标记
-  if (p < 0.01) {
-    return `<i>${formattedP}**</i>`
-  }
-  if (p < 0.05) {
-    return `<i>${formattedP}*</i>`
-  }
-  return `<i>${formattedP}</i>`
+export function markP(p: unknown, hideZero = true, digits = 3, stars = true): string {
+  if (typeof p !== 'number' || Number.isNaN(p)) return '(无)'
+  const places = Math.max(3, digits)
+  if (p >= 1 || +p.toFixed(places) === 1) return '<i>1</i>'
+  const bound = 10 ** -places
+  const numeric = (p < bound ? bound : p).toFixed(places)
+  return significant(
+    (p < bound ? '<' : '') + (hideZero ? numeric.slice(1) : numeric),
+    stars ? p : undefined,
+  )
 }
 
 /**

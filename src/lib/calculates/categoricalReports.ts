@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import * as pub from '../publication/table'
 import { sum } from '../statistics/base'
 import { c2p } from '../statistics/distribution/c'
 import { fisherExact, ranks, spearman } from '../statistics/nonparam/rank'
@@ -14,43 +15,63 @@ import {
 } from './groups'
 import { reportLabel } from './reportLabel'
 
-export function spearmanReport(
-  rows: DataRow[],
-  { variables, correction = 'none' }: { variables: string[]; correction?: Correction },
-) {
+type RankOptions = { variables: string[]; correction?: Correction }
+export function spearmanReport(rows: DataRow[], options: RankOptions) {
+  return spearmanAnalysis(rows, options).report
+}
+export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'none' }: RankOptions) {
   if (variables.length < 2) throw new Error('请至少选择两个变量')
   uniqueVariables(variables)
   checkPairCount(variables.length)
-  const names = variables.map(reportLabel)
   const columns = numericColumns(rows, variables).map(ranks)
   const n = columns[0].values.length
-  const matrix: string[][] = names.map((_, i) => names.map((_name, j) => (i === j ? '1' : '')))
-  const pairs: string[][] = []
+  const matrix: pub.Cell[][] = variables.map((_, i) =>
+    variables.map((_name, j) => (i === j ? '1' : '')),
+  )
+  const pairs: pub.Cell[][] = []
   const ps: number[] = []
   for (let i = 0; i < columns.length; i++) {
     for (let j = i + 1; j < columns.length; j++) {
       const { rho, p, exact } = spearman(columns[i], columns[j])
-      matrix[i][j] = matrix[j][i] = stat(rho)
+      matrix[i][j] = matrix[j][i] = pub.value(rho)
       ps.push(p)
-      pairs.push([names[i], names[j], stat(rho), probability(p), exact ? '精确置换' : 't 近似'])
+      pairs.push([
+        variables[i],
+        variables[j],
+        pub.value(rho),
+        pub.probability(p),
+        exact ? '精确置换' : 't 近似',
+      ])
     }
   }
   const headers = ['变量 A', '变量 B', 'ρ', '双侧 p', '检验方法']
   if (correction !== 'none') {
     headers.push(correlationCorrections[correction] + ' p')
-    adjust(ps, correction).forEach((p, i) => pairs[i].push(probability(p)))
+    adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   }
-  return [
+  const note = '采用平均秩处理并列值。无并列且 n ≤ 9 时枚举秩排列，其余采用双侧 t 近似。'
+  const sample = {
+    n,
+    sample: '所有所选变量均有效的记录。',
+    correction: correlationCorrections[correction],
+    notes: [note],
+  }
+  const tables: pub.ResultTable[] = [
+    {
+      ...sample,
+      id: 'matrix',
+      title: 'Spearman 等级相关矩阵',
+      headers: ['ρ', ...variables],
+      rows: matrix.map((row, i) => [variables[i], ...row]),
+    },
+    { ...sample, id: 'pairs', title: 'Spearman 等级相关检验', headers, rows: pairs },
+  ]
+  const report = [
     '## Spearman 等级相关',
-    sampleSize(n, rows.length) +
-      '采用平均秩处理并列值。无并列且 n ≤ 9 时枚举秩排列，其余采用双侧 t 近似。' +
-      (correction === 'none' ? 'p 值未校正。' : ''),
-    table(
-      ['ρ', ...names],
-      matrix.map((row, i) => [names[i], ...row]),
-    ),
-    table(headers, pairs),
+    sampleSize(n, rows.length) + note + (correction === 'none' ? 'p 值未校正。' : ''),
+    ...tables.map((t) => pub.tableMarkdown(t)),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export type FrequencyOptions = {

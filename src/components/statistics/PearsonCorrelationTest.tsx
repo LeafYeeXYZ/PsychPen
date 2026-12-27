@@ -3,7 +3,7 @@ import { Form } from 'antd'
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { type PearsonOptions as Option } from '../../lib/calculates/analysisOptions'
-import { pearsonReport } from '../../lib/calculates/analysisReports'
+import { pearsonAnalysis } from '../../lib/calculates/analysisReports'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { SignificanceInput } from '../widgets/TestInputs'
@@ -11,7 +11,7 @@ import { VariableSelect } from '../widgets/VariableSelect'
 import { Choice } from './AnalysisForm'
 
 export function PearsonCorrelationTest() {
-  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(pearsonReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(pearsonAnalysis)
   return (
     <div className="component-main">
       <FormPanel>

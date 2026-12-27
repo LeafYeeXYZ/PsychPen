@@ -63,7 +63,7 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
             : uiText(notice)
           : power
             ? '估算所需样本量、检验力或最小可检出效应'
-            : methodDetails[method][0]}
+            : methodDetails[method].summary}
       </p>
       {!notice && <p>设置参数后点击「{plot ? '生成' : '计算'}」</p>}
     </div>

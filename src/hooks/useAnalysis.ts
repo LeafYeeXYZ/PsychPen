@@ -15,6 +15,7 @@ import { useData } from './useData'
 import { useNav, STATISTICS_SUB_PAGES_LABELS } from './useNav'
 
 interface AnalysisState extends AnalysisOutput {
+  recordId?: string
   notice?: string | { startedAt: number; label: string }
   initialValues: object
   version: number
@@ -31,6 +32,8 @@ function resetAnalysis() {
     report: '',
     chart: undefined,
     attachment: undefined,
+    tables: undefined,
+    recordId: undefined,
     notice: undefined,
     initialValues: {},
   })
@@ -56,17 +59,28 @@ if (import.meta.hot)
   })
 
 export interface Analysis extends AnalysisOutput {
+  recordId?: string
   method: STATISTICS_SUB_PAGES_LABELS
   values: object
 }
 
-export function showAnalysis({ method, values, report, chart, attachment }: Analysis) {
+export function showAnalysis({
+  method,
+  values,
+  report,
+  chart,
+  attachment,
+  tables,
+  recordId,
+}: Analysis) {
   useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: method })
   useAnalysisState.setState((s) => ({
     initialValues: values,
     report,
     chart,
     attachment,
+    tables,
+    recordId,
     notice: undefined,
     version: s.version + 1,
   }))
@@ -93,7 +107,14 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
     setDisabled(true)
     const start = Date.now()
     let notice = { startedAt: start, label: '正在计算' }
-    useAnalysisState.setState({ report: '', chart: undefined, attachment: undefined, notice })
+    useAnalysisState.setState({
+      report: '',
+      chart: undefined,
+      attachment: undefined,
+      tables: undefined,
+      recordId: undefined,
+      notice,
+    })
     const isCurrent = () => useAnalysisState.getState().notice === notice
     const untrack = trackTask(signal, (label) => {
       if (!isCurrent() || signal.aborted || label === notice.label) return
@@ -113,9 +134,15 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       const output = analysisOutput(await calculate(dataRows, values, signal))
       if (signal.aborted || !isCurrent()) return
       const nav = useNav.getState()
-      if (nav.activeMainPage === '统计')
-        remember({ ...output, method: nav.activeStatisticsViewSubPage, values }, 'manual', signal)
-      useAnalysisState.setState({ ...output, initialValues: values, notice: undefined })
+      const recordId =
+        nav.activeMainPage === '统计'
+          ? remember(
+              { ...output, method: nav.activeStatisticsViewSubPage, values },
+              'manual',
+              signal,
+            )
+          : undefined
+      useAnalysisState.setState({ ...output, recordId, initialValues: values, notice: undefined })
     } catch (error) {
       if (isCurrent()) {
         const message = signal.aborted

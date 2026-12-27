@@ -1,6 +1,5 @@
 import { Popover } from 'antd'
 import {
-  ArrowUpRight,
   Download,
   Calculator,
   Copy,
@@ -62,17 +61,8 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
       <Popover
         content={
           <div className="max-w-60 text-sm">
-            复制或下载 Markdown，可粘贴到编辑器，也可以用{' '}
-            <a
-              href="https://github.com/LeafYeeXYZ/EasyPaper"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center"
-            >
-              EasyPaper
-              <ArrowUpRight size={14} />
-            </a>{' '}
-            生成三线表
+            复制或下载 Markdown。要导出 Word
+            或复制到电子表格，请在「分析记录」中勾选结果并选择「编排报告」
           </div>
         }
         trigger={['hover', 'focus']}

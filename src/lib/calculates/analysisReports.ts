@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import * as pub from '../publication/table'
 import {
   max,
   mean,
@@ -54,11 +55,14 @@ function describeSample(sample: number[], statistic: Metric[]) {
         ? (sorted ??= sample.toSorted((a, b) => a - b))
         : sample
     const value = values.length ? metrics[key](values) : undefined
-    return key === 'count' || key === 'unique' ? String(value ?? 0) : markS(value)
+    return key === 'count' || key === 'unique' ? (value ?? 0) : pub.value(value, undefined, '(无)')
   })
 }
 
 export function descriptionReport(rows: DataRow[], options: DescriptionOptions) {
+  return descriptionAnalysis(rows, options).report
+}
+export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions) {
   const { type, variable, group, variables, statistic } = options
   if (!statistic.length) throw new Error('请选择描述统计量')
   if (new Set(statistic).size !== statistic.length) throw new Error('描述统计量不能重复')
@@ -81,22 +85,39 @@ export function descriptionReport(rows: DataRow[], options: DescriptionOptions) 
     samples = grouped.data
     summary = `按“${reportLabel(group)}”分组，对“${reportLabel(variable)}”进行描述统计。`
   }
-  return `
+  const notes = statistic.includes('mode')
+    ? ['多个观测均只出现一次时没有众数。并列时显示最小的众数。']
+    : []
+  const result: pub.ResultTable = {
+    id: 'summary',
+    title: '描述统计结果',
+    headers: [type === 'peer' ? '变量' : '组别', ...statistic.map((k) => metricLabels[k])],
+    rows: samples.map((sample, i) => [labels[i], ...describeSample(sample, statistic)]),
+    sample:
+      type === 'peer'
+        ? summary
+        : '按“' + group + '”分组，对“' + variable + '”进行描述统计，要求组别和数值都有效。',
+    counts: samples.map((s) => s.length),
+    notes,
+  }
+  const report = `
 ## 1 描述统计
 
 ${summary}
 
 > 表 1 - 描述统计结果
 
-| ${type === 'peer' ? '变量' : '组别'} | ${statistic.map((key) => metricLabels[key]).join(' | ')} |
-| :---: | ${statistic.map(() => ':---:').join(' | ')} |
-${samples.map((sample, i) => `| ${reportLabel(labels[i])} | ${describeSample(sample, statistic).join(' | ')} |`).join('\n')}
+${pub.tableMarkdown(result)}
 
-${statistic.includes('mode') ? '多个观测均只出现一次时没有众数。并列时显示最小的众数。' : ''}
+${notes.join('\n')}
 `
+  return { report, tables: [result] }
 }
 
-export function pearsonReport(
+export function pearsonReport(rows: DataRow[], options: PearsonOptions) {
+  return pearsonAnalysis(rows, options).report
+}
+export function pearsonAnalysis(
   rows: DataRow[],
   { variable, alpha, correction = 'none' }: PearsonOptions,
 ) {
@@ -107,45 +128,79 @@ export function pearsonReport(
   checkPairCount(variable.length)
   const samples = numericColumns(rows, variable)
   const names = variable.map(reportLabel)
-  const pairs: string[] = []
+  const pairs: pub.Cell[][] = []
   const ps: number[] = []
-  const matrix = names.map(() => names.map(() => '-'))
+  const matrix: pub.Cell[][] = names.map(() => names.map(() => '-'))
+  const corrected = correction !== 'none'
   for (let i = 0; i < names.length - 1; i++) {
     for (let j = i + 1; j < names.length; j++) {
       const { r, r2, ci, t, p, df } = new PearsonCorrTest(samples[i], samples[j], alpha)
-      const interval = ci ? `[${markS(ci[0])}, ${markS(ci[1])}]` : '需至少四对'
       ps.push(p)
-      matrix[i][j] = matrix[j][i] = markS(r, correction === 'none' ? p : undefined)
-      pairs.push(
-        `| ${names[i]} | ${names[j]} | ${matrix[i][j]} | ${markS(r2, p)} | ${interval} | ${markS(t, p)} | ${markP(p)} | ${df} |`,
-      )
+      matrix[i][j] = matrix[j][i] = pub.value(r, corrected ? undefined : p)
+      pairs.push([
+        variable[i],
+        variable[j],
+        matrix[i][j],
+        pub.value(r2, p),
+        ci ? pub.bounds(ci[0], ci[1], false) : '需至少四对',
+        pub.value(t, p),
+        pub.probability(p),
+        df,
+      ])
     }
   }
-  const corrected = correction !== 'none'
-  if (corrected)
-    adjust(ps, correction).forEach((p, i) => {
-      pairs[i] += ` ${markP(p)} |`
-    })
+  if (corrected) adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
-  return `
+  const sample = {
+    n: samples[0].length,
+    sample: '所有所选变量均有效的记录。',
+    correction: correlationCorrections[correction],
+  }
+  const tables: pub.ResultTable[] = [
+    {
+      id: 'pairs',
+      title: 'Pearson 相关系数检验结果',
+      ...sample,
+      confidence,
+      headers: [
+        '变量A',
+        '变量B',
+        '相关系数(r)',
+        '测定系数(r²)',
+        confidence + '%置信区间',
+        't',
+        'p',
+        '自由度',
+        ...(corrected ? [sample.correction + ' p'] : []),
+      ],
+      rows: pairs,
+      notes: corrected ? ['最后一列为校正 p，前面各项及区间均未校正。'] : [],
+    },
+    {
+      id: 'matrix',
+      title: 'Pearson 相关系数矩阵',
+      ...sample,
+      headers: ['', ...variable],
+      rows: matrix.map((row, i) => [variable[i], ...row]),
+      notes: corrected ? ['矩阵仅列出相关系数，校正 p 见逐对检验。'] : [],
+    },
+  ]
+  const report = `
 ## 1 Pearson 相关系数检验
 
 对变量${names.map((name) => `“${name}”`).join('、')}进行 Pearson 相关系数检验。所有检验均基于所选变量全部有效的 ${samples[0].length} 条记录。原假设为两个变量的总体相关系数等于零，显著性水平 α = ${alpha}。
 
 > 表 1 - Pearson 相关系数检验结果${corrected ? '（最后一列为校正 p，前面各项及区间均未校正）' : ''}
 
-| 变量A | 变量B | 相关系数(r) | 测定系数(r²) | ${confidence}%置信区间 | t | p | 自由度 |${corrected ? ' ' + correlationCorrections[correction] + ' p |' : ''}
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |${corrected ? ' :---: |' : ''}
-${pairs.join('\n')}
+${pub.tableMarkdown(tables[0])}
 
 ## 2 相关系数矩阵
 
 > 表 2 - 相关系数矩阵
 
-|  | ${names.join(' | ')} |
-| :---: | ${names.map(() => ':---:').join(' | ')} |
-${matrix.map((values, i) => `| ${names[i]} | ${values.join(' | ')} |`).join('\n')}
+${pub.tableMarkdown(tables[1])}
 `
+  return { report, tables }
 }
 
 export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: OneWayAnovaOptions) {

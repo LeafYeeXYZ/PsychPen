@@ -1,6 +1,6 @@
 {
   "name": "psych-pen",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "private": true,
   "description": "AI powered web statistic app for Psychology and Education",
   "homepage": "https://github.com/LeafYeeXYZ/PsychPen#readme",
@@ -23,6 +23,7 @@
     "test": "vp test run",
     "check": "cf workers types && vp fmt && vp lint",
     "ci": "cf workers types && vp check && vp test run && vp build",
+    "methods": "node scripts/methods.ts",
     "release:create": "commit-and-tag-version",
     "release:push": "git push --follow-tags origin main",
     "deploy:check": "vp build && cf deploy --dry-run --prebuilt --mode production",
@@ -39,6 +40,7 @@
     "echarts": "^6.1.0",
     "echarts-gl": "^2.1.0",
     "echarts-stat": "^1.2.0",
+    "fflate": "0.8.4",
     "hyparquet": "^1.35.2",
     "idb-keyval": "^6.3.0",
     "jsep": "^1.6.0",

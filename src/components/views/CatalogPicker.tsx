@@ -215,7 +215,7 @@ export function CatalogPicker<T extends CatalogMethod>({
                 >
                   <span>
                     {method}
-                    <small>{methodDetails[method][0]}</small>
+                    <small>{methodDetails[method].summary}</small>
                   </span>
                   {method === active && <Check size={17} aria-hidden />}
                 </button>

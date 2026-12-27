@@ -180,7 +180,9 @@ describe('中介分析 Worker', () => {
       terminate = terminate
       postMessage(value: MediationInput) {
         input = value
-        const data: WorkerReply<string> = { result: buildMediationReport(value) }
+        const data: WorkerReply<ReturnType<typeof buildMediationReport>> = {
+          result: buildMediationReport(value),
+        }
         this.dispatchEvent(new MessageEvent('message', { data }))
       }
     }

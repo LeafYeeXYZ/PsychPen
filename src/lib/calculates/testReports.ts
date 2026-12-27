@@ -1,4 +1,6 @@
 import type { DataRow } from '../../types'
+import { modelDetails } from '../publication/linear'
+import * as pub from '../publication/table'
 import {
   KurtosisTest,
   LeveneTest,
@@ -6,7 +8,7 @@ import {
   OneSampleKSTest,
   SkewnessTest,
 } from '../statistics'
-import { formatCoefficient, markCoefficient, markP, markS } from '../utils'
+import { formatCoefficient, markP, markS } from '../utils'
 import { numericColumns, splitGroups } from './groups'
 import type { MediationInput } from './mediationReport'
 import { reportLabel } from './reportLabel'
@@ -124,6 +126,9 @@ function isConstant(column: number[]) {
 }
 
 export function oneLinearReport(rows: DataRow[], values: OneLinearOptions) {
+  return oneLinearAnalysis(rows, values).report
+}
+export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
   if (values.x === values.y) throw new Error('自变量和因变量不能相同')
   const [xData, yData] = numericColumns(rows, [values.x, values.y])
   if (xData.length < 3) throw new Error('一元线性回归至少需要三条完整记录')
@@ -132,37 +137,66 @@ export function oneLinearReport(rows: DataRow[], values: OneLinearOptions) {
   const m = new LinearRegressionOne(xData, yData)
   const x = reportLabel(values.x)
   const y = reportLabel(values.y)
-  return `
+  const sample = '用“' + values.x + '”预测“' + values.y + '”，两列均有效。'
+  const n = xData.length
+  const tables: pub.ResultTable[] = [
+    {
+      id: 'model',
+      title: '一元线性回归模型',
+      sample,
+      n,
+      headers: ['a (截距)', 'b (斜率)', 'F', 't', 'p', '测定系数 (R²)'],
+      rows: [
+        [
+          pub.estimate(m.b0),
+          pub.estimate(m.b1),
+          pub.value(m.F, m.p, '(无)'),
+          pub.value(m.t, m.p, '(无)'),
+          pub.probability(m.p, '(无)'),
+          pub.value(m.r2),
+        ],
+      ],
+      notes: m.SSe === 0 ? ['模型完全拟合，残差方差为零，无法进行 t 检验和 F 检验。'] : [],
+    },
+    modelDetails(m, sample),
+    {
+      id: 'summary',
+      title: '回归变量描述统计',
+      sample,
+      n,
+      headers: ['变量', '均值', '标准差'],
+      rows: [
+        [values.x, pub.value(m.xMean), pub.value(m.xStd)],
+        [values.y, pub.value(m.yMean), pub.value(m.yStd)],
+      ],
+    },
+  ]
+  const report = `
 ## 1 一元线性回归
 
 对自变量（x）“${x}”和因变量（y）“${y}”进行一元线性回归分析，共 ${xData.length} 条完整记录。原假设（H<sub>0</sub>）为斜率等于 0，显著性水平 α = 0.05。最终模型为 y = ${formatCoefficient(m.b0)} ${m.b1 < 0 ? '−' : '+'} ${formatCoefficient(Math.abs(m.b1))} × x。${m.SSe === 0 ? '模型完全拟合，残差方差为零，无法进行 t 检验和 F 检验。' : ''}
 
 > 表 1 - 一元线性回归模型
 
-| a (截距) | b (斜率) | F | t | p | 测定系数 (R²) |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| ${markCoefficient(m.b0)} | ${markCoefficient(m.b1)} | ${markS(m.F, m.p)} | ${markS(m.t, m.p)} | ${markP(m.p)} | ${markS(m.r2)} |
+${pub.tableMarkdown(tables[0])}
 
 > 表 2 - 模型细节
 
-| 误差项 | 自由度 (df) | 平方和 (SS) | 均方 (MS) |
-| :---: | :---: | :---: | :---: |
-| 总和 (T) | ${m.dfT} | ${markS(m.SSt)} | ${markS(m.SSt / m.dfT)} |
-| 回归 (R) | ${m.dfR} | ${markS(m.SSr)} | ${markS(m.SSr / m.dfR)} |
-| 残差 (E) | ${m.dfE} | ${markS(m.SSe)} | ${markS(m.SSe / m.dfE)} |
+${pub.tableMarkdown(tables[1])}
 
 ## 2 描述统计
 
 > 表 3 - 描述统计
 
-| 变量 | 均值 | 标准差 |
-| :---: | :---: | :---: |
-| ${x} | ${markS(m.xMean)} | ${markS(m.xStd)} |
-| ${y} | ${markS(m.yMean)} | ${markS(m.yStd)} |
+${pub.tableMarkdown(tables[2])}
 `
+  return { report, tables }
 }
 
 export function mediationReport(rows: DataRow[], values: MediationOptions, signal: AbortSignal) {
+  return mediationAnalysis(rows, values, signal).then((output) => output.report)
+}
+export function mediationAnalysis(rows: DataRow[], values: MediationOptions, signal: AbortSignal) {
   signal.throwIfAborted()
   const { x, m, y, B } = values
   if (new Set([x, m, y]).size !== 3) throw new Error('自变量、中介变量、因变量不能相同')

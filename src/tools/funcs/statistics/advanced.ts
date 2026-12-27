@@ -67,7 +67,7 @@ export const additionalTools = [
       correction: z.enum(['none', ...adjustments]).optional(),
     }),
     (values) => ({ values, numeric: values.variables }),
-    async (values, { rows }) => (await categorical()).spearmanReport(rows, values),
+    async (values, { rows }) => (await categorical()).spearmanAnalysis(rows, values),
   ),
   analysis(
     Funcs.MANN_WHITNEY,
@@ -175,7 +175,7 @@ export const additionalTools = [
       group: v.kind === 'categorical' ? v.w : undefined,
     }),
     async (v, { rows, signal }) =>
-      (await import('../../../lib/calculates/conditional')).conditionalReport(rows, v, signal),
+      (await import('../../../lib/calculates/conditional')).conditionalAnalysis(rows, v, signal),
   ),
   analysis(
     Funcs.STRUCTURAL_EQUATION_MODEL,
@@ -217,7 +217,7 @@ export const additionalTools = [
       group: values.group,
     }),
     async (values, { rows, signal }) =>
-      (await import('../../../lib/calculates/multipleMediation')).multipleMediationReport(
+      (await import('../../../lib/calculates/multipleMediation')).multipleMediationAnalysis(
         rows,
         values,
         signal,

@@ -1,7 +1,7 @@
 import { buildMediationReport, type MediationInput } from './mediationReport'
 import type { WorkerReply } from './task'
 globalThis.addEventListener('message', ({ data }: MessageEvent<MediationInput>) => {
-  let result: WorkerReply<string>
+  let result: WorkerReply<ReturnType<typeof buildMediationReport>>
   try {
     result = { result: buildMediationReport(data) }
   } catch (error) {

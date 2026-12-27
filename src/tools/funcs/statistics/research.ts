@@ -52,7 +52,7 @@ export const researchTools = [
     z.strictObject({ variables: atLeastTwo, controls: many, correction }),
     (v) => ({ values: v, numeric: [...v.variables, ...v.controls], groups: [] }),
     async (v, { rows, signal }) =>
-      (await import('../../../lib/calculates/associations')).partialCorrelation(rows, v, signal),
+      (await import('../../../lib/calculates/associations')).partialAnalysis(rows, v, signal),
   ),
   analysis(
     Funcs.CORRELATION_DIFFERENCE,

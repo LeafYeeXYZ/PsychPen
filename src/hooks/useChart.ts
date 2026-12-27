@@ -100,7 +100,7 @@ export function watchChart(host: HTMLElement) {
     getInstanceByDom(host)?.dispose()
   }
 }
-export function chartFor(host: HTMLElement | null) {
+export function chartFor(host: HTMLElement | null, dark = useStates.getState().isDarkMode) {
   if (!host?.isConnected) throw new Error('无法找到图表容器')
-  return getInstanceByDom(host) ?? init(host, theme(useStates.getState().isDarkMode))
+  return getInstanceByDom(host) ?? init(host, theme(dark))
 }

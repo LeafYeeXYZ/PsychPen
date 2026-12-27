@@ -83,6 +83,8 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
   if (role === 'tool') {
     let content = text
     if (display?.kind === 'report') {
+      if (display.reportNumber && message.excerpt === undefined)
+        content = '[本轮报告 R' + display.reportNumber + ']\n' + content
       if (display.revision !== undefined)
         content = '[数据版本 ' + display.revision + ']\n' + content
       if (display.detached) content = '[计算期间工作区已变更，报告只保存在对话中]\n' + content

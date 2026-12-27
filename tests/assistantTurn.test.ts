@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import type { Message } from '../src/agent/completion'
+import { reportLinks } from '../src/agent/sources'
 import { runTurn } from '../src/agent/turn'
 import { showAnalysis, useAnalysisState } from '../src/hooks/useAnalysis'
 import { useData } from '../src/hooks/useData'
@@ -144,6 +145,40 @@ afterEach(() => {
 })
 
 describe('助手与软件集成', () => {
+  it('只把同一轮成功的完整计算报告连接到存在的表格行，原始数值和内部编号只保留在本地', async () => {
+    const { request, submit, body, history } = runner()
+    request
+      .mockResolvedValueOnce(stream(description, call(Funcs.GET_USER_STAT_RESULT)))
+      .mockResolvedValueOnce(stream())
+    await submit()
+    const messages = history()
+    expect(body(1)).toContain('本轮报告 R1')
+    expect(body(1)).toContain('本轮报告 R2')
+    const entry = useData.getState().records[0]
+    expect(entry.tables).toHaveLength(1)
+    expect(body(1)).not.toContain(entry.id)
+    expect(body(1)).not.toContain('recordId')
+    expect(body(1)).not.toContain('"tables"')
+    const answer = {
+      role: 'assistant',
+      id: 'text',
+      content: '均值 987【R1.1.1】【R1.1.1】【R2】【R1.1.2】【R1.2.1】【R99】',
+    } as const
+    const read = (list: Message[]) => reportLinks([...list, answer], list.length)
+    const sources = read(messages)
+    expect(sources).toMatchObject({ numeric: true, missing: true })
+    expect(sources.links).toHaveLength(2)
+    expect(sources.links[0]).toMatchObject({ id: 'R1.1.1', table: 1, row: 1, report: entry.report })
+    expect(sources.links[1].id).toBe('R2')
+    expect(sources.links[0].report).not.toContain('987')
+    expect(read([...messages, { role: 'user', id: 'other', content: '下一轮' }]).links).toEqual([])
+    expect(read(messages.map((m) => ({ ...m, excerpt: '已省略' }))).links).toEqual([])
+    expect(
+      read(messages.map((m) => ({ ...m, display: m.display && { ...m.display, detached: true } })))
+        .links,
+    ).toEqual([])
+    expect(read(messages.map((m) => ({ ...m, content: '冒充原报告' }))).links).toEqual([])
+  })
   it('限量分享不发送筛选、隐藏变量、工具定义和报告，也拒绝模型主动调用工具', async () => {
     await useData.getState().setFilterExpression(':::y::: > 2')
     showAnalysis({

@@ -2,7 +2,7 @@ import { Form, Input, Select } from 'antd'
 
 import { useData } from '../../hooks/useData'
 import { sortGroupLabels } from '../../lib/calculates/groups'
-import { multipleMediationReport } from '../../lib/calculates/multipleMediation'
+import { multipleMediationAnalysis } from '../../lib/calculates/multipleMediation'
 import { blockReport, moderationReport } from '../../lib/calculates/regressionReports'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 
@@ -74,7 +74,7 @@ export function Moderation() {
 export function MultipleMediation() {
   return (
     <AnalysisForm
-      calculate={multipleMediationReport}
+      calculate={multipleMediationAnalysis}
       defaults={{ model: 'parallel', B: 5000, seed: 2026 }}
       note="单个中介也可加入控制变量。分组时自动比较各组效应之差。首次使用需联网加载 lavaan，数据在本地计算"
     >

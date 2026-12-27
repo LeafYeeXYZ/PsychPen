@@ -1,9 +1,10 @@
 import type { DataRow } from '../../types'
+import * as pub from '../publication/table'
 import { PearsonCorrTest } from '../statistics/correlation/pearson'
 import { z2p } from '../statistics/distribution'
 import type { Correction } from './adjust'
 import { correlationCorrections } from './adjust'
-import { stat, probability, table, interval, sampleSize } from './analysisResult'
+import { stat, probability, table, sampleSize } from './analysisResult'
 import {
   splitGroups,
   checkPairCount,
@@ -18,6 +19,13 @@ import { reportLabel } from './reportLabel'
 
 export type PartialOptions = { variables: string[]; controls: string[]; correction?: Correction }
 export async function partialCorrelation(
+  rows: DataRow[],
+  options: PartialOptions,
+  signal: AbortSignal,
+) {
+  return (await partialAnalysis(rows, options, signal)).report
+}
+export async function partialAnalysis(
   rows: DataRow[],
   { variables, controls, correction = 'holm' }: PartialOptions,
   signal: AbortSignal,
@@ -38,29 +46,47 @@ export async function partialCorrelation(
     },
     signal,
   )
-  const names = variables.map(reportLabel)
-  return [
+  const sample = {
+    n: valid.length,
+    sample: '排除所选列缺失的记录。共同控制 ' + controls.join('、') + '，df = ' + df + '。',
+    correction: correlationCorrections[correction],
+  }
+  const tables: pub.ResultTable[] = [
+    {
+      ...sample,
+      id: 'matrix',
+      title: 'Pearson 偏相关矩阵',
+      headers: ['偏相关', ...variables],
+      rows: fit
+        .matrix('correlations')
+        .map((row, i) => [variables[i], ...row.map((x) => pub.value(x))]),
+    },
+    {
+      ...sample,
+      id: 'pairs',
+      title: '偏相关检验',
+      headers: ['变量 A', '变量 B', '偏相关', '95% CI', '双侧 p', '调整后 p'],
+      confidence: 95,
+      rows: fit
+        .matrix('pairs')
+        .map(([a, b, r, l, h, p, q]) => [
+          variables[a - 1],
+          variables[b - 1],
+          pub.value(r),
+          pub.bounds(l, h),
+          pub.probability(p),
+          pub.probability(q),
+        ]),
+      notes: ['95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。'],
+    },
+  ]
+  const report = [
     '## Pearson 偏相关矩阵',
     sampleSize(valid.length, rows.length) +
       `共同控制 ${controls.map(reportLabel).join('、')}。df = ${df}，采用 ${correlationCorrections[correction]}。95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。`,
-    table(
-      ['偏相关', ...names],
-      fit.matrix('correlations').map((row, i) => [names[i], ...row.map(stat)]),
-    ),
-    table(
-      ['变量 A', '变量 B', '偏相关', '95% CI', '双侧 p', '调整后 p'],
-      fit
-        .matrix('pairs')
-        .map(([a, b, r, l, h, p, q]) => [
-          names[a - 1],
-          names[b - 1],
-          stat(r),
-          interval(l, h),
-          probability(p),
-          probability(q),
-        ]),
-    ),
+    ...tables.map((t) => pub.tableMarkdown(t)),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export function compareCorrelations(

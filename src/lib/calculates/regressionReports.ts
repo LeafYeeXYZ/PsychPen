@@ -1,19 +1,12 @@
 import type { DataRow } from '../../types'
+import * as pub from '../publication/table'
 import { mean, std } from '../statistics/base'
 import { p2t, t2p } from '../statistics/distribution'
 import {
   LinearRegressionSequential,
   type LinearRegressionStandard,
 } from '../statistics/regression/linear'
-import {
-  coefficient,
-  interval,
-  probability,
-  sampleSize,
-  stat,
-  table,
-  type ReportChart,
-} from './analysisResult'
+import { probability, sampleSize, stat, type ReportChart } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns, uniqueVariables } from './groups'
 import { johnsonNeyman, probePoints } from './probes'
 import { reportLabel } from './reportLabel'
@@ -29,66 +22,110 @@ export type ModerationOptions = {
   controls?: string[]
 }
 
-export function coefficientTable(model: LinearRegressionStandard, names: string[]) {
+export function parametersTable(
+  model: LinearRegressionStandard,
+  names: string[],
+  sample: string,
+  order?: number,
+): pub.ResultTable {
   const critical = p2t(0.05, model.dfE)
-  const parameters = model.coefficients.map((b, i) => {
-    const j = i - 1
-    const se = model.standardErrors[i]
-    const t = model.tValues[i]
-    const delta = critical * se
+  const rows = model.coefficients.map((b, i) => {
+    const j = i - 1,
+      se = model.standardErrors[i],
+      t = model.tValues[i],
+      delta = critical * se
     const beta = i ? (b * model.ivStds[j]) / model.dvStd : NaN
     const partial = i ? t / Math.hypot(t, Math.sqrt(model.dfE)) : NaN
     const vif = i ? model.vif[j] : NaN
     return [
       i ? names[j] : '截距',
-      coefficient(b),
-      coefficient(se),
-      interval(b - delta, b + delta),
-      stat(beta),
-      stat(t),
-      probability(model.pValues[i]),
-      stat(partial),
-      stat(beta / Math.sqrt(vif)),
-      stat(1 / vif),
-      stat(vif),
+      pub.estimate(b),
+      pub.estimate(se),
+      pub.bounds(b - delta, b + delta),
+      pub.value(beta),
+      pub.value(t),
+      pub.probability(model.pValues[i]),
+      pub.value(partial),
+      pub.value(beta / Math.sqrt(vif)),
+      pub.value(1 / vif),
+      pub.value(vif),
     ]
   })
-  return table(
-    ['变量', 'B', 'SE', 'B 的 95% CI', 'β', 't', 'p', '偏相关', '半偏相关', '容忍度', 'VIF'],
-    parameters,
-  )
+  return {
+    id: 'coef' + (order ?? ''),
+    title: order ? '模型 ' + order + ' 回归系数' : '最终模型回归系数',
+    sample,
+    n: model.dfT + 1,
+    confidence: 95,
+    headers: [
+      '变量',
+      'B',
+      'SE',
+      'B 的 95% CI',
+      'β',
+      't',
+      'p',
+      '偏相关',
+      '半偏相关',
+      '容忍度',
+      'VIF',
+    ],
+    rows,
+    notes: model.SSe === 0 ? ['模型完全拟合，无法检验相应系数。'] : [],
+  }
 }
 
-export function robustDiagnostics(model: LinearRegressionStandard, names: string[]) {
+export function robustDiagnostics(
+  model: LinearRegressionStandard,
+  names: string[],
+  sample: string,
+) {
   const data = model.diagnostics()
-  if (!data) return '模型完全拟合或杠杆值接近 1，无法计算 HC3 与 Cook 距离。'
+  if (!data)
+    return { report: '模型完全拟合或杠杆值接近 1，无法计算 HC3 与 Cook 距离。', tables: [] }
   const crit = p2t(0.05, model.dfE)
   const top = data.observations.toSorted((a, b) => b.cook - a.cook).slice(0, 10)
-  return [
-    '### HC3 异方差稳健推断',
-    `系数和拟合值保持不变。稳健标准误采用 HC3，t 近似使用残差自由度 ${model.dfE}。`,
-    table(
-      ['变量', 'B', 'HC3 SE', '95% CI', 't', 'p'],
-      data.errors.map((se, i) => {
+  const notes = [
+    '系数和拟合值保持不变。稳健标准误采用 HC3，t 近似使用残差自由度 ' + model.dfE + '。',
+    '按 Cook 距离从大到小显示至多 10 条。序号为筛选后完整样本中的顺序，从 1 开始。请核查记录与模型设定，避免仅凭排名剔除被试。',
+  ]
+  const n = model.dfT + 1
+  const tables: pub.ResultTable[] = [
+    {
+      id: 'hc3',
+      title: 'HC3 异方差稳健推断',
+      sample,
+      n,
+      confidence: 95,
+      notes: [notes[0]],
+      headers: ['变量', 'B', 'HC3 SE', '95% CI', 't', 'p'],
+      rows: data.errors.map((se, i) => {
         const b = model.coefficients[i],
           t = se > 0 ? b / se : NaN
         return [
           i ? names[i - 1] : '截距',
-          coefficient(b),
-          coefficient(se),
-          interval(b - crit * se, b + crit * se),
-          stat(t),
-          probability(Number.isFinite(t) ? t2p(Math.abs(t), model.dfE) : NaN),
+          pub.estimate(b),
+          pub.estimate(se),
+          pub.bounds(b - crit * se, b + crit * se),
+          pub.value(t),
+          pub.probability(Number.isFinite(t) ? t2p(Math.abs(t), model.dfE) : NaN),
         ]
       }),
-    ),
-    '### 影响点诊断',
-    '按 Cook 距离从大到小显示至多 10 条。序号为筛选后完整样本中的顺序，从 1 开始。请核查记录与模型设定，避免仅凭排名剔除被试。',
-    table(
-      ['完整样本序号', '杠杆值', '残差', 'Cook 距离'],
-      top.map((o) => [o.row, stat(o.h), coefficient(o.residual), coefficient(o.cook)]),
-    ),
-  ].join('\n\n')
+    },
+    {
+      id: 'influence',
+      title: '影响点诊断',
+      sample,
+      n,
+      notes: [notes[1]],
+      headers: ['完整样本序号', '杠杆值', '残差', 'Cook 距离'],
+      rows: top.map((o) => [o.row, pub.value(o.h), pub.estimate(o.residual), pub.estimate(o.cook)]),
+    },
+  ]
+  const report = tables
+    .flatMap((t, i) => ['### ' + t.title, notes[i], pub.tableMarkdown(t)])
+    .join('\n\n')
+  return { report, tables }
 }
 
 export function residualChart(model: LinearRegressionStandard): ReportChart {
@@ -113,44 +150,51 @@ export function residualChart(model: LinearRegressionStandard): ReportChart {
   }
 }
 
-function blockSummary(fit: LinearRegressionSequential, blocks: string[][]) {
-  const rows = fit.models.map((model, i) => [
-    i + 1,
-    blocks[i].join('、'),
-    stat(model.r2),
-    stat(model.r2adj),
-    stat(model.F),
-    probability(model.p),
-    stat(fit.r2Changes[i]),
-    blocks[i].length,
-    model.dfE,
-    stat(fit.fChanges[i]),
-    probability(fit.pChanges[i]),
-    stat(fit.r2Changes[i] / (1 - model.r2)),
-  ])
-  return [
-    table(
-      [
-        '模型',
-        '本步加入',
-        'R²',
-        '调整 R²',
-        'F',
-        'p',
-        'ΔR²',
-        'Δdf',
-        '残差 df',
-        '增量 F',
-        '增量 p',
-        '增量 f²',
-      ],
-      rows,
-    ),
-    '每步与上一步比较，第一步与仅含截距的模型比较。增量 f² = ΔR² / (1 − 本步 R²)。',
-    fit.model.SSe === 0 ? '> 模型完全拟合，无法检验相应系数和增量，相关统计量用“—”标示。' : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n')
+export function blockTable(
+  fit: LinearRegressionSequential,
+  blocks: string[][],
+  sample: string,
+): pub.ResultTable {
+  const notes = ['每步与上一步比较，第一步与仅含截距的模型比较。增量 f² = ΔR² / (1 − 本步 R²)。']
+  if (fit.model.SSe === 0) notes.push('模型完全拟合，无法检验相应系数和增量，相关统计量用“—”标示。')
+  return {
+    id: 'comparison',
+    title: '模型比较与增量检验',
+    sample,
+    n: fit.model.dfT + 1,
+    notes,
+    headers: [
+      '模型',
+      '本步加入',
+      'R²',
+      '调整 R²',
+      'F',
+      'p',
+      'ΔR²',
+      'Δdf',
+      '残差 df',
+      '增量 F',
+      '增量 p',
+      '增量 f²',
+    ],
+    rows: fit.models.map((m, i) => [
+      i + 1,
+      blocks[i].join('、'),
+      pub.value(m.r2),
+      pub.value(m.r2adj),
+      pub.value(m.F),
+      pub.probability(m.p),
+      pub.value(fit.r2Changes[i]),
+      blocks[i].length,
+      m.dfE,
+      pub.value(fit.fChanges[i]),
+      pub.probability(fit.pChanges[i]),
+      m.r2 < 1 ? pub.value(fit.r2Changes[i] / (1 - m.r2)) : '—',
+    ]),
+  }
+}
+function blockSummary(summary: pub.ResultTable) {
+  return [pub.tableMarkdown(summary), ...(summary.notes ?? [])].join('\n\n')
 }
 
 export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
@@ -163,20 +207,20 @@ export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
     outcome,
     blocks.map((b) => b.length),
   )
+  const sample = '因变量为“' + y + '”。各模型使用所有变量均有效的同一批样本。'
+  const comparison = blockTable(fit, blocks, sample)
+  const estimates = fit.models.map((m, i) => parametersTable(m, names, sample, i + 1))
+  const diagnostics = robustDiagnostics(fit.model, names, sample)
+  const tables = [comparison, ...estimates, ...diagnostics.tables]
   const report = [
     '## 分块回归',
     `因变量为“${reportLabel(y)}”。各模型使用同一批样本。${sampleSize(outcome.length, rows.length)}`,
-    blockSummary(
-      fit,
-      blocks.map((b) => b.map(reportLabel)),
-    ),
-    ...fit.models.map(
-      (model, i) => `### 模型 ${i + 1}\n\n${coefficientTable(model, names.map(reportLabel))}`,
-    ),
-    robustDiagnostics(fit.model, names.map(reportLabel)),
+    blockSummary(comparison),
+    ...estimates.map((t, i) => '### 模型 ' + (i + 1) + '\n\n' + pub.tableMarkdown(t)),
+    diagnostics.report,
     '残差图展示最终模型的拟合值和原始残差。若散点呈弯曲或漏斗状，请检查线性与方差齐性假设。',
   ].join('\n\n')
-  return { report, chart: residualChart(fit.model) }
+  return { report, tables, chart: residualChart(fit.model) }
 }
 
 const design = (covariates: number[], a: number, b: number[]) => [
@@ -232,7 +276,7 @@ export function moderation(
     ...(controls.length ? [controls] : []),
     [x, ...terms],
     terms.map((term) => `${x} × ${term}`),
-  ].map((b) => b.map(reportLabel))
+  ]
   const fit = new LinearRegressionSequential(
     matrix,
     outcome,
@@ -273,39 +317,70 @@ export function moderation(
   const region = categorical
     ? undefined
     : johnsonNeyman(model, others[controls.length], controls.length)
+  const sample =
+    '完整记录。X = ' +
+    x +
+    '，W = ' +
+    w +
+    '，Y = ' +
+    y +
+    '。X 按均值中心化。' +
+    (categorical ? '参照组为“' + (reference ?? probes[0].name) + '”。' : 'W 按均值中心化。') +
+    (controls.length ? '控制 ' + controls.join('、') + '。' : '')
+  const tables: pub.ResultTable[] = [
+    blockTable(fit, blocks, sample),
+    parametersTable(model, blocks.flat(), sample),
+    {
+      id: 'slopes',
+      title: '简单斜率',
+      sample,
+      n: valid.length,
+      confidence: 95,
+      headers: ['W 水平', 'B', 'SE', 't', 'p', '95% CI'],
+      rows: slopes.map((s) => [
+        s.name,
+        pub.estimate(s.b),
+        pub.estimate(s.se),
+        pub.value(s.t),
+        pub.probability(s.p),
+        pub.bounds(s.low, s.high),
+      ]),
+    },
+    {
+      id: 'predictions',
+      title: '交互图预测值',
+      sample,
+      n: valid.length,
+      headers: [
+        'W 水平',
+        ...[-spread, 0, spread].map((v) => 'X = ' + Number((center + v).toPrecision(6))),
+      ],
+      rows: slopes.map((s) => [s.name, ...s.predictions.map((v) => pub.value(v))]),
+      notes: [
+        'X 取均值上下一个标准差及均值。' + (controls.length ? '控制变量固定在各自均值。' : ''),
+      ],
+    },
+  ]
   const report = [
     '## 调节效应分析',
     `X 为“${reportLabel(x)}”，W 为“${reportLabel(w)}”，Y 为“${reportLabel(y)}”。${sampleSize(valid.length, rows.length)}X 按均值 ${stat(center)} 中心化。${coding}`,
-    blockSummary(fit, blocks),
+    blockSummary(tables[0]),
     `交互项的联合检验 F(${terms.length}, ${model.dfE}) = ${stat(fit.fChanges[last])}，p = ${probability(interaction)}。${interaction >= 0.05 ? '未发现显著调节效应。各组斜率是否单独显著不能用于判定组间差异。' : ''}`,
     '### 最终模型',
-    coefficientTable(model, blocks.flat()),
+    pub.tableMarkdown(tables[1]),
     '### 简单斜率',
-    table(
-      ['W 水平', 'B', 'SE', 't', 'p', '95% CI'],
-      slopes.map((s) => [
-        reportLabel(s.name),
-        coefficient(s.b),
-        coefficient(s.se),
-        stat(s.t),
-        probability(s.p),
-        interval(s.low, s.high),
-      ]),
-    ),
+    pub.tableMarkdown(tables[2]),
     ...(categorical
       ? []
       : [region?.report ?? '模型完全拟合或协方差不可用，无法估计 Johnson–Neyman 区间。']),
     '### 交互图预测值',
     `X 取均值上下一个标准差及均值。${controls.length ? '控制变量固定在各自均值。' : ''}`,
-    table(
-      ['W 水平', ...[-spread, 0, spread].map((v) => `X = ${stat(center + v)}`)],
-      slopes.map((s) => [reportLabel(s.name), ...s.predictions.map(stat)]),
-    ),
+    pub.tableMarkdown(tables[3]),
   ].join('\n\n')
-  return { report, chart, fit, slopes, region }
+  return { report, tables, chart, fit, slopes, region }
 }
 
 export function moderationReport(rows: DataRow[], options: ModerationOptions) {
-  const { report, chart } = moderation(rows, options)
-  return { report, chart }
+  const { report, chart, tables } = moderation(rows, options)
+  return { report, chart, tables }
 }

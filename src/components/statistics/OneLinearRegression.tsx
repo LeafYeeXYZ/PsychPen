@@ -1,14 +1,14 @@
 import { Form } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
-import { oneLinearReport, type OneLinearOptions } from '../../lib/calculates/testReports'
+import { oneLinearAnalysis, type OneLinearOptions } from '../../lib/calculates/testReports'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function OneLinearRegression() {
   const { disabled, onFinish, initialValues, cancel } =
-    useAnalysis<OneLinearOptions>(oneLinearReport)
+    useAnalysis<OneLinearOptions>(oneLinearAnalysis)
   return (
     <div className="component-main">
       <FormPanel>

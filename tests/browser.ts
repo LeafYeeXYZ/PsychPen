@@ -6,6 +6,7 @@ import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { activeWorkers, engineFor } from '../src/lib/calculates/task'
+import { printChart } from '../src/lib/publication/capture'
 import { loadRows } from '../src/lib/sheet/load'
 
 function get<T extends HTMLElement>(item: T | null, name: string): T {
@@ -88,6 +89,9 @@ async function run(signal: AbortSignal) {
         model.report.includes('BIC 最小的是 2 类'),
       'LPA 数值偏差',
     )
+    const count = document.body.childElementCount
+    check(printChart(model.chart).startsWith('data:image/png;base64,'), '报告插图生成失败')
+    check(document.body.childElementCount === count, '报告插图容器未释放')
     const release = watchChart(host)
     try {
       const chart = chartFor(host)
@@ -137,7 +141,8 @@ async function run(signal: AbortSignal) {
   note('全部通过，空闲会话 0')
 }
 
-button.addEventListener('click', () => {
+const listeners = new AbortController()
+function begin() {
   if (current) return
   current = new AbortController()
   button.disabled = true
@@ -152,11 +157,16 @@ button.addEventListener('click', () => {
       button.disabled = false
       stop.disabled = true
     })
-})
+}
+button.addEventListener('click', begin, { signal: listeners.signal })
 function halt() {
   current?.abort()
   closeR()
 }
-stop.addEventListener('click', halt)
-window.addEventListener('pagehide', halt)
-if (import.meta.hot) import.meta.hot.dispose(halt)
+stop.addEventListener('click', halt, { signal: listeners.signal })
+window.addEventListener('pagehide', halt, { signal: listeners.signal })
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    listeners.abort()
+    halt()
+  })

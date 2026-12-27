@@ -7,7 +7,7 @@ import { rankDirections } from '../../lib/calculates/analysisOptions'
 import {
   crossReport,
   frequencyReport,
-  spearmanReport,
+  spearmanAnalysis,
 } from '../../lib/calculates/categoricalReports'
 import {
   factorialReport,
@@ -22,7 +22,7 @@ import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 export function Spearman() {
   return (
     <AnalysisForm
-      calculate={spearmanReport}
+      calculate={spearmanAnalysis}
       defaults={{ correction: 'none' }}
       note="至少选两列。等级请按顺序编码为数值，并列值使用平均秩"
     >

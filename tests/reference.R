@@ -38,3 +38,14 @@ for(v in 1:2){
  z<-p1/(p1+p2)
  print(c(l,-2*l+q*log(180),-2*l+2*q,-2*l+q*log(182/24),w,b[2:5],s,1+sum(z*log(z)+(1-z)*log(1-z))/180/log(2),sum(z>.5),z[1]))
 }
+
+# 同一批练习数据，检查报告中的变量方向、样本和原始精度
+practice <- read.csv("public/practice.csv", fileEncoding = "UTF-8")
+pair <- with(practice, cor.test(动机, 投入))
+slopes <- coef(lm(前测 ~ 后测, practice))
+increment <- anova(lm(投入 ~ 前测, practice), lm(投入 ~ 前测 + 动机 + 效能, practice))
+indirect <- coef(lm(动机 ~ 支持, practice))[2] * coef(lm(投入 ~ 支持 + 动机, practice))[3]
+print(c(mean(practice$动机), sd(practice$动机), pair$estimate, pair$conf.int,
+        slopes[2], increment$F[2], indirect), digits = 14)
+stopifnot(nrow(practice) == 240, abs(pair$estimate - .48055598751856) < 1e-10,
+          abs(increment$F[2] - 65.34394) < 5e-6, abs(indirect - .14286442032029) < 1e-10)
