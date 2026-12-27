@@ -1,6 +1,6 @@
 import type { WorkBook, utils as SheetUtils } from '@e965/xlsx'
 
-import { savFields, type Field } from '../study/fields'
+import type { Field } from '../study/fields'
 import { ImportTypes, ExportTypes } from './formats'
 export { ImportTypes, ExportTypes } from './formats'
 
@@ -19,24 +19,12 @@ function isRow(value: unknown): value is Row {
 export type Sheet = { rows: Row[]; fields?: Field[] }
 export async function parseSheet(file: ArrayBuffer, type: ImportTypes): Promise<Sheet> {
   if (type === ImportTypes.SAV) {
-    const { SavParser, Feeder } = await import('./sav/main')
-    const parsed = await new SavParser().all(new Feeder(file))
-    const fields = savFields(parsed)
-    if (new Set(fields.map((f) => f.name)).size !== fields.length) throw new Error('SAV 变量名重复')
-    return {
-      fields,
-      rows: parsed.rows.map((row) =>
-        Object.fromEntries(
-          Array.from(row, ([key, value]) => [parsed.internal.names.get(key) || key, value]),
-        ),
-      ),
-    }
+    const { parseSav } = await import('./sav')
+    return parseSav(file)
   }
   return { rows: await rowsOnly(file, type) }
 }
-export async function importSheet(file: ArrayBuffer, type: ImportTypes): Promise<Row[]> {
-  return (await parseSheet(file, type)).rows
-}
+
 async function rowsOnly(file: ArrayBuffer, type: Exclude<ImportTypes, 'sav'>): Promise<Row[]> {
   switch (type) {
     case ImportTypes.PARQUET: {

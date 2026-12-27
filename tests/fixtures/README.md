@@ -1,6 +1,6 @@
 # 文件导入样本
 
-这些文件均由下表中的四行练习数据生成。空白单元格表示缺失值。
+除 `utf8.sav` 外，各文件均由下表中的四行练习数据生成。空白单元格表示缺失值。
 
 | score | group |
 | ----: | :---- |
@@ -9,6 +9,7 @@
 |    −3 | A     |
 |       | B     |
 
+- `utf8.sav` 由 pyreadstat 1.3.8 用 `write_sav(row_compress=True)` 写入 5 行模拟数据，包含长变量名、跨 8 字节块的中文、空字符串、四种测量尺度设置、数值标签、系统缺失和用户缺失码 −99。完整数据见表格测试。
 - `labels.sav` 在 `uncompressed.sav` 的四行数据上补入两列的中文标签、数值和文本值标签、数值缺失区间 −9 至 −2、缺失码 99 和文本缺失码 B，用于验证确认前后的差异。
 - 使用 pyreadstat 的 `write_sav` 生成 `sample.sav`（`row_compress=True`）和 `uncompressed.sav`（默认设置），用 `write_dta` 生成 `sample.dta`。
 - 使用 PyArrow 的 `parquet.write_table` 生成 `sample.parquet`，分数列类型为双精度浮点数。

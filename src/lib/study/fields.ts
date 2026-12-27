@@ -1,5 +1,4 @@
 import type { Variable } from '../../types'
-import type { Schema } from '../sheet/sav/types'
 
 export const roles = [
   '未指定',
@@ -23,33 +22,6 @@ export interface Field {
   codes?: (string | number)[]
   range?: [number, number]
   showLabels?: boolean
-}
-export function savFields({ headers, internal }: Schema): Field[] {
-  const byIndex = new Map(
-    internal.levels.flatMap((s) => [...s.indices].map((i) => [i, s] as const)),
-  )
-  let offset = 1
-  return headers.map((h, i) => {
-    const name = (internal.names.get(h.name) || h.name).trim()
-    const set = byIndex.get(offset)
-    offset += 1 + h.trailers
-    const display = internal.display[i]?.type
-    const codes = [...h.missing.codes, ...h.missing.strings.map((v) => v.trimEnd())]
-    const [a, b] = h.missing.range
-    const values: [string | number, string][] | undefined = set
-      ? h.code
-        ? [...set.text]
-        : [...set.map]
-      : undefined
-    return {
-      name,
-      label: h.label || undefined,
-      scale: ['', '称名', '等级', '标度'][display],
-      values,
-      codes,
-      range: a !== undefined && b !== undefined ? [a, b] : undefined,
-    }
-  })
 }
 
 export function suggestRole(name: string): Role {

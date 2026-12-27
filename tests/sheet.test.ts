@@ -5,12 +5,12 @@ import { it, describe, expect } from 'vite-plus/test'
 import { longitudinalDesign, multilevelDesign } from '../src/lib/calculates/mixedDesign'
 import { prepareRows } from '../src/lib/calculates/pipeline'
 import { profileInput } from '../src/lib/calculates/profileReport'
-import { exportSheet, importSheet, ExportTypes, ImportTypes } from '../src/lib/sheet'
+import { exportSheet, parseSheet, ExportTypes, ImportTypes } from '../src/lib/sheet'
 import { estimateProfiles } from '../src/lib/statistics/profiles'
 
 async function readExample(name: string) {
   const file = await readFile(new URL('../public/' + name + '.csv', import.meta.url))
-  return prepareRows(await importSheet(Uint8Array.from(file).buffer, ImportTypes.CSV)).data
+  return prepareRows((await parseSheet(Uint8Array.from(file).buffer, ImportTypes.CSV)).rows).data
 }
 it('内置示例通过实际 CSV 导入后可按手册复现追踪、多层和剖面示例', async () => {
   expect(await readExample('demo')).toHaveLength(85)
@@ -62,27 +62,72 @@ const bytes = (s: string) => new TextEncoder().encode(s).buffer
 describe('表格适配器', () => {
   it.each(Object.values(ExportTypes))('%s 导出后可以读回中文和小数', async (type) => {
     const file = await exportSheet(rows, type, '问卷/分数')
-    expect(prepareRows(await importSheet(file.buffer, type)).data).toEqual(rows)
+    expect(prepareRows((await parseSheet(file.buffer, type)).rows).data).toEqual(rows)
   })
   it('保留分隔符、换行和日期文本，空单元格标为缺失', async () => {
     const file = bytes('日期\t分组\t值\n2025/01/01\t"甲\n组"\t3\n2025/01/02\t乙\t\n')
-    const data = prepareRows(await importSheet(file, ImportTypes.TXT)).data
+    const data = prepareRows((await parseSheet(file, ImportTypes.TXT)).rows).data
     expect(data).toEqual([
       { 日期: '2025/01/01', 分组: '甲\n组', 值: 3 },
       { 日期: '2025/01/02', 分组: '乙', 值: undefined },
     ])
   })
   it('拒绝非记录类型的 JSON', async () => {
-    await expect(importSheet(bytes('[{"a":1},null]'), ImportTypes.JSON)).rejects.toThrow('JSON')
+    await expect(parseSheet(bytes('[{"a":1},null]'), ImportTypes.JSON)).rejects.toThrow('JSON')
   })
   it('示例数据包含 85 行 33 个字段', async () => {
     const raw = await readFile('public/demo.csv')
     const { data, cols } = prepareRows(
-      await importSheet(Uint8Array.from(raw).buffer, ImportTypes.CSV),
+      (await parseSheet(Uint8Array.from(raw).buffer, ImportTypes.CSV)).rows,
     )
     expect(data).toHaveLength(85)
     expect(cols).toHaveLength(33)
     expect(data[0]).toMatchObject({ RcnNormCR: 0.4697, date: '2024/5/17 14:24:59' })
+  })
+  it('SAV 跨块中文保留原文，长变量名、值标签、系统和用户缺失码保持对应', async () => {
+    const file = Uint8Array.from(await readFile('tests/fixtures/utf8.sav')).buffer
+    const { fields, rows: result } = await parseSheet(file, ImportTypes.SAV)
+    expect(fields?.map((field) => field.name)).toEqual([
+      'participant_id',
+      'condition',
+      'item_01_score',
+      'item_30_score',
+    ])
+    expect(fields?.map((field) => field.scale)).toEqual([undefined, '称名', '等级', '标度'])
+    expect(fields?.[2]).toMatchObject({
+      label: '第 1 题',
+      codes: [-99],
+      values: [
+        [1, '很不同意'],
+        [5, '很同意'],
+      ],
+    })
+    expect(result).toEqual([
+      { participant_id: 1, condition: '中文对照组', item_01_score: null, item_30_score: 37.125 },
+      { participant_id: 2, condition: '干预组-第二阶段', item_01_score: 2, item_30_score: 38.5 },
+      { participant_id: 3, condition: '未分组', item_01_score: -99, item_30_score: 39.875 },
+      { participant_id: 4, condition: '', item_01_score: 4, item_30_score: 41.25 },
+      { participant_id: 5, condition: '中文对照组', item_01_score: 5, item_30_score: 42.625 },
+    ])
+  })
+  it.each(['utf8.sav', 'uncompressed.sav'])(
+    '拒绝 %s 被截断的字典或数据区，不返回部分记录',
+    async (name) => {
+      const raw = Uint8Array.from(await readFile('tests/fixtures/' + name))
+      for (const end of [100, 191, raw.length - 24]) {
+        await expect(parseSheet(raw.buffer.slice(0, end), ImportTypes.SAV)).rejects.toThrow(
+          'SAV 文件不完整',
+        )
+      }
+    },
+  )
+  it('拒绝无法识别的 SAV 文件头和压缩方式', async () => {
+    const file = Uint8Array.from(await readFile('tests/fixtures/sample.sav')).buffer
+    new DataView(file).setInt32(72, 2, true)
+    await expect(parseSheet(file, ImportTypes.SAV)).rejects.toThrow('不支持这种 SPSS 压缩方式')
+    await expect(parseSheet(new ArrayBuffer(200), ImportTypes.SAV)).rejects.toThrow(
+      '无法识别 SAV 文件头',
+    )
   })
   // 由 pyreadstat、PyArrow 和 xlwt 分别写出，测试与独立实现的兼容性
   it.each([
@@ -93,7 +138,7 @@ describe('表格适配器', () => {
     ['sample.xls', ImportTypes.XLS],
   ] as const)('导入 %s，保留缺失值', async (filename, type) => {
     const raw = await readFile('tests/fixtures/' + filename)
-    const { data } = prepareRows(await importSheet(Uint8Array.from(raw).buffer, type))
+    const { data } = prepareRows((await parseSheet(Uint8Array.from(raw).buffer, type)).rows)
     expect(data).toEqual([
       { score: 1, group: 'A' },
       { score: 2.5, group: 'B' },
