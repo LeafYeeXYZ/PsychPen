@@ -2,6 +2,7 @@ import { Button, Form, Input, InputNumber } from 'antd'
 import { X } from 'lucide-react'
 
 import { useData } from '../../hooks/useData'
+import { correlationCorrections } from '../../lib/calculates/adjust'
 import { rankDirections } from '../../lib/calculates/analysisOptions'
 import {
   crossReport,
@@ -21,9 +22,11 @@ export function Spearman() {
   return (
     <AnalysisForm
       calculate={spearmanReport}
+      defaults={{ correction: 'none' }}
       note="至少选两列。等级请按顺序编码为数值，并列值使用平均秩。"
     >
       <VariableField name="variables" label="变量" multiple />
+      <Choice name="correction" label="多重比较校正" options={correlationCorrections} />
     </AnalysisForm>
   )
 }
@@ -121,7 +124,7 @@ export function CrossTab() {
   return (
     <AnalysisForm
       calculate={crossReport}
-      note="显示行列百分比与期望频数。2 × 2 表自动附双侧 Fisher 精确检验和 φ 系数。"
+      note="显示行列百分比与期望频数。2 × 2 表自动附双侧 Fisher 精确检验、优势比和 φ 系数。"
     >
       <VariableField name="row" label="行变量" kind="group" />
       <VariableField name="column" label="列变量" kind="group" />

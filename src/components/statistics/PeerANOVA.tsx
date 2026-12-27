@@ -6,12 +6,12 @@ import {
   postHocLabels,
   type PeerAnovaOptions as Option,
 } from '../../lib/calculates/analysisOptions'
-import { peerAnovaReport } from '../../lib/calculates/analysisReports'
+import { repeatedAnalysis } from '../../lib/calculates/robustAnova'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function PeerANOVA() {
-  const { disabled, onFinish, initialValues } = useAnalysis<Option>(peerAnovaReport)
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(repeatedAnalysis)
   return (
     <div className="component-main">
       <div className="component-form">
@@ -41,13 +41,13 @@ export function PeerANOVA() {
               options={postHocKeys.map((value) => ({ value, label: postHocLabels[value] }))}
             />
           </Form.Item>
-          <ReportActions />
+          <ReportActions onCancel={disabled ? cancel : undefined} />
           <p className="mt-5 w-full text-center text-xs text-gray-400">
             注: Cohen's d 和事后检验均使用 MS<sub>error</sub> 代替 MS
             <sub>within</sub>
           </p>
           <p className="mt-1 w-full text-center text-xs text-gray-400">
-            对于重复测量方差分析, 事后检验推荐使用 Bonferroni 方法
+            三个及以上条件自动给出球形性检验、GG 和 HF 校正及 Holm 配对比较。
           </p>
         </Form>
       </div>

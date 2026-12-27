@@ -10,6 +10,10 @@ const nav_to_tools_view_type = z.strictObject({
 
 export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, string> = new Map([
   [
+    TOOLS_VIEW_SUB_PAGES_LABELS.POWER,
+    '选择研究设计和求解目标，输入显著性水平、假定效应量、有效人数或目标检验力。',
+  ],
+  [
     TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE,
     '在「统计量转 P 值」或「P 值转统计量」中找到对应分布和尾部方向，输入数值即可查看结果。t 和卡方分布需填自由度，F 分布需分别填分子和分母自由度。',
   ],

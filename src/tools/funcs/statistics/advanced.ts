@@ -61,8 +61,11 @@ export const additionalTools = [
     Funcs.SPEARMAN,
     methods.SPEARMAN,
     '至少两个按等级编码的数值列，按完整记录计算相关矩阵与双侧检验。',
-    z.strictObject({ variables: z.array(column).min(2) }),
-    byVariables,
+    z.strictObject({
+      variables: z.array(column).min(2),
+      correction: z.enum(['none', ...adjustments]).optional(),
+    }),
+    (values) => ({ values, numeric: values.variables }),
     async (values, { rows }) => (await categorical()).spearmanReport(rows, values),
   ),
   analysis(

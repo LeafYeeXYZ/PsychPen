@@ -13,7 +13,9 @@ const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
   const report = useAnalysisState((s) => s.report)
   const message = useStates((s) => s.messageApi)
-  const method = useNav((s) => s.activeStatisticsViewSubPage)
+  const method = useNav((s) =>
+    s.activeMainPage === '工具' ? s.activeToolsViewSubPage : s.activeStatisticsViewSubPage,
+  )
   async function copy() {
     try {
       await navigator.clipboard.writeText(report)

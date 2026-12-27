@@ -265,19 +265,17 @@ export class OneWayAnova {
    *
    * Tukey's HSD 事后检验
    * @returns Tukey's HSD post hoc test result
-   * @throws {Error} Tukey HSD test requires equal group size
+   * 组样本量不等时按 Tukey–Kramer 计算每一对的标准误。
    */
   tukey(): TukeyResult[] {
-    if (new Set(this.groupsCount).size !== 1) {
-      throw new Error('Tukey HSD test requires equal group size')
-    }
     const results: TukeyResult[] = []
-    const sem = Math.sqrt(this.MSw / this.groupsCount[0])
-    const HSD = tukey.inv(0.95, this.k, this.dfW) * sem
+    const critical = tukey.inv(0.95, this.k, this.dfW)
     // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
         const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
+        const sem = Math.sqrt((this.MSw / 2) * (1 / this.groupsCount[i] + 1 / this.groupsCount[j]))
+        const HSD = critical * sem
         const q = Math.abs(diff) / sem
         const p = 1 - tukey.cdf(q, this.k, this.dfW)
         results.push({

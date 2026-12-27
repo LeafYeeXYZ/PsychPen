@@ -14,6 +14,7 @@ import {
   vari,
 } from '../statistics'
 import { markBonferroniP, markP, markS } from '../utils'
+import { adjust, correlationCorrections } from './adjust'
 import {
   metricLabels,
   type DescriptionOptions,
@@ -95,7 +96,10 @@ ${statistic.includes('mode') ? '多个观测均只出现一次时没有众数。
 `
 }
 
-export function pearsonReport(rows: DataRow[], { variable, alpha }: PearsonOptions) {
+export function pearsonReport(
+  rows: DataRow[],
+  { variable, alpha, correction = 'none' }: PearsonOptions,
+) {
   if (variable.length < 2 || new Set(variable).size !== variable.length) {
     throw new Error('请选择至少两个互不重复的变量')
   }
@@ -104,27 +108,34 @@ export function pearsonReport(rows: DataRow[], { variable, alpha }: PearsonOptio
   const samples = numericColumns(rows, variable)
   const names = variable.map(reportLabel)
   const pairs: string[] = []
+  const ps: number[] = []
   const matrix = names.map(() => names.map(() => '-'))
   for (let i = 0; i < names.length - 1; i++) {
     for (let j = i + 1; j < names.length; j++) {
       const { r, r2, ci, t, p, df } = new PearsonCorrTest(samples[i], samples[j], alpha)
       const interval = ci ? `[${markS(ci[0])}, ${markS(ci[1])}]` : '需至少四对'
-      matrix[i][j] = matrix[j][i] = markS(r, p)
+      ps.push(p)
+      matrix[i][j] = matrix[j][i] = markS(r, correction === 'none' ? p : undefined)
       pairs.push(
         `| ${names[i]} | ${names[j]} | ${matrix[i][j]} | ${markS(r2, p)} | ${interval} | ${markS(t, p)} | ${markP(p)} | ${df} |`,
       )
     }
   }
+  const corrected = correction !== 'none'
+  if (corrected)
+    adjust(ps, correction).forEach((p, i) => {
+      pairs[i] += ` ${markP(p)} |`
+    })
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
   return `
 ## 1 Pearson 相关系数检验
 
 对变量${names.map((name) => `“${name}”`).join('、')}进行 Pearson 相关系数检验。所有检验均基于所选变量全部有效的 ${samples[0].length} 条记录。原假设为两个变量的总体相关系数等于零，显著性水平 α = ${alpha}。
 
-> 表 1 - Pearson 相关系数检验结果
+> 表 1 - Pearson 相关系数检验结果${corrected ? '（最后一列为校正 p，前面各项及区间均未校正）' : ''}
 
-| 变量A | 变量B | 相关系数(r) | 测定系数(r²) | ${confidence}%置信区间 | t | p | 自由度 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 变量A | 变量B | 相关系数(r) | 测定系数(r²) | ${confidence}%置信区间 | t | p | 自由度 |${corrected ? ' ' + correlationCorrections[correction] + ' p |' : ''}
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |${corrected ? ' :---: |' : ''}
 ${pairs.join('\n')}
 
 ## 2 相关系数矩阵
@@ -143,9 +154,6 @@ export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: One
   if (groups.length < 2) throw new Error('分组变量至少需要两个有效水平')
   checkPairCount(groups.length)
   if (data.every((sample) => sample.length === 1)) throw new Error('组内自由度不足，请增加有效观测')
-  if (method?.includes('Tukey') && data.some((sample) => sample.length !== data[0].length)) {
-    throw new Error("Tukey's HSD 要求每组样本量相等，请移除此检验后重试")
-  }
   // 模型会自行排序。用分组序号建模，确保差值方向与描述统计和 t 检验一致。
   const codes = data.flatMap((sample, i) => sample.map(() => i))
   const model = new OneWayAnova(data.flat(), codes)
@@ -209,12 +217,16 @@ function anovaReport(
       `Bonferroni 列报告原始双尾 p 值，校正后的显著性水平为 ${Number(bonferroni[0].sig.toPrecision(5))}（0.05 除以 ${bonferroni.length} 次比较）。`,
     )
   }
+  const kramer = tukey && m instanceof OneWayAnova && new Set(m.groupsCount).size > 1
   if (tukey) {
     if (tukey.some(({ p, HSD }) => !Number.isFinite(p) || !Number.isFinite(HSD))) {
       throw new Error('无法计算 Tukey 事后检验，请增加有效样本量或取消此项检验')
     }
     headers.push('Tukey q', 'Tukey p')
-    notes.push(`Tukey's HSD 检验的临界差为 ${markS(tukey[0].HSD)}。`)
+    if (kramer) {
+      notes.push('Tukey–Kramer 按每对组别的实际样本量计算临界差和校正 p。')
+      headers.push('临界差')
+    } else notes.push(`Tukey's HSD 检验的临界差为 ${markS(tukey[0].HSD)}。`)
   }
   // 效应量及所有事后检验均按同一组别顺序遍历上三角，每对只访问一次。
   const differences = m.cohenD.map(({ groupA, groupB, diff, d }, i) => {
@@ -222,7 +234,10 @@ function anovaReport(
     if (scheffe) cells.push(markS(scheffe[i].f, scheffe[i].p), markP(scheffe[i].p))
     if (bonferroni)
       cells.push(markS(bonferroni[i].t), markBonferroniP(bonferroni[i].p, bonferroni[i].sig))
-    if (tukey) cells.push(markS(tukey[i].q, tukey[i].p), markP(tukey[i].p))
+    if (tukey) {
+      cells.push(markS(tukey[i].q, tukey[i].p), markP(tukey[i].p))
+      if (kramer) cells.push(markS(tukey[i].HSD))
+    }
     return `| ${cells.join(' | ')} |`
   })
 

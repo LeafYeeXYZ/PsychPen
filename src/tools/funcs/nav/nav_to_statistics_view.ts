@@ -10,6 +10,39 @@ const nav_to_statistics_view_type = z.strictObject({
 
 export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, string> = new Map([
   [
+    STATISTICS_SUB_PAGES_LABELS.WELCH_ANOVA,
+    '选择一个数值因变量和一个分组变量。报告 Welch 总体检验与 Games–Howell 两两比较。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.ANCOVA,
+    '选择因变量、组别和数值协变量。先看组别与协变量交互检验，再解释调整后均值。',
+  ],
+  [STATISTICS_SUB_PAGES_LABELS.MANOVA, '多个因变量联合检验，加入协变量时拟合 MANCOVA。'],
+  [
+    STATISTICS_SUB_PAGES_LABELS.SHAPIRO,
+    '按组仅选一列，逐列时可多选。每组须有 3 至 5000 个有效值。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.PARTIAL_CORRELATION,
+    '选择至少两个相关变量及一组独立的数值控制变量。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.CORRELATION_DIFFERENCE,
+    '选择两个数值变量和一个两组分类变量，比较独立组的相关系数。',
+  ],
+  [STATISTICS_SUB_PAGES_LABELS.MCNEMAR, '两列为同一批对象的二分类观测，编码需一致。'],
+  [STATISTICS_SUB_PAGES_LABELS.KAPPA, '选择两个分类评分列，加权需有序数值编码。'],
+  [STATISTICS_SUB_PAGES_LABELS.ICC, '选择两列或更多数值评分记录，每行一名对象。'],
+  [
+    STATISTICS_SUB_PAGES_LABELS.ITEM_ANALYSIS,
+    '一次选择一个分量表，指定计分上下限和未处理的反向题。',
+  ],
+  [
+    STATISTICS_SUB_PAGES_LABELS.LOGISTIC,
+    '选择分类结果和预测变量。二元可指定事件。有序结果按数字升序，多项以首个有效组为参照。',
+  ],
+  [STATISTICS_SUB_PAGES_LABELS.ROC, '选择二分类结果和数值分数，指定目标事件、阳性方向和可选阈值。'],
+  [
     STATISTICS_SUB_PAGES_LABELS.FREQUENCY,
     '选择分类变量，逐行数据留空频数列。可只看频数或按等比例、自定义权重做卡方拟合优度检验。',
   ],
@@ -81,7 +114,7 @@ export const nav_to_statistics_view_desc: Map<STATISTICS_SUB_PAGES_LABELS, strin
   ],
   [
     STATISTICS_SUB_PAGES_LABELS.ONE_WAY_ANOVA,
-    '选择数值型因变量和至少有两个有效组别的分组变量，点击「计算」。事后检验可留空或多选。选择 Tukey 时各组有效样本量须相等。',
+    '选择数值型因变量和至少有两个有效组别的分组变量，点击「计算」。事后检验可留空或多选。样本量不等时使用 Tukey–Kramer。',
   ],
   [
     STATISTICS_SUB_PAGES_LABELS.PEER_ANOVA,

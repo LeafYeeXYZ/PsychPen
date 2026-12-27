@@ -2,7 +2,7 @@ import type OpenAI from 'openai'
 
 import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysis'
 import { useData } from '../hooks/useData'
-import { useNav } from '../hooks/useNav'
+import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
 import { sleep } from '../lib/utils'
 import { prepareAction } from './dataActions'
@@ -23,6 +23,7 @@ import { variableInfo, variablePage } from './funcs/variable/info'
 import { currentPlot } from './plots/current'
 import { executePlot } from './plots/execute'
 import { funcsLabel } from './tools'
+import { powerTool } from './utilities'
 import { captureWorkspace } from './workspace'
 
 export interface Preview {
@@ -86,6 +87,23 @@ export async function executeTool(
       const { page } = nav_to_tools_view.schema.parse(raw)
       useNav.setState({ activeMainPage: '工具', activeToolsViewSubPage: page })
       return workspace('已打开' + page + '。' + nav_to_tools_view_desc.get(page))
+    }
+    case Funcs.POWER: {
+      const values = powerTool.schema.parse(raw)
+      const report = await (await import('../lib/calculates/power')).powerReport([], values, signal)
+      signal.throwIfAborted()
+      useNav.setState({
+        activeMainPage: '工具',
+        activeToolsViewSubPage: TOOLS_VIEW_SUB_PAGES_LABELS.POWER,
+      })
+      useAnalysisState.setState((s) => ({
+        report,
+        initialValues: values,
+        notice: undefined,
+        chart: undefined,
+        version: s.version + 1,
+      }))
+      return workspace(report, 'utility')
     }
     case Funcs.CONVERT_STATISTIC:
     case Funcs.SHOW_DISTRIBUTION:

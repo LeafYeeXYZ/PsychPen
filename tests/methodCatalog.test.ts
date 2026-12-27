@@ -21,7 +21,7 @@ describe('方法选择器', () => {
     expect(groupFor(stats, stat.CFA)).toBe('因素分析')
     expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])
     expect(searchMethods(stats, 'Wilcoxon')[0]).toBe(stat.WILCOXON)
-    expect(searchMethods(stats, '卡方')).toEqual([stat.FREQUENCY, stat.CROSS_TAB])
+    expect(searchMethods(stats, '卡方')).toEqual([stat.FREQUENCY, stat.CROSS_TAB, stat.MCNEMAR])
     expect(searchMethods(stats, 'mixed ANOVA')).toEqual([stat.MIXED_ANOVA])
     expect(searchMethods(stats, '分层回归')).toEqual([stat.BLOCK_REGRESSION])
     expect(searchMethods(plots, '3D')).toHaveLength(2)

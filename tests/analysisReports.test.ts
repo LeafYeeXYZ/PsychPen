@@ -138,9 +138,17 @@ describe('页面与助手共用的报告', () => {
     expect(comparisons.rows[0][9].text).toBe('<i>.398</i>')
     expect(comparisons.rows[2][9].text).toBe('<i>.011*</i>')
     expect(report).toContain('8.013')
-    expect(() =>
-      oneWayAnovaReport(rows.slice(1), { value: 'x', group: 'group', method: ['Tukey'] }),
-    ).toThrow('样本量相等')
+    const unbalanced = oneWayAnovaReport(rows.slice(1), {
+      value: 'x',
+      group: 'group',
+      method: ['Tukey'],
+    })
+    expect(unbalanced).toContain('Tukey–Kramer')
+    expect(unbalanced).toContain('.779')
+    expect(unbalanced).toContain('12.537')
+    expect(tables(unbalanced)[3].rows[0].at(-1)?.text).not.toEqual(
+      tables(unbalanced)[3].rows[5].at(-1)?.text,
+    )
   })
   it('单因素方差分析按分组描述统计的顺序相减，数值水平 2 在 10 之前', () => {
     const data = rows.map((r) => ({ ...r, group: r.group > 2 ? 10 : 2 }))

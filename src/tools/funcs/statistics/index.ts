@@ -6,6 +6,7 @@ import { alternatives } from '../../../lib/statistics/ttest/inference'
 import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'
+import { researchTools } from './research'
 
 const alpha = z.number().gt(0).lt(1).describe('显著性水平，通常为 0.05')
 const tFields = {
@@ -35,6 +36,7 @@ function byColumn({ variables }: { variables: string[] }) {
 
 export const analysisTools = [
   ...additionalTools,
+  ...researchTools,
   analysis(
     Funcs.DESCRIPTION,
     methods.DESCRIPTION,
@@ -88,7 +90,7 @@ export const analysisTools = [
   analysis(
     Funcs.ONE_WAY_ANOVA,
     methods.ONE_WAY_ANOVA,
-    '按 group 比较数值列 value。Tukey 要求各组等样本量。',
+    '按 group 比较数值列 value。不等样本量时 Tukey 自动使用 Tukey–Kramer，方差不齐可选 welch_anova。',
     z.strictObject({ value: column, group: column, method }),
     (values) => ({ values, numeric: [values.value], group: values.group }),
     async (values, { rows }) => (await reports()).oneWayAnovaReport(rows, values),
@@ -99,7 +101,8 @@ export const analysisTools = [
     'value 为按测量顺序排列的配对列。',
     z.strictObject({ value: z.array(column).min(2), method }),
     (values) => ({ values, numeric: values.value }),
-    async (values, { rows }) => (await reports()).peerAnovaReport(rows, values),
+    async (values, { rows, signal }) =>
+      (await import('../../../lib/calculates/robustAnova')).repeatedAnalysis(rows, values, signal),
   ),
   analysis(
     Funcs.KOLMOGOROV_SMIRNOV_TEST_FOR_INDEPENDENT_VARS,
@@ -159,9 +162,13 @@ export const analysisTools = [
     Funcs.PEARSON_CORRELATION_TEST,
     methods.PEARSON_CORRELATION_TEST,
     '按完整记录计算两两相关与相关矩阵。',
-    z.strictObject({ variables: z.array(column).min(2), alpha }),
+    z.strictObject({
+      variables: z.array(column).min(2),
+      alpha,
+      correction: z.enum(['none', 'holm', 'bonferroni', 'BH']).optional(),
+    }),
     (input) => ({
-      values: { variable: input.variables, alpha: input.alpha },
+      values: { variable: input.variables, alpha: input.alpha, correction: input.correction },
       numeric: input.variables,
     }),
     async (values, { rows }) => (await reports()).pearsonReport(rows, values),

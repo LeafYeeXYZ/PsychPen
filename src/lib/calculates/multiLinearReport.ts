@@ -8,7 +8,7 @@ import {
 import { formatCoefficient, markCoefficient, markP, markS } from '../utils'
 import type { MultiLinearOptions } from './analysisOptions'
 import { numericColumns } from './groups'
-import { coefficientTable, residualChart } from './regressionReports'
+import { robustDiagnostics, coefficientTable, residualChart } from './regressionReports'
 import { reportLabel } from './reportLabel'
 
 const selection = {
@@ -172,6 +172,11 @@ export function multiLinearAnalysis(rows: DataRow[], options: MultiLinearOptions
       report +
       '\n## 最终模型诊断\n\n' +
       coefficientTable(
+        final,
+        selected.map((i) => iv[i]),
+      ) +
+      '\n\n' +
+      robustDiagnostics(
         final,
         selected.map((i) => iv[i]),
       ),

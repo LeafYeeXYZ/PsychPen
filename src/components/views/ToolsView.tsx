@@ -3,6 +3,9 @@ import { lazy } from 'react'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
 
 const pages = {
+  [TOOLS_VIEW_SUB_PAGES_LABELS.POWER]: lazy(() =>
+    import('../tools/Power').then((m) => ({ default: m.Power })),
+  ),
   [TOOLS_VIEW_SUB_PAGES_LABELS.NORMAL_DISTRIBUTION]: lazy(() =>
     import('../tools/Distribution.tsx').then((m) => ({ default: m.NormalDistribution })),
   ),

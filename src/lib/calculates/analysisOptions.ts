@@ -66,7 +66,11 @@ export type DescriptionOptions = {
 }
 export type OneWayAnovaOptions = { value: string; group: string; method?: PostHoc[] }
 export type PeerAnovaOptions = { value: string[]; method?: PostHoc[] }
-export type PearsonOptions = { variable: string[]; alpha: number }
+export type PearsonOptions = {
+  variable: string[]
+  alpha: number
+  correction?: import('./adjust').Correction
+}
 export type MultiLinearOptions = { x: string[]; y: string; method: RegressionMethod }
 
 export const adjustments = ['holm', 'bonferroni', 'BH'] as const

@@ -2,7 +2,7 @@ import type { WebR } from 'webr'
 
 import wrapper from './wrapper.R?raw'
 
-type Dependency = 'psych' | 'lavaan' | 'semTools'
+type Dependency = 'psych' | 'lavaan' | 'semTools' | 'MASS' | 'nnet'
 type Session = { r: WebR; packages: Set<Dependency> }
 interface Job {
   script: string

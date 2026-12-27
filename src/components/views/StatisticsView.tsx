@@ -11,7 +11,34 @@ const group = () => import('../statistics/GroupAnalyses')
 const regression = () => import('../statistics/RegressionModels')
 const factors = () => import('../statistics/Factors')
 const RankTest = lazy(() => group().then((m) => ({ default: m.RankTest })))
+const research = () => import('../statistics/Research')
 const pages = {
+  [STATISTICS_SUB_PAGES_LABELS.WELCH_ANOVA]: lazy(() =>
+    research().then((m) => ({ default: m.WelchAnova })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.ANCOVA]: lazy(() => research().then((m) => ({ default: m.Ancova }))),
+  [STATISTICS_SUB_PAGES_LABELS.MANOVA]: lazy(() => research().then((m) => ({ default: m.Manova }))),
+  [STATISTICS_SUB_PAGES_LABELS.SHAPIRO]: lazy(() =>
+    research().then((m) => ({ default: m.Shapiro })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.PARTIAL_CORRELATION]: lazy(() =>
+    research().then((m) => ({ default: m.PartialCorrelation })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.CORRELATION_DIFFERENCE]: lazy(() =>
+    research().then((m) => ({ default: m.CorrelationDifference })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MCNEMAR]: lazy(() =>
+    research().then((m) => ({ default: m.McNemar })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.KAPPA]: lazy(() => research().then((m) => ({ default: m.Kappa }))),
+  [STATISTICS_SUB_PAGES_LABELS.ICC]: lazy(() => research().then((m) => ({ default: m.ICC }))),
+  [STATISTICS_SUB_PAGES_LABELS.ITEM_ANALYSIS]: lazy(() =>
+    research().then((m) => ({ default: m.Items })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.LOGISTIC]: lazy(() =>
+    research().then((m) => ({ default: m.Logistic })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.ROC]: lazy(() => research().then((m) => ({ default: m.ROC }))),
   [STATISTICS_SUB_PAGES_LABELS.SPEARMAN]: lazy(() =>
     group().then((m) => ({ default: m.Spearman })),
   ),

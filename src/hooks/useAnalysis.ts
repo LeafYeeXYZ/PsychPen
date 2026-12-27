@@ -35,6 +35,7 @@ function resetAnalysis() {
 useNav.subscribe((next, prev) => {
   if (
     next.activeMainPage !== prev.activeMainPage ||
+    next.activeToolsViewSubPage !== prev.activeToolsViewSubPage ||
     next.activeStatisticsViewSubPage !== prev.activeStatisticsViewSubPage
   )
     resetAnalysis()

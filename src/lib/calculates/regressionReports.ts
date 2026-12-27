@@ -57,6 +57,38 @@ export function coefficientTable(model: LinearRegressionStandard, names: string[
   )
 }
 
+export function robustDiagnostics(model: LinearRegressionStandard, names: string[]) {
+  const data = model.diagnostics()
+  if (!data) return '模型完全拟合或杠杆值接近 1，无法计算 HC3 与 Cook 距离。'
+  const crit = p2t(0.05, model.dfE)
+  const top = data.observations.toSorted((a, b) => b.cook - a.cook).slice(0, 10)
+  return [
+    '### HC3 异方差稳健推断',
+    `系数和拟合值保持不变。稳健标准误采用 HC3，t 近似使用残差自由度 ${model.dfE}。`,
+    table(
+      ['变量', 'B', 'HC3 SE', '95% CI', 't', 'p'],
+      data.errors.map((se, i) => {
+        const b = model.coefficients[i],
+          t = se > 0 ? b / se : NaN
+        return [
+          i ? names[i - 1] : '截距',
+          coefficient(b),
+          coefficient(se),
+          interval(b - crit * se, b + crit * se),
+          stat(t),
+          probability(Number.isFinite(t) ? t2p(Math.abs(t), model.dfE) : NaN),
+        ]
+      }),
+    ),
+    '### 影响点诊断',
+    '按 Cook 距离从大到小显示至多 10 条。序号为筛选后完整样本中的顺序，从 1 开始。请核查记录与模型设定，避免仅凭排名剔除被试。',
+    table(
+      ['完整样本序号', '杠杆值', '残差', 'Cook 距离'],
+      top.map((o) => [o.row, stat(o.h), coefficient(o.residual), coefficient(o.cook)]),
+    ),
+  ].join('\n\n')
+}
+
 export function residualChart(model: LinearRegressionStandard): ReportChart {
   const data = model.iv.map<[number, number]>((row, i) => {
     const fitted = model.calc(row)
@@ -139,6 +171,7 @@ export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
     ...fit.models.map(
       (model, i) => `### 模型 ${i + 1}\n\n${coefficientTable(model, names.map(reportLabel))}`,
     ),
+    robustDiagnostics(fit.model, names.map(reportLabel)),
     '残差图展示最终模型的拟合值和原始残差。若散点呈弯曲或漏斗状，请检查线性与方差齐性假设。',
   ].join('\n\n')
   return { report, chart: residualChart(fit.model) }

@@ -611,6 +611,27 @@ export class LinearRegressionStepwise extends RegressionData {
 export class LinearRegressionStandard extends RegressionData {
   /** 按原量纲排列的斜率协方差矩阵，不含截距。 */
   slopeCovariance: number[][] = []
+
+  diagnostics() {
+    if (this.SSe === 0) return undefined
+    const mse = this.SSe / this.dfE
+    const hc = this.coefficients.map(() => 0)
+    const observations = this.iv.map((row, i) => {
+      const x = row.map((v, j) => this.centeredPredictor(v, j))
+      const columns = this.slopeCovariance.map((r) => dot(r, x) / mse)
+      const h = 1 / this.n + dot(x, columns)
+      const residual =
+        this.dv[i] - this.dv[0] - this.dvOffset - this.predictCentered(row, this.coefficients)
+      const scaled = residual / (1 - h)
+      const weights = [1 / this.n - dot(this.ivMeans, columns), ...columns]
+      weights.forEach((w, j) => {
+        hc[j] += (w * scaled) ** 2
+      })
+      return { row: i + 1, h, residual, cook: (scaled ** 2 * h) / ((this.k + 1) * mse) }
+    })
+    if (observations.some((o) => o.h >= 1 - 1e-10 || !Number.isFinite(o.cook))) return undefined
+    return { errors: hc.map((v) => Math.sqrt(v)), observations }
+  }
   vif: number[] = []
   /**
 	 * Linear regression (standard regression / OLS / simultaneous entry)

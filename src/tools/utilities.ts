@@ -34,4 +34,22 @@ export const showDistribution = defineTool(
   }),
 )
 
-export const utilityTools = [convertStatistic, showDistribution]
+export const powerTool = defineTool(
+  Funcs.POWER,
+  '检验力与样本量',
+  '无需数据。size 求有效人数，sensitivity 求效应量，power 求检验力。effect 是正值 d、|ρ|、f 或回归增量 f²，需给出依据。等组设计 number 为每组人数，loss 为百分数。',
+  z.strictObject({
+    kind: z.enum(['independent', 'paired', 'one', 'correlation', 'anova', 'regression']),
+    mode: z.enum(['size', 'sensitivity', 'power']),
+    alpha: z.number().gt(0).lt(1).default(0.05),
+    target: z.number().gt(0).lt(1).optional(),
+    effect: z.number().positive().optional(),
+    number: z.int().min(2).optional(),
+    groups: z.int().min(2).optional(),
+    predictors: z.int().positive().optional(),
+    tested: z.int().positive().optional(),
+    alternative: z.enum(['two', 'one']).default('two'),
+    loss: z.number().min(0).lt(100).optional(),
+  }),
+)
+export const utilityTools = [convertStatistic, showDistribution, powerTool]

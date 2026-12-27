@@ -164,7 +164,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(57)
+    expect(funcsTools).toHaveLength(70)
     expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_EXAMPLE } })
     for (const tool of funcsTools) {
       if (tool.type !== 'function') throw new Error('应为函数')
@@ -377,6 +377,7 @@ describe('助手与软件集成', () => {
   it('工具清单始终完整，无数据时执行层拒绝所有需要数据的工具', async () => {
     await useData.getState().setData(null)
     const standalone = new Set<string>([
+      Funcs.POWER,
       Funcs.CONVERT_STATISTIC,
       Funcs.SHOW_DISTRIBUTION,
       Funcs.NAV_TO_DATA_VIEW,

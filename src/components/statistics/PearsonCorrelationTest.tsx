@@ -1,11 +1,13 @@
 import { Form } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
+import { correlationCorrections } from '../../lib/calculates/adjust'
 import { type PearsonOptions as Option } from '../../lib/calculates/analysisOptions'
 import { pearsonReport } from '../../lib/calculates/analysisReports'
 import { Report, ReportActions } from '../widgets/Report'
 import { SignificanceInput } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
+import { Choice } from './AnalysisForm'
 
 export function PearsonCorrelationTest() {
   const { disabled, onFinish, initialValues } = useAnalysis<Option>(pearsonReport)
@@ -19,6 +21,7 @@ export function PearsonCorrelationTest() {
           autoComplete="off"
           initialValues={{
             alpha: 0.05,
+            correction: 'none',
             ...initialValues,
           }}
           disabled={disabled}
@@ -36,6 +39,7 @@ export function PearsonCorrelationTest() {
           <Form.Item label="显著性水平 (α)" htmlFor="alpha">
             <SignificanceInput />
           </Form.Item>
+          <Choice name="correction" label="多重比较校正" options={correlationCorrections} />
           <ReportActions />
         </Form>
       </div>

@@ -2,7 +2,8 @@ import type { DataRow } from '../../types'
 import { sum } from '../statistics/base'
 import { c2p } from '../statistics/distribution/c'
 import { fisherExact, ranks, spearman } from '../statistics/nonparam/rank'
-import { probability, sampleSize, stat, table } from './analysisResult'
+import { adjust, correlationCorrections, type Correction } from './adjust'
+import { interval, probability, sampleSize, stat, table } from './analysisResult'
 import {
   checkPairCount,
   completeRows,
@@ -13,7 +14,10 @@ import {
 } from './groups'
 import { reportLabel } from './reportLabel'
 
-export function spearmanReport(rows: DataRow[], { variables }: { variables: string[] }) {
+export function spearmanReport(
+  rows: DataRow[],
+  { variables, correction = 'none' }: { variables: string[]; correction?: Correction },
+) {
   if (variables.length < 2) throw new Error('请至少选择两个变量')
   uniqueVariables(variables)
   checkPairCount(variables.length)
@@ -22,22 +26,30 @@ export function spearmanReport(rows: DataRow[], { variables }: { variables: stri
   const n = columns[0].values.length
   const matrix: string[][] = names.map((_, i) => names.map((_name, j) => (i === j ? '1' : '')))
   const pairs: string[][] = []
+  const ps: number[] = []
   for (let i = 0; i < columns.length; i++) {
     for (let j = i + 1; j < columns.length; j++) {
       const { rho, p, exact } = spearman(columns[i], columns[j])
       matrix[i][j] = matrix[j][i] = stat(rho)
+      ps.push(p)
       pairs.push([names[i], names[j], stat(rho), probability(p), exact ? '精确置换' : 't 近似'])
     }
+  }
+  const headers = ['变量 A', '变量 B', 'ρ', '双侧 p', '检验方法']
+  if (correction !== 'none') {
+    headers.push(correlationCorrections[correction] + ' p')
+    adjust(ps, correction).forEach((p, i) => pairs[i].push(probability(p)))
   }
   return [
     '## Spearman 等级相关',
     sampleSize(n, rows.length) +
-      '采用平均秩处理并列值。无并列且 n ≤ 9 时枚举秩排列，其余采用双侧 t 近似，p 值未校正。',
+      '采用平均秩处理并列值。无并列且 n ≤ 9 时枚举秩排列，其余采用双侧 t 近似。' +
+      (correction === 'none' ? 'p 值未校正。' : ''),
     table(
       ['ρ', ...names],
       matrix.map((row, i) => [names[i], ...row]),
     ),
-    table(['变量 A', '变量 B', 'ρ', '双侧 p', '检验方法'], pairs),
+    table(headers, pairs),
   ].join('\n\n')
 }
 
@@ -182,6 +194,13 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
   ]
   if (r === 2 && c === 2) {
     const [[x, y], [z, t]] = observed
+    if (Math.min(x, y, z, t) > 0) {
+      const log = Math.log((x * t) / (y * z)),
+        d = 1.95996398454 * Math.sqrt(1 / x + 1 / y + 1 / z + 1 / t)
+      parts.push(
+        `第一行相对第二行，第一列相对第二列的优势比 OR = ${stat(Math.exp(log))}，Wald 95% CI ${interval(Math.exp(log - d), Math.exp(log + d))}。`,
+      )
+    } else parts.push('存在零频数格，不报告常规对数优势比及 Wald 区间。')
     const phi = (x * t - y * z) / Math.sqrt(byRow[0] * byRow[1] * byColumn[0] * byColumn[1])
     parts.push(
       `按表中顺序编码，φ = ${stat(phi)}。双侧 Fisher 精确检验 p = ${probability(fisherExact(observed))}。`,
