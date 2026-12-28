@@ -45,6 +45,13 @@ pnpm run dev
 | 构建并本地预览                     | `pnpm run build`，随后 `pnpm run preview` |
 | 汇总前端源代码到 `scripts/code.md` | `node scripts/genCodeMd.ts`               |
 
+### 工作区与发布
+
+- 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
+- 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、Worker、报告和导出留在应用层。
+- `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，编译无 DOM 和 Node 类型的独立示例，运行全部方法。`node scripts/package-size.mjs` 测量[按需导入的体积](benchmarks.md)。
+- 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
+
 ### 中英文界面
 
 菜单和复算文件使用固定标识。界面用 `useText()` 或 `menuName`，计算和导出用 `tx`。列名、原始值、表达式和历史报告保持原文。通过占位符插入用户输入，按语言调整语序。新建计算 Worker 时使用 `psychpen-` 加当前语言，浏览器测试覆盖两种语言的报告及导出。

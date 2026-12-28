@@ -1,6 +1,6 @@
 # PsychPen 使用手册
 
-[English](en/README.md) · [在线使用](https://psychpen.leafyee.xyz) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
+[English](en/README.md) · [在线使用](https://psychpen.leafyee.xyz) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [统计库 API](api.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
 
 ## 第一次使用
 

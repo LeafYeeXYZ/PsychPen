@@ -10,6 +10,13 @@ pnpm exec vp config --hooks --no-agent
 pnpm run dev
 ```
 
+## Workspace and releases
+
+- Write commit subjects and bodies in English. Follow Conventional Commits, for example `feat(stats): add a public correlation API`.
+- Keep numerical code and [public entry points](api.md) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, Workers, reports and exports stay in the app.
+- Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and exercises all methods. `node scripts/package-size.mjs` measures minified imports.
+- Keep both package versions and the Git tag in sync. Update the versioned links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
+
 ## Verification
 
 | Task                                                  | Command                               |
@@ -22,7 +29,7 @@ pnpm run dev
 
 Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 48 analyses, including Markdown and Word exports.
 
-[Statistical validation](../verification.md) · [Performance measurements](../performance.md) · [Analysis timings](../native-benchmarks.csv) · [Language and startup timings](../language-benchmarks.csv)
+[Package benchmarks](benchmarks.md) · [Statistical validation](../verification.md) · [Performance measurements](../performance.md) · [Analysis timings](../native-benchmarks.csv) · [Language and startup timings](../language-benchmarks.csv)
 
 ## Localization
 

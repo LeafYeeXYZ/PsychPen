@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.23.0
+
+- Install [psychpen](https://www.npmjs.com/package/psychpen) with `npm install psychpen`. The typed, dependency-free ES modules cover all 48 statistical methods and power analysis. The web app shares the same source.
+- On 240 simulated observations, median warm CFA time was 1.70 ms in PsychPen, 113.75 ms in R and 373.00 ms in webR. The largest absolute difference across 95 unrounded values was below 8.04 × 10⁻⁷.
+- [API reference](docs/en/api.md) · [Benchmarks and numerical agreement](docs/en/benchmarks.md) · [Web app](https://psychpen.leafyee.xyz)
+
+通过 `npm install psychpen` 安装与网页版共用源码的 TypeScript 统计库。支持 48 种统计方法和检验力计算，提供完整类型声明，运行时零依赖。
+
+240 行模拟数据的 CFA 预热后耗时中位数为 PsychPen 1.70 ms、原生 R 113.75 ms、webR 373.00 ms。对照 95 个未舍入数值，最大绝对差小于 8.04 × 10⁻⁷。首页 JS/CSS gzip 增加 16 B，首次布局中位数保持 37.1 ms。
+
+[中文 API 参考](docs/api.md) · [性能与数值对照](docs/benchmarks.md) · [网页体积](docs/performance.md#3230-统计库与网页)
+
 ## 3.22.0
 
 - Switch between English and Chinese beside the theme button. Analyses, plots, tools and exports use the selected language. Saved reports and source data retain their original text.

@@ -1,6 +1,6 @@
 # PsychPen user guide
 
-[Open PsychPen](https://psychpen.leafyee.xyz) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Development](development.md)
+[Open PsychPen](https://psychpen.leafyee.xyz) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library API](api.md) · [Development](development.md)
 
 ## Start with an example
 

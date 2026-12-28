@@ -4,8 +4,8 @@ type: software
 authors:
   - family-names: Ye
     given-names: Y.
-title: 'PsychPen: High-performance statistical software for your browser'
-version: 3.22.0
+title: 'PsychPen: A TypeScript statistics library and web app'
+version: 3.23.0
 date-released: 2026-12-28
 repository-code: 'https://github.com/LeafYeeXYZ/PsychPen'
-url: 'https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.22.0'
+url: 'https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.23.0'
