@@ -1,0 +1,11 @@
+{
+  "name": "@psychpen/docs",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@pierre/words": "0.3.0",
+    "github-slugger": "2.0.0",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3"
+  }
+}

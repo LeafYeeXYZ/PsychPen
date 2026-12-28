@@ -2,6 +2,7 @@ import { tx } from '../../locale.ts'
 import { symmetric, type Matrix } from '../matrix.ts'
 
 export type Estimator = 'ML' | 'MLR' | 'WLSMV'
+/** @inline */
 export type Columns = Float64Array[]
 export type Edge = [number, number]
 export interface ModelInput {

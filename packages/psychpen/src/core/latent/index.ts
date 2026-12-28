@@ -7,6 +7,7 @@ import { coefficients, meanDifferences, measurementQuality, pathResults } from '
 import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
 
 export type { CfaInput, SemInput, LatentInput } from './data.ts'
+/** @inline */
 type Progress = (label: string) => void
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
 function prepare(input: LatentInput) {
@@ -120,7 +121,9 @@ function sem(input: SemInput, progress: Progress) {
   }
 }
 
+/** @useDeclaredType */
 export type CfaResult = ReturnType<typeof cfa>
+/** @useDeclaredType */
 export type SemResult = ReturnType<typeof sem>
 export function latentModel(input: CfaInput, progress?: Progress): CfaResult
 export function latentModel(input: SemInput, progress?: Progress): SemResult

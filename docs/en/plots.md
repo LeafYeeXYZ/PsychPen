@@ -1,6 +1,6 @@
 [User guide](README.md) · [简体中文](../plots.md)
 
-# Static statistical figures
+# Plots
 
 Open **Statistics practice** in English. In these 240 simulated records, the training group mean rises from 65.00 to 69.91. The control group mean changes from 65.62 to 65.29.
 
@@ -15,7 +15,7 @@ The dashed line with open squares shows the control group. The solid line with f
 
 ## Choose a figure
 
-The 18 plot types use a white background in both themes. Series differ by symbols, line styles, shading or text. Labels and the table below the plot remain available without hovering over marks.
+Choose a plot for your research question. Symbols, line styles and shading distinguish groups. Select **View figure data** below the plot to check exact values.
 
 | Question                                         | Plot                                                  | Example or inputs                                                                                                                                                                        |
 | ------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

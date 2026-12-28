@@ -1,6 +1,6 @@
-[Home](../../README.md) · [简体中文](../api.md) · [npm](https://www.npmjs.com/package/psychpen) · [Benchmarks](benchmarks.md)
+[Home](../../README.md) · [简体中文](../api.md) · [API reference](https://psychpen.leaf.place/docs/en/api/) · [npm](https://www.npmjs.com/package/psychpen) · [Benchmarks](benchmarks.md)
 
-# PsychPen API
+# PsychPen library examples
 
 Install with `npm install psychpen`. Use Node.js 20+ or a browser with ES2023 support. Import from `psychpen` or append a module name from the table, such as `psychpen/correlation`.
 
@@ -22,7 +22,7 @@ console.log(model.calc([6]))
 - Supply finite numbers. Drop incomplete pairs together. CFA and SEM accept arrays of records and use listwise deletion by default. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
 - Predictor and item indices start at zero. Group labels are strings or numbers. Logistic regression uses ascending order unless you specify `levels`.
 - The t-test defaults are `{ mu: 0, alpha: 0.05, alternative: 'two.sided' }`. Use `'less'` or `'greater'` for one-sided tests. Results use unrounded numbers. Intervals list the lower bound first.
-- A question mark marks an optional argument. Calls marked `await` return a Promise. Run large synchronous models in a Worker to keep a browser interface responsive. Diagnostic messages default to English. Use `setMessageLanguage('zh')` to change them in the current thread.
+- The `?` suffix indicates an optional argument. Calls with `await` return a Promise. Run large synchronous models in a Worker to keep a browser interface responsive. Diagnostic messages default to English. Use `setMessageLanguage('zh')` to change them in the current thread.
 
 ## Methods
 

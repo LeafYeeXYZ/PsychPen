@@ -67,6 +67,7 @@ function columnStats(values: number[]) {
   return { mean: origin + offset, offset, squares, std: Math.sqrt(squares / (values.length - 1)) }
 }
 
+/** @inline */
 type Predictors = number[][] | { columns: number[][] }
 
 abstract class RegressionData {

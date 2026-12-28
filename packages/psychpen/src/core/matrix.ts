@@ -1,5 +1,8 @@
 import { tx } from '../locale.ts'
-/** 按行存储模型的小型矩阵。观测数据另按列存储，不构造 n × n 投影矩阵。 */
+/**
+ * 按行存储模型的小型矩阵。观测数据另按列存储，不构造 n × n 投影矩阵。
+ * @inline
+ */
 export type Matrix = number[][]
 type Vector = ArrayLike<number>
 

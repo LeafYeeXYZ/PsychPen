@@ -1,0 +1,50 @@
+@import '/docs/assets/fonts.css';
+
+:root {
+  --light-color-background: #fff;
+  --light-color-background-secondary: #f6f9ff;
+  --light-color-background-active: #dbeafe;
+  --light-color-text: #172554;
+  --light-color-link: #1d4ed8;
+  --light-color-accent: #bcc9e2;
+  --light-color-ts-function: #1d4ed8;
+  --dark-color-background: #10182b;
+  --dark-color-background-secondary: #17233b;
+  --dark-color-text: #eff6ff;
+  --dark-color-link: #93c5fd;
+  --dim-toolbar-contents-height: 3.4rem;
+}
+html,
+body,
+button,
+input,
+select,
+pre,
+code,
+.tsd-signature,
+.tsd-signature-symbol,
+.tsd-signatures {
+  font-family: 'Maple Mono', 'Chill Round Gothic', monospace;
+}
+body {
+  line-height: 1.65;
+}
+h1,
+h2,
+h3,
+h4,
+h5 {
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.tsd-page-toolbar {
+  border-bottom: 1px solid var(--color-accent);
+}
+.tsd-signature,
+.tsd-comment {
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

@@ -1,3 +1,4 @@
+/** @inline */
 export type Checkpoint = () => Promise<void>
 
 // 每 16 项做一次补偿求和，减少 Bootstrap 内层循环开销，并限制长列累积误差造成的虚假残差。

@@ -13,6 +13,7 @@ import {
   type Matrix,
 } from '../matrix.ts'
 
+/** @inline */
 export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin'
 
 function polar(a: Matrix) {

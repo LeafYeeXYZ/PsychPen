@@ -1,6 +1,6 @@
-[项目首页](../README.zh-CN.md) · [English](en/api.md) · [npm](https://www.npmjs.com/package/psychpen) · [性能对照](benchmarks.md)
+[项目首页](../README.zh-CN.md) · [English](en/api.md) · [API 参考](https://psychpen.leaf.place/docs/api/) · [npm](https://www.npmjs.com/package/psychpen) · [性能对照](benchmarks.md)
 
-# PsychPen 统计库 API
+# PsychPen 统计库用法
 
 用 `npm install psychpen` 安装。支持 Node.js 20 及以上版本和支持 ES2023 的浏览器。可从 `psychpen` 导入，也可以使用表中的模块名，例如 `psychpen/correlation`。
 
@@ -75,7 +75,7 @@ console.log(model.calc([6]))
 
 ## 绘图统计量
 
-统计包返回未舍入的数值，可在 Node.js 或浏览器使用。网页中的示例见[静态统计图](plots.md)。
+统计包返回未舍入的数值，可在 Node.js 或浏览器使用。查看[绘图示例](plots.md)。
 
 ```ts
 import { histogram, meanSummary, meanError } from 'psychpen/descriptive'

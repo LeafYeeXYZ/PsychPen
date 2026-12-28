@@ -45,11 +45,17 @@ Open `/tests/browser.html` on the development server. Run the ten-round check in
 - In statistical reports, tool output and exports, give results and their meaning first. Omit implementation details.
 - Mention anomalies or limitations only when they affect interpretation. Explain how.
 
-## Static figures
+## Plots
 
-Keep estimates, density, bins and intervals in the library. The app builds a shared set of marks in `src/lib/plots` for static SVG, PNG and reports. Keep controls and readable values outside the graphic. The landing page uses the small PsychPen Round subset. The workspace loads Chill Round Gothic subsets on demand.
+Keep estimates, density, bins and intervals in the library. The app uses the same coordinates and labels in `src/lib/plots` for previews, SVG, PNG and reports. The landing page uses the small PsychPen Round subset. The workspace loads Chill Round Gothic subsets on demand.
 
 Run `node tests/plotReference.ts` with local R to compare the unrounded values behind the plots. The browser check covers font embedding, both PNG resolutions, stale figures and report exports.
+
+## Documentation
+
+Edit the Markdown in `docs/` and `docs/en/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/en/) and [Chinese](https://psychpen.leaf.place/docs/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/en/api/) from public entry points and JSDoc in `packages/psychpen`. Keep [library examples](api.md) in sync with the API.
+
+`pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
 
 ## Deployment
 

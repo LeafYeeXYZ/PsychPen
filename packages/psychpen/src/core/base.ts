@@ -1,3 +1,4 @@
+/** @inline */
 type Sample = number[] | Float64Array
 
 export function sortedCopy(data: Sample) {

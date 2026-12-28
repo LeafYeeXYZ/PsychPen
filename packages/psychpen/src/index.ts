@@ -1,3 +1,4 @@
+/** @module psychpen */
 export {
   oneWayAnova,
   welchAnova,

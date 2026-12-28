@@ -13,6 +13,7 @@ export interface StructuralOptions {
   seed?: number
 }
 
+/** @inline */
 type Effect = {
   kind: 'indirect' | 'totalIndirect' | 'total'
   nodes: string[]

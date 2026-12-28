@@ -5,6 +5,7 @@ import { t2p } from '../distribution/index.ts'
 import { reflect, solveUpper } from '../qr.ts'
 
 export type Bootstrap = { columns: Float64Array[]; B: number; seed: number }
+/** @inline */
 export type Progress = (step: number, total: number) => void
 
 // 先平移再中心化，避免大基值淹没列内变异。每次只覆盖同一份工作矩阵。

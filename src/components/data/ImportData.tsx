@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
 import { useData } from '../../hooks/useData'
-import { useLanguage, useText } from '../../hooks/useLanguage'
+import { useText } from '../../hooks/useLanguage'
 import { useNav, VARIABLE_SUB_PAGES_LABELS } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
 import { ImportTypes } from '../../lib/sheet/formats'
@@ -23,7 +23,6 @@ const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
 export function ImportData() {
   const tr = useText()
-  const lang = useLanguage()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const temporary = useData((s) => s.temporary)
@@ -235,11 +234,7 @@ export function ImportData() {
         </p>
       </div>
       <footer className="landing-footer">
-        <a
-          href={repo + (lang === 'en' ? '/tree/main/docs/en' : '/tree/main/docs')}
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a href={tr('/docs/', '/docs/en/')} target="_blank" rel="noreferrer">
           <BookOpen size={14} />
           {tr('使用手册', 'User guide')}
         </a>

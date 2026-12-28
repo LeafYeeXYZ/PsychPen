@@ -38,4 +38,5 @@ tmp
 script/code.md
 
 .cloudflare
+/public/docs/
 .dev.vars*

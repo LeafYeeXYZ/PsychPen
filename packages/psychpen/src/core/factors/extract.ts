@@ -2,6 +2,7 @@ import { tx } from '../../locale.ts'
 import { dot, eigen, matrix, spd, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
 
+/** @inline */
 export type Extraction = 'minres' | 'pa' | 'ml'
 
 function loadings(r: Matrix, k: number, psi: number[], ml: boolean) {

@@ -7,7 +7,7 @@
 
 **A pure TypeScript statistics library and a browser-based statistical application.**
 
-[Open Web App](https://psychpen.leaf.place) · [API Reference](docs/en/api.md) · [Benchmarks](docs/en/benchmarks.md) · [User Guide](docs/en/README.md) · [简体中文](README.zh-CN.md)
+[Open Web App](https://psychpen.leaf.place) · [Documentation](https://psychpen.leaf.place/docs/en/) · [API Reference](https://psychpen.leaf.place/docs/en/api/) · [Benchmarks](docs/en/benchmarks.md) · [简体中文](README.zh-CN.md)
 
 Run statistical analyses in Node.js or the browser, from basic hypothesis tests to structural equation modeling. Use the same statistical engine through an interactive web app with data visualization and report export.
 
@@ -62,7 +62,7 @@ Import a spreadsheet, score a questionnaire, fit a model and export the results 
 2. In **Statistics**, search for `Spearman`. Select `ReadingInterest` and `AutonomySupport`, then choose **Calculate**. You should get ρ = .436, two-tailed p < .001.
 3. In **Plots**, plot `ReadingInterest` against `AutonomySupport`. Choose a [scatter plot with a fitted line and confidence band](readme/en/scatter.png), select **Plot**, then save SVG or PNG at 300 or 600 dpi.
 
-[18 static plot types](docs/en/plots.md) cover distributions, repeated measures, correlations and effect estimates. Add figures to the same Word or Markdown report as your statistical tables.
+[18 plot types](docs/en/plots.md) cover distributions, repeated measures, correlations and effect estimates. Add figures to the same Word or Markdown report as your statistical tables.
 
 ## Statistical methods
 
@@ -70,7 +70,7 @@ Import a spreadsheet, score a questionnaire, fit a model and export the results 
 - ANOVA, ANCOVA, MANOVA, linear and logistic regression, ROC curves and mixed models
 - Mediation, moderation, item analysis, reliability, exploratory and confirmatory factor analysis, structural equation modeling and latent profiles
 
-[48 worked examples](docs/en/methods.md) · [Library API](docs/en/api.md)
+[48 worked examples](docs/en/methods.md) · [Library examples](docs/en/api.md)
 
 ## Performance
 
@@ -96,7 +96,7 @@ Across 95 unrounded values, the largest absolute difference was 8.032 × 10⁻�
 
 ## Documentation
 
-[Data and privacy](docs/en/README.md#data-and-privacy) · [Scale scoring](docs/en/README.md#score-a-questionnaire) · [Analysis history and reports](docs/en/README.md#save-and-rerun-analyses) · [AI assistant](docs/en/README.md#ai-assistant) · [Mobile view](readme/en/mobile.png) · [Development](docs/en/development.md) · [Releases](https://github.com/LeafYeeXYZ/PsychPen/releases)
+[User guide](docs/en/README.md) · [Data and privacy](docs/en/README.md#data-and-privacy) · [Scale scoring](docs/en/README.md#score-a-questionnaire) · [Analysis history and reports](docs/en/README.md#save-and-rerun-analyses) · [AI assistant](docs/en/README.md#ai-assistant) · [Mobile view](readme/en/mobile.png) · [Development](docs/en/development.md) · [Releases](https://github.com/LeafYeeXYZ/PsychPen/releases)
 
 ## License
 

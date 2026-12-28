@@ -1,6 +1,6 @@
 # PsychPen 使用手册
 
-[English](en/README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [统计库 API](api.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
+[English](en/README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [统计库用法](api.md) · [API 参考](https://psychpen.leaf.place/docs/api/) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
 
 ## 第一次使用
 
@@ -23,7 +23,7 @@
 | 准备数据             | [文件格式、导出、清除和隐私](data.md) · [缺失值、变量转换、筛选和表达式](variables.md)                    |
 | 编排报告             | [分析记录与复算](records.md) · [Word、Markdown 与电子表格](publication.md) · [各方法练习参数](methods.md) |
 | 整理问卷             | [SAV 标签、量表计分、追踪核查与宽长表转换](study.md)                                                      |
-| 绘图                 | [18 种静态统计图、误差棒、版式与导出](plots.md)                                                           |
+| 绘图                 | [18 种统计图、误差棒、版式与导出](plots.md)                                                               |
 | 回看与复算           | [恢复参数、批量复算和步骤迁移](records.md)                                                                |
 | 选择统计方法         | [48 个统计入口与使用示例](statistics.md)                                                                  |
 | 比较频数、均值或秩   | [描述、χ²、Fisher、t 检验、秩检验与前提检验](basic-statistics.md)                                         |

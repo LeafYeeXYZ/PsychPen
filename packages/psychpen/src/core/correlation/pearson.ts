@@ -8,6 +8,7 @@ export function pearsonSample(values: number[]) {
   return { values, center, squares: ss(values, center) }
 }
 
+/** @inline */
 type Sample = number[] | ReturnType<typeof pearsonSample>
 
 /**

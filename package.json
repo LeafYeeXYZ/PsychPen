@@ -24,6 +24,7 @@
     "check": "cf workers types && vp fmt && vp lint",
     "ci": "cf workers types && vp check && pnpm run test:package && vp test run && vp build",
     "methods": "node --conditions=psychpen-source scripts/methods.ts",
+    "docs:build": "node packages/docs/build.mjs",
     "release:create": "commit-and-tag-version",
     "release:push": "git push --follow-tags origin main",
     "deploy:check": "vp build && cf deploy --dry-run --prebuilt --mode production",

@@ -78,11 +78,17 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 `pnpm test` 最多并行执行三个测试文件，包含 48 个入口的示例、报告、助手参数和数值回归测试。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
 
-### 静态绘图
+### 绘图
 
-分箱、密度、区间和趋势拟合属于统计包。网页在 `src/lib/plots` 校验选列，生成图形和表格，预览和导出共用坐标与文字。保留图外表单和可读表格，图上不绑定交互。历史报告通过 `src/lib/publication/chart.ts` 使用同一绘图逻辑。
+分箱、密度、区间和趋势拟合属于统计包。网页在 `src/lib/plots` 校验选列，生成图形和表格，预览和导出共用坐标与文字。图表下方的数据表和导出文件使用相同的数值。历史报告通过 `src/lib/publication/chart.ts` 使用同一绘图逻辑。
 
 运行 `node tests/plotReference.ts` 与本机 R 对照。在两个浏览器引擎中运行 `/tests/browser.html`，核对中文、英文、旧图保护、嵌入字体、PNG 尺寸、报告导出和切页后的资源释放。
+
+## 文档
+
+编辑 `docs/` 和 `docs/en/` 下的 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/)和[英文文档](https://psychpen.leaf.place/docs/en/)。[API 参考](https://psychpen.leaf.place/docs/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[调用示例](api.md)。
+
+`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
 
 ## 部署到 Cloudflare Workers
 

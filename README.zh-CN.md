@@ -7,7 +7,7 @@
 
 **纯 TypeScript 统计库与在线统计分析软件**
 
-[在线使用](https://psychpen.leaf.place) · [API 参考](docs/api.md) · [性能对照](docs/benchmarks.md) · [使用手册](docs/README.md) · [English](README.md)
+[在线使用](https://psychpen.leaf.place) · [文档](https://psychpen.leaf.place/docs/) · [API 参考](https://psychpen.leaf.place/docs/api/) · [性能对照](docs/benchmarks.md) · [English](README.md)
 
 在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版使用同一套统计引擎，支持交互式分析、数据可视化和报告导出。
 
@@ -62,7 +62,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 2. 在「统计」中搜索 `Spearman`，选择「阅读兴趣」和「自主支持」，点击「计算」。结果为 ρ = .436，双侧 p < .001。
 3. 在「绘图」中选择「基础散点图」，用自主支持做横轴，阅读兴趣做纵轴，[显示线性拟合与置信带](readme/intro-2.png)。点击「生成」，再保存 SVG 或 300、600 dpi 的 PNG。
 
-[18 种静态统计图](docs/plots.md)覆盖分布、重复测量、相关和效应量。独立图可与统计表一起编排，导出 Word 或 Markdown。
+用 [18 种统计图](docs/plots.md)展示分布、重复测量、相关和效应量。图和表可以一起导出到 Word 或 Markdown。
 
 ## 统计方法
 
@@ -70,7 +70,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 - 方差分析、协方差分析、多元方差分析、线性与 Logistic 回归、ROC 曲线和混合模型
 - 中介与调节、项目分析、信度、探索性与验证性因素分析、结构方程和潜在剖面
 
-[48 个操作示例](docs/methods.md) · [统计库 API](docs/api.md)
+[48 个操作示例](docs/methods.md) · [统计库用法](docs/api.md)
 
 ## 性能
 
@@ -96,7 +96,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## 文档
 
-[导入与隐私](docs/data.md) · [量表计分与追踪](docs/study.md) · [分析记录与复算](docs/records.md) · [报告编排](docs/publication.md) · [AI 助手](docs/assistant.md) · [深色主题](readme/intro-3.png) · [手机预览](readme/mobile.png) · [开发和部署](docs/development.md) · [版本发布](https://github.com/LeafYeeXYZ/PsychPen/releases)
+[使用手册](docs/README.md) · [导入与隐私](docs/data.md) · [量表计分与追踪](docs/study.md) · [分析记录与复算](docs/records.md) · [报告编排](docs/publication.md) · [AI 助手](docs/assistant.md) · [深色主题](readme/intro-3.png) · [手机预览](readme/mobile.png) · [开发和部署](docs/development.md) · [版本发布](https://github.com/LeafYeeXYZ/PsychPen/releases)
 
 ## 许可
 

@@ -1,6 +1,6 @@
 # PsychPen user guide
 
-[Open PsychPen](https://psychpen.leaf.place) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library API](api.md) · [Development](development.md)
+[Open PsychPen](https://psychpen.leaf.place) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library examples](api.md) · [API reference](https://psychpen.leaf.place/docs/en/api/) · [Development](development.md)
 
 ## Start with an example
 
@@ -52,7 +52,7 @@ In **Statistics** or **Plots**, open the method selector. Type a name or abbrevi
 - **Correlation.** With the reading example, select `ReadingInterest` and `AutonomySupport` for Spearman rank correlation. **Calculate** gives ρ = .436, two-tailed p < .001. Ties use average ranks. Untied samples of nine or fewer use exact permutations. Other samples use a t approximation.
 - **Repeated measurements.** Use the multilevel example. Select `Subject` as the level-2 ID and `Performance` as the outcome for a multilevel linear model. The null model gives ICC = .573. To model change over time, switch to a linear mixed model and add `Time`.
 - **Factor analysis.** In Statistics practice, assign Motivation1–4 and Efficacy1–4 to separate factors. Choose an estimator and check the loadings, fit and factor correlations. With standardized loadings λ, CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)] and AVE is the mean of λ². HTMT compares the mean absolute cross-factor item correlation with the geometric mean of the two within-factor means.
-- **Plots.** Choose from [18 static plot types](plots.md). In the reading example, use `AutonomySupport` for X and `ReadingInterest` for Y. Choose a linear fit and its confidence band. Select **Plot**, then save SVG or PNG at 300 or 600 dpi.
+- **Plots.** Choose from [18 plot types](plots.md). In the reading example, use `AutonomySupport` for X and `ReadingInterest` for Y. Choose a linear fit and its confidence band. Select **Plot**, then save SVG or PNG at 300 or 600 dpi.
 
 ![Scatter plot of reading interest against autonomy support](../../readme/en/scatter.png)
 

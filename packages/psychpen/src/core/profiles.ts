@@ -9,6 +9,7 @@ export interface ProfileInput {
   selected?: number
   standardized: boolean
 }
+/** @inline */
 interface Fit {
   k: number
   means: Float64Array

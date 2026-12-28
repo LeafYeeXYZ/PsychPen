@@ -4,11 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite-plus'
 
+import { documentation } from './scripts/documentation'
 import { sandboxPlugin } from './scripts/sandboxPlugin'
 
 export default defineConfig({
   resolve: { conditions: ['psychpen-source', ...defaultClientConditions] },
   plugins: [
+    !process.env.VITEST && documentation(),
     sandboxPlugin(),
     react(),
     babel({

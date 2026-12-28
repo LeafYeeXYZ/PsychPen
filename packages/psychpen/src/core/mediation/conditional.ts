@@ -2,6 +2,7 @@ import { tx } from '../../locale.ts'
 import { type Bootstrap, center, type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
 
+/** @interface */
 export type ConditionalJob = Bootstrap & { first: boolean; probes: number[] }
 
 export function conditional(
