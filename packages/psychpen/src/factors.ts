@@ -4,7 +4,7 @@ export * from './core/factors/options.ts'
 import { exploratory, omega, type FactorInput } from './core/factors/index.ts'
 import { possibleFactors } from './core/factors/options.ts'
 import { tx } from './locale.ts'
-import { columns, seedValue } from './validation.ts'
+import { columns, seedValue, choice } from './validation.ts'
 
 export interface EFAOptions {
   factors?: number
@@ -30,6 +30,8 @@ export function efa(items: number[][], options: EFAOptions = {}) {
     seed = 2026,
     onProgress,
   } = options
+  choice(extraction, ['minres', 'pa', 'ml'])
+  choice(rotation, ['none', 'varimax', 'promax', 'geominQ', 'oblimin'])
   const allowed = possibleFactors(items.length)
   if ((factors !== 0 && !allowed.includes(factors)) || compare.some((k) => !allowed.includes(k)))
     throw new RangeError(tx('请检查因子数', 'Check the number of factors'))

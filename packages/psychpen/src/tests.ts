@@ -11,8 +11,7 @@ import {
   WelchTTest,
   type Alternative,
 } from './core/ttest/index.ts'
-import { tx } from './locale.ts'
-import { vector, columns, checkAlpha } from './validation.ts'
+import { vector, columns, checkAlpha, choice, groupCodes } from './validation.ts'
 
 export interface TTestOptions {
   /** Null mean or difference, default 0. */
@@ -82,7 +81,7 @@ export function levene(
   center: 'mean' | 'median' = 'mean',
 ) {
   vector(values, 2)
-  if (values.length !== groups.length)
-    throw new RangeError(tx('每个观测须有分组', 'Supply one group per observation'))
+  groupCodes(groups, values.length)
+  choice(center, ['mean', 'median'])
   return new LeveneTest(values, groups, center)
 }

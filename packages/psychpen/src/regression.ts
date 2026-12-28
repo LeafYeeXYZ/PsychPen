@@ -8,7 +8,7 @@ import {
   LinearRegressionStepwise,
 } from './core/regression/linear.ts'
 import { tx } from './locale.ts'
-import { columns, vector, isMatrix } from './validation.ts'
+import { checkAlpha, choice, columns, vector, isMatrix } from './validation.ts'
 
 /** Fit an intercept plus one predictor vector or a list of predictor columns. */
 export function linearRegression(x: number[] | number[][], y: number[]) {
@@ -38,6 +38,8 @@ export function stepwiseRegression(
   method: 'forward' | 'backward' | 'both' = 'both',
   threshold = 0.05,
 ) {
+  checkAlpha(threshold)
+  choice(method, ['forward', 'backward', 'both'])
   return new LinearRegressionStepwise(designRows(predictors, y), y, method, threshold)
 }
 

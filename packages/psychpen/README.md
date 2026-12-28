@@ -53,4 +53,4 @@ Pass one record per participant. The first item of each factor fixes its scale. 
 
 ## License
 
-[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.23.0/LICENSE)
+[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.23.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.23.0/packages/psychpen/licenses/jstat.txt)

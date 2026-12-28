@@ -27,12 +27,14 @@ const npm = (args, cwd) =>
 try {
   assert.equal(manifest.version, JSON.parse(read('package.json')).version)
   assert.equal(read('LICENSE').replaceAll('\r\n', '\n'), read('packages/psychpen/LICENSE'))
+  assert.equal(read('public/licenses/jstat.txt'), read('packages/psychpen/licenses/jstat.txt'))
   const [archive] = JSON.parse(npm(['pack', '--json', '--pack-destination', scratch], pkg))
   assert.equal(archive.name, 'psychpen')
   const files = new Set(archive.files.map((v) => v.path))
-  for (const f of ['LICENSE', 'README.md', 'package.json']) assert(files.has(f), f)
+  for (const f of ['LICENSE', 'README.md', 'package.json', 'licenses/jstat.txt'])
+    assert(files.has(f), f)
   for (const f of files) {
-    if (['LICENSE', 'README.md', 'package.json'].includes(f)) continue
+    if (['LICENSE', 'README.md', 'package.json', 'licenses/jstat.txt'].includes(f)) continue
     const match = /^(src|dist)\/(.+?)\.(d\.ts|ts|js)$/.exec(f)
     assert(match, f)
     const base = match[2]

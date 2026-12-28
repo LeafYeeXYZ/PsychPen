@@ -2,7 +2,7 @@ export * from './core/mixed/index.ts'
 
 import { mixedModel } from './core/mixed/index.ts'
 import { tx } from './locale.ts'
-import { columns, groupCodes, type Group } from './validation.ts'
+import { choice, columns, groupCodes, type Group } from './validation.ts'
 
 export interface MixedOptions {
   /** Fixed-effect columns. The intercept is added automatically. */
@@ -26,6 +26,7 @@ export function linearMixedModel(y: number[], group: Group[], options: MixedOpti
     method = 'REML',
     onProgress,
   } = options
+  choice(method, ['REML', 'ML'])
   const n = columns([y, ...fixed, ...(ar1Time ? [ar1Time] : [])], 1, fixed.length + 3)
   const { codes, levels } = groupCodes(group, n)
   if (levels.length < 3 || levels.length + 1 >= n)

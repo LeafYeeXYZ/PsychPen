@@ -1,7 +1,8 @@
 import { tx } from '../../locale.ts'
+import { choice } from '../../validation.ts'
 import { c2p } from '../distribution/c.ts'
 import { z2p } from '../distribution/z.ts'
-import type { Alternative } from '../ttest/inference.ts'
+import { alternatives, type Alternative } from '../ttest/inference.ts'
 import { ranks } from './rank.ts'
 
 /** 配对差沿用原报告的 signif(a - b, 12)，半单位取最近的偶数。 */
@@ -60,6 +61,7 @@ function probability(lower: number, upper: number, alternative: Alternative) {
 
 /** 一份报告最多保留上一次精确分布。相同样本量和并列结构的相邻比较可复用。 */
 export function rankComparison(paired: boolean, alternative: Alternative = 'two.sided') {
+  choice(alternative, alternatives)
   let lastKey = ''
   let last: ReturnType<typeof distribution>
   function exactP(values: number[], score: number, size: number) {

@@ -33,7 +33,8 @@
     "dist",
     "src",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "licenses/jstat.txt"
   ],
   "type": "module",
   "sideEffects": false,

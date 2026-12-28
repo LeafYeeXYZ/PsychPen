@@ -3,10 +3,11 @@ export * from './core/reliability/icc.ts'
 
 import { corr, mean, std, sum, vari } from './core/base.ts'
 import { tx } from './locale.ts'
-import { columns, tableTotal } from './validation.ts'
+import { choice, columns, tableTotal } from './validation.ts'
 
 /** Cohen's kappa for a square table. Both raters must share the same category order. */
 export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic' = 'none') {
+  choice(weight, ['none', 'linear', 'quadratic'])
   const n = tableTotal(counts)
   if (counts.length !== counts[0].length)
     throw new RangeError(tx('Kappa 需要方阵', 'Kappa requires a square table'))

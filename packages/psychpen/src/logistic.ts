@@ -3,7 +3,7 @@ export * from './core/regression/categorical.ts'
 
 import { vari } from './core/base.ts'
 import { tx } from './locale.ts'
-import { columns } from './validation.ts'
+import { choice, columns } from './validation.ts'
 
 /** Empirical ROC with half credit for ties, DeLong SE and the maximum Youden J cutoff. Events are 1, controls 0. */
 export function roc(
@@ -17,6 +17,7 @@ export function roc(
     throw new RangeError(tx('请用 0 和 1 编码事件', 'Encode events as 0 or 1'))
   if (cutoff !== undefined && !Number.isFinite(cutoff))
     throw new RangeError(tx('请输入有效的阈值', 'Enter a finite cutoff'))
+  choice(direction, ['high', 'low'])
   const signed = direction === 'high' ? 1 : -1
   const counts = new Map<number, [number, number]>()
   let pos = 0

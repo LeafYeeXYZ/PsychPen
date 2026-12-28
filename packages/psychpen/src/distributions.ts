@@ -2,6 +2,7 @@ export * from './core/distribution/index.ts'
 export * from './core/distribution/range.ts'
 export * from './core/distribution/noncentral.ts'
 
+import { choice } from './validation.ts'
 export type Correction = 'none' | 'bonferroni' | 'holm' | 'BH'
 
 /** Adjust a family of p-values. With 'valid', only finite tests count towards family size. */
@@ -10,6 +11,8 @@ export function adjustPValues(
   method: Correction = 'none',
   family: 'all' | 'valid' = 'all',
 ) {
+  choice(method, ['none', 'bonferroni', 'holm', 'BH'])
+  choice(family, ['all', 'valid'])
   if (method === 'none') return values
   const order: number[] = []
   for (let i = 0; i < values.length; i++) if (Number.isFinite(values[i])) order.push(i)

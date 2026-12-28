@@ -3,7 +3,7 @@ import { gammaln } from './utils.ts'
 import { z2p } from './z.ts'
 
 // 学生化极差的分段、截断和临界值初值与 R 的 ptukey、qtukey 对齐。
-// 参考 jstat-esm 2.0.2 的分布实现，许可见 public/licenses/jstat.txt。
+// 参考 jstat-esm 2.0.2 的分布实现，许可见 licenses/jstat.txt。
 
 // Gauss–Legendre 求积，牛顿法求正根，再利用对称性补全区间。
 function quadrature(n: number) {

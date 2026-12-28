@@ -96,6 +96,10 @@
         "type": "perf",
         "section": "Improvements"
       }
+    ],
+    "bumpFiles": [
+      "package.json",
+      "packages/psychpen/package.json"
     ]
   }
 }

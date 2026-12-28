@@ -9,6 +9,7 @@ import {
   logisticRegression,
   partialCorrelation,
   frequencies,
+  fisherExact,
   chiSquare,
   mcnemar,
   oneSampleTTest,
@@ -85,6 +86,25 @@ describe('public statistics API', () => {
         [0, 0],
       ]),
     ).toThrow()
+    expect(() =>
+      fisherExact([
+        [2, 3, 4],
+        [3, 4, 5],
+      ]),
+    ).toThrow()
+    expect(
+      fisherExact([
+        [2, 3],
+        [4, 5],
+      ]),
+    ).toBe(
+      chiSquare([
+        [2, 3],
+        [4, 5],
+      ]).association?.fisherP,
+    )
+    // @ts-expect-error JavaScript callers also need a clear runtime error for invalid tails.
+    expect(() => oneSampleTTest(x, { alternative: 'invalid' })).toThrow()
     expect(() => mcnemar(-1, 3)).toThrow()
     expect(mcnemar(0, 0)).toBeNull()
     expect([...frequencies(['b', 'a', 'b'], [2, 2, 4])]).toEqual([

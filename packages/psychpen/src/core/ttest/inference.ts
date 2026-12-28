@@ -1,4 +1,5 @@
 import { tx } from '../../locale.ts'
+import { choice } from '../../validation.ts'
 import { p2t, t2p } from '../distribution/index.ts'
 
 export const alternatives = ['two.sided', 'less', 'greater'] as const
@@ -13,6 +14,7 @@ export function inferT(
   alpha: number,
   alternative: Alternative,
 ) {
+  choice(alternative, alternatives)
   if (!(alpha > 0 && alpha < 1))
     throw new Error(
       tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),

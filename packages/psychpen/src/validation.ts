@@ -88,3 +88,8 @@ export function seedValue(seed: number) {
 export function isMatrix(data: number[] | number[][]): data is number[][] {
   return Array.isArray(data[0])
 }
+
+export function choice(value: string, allowed: readonly string[]) {
+  if (!allowed.includes(value))
+    throw new RangeError(tx('请从 {0} 中选择', 'Choose one of {0}', allowed.join(', ')))
+}
