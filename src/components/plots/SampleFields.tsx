@@ -5,8 +5,8 @@ import { VariableSelect } from '../widgets/VariableSelect'
 
 export function SampleFields({
   stacked = false,
-  xDefault = 'X',
-  yDefault = 'Y',
+  xDefault = '',
+  yDefault = '',
 }: {
   stacked?: boolean
   xDefault?: string
@@ -98,14 +98,22 @@ export function SampleFields({
                 <Input
                   aria-label={tr('X 轴标签', 'X-axis label')}
                   className="w-full"
-                  placeholder={tr('X 轴默认显示{0}', 'Default X label: {0}', xDefault)}
+                  placeholder={
+                    !xDefault
+                      ? tr('可选轴名', 'Optional label')
+                      : tr('X 轴默认显示{0}', 'Default X label: {0}', xDefault)
+                  }
                 />
               </Form.Item>
               <Form.Item noStyle name="yLabel">
                 <Input
                   aria-label={tr('Y 轴标签', 'Y-axis label')}
                   className="w-full"
-                  placeholder={tr('Y 轴默认显示{0}', 'Default Y label: {0}', yDefault)}
+                  placeholder={
+                    !yDefault
+                      ? tr('可选轴名', 'Optional label')
+                      : tr('Y 轴默认显示{0}', 'Default Y label: {0}', yDefault)
+                  }
                 />
               </Form.Item>
             </Space.Compact>
@@ -115,11 +123,11 @@ export function SampleFields({
       {stacked && (
         <Form.Item
           name="stackVar"
-          label={tr('堆叠变量', 'Stacking variable')}
-          rules={[{ required: true, message: tr('请选择堆叠变量', 'Select a stacking variable') }]}
+          label={tr('分组变量', 'Grouping variable')}
+          rules={[{ required: true, message: tr('请选择分组变量', 'Select a grouping variable') }]}
         >
           <VariableSelect
-            placeholder={tr('请选择堆叠变量', 'Select a stacking variable')}
+            placeholder={tr('请选择分组变量', 'Select a grouping variable')}
             kind="group"
           />
         </Form.Item>

@@ -1,8 +1,7 @@
 import { InputNumber, Radio } from 'antd'
 import { Pause, Play, Trash2 } from 'lucide-react'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, useId } from 'react'
 
-import { chartFor, useChartId } from '../../hooks/useChart'
 import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import { useUtility } from '../../hooks/useUtility'
@@ -14,6 +13,8 @@ import {
   type Population,
   type Summary,
 } from '../../lib/calculates/sampling'
+import { axes, Paper, scale } from '../../lib/plots/paper'
+import { FigureView } from '../widgets/FigureView'
 
 function Histogram({
   summary,
@@ -26,93 +27,43 @@ function Histogram({
 }) {
   const tr = useText()
 
-  const id = useChartId()
-  const dark = useStates((s) => s.isDarkMode)
+  const id = useId()
   const label = scores
     ? tr('t 值', 't statistic')
     : population.df
       ? tr('样本均值', 'Sample mean')
       : tr('观测值', 'Observation')
-  useEffect(() => {
-    const chart = chartFor(document.getElementById(id))
-    const ranges = intervals(scores ? tAxis : valueAxis(population))
-    const counts = scores ? summary.scores : summary.values
-    const ink = dark ? '#dbeafe' : '#172554'
-    const blue = dark ? '#93c5fd' : '#1d4ed8'
-    const axis = {
-      axisLabel: { color: ink, hideOverlap: true },
-      axisLine: { lineStyle: { color: ink } },
-      axisTick: { alignWithLabel: true },
+  const ranges = intervals(scores ? tAxis : valueAxis(population))
+  const counts = scores ? summary.scores : summary.values
+  const p = new Paper(tr('{0}频数分布', 'Frequency of {0}', label))
+  const frequency = tr('频数', 'Frequency')
+  const ys = scale(0, Math.max(1, ...counts), { zero: true, integer: true, padding: 0.15 })
+  const a = axes(p, {
+    x: label,
+    y: frequency,
+    ys,
+    categories: ranges.map((r) => r.label),
+    height: 370,
+  })
+  p.table = [[tr('区间', 'Interval'), frequency, '%']]
+  counts.forEach((value, i) => {
+    const y = a.Y(value)
+    const x = a.X(i)
+    if (value) {
+      p.rect(x - a.step / 2, y, a.step, a.bottom - y, '#d6d6d6')
+      if (String(value).length < 4) p.text(x, y - 7, String(value), 15)
     }
-    chart.setOption({
-      animationDuration: 200,
-      animationDurationUpdate: 200,
-      grid: { left: 45, right: 15, top: 32, bottom: 55 },
-      tooltip: { trigger: 'item', renderMode: 'richText' },
-      xAxis: {
-        ...axis,
-        type: 'category',
-        data: ranges.map((r) => r.label),
-        name: label,
-        nameLocation: 'middle',
-        nameGap: 30,
-      },
-      yAxis: {
-        ...axis,
-        type: 'value',
-        name: tr('频数', 'Frequency'),
-        minInterval: 1,
-        splitLine: { lineStyle: { color: dark ? '#334155' : '#dbeafe' } },
-      },
-      series: [
-        {
-          type: 'bar',
-          barWidth: '98%',
-          itemStyle: { color: blue + '66' },
-          label: {
-            show: true,
-            position: 'top',
-            color: ink,
-            formatter: ({ value }: { value: number }) => (value ? String(value) : ''),
-          },
-          labelLayout: { hideOverlap: true },
-          data: counts.map((value, i) => ({
-            value,
-            tooltip: {
-              formatter: tr(
-                '{0}\n{1} 次 · {2}%',
-                '{0}\nCount: {1} · {2}%',
-                ranges[i].range,
-                value,
-                ((100 * value) / Math.max(summary.count, 1)).toFixed(2),
-              ),
-            },
-          })),
-        },
-        {
-          type: 'line',
-          data: counts,
-          smooth: 0.35,
-          showSymbol: false,
-          lineStyle: { color: blue },
-          silent: true,
-        },
-      ],
-    })
-  }, [id, summary, dark, population, scores, label, tr])
+    p.table.push([
+      ranges[i].range,
+      String(value),
+      ((100 * value) / Math.max(1, summary.count)).toFixed(2),
+    ])
+  })
+  p.notes.push(tr('抽样次数为 {0}。', 'Total draws = {0}.', summary.count))
+  const figure = p.finish(a.end)
   return (
     <div className="distribution-chart">
-      <div
-        id={id}
-        className="h-full w-full"
-        role="img"
-        aria-label={tr(
-          '{0}频数分布，共 {1} 次抽样',
-          'Frequency of {0} over {1} draws',
-          label,
-          summary.count,
-        )}
-      />
+      <FigureView id={id} figure={figure} />
       {!summary.count && (
         <p>{tr('点击手动抽样或开始动态演示', 'Draw a sample or start the simulation.')}</p>
       )}
@@ -236,8 +187,8 @@ function Distribution({ student }: { student: boolean }) {
       </div>
       <p className="sampling-note">
         {tr(
-          '横轴刻度为区间中心，组距为 {0}。首尾两组包含超出范围的观测，指向柱形查看区间和占比',
-          'Ticks mark bin centers. Each bin spans {0}. End bins include values beyond the axis. Hover for intervals and percentages.',
+          '横轴刻度为区间中心，组距为 {0}。首尾两组包含超出范围的观测，可在图下方的数据表中查看区间和占比。',
+          'Ticks mark bin centers. Each bin spans {0}. End bins include values beyond the axis. The table below the figure lists intervals and percentages.',
           Number(axis.width.toPrecision(4)),
         )}
       </p>

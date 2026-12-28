@@ -25,6 +25,7 @@ import { showAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { useText, useLanguage } from '../../hooks/useLanguage'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
+import { useSavedPlots } from '../../hooks/usePlotDrafts'
 import { trackTask } from '../../lib/calculates/task'
 import { downloadFile, downloadReport } from '../../lib/download'
 import { tx } from '../../lib/locale'
@@ -170,7 +171,16 @@ function Comparison({ items }: { items: Entry[] }) {
   )
 }
 
-export function RecordBook({ close, initial }: { close: () => void; initial?: Entry }) {
+export function RecordBook({
+  close,
+  initial,
+  plotsOnly,
+}: {
+  close: () => void
+  initial?: Entry
+  plotsOnly?: boolean
+}) {
+  const saved = useSavedPlots((s) => s.plots.length)
   const tr = useText()
   const language = useLanguage()
   const origins = {
@@ -183,7 +193,9 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
   const list = useData((s) => s.records)
   const study = useData((s) => s.study)
   const archiveNotice = useData((s) => s.archiveNotice)
-  const [book, compose] = useState<Entry[] | undefined>(() => (initial ? [initial] : undefined))
+  const [book, compose] = useState<Entry[] | undefined>(() =>
+    initial ? [initial] : plotsOnly ? [] : undefined,
+  )
   const [query, search] = useState('')
   const [detail, showDetail] = useState(false)
   const [more, showMore] = useState(false)
@@ -325,7 +337,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
       recordId: current ? entry.id : undefined,
     })
   }
-  if (book?.length)
+  if (book && (book.length || saved))
     return (
       <SheetDialog
         close={close}
@@ -397,10 +409,11 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
             <button
               type="button"
               className="action-button primary"
-              disabled={!selection.length}
+              disabled={!selection.length && !saved}
               onClick={() => compose(selection)}
             >
               <FilePenLine size={14} /> {tr('编排报告', 'Build report')}
+              {saved > 0 && tr(' · 含 {0} 张图', ' · {0} saved figures', saved)}
             </button>
             {selection.length === 2 && (
               <button type="button" className="action-button" onClick={() => compare(true)}>

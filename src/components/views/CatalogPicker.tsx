@@ -203,7 +203,7 @@ export function CatalogPicker<T extends CatalogMethod>({
               placeholder={
                 title === '统计'
                   ? tr('搜索方法，如「中介」或 EFA', 'Search methods, e.g. mediation or EFA')
-                  : tr('搜索图表，如「散点」或 3D', 'Search plots, e.g. scatter or 3D')
+                  : tr('搜索图表，如「散点」或「热图」', 'Search plots, e.g. scatter or heatmap')
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}

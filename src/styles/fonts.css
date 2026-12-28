@@ -3,8 +3,9 @@
 }
 
 :root {
-  --font-sans: 'Maple Mono', 'PsychPen Round', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Maple Mono', 'PsychPen Round', ui-monospace, monospace;
+  --font-sans:
+    'Maple Mono', 'PsychPen Round', 'Chill Round Gothic', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Maple Mono', 'PsychPen Round', 'Chill Round Gothic', ui-monospace, monospace;
   --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
   font-family: var(--font-sans);

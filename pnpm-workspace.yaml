@@ -10,4 +10,3 @@ overrides:
   vite@*: 'catalog:'
 patchedDependencies:
   '@e965/xlsx@0.20.3': patches/xlsx-numbers.patch
-  'claygl@1.3.0': patches/claygl-compositor.patch

@@ -1,19 +1,26 @@
-import { useEffect } from 'react'
+import { useId, useMemo } from 'react'
 
-import { chartFor, useChartId } from '../../hooks/useChart'
-import type { ReportChart } from '../../lib/calculates/analysisResult'
-import { chartOptions } from '../../lib/publication/chart'
+import type { Figure } from '../../lib/plots/paper'
+import { reportFigure } from '../../lib/publication/chart'
+import type { PublicationChart } from '../../lib/publication/linked'
+import { FigureView } from './FigureView'
 import { SaveImage } from './SaveImage'
 
-export function ChartPanel({ chart }: { chart: ReportChart }) {
-  const id = useChartId()
-  useEffect(() => {
-    const instance = chartFor(document.getElementById(id))
-    instance.setOption(chartOptions(chart), true)
-  }, [chart, id])
+export function ChartPanel({ chart }: { chart: PublicationChart | Figure }) {
+  const id = useId()
+  const figure = useMemo(() => {
+    try {
+      return 'marks' in chart ? chart : reportFigure(chart)
+    } catch (error) {
+      return error instanceof Error ? error : new Error(String(error))
+    }
+  }, [chart])
+  if (figure instanceof Error) return <p role="alert">{figure.message}</p>
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col">
-      <div id={id} className="min-h-44 flex-1" />
+    <div className="report-figure flex min-h-0 w-full flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <FigureView figure={figure} id={id} />
+      </div>
       <SaveImage plotId={id} />
     </div>
   )

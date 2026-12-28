@@ -1,13 +1,25 @@
 import { Form } from 'antd'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { trackTask } from '../lib/calculates/task'
 import { tx } from '../lib/locale'
+import {
+  groupField,
+  horizontalField,
+  plotDefaults,
+  plotFromForm,
+  type PlotValues,
+} from '../lib/plots/form'
+import { generateFigure } from '../lib/plots/generate'
+import type { Figure } from '../lib/plots/paper'
+import type { PlotSpec } from '../lib/plots/schema'
+import { prepareFonts } from '../lib/plots/svg'
 import { yieldToPaint } from '../lib/utils'
 import { useData } from './useData'
-import { useNav } from './useNav'
+import { useNav, type PLOTS_SUB_PAGES_LABELS as Page } from './useNav'
+import { readDraft, storeDraft } from './usePlotDrafts'
 import { usePlotRequest } from './usePlotRequest'
-import { useStates } from './useStates'
 
 function plotError(error: unknown) {
   if (error instanceof Error) return error
@@ -21,56 +33,113 @@ function plotError(error: unknown) {
     if (typeof message === 'string') return new Error(message)
   }
   return new Error(
-    tx('绘图参数不正确，请检查选择的变量', 'Check your plot settings and selected variables'),
+    tx('绘图参数不正确，请检查选择的变量', 'Check your plot settings and selected variables.'),
   )
 }
-
-/** 手动提交和助手生成共用表单校验、绘图逻辑与取消处理。 */
-export function usePlot<T extends object>(
-  plotId: string,
-  generate: (values: T, signal: AbortSignal) => void | Promise<void>,
-  defaults: Partial<T> = {},
-) {
-  const [form] = Form.useForm<T>()
-  const [request] = useState(() => {
+interface Result {
+  figure: Figure
+  spec: PlotSpec
+  values: PlotValues
+}
+export function usePlot(page: Page, revision: number) {
+  const plotId = useId()
+  const [form] = Form.useForm<PlotValues>()
+  const [source] = useState(() => {
     const { pending } = usePlotRequest.getState()
-    if (pending?.page === useNav.getState().activePlotsViewSubPage) return pending
+    const request = pending?.page === page ? pending : undefined
+    const draft = readDraft(page)
+    const defaults = plotDefaults(page)
+    const initialValues = { ...defaults, ...(request?.values ?? draft?.values) }
+    return { request, draft, initialValues }
   })
-  const [disabled, setDisabled] = useState(Boolean(request))
-  const [rendered, setRendered] = useState(false)
-  const lifecycle = useRef<AbortController | null>(null)
-
-  const drawing = useRef<AbortController | null>(null)
+  const { request, draft, initialValues } = source
+  const [busy, setBusy] = useState(Boolean(request || draft?.applied))
+  const [dirty, setDirty] = useState(draft?.dirty ?? false)
+  const [result, setResult] = useState<Result>()
   const [notice, setNotice] = useState<string>()
   const [progress, setProgress] = useState(tx('正在生成图表', 'Drawing plot'))
-  async function draw(values?: T) {
+  const lifecycle = useRef<AbortController | null>(null)
+  const drawing = useRef<AbortController | null>(null)
+
+  function invalidate() {
+    const host = document.getElementById(plotId)
+    if (host) host.dataset.stale = 'true'
+    if (usePlotRequest.getState().current?.plotId === plotId)
+      usePlotRequest.setState({ current: undefined })
+  }
+  function changed(changes: PlotValues) {
+    invalidate()
+    const primary = groupField[page],
+      horizontal = horizontalField[page]
+    if (primary && (primary in changes || (primary === 'groupVar' && 'type' in changes)))
+      form.setFieldValue(['layout', 'order'], undefined)
+    if (horizontal && (horizontal in changes || (horizontal === 'groupVar' && 'type' in changes)))
+      form.setFieldValue(['layout', 'xOrder'], undefined)
+    drawing.current?.abort()
+    setNotice(undefined)
+    setDirty(true)
+    storeDraft(page, {
+      revision,
+      values: form.getFieldsValue(true),
+      applied: result?.values ?? draft?.applied,
+      dirty: true,
+    })
+  }
+  function undo() {
+    const applied = result?.values ?? draft?.applied
+    if (!applied) return
+    storeDraft(page, { revision, values: applied, applied, dirty: false })
+    usePlotRequest.setState((s) => ({ sequence: s.sequence + 1 }))
+  }
+  async function draw(mode: 'manual' | 'restore' | 'request', submitted?: PlotValues) {
     const mounted = lifecycle.current
     if (!mounted || drawing.current) return
+    const task = mode === 'request' ? request : undefined
     const controller = new AbortController()
     drawing.current = controller
-    const task = values ? undefined : request
     const signal = AbortSignal.any([
       mounted.signal,
       controller.signal,
       ...(task ? [task.signal] : []),
     ])
-    const message = useStates.getState().messageApi
+    const untrack = trackTask(signal, setProgress)
+    invalidate()
+    setBusy(true)
     setNotice(undefined)
     setProgress(tx('正在生成图表', 'Drawing plot'))
-    const untrack = trackTask(signal, setProgress)
-    setDisabled(true)
+    const restoringDirty = mode === 'restore' && !!draft?.dirty
     try {
       signal.throwIfAborted()
-      const options = values ?? (await form.validateFields())
+      const values =
+        submitted ?? (mode === 'restore' ? draft?.applied : await form.validateFields())
+      if (!values) throw new Error(tx('请重新选择变量。', 'Select variables again.'))
+      const spec = plotFromForm(page, values)
+      const { dataRows, dataCols } = useData.getState()
+      await yieldToPaint(signal)
+      const figure = await generateFigure({ spec, rows: dataRows, cols: dataCols }, signal)
       signal.throwIfAborted()
-      if (useData.getState().isLargeData) await yieldToPaint(signal)
+      setProgress(tx('正在加载图中文字', 'Loading figure fonts'))
+      await prepareFonts(figure)
       signal.throwIfAborted()
-      await generate(options, signal)
-      signal.throwIfAborted()
-      usePlotRequest.setState({
-        current: { plotId, values: options, page: useNav.getState().activePlotsViewSubPage },
+      if (
+        useData.getState().revision !== revision ||
+        useNav.getState().activePlotsViewSubPage !== page
+      )
+        throw new Error(tx('数据或页面已更改，请重画。', 'Data or page changed. Redraw the plot.'))
+      const applied = { ...values }
+      storeDraft(page, {
+        revision,
+        values: restoringDirty ? initialValues : applied,
+        applied,
+        dirty: restoringDirty,
       })
-      setRendered(true)
+      flushSync(() => {
+        setResult({ figure, spec, values: applied })
+        setDirty(restoringDirty)
+        setBusy(false)
+      })
+      signal.throwIfAborted()
+      if (!restoringDirty) usePlotRequest.setState({ current: { plotId, page, values: applied } })
       task?.complete()
     } catch (error) {
       if (!mounted.signal.aborted) {
@@ -78,46 +147,62 @@ export function usePlot<T extends object>(
           ? new Error(tx('已取消绘图', 'Plot cancelled'))
           : plotError(error)
         setNotice(reason.message)
+        setDirty(true)
+        storeDraft(page, {
+          revision,
+          values: form.getFieldsValue(true),
+          applied: result?.values ?? draft?.applied,
+          dirty: true,
+        })
         if (task && !task.signal.aborted) task.fail(reason)
-        else if (rendered && !signal.aborted) message?.error(reason.message)
       }
     } finally {
       untrack()
       drawing.current = null
-      if (!mounted.signal.aborted) setDisabled(false)
+      if (!mounted.signal.aborted) setBusy(false)
     }
   }
-
-  const drawFromRequest = useEffectEvent(() => void draw())
-  useEffect(() => {
+  const initialDraw = useEffectEvent(() => void draw(request ? 'request' : 'restore'))
+  const clear = useEffectEvent(invalidate)
+  useLayoutEffect(() => {
     const mounted = new AbortController()
     lifecycle.current = mounted
     window.addEventListener('pagehide', () => drawing.current?.abort(), { signal: mounted.signal })
-    // StrictMode 首轮模拟挂载后会立即清理，等表单和图表容器就绪再生成一次。
-    if (request)
+    if (request || draft?.applied)
       queueMicrotask(() => {
-        if (!mounted.signal.aborted) drawFromRequest()
+        if (!mounted.signal.aborted) initialDraw()
       })
     return () => {
       mounted.abort()
+      clear()
       lifecycle.current = null
     }
-  }, [request])
+  }, [request, draft])
+  const stale = dirty || busy
+  const message =
+    notice ??
+    (dirty && draft && !draft.applied && !result
+      ? tx('数据或设置已更改，请重新生成图表。', 'Data or settings changed. Regenerate the plot.')
+      : undefined)
   return {
     plot: {
       plotId,
-      rendered,
-      busy: disabled,
+      busy,
+      stale,
       progress,
-      notice,
+      notice: message,
+      figure: result?.figure,
+      spec: result?.spec,
+      revision,
       cancel: () => drawing.current?.abort(),
+      undo: dirty && (result || draft?.applied) ? undo : undefined,
     },
-    preset: request?.values,
     formProps: {
       form,
-      initialValues: { ...defaults, ...request?.values },
-      disabled,
-      onFinish: (values: T) => void draw(values),
+      initialValues,
+      disabled: busy,
+      onFinish: (values: PlotValues) => void draw('manual', values),
+      onValuesChange: changed,
     },
   }
 }

@@ -1,8 +1,6 @@
-import { getInstanceByDom } from 'echarts/core'
 import { strFromU8, unzipSync } from 'fflate'
 
-import { chartFor, watchChart } from '../src/hooks/useChart'
-import { useStates } from '../src/hooks/useStates'
+import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
 import { cfaReport } from '../src/lib/calculates/cfaReport'
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
@@ -22,12 +20,16 @@ import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAno
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
-import { chartPNG } from '../src/lib/downloadImage'
+import { chartFile } from '../src/lib/downloadImage'
 import { getLanguage, setLanguage } from '../src/lib/locale'
 import { renderMarkdown } from '../src/lib/markdown'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
+import { drawPlot } from '../src/lib/plots/draw'
+import { generateFigure } from '../src/lib/plots/generate'
+import { figureSVG, readyFonts } from '../src/lib/plots/svg'
 import { bookItems, initialSettings, sections } from '../src/lib/publication/book'
 import { printChart } from '../src/lib/publication/capture'
+import { reportFigure } from '../src/lib/publication/chart'
 import { generateBook } from '../src/lib/publication/export'
 import { entryOf, type Entry } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
@@ -137,87 +139,156 @@ function checkReport() {
   note('报告排版和内容过滤通过')
 }
 
-async function checkWebGL() {
-  const { prepare3DPlot } = await import('../src/components/plots/webgl')
-  const dark = useStates.getState().isDarkMode
-  const release = watchChart(host)
-  let context: WebGLRenderingContext | null = null
-  let canLose = false
-  try {
-    let plot
-    try {
-      plot = prepare3DPlot(host.id, 235)
-    } catch (error) {
-      if (!(error instanceof Error && error.message.includes('不支持 WebGL'))) throw error
-      note('当前环境不支持 WebGL，跳过三维图检查')
-      return
-    }
-    useStates.setState({ isDarkMode: true })
-    plot.render({
-      xAxis3D: { type: 'category', data: ['甲', '乙'] },
-      yAxis3D: { type: 'category', data: ['一'] },
-      zAxis3D: { type: 'value' },
-      grid3D: { viewControl: plot.viewControl },
-      animation: false,
-      // @ts-expect-error echarts-gl 没有提供类型定义
-      series: [
-        {
-          type: 'bar3D',
-          itemStyle: { color: '#e81442' },
-          data: [
-            [0, 0, 1],
-            [1, 0, 2],
-          ],
-        },
-      ],
-    })
-    const chart = chartFor(host)
-    const matches = (color: string) => {
-      const { xAxis3D, zAxis3D } = chart.getOption()
-      return [xAxis3D, zAxis3D].every((axes) => {
-        const axis: unknown = Array.isArray(axes) ? axes[0] : null
-        if (!axis || typeof axis !== 'object' || !('nameTextStyle' in axis && 'axisLabel' in axis))
-          return false
-        return [axis.nameTextStyle, axis.axisLabel].every(
-          (style) =>
-            style && typeof style === 'object' && 'color' in style && style.color === color,
-        )
-      })
-    }
-    check(matches('#e2e8f0'), '深色三维坐标文字颜色错误')
-    useStates.setState({ isDarkMode: false })
-    check(matches('#172554'), '浅色三维坐标文字颜色错误')
-    const png = await chartPNG(host.id)
-    check(png.type === 'image/png', '导出格式错误')
-    const bitmap = await createImageBitmap(png)
-    const sample = document.createElement('canvas')
-    try {
-      const ctx = get(sample.getContext('2d'), '缺少画布')
-      ctx.drawImage(bitmap, 0, 0, 160, 90)
-      const { data } = ctx.getImageData(0, 0, 160, 90)
-      let red = 0
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i] > 120 && data[i] > 2 * data[i + 1] && data[i] > 1.5 * data[i + 2]) red++
-      }
-      check(red > 30, '导出图片缺少三维柱体')
-      note(`PNG ${bitmap.width} × ${bitmap.height}，三维柱体已保留`)
-    } finally {
-      bitmap.close()
-      sample.width = sample.height = 0
-    }
-    for (const canvas of host.querySelectorAll('canvas')) {
-      context = canvas.getContext('webgl')
-      if (context) break
-    }
-    check(context && !context.isContextLost(), '未创建三维绘图上下文')
-    canLose = Boolean(context?.getExtension('WEBGL_lose_context'))
-  } finally {
-    release()
-    useStates.setState({ isDarkMode: dark })
+async function checkFigures(signal: AbortSignal) {
+  const { cols, data } = prepareRows((await loadRows(undefined, signal, 'practice')).rows)
+  const { dataRows: rows, dataCols } = calculate(cols, data)
+  const spec = {
+    page: P.STACK_LINE_PLOT,
+    stackVar: '组别',
+    variables: ['前测', '中测', '后测'],
+    layout: { note: 'α β χ² η² x₁ X₂ −1 <script> & test' },
   }
-  check(!host.querySelector('canvas') && !getInstanceByDom(host), '三维图未释放')
-  check(!canLose || context?.isContextLost(), 'WebGL 上下文未回收')
-  note(canLose ? '三维图主题切换和 WebGL 回收通过' : '三维图主题切换通过，浏览器不支持主动回收')
+  const figure = drawPlot(spec, rows, dataCols)
+  const svg = figureSVG(figure)
+  host.replaceChildren(svg)
+  try {
+    const missing = await readyFonts(svg)
+    check(!missing, '图表缺字 ' + missing)
+    check(
+      [...svg.querySelectorAll('text')].every(
+        (node) => Number(node.getAttribute('textLength')) > 0,
+      ),
+      '字宽未按加载完成的字体测量',
+    )
+    const rare = figureSVG(drawPlot({ ...spec, layout: { note: '𠮷𠮷文字' } }, rows, dataCols))
+    check((await readyFonts(rare)).includes('𠮷'), '未提示罕见字缺字')
+    check(
+      !svg.querySelector('script,animate,foreignObject,title,[onclick],[tabindex],a') &&
+        getComputedStyle(svg).pointerEvents === 'none',
+      '统计图包含交互元素',
+    )
+    check(svg.textContent?.includes('69.91') && svg.querySelector('tspan'), '均值或下标排版异常')
+    const saved = await (await chartFile(host.id, 'svg', signal)).text()
+    check(
+      saved.includes('font/woff2;base64,') &&
+        saved.includes('Maple Mono') &&
+        saved.includes('Chill Round Gothic') &&
+        !saved.includes('/fonts/'),
+      '未嵌入所需字体',
+    )
+    for (const dpi of [300, 600] as const) {
+      const png = await chartFile(host.id, dpi, signal)
+      const bytes = new DataView(await png.arrayBuffer())
+      check(bytes.getUint32(16) === Math.round((150 * dpi) / 25.4), '像素宽度有误')
+      let resolution = 0
+      for (let i = 8; i + 12 <= bytes.byteLength; i += bytes.getUint32(i) + 12)
+        if (bytes.getUint32(i + 4) === 0x70485973) resolution = bytes.getUint32(i + 8)
+      check(resolution === Math.round(dpi / 0.0254), '分辨率元数据错误')
+      const bitmap = await createImageBitmap(png)
+      const canvas = document.createElement('canvas')
+      try {
+        canvas.width = 320
+        canvas.height = 210
+        const ctx = get(canvas.getContext('2d'), '2d')
+        ctx.drawImage(bitmap, 0, 0, 320, 210)
+        const pixels = ctx.getImageData(0, 0, 320, 210).data
+        const ink = (left: number, top: number, right: number, bottom: number) => {
+          let total = 0
+          for (let y = top; y < bottom; y++)
+            for (let x = left; x < right; x++) {
+              const pos = 4 * (y * 320 + x)
+              if (pixels[pos] < 200 && pixels[pos + 3] > 200) total++
+            }
+          return total
+        }
+        check(
+          ink(0, 0, 320, 210) > 200 && pixels[0] === 255 && pixels[3] === 255,
+          '导出空白、透明或缺少数据',
+        )
+        check(ink(85, 0, 145, 22) > 16, '首次导出缺图例文字')
+        check(ink(0, 44, 30, 148) > 20, '首次导出缺刻度和轴标题')
+        check(ink(8, 174, 146, 205) > 42, '首次导出缺中文图注')
+      } finally {
+        canvas.width = canvas.height = 0
+        bitmap.close()
+      }
+    }
+    const stale = chartFile(host.id, 300, signal)
+    host.dataset.stale = 'true'
+    const blocked = await Promise.allSettled([stale, chartFile(host.id, 'svg', signal)])
+    check(
+      blocked.every((job) => job.status === 'rejected'),
+      '设置已更改仍可导出旧图',
+    )
+  } finally {
+    delete host.dataset.stale
+    host.replaceChildren()
+  }
+  const inputs = {
+    spec: {
+      page: P.CORRELATION_MAP,
+      variables: ['动机', '投入', '支持'],
+      correction: 'holm' as const,
+    },
+    rows,
+    cols: dataCols,
+  }
+  await cancel((s) => generateFigure(inputs, s))
+  const heat = await generateFigure(inputs, signal)
+  check(heat.table[1][2] === '0.481' && activeWorkers() === 0, '后台绘图结果或清理异常')
+  note('静态 SVG、嵌入字体、300/600 dpi、过期图保护和相关热图通过')
+
+  const study = await newStudy(data, dataCols)
+  const source = {
+    page: spec.page,
+    study: study.id,
+    revision: study.revision,
+    created: Date.now(),
+    app: 'test',
+    recipe: study.recipe,
+    columns: [spec.stackVar, ...spec.variables],
+    inputRows: rows.length,
+  }
+  const plots = bookItems(
+    [],
+    [
+      { spec, title: '三次测量', source, revision: 1, key: 'chart-1' },
+      {
+        spec: inputs.spec,
+        title: '相关系数',
+        source: { ...source, page: inputs.spec.page, columns: inputs.spec.variables },
+        revision: 1,
+        key: 'chart-2',
+      },
+    ],
+  )
+  const content = sections(plots, initialSettings, study)
+  const book = (kind: 'docx' | 'md', revision = 1, active = signal) =>
+    generateBook(content, initialSettings, kind, active, () => {}, {
+      revision,
+      dataRows: rows,
+      dataCols,
+    })
+  await cancel((s) => book('docx', 1, s))
+  const [previous] = await Promise.allSettled([book('md', 2)])
+  check(previous.status === 'rejected', '导出旧数据插图未被拦截')
+  const md = await (await book('md')).text()
+  const files = unzipSync(new Uint8Array(await (await book('docx')).arrayBuffer()))
+  const xml = strFromU8(files['word/document.xml'])
+  const extents = [...xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"/g)]
+  check(
+    extents.length === 2 && md.match(/data:image\/png;base64,/g)?.length === 2,
+    '文档缺少独立绘图',
+  )
+  for (const [i, section] of content.entries()) {
+    const png = files['word/media/plot' + (i + 1) + '.png']
+    const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
+    const ratio = Number(extents[i][1]) / Number(extents[i][2])
+    check(Math.abs(view.getUint32(16) / view.getUint32(20) - ratio) < 1e-5, 'Word 改变了插图比例')
+    check(md.includes(section.caption) && xml.includes(section.caption), '独立图编号或标题丢失')
+  }
+  check(activeWorkers() === 0, '报告绘图任务未释放')
+  note('独立图、Word 图题和纵横比、Markdown、撤销与数据版本检查通过')
 }
 
 async function checkNative(signal: AbortSignal) {
@@ -474,7 +545,7 @@ async function checkExamples(signal: AbortSignal) {
 async function run(signal: AbortSignal) {
   checkReport()
   await checkNative(signal)
-  await checkWebGL()
+  await checkFigures(signal)
   await fileRoundTrip(signal)
   await largeFile(signal)
   const practice = prepareRows((await loadRows(undefined, signal, 'practice')).rows).data
@@ -601,24 +672,23 @@ async function run(signal: AbortSignal) {
       'LPA 数值偏差',
     )
     const count = document.body.childElementCount
-    check(printChart(model.chart).startsWith('data:image/png;base64,'), '报告插图生成失败')
+    check(
+      (await printChart(model.chart, signal)).startsWith('data:image/png;base64,'),
+      '报告插图生成失败',
+    )
     check(document.body.childElementCount === count, '报告插图容器未释放')
-    const release = watchChart(host)
+    const svg = figureSVG(reportFigure(model.chart))
+    host.replaceChildren(svg)
     try {
-      const chart = chartFor(host)
-      chart.setOption({
-        animation: false,
-        xAxis: { type: 'category', data: model.chart.categories },
-        yAxis: {},
-        series: model.chart.series.map(({ name, data }) => ({ type: 'line', name, data })),
-      })
+      await readyFonts(svg)
       host.style.width = (round % 2 ? 320 : 390) + 'px'
-      chart.resize()
+      check(svg.querySelectorAll('path').length > 2, '图中无数据路径')
+      await cancel((s) => chartFile(host.id, 300, s))
     } finally {
-      release()
+      host.replaceChildren()
     }
     check(
-      !host.querySelector('canvas') && !getInstanceByDom(host) && activeWorkers() === 0,
+      !host.querySelector('canvas,svg') && !svg.isConnected && activeWorkers() === 0,
       '资源未释放',
     )
     const heap =

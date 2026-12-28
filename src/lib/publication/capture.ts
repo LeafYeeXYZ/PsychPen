@@ -1,22 +1,27 @@
-import { chartFor } from '../../hooks/useChart'
-import type { ReportChart } from '../calculates/analysisResult'
-import { chartOptions } from './chart'
+import { renderPNG } from '../downloadImage'
+import type { Figure } from '../plots/paper'
+import { figureSVG, readyFonts } from '../plots/svg'
+import { reportFigure } from './chart'
+import type { PublicationChart } from './linked'
 
-export function printChart(spec: ReportChart) {
-  const node = document.createElement('div')
-  node.style.cssText =
-    'position:fixed;left:-2000px;top:0;width:960px;height:540px;pointer-events:none'
-  node.setAttribute('aria-hidden', 'true')
-  document.body.append(node)
-  try {
-    const instance = chartFor(node, false)
-    try {
-      instance.setOption(chartOptions(spec, true), true)
-      return instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' })
-    } finally {
-      instance.dispose()
-    }
-  } finally {
-    node.remove()
-  }
+export async function printChart(spec: PublicationChart | Figure, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  const svg = figureSVG('marks' in spec ? spec : reportFigure(spec))
+  await readyFonts(svg)
+  signal?.throwIfAborted()
+  const png = await renderPNG(svg, 300, signal)
+  signal?.throwIfAborted()
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    const abort = () => reader.abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    reader.addEventListener('loadend', () => signal?.removeEventListener('abort', abort))
+    reader.addEventListener('load', () => {
+      if (typeof reader.result === 'string') resolve(reader.result)
+      else reject(new Error('Invalid data URL'))
+    })
+    reader.addEventListener('error', () => reject(reader.error))
+    reader.addEventListener('abort', () => reject(signal?.reason))
+    reader.readAsDataURL(png)
+  })
 }

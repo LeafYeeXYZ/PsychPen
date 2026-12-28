@@ -15,7 +15,6 @@ import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 
 import { ImportData } from './components/data/ImportData'
 import { MethodPicker } from './components/views/MethodPicker'
-import { PlotsView } from './components/views/PlotsView'
 import { ToolsView } from './components/views/ToolsView'
 import { VariableView } from './components/views/VariableView'
 import { Activity } from './components/widgets/Activity'
@@ -27,6 +26,9 @@ import { setLanguage } from './lib/locale'
 import { menuName } from './lib/menu'
 
 const Controls = lazy(() => import('./components/views/Controls'))
+const PlotsView = lazy(() =>
+  import('./components/views/PlotsView').then((m) => ({ default: m.PlotsView })),
+)
 const StatisticsView = lazy(() =>
   import('./components/views/StatisticsView').then((m) => ({ default: m.StatisticsView })),
 )

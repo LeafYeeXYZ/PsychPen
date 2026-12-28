@@ -3,6 +3,8 @@ import enUS from 'antd/locale/en_US'
 import zhCN from 'antd/locale/zh_CN'
 import { useEffect, type ReactNode } from 'react'
 
+import '../../styles/chill.css'
+import '../../styles/plots.css'
 import { useLanguage } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 

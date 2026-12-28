@@ -6,6 +6,7 @@ import {
   Square,
   FileSpreadsheet,
   ChartSpline,
+  ChartNoAxesCombined,
   FileText,
   FilePenLine,
   History,
@@ -16,10 +17,13 @@ import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
+import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
 import { downloadReport } from '../../lib/download'
 import { menuName } from '../../lib/menu'
+import { linkedPlot, coefficientChart } from '../../lib/publication/linked'
+import { isCurrent, type Entry } from '../../lib/records/archive'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
 import { Result } from './Result'
@@ -124,6 +128,43 @@ function Elapsed({ startedAt, label }: { startedAt: number; label: string }) {
   )
 }
 
+function PlotShortcut({ entry }: { entry: Entry }) {
+  const tr = useText()
+  const message = useStates((s) => s.messageApi)
+  const study = useData((s) => s.study)
+  const shortcut = linkedPlot(entry)
+  if (!shortcut || !isCurrent(entry, study)) return null
+  const label = tr('绘制{0}', 'Draw {0}', menuName(shortcut.page))
+  async function open() {
+    try {
+      const { plotSchema } = await import('../../lib/plots/schema')
+      const { plotFields } = await import('../../lib/plots/fields')
+      const data = useData.getState()
+      if (!isCurrent(entry, data.study) || useAnalysisState.getState().recordId !== entry.id) return
+      const spec = plotSchema.parse(shortcut)
+      const fields = plotFields(spec, data.dataCols, data.dataRows)
+      await requestPlot(spec.page, fields, new AbortController().signal)
+    } catch (error) {
+      if (useNav.getState().activeMainPage === '统计')
+        message?.error(
+          error instanceof Error ? error.message : tr('绘图失败', 'Could not draw the plot.'),
+        )
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="action-button"
+      onClick={() => void open()}
+      title={label}
+      aria-label={label}
+    >
+      <ChartNoAxesCombined size={16} aria-hidden />
+      <span>{menuName(shortcut.page)}</span>
+    </button>
+  )
+}
+
 export function Report() {
   const tr = useText()
 
@@ -145,8 +186,10 @@ export function Report() {
     recordId ? s.records.find((entry) => entry.id === recordId) : undefined,
   )
   const [open, setOpen] = useState<'list' | 'compose'>()
-  const [showChart, setShowChart] = useState(false)
-  if (!chart && showChart) setShowChart(false)
+  const [panel, setPanel] = useState<'report' | 'chart' | 'coefficients'>('report')
+  const coefficients = coefficientChart(current?.tables)
+  const selected = panel === 'chart' ? chart : panel === 'coefficients' ? coefficients : undefined
+  if (!selected && panel !== 'report') setPanel('report')
   return (
     <div
       className="component-result analysis-output"
@@ -156,29 +199,46 @@ export function Report() {
     >
       {(statistics || chart || report) && (
         <div className="report-bar">
-          {!chart && (
+          {!chart && !coefficients && (
             <h2>
               <FileText size={17} aria-hidden />
               {statistics ? tr('统计结果', 'Results') : tr('计算结果', 'Result')}
             </h2>
           )}
-          {chart && (
+          {(chart || coefficients) && (
             <div
               className="panel-options"
               role="group"
               aria-label={tr('切换结果', 'Switch results')}
             >
-              <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>
+              <button type="button" aria-pressed={!selected} onClick={() => setPanel('report')}>
                 <FileText size={15} aria-hidden />
                 {tr('统计报告', 'Report')}
               </button>
-              <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>
-                <ChartSpline size={15} aria-hidden />
-                {chart.title}
-              </button>
+              {chart && (
+                <button
+                  type="button"
+                  aria-pressed={panel === 'chart'}
+                  onClick={() => setPanel('chart')}
+                >
+                  <ChartSpline size={15} aria-hidden />
+                  {chart.title}
+                </button>
+              )}
+              {coefficients && (
+                <button
+                  type="button"
+                  aria-pressed={panel === 'coefficients'}
+                  onClick={() => setPanel('coefficients')}
+                >
+                  <ChartNoAxesCombined size={15} aria-hidden />
+                  {coefficients.title}
+                </button>
+              )}
             </div>
           )}
           <div className="report-actions">
+            {statistics && current && !busy && <PlotShortcut entry={current} />}
             {attachment && (
               <button
                 type="button"
@@ -244,9 +304,9 @@ export function Report() {
         </Suspense>
       )}
       <div className="report-body" data-output={Boolean(report || chart)}>
-        {chart && showChart ? (
+        {selected ? (
           <Suspense fallback={<Activity label={tr('正在加载图表', 'Loading chart')} />}>
-            <ChartPanel chart={chart} />
+            <ChartPanel chart={selected} />
           </Suspense>
         ) : report ? (
           <div className="min-h-0 w-full flex-1">

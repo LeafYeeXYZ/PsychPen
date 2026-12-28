@@ -1,3 +1,4 @@
+import type { DataRow, Variable } from '../../types'
 import { runWorker } from '../calculates/task'
 import { downloadFile } from '../download'
 import { tx } from '../locale'
@@ -11,6 +12,7 @@ export async function generateBook(
   kind: 'docx' | 'md',
   signal: AbortSignal,
   show: (s: string) => void,
+  current?: { revision: number; dataRows: DataRow[]; dataCols: Variable[] },
 ) {
   signal.throwIfAborted()
   if (!content.length) throw new Error(tx('请先勾选报告内容', 'Select content for the report.'))
@@ -20,11 +22,23 @@ export async function generateBook(
   let budget = 32 * 1024 * 1024
   for (const [index, s] of content.entries()) {
     let png: Uint8Array | undefined
-    if (s.item.kind === 'chart') {
+    if (s.item.kind === 'chart' || s.item.kind === 'plot') {
       show(tx('正在绘制插图 {0} / {1}', 'Drawing figure {0} of {1}', index + 1, content.length))
       const { printChart } = await import('./capture')
       signal.throwIfAborted()
-      const url = printChart(s.item.chart)
+      let url: string
+      if (s.item.kind === 'plot') {
+        if (!current || current.revision !== s.item.revision)
+          throw new Error(
+            tx('绘图数据已变更，请重新添加插图。', 'The data changed. Add the figure again.'),
+          )
+        const { generateFigure } = await import('../plots/generate')
+        const figure = await generateFigure(
+          { spec: s.item.spec, rows: current.dataRows, cols: current.dataCols },
+          signal,
+        )
+        url = await printChart(figure, signal)
+      } else url = await printChart(s.item.chart, signal)
       budget -= url.length
       if (!url.startsWith('data:image/png;base64,'))
         throw new Error(tx('插图渲染失败，请重试', 'Could not render the figure. Try again.'))

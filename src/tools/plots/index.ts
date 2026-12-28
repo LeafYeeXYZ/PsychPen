@@ -1,124 +1,18 @@
 import { z } from 'zod'
 
-import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
-import {
-  statistics,
-  barLabels,
-  errorMultipliers,
-  maxQQDots,
-  pieLabels,
-  regressionLabels,
-} from '../../lib/plots/options'
+import { plotSchema } from '../../lib/plots/schema'
 import { defineTool } from '../defineTool'
 import { Funcs } from '../enum'
-
-const name = z.string().min(1)
-const variables = z.array(name).min(1)
-const axes = { xLabel: z.string().optional(), yLabel: z.string().optional() }
-const samples = {
-  variables: variables.optional(),
-  groupVar: name.optional(),
-  dataVar: name.optional(),
-  ...axes,
-}
-const statistic = z.enum(Object.keys(statistics())).optional()
-const line = {
-  ...samples,
-  statistic,
-  smooth: z.boolean().optional(),
-  label: z.boolean().optional(),
-  minY: z.number().optional(),
-  maxY: z.number().optional(),
-}
-const bars = {
-  label: z.enum(Object.keys(barLabels())).optional(),
-  error: z.literal(errorMultipliers).optional(),
-  maxY: z.number().optional(),
-}
-
-const labels = z.array(name).optional()
-const color = z
-  .string()
-  .regex(/^#[\da-fA-F]{6}$/)
-  .describe('#RRGGBB')
-  .optional()
-const points = {
-  xVar: name,
-  yVar: name,
-  ...axes,
-  dotSize: z.number().min(1).optional(),
-}
-
-export const plotSchemas = [
-  z.strictObject({ page: z.literal(P.BASIC_BOX_PLOT), ...samples }),
-  z.strictObject({ page: z.literal(P.BASIC_LINE_PLOT), ...line }),
-  z.strictObject({ page: z.literal(P.STACK_LINE_PLOT), ...line, stackVar: name }),
-  z.strictObject({ page: z.literal(P.BASIC_BAR_PLOT), ...samples, ...bars }),
-  z.strictObject({
-    page: z.literal(P.GROUPED_BAR_PLOT),
-    group: name,
-    variables,
-    ...axes,
-    ...bars,
-    minY: z.number().optional(),
-    gLabel: z.array(name).optional(),
-    iLabel: z.array(name).optional(),
-  }),
-  z.strictObject({
-    page: z.literal(P.THREE_D_BAR_PLOT),
-    xVar: name,
-    yVar: name,
-    zVar: name,
-    ...axes,
-    zLabel: z.string().optional(),
-    statistic,
-    opacity: z.number().min(0).max(1).optional(),
-  }),
-  z.strictObject({
-    page: z.literal(P.BASIC_SCATTER_PLOT),
-    ...points,
-    regression: z.enum(Object.keys(regressionLabels())).optional(),
-    formula: z.boolean().describe('显示回归方程，须指定回归类型').optional(),
-  }),
-  z.strictObject({
-    page: z.literal(P.THREE_D_SCATTER_PLOT),
-    ...points,
-    zVar: name,
-    zLabel: z.string().optional(),
-  }),
-  z.strictObject({
-    page: z.literal(P.QQ_PLOT),
-    ...points,
-    xVar: name.describe('X 或 Y 可用 __stdnorm__ 表示标准正态分布'),
-    standardize: z.boolean().optional(),
-    dotCount: z.number().int().min(4).max(maxQQDots).optional(),
-  }),
-  z.strictObject({
-    page: z.literal(P.PARALLEL_LINE_PLOT),
-    variables: z.array(name).min(2),
-    labels,
-    lineWidth: z.number().min(1).max(10).optional(),
-    lineColor: color,
-  }),
-  z.strictObject({
-    page: z.literal(P.BASIC_PIE_PLOT),
-    variable: name,
-    label: z.enum(Object.keys(pieLabels())).optional(),
-    labels,
-  }),
-] as const
-
+export { plotSchemas } from '../../lib/plots/schema'
 export const plotTool = defineTool(
   Funcs.CREATE_PLOT,
   '绘制图表',
-  '用筛选后数据直接绘图，保留可编辑表单，不用先导航。基础柱状、箱线和折线图选 variables（数值列数组）或 groupVar（分组列）+ dataVar（数值列），二选一。堆叠折线图另需 stackVar。分组柱状图用 group 和 variables，gLabel、iLabel 对应组和变量的标签。组和饼图类别与统计结果同序（数值升序或中文排序），不确定时保留原标签。柱状图 error 为标准差倍数，默认 1，0 关闭。三维柱状图 xVar、yVar 为分类列，zVar 为数值列。统计量默认均值。Q-Q 图用 __stdnorm__ 表示标准正态分布。每次生成会替换当前图表。',
+  '直接绘制筛选后的数据。箱线、小提琴、基础柱状和折线图传 variables 或 groupVar + dataVar，分组折线另传 stackVar。gLabel、iLabel 按原组序和变量序填写。error 可用 SD 倍数（柱图默认 1，0 关闭）、se、ci。分组热图 xVar、yVar 分类，zVar 数值。band 仅限线性回归。bins 与 binWidth 互斥，kernel 需 density。',
   z.strictObject({
-    plot: z.discriminatedUnion('page', plotSchemas).meta({ type: 'object' }),
+    plot: plotSchema,
     reuse_current: z
       .boolean()
-      .describe(
-        '调整当前图表时设为 true。先读取当前图表，保留相同的 page 和变量，只覆盖指定选项，省略的设置包括手动标签继续沿用。',
-      )
+      .describe('读取当前图后设 true，保留同一 page、变量和未指定的设置。')
       .optional(),
   }),
 )

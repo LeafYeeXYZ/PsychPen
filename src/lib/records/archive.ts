@@ -89,7 +89,7 @@ export function filterEntries<T extends Pick<Entry, 'method' | 'columns'>>(
     return terms.every((q) => words.some((w) => w.includes(q)))
   })
 }
-export function isCurrent(entry: Entry, study: Study | null) {
+export function isCurrent(entry: Pick<Entry, 'study' | 'revision'>, study: Study | null) {
   return !!study && entry.study === study.id && entry.revision === study.revision
 }
 export const maxRecords = 60

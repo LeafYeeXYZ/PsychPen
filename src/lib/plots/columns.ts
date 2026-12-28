@@ -3,6 +3,7 @@ import { sortGroupLabels } from '../calculates/groups'
 import { checkColumns } from '../checkers'
 import { tx } from '../locale'
 import { checkDistinct, normalAxis, maxQQDots } from './options'
+import { limitGroups } from './paper'
 
 export function validateColumns(
   numeric: string[],
@@ -32,6 +33,7 @@ export function barGroups(
   group: string | undefined,
   variables: string[],
   labels?: { gLabel?: string[]; iLabel?: string[] },
+  limit = Infinity,
 ) {
   const groups = new Map<string, DataRow[]>()
   let numeric = true
@@ -43,6 +45,7 @@ export function barGroups(
     const records = groups.get(key) ?? []
     records.push(row)
     groups.set(key, records)
+    limitGroups(groups.size, limit)
   }
   if (labels?.gLabel?.length && labels.gLabel.length !== groups.size)
     throw new Error(
@@ -96,4 +99,15 @@ export function pieSlices(rows: DataRow[], variable: string, labels?: string[]) 
     name: labels?.[i] ?? name,
     value: counts.get(name) ?? 0,
   }))
+}
+
+/** Custom ordering is only practical for a small set of levels. */
+export function groupChoices(rows: DataRow[], column?: string) {
+  if (!column) return []
+  const keys = new Set<string>()
+  for (const row of rows) {
+    if (row[column] !== undefined) keys.add(String(row[column]))
+    if (keys.size > 150) return []
+  }
+  return Array.from(keys, (value) => ({ value, label: value }))
 }

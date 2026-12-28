@@ -1,24 +1,25 @@
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
-import type { ReportChart } from '../calculates/analysisResult'
+import type { SavedPlot } from '../../hooks/usePlotDrafts'
 import { reportLabel } from '../calculates/reportLabel'
 import { tx } from '../locale'
 import { menuName } from '../menu'
 import { isCurrent, type Entry } from '../records/archive'
 import { sameRecipe, type Recipe, type Study } from '../records/recipe'
+import { coefficientChart, type PublicationChart } from './linked'
 import { display, tableMarkdown, type Cell, type ResultTable, type TableStyle } from './table'
 
 interface SourceItem {
   key: string
-  source: Entry
   title: string
   note: string
   included: boolean
 }
 export type BookItem = SourceItem &
   (
-    | { kind: 'table'; table: ResultTable }
-    | { kind: 'chart'; chart: ReportChart }
-    | { kind: 'original' }
+    | { kind: 'table'; table: ResultTable; source: Entry }
+    | { kind: 'chart'; chart: PublicationChart; source: Entry }
+    | { kind: 'original'; source: Entry }
+    | ({ kind: 'plot' } & SavedPlot)
   )
 export interface BookSettings extends TableStyle {
   title: string
@@ -34,7 +35,10 @@ export const initialSettings: BookSettings = {
   stars: true,
   provenance: true,
 }
-export function bookItems(entries: Entry[]) {
+export function bookItemName(item: BookItem) {
+  return menuName(item.kind === 'plot' ? item.source.page : methods[item.source.method])
+}
+export function bookItems(entries: Entry[], plots: SavedPlot[] = []) {
   const result: BookItem[] = []
   for (const source of entries) {
     const base = { source, included: true, note: '' }
@@ -55,6 +59,16 @@ export function bookItems(entries: Entry[]) {
         title: menuName(methods[source.method]),
       })
     }
+    const chart = coefficientChart(source.tables)
+    if (chart)
+      result.push({
+        ...base,
+        included: false,
+        key: source.id + '/coefficients',
+        kind: 'chart',
+        title: chart.title,
+        chart,
+      })
     if (source.chart)
       result.push({
         ...base,
@@ -64,6 +78,7 @@ export function bookItems(entries: Entry[]) {
         chart: source.chart,
       })
   }
+  for (const plot of plots) result.push({ ...plot, kind: 'plot', included: true, note: '' })
   return result
 }
 
@@ -122,7 +137,13 @@ export function checks(items: BookItem[], study: Study | null) {
     if (entries.slice(1).some((e) => !sameRecipe(a, treatment(e.recipe, kind))))
       result.push(message)
   }
-  if (entries.some((e) => e.inputRows !== first.inputRows || e.complete !== first.complete))
+  if (
+    entries.some(
+      (e) =>
+        e.inputRows !== first.inputRows ||
+        (e.complete != null && first.complete != null && e.complete !== first.complete),
+    )
+  )
     result.push(
       tx('筛选后行数或所选列完整数不同', 'Filtered row counts or complete-case counts differ'),
     )
@@ -135,8 +156,24 @@ export function checks(items: BookItem[], study: Study | null) {
         'Full reports keep their original precision and significance marks',
       ),
     )
-  if (active.some((i) => i.kind === 'chart' && i.chart.series.some((s) => s.scatter)))
+  if (
+    active.some(
+      (i) => i.kind === 'chart' && 'series' in i.chart && i.chart.series.some((s) => s.scatter),
+    )
+  )
     result.push(tx('散点图包含个体观测', 'Scatter plots show individual observations'))
+  if (
+    active.some(
+      (i) =>
+        i.kind === 'plot' &&
+        ['基础散点图', '散点图矩阵', '平行折线图', '配对连线图', '基础箱线图', '小提琴图'].includes(
+          i.spec.page,
+        ),
+    )
+  )
+    result.push(
+      tx('独立绘图可能显示个体观测', 'Standalone figures may show individual observations'),
+    )
   return result
 }
 export type Section = { item: BookItem; caption: string; notes: string[] }
@@ -152,12 +189,13 @@ export function sections(items: BookItem[], settings: BookSettings, study: Study
     .map((item): Section => {
       const source = item.source
       const notes: string[] = []
+      const kind = item.kind === 'plot' ? 'chart' : item.kind
       const caption =
-        labels[item.kind] +
+        labels[kind] +
         ' ' +
-        ++counts[item.kind] +
+        ++counts[kind] +
         tx('　', ' · ') +
-        (item.title.trim() || menuName(methods[source.method]))
+        (item.title.trim() || bookItemName(item))
       if (item.kind === 'table') {
         const t = item.table
         if (t.n != null) notes.push(tx('N = {0}。{1}', 'N = {0}. {1}', t.n, t.sample))
@@ -201,7 +239,7 @@ export function sections(items: BookItem[], settings: BookSettings, study: Study
           tx(
             '{0}，筛选后 {1} 行，PsychPen {2}。',
             '{0}, {1} rows after filtering, PsychPen {2}.',
-            status + menuName(methods[source.method]),
+            status + bookItemName(item),
             source.inputRows,
             source.app,
           ),

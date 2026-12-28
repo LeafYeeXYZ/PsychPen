@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 
 import { tx } from '../lib/locale'
+import { normalizePlotPage } from '../lib/plots/options'
 import { useData } from './useData'
-import { type PLOTS_SUB_PAGES_LABELS, useNav } from './useNav'
+import { PLOTS_SUB_PAGES_LABELS, useNav } from './useNav'
 
 interface PlotRequest {
   page: PLOTS_SUB_PAGES_LABELS
@@ -40,11 +41,20 @@ if (import.meta.hot)
 
 /** 请求只在对应页面首次挂载时消费。须等页面实际生成图表后才向助手返回成功。 */
 export function requestPlot(
-  page: PLOTS_SUB_PAGES_LABELS,
+  inputPage: PLOTS_SUB_PAGES_LABELS,
   values: Record<string, unknown>,
   signal: AbortSignal,
 ) {
   return new Promise<void>((resolve, reject) => {
+    const normalized = normalizePlotPage({ page: inputPage })
+    const page = Object.values(PLOTS_SUB_PAGES_LABELS).find(
+      (id) =>
+        normalized &&
+        typeof normalized === 'object' &&
+        'page' in normalized &&
+        normalized.page === id,
+    )
+    if (!page) throw new Error(tx('未知图形', 'Unknown plot.'))
     signal.throwIfAborted()
     usePlotRequest
       .getState()

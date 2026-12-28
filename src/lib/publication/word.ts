@@ -160,9 +160,18 @@ function wordGrid(grid: Grid, width: number, limit: number, hasNote: boolean) {
   return blocks.join('')
 }
 
-function inlineFigure(caption: string, id: number) {
-  const cx = 5943600,
-    cy = 3343275
+function inlineFigure(caption: string, id: number, png: Uint8Array, wide: boolean) {
+  // The capture uses 300 dpi. Scale down to the printable area without changing aspect ratio.
+  const header = new DataView(png.buffer, png.byteOffset, png.byteLength)
+  const width = (png.length >= 24 && header.getUint32(16)) || 1950
+  const height = (png.length >= 24 && header.getUint32(20)) || 1097
+  const emu = Math.min(
+    914400 / 300,
+    ((wide ? 9 : 6.5) * 914400) / width,
+    ((wide ? 5.7 : 8.2) * 914400) / height,
+  )
+  const cx = Math.round(width * emu),
+    cy = Math.round(height * emu)
   const name = escapeXml(caption)
   return (
     `<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">
@@ -197,7 +206,7 @@ export function createWord(input: DocumentInput) {
       const path = `media/plot${num}.png`
       files['word/' + path] = b.png
       links += `<Relationship Id="image${num}" Type="${rel}/image" Target="${path}"/>`
-      text = inlineFigure(b.caption, num)
+      text = inlineFigure(b.caption, num, b.png, wide)
       remaining -= b.png.length
     } else if (b.kind === 'grid')
       text = wordGrid(b, wide ? 12960 : 9360, remaining, blocks[position + 1]?.kind === 'note')

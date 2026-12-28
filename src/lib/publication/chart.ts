@@ -1,37 +1,88 @@
-import type { ReportChart } from '../calculates/analysisResult'
+import { tx } from '../locale'
+import { intervalFigure } from '../plots/comparisons'
+import {
+  Paper,
+  axes,
+  scale,
+  extent,
+  dashes,
+  groupSymbol,
+  ink,
+  pathOf,
+  type Point,
+  numberLabel,
+} from '../plots/paper'
+import type { PublicationChart } from './linked'
 
-export function chartOptions(chart: ReportChart, print = false) {
-  const scatter = chart.series.some((series) => series.scatter)
-  return {
-    animation: false,
-    backgroundColor: print ? '#fff' : undefined,
-    aria: { enabled: true },
-    legend: { show: !scatter, type: print ? 'plain' : 'scroll', top: 0, left: 0, right: 0 },
-    tooltip: { trigger: scatter ? 'item' : 'axis', renderMode: 'richText', confine: true },
-    grid: {
-      left: 50,
-      right: 24,
-      top: scatter ? 18 : print ? Math.min(170, 40 + 18 * Math.ceil(chart.series.length / 4)) : 52,
-      bottom: 64,
-    },
-    xAxis: {
-      type: chart.categories ? 'category' : 'value',
-      name: chart.x,
-      nameLocation: 'middle',
-      nameGap: 36,
-      data: chart.categories,
-      scale: true,
-      boundaryGap: false,
-      axisLabel: { hideOverlap: true, overflow: 'truncate', width: 95 },
-    },
-    yAxis: { type: 'value', name: chart.y, nameLocation: 'middle', nameGap: 38, scale: true },
-    series: chart.series.map(({ name, data, scatter: points }, i) => ({
-      type: points ? 'scatter' : 'line',
-      name,
-      data,
-      symbolSize: points ? 5 : 7,
-      symbol: ['circle', 'rect', 'triangle', 'diamond'][i % 4],
-      lineStyle: { type: i % 2 ? 'dashed' : 'solid' },
-    })),
+/** Stored reports and freshly computed results share their exact coordinates. */
+export function reportFigure(chart: PublicationChart) {
+  if ('coefficients' in chart) {
+    const paper = new Paper(chart.title, { digits: 3 })
+    paper.notes.push(
+      (chart.n ? 'n = ' + chart.n + ' · ' : '') +
+        tx(
+          '非标准化回归系数和 95% 置信区间，省略截距。',
+          'Unstandardized coefficients and 95% confidence intervals. Intercept omitted.',
+        ),
+    )
+    return intervalFigure(
+      paper,
+      chart.coefficients,
+      [tx('变量', 'Variable'), 'B', tx('下限', 'Lower'), tx('上限', 'Upper')],
+      'B (95% CI)',
+      0,
+    )
   }
+  const { categories, series, x, y, title } = chart
+  const p = new Paper(title)
+  const roc = series[0]?.name === 'ROC' && !categories
+  const entries = series.map(({ name, scatter, data }, i) => {
+    const points: Point[] = data.map((value, k) => (typeof value === 'number' ? [k, value] : value))
+    return {
+      name,
+      i: categories ? groupSymbol(i, series.length) : i,
+      scatter,
+      points,
+      markers: !roc && !scatter && (!!categories || points.length > 2) && points.length <= 50,
+    }
+  })
+  const xs = categories
+    ? undefined
+    : roc
+      ? scale(0, 1, { min: 0, max: 1 })
+      : scale(...extent(entries.flatMap((e) => e.points.map((pt) => pt[0]))))
+  const ys = roc
+    ? scale(0, 1, { min: 0, max: 1 })
+    : scale(...extent(entries.flatMap((e) => e.points.map((pt) => pt[1]))))
+  p.legend(
+    entries.map(({ name, i, scatter, markers }) => ({
+      label: name,
+      index: i,
+      kind: scatter ? 'point' : markers ? 'line' : 'curve',
+    })),
+  )
+  const a = axes(p, { x, y, xs, ys, categories, height: roc ? p.width - 147 : undefined })
+  p.table = [[tx('系列', 'Series'), x, y]]
+  for (const { i, points, name, scatter, markers } of entries) {
+    const mapped: Point[] = points.map(([u, v]) => [a.X(u), a.Y(v)])
+    if (scatter) {
+      p.dots(mapped, i, 3.7)
+      p.notes.push('n = ' + points.length)
+    } else {
+      p.path(pathOf(mapped), 2.7, ink, 'none', dashes[i % dashes.length])
+      if (markers) for (const pos of mapped) p.dot(pos, i, 5.5)
+    }
+    if (points.length <= 1000) {
+      for (const [u, v] of points)
+        p.table.push([name, categories?.[u] ?? numberLabel(u, 3), numberLabel(v, 3)])
+    } else
+      p.table.push([
+        name,
+        'n = ' + points.length,
+        extent(points.map((pt) => pt[1]))
+          .map((v) => numberLabel(v, 3))
+          .join(' – '),
+      ])
+  }
+  return p.finish(a.end)
 }

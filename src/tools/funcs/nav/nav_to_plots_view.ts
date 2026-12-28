@@ -14,6 +14,87 @@ const plotActions = () =>
 
 export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, () => string> = new Map([
   [
+    PLOTS_SUB_PAGES_LABELS.HISTOGRAM,
+    () =>
+      tx(
+        '选择一个数值列，按组距或分箱数绘制，密度模式可叠加核密度曲线。{0}',
+        'Choose a numeric column and a bin width or count. Density mode can include a kernel density curve.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.CORRELATION_MAP,
+    () =>
+      tx(
+        '选择至少两个数值列和相关方法。使用各列均有效的记录，可选多重比较校正。{0}',
+        'Select numeric columns and a correlation method. Complete cases and optional multiple-testing adjustment are used.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.PAIRED,
+    () =>
+      tx(
+        '按测量顺序选择至少两列，每行代表一个被试。可指定唯一编号列核对配对。{0}',
+        'Choose repeated numeric measures in order. One row represents one participant. Optionally check a unique ID column.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.VIOLIN,
+    () =>
+      tx(
+        '选择数值列或按组查看分布。可切换为雨云图，显示半侧密度和原始观测点。{0}',
+        'Select numeric columns or groups. Raincloud mode adds individual points beside a half violin.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.FOREST,
+    () =>
+      tx(
+        '选择名称、估计值、区间下限和上限列。差值的参照线通常取 0，比值通常取 1。{0}',
+        'Select label, estimate, lower and upper limits. Use 0 as a reference for differences or 1 for ratios.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.LIKERT,
+    () =>
+      tx(
+        '选择整数计分的题目列，指定首个分值和等级数。奇数等级的中间选项跨零线居中。{0}',
+        'Select integer-scored items, the first score and number of levels. An odd scale centers its middle response at zero.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.JOHNSON_NEYMAN,
+    () =>
+      tx(
+        '选择预测变量、连续调节变量和结果变量，可增加控制变量。图中显示条件斜率和 95% 置信区间。{0}',
+        'Select a predictor, continuous moderator, outcome and optional covariates. The plot shows the conditional slope with a 95% confidence band.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.MATRIX_MAP,
+    () =>
+      tx(
+        '选择两个不同的分类列和一个数值列，按类别组合汇总。空格表示没有有效数据。{0}',
+        'Select two grouping variables and one numeric column. Empty cells indicate no valid observations.{0}',
+        plotActions(),
+      ),
+  ],
+  [
+    PLOTS_SUB_PAGES_LABELS.SCATTER_MATRIX,
+    () =>
+      tx(
+        '选择 2 至 6 个数值列，所有面板共用完整记录。对角线标注列名。{0}',
+        'Choose 2 to 6 numeric columns. All panels use the same complete cases. The diagonal identifies each column.{0}',
+        plotActions(),
+      ),
+  ],
+  [
     PLOTS_SUB_PAGES_LABELS.BASIC_LINE_PLOT,
     () =>
       tx(
@@ -26,8 +107,8 @@ export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, () => string> =
     PLOTS_SUB_PAGES_LABELS.STACK_LINE_PLOT,
     () =>
       tx(
-        '选择多个配对数值列，或指定分组列和一个数值列。另选「堆叠变量」，每个取值对应一条折线。可更换统计量、启用平滑或调整 Y 轴范围。{0}',
-        'Select paired columns or a group and value column. A stacking variable draws one line per level. Choose the statistic and Y range.{0}',
+        '选择多个配对数值列，或指定分组列和一个数值列。另选「分组变量」，每个取值对应一条折线。可更换统计量、启用平滑或调整 Y 轴范围。{0}',
+        'Select paired columns or a group and value column. A grouping variable draws one line per level. Choose the statistic and Y range.{0}',
         plotActions(),
       ),
   ],
@@ -50,20 +131,11 @@ export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, () => string> =
       ),
   ],
   [
-    PLOTS_SUB_PAGES_LABELS.THREE_D_SCATTER_PLOT,
-    () =>
-      tx(
-        '为 X、Y、Z 轴选择三个不同的数值列，可修改轴标签和点大小。只绘制三列都有数值的记录。{0}',
-        'Choose distinct numeric X, Y and Z columns. Each complete row gives one point. Adjust labels and point size.{0}',
-        plotActions(),
-      ),
-  ],
-  [
     PLOTS_SUB_PAGES_LABELS.BASIC_BOX_PLOT,
     () =>
       tx(
-        '选择一个或多个数值列，或指定分组列和一个数值列。箱内横线为中位数，橙色点为超出 1.5 倍四分位距界限的观测。{0}',
-        'Select numeric columns or a group and value column. The line shows the median. Orange dots lie beyond the 1.5 × IQR fences.{0}',
+        '选择一个或多个数值列，或指定分组列和一个数值列。箱内横线为中位数，空心点为超出 1.5 倍四分位距界限的观测。{0}',
+        'Select numeric columns or a group and value column. The line shows the median. Open dots lie beyond the 1.5 × IQR fences.{0}',
         plotActions(),
       ),
   ],
@@ -73,15 +145,6 @@ export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, () => string> =
       tx(
         '选择多个配对数值列，或指定分组列和一个数值列。柱高表示均值，误差棒默认上下各一个标准差。可调整误差棒、数据标签和 Y 轴最大值。{0}',
         'Select paired columns or a group and value column. Bars show means with ±1 SD by default. Adjust errors, labels and Y range.{0}',
-        plotActions(),
-      ),
-  ],
-  [
-    PLOTS_SUB_PAGES_LABELS.THREE_D_BAR_PLOT,
-    () =>
-      tx(
-        'X、Y 轴分别选择分类列，Z 轴选择数值列，三列互不重复。选择统计量和透明度，每根柱对应一个有数据的类别组合。{0}',
-        'Select distinct categorical X and Y columns and a numeric Z column. Choose a statistic and opacity. Each bar shows one observed combination.{0}',
         plotActions(),
       ),
   ],

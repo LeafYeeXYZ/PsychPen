@@ -26,11 +26,14 @@ export const statisticOptions = (tr: Translate) =>
   }))
 export const labelOptions = (tr: Translate) =>
   Object.entries(barLabels(tr)).map(([value, label]) => ({ value, label }))
-export const errorOptions = (tr: Translate) =>
-  errorMultipliers.map((value) => ({
+export const errorOptions = (tr: Translate) => [
+  { value: 'ci', label: tr('均值的 95% 置信区间', '95% CI for the mean') },
+  { value: 'se', label: tr('上下 1 个标准误', '±1 SE') },
+  ...errorMultipliers.map((value) => ({
     label: value ? tr('上下{0}倍标准差', '±{0} SD', value) : tr('不显示误差棒', 'No error bars'),
     value,
-  }))
+  })),
+]
 
 export const regressionLabels = (tr: Translate = tx) =>
   ({
@@ -46,9 +49,9 @@ export const maxQQDots = 1000
 
 export const pieLabels = (tr: Translate = tx) =>
   ({
-    count: { formatter: '{b}: {c}', label: tr('只显示计数', 'Count') },
-    percent: { formatter: '{b}: {d}%', label: tr('只显示百分比', 'Percentage') },
-    both: { formatter: '{b}: {c} ({d}%)', label: tr('显示计数和百分比', 'Count and percentage') },
+    count: tr('只显示计数', 'Count'),
+    percent: tr('只显示百分比', 'Percentage'),
+    both: tr('显示计数和百分比', 'Count and percentage'),
   }) as const
 
 export function checkRange(minY?: number, maxY?: number) {
@@ -59,4 +62,17 @@ export function checkRange(minY?: number, maxY?: number) {
 export function checkDistinct(names: string[]) {
   if (names.length !== new Set(names).size)
     throw new Error(tx('请选择不同的变量', 'Select different variables.'))
+}
+
+export function normalizePlotPage(raw: unknown) {
+  if (!raw || typeof raw !== 'object' || !('page' in raw)) return raw
+  if (raw.page === '堆叠折线图') return { ...raw, page: '分组折线图' }
+  if (raw.page === '三维散点图' || raw.page === '三维柱状图')
+    throw new Error(
+      tx(
+        '三维图已移除，请改用散点图矩阵或分组热图。',
+        '3D plots were removed. Use a scatterplot matrix or grouped heatmap.',
+      ),
+    )
+  return raw
 }

@@ -12,9 +12,9 @@ import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'rea
 
 import { useData } from '../../hooks/useData'
 import { useText, useLanguage } from '../../hooks/useLanguage'
-import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
-import { menuName } from '../../lib/menu'
+import { removePlot, useSavedPlots } from '../../hooks/usePlotDrafts'
 import {
+  bookItemName,
   bookItems,
   checks,
   initialSettings,
@@ -33,6 +33,7 @@ import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
 import { useNarrowSheet } from '../widgets/SheetDialog'
 
+const PlotPreview = lazy(() => import('./PlotPreview'))
 const ChartPanel = lazy(() =>
   import('../widgets/ReportChart').then((m) => ({ default: m.ChartPanel })),
 )
@@ -87,6 +88,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
   const kinds = {
     table: tr('表格', 'Table'),
     chart: tr('插图', 'Figure'),
+    plot: tr('独立绘图', 'Standalone figure'),
     original: tr('整份报告', 'Full report'),
   }
   const tabs = {
@@ -98,7 +100,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
   const narrow = useNarrowSheet()
   const [mode, setMode] = useState<'图表' | '编辑' | '预览'>('预览')
   const study = useData((s) => s.study)
-  const [items, setItems] = useState(() => bookItems(entries))
+  const [items, setItems] = useState(() => bookItems(entries, useSavedPlots.getState().plots))
   const [key, select] = useState(items[0].key)
   const [settings, set] = useState({ ...initialSettings, title: '' })
   const [progress, update] = useState('')
@@ -144,7 +146,14 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
     tell('')
     update(tr('正在整理报告', 'Preparing report'))
     try {
-      const result = await generateBook(content, settings, kind, controller.signal, update)
+      const { revision, dataRows, dataCols } = useData.getState()
+      const result = await generateBook(content, settings, kind, controller.signal, update, {
+        revision,
+        dataRows,
+        dataCols,
+      })
+      if (revision !== useData.getState().revision && content.some((s) => s.item.kind === 'plot'))
+        throw new Error(tr('数据已更改，请重新编排报告。', 'Data changed. Rebuild the report.'))
       controller.signal.throwIfAborted()
       saveBook(result, settings.title, kind)
     } catch (e) {
@@ -268,12 +277,9 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 }}
               >
                 <strong>
-                  {i + 1}　{v.title.trim() || menuName(methods[v.source.method], language)}
+                  {i + 1}　{v.title.trim() || bookItemName(v)}
                 </strong>
-                <span>
-                  {v.source.columns.join(tr('、', ', ')) ||
-                    menuName(methods[v.source.method], language)}
-                </span>
+                <span>{v.source.columns.join(tr('、', ', ')) || bookItemName(v)}</span>
                 <small>
                   {kinds[v.kind]} ·{' '}
                   {isCurrent(v.source, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}
@@ -359,9 +365,26 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               <ArrowDown size={14} /> {tr('下移', 'Move down')}
             </button>
           </div>
+          {item.kind === 'plot' && (
+            <button
+              type="button"
+              className="action-button"
+              onClick={() => {
+                removePlot(item.key)
+                const remaining = items.filter((v) => v.key !== item.key)
+                if (!remaining.length) {
+                  back()
+                  return
+                }
+                setItems(remaining)
+                select(remaining[Math.min(position, remaining.length - 1)].key)
+              }}
+            >
+              {tr('从报告中移除此图', 'Remove figure from report')}
+            </button>
+          )}
           <p className="book-info">
-            {menuName(methods[source.method], language)} ·{' '}
-            {new Date(source.created).toLocaleString(language)} ·{' '}
+            {bookItemName(item)} · {new Date(source.created).toLocaleString(language)} ·{' '}
             {source.recipe.filter
               ? tr('筛选 {0}', 'Filter: {0}', source.recipe.filter)
               : tr('未筛选', 'Unfiltered')}{' '}
@@ -371,7 +394,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
             {tr('本项标题', 'Item title')}
             <input
               maxLength={160}
-              placeholder={menuName(methods[source.method], language)}
+              placeholder={bookItemName(item)}
               value={item.title}
               onChange={(e) => edit(item, { title: e.target.value })}
             />
@@ -396,17 +419,21 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               </h3>
               {item.kind === 'table' ? (
                 <TablePreview key={key} table={item.table} settings={settings} />
-              ) : item.kind === 'chart' ? (
+              ) : item.kind === 'chart' || item.kind === 'plot' ? (
                 <div className="book-chart">
                   <Suspense
                     fallback={<Activity label={tr('正在生成图表预览', 'Creating chart preview')} />}
                   >
-                    <ChartPanel chart={item.chart} />
+                    {item.kind === 'plot' ? (
+                      <PlotPreview key={item.key} item={item} />
+                    ) : (
+                      <ChartPanel chart={item.chart} />
+                    )}
                   </Suspense>
                 </div>
               ) : (
                 <div className="book-original">
-                  <Result result={source.report} title={tr('原始报告', 'Original report')} />
+                  <Result result={item.source.report} title={tr('原始报告', 'Original report')} />
                 </div>
               )}
               {!!active?.notes.length && (

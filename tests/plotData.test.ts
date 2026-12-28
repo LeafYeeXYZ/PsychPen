@@ -29,7 +29,7 @@ function fields(input: unknown, data = rows) {
 }
 
 const scatter = { page: P.BASIC_SCATTER_PLOT, xVar: 'X', yVar: 'Y' }
-const spatial = { ...scatter, page: P.THREE_D_SCATTER_PLOT, zVar: 'Z' }
+const matrix = { page: P.SCATTER_MATRIX, variables: ['X', 'Y', 'Z'] }
 const qq = { ...scatter, page: P.QQ_PLOT }
 const pie = { page: P.BASIC_PIE_PLOT, variable: '组别' }
 const parallel = { page: P.PARALLEL_LINE_PLOT, variables: ['组别', 'X', 'Z'] }
@@ -37,7 +37,7 @@ const parallel = { page: P.PARALLEL_LINE_PLOT, variables: ['组别', 'X', 'Z'] }
 describe('助手绘图的变量、选项与有效样本', () => {
   it.each([
     { ...scatter, xLabel: '横轴', regression: 'polynomial', formula: true },
-    { ...spatial, dotSize: 8, zLabel: '高度' },
+    matrix,
     { ...qq, xVar: normalAxis, dotCount: 60, standardize: true },
     { ...pie, label: 'both', labels: ['A', 'B'] },
     { ...parallel, lineColor: '#AABBCC', labels: ['组', '甲', '乙'] },
@@ -60,7 +60,7 @@ describe('助手绘图的变量、选项与有效样本', () => {
   })
 
   it('禁止把未配对的行拼成一组散点', () => {
-    expect(() => fields(spatial, rows.slice(-2))).toThrow('完整记录')
+    expect(() => fields(matrix, rows.slice(-2))).toThrow('完整记录')
     expect(scatterPoints(rows, 'X', 'Y', 'none')).toEqual([
       [1, 3],
       [2, 2],
@@ -183,8 +183,8 @@ describe('助手绘图的变量、选项与有效样本', () => {
     { ...scatter, yVar: '组别' },
     { ...scatter, formula: true },
     { ...scatter, regression: 'unknown' },
-    { ...spatial, zVar: 'X' },
-    { ...spatial, zVar: '不存在' },
+    { ...matrix, variables: ['X', 'Y', 'X'] },
+    { ...matrix, variables: ['X', 'Y', '不存在'] },
     { ...qq, xVar: normalAxis, yVar: normalAxis },
     { ...qq, dotCount: 1001 },
     { ...qq, dotCount: 4.5 },

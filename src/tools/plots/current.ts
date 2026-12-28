@@ -1,8 +1,9 @@
 import { useNav } from '../../hooks/useNav'
 import { usePlotRequest } from '../../hooks/usePlotRequest'
+import { normalizePlotPage } from '../../lib/plots/options'
 import { plotTool } from './index'
 
-// 绘图表单中的标签、颜色对象、自定义正则及新字段均不自动交给模型。
+// 用户的图注、标签、顺序与未列出的字段留在本机。
 const axes = [
   'variables',
   'variable',
@@ -13,6 +14,12 @@ const axes = [
   'xVar',
   'yVar',
   'zVar',
+  'moderator',
+  'controls',
+  'subject',
+  'estimate',
+  'lower',
+  'upper',
 ] as const
 const plotKeys = new Set([
   ...axes,
@@ -22,18 +29,25 @@ const plotKeys = new Set([
   'smooth',
   'minY',
   'maxY',
-  'opacity',
+  'complete',
+  'density',
+  'kernel',
+  'bins',
+  'binWidth',
+  'levels',
+  'first',
+  'rain',
+  'raw',
+  'method',
+  'correction',
+  'reference',
+  'band',
   'regression',
   'formula',
   'dotSize',
   'standardize',
   'dotCount',
   'lineWidth',
-  'shape',
-  'min',
-  'max',
-  'rotation',
-  'split',
 ])
 
 export function currentPlot() {
@@ -46,9 +60,13 @@ export function currentPlot() {
   return { values: current.values, settings: { page: current.page, ...settings } }
 }
 
-/** 对相同页面、相同变量做增量修改，手动设置的标签、颜色和过滤规则始终留在本机。 */
+/** 对相同页面、相同变量做增量修改，手动设置的标签、图注和次序始终留在本机。 */
 export function preparePlot(raw: unknown) {
-  const { plot, reuse_current: reuse } = plotTool.schema.parse(raw)
+  const { plot, reuse_current: reuse } = plotTool.schema.parse(
+    raw && typeof raw === 'object' && 'plot' in raw
+      ? { ...raw, plot: normalizePlotPage(raw.plot) }
+      : raw,
+  )
   if (!reuse) return { plot }
   const { values, settings } = currentPlot()
   const fields: Record<string, unknown> = { ...plot }
@@ -59,6 +77,14 @@ export function preparePlot(raw: unknown) {
   )
     throw new Error('沿用图表设置时请保留图表类型和变量，修改变量时请新建图表')
   if (fields.regression === 'none' && fields.formula === undefined) fields.formula = false
-  const merged = plotTool.schema.parse({ plot: { ...settings, ...fields } })
-  return { plot: merged.plot, previous: values }
+  if (fields.regression && fields.regression !== 'linear' && fields.band === undefined)
+    fields.band = false
+  if (fields.bins !== undefined && fields.binWidth === undefined) delete previous.binWidth
+  if (fields.binWidth !== undefined && fields.bins === undefined) delete previous.bins
+  if (fields.density === false && fields.kernel === undefined) fields.kernel = false
+  const merged = plotTool.schema.parse({ plot: { ...previous, ...fields } })
+  const local: Record<string, unknown> = { ...values }
+  if (!('bins' in previous)) delete local.bins
+  if (!('binWidth' in previous)) delete local.binWidth
+  return { plot: merged.plot, previous: local }
 }

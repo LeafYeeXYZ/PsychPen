@@ -13,7 +13,7 @@ export type ScatterOptions = {
   yLabel?: string
   dotSize: number
 }
-export const dotSizes = { scatter: 10, spatial: 8, qq: 10 }
+export const dotSizes = { scatter: 7, qq: 7 }
 
 function QuantileSelect(props: React.ComponentProps<typeof Select>) {
   const tr = useText()
@@ -34,22 +34,15 @@ function QuantileSelect(props: React.ComponentProps<typeof Select>) {
   )
 }
 
-export function AxisFields({ kind }: { kind: keyof typeof dotSizes | 'bar3D' }) {
+export function AxisFields({ kind }: { kind: keyof typeof dotSizes }) {
   const tr = useText()
 
-  const axes = kind === 'spatial' || kind === 'bar3D' ? ['x', 'y', 'z'] : ['x', 'y']
+  const axes = ['x', 'y']
   return (
     <>
       {axes.map((axis) => {
         const axisName = tr('{0} 轴', '{0}-axis', axis.toUpperCase())
-        const category = kind === 'bar3D' && axis !== 'z'
-        const qualifier =
-          kind === 'bar3D'
-            ? category
-              ? tr('(分类)', ' (categorical)')
-              : tr('(数据)', ' (numeric)')
-            : ''
-        const title = tr('{0}变量', '{0} variable', axisName + qualifier)
+        const title = tr('{0}变量', '{0} variable', axisName)
         const prompt = tr('请选择{0}变量', 'Select {0}', axisName)
         return (
           <Form.Item key={axis} label={tr('{0}及其标签', '{0} and label', title)}>
@@ -76,11 +69,7 @@ export function AxisFields({ kind }: { kind: keyof typeof dotSizes | 'bar3D' }) 
                 {kind === 'qq' ? (
                   <QuantileSelect aria-label={title} placeholder={prompt} />
                 ) : (
-                  <VariableSelect
-                    aria-label={title}
-                    placeholder={prompt}
-                    kind={category ? 'group' : 'numeric'}
-                  />
+                  <VariableSelect aria-label={title} placeholder={prompt} kind="numeric" />
                 )}
               </Form.Item>
               <Form.Item name={axis + 'Label'} noStyle>
@@ -121,6 +110,7 @@ export function ScatterFields({
           className="w-full!"
           placeholder={tr('默认{0}', 'Default: {0}', dotSizes[kind])}
           min={1}
+          max={30}
           step={1}
         />
       </Form.Item>

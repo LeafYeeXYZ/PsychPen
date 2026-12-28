@@ -9,8 +9,12 @@ import { prepareRows, calculate } from '../src/lib/calculates/pipeline'
 import { buildProfileReport, profileInput } from '../src/lib/calculates/profileReport'
 import { setLanguage } from '../src/lib/locale'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
+import { drawPlot } from '../src/lib/plots/draw'
+import { plotSchema } from '../src/lib/plots/schema'
 import { bookItems, sections, initialSettings, bookMarkdown } from '../src/lib/publication/book'
+import { reportFigure } from '../src/lib/publication/chart'
 import { wordBlocks, sectionData } from '../src/lib/publication/content'
+import { coefficientChart, linkedPlot } from '../src/lib/publication/linked'
 import { tableMarkdown } from '../src/lib/publication/table'
 import { entryOf } from '../src/lib/records/archive'
 import { validateForm } from '../src/lib/records/parameters'
@@ -83,6 +87,24 @@ const structured = new Set<string>([
   labels.MULTIPLE_MEDIATION,
   labels.MODERATED_MEDIATION,
 ])
+const withPlot = new Set([
+  'PEARSON_CORRELATION_TEST',
+  'SPEARMAN',
+  'ONE_SAMPLE_T_TEST',
+  'PEER_SAMPLE_T_TEST',
+  'WILCOXON',
+  'FRIEDMAN',
+  'PEER_ANOVA',
+  'MIXED_ANOVA',
+  'TWO_SAMPLE_T_TEST',
+  'WELCH_T_TEST',
+  'ONE_WAY_ANOVA',
+  'WELCH_ANOVA',
+  'MANN_WHITNEY',
+  'KRUSKAL_WALLIS',
+  'ONE_LINEAR_REGRESSION',
+  'MODERATION',
+])
 describe('逐项执行手册示例', () => {
   for (const [id, label] of Object.entries(labels)) {
     const m = statistics[label]
@@ -104,6 +126,20 @@ describe('逐项执行手册示例', () => {
         expect(entry.report).not.toMatch(/TypeScript|webR|Worker|WebAssembly/i)
         expect(!!entry.tables?.length).toBe(structured.has(label))
         const items = bookItems([entry])
+        const link = linkedPlot(entry)
+        expect(!!link).toBe(withPlot.has(id))
+        if (link) {
+          const figure = drawPlot(plotSchema.parse(link), rows, cols)
+          expect(figure.table.length).toBeGreaterThan(1)
+          expect(figure.description).not.toMatch(/NaN|undefined/)
+        }
+        const coefficient = coefficientChart(entry.tables)
+        if (['BLOCK_REGRESSION', 'MULTI_LINEAR_REGRESSION', 'ONE_LINEAR_REGRESSION'].includes(id)) {
+          expect(coefficient, id).toBeDefined()
+          expect(items.find((item) => item.key.endsWith('/coefficients'))?.included).toBe(false)
+        }
+        if (coefficient)
+          expect(reportFigure(coefficient).table.length).toBe(coefficient.coefficients.length + 1)
         expect(new Set(items.map((v) => v.key)).size).toBe(items.length)
         let position = -1
         for (const t of entry.tables ?? []) {
@@ -155,7 +191,11 @@ describe('同一份示例数据切换报告语言', () => {
             sections: content.map((s) => sectionData(s)),
           })
           const markdown = bookMarkdown(content, initialSettings, new Map())
+          const link = linkedPlot(entry)
+          const coefficient = coefficientChart(entry.tables)
           const printed = JSON.stringify([
+            link && drawPlot(plotSchema.parse(link), rows, cols),
+            coefficient && reportFigure(coefficient),
             entry.report,
             entry.tables,
             entry.chart,

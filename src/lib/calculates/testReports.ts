@@ -151,9 +151,11 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
     values.y,
   )
   const n = xData.length
+  const slope = m.slopeInterval()
   const tables: pub.ResultTable[] = [
     {
       id: 'model',
+      confidence: 95,
       title: tx('一元线性回归模型', 'Simple linear regression model'),
       sample,
       n,
@@ -164,6 +166,8 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
         't',
         'p',
         tx('测定系数 (R²)', 'R²'),
+        'SE (b)',
+        tx('b 的 95% CI', '95% CI for b'),
       ],
       rows: [
         [
@@ -173,6 +177,8 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
           pub.value(m.t, m.p, tx('(无)', '—')),
           pub.probability(m.p, tx('(无)', '—')),
           pub.value(m.r2),
+          pub.estimate(m.SEb1),
+          slope ? pub.bounds(...slope) : '—',
         ],
       ],
       notes:

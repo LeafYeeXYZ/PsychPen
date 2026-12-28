@@ -46,27 +46,33 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
     }
   }
   if (fn === Funcs.EXPORT_RESULT) {
-    const { target } = exportResult.schema.parse(raw)
+    const { target, format } = exportResult.schema.parse(raw)
     const nav = useNav.getState()
     if (target === 'plot') {
       const current = usePlotRequest.getState().current
       if (!current || nav.activeMainPage !== '绘图')
         throw new Error(tx('请先生成图表', 'Create a plot first.'))
+      const output = format === 'svg' ? 'svg' : format === 'png600' ? 600 : 300
       return {
         summary: tx(
-          '将当前「{0}」保存为 psychpen.png。',
-          'Save “{0}” as psychpen.png.',
+          '将当前「{0}」保存为 {1}。',
+          'Save “{0}” as {1}.',
           menuName(current.page),
+          output === 'svg' ? 'psychpen.svg' : 'psychpen.png (' + output + ' dpi)',
         ),
         async run() {
           const { downloadImage } = await import('../lib/downloadImage')
           signal.throwIfAborted()
           if (usePlotRequest.getState().current !== current)
             throw new Error(tx('图表已变更，请重试', 'The plot changed. Try again.'))
-          await downloadImage(current.plotId, signal)
+          await downloadImage(current.plotId, signal, output)
         },
       }
     }
+    if (format)
+      throw new Error(
+        tx('只有图片可以指定导出格式。', 'Specify an image format only when saving a plot.'),
+      )
     const current = useAnalysisState.getState()
     if (!current.report || nav.activeMainPage !== '统计')
       throw new Error(tx('请先生成统计结果', 'Run an analysis first.'))

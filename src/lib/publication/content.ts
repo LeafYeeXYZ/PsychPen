@@ -25,7 +25,7 @@ export function sectionData({ caption, notes, item }: Section, png?: Uint8Array)
   if (item.kind === 'table') return { caption, notes, kind: item.kind, table: item.table }
   if (item.kind === 'original') return { caption, notes, kind: item.kind, text: item.source.report }
   if (!png?.length) throw new Error(tx('报告插图生成失败', 'Failed to create the report figure.'))
-  return { caption, notes, kind: item.kind, png }
+  return { caption, notes, kind: 'chart', png }
 }
 
 function plain(s: string) {

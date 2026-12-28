@@ -7,6 +7,7 @@ import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
 import { tx } from '../lib/locale'
 import { menuName } from '../lib/menu'
+import { normalizePlotPage } from '../lib/plots/options'
 import { yieldToPaint } from '../lib/utils'
 import { prepareAction } from './dataActions'
 import { Funcs } from './enum'
@@ -197,7 +198,7 @@ export async function executeTool(
       )
     }
     case Funcs.NAV_TO_PLOTS_VIEW: {
-      const { page } = nav_to_plots_view.schema.parse(raw)
+      const { page } = nav_to_plots_view.schema.parse(normalizePlotPage(raw))
       useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: page })
       return workspace(
         tx(

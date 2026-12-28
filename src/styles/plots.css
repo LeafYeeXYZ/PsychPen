@@ -1,0 +1,155 @@
+.figure-output {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+.paper-figure {
+  width: 100%;
+  margin-block: auto;
+  background: #fff;
+  color-scheme: light;
+  user-select: none;
+  pointer-events: none;
+}
+.paper-figure > svg {
+  display: block;
+  height: auto;
+  width: 100%;
+  max-width: 70rem;
+  margin-inline: auto;
+  background: white;
+  font-family: 'Maple Mono', 'Chill Round Gothic', sans-serif;
+  font-weight: 400;
+  line-height: normal;
+}
+.paper-figure[data-stale] {
+  opacity: 0.56;
+}
+.plot-layout,
+.plot-data {
+  font-size: 0.875rem;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+.plot-layout {
+  padding-block: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+.plot-layout summary,
+.plot-data summary {
+  cursor: pointer;
+  padding-block: 0.62rem;
+  color: var(--line);
+}
+.plot-layout[open] summary {
+  margin-block-end: 0.45rem;
+}
+.plot-data {
+  width: 100%;
+  margin-block-start: 0.65rem;
+  flex: none;
+}
+.plot-data table {
+  width: 100%;
+  color: var(--line);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.plot-data caption {
+  color: var(--muted);
+  padding-block-end: 0.6rem;
+}
+.plot-warning {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  font-size: 0.875rem;
+  padding: 0.65rem 0.75rem;
+  color: var(--line);
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.plot-help {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.84rem;
+}
+.plot-flags,
+.save-figure {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.plot-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.plot-color {
+  width: 100%;
+  height: 2rem;
+  padding: 2px;
+  border: 1px solid var(--field);
+  background: var(--surface);
+}
+.plot-actions,
+.plot-result .report-actions {
+  flex-wrap: wrap;
+}
+.save-figure {
+  align-self: flex-end;
+  gap: 0;
+  max-width: 100%;
+}
+.save-figure select.action-button {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding-inline: 0.4rem;
+  flex: none;
+  border-inline-end: 0;
+  appearance: auto;
+}
+.report-figure .save-figure {
+  margin-block-start: 0.65rem;
+}
+.distribution-chart {
+  overflow: auto;
+  grid-template-rows: minmax(12rem, 1fr) auto;
+}
+.distribution-chart .paper-figure {
+  height: 100%;
+  min-height: 0;
+}
+.distribution-chart .paper-figure > svg {
+  height: 100%;
+  object-fit: contain;
+}
+.distribution-chart .plot-data {
+  margin-block-start: 0;
+}
+@container output (max-width:28rem) {
+  .plot-result .report-actions {
+    gap: 0.35rem;
+  }
+  .plot-result .report-actions .save-figure {
+    margin-inline-start: auto;
+  }
+}
+@media print {
+  .save-figure,
+  .plot-actions,
+  .plot-data:not([open]) {
+    display: none;
+  }
+  .paper-figure {
+    break-inside: avoid;
+  }
+}

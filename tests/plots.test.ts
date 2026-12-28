@@ -6,13 +6,16 @@ import { requestPlot, usePlotRequest } from '../src/hooks/usePlotRequest'
 import { splitGroups } from '../src/lib/calculates/groups'
 import {
   barData,
-  spatialBarData,
+  matrixData,
   formatPlotValue,
   lineData,
   summarize,
   type LineOptions,
 } from '../src/lib/plots/seriesData'
+import { prepareAction } from '../src/tools/dataActions'
+import { Funcs } from '../src/tools/enum'
 import { plotSchemas, plotTool } from '../src/tools/plots'
+import { currentPlot, preparePlot } from '../src/tools/plots/current'
 import { executePlot, plotFields } from '../src/tools/plots/execute'
 import type { DataRow, Variable } from '../src/types'
 
@@ -65,7 +68,7 @@ describe('绘图工具参数', () => {
       expect(() => fields({ ...options })).toThrow('variables')
     },
   )
-  it('分组柱状与三维柱状传递全部可选参数', () => {
+  it('分组柱状与分组热传递全部可选参数', () => {
     const grouped = {
       group: '组',
       ...paired,
@@ -76,12 +79,12 @@ describe('绘图工具参数', () => {
       minY: -2,
       maxY: 24,
     }
-    const threeD = { xVar: '轮', yVar: '组', zVar: '前', opacity: 0.7, statistic: 'median' }
+    const heatmap = { xVar: '轮', yVar: '组', zVar: '前', statistic: 'median' }
     expect(fields({ page: P.GROUPED_BAR_PLOT, ...grouped })).toEqual(grouped)
-    expect(fields({ page: P.THREE_D_BAR_PLOT, ...threeD })).toEqual(threeD)
+    expect(fields({ page: P.MATRIX_MAP, ...heatmap })).toEqual(heatmap)
   })
   it.each([
-    { page: P.THREE_D_BAR_PLOT, xVar: '组', yVar: '轮', zVar: '组' },
+    { page: P.MATRIX_MAP, xVar: '组', yVar: '轮', zVar: '组' },
     { page: P.BASIC_BAR_PLOT, variables: ['组'] },
     { page: P.GROUPED_BAR_PLOT, group: '不存在', ...paired },
     { page: P.GROUPED_BAR_PLOT, group: '组', ...paired, gLabel: ['一组'] },
@@ -154,6 +157,31 @@ describe('绘图请求的回执', () => {
     await expect(fifth).rejects.toMatchObject({ name: 'AbortError' })
     await expect(create()).rejects.toMatchObject({ name: 'AbortError' })
   })
+  it('助手仅复用同一图的允许字段，切换分箱方式后不会保留冲突选项', async () => {
+    const page = P.HISTOGRAM
+    useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: page })
+    const values = {
+      variable: '前',
+      bins: 6,
+      layout: { note: '本机图注', order: ['A'] },
+      xLabel: '自定义标签',
+    }
+    usePlotRequest.setState({ current: { page, plotId: 'nonexistent', values } })
+    expect(currentPlot().settings).toEqual({ page, variable: '前', bins: 6 })
+    const next = preparePlot({ plot: { page, variable: '前', binWidth: 2 }, reuse_current: true })
+    expect(next.plot).not.toHaveProperty('bins')
+    expect(next.previous).not.toHaveProperty('bins')
+    expect(next.previous?.layout).toEqual(values.layout)
+    const signal = new AbortController().signal
+    const save = prepareAction(Funcs.EXPORT_RESULT, { target: 'plot', format: 'svg' }, signal)
+    expect(save.summary).toContain('psychpen.svg')
+    expect(
+      prepareAction(Funcs.EXPORT_RESULT, { target: 'plot', format: 'png600' }, signal).summary,
+    ).toContain('600 dpi')
+    usePlotRequest.setState({ current: undefined })
+    await expect(save.run()).rejects.toThrow('图表已变更')
+    expect(() => prepareAction(Funcs.EXPORT_RESULT, { target: 'plot' }, signal)).toThrow('生成图表')
+  })
   it('修改图表不会把旧标签套用到不同的变量或图表类型上', async () => {
     const page = P.BASIC_LINE_PLOT
     useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: page })
@@ -182,7 +210,7 @@ describe('绘图数据', () => {
     label: true,
     smooth: false,
   }
-  it('按堆叠和横轴汇总，缺少交叉单元格时不伪造数值', () => {
+  it('按组别和横轴汇总，缺少交叉单元格时不伪造数值', () => {
     expect(lineData(rows, line)).toMatchObject({
       x: ['1', '2'],
       series: [
@@ -260,8 +288,8 @@ describe('绘图数据', () => {
     expect(custom.series[0].bars.map((bar) => bar.mean)).toEqual([80, 11])
     expect(points.series[0].data).toEqual([80, 11])
   })
-  it('三维柱状图按有效类别组合统计，保留类别与数值的对应关系', () => {
-    expect(spatialBarData(rows, '组', '轮', '前', 'mean')).toEqual({
+  it('分组热图按有效类别组合统计，保留类别与数值的对应关系', () => {
+    expect(matrixData(rows, '组', '轮', '前', 'mean')).toEqual({
       x: ['甲', '乙'],
       y: ['1', '2'],
       z: [
@@ -270,7 +298,7 @@ describe('绘图数据', () => {
         [1, 1, 12],
       ],
     })
-    expect(spatialBarData(rows, '组', '轮', '前', 'count').z).toEqual([
+    expect(matrixData(rows, '组', '轮', '前', 'count').z).toEqual([
       [0, 0, 1],
       [0, 1, 1],
       [1, 1, 2],
