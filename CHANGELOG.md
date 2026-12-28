@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Use `kmeans1d(values, k)` from `psychpen` or `psychpen/descriptive` to split one variable into groups with the smallest within-group sum of squares. The web app labels groups from 0 in ascending order. Recomputing an older K-means variable can change its groups or labels.
+- The [documentation](https://psychpen.leaf.place/docs/en/) now includes worked examples for 48 methods, comparisons with R and webR, and a searchable [API reference](https://psychpen.leaf.place/docs/en/api/).
+- Analysis forms now focus the first invalid field. Report previews and Word exports share one Markdown parser.
+
+网页中的 K-means 离散化和统计库的 `kmeans1d(values, k)` 都选择组内平方和最小的分组，按数值从低到高编号，从 0 开始。重新计算旧的 K-means 离散变量时，分组或组号可能改变。
+
+[文档](https://psychpen.leaf.place/docs/)提供 48 种统计方法的操作示例、与 R 和 webR 的性能对照，以及可搜索的 [API 参考](https://psychpen.leaf.place/docs/api/)。提交分析表单时会定位到首个错误。报告预览和 Word 导出共用同一个 Markdown parser。
+
 ## 3.24.0
 
 - Choose from [18 plot types](docs/en/plots.md), including histograms, paired plots, rainclouds, correlation heatmaps and forest plots. Set the print width and export SVG or PNG at 300 or 600 dpi. Grouped heatmaps and scatterplot matrices replace the 3D views.
