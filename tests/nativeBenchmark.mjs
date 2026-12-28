@@ -7,6 +7,8 @@ import { gzipSync } from 'node:zlib'
 
 // 可选的浏览器生产构建对照，运行环境和复测说明见 docs/performance.md。
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
+// Two post-migration builds should return the same report without any runtime downloads.
+const nativeBaseline = process.env.NATIVE_BASELINE === '1'
 const byVersion = {
   3.13: ['mcnemarReport', 'partialAnalysis', 'welchAnalysis'],
   3.14: ['shapiroReport', 'repeatedAnalysis', 'iccReport'],
@@ -48,7 +50,7 @@ if (
     '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18|3.19|3.20|3.21]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
-const rounds = 7
+const rounds = nativeBaseline ? 1 : 7
 const large = mode === 'large'
 if (target === '3.13' && !large) methods.push('powerReport')
 if (target === '3.19' && !large)
@@ -206,6 +208,7 @@ function checkCategory(key, oldReport, report) {
 }
 
 async function measure(src, key, version, round) {
+  const isNative = version === 1 || nativeBaseline
   const ctx = await browser.newContext()
   try {
     // 预热时取一次包仓库响应，计时轮在内存中重放，避免跨网延迟和重复下载。
@@ -216,7 +219,7 @@ async function measure(src, key, version, round) {
         category(key) ||
         key === 'iccReport' ||
         exportName(key) === 'multipleMediationAnalysis') &&
-      version === 0
+      !isNative
     )
       await ctx.route(/^https:\/\//, async (route) => {
         const url = route.request().url()
@@ -239,7 +242,7 @@ async function measure(src, key, version, round) {
     const page = await ctx.newPage()
     const failures = []
     const closing = []
-    if (threaded && version === 1)
+    if (threaded && isNative)
       page.on('worker', (worker) => closing.push(worker.waitForEvent('close')))
     page.on('pageerror', (e) => failures.push(e.message))
     page.on('requestfailed', (r) => failures.push(r.url() + ' ' + r.failure()?.errorText))
@@ -447,7 +450,7 @@ async function measure(src, key, version, round) {
     const result = await page.evaluate(
       async ({ warm, repeat }) => {
         const start = performance.now()
-        const first = await window.work().catch((error) => {
+        const first = await Promise.resolve(window.work()).catch((error) => {
           if (error.cause instanceof Error) throw Error(error.message + ' ' + error.cause.message)
           throw error
         })
@@ -481,7 +484,7 @@ async function measure(src, key, version, round) {
         repeat: !threaded,
       },
     )
-    if (threaded && version === 1) {
+    if (threaded && isNative) {
       if (closing.length !== (round < 0 ? 1 : 2)) throw Error('Worker 数量异常')
       await Promise.all(closing)
     }
@@ -489,12 +492,17 @@ async function measure(src, key, version, round) {
     const calls = summarize(loads)
     const r = summarize(loads.filter((f) => f.url.startsWith('/_webr/')))
     // 3.13 修正了 |ρ| 的 Markdown 转义，比较时保留表头文字。
-    const text = result.output
-      .replace('\\|ρ\\|', '|ρ|')
-      .replace('webR · psych，', '')
-      .replace('使用 webR 的 stats 包。', '')
-      .replace('webR · lavaan 估计连续变量路径模型。', '用逐式最小二乘回归估计连续变量路径模型。')
-      .replace('以等价的最小二乘回归重新拟合全部方程。', '重新拟合全部方程。')
+    const text = nativeBaseline
+      ? result.output
+      : result.output
+          .replace('\\|ρ\\|', '|ρ|')
+          .replace('webR · psych，', '')
+          .replace('使用 webR 的 stats 包。', '')
+          .replace(
+            'webR · lavaan 估计连续变量路径模型。',
+            '用逐式最小二乘回归估计连续变量路径模型。',
+          )
+          .replace('以等价的最小二乘回归重新拟合全部方程。', '重新拟合全部方程。')
     if (
       target === '3.21' &&
       (/拟合失败|需检查|无法可靠|已省略/.test(text) ||
@@ -508,9 +516,9 @@ async function measure(src, key, version, round) {
       throw Error(JSON.stringify(failures))
     const lazy =
       category(key) && loads.length === 1 && loads[0].url.startsWith('/build/categorical-')
-    if (version === 1 && (worker || r.requests || calls.requests !== (threaded || lazy ? 1 : 0)))
+    if (isNative && (worker || r.requests || calls.requests !== (threaded || lazy ? 1 : 0)))
       throw Error('原生计算出现异常请求或遗留 Worker ' + JSON.stringify({ worker, loads }))
-    if (version === 0 && (!r.requests || !worker)) throw Error('未加载 webR')
+    if (!isNative && (!r.requests || !worker)) throw Error('未加载 webR')
     if (exportName(key) === 'factorialReport' && !result.chart) throw Error('缺少交互图')
     return {
       key,
@@ -541,7 +549,7 @@ try {
     for (const key of methods)
       for (const version of round % 2 ? [1, 0] : [0, 1]) {
         // 旧版将每名被试展开成虚拟变量。避免在 webR 中构造 24000 × 12000 的设计矩阵。
-        if (large && version === 0 && key === 'iccReport') continue
+        if (large && !nativeBaseline && version === 0 && key === 'iccReport') continue
         const row = await measure(endpoints[version], key, version, round)
         if (models)
           console.log('run', round, key, version, row.cold.toFixed(1), row.warm.toFixed(1))
@@ -558,7 +566,9 @@ try {
       )
   for (const key of methods) {
     const pair = records.filter((row) => row.key === key)
-    if (models) {
+    if (nativeBaseline) {
+      if (new Set(pair.map((row) => row.hash)).size !== 1) throw Error('两版报告不一致 ' + key)
+    } else if (models) {
       const tables = [0, 1].map((v) => modelRows(pair.find((row) => row.version === v)))
       if (!tables[0].length || tables[0].length !== tables[1].length)
         throw Error('报告表格数量异常 ' + key)
