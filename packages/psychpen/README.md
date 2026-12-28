@@ -4,7 +4,7 @@ A pure TypeScript statistics library for Node.js and browsers. Run hypothesis te
 
 **Zero runtime dependencies · 48 statistical methods · Fully typed**
 
-[API reference](https://psychpen.leaf.place/docs/en/api/) · [Library guide for v3.24.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/docs/en/api.md) · [Examples for every method](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/tests/packageExamples.mjs) · [Benchmarks against R and webR](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/docs/en/benchmarks.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/docs/api.md)
+[API reference](https://psychpen.leaf.place/docs/en/api/) · [Library guide for v3.25.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/docs/en/api.md) · [Examples for every method](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/tests/packageExamples.mjs) · [Benchmarks against R and webR](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/docs/en/benchmarks.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/docs/api.md)
 
 ## Install
 
@@ -32,6 +32,16 @@ console.log(coefficients, r2) // approximately [0.6, 0.8], 0.64
 
 Use one numeric array per variable, in the same observation order. For multiple regression pass `linearRegression([x1, x2], y)`. PsychPen adds the intercept and returns it first.
 
+## One-dimensional K-means
+
+```ts
+import { kmeans1d } from 'psychpen/descriptive'
+
+const groups = kmeans1d([9, 0, 1, 9, 10], 2) // [1, 0, 0, 1, 1]
+```
+
+For a fixed number of groups, `kmeans1d` minimizes the within-group sum of squares. It returns labels in input order, starting at 0 for the lowest group. Equal values stay together. Choose at most as many groups as there are distinct values.
+
 ## Figure data
 
 Compute bin counts, error bars and fitted curves without a browser. Units and rounding stay with the renderer.
@@ -50,7 +60,7 @@ const predicted = fit.predict(3) // 3
 const interval = fit.interval(3)
 ```
 
-`half` is the half-width of a 95% t interval around `mean`. The linear trend returns a pointwise 95% confidence interval for the mean response. See [figure statistics](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/docs/en/api.md#figure-statistics) for quantiles, densities and other fits.
+`half` is the half-width of a 95% t interval around `mean`. The linear trend returns a pointwise 95% confidence interval for the mean response. See [figure statistics](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/docs/en/api.md#figure-statistics) for quantiles, densities and other fits.
 
 ## Confirmatory factor analysis
 
@@ -73,4 +83,4 @@ Pass one record per participant. The first item of each factor fixes its scale. 
 
 ## License
 
-[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.24.0/packages/psychpen/licenses/jstat.txt)
+[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.25.0/packages/psychpen/licenses/jstat.txt)

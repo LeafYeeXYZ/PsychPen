@@ -24,7 +24,7 @@ npm install psychpen
 ## 快速上手
 
 ```ts
-import { pearson, spearman, linearRegression } from 'psychpen'
+import { pearson, spearman, linearRegression, kmeans1d } from 'psychpen'
 
 const x = [1, 2, 3, 4, 5]
 const y = [1, 3, 2, 5, 4]
@@ -32,6 +32,7 @@ const y = [1, 3, 2, 5, 4]
 pearson(x, y).r // 0.8
 spearman(x, y).rho // 0.8
 linearRegression(x, y).r2 // 0.64
+kmeans1d([9, 0, 1, 9, 10], 2) // [1, 0, 0, 1, 1]
 ```
 
 做验证性因素分析时，每行是一名被试的记录，按因子列出对应的题目列名。
@@ -104,4 +105,4 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## Citation
 
-Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.24.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.24.0
+Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.25.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.25.0

@@ -24,7 +24,7 @@ The package ships ES modules and TypeScript declarations for Node.js 20+ and bro
 ## Quick start
 
 ```ts
-import { pearson, spearman, linearRegression } from 'psychpen'
+import { pearson, spearman, linearRegression, kmeans1d } from 'psychpen'
 
 const x = [1, 2, 3, 4, 5]
 const y = [1, 3, 2, 5, 4]
@@ -32,6 +32,7 @@ const y = [1, 3, 2, 5, 4]
 pearson(x, y).r // 0.8
 spearman(x, y).rho // 0.8
 linearRegression(x, y).r2 // 0.64
+kmeans1d([9, 0, 1, 9, 10], 2) // [1, 0, 0, 1, 1]
 ```
 
 For a confirmatory factor analysis, pass one record per participant. Each factor lists its indicator columns.
@@ -104,4 +105,4 @@ Across 95 unrounded values, the largest absolute difference was 8.032 × 10⁻�
 
 ## Citation
 
-Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.24.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.24.0
+Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.25.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.25.0

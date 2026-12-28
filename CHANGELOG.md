@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.25.0
 
 - Use `kmeans1d(values, k)` from `psychpen` or `psychpen/descriptive` to split one variable into groups with the smallest within-group sum of squares. The web app labels groups from 0 in ascending order. Recomputing an older K-means variable can change its groups or labels.
 - The [documentation](https://psychpen.leaf.place/docs/en/) now includes worked examples for 48 methods, comparisons with R and webR, and a searchable [API reference](https://psychpen.leaf.place/docs/en/api/).
