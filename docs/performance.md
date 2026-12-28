@@ -21,6 +21,8 @@
 | 中文切换到英文     |      2.6 ms |      2.5 ms |  −0.1 ms |
 | 英文切换到中文     |      1.2 ms |      1.2 ms |     0 ms |
 
+上表以 v3.23.0 标签为准。随后精简浏览器标签标题、调整首页字重和图标，首页 JS/CSS 为 117,512 B gzip，比 3.22.0 增加 12 B。全部 JS/CSS 为 2,343,696 B gzip，静态资源共 7,010,581 B。
+
 npm 压缩包为 293,572 B，含源码、JS、声明和许可。单独导入 Spearman 为 1,869 B gzip，CFA 为 18,955 B gzip。网页直接使用工作区源码，保持按功能加载和计算 Worker。
 
 用 `node scripts/size.ts` 统计两版生产构建。在 Chromium 151 的独立上下文中交替加载两版各 11 次，窗口为 1248 × 824。复测时指定旧版资源目录，运行 `OLD_VERSION=3.22.0 NEW_VERSION=3.23.0 OLD_ASSETS=/path/to/3.22.0/assets node tests/languageBenchmark.mjs`。

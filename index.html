@@ -9,7 +9,7 @@
       content="PsychPen · 运行在浏览器内的高性能统计软件。导入表格，在浏览器中处理变量、绘图、检验和生成统计报告。"
     />
     <link rel="icon" href="/psychpen.svg" type="image/svg+xml" />
-    <title>PsychPen · 运行在浏览器内的高性能统计软件</title>
+    <title>PsychPen</title>
     <script>
       let language = navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en'
       try {
@@ -19,10 +19,7 @@
         if (theme === 'light' || theme === 'dark')
           document.querySelector('meta[name=color-scheme]').content = theme
       } catch {}
-      if (language === 'en') {
-        document.documentElement.lang = 'en'
-        document.title = 'PsychPen · High-performance statistical software for your browser'
-      }
+      if (language === 'en') document.documentElement.lang = 'en'
     </script>
     <style>
       :root:lang(en) #start [lang='zh-CN'],

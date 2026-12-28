@@ -166,10 +166,10 @@ export function App() {
       '运行在浏览器内的高性能统计软件',
       'High-performance statistical software for your browser',
     )
-    document.title = 'PsychPen · ' + (hasData || page !== '数据' ? menuName(page, lang) : tagline)
+    document.title = screen === 'landing' ? 'PsychPen' : 'PsychPen · ' + menuName(page, lang)
     const description = document.querySelector<HTMLMetaElement>('meta[name=description]')
     if (description) description.content = 'PsychPen · ' + tagline
-  }, [page, hasData, lang, tr])
+  }, [page, screen, lang, tr])
   const content = (
     <>
       <div className="app-shell bg">
