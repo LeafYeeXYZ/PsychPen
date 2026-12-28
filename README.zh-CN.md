@@ -1,12 +1,17 @@
 # PsychPen
 
+[![npm 版本](https://img.shields.io/npm/v/psychpen?logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/psychpen)
+[![Node.js 版本要求](https://img.shields.io/node/v/psychpen?logo=nodedotjs&logoColor=white&color=43853D)](#安装)
+[![TypeScript 类型声明](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](docs/api.md)
+[![许可证](https://img.shields.io/npm/l/psychpen?logo=gnu&logoColor=white&color=4053A4)](LICENSE)
+
 **纯 TypeScript 统计库与在线统计分析软件**
 
-[在线使用](https://psychpen.leafyee.xyz) · [npm](https://www.npmjs.com/package/psychpen) · [API 参考](docs/api.md) · [使用手册](docs/README.md) · [English](README.md)
+[在线使用](https://psychpen.leafyee.xyz) · [API 参考](docs/api.md) · [性能对照](docs/benchmarks.md) · [使用手册](docs/README.md) · [English](README.md)
 
 在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版使用同一套统计引擎，支持交互式分析、数据可视化和报告导出。
 
-**运行时零依赖 · 48 种统计方法 · 完整类型声明**
+**48 种统计方法 · 运行时零依赖**
 
 ## 安装
 

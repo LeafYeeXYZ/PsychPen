@@ -1,12 +1,17 @@
 # PsychPen
 
+[![npm version](https://img.shields.io/npm/v/psychpen?logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/psychpen)
+[![Node.js compatibility](https://img.shields.io/node/v/psychpen?logo=nodedotjs&logoColor=white&color=43853D)](#installation)
+[![TypeScript declarations](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](docs/en/api.md)
+[![License](https://img.shields.io/npm/l/psychpen?logo=gnu&logoColor=white&color=4053A4)](LICENSE)
+
 **A pure TypeScript statistics library and a browser-based statistical application.**
 
-[Open Web App](https://psychpen.leafyee.xyz) · [npm](https://www.npmjs.com/package/psychpen) · [API Reference](docs/en/api.md) · [User Guide](docs/en/README.md) · [简体中文](README.zh-CN.md)
+[Open Web App](https://psychpen.leafyee.xyz) · [API Reference](docs/en/api.md) · [Benchmarks](docs/en/benchmarks.md) · [User Guide](docs/en/README.md) · [简体中文](README.zh-CN.md)
 
 Run statistical analyses in Node.js or the browser, from basic hypothesis tests to structural equation modeling. Use the same statistical engine through an interactive web app with data visualization and report export.
 
-**Zero runtime dependencies · 48 statistical methods · Fully typed**
+**48 statistical methods · Zero runtime dependencies**
 
 ## Installation
 
