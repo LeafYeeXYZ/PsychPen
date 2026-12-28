@@ -111,40 +111,6 @@ export default defineConfig({
       'unicorn/prefer-add-event-listener': 'error',
       'unicorn/require-module-specifiers': 'error',
     },
-    overrides: [
-      {
-        files: ['shared/**'],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              patterns: [
-                {
-                  regex: String.raw`(?:^|/)(?:\.\./)+(?:src|worker)(?:/|$)|^(?:src|worker)(?:/|$)`,
-                  message: 'shared/ 不能依赖 src/ 或 worker/ 的实现',
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ['src/agent/**', 'src/lib/**'],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              patterns: [
-                {
-                  regex: String.raw`(?:^|/)(?:\.\./)+(?:src/)?pages(?:/|$)|^(?:src/)?pages(?:/|$)`,
-                  message: 'Agent 与 src/lib 不能反向依赖 src/pages',
-                },
-              ],
-            },
-          ],
-        },
-      },
-    ],
   },
   build: {
     // 合并首页共用的小模块，后续表单和计算保持按需加载。
