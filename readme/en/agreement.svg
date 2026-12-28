@@ -1,173 +1,177 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="969" viewBox="0 0 960 969" role="img" aria-labelledby="title desc">
-<title id="title">Absolute differences above 10⁻⁶</title><desc id="desc">Absolute differences from R on a logarithmic scale, largest first. Gray bars with an asterisk mark estimates where PsychPen was closer to the closed-form REML solution.</desc>
+<title id="title">Absolute differences above 10⁻⁶</title><desc id="desc">Absolute differences from R’s default estimates on a logarithmic scale, largest first. Hatched bars mark estimates where PsychPen was closer to the closed-form REML solution (*) or a high-precision numerical solution (**).</desc>
 <rect width="960" height="969" rx="12" fill="white"/>
 <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" style="font-variant-numeric:tabular-nums">
+<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8">
+<rect width="8" height="8" fill="#b6c2d1"/>
+<path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#64748b" stroke-width="1.5" stroke-opacity=".8"/>
+</pattern></defs>
 <text x="22" y="30" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Statistic</text>
-<text x="371" y="30" text-anchor="end" fill="#172554" font-size="17" font-weight="600">PsychPen</text>
-<text x="504" y="30" text-anchor="end" fill="#172554" font-size="17" font-weight="600">R</text>
-<text x="938" y="30" text-anchor="end" fill="#172554" font-size="17" font-weight="600">Absolute gap</text>
+<text x="318" y="30" text-anchor="middle" fill="#172554" font-size="17" font-weight="600">PsychPen</text>
+<text x="454" y="30" text-anchor="middle" fill="#172554" font-size="17" font-weight="600">R</text>
+<text x="938" y="30" text-anchor="end" fill="#172554" font-size="17" font-weight="600">Abs. gap</text>
 <text x="558" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁶</text>
 <path d="M558 41L558 49" stroke="#e2e8f0"/>
-<text x="616.235" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁵</text>
-<path d="M616.235 41L616.235 49" stroke="#e2e8f0"/>
-<text x="674.471" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁴</text>
-<path d="M674.471 41L674.471 49" stroke="#e2e8f0"/>
-<text x="732.706" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻³</text>
-<path d="M732.706 41L732.706 49" stroke="#e2e8f0"/>
-<text x="790.941" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻²</text>
-<path d="M790.941 41L790.941 49" stroke="#e2e8f0"/>
+<text x="628.181" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁵</text>
+<path d="M628.181 41L628.181 49" stroke="#e2e8f0"/>
+<text x="698.362" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁴</text>
+<path d="M698.362 41L698.362 49" stroke="#e2e8f0"/>
+<text x="768.543" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻³</text>
+<path d="M768.543 41L768.543 49" stroke="#e2e8f0"/>
+<text x="838.724" y="30" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻²</text>
+<path d="M838.724 41L838.724 49" stroke="#e2e8f0"/>
 <g><title>Random slope · sleepstudy · Random intercept variance* · PsychPen 612.0899386625254 · R 612.0795111296338 · Δ 0.010427532891526425</title>
 <path d="M22 49L938 49" stroke="#e2e8f0"/>
 <text x="22" y="74" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Random intercept variance*</text>
 <text x="22" y="94" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Random slope · sleepstudy</text>
-<text x="371" y="82" text-anchor="end" fill="#172554" font-size="17" font-weight="500">612.0899387</text>
-<text x="504" y="82" text-anchor="end" fill="#172554" font-size="17" font-weight="500">612.0795111</text>
-<rect x="558" y="70" width="234" height="12" rx="2" fill="#64748b"/>
-<text x="801" y="81.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">0.0104</text>
+<text x="318" y="82" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">612.0899387</text>
+<text x="454" y="82" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">612.0795111</text>
+<rect x="558" y="70" width="282" height="12" rx="2" fill="url(#hatch)"/>
+<text x="849" y="81.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">0.0104</text>
 </g>
 <g><title>Random slope · sleepstudy · Intercept–slope covariance* · PsychPen 9.604333316744109 · R 9.606036026327782 · Δ 0.0017027095836734674</title>
 <path d="M22 103L938 103" stroke="#e2e8f0"/>
 <text x="22" y="128" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Intercept–slope covariance*</text>
 <text x="22" y="148" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Random slope · sleepstudy</text>
-<text x="371" y="136" text-anchor="end" fill="#172554" font-size="17" font-weight="500">9.6043333</text>
-<text x="504" y="136" text-anchor="end" fill="#172554" font-size="17" font-weight="500">9.6060360</text>
-<rect x="558" y="124" width="188.166" height="12" rx="2" fill="#64748b"/>
-<text x="755.166" y="135.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">0.0017</text>
+<text x="318" y="136" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">9.6043333</text>
+<text x="454" y="136" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">9.6060360</text>
+<rect x="558" y="124" width="226.765" height="12" rx="2" fill="url(#hatch)"/>
+<text x="793.765" y="135.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">0.0017</text>
 </g>
 <g><title>Random slope · sleepstudy · Residual variance* · PsychPen 654.9410270722982 · R 654.9424035279498 · Δ 0.0013764556515525328</title>
 <path d="M22 157L938 157" stroke="#e2e8f0"/>
 <text x="22" y="182" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Residual variance*</text>
 <text x="22" y="202" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Random slope · sleepstudy</text>
-<text x="371" y="190" text-anchor="end" fill="#172554" font-size="17" font-weight="500">654.9410271</text>
-<text x="504" y="190" text-anchor="end" fill="#172554" font-size="17" font-weight="500">654.9424035</text>
-<rect x="558" y="178" width="182.787" height="12" rx="2" fill="#64748b"/>
-<text x="749.787" y="189.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">0.00138</text>
+<text x="318" y="190" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">654.9410271</text>
+<text x="454" y="190" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">654.9424035</text>
+<rect x="558" y="178" width="220.281" height="12" rx="2" fill="url(#hatch)"/>
+<text x="787.281" y="189.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">0.00138</text>
 </g>
 <g><title>Random slope · sleepstudy · Random slope variance* · PsychPen 35.07166049831744 · R 35.07130179308109 · Δ 0.0003587052363513976</title>
 <path d="M22 211L938 211" stroke="#e2e8f0"/>
 <text x="22" y="236" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Random slope variance*</text>
 <text x="22" y="256" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Random slope · sleepstudy</text>
-<text x="371" y="244" text-anchor="end" fill="#172554" font-size="17" font-weight="500">35.0716605</text>
-<text x="504" y="244" text-anchor="end" fill="#172554" font-size="17" font-weight="500">35.0713018</text>
-<rect x="558" y="232" width="148.776" height="12" rx="2" fill="#64748b"/>
-<text x="715.776" y="243.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">3.59 × 10⁻⁴</text>
+<text x="318" y="244" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">35.0716605</text>
+<text x="454" y="244" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">35.0713018</text>
+<rect x="558" y="232" width="179.294" height="12" rx="2" fill="url(#hatch)"/>
+<text x="746.294" y="243.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">3.59 × 10⁻⁴</text>
 </g>
 <g><title>Random slope · sleepstudy · Intercept SE* · PsychPen 6.824556532069052 · R 6.824516024514075 · Δ 0.00004050755497697622</title>
 <path d="M22 265L938 265" stroke="#e2e8f0"/>
 <text x="22" y="290" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Intercept SE*</text>
 <text x="22" y="310" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Random slope · sleepstudy</text>
-<text x="371" y="298" text-anchor="end" fill="#172554" font-size="17" font-weight="500">6.8245565</text>
-<text x="504" y="298" text-anchor="end" fill="#172554" font-size="17" font-weight="500">6.8245160</text>
-<rect x="558" y="286" width="93.615" height="12" rx="2" fill="#64748b"/>
-<text x="660.615" y="297.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">4.05 × 10⁻⁵</text>
+<text x="318" y="298" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">6.8245565</text>
+<text x="454" y="298" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">6.8245160</text>
+<rect x="558" y="286" width="112.818" height="12" rx="2" fill="url(#hatch)"/>
+<text x="679.818" y="297.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">4.05 × 10⁻⁵</text>
 </g>
 <g><title>CFA · MLR + FIML · bfi · Scaled χ² · PsychPen 322.67133738300765 · R 322.67130830740405 · Δ 0.000029075603606543154</title>
 <path d="M22 319L938 319" stroke="#e2e8f0"/>
 <text x="22" y="344" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Scaled χ²</text>
 <text x="22" y="364" text-anchor="start" fill="#475569" font-size="15" font-weight="450">CFA · MLR + FIML · bfi</text>
-<text x="371" y="352" text-anchor="end" fill="#172554" font-size="17" font-weight="500">322.6713374</text>
-<text x="504" y="352" text-anchor="end" fill="#172554" font-size="17" font-weight="500">322.6713083</text>
-<rect x="558" y="340" width="85.229" height="12" rx="2" fill="#1e40af"/>
-<text x="652.229" y="351.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2.91 × 10⁻⁵</text>
+<text x="318" y="352" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">322.6713374</text>
+<text x="454" y="352" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">322.6713083</text>
+<rect x="558" y="340" width="102.712" height="12" rx="2" fill="#1e40af"/>
+<text x="669.712" y="351.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2.91 × 10⁻⁵</text>
 </g>
-<g><title>Ordinal logistic · bfi · Threshold 5 · PsychPen 4.375858791463401 · R 4.375870075997404 · Δ 0.000011284534003230817</title>
+<g><title>Ordinal logistic · bfi · Threshold 5** · PsychPen 4.375858791463401 · R 4.375870075997404 · Δ 0.000011284534003230817</title>
 <path d="M22 373L938 373" stroke="#e2e8f0"/>
-<text x="22" y="398" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 5</text>
+<text x="22" y="398" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 5**</text>
 <text x="22" y="418" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Ordinal logistic · bfi</text>
-<text x="371" y="406" text-anchor="end" fill="#172554" font-size="17" font-weight="500">4.3758588</text>
-<text x="504" y="406" text-anchor="end" fill="#172554" font-size="17" font-weight="500">4.3758701</text>
-<rect x="558" y="394" width="61.292" height="12" rx="2" fill="#1e40af"/>
-<text x="628.292" y="405.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.13 × 10⁻⁵</text>
+<text x="318" y="406" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">4.3758588</text>
+<text x="454" y="406" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">4.3758701</text>
+<rect x="558" y="394" width="73.864" height="12" rx="2" fill="url(#hatch)"/>
+<text x="640.864" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">1.13 × 10⁻⁵</text>
 </g>
-<g><title>Ordinal logistic · bfi · Threshold 2 · PsychPen 1.641948753897879 · R 1.641959080732597 · Δ 0.000010326834718021871</title>
+<g><title>Ordinal logistic · bfi · Threshold 2** · PsychPen 1.641948753897879 · R 1.641959080732597 · Δ 0.000010326834718021871</title>
 <path d="M22 427L938 427" stroke="#e2e8f0"/>
-<text x="22" y="452" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 2</text>
+<text x="22" y="452" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 2**</text>
 <text x="22" y="472" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Ordinal logistic · bfi</text>
-<text x="371" y="460" text-anchor="end" fill="#172554" font-size="17" font-weight="500">1.6419488</text>
-<text x="504" y="460" text-anchor="end" fill="#172554" font-size="17" font-weight="500">1.6419591</text>
-<rect x="558" y="448" width="59.049" height="12" rx="2" fill="#1e40af"/>
-<text x="626.049" y="459.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.03 × 10⁻⁵</text>
+<text x="318" y="460" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">1.6419488</text>
+<text x="454" y="460" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">1.6419591</text>
+<rect x="558" y="448" width="71.161" height="12" rx="2" fill="url(#hatch)"/>
+<text x="638.161" y="459.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">1.03 × 10⁻⁵</text>
 </g>
 <g><title>CFA · MLR · HS1939 · Scaled χ² · PsychPen 87.13159383877414 · R 87.1316033622459 · Δ 0.00000952347176053081</title>
 <path d="M22 481L938 481" stroke="#e2e8f0"/>
 <text x="22" y="506" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Scaled χ²</text>
 <text x="22" y="526" text-anchor="start" fill="#475569" font-size="15" font-weight="450">CFA · MLR · HS1939</text>
-<text x="371" y="514" text-anchor="end" fill="#172554" font-size="17" font-weight="500">87.1315938</text>
-<text x="504" y="514" text-anchor="end" fill="#172554" font-size="17" font-weight="500">87.1316034</text>
-<rect x="558" y="502" width="57" height="12" rx="2" fill="#1e40af"/>
-<text x="624" y="513.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">9.52 × 10⁻⁶</text>
+<text x="318" y="514" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">87.1315938</text>
+<text x="454" y="514" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">87.1316034</text>
+<rect x="558" y="502" width="68.693" height="12" rx="2" fill="#1e40af"/>
+<text x="635.693" y="513.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">9.52 × 10⁻⁶</text>
 </g>
 <g><title>Multinomial logistic · NeuroCog · Schizophrenia intercept · PsychPen 4.414706100572742 · R 4.414713116385785 · Δ 0.00000701581304340948</title>
 <path d="M22 535L938 535" stroke="#e2e8f0"/>
 <text x="22" y="560" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Schizophrenia intercept</text>
 <text x="22" y="580" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Multinomial logistic · NeuroCog</text>
-<text x="371" y="568" text-anchor="end" fill="#172554" font-size="17" font-weight="500">4.4147061</text>
-<text x="504" y="568" text-anchor="end" fill="#172554" font-size="17" font-weight="500">4.4147131</text>
-<rect x="558" y="556" width="49.272" height="12" rx="2" fill="#1e40af"/>
-<text x="616.272" y="567.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">7.02 × 10⁻⁶</text>
+<text x="318" y="568" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">4.4147061</text>
+<text x="454" y="568" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">4.4147131</text>
+<rect x="558" y="556" width="59.379" height="12" rx="2" fill="#1e40af"/>
+<text x="626.379" y="567.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">7.02 × 10⁻⁶</text>
 </g>
 <g><title>Random slope · sleepstudy · Days coefficient SE* · PsychPen 1.54578889629472 · R 1.5457827501772525 · Δ 0.00000614611746740934</title>
 <path d="M22 589L938 589" stroke="#e2e8f0"/>
 <text x="22" y="614" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Days coefficient SE*</text>
 <text x="22" y="634" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Random slope · sleepstudy</text>
-<text x="371" y="622" text-anchor="end" fill="#172554" font-size="17" font-weight="500">1.5457889</text>
-<text x="504" y="622" text-anchor="end" fill="#172554" font-size="17" font-weight="500">1.5457828</text>
-<rect x="558" y="610" width="45.924" height="12" rx="2" fill="#64748b"/>
-<text x="612.924" y="621.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">6.15 × 10⁻⁶</text>
+<text x="318" y="622" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">1.5457889</text>
+<text x="454" y="622" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">1.5457828</text>
+<rect x="558" y="610" width="55.345" height="12" rx="2" fill="url(#hatch)"/>
+<text x="622.345" y="621.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">6.15 × 10⁻⁶</text>
 </g>
-<g><title>Ordinal logistic · bfi · Threshold 3 · PsychPen 2.272975617769142 · R 2.2729803578130987 · Δ 0.000004740043956896756</title>
+<g><title>Ordinal logistic · bfi · Threshold 3** · PsychPen 2.272975617769142 · R 2.2729803578130987 · Δ 0.000004740043956896756</title>
 <path d="M22 643L938 643" stroke="#e2e8f0"/>
-<text x="22" y="668" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 3</text>
+<text x="22" y="668" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 3**</text>
 <text x="22" y="688" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Ordinal logistic · bfi</text>
-<text x="371" y="676" text-anchor="end" fill="#172554" font-size="17" font-weight="500">2.2729756</text>
-<text x="504" y="676" text-anchor="end" fill="#172554" font-size="17" font-weight="500">2.2729804</text>
-<rect x="558" y="664" width="39.354" height="12" rx="2" fill="#1e40af"/>
-<text x="606.354" y="675.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4.74 × 10⁻⁶</text>
+<text x="318" y="676" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">2.2729756</text>
+<text x="454" y="676" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">2.2729804</text>
+<rect x="558" y="664" width="47.427" height="12" rx="2" fill="url(#hatch)"/>
+<text x="614.427" y="675.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">4.74 × 10⁻⁶</text>
 </g>
-<g><title>Ordinal logistic · bfi · Threshold 1 · PsychPen 0.4356209277356049 · R 0.4356253238810466 · Δ 0.000004396145441676325</title>
+<g><title>Ordinal logistic · bfi · Threshold 1** · PsychPen 0.4356209277356049 · R 0.4356253238810466 · Δ 0.000004396145441676325</title>
 <path d="M22 697L938 697" stroke="#e2e8f0"/>
-<text x="22" y="722" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 1</text>
+<text x="22" y="722" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 1**</text>
 <text x="22" y="742" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Ordinal logistic · bfi</text>
-<text x="371" y="730" text-anchor="end" fill="#172554" font-size="17" font-weight="500">0.4356209</text>
-<text x="504" y="730" text-anchor="end" fill="#172554" font-size="17" font-weight="500">0.4356253</text>
-<rect x="558" y="718" width="37.449" height="12" rx="2" fill="#1e40af"/>
-<text x="604.449" y="729.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4.4 × 10⁻⁶</text>
+<text x="318" y="730" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">0.4356209</text>
+<text x="454" y="730" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">0.4356253</text>
+<rect x="558" y="718" width="45.131" height="12" rx="2" fill="url(#hatch)"/>
+<text x="612.131" y="729.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">4.4 × 10⁻⁶</text>
 </g>
 <g><title>CFA · WLSMV · bfi · Scaled χ² · PsychPen 547.7680091402684 · R 547.7680129731523 · Δ 0.000003832883862742165</title>
 <path d="M22 751L938 751" stroke="#e2e8f0"/>
 <text x="22" y="776" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Scaled χ²</text>
 <text x="22" y="796" text-anchor="start" fill="#475569" font-size="15" font-weight="450">CFA · WLSMV · bfi</text>
-<text x="371" y="784" text-anchor="end" fill="#172554" font-size="17" font-weight="500">547.7680091</text>
-<text x="504" y="784" text-anchor="end" fill="#172554" font-size="17" font-weight="500">547.7680130</text>
-<rect x="558" y="772" width="33.982" height="12" rx="2" fill="#1e40af"/>
-<text x="600.982" y="783.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.83 × 10⁻⁶</text>
+<text x="318" y="784" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">547.7680091</text>
+<text x="454" y="784" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">547.7680130</text>
+<rect x="558" y="772" width="40.952" height="12" rx="2" fill="#1e40af"/>
+<text x="607.952" y="783.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.83 × 10⁻⁶</text>
 </g>
-<g><title>Ordinal logistic · bfi · N1 coefficient · PsychPen 0.3353612142382004 · R 0.3353650075725374 · Δ 0.000003793334336976706</title>
+<g><title>Ordinal logistic · bfi · N1 coefficient** · PsychPen 0.3353612142382004 · R 0.3353650075725374 · Δ 0.000003793334336976706</title>
 <path d="M22 805L938 805" stroke="#e2e8f0"/>
-<text x="22" y="830" text-anchor="start" fill="#172554" font-size="17" font-weight="600">N1 coefficient</text>
+<text x="22" y="830" text-anchor="start" fill="#172554" font-size="17" font-weight="600">N1 coefficient**</text>
 <text x="22" y="850" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Ordinal logistic · bfi</text>
-<text x="371" y="838" text-anchor="end" fill="#172554" font-size="17" font-weight="500">0.3353612</text>
-<text x="504" y="838" text-anchor="end" fill="#172554" font-size="17" font-weight="500">0.3353650</text>
-<rect x="558" y="826" width="33.719" height="12" rx="2" fill="#1e40af"/>
-<text x="600.719" y="837.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.79 × 10⁻⁶</text>
+<text x="318" y="838" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">0.3353612</text>
+<text x="454" y="838" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">0.3353650</text>
+<rect x="558" y="826" width="40.636" height="12" rx="2" fill="url(#hatch)"/>
+<text x="607.636" y="837.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">3.79 × 10⁻⁶</text>
 </g>
 <g><title>Multinomial logistic · NeuroCog · Schizoaffective intercept · PsychPen 2.8753983356189123 · R 2.8754020639118663 · Δ 0.000003728292953919521</title>
 <path d="M22 859L938 859" stroke="#e2e8f0"/>
 <text x="22" y="884" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Schizoaffective intercept</text>
 <text x="22" y="904" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Multinomial logistic · NeuroCog</text>
-<text x="371" y="892" text-anchor="end" fill="#172554" font-size="17" font-weight="500">2.8753983</text>
-<text x="504" y="892" text-anchor="end" fill="#172554" font-size="17" font-weight="500">2.8754021</text>
-<rect x="558" y="880" width="33.282" height="12" rx="2" fill="#1e40af"/>
-<text x="600.282" y="891.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.73 × 10⁻⁶</text>
+<text x="318" y="892" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">2.8753983</text>
+<text x="454" y="892" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">2.8754021</text>
+<rect x="558" y="880" width="40.109" height="12" rx="2" fill="#1e40af"/>
+<text x="607.109" y="891.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.73 × 10⁻⁶</text>
 </g>
-<g><title>Ordinal logistic · bfi · Threshold 4 · PsychPen 3.28109445125295 · R 3.2810971816919414 · Δ 0.000002730438991349615</title>
+<g><title>Ordinal logistic · bfi · Threshold 4** · PsychPen 3.28109445125295 · R 3.2810971816919414 · Δ 0.000002730438991349615</title>
 <path d="M22 913L938 913" stroke="#e2e8f0"/>
-<text x="22" y="938" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 4</text>
+<text x="22" y="938" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Threshold 4**</text>
 <text x="22" y="958" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Ordinal logistic · bfi</text>
-<text x="371" y="946" text-anchor="end" fill="#172554" font-size="17" font-weight="500">3.2810945</text>
-<text x="504" y="946" text-anchor="end" fill="#172554" font-size="17" font-weight="500">3.2810972</text>
-<rect x="558" y="934" width="25.404" height="12" rx="2" fill="#1e40af"/>
-<text x="592.404" y="945.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2.73 × 10⁻⁶</text>
+<text x="318" y="946" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">3.2810945</text>
+<text x="454" y="946" text-anchor="middle" fill="#172554" font-size="17" font-weight="500">3.2810972</text>
+<rect x="558" y="934" width="30.615" height="12" rx="2" fill="url(#hatch)"/>
+<text x="597.615" y="945.5" text-anchor="start" fill="#475569" font-size="16" font-weight="700">2.73 × 10⁻⁶</text>
 </g>
 </g>
 </svg>

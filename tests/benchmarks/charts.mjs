@@ -110,8 +110,7 @@ function statistic(field, lang) {
   return statistics.get(field)[lang]
 }
 
-// These six estimates were checked against the balanced-design REML solution.
-const checkedFields = new Set([
+const remlFields = new Set([
   'interceptVar',
   'covariance',
   'residualVar',
@@ -119,6 +118,13 @@ const checkedFields = new Set([
   'interceptSE',
   'daysSE',
 ])
+const ordinalFields = new Set(['N1', 'cut1', 'cut2', 'cut3', 'cut4', 'cut5'])
+
+function referenceMark(id, sample, field) {
+  if (id === 'LMM' && sample === 'sleepstudy' && remlFields.has(field)) return '*'
+  if (id === 'Ordinal' && sample === 'bfi' && ordinalFields.has(field)) return '**'
+  return ''
+}
 
 export function agreementBars(rows, lang) {
   const { ranked } = agreement(rows)
@@ -128,15 +134,21 @@ export function agreementBars(rows, lang) {
     : '与 R 的绝对差超过 ' + cutoff + ' 的结果'
   const top = 49,
     step = 54
+  const psychpenX = 318,
+    rX = 454
   const x0 = 558,
-    x1 = 792
+    x1 = lang ? 840 : 858
   const upper = Math.max(-2, Math.log10(ranked[0]?.dr ?? 0))
   const width = (value) => ((Math.log10(value) - gapExponent) * (x1 - x0)) / (upper - gapExponent)
   const body = [
+    '<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8">',
+    `<rect width="8" height="8" fill="${colors[2]}"/>`,
+    `<path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="${colors[1]}" stroke-width="1.5" stroke-opacity=".8"/>`,
+    '</pattern></defs>',
     text(22, 30, lang ? 'Statistic' : '统计量', 'start', ink, 600),
-    text(371, 30, 'PsychPen', 'end', ink, 600),
-    text(504, 30, 'R', 'end', ink, 600),
-    text(938, 30, lang ? 'Absolute gap' : '绝对差', 'end', ink, 600),
+    text(psychpenX, 30, 'PsychPen', 'middle', ink, 600),
+    text(rX, 30, 'R', 'middle', ink, 600),
+    text(938, 30, lang ? 'Abs. gap' : '绝对差', 'end', ink, 600),
   ]
   for (let i = gapExponent; i <= upper; i++) {
     const x = px(x0 + width(10 ** i))
@@ -146,8 +158,8 @@ export function agreementBars(rows, lang) {
     )
   }
   for (const [i, { id, sample, field, psychpen, r, dr }] of ranked.entries()) {
-    const checked = id === 'LMM' && sample === 'sleepstudy' && checkedFields.has(field)
-    const name = statistic(field, lang) + (checked ? '*' : '')
+    const mark = referenceMark(id, sample, field)
+    const name = statistic(field, lang) + mark
     const method =
       { FIML: 'CFA · MLR + FIML', CFA: 'CFA · MLR', WLSMV: 'CFA · WLSMV' }[id] ??
       labels.get(id)[lang]
@@ -160,10 +172,10 @@ export function agreementBars(rows, lang) {
       line(22, y - step / 2, 938, y - step / 2),
       text(22, y - 2, name, 'start', ink, 600, 17),
       text(22, y + 18, detail, 'start', muted, 450, 15),
-      text(371, y + 6, psychpen.toFixed(7), 'end', ink, 500, 17),
-      text(504, y + 6, r.toFixed(7), 'end', ink, 500, 17),
-      rect(x0, y - 6, length, 12, checked ? colors[1] : blue),
-      text(x0 + length + 9, y + 5.5, difference(dr), 'start', checked ? muted : blue, 700, 16),
+      text(psychpenX, y + 6, psychpen.toFixed(7), 'middle', ink, 500, 17),
+      text(rX, y + 6, r.toFixed(7), 'middle', ink, 500, 17),
+      rect(x0, y - 6, length, 12, mark ? 'url(#hatch)' : blue),
+      text(x0 + length + 9, y + 5.5, difference(dr), 'start', mark ? muted : blue, 700, 16),
       '</g>',
     )
   }
@@ -171,8 +183,8 @@ export function agreementBars(rows, lang) {
     lang,
     title,
     lang
-      ? 'Absolute differences from R on a logarithmic scale, largest first. Gray bars with an asterisk mark estimates where PsychPen was closer to the closed-form REML solution.'
-      : '与 R 的绝对差按降序排列，横轴为对数刻度。带星号的灰柱表示 PsychPen 更接近 REML 解析解的结果。',
+      ? 'Absolute differences from R’s default estimates on a logarithmic scale, largest first. Hatched bars mark estimates where PsychPen was closer to the closed-form REML solution (*) or a high-precision numerical solution (**).'
+      : '与 R 默认结果的绝对差按降序排列，横轴为对数刻度。浅灰斜纹表示 PsychPen 更接近 REML 解析解（*）或高精度数值解（**）。',
     top + step * ranked.length + 2,
     body,
     agreementFonts,

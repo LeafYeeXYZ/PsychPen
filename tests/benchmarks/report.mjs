@@ -15,7 +15,6 @@ const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
 const { count: fields, ranked } = agreement(rows)
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
-const within = fields - ranked.length
 const close = values.filter((v) => v.dr <= 1e-8).length
 const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR)).length
 function speedup(engine) {
@@ -70,8 +69,6 @@ for (const lang of [0, 1]) {
       rows.size,
       fields,
       ranked.length,
-      within,
-      ((100 * within) / fields).toFixed(2) + '%',
       close,
       ((100 * close) / fields).toFixed(2) + '%',
       wins,

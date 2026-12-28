@@ -4,7 +4,7 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
 
-Of 454 results, **372 (81.94%) were within 10⁻⁸ of R** and **437 (96.26%) were within 10⁻⁶**. The [chart below](#numerical-agreement) shows the remaining 17 results, each with an absolute difference above 10⁻⁶.
+Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed by more than 10⁻⁶**. Some of the differences shown in the [chart below](#numerical-agreement) arose from limited numerical precision under R’s default settings.
 
 [Timings](../package-benchmarks.csv) · [R comparison](../package-accuracy.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -18,9 +18,11 @@ The chart shows the eight analyses that took PsychPen the longest after warm-up.
 
 Of the 17 differences above 10⁻⁶, six came from the random-slope model, six from ordinal logistic regression, three from confirmatory factor analysis and two from multinomial logistic regression.
 
-The bars start at 10⁻⁶ on a logarithmic scale. Differences retain the units of each statistic and are ranked before rounding.
+Bars show absolute differences from R’s default estimates on a logarithmic scale starting at 10⁻⁶. Differences retain the units of each statistic and are ranked before rounding.
 
-> \* For all six estimates from the sleepstudy random-slope model, PsychPen had smaller absolute errors than R at its default settings, using the closed-form REML solution as the reference. After increasing the number of initial EM iterations in R’s `nlme` from 25 to 100, all six absolute differences between PsychPen and R were below 10⁻¹².
+> \* For all six estimates from the random-slope model, PsychPen had smaller absolute errors than R at its default settings, using the closed-form REML solution as the reference. After increasing the number of initial EM iterations in R’s `nlme` from 25 to 100, all six absolute differences between PsychPen and R were below 10⁻¹².
+>
+> \*\* For the five thresholds and the N1 coefficient in the bfi ordinal logistic regression, all six PsychPen estimates differed by less than 10⁻¹⁴ from an independent numerical solution computed with 70 decimal digits of precision. Starting from the default estimates returned by `MASS::polr` in R, three Newton steps brought all six estimates within 10⁻¹⁴ of PsychPen’s results.
 
 [![The 17 results that differ from R by more than 10⁻⁶, largest difference first](../../readme/en/agreement.svg)](../../readme/en/agreement.svg)
 
@@ -46,6 +48,12 @@ The [extended comparison](../package-cfa.csv) covers 35 models, including the fo
 In the sleepstudy random-slope model, PsychPen estimated the random intercept variance at 612.08994 ms² and R at 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate. The log likelihoods differed by 1.32 × 10⁻⁹.
 
 All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen matched this value to 12 decimal places, as did R with `lmeControl(niterEM = 100)`. With 100 initial EM iterations, the largest absolute difference between PsychPen and R across the six estimates was 3.41 × 10⁻¹³ ms² for the residual variance. The chart uses R’s defaults.
+
+### Ordinal logistic regression
+
+The model used N1 and N2 to predict the six response levels of N5 in 2,694 complete bfi records. We independently solved the score equations derived from the category probabilities using 70 decimal digits of precision. Across the six estimates shown, the largest absolute difference from this solution was 2.61 × 10⁻¹⁵ for PsychPen and 1.13 × 10⁻⁵ for R at its default settings.
+
+Tightening the convergence tolerance in R’s `MASS::polr` to `reltol = 1e-12` reduced the largest absolute difference between PsychPen and R to 1.07 × 10⁻⁷. In a separate check, we took three Newton steps starting from the default `MASS::polr` estimates. The largest absolute difference from PsychPen was then 2.33 × 10⁻¹⁵. The chart retains R’s default estimates.
 
 ## All results
 
