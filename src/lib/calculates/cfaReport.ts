@@ -4,6 +4,7 @@ import { cfaEstimators, invarianceLevels } from './analysisOptions'
 import { coefficient, interval, probability, stat, table } from './analysisResult'
 import { uniqueVariables } from './groups'
 import { latentColumns } from './latentColumns'
+import { fitColumns, parameterTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
 
@@ -14,26 +15,6 @@ type CfaOptions = {
   compare?: boolean
   group?: string
   invariance?: (typeof invarianceLevels)[number]
-}
-
-function fitRow(
-  label: string,
-  [status, chi, df, p, cfi, tli, rmsea, low, high, srmr, aic, bic]: number[],
-) {
-  return [
-    label,
-    ['拟合失败', '需检查', '收敛'][status],
-    stat(chi),
-    Number.isFinite(df) ? df : '—',
-    probability(p),
-    stat(cfi),
-    stat(tli),
-    stat(rmsea),
-    interval(low, high),
-    stat(srmr),
-    stat(aic),
-    stat(bic),
-  ]
 }
 
 export async function cfaReport(
@@ -88,6 +69,11 @@ export async function cfaReport(
   const used = n.reduce((a, b) => a + b, 0)
   const groupNames = groupLabels.map(reportLabel)
   const names = labels.map(reportLabel)
+  const parameters = parameterTable(groupNames)
+  const metrics = fitColumns(ordinal)
+  function fitRow(label: string, [status, ...values]: number[]) {
+    return [label, ['拟合失败', '需检查', '收敛'][status], ...metrics.values(values)]
+  }
   const levelsText = [
     '形态等价',
     ...(orderedGroups ? ['阈值等价'] : []),
@@ -114,21 +100,22 @@ export async function cfaReport(
     ])
     previous = current
   }
+  let constraints = ''
+  if (orderedGroups && last > 0) {
+    if (binary) constraints = '含二分类题，阈值、载荷和截距需一起约束，不单独检验弱等价。'
+    else if (levels.every((v) => v === 3)) constraints = '所有题均为三分类，阈值等价不单独检验。'
+  }
   const parts = [
     '## 验证性因素分析（CFA）',
-    `采用 ${estimator} 估计${estimator === 'ML' ? '' : '（校正 χ² 与缩放拟合指标）'}。${missing === 'fiml' ? '全信息极大似然法（FIML）' : '整行删除'}，使用 ${used} 条记录，排除 ${rows.length - used} 条。${group ? `按“${reportLabel(group)}”分组。` : ''}`,
+    `采用 ${estimator} 估计${estimator === 'ML' ? '' : '（校正 χ² 与缩放拟合指标）'}。${missing === 'fiml' ? '全信息极大似然法（FIML）' : '整行删除'}，使用 ${used} 条记录${used < rows.length ? '，排除 ' + (rows.length - used) + ' 条' : ''}。${group ? `按“${reportLabel(group)}”分组。` : ''}`,
     ...(group ? [groupNames.map((name, i) => `${name} n = ${n[i]}`).join('，') + '。'] : []),
     orderedGroups
-      ? '多组有序题采用 Wu & Estabrook (2016) 识别法、theta 参数化和潜变量方差定标。' +
-        (binary
-          ? '含二分类题，阈值、载荷和截距需一起约束，不单独检验弱等价。'
-          : '先约束阈值，再约束载荷和截距。仅有三分类题时，阈值等价不单独检验。')
-      : '各因子的第一个指标载荷固定为 1。题目只归属一个因子，因子间允许相关，残差互不相关。',
+      ? '多组有序题采用 Wu & Estabrook (2016) 识别法、theta 参数化和潜变量方差定标。' + constraints
+      : '各因子的第一个指标载荷固定为 1。' +
+        (factors.length > 1 ? '因子间允许相关，' : '') +
+        '残差互不相关。',
     '### 拟合指标',
-    table(
-      ['模型', '状态', 'χ²', 'df', 'p', 'CFI', 'TLI', 'RMSEA', '90% CI', 'SRMR', 'AIC', 'BIC'],
-      fits,
-    ),
+    table(['模型', '状态', ...metrics.headers], fits),
   ]
   if (fits.some((v) => v[1] !== '收敛'))
     parts.push(
@@ -138,15 +125,15 @@ export async function cfaReport(
   if (differences.length)
     parts.push(
       '### 测量等价性',
-      '每一层与前一层比较。拟合指标变化量为本层减前一层，差异检验按估计方法使用嵌套模型检验。请结合 ΔCFI、ΔRMSEA 和 ΔSRMR 解读。',
+      '每层与前一层做嵌套模型比较。ΔCFI、ΔRMSEA 和 ΔSRMR 均为本层减前一层。',
       table(['约束层级', '差异 χ²', 'Δdf', 'p', 'ΔCFI', 'ΔRMSEA', 'ΔSRMR'], differences),
     )
   parts.push(
     `### ${group ? '形态等价模型' : '指定模型'}的因子载荷`,
-    table(
-      ['组别', '因子', '题目', 'B', 'SE', 'z', 'p', '标准化载荷', 'R²'],
+    parameters(
+      ['因子', '题目', 'B', 'SE', 'z', 'p', '标准化载荷', 'R²'],
       result.loadings.map(([g, f, item, b, se, z, p, standard]) => [
-        groupNames[g - 1],
+        g,
         names[f - 1],
         reportLabel(items[item - 1]),
         coefficient(b),
@@ -164,10 +151,10 @@ export async function cfaReport(
       '### 组合信度与平均方差提取量',
       '按完全标准化载荷 λ 计算。CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)]，AVE 为 λ² 的平均数。' +
         (ordinal ? '有序题针对潜在连续反应，不等同于原始等级总分的信度。' : ''),
-      table(
-        ['组别', '因子', '组合信度 CR', 'AVE', '√AVE'],
+      parameters(
+        ['因子', '组合信度 CR', 'AVE', '√AVE'],
         quality.map(([g, f, cr, ave]) => [
-          groupNames[g - 1],
+          g,
           names[f - 1],
           stat(cr),
           stat(ave),
@@ -187,9 +174,9 @@ export async function cfaReport(
           : missing === 'fiml'
             ? '采用 FIML 的无约束样本协方差估计。'
             : ''),
-      table(
-        ['组别', '因子 A', '因子 B', 'HTMT'],
-        result.htmt.map(([g, a, b, r]) => [groupNames[g - 1], names[a - 1], names[b - 1], stat(r)]),
+      parameters(
+        ['因子 A', '因子 B', 'HTMT'],
+        result.htmt.map(([g, a, b, r]) => [g, names[a - 1], names[b - 1], stat(r)]),
       ),
     )
   const adjusted = adjust(
@@ -204,10 +191,10 @@ export async function cfaReport(
     parts.push(
       '### 强等价模型的潜均值比较',
       `以 ${groupNames[0]} 的潜均值为 0，报告各组减去参照组的非标准化差值。只有强等价假设得到支持时才能解释。Holm 校正覆盖表内全部比较，区间为逐项 95% CI。`,
-      table(
-        ['组别', '因子', '潜均值差', 'SE', 'z', 'p', 'Holm p', '95% CI'],
+      parameters(
+        ['因子', '潜均值差', 'SE', 'z', 'p', 'Holm p', '95% CI'],
         result.means.map(([g, f, b, se, z, p, l, h], index) => [
-          groupNames[g - 1],
+          g,
           names[f - 1],
           coefficient(b),
           coefficient(se),
@@ -223,14 +210,9 @@ export async function cfaReport(
   if (result.correlations.length)
     parts.push(
       '### 因子相关',
-      table(
-        ['组别', '因子 A', '因子 B', 'r'],
-        result.correlations.map(([g, a, b, r]) => [
-          groupNames[g - 1],
-          names[a - 1],
-          names[b - 1],
-          stat(r),
-        ]),
+      parameters(
+        ['因子 A', '因子 B', 'r'],
+        result.correlations.map(([g, a, b, r]) => [g, names[a - 1], names[b - 1], stat(r)]),
       ),
     )
   return parts.join('\n\n')

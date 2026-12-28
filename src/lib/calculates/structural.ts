@@ -2,6 +2,7 @@ import type { DataRow } from '../../types'
 import { adjust } from './adjust'
 import { coefficient, interval, stat, probability, table } from './analysisResult'
 import { latentColumns } from './latentColumns'
+import { fitColumns, parameterTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
 import { structuralModel, type StructuralOptions } from './structuralModel'
@@ -59,59 +60,41 @@ export async function structuralReport(
   const vars = names.map(reportLabel)
   const paths = edges.map((e) => reportLabel(e.from) + ' → ' + reportLabel(e.to))
   const products = effects.map((e) => e.kind + ' · ' + e.nodes.map(reportLabel).join(' → '))
-  const [chi, df, p, cfi, tli, rmsea, lo, hi, srmr, aic, bic] = result.fit
+  const parameters = parameterTable(labels)
+  const metrics = fitColumns(ordinal)
+  const residualPairs = options.covariances?.length ?? 0
+  const residuals = residualPairs
+    ? '仅指定的残差配对允许相关。'
+    : latent || options.equations.length > 1
+      ? '残差互不相关。'
+      : ''
   const parts = [
     latent ? '## 潜变量结构方程模型（SEM）' : '## 观测变量路径分析',
-    `采用 ${estimator} 估计${estimator === 'ML' ? '' : '（校正 χ² 与缩放拟合指标）'}，${missing === 'fiml' ? '全信息极大似然法（FIML）' : '整行删除'}。纳入 ${count} 条，排除 ${rows.length - count} 条。${group ? '按 ' + reportLabel(group) + ' 分组。' : ''}`,
+    `采用 ${estimator} 估计${estimator === 'ML' ? '' : '（校正 χ² 与缩放拟合指标）'}，${missing === 'fiml' ? '全信息极大似然法（FIML）' : '整行删除'}。纳入 ${count} 条${count < rows.length ? '，排除 ' + (rows.length - count) + ' 条' : ''}。${group ? '按 ' + reportLabel(group) + ' 分组。' : ''}`,
     group ? labels.map((label, i) => label + ' n = ' + n[i]).join('，') + '。' : '',
-    '外生变量允许相关，内生变量和指标的残差仅按指定配对相关。' +
+    (params.covariances.length > residualPairs ? '外生变量允许相关。' : '') +
+      residuals +
       (latent ? '每个因子首个载荷固定为 1。' : '') +
       (ordinal ? '因子指标按有序题估计，其余观测变量按连续变量处理。' : ''),
     group && latent
       ? '多组结构模型约束载荷跨组相等，截距与路径自由估计。解释路径差异前，请在 CFA 中检验至少弱等价。'
       : '',
     '### 拟合指标',
-    table(
-      ['χ²', 'df', 'p', 'CFI', 'TLI', 'RMSEA', '90% CI', 'SRMR', 'AIC', 'BIC'],
-      [
-        [
-          stat(chi),
-          df,
-          probability(p),
-          stat(cfi),
-          stat(tli),
-          stat(rmsea),
-          interval(lo, hi),
-          stat(srmr),
-          stat(aic),
-          stat(bic),
-        ],
-      ],
-    ),
-    df === 0 ? '> 模型恰好识别，整体拟合指标不能验证结构是否合理。' : '',
+    table(metrics.headers, [metrics.values(result.fit)]),
+    result.fit[1] === 0 ? '> 模型恰好识别，整体拟合指标不能验证结构是否合理。' : '',
     '### 直接路径',
-    table(
-      ['组别', '路径', ...headers, '标准化 β'],
-      result.paths.map(([g, i, ...r]) => [
-        labels[g - 1],
-        paths[i - 1],
-        ...inference(r),
-        stat(r[6]),
-      ]),
+    parameters(
+      ['路径', ...headers, '标准化 β'],
+      result.paths.map(([g, i, ...r]) => [g, paths[i - 1], ...inference(r), stat(r[6])]),
     ),
   ]
   if (result.effects.length)
     parts.push(
       '### 间接效应和总效应',
-      '分解所有含中介的有向路径。区间按非标准化系数的联合协方差和 Delta 法估计。有多条间接路径时另列合计，有直接路径时另列总效应。',
-      table(
-        ['组别', '效应与路径', ...headers, '标准化'],
-        result.effects.map(([g, i, ...r]) => [
-          labels[g - 1],
-          products[i - 1],
-          ...inference(r),
-          stat(r[6]),
-        ]),
+      '区间按非标准化系数的联合协方差和 Delta 法估计。',
+      parameters(
+        ['效应与路径', ...headers, '标准化'],
+        result.effects.map(([g, i, ...r]) => [g, products[i - 1], ...inference(r), stat(r[6])]),
       ),
     )
   if (result.boot) {
@@ -119,12 +102,12 @@ export async function structuralReport(
     const allNames = [...paths, ...products]
     parts.push(
       '### Bootstrap 百分位区间',
-      `按组内整行有放回抽样，随机种子 ${seed}，有效 ${used} / ${B} 次。剔除未收敛和不恰当解。`,
+      `${group ? '组内' : ''}整行有放回抽样，随机种子 ${seed}，有效 ${used} / ${B} 次。${used < B ? '已剔除未收敛和不恰当解。' : ''}`,
       result.boot.rows.length
-        ? table(
-            ['组别', '效应与路径', 'Boot SE', '95% CI'],
+        ? parameters(
+            ['效应与路径', 'Boot SE', '95% CI'],
             result.boot.rows.map(([g, i, se, l, h]) => [
-              labels[g - 1],
+              g,
               allNames[i - 1],
               coefficient(se),
               interval(l, h),
@@ -145,10 +128,10 @@ export async function structuralReport(
         ? `将全部回归路径约束为跨组相等，与自由路径模型比较，差异 χ²(${d}) = ${stat(delta)}，p = ${probability(q)}。`
         : '全路径约束模型无法可靠比较，已省略联合检验。',
       `表中为各组减去 ${labels[0]} 的非标准化系数差，按联合协方差进行 Wald 检验。Holm 校正覆盖所有列出的路径差异，区间为逐项 95% CI。`,
-      table(
-        ['组别', '路径', 'ΔB', 'SE', 'z', 'p', '95% CI', 'Holm p'],
+      parameters(
+        ['路径', 'ΔB', 'SE', 'z', 'p', '95% CI', 'Holm p'],
         result.diff.map(([g, i, ...r], index) => [
-          labels[g - 1],
+          g,
           paths[i - 1],
           ...inference(r),
           probability(adjusted[index]),
@@ -160,10 +143,10 @@ export async function structuralReport(
     if (!result[key].length) continue
     parts.push(
       key === 'loadings' ? '### 测量模型载荷' : '### 协方差与残差协方差',
-      table(
-        ['组别', '变量 A', '变量 B', 'B', 'SE', 'z', 'p', '标准化'],
+      parameters(
+        ['变量 A', '变量 B', 'B', 'SE', 'z', 'p', '标准化'],
         result[key].map(([g, a, b, est, se, z, q, s]) => [
-          labels[g - 1],
+          g,
           vars[a - 1],
           vars[b - 1],
           coefficient(est),
@@ -177,11 +160,11 @@ export async function structuralReport(
   }
   parts.push(
     '### 解释量',
-    table(
-      ['组别', '变量', 'R²'],
-      result.r2.map(([g, i, v]) => [labels[g - 1], vars[i - 1], stat(v)]),
+    parameters(
+      ['变量', 'R²'],
+      result.r2.map(([g, i, v]) => [g, vars[i - 1], stat(v)]),
     ),
-    '估计结果依赖于指定的路径、定标与误差假设。拟合指标和间接效应本身无法确定因果方向。',
+    '模型拟合结果本身无法确定因果方向。',
   )
   return parts.filter(Boolean).join('\n\n')
 }

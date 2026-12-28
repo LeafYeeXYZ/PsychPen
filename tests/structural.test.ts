@@ -194,6 +194,7 @@ describe('原生结构方程', () => {
     expect(report).toContain('动机 → 习惯 → 投入')
     expect(report).toContain('差异 χ²(3)')
     expect(report).toContain('测量模型载荷')
+    expect(report).toContain('| 组别 | 路径 |')
     expect(report).not.toMatch(/NaN|undefined/)
     const missing = survey.map((r, i) => (i % 10 === 0 ? { ...r, a1: undefined } : r))
     expect(
@@ -215,6 +216,7 @@ describe('原生结构方程', () => {
     )
     const report = await structuralReport(ordered, { ...latentModel, estimator: 'WLSMV' }, signal)
     expect(report).toContain('校正 χ²')
+    expect(report).not.toMatch(/组别|全样本|AIC|BIC|排除 0 条/)
     await expect(
       structuralReport(ordered, { ...latentModel, estimator: 'WLSMV', missing: 'fiml' }, signal),
     ).rejects.toThrow('整行删除')
@@ -223,5 +225,7 @@ describe('原生结构方程', () => {
     const report = await structuralReport(data, { ...pathModel, B: 100 }, signal)
     expect(report).toContain('有效 100 / 100 次')
     expect(report).toContain('Boot SE')
+    expect(report).not.toMatch(/组内|全样本|组别|不恰当解/)
+    expect(report).toContain(' | AIC | BIC |')
   })
 })

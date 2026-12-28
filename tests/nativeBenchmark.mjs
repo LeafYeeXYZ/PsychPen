@@ -15,10 +15,11 @@ const byVersion = {
   3.17: ['model7', 'model14', 'parallel', 'serialGroup'],
   3.18: ['binary', 'binaryFactor'],
   3.19: ['ordinal', 'multinomial'],
+  3.21: ['cfaReport', 'cfaFiml', 'cfaOrdinal', 'structuralReport', 'semGroup', 'semBootstrap'],
   '3.20': ['homoReliabilityReport', 'efaReport', 'multilevelReport', 'longitudinalReport'],
 }
 const methods = byVersion[target]
-const models = target === '3.20'
+const models = target === '3.20' || target === '3.21'
 const mediation = target === '3.17'
 const threaded = models || mediation
 const rank = target === '3.15'
@@ -26,6 +27,8 @@ function category(key) {
   return key === 'ordinal' || key === 'multinomial'
 }
 function exportName(key) {
+  if (key.startsWith('cfa')) return 'cfaReport'
+  if (key.startsWith('sem')) return 'structuralReport'
   if (category(key)) return 'logisticReport'
   if (key.startsWith('power')) return 'powerReport'
   if (key.startsWith('binary')) return 'logisticReport'
@@ -42,7 +45,7 @@ if (
   (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
 )
   throw new Error(
-    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18|3.19|3.20]，exact 仅用于 3.15',
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18|3.19|3.20|3.21]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
@@ -61,7 +64,7 @@ async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
     if (
-      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation|logistic|efaReport|reliabilityReports|mixed)-.*\.js$/.test(
+      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation|logistic|efaReport|reliabilityReports|mixed|cfaReport|structural)-.*\.js$/.test(
         f,
       )
     )
@@ -129,6 +132,34 @@ function summarize(responses) {
     gzip: responses.reduce((s, x) => s + x.gzip, 0),
   }
 }
+// 只移除旧版单组报告中重复的“全样本”列和 WLSMV 的空白信息准则。
+function modelRows({ key, version, report }) {
+  if (target !== '3.21' || version !== 0)
+    return report.split('\n').filter((line) => line.startsWith('|'))
+  const single = key !== 'cfaOrdinal' && key !== 'semGroup'
+  return report
+    .split('\n\n')
+    .filter((block) => block.startsWith('|'))
+    .flatMap((block) => {
+      const lines = block.split('\n')
+      if (single && lines[0].startsWith('| 组别 | ')) {
+        return lines.map((line, i) => {
+          const prefix = '| ' + (i === 0 ? '组别' : i === 1 ? ':---:' : '全样本') + ' | '
+          if (!line.startsWith(prefix)) throw Error('组别列不符 ' + key)
+          return '| ' + line.slice(prefix.length)
+        })
+      }
+      if (key === 'cfaOrdinal' && lines[0].endsWith(' | AIC | BIC |')) {
+        return lines.map((line, i) => {
+          const suffix = i === 0 ? ' AIC | BIC |' : i === 1 ? ' :---: | :---: |' : ' — | — |'
+          if (!line.endsWith(suffix)) throw Error('有序模型信息准则不符')
+          return line.slice(0, -suffix.length)
+        })
+      }
+      return lines
+    })
+}
+
 // 展示值通常只容许相差 0.001。z、指数化系数和区间还受旧版数值 Hessian 与迭代容差影响。
 function categoryLayout(report, values) {
   return report
@@ -239,7 +270,36 @@ async function measure(src, key, version, round) {
           effect: 0.5,
         }
         const items = names.slice(16)
+        const factors = [
+          { name: 'F1', items: items.slice(0, 4) },
+          { name: 'F2', items: items.slice(4) },
+        ]
+        const cfa = { factors, estimator: 'MLR', missing: 'listwise' }
+        const sem = {
+          ...cfa,
+          equations: [
+            { outcome: 'F1', predictors: ['支持'] },
+            { outcome: 'F2', predictors: ['F1'] },
+            { outcome: '投入', predictors: ['F2', '支持'] },
+          ],
+        }
         const opts = {
+          cfaReport: cfa,
+          cfaFiml: { ...cfa, missing: 'fiml' },
+          cfaOrdinal: { ...cfa, estimator: 'WLSMV', group: '组别', invariance: 'strict' },
+          structuralReport: sem,
+          semGroup: { ...sem, group: '组别' },
+          semBootstrap: {
+            estimator: 'ML',
+            missing: 'listwise',
+            B: 100,
+            seed: 2026,
+            equations: [
+              { outcome: '动机', predictors: ['支持'] },
+              { outcome: '投入', predictors: ['动机', '支持'] },
+            ],
+          },
+
           homoReliabilityReport: { variables: items, calculateOmega: true, manualNFactors: 3 },
           efaReport: {
             variables: items,
@@ -362,6 +422,11 @@ async function measure(src, key, version, round) {
             correction: 'holm',
           }
         }
+        if (method === 'cfaFiml')
+          d.forEach((row, i) => {
+            if (i % 11 === 0) row[items[3]] = undefined
+            if (i % 7 === 1) row[items[5]] = undefined
+          })
         const signal = new AbortController().signal
         window.work = rankTest
           ? () => fn(d, opts[method], method, signal)
@@ -430,6 +495,12 @@ async function measure(src, key, version, round) {
       .replace('使用 webR 的 stats 包。', '')
       .replace('webR · lavaan 估计连续变量路径模型。', '用逐式最小二乘回归估计连续变量路径模型。')
       .replace('以等价的最小二乘回归重新拟合全部方程。', '重新拟合全部方程。')
+    if (
+      target === '3.21' &&
+      (/拟合失败|需检查|无法可靠|已省略/.test(text) ||
+        (key === 'semBootstrap' && !text.includes('有效 100 / 100 次')))
+    )
+      throw Error('模型未通过有效性检查 ' + key)
     if (rank && !text.includes(mode === 'exact' ? '精确 |' : '正态近似 |'))
       throw Error('秩检验分布与预期不符 ' + key)
     const hash = createHash('sha256').update(text).digest('hex').slice(0, 16)
@@ -488,12 +559,7 @@ try {
   for (const key of methods) {
     const pair = records.filter((row) => row.key === key)
     if (models) {
-      const tables = [0, 1].map((v) =>
-        pair
-          .find((row) => row.version === v)
-          .report.split('\n')
-          .filter((line) => line.startsWith('|')),
-      )
+      const tables = [0, 1].map((v) => modelRows(pair.find((row) => row.version === v)))
       if (!tables[0].length || tables[0].length !== tables[1].length)
         throw Error('报告表格数量异常 ' + key)
       for (let i = 0; i < tables[0].length; i++) {

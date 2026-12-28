@@ -91,6 +91,8 @@ describe('原生验证性因素分析', () => {
     const fiml = await cfaReport(missing, { factors, estimator: 'MLR', missing: 'fiml' }, signal)
     expect(fiml).toContain('使用 480 条记录')
     expect(fiml).toContain('HTMT')
+    expect(fiml).toContain(' | AIC | BIC |')
+    expect(fiml).not.toMatch(/组别|全样本|排除 0 条/)
     expect(fiml).not.toContain('潜均值差')
     const one = await cfaReport(
       sample,
@@ -98,6 +100,7 @@ describe('原生验证性因素分析', () => {
       signal,
     )
     expect(one).toContain('恰好识别')
+    expect(one).not.toContain('因子间允许相关')
   })
   it('多组 WLSMV 先检验阈值约束，二分类题联合约束，保留组序', async () => {
     const opts = { factors, group: 'g', estimator: 'WLSMV' as const, missing: 'listwise' as const }
@@ -113,6 +116,8 @@ describe('原生验证性因素分析', () => {
     const report = await cfaReport(ordered, opts, signal)
     expect(report).toContain('0 n = 239，1 n = 240')
     expect(report).toContain('阈值等价')
+    expect(report).toContain('| 组别 | 因子 | 题目 |')
+    expect(report).not.toMatch(/AIC|BIC|三分类|排除 0 条/)
     expect(report).toContain('潜均值差')
     expect(report).toContain('HTMT')
     expect(report).toContain('强等价（阈值、载荷、截距）')
@@ -123,6 +128,12 @@ describe('原生验证性因素分析', () => {
         .filter((l) => l.includes(' | 收敛 | '))
         .map((l) => Number(l.split('|')[4])),
     ).toEqual([16, 22, 26, 30, 36])
+    const three = ordered.map((r) =>
+      Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.min(v, 2)])),
+    )
+    const threeReport = await cfaReport(three, opts, signal)
+    expect(threeReport).toContain('所有题均为三分类')
+    expect(threeReport).not.toContain('| 阈值等价 |')
     const binary = ordered.map((r) =>
       Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v > 0)])),
     )
