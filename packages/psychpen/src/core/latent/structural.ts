@@ -1,7 +1,6 @@
-import type { Edge } from 'psychpen/sem'
-
-import { tx } from '../locale'
-import { uniqueVariables } from './groups'
+import { tx } from '../../locale.ts'
+import { uniqueVariables } from '../groups.ts'
+import type { Edge } from './data.ts'
 
 export interface StructuralOptions {
   factors?: { name: string; items: string[] }[]
@@ -14,7 +13,11 @@ export interface StructuralOptions {
   seed?: number
 }
 
-type Effect = { kind: string; nodes: string[]; products: number[][] }
+type Effect = {
+  kind: 'indirect' | 'totalIndirect' | 'total'
+  nodes: string[]
+  products: number[][]
+}
 export function structuralModel({
   factors = [],
   equations,
@@ -116,7 +119,7 @@ export function structuralModel({
         total.products.push(product)
         totals.set(key, total)
         effects.push({
-          kind: tx('特定间接', 'Specific indirect'),
+          kind: 'indirect',
           nodes: route,
           products: [product],
         })
@@ -134,11 +137,10 @@ export function structuralModel({
   nodes.forEach((start) => walk([start], []))
   totals.forEach(({ nodes: ends, products }) => {
     const direct = edges.findIndex(({ from, to }) => from === ends[0] && to === ends[1])
-    if (products.length > 1)
-      effects.push({ kind: tx('合计间接', 'Total indirect'), nodes: ends, products })
+    if (products.length > 1) effects.push({ kind: 'totalIndirect', nodes: ends, products })
     if (direct >= 0)
       effects.push({
-        kind: tx('总效应', 'Total effect'),
+        kind: 'total',
         nodes: ends,
         products: [...products, [direct + 1]],
       })

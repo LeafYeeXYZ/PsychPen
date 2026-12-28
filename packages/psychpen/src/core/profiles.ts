@@ -18,7 +18,7 @@ interface Fit {
   ll: number
   iterations: number
 }
-interface Candidate {
+export interface Candidate {
   k: number
   parameters: number
   attempts: number

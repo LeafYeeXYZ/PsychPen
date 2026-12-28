@@ -1,6 +1,5 @@
-import { sum } from 'psychpen/descriptive'
-import { c2p } from 'psychpen/distributions'
-import { fisherExact, ranks, spearman } from 'psychpen/ranks'
+import { countTotal, frequencies, chiSquare, goodnessOfFit } from 'psychpen/categorical'
+import { ranks, spearmanRanks } from 'psychpen/ranks'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -33,7 +32,7 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
   const ps: number[] = []
   for (let i = 0; i < columns.length; i++) {
     for (let j = i + 1; j < columns.length; j++) {
-      const { rho, p, exact } = spearman(columns[i], columns[j])
+      const { rho, p, exact } = spearmanRanks(columns[i], columns[j])
       matrix[i][j] = matrix[j][i] = pub.value(rho)
       ps.push(p)
       pairs.push([
@@ -101,13 +100,7 @@ type CrossOptions = { row: string; column: string; count?: string }
 function observations(rows: DataRow[], groups: string[], count?: string) {
   const valid = completeRows(rows, count ? [count] : [], groups)
   const weights = valid.map((row) => (count ? Number(row[count]) : 1))
-  if (weights.some((w) => !Number.isSafeInteger(w) || w < 0))
-    throw new Error(tx('频数列只能包含非负整数', 'Frequencies must be nonnegative integers.'))
-  const n = sum(weights)
-  if (!Number.isSafeInteger(n) || !n)
-    throw new Error(
-      tx('总频数必须是有效的正整数', 'The total frequency must be a positive integer.'),
-    )
+  const n = countTotal(weights)
   const description =
     sampleSize(valid.length, rows.length) +
     (count
@@ -138,11 +131,10 @@ export function frequencyReport(
   { variable, kind, expected = [], count }: FrequencyOptions,
 ) {
   const { valid, weights, n, description } = observations(rows, [variable], count)
-  const counts = new Map<string, number>()
-  valid.forEach((row, i) => {
-    const key = String(row[variable])
-    counts.set(key, (counts.get(key) ?? 0) + weights[i])
-  })
+  const counts = frequencies(
+    valid.map((row) => String(row[variable])),
+    weights,
+  )
   const custom = kind === 'custom'
   const proportions = new Map<string, number>()
   if (custom) {
@@ -194,17 +186,17 @@ export function frequencyReport(
     )
     return parts.join('\n\n')
   }
-  if (labels.length < 2)
-    throw new Error(
-      tx('拟合优度检验至少需要两个类别', 'Goodness of fit requires at least two categories.'),
-    )
-  const total = custom ? sum(Array.from(proportions.values())) : labels.length
-  const target = labels.map((key) => n * ((proportions.get(key) ?? 1) / total))
-  if (target.some((v) => !(v > 0)))
-    throw new Error(tx('请检查期望权重的量纲', 'Check the scale of the expected weights.'))
-  const residuals = target.map((e, i) => (observed[i] - e) / Math.sqrt(e))
-  const chi = sum(residuals.map((r) => r ** 2)),
-    df = labels.length - 1
+  const {
+    expected: target,
+    residuals,
+    chiSquare: chi,
+    df,
+    p,
+    w,
+  } = goodnessOfFit(
+    observed,
+    custom ? labels.map((key) => Number(proportions.get(key))) : undefined,
+  )
   parts.push(
     custom
       ? tx('根据预设权重换算各类别期望比例。', 'Expected proportions use the specified weights.')
@@ -235,8 +227,8 @@ export function frequencyReport(
       'χ²({0}) = {1}, p = {2}, Cohen’s w = {3}.',
       df,
       stat(chi),
-      probability(c2p(chi, df)),
-      stat(Math.sqrt(chi / n)),
+      probability(p),
+      stat(w),
     ),
     sparseNote(target),
   )
@@ -260,18 +252,16 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
   weights.forEach((w, i) => {
     observed[a.codes[i]][b.codes[i]] += w
   })
-  const byRow = observed.map(sum),
-    byColumn = b.labels.map((_, j) => sum(observed.map((v) => v[j])))
-  if ([...byRow, ...byColumn].includes(0))
-    throw new Error(
-      tx(
-        '存在总频数为零的整行或整列，请删除相应的空类别',
-        'Remove empty categories with zero row or column totals.',
-      ),
-    )
-  const expected = byRow.map((x) => byColumn.map((y) => (x * y) / n))
-  const chi = sum(expected.map((v, i) => sum(v.map((e, j) => (observed[i][j] - e) ** 2 / e))))
-  const df = (r - 1) * (c - 1)
+  const {
+    byRow,
+    byColumn,
+    expected,
+    chiSquare: chi,
+    df,
+    p,
+    cramersV,
+    association,
+  } = chiSquare(observed)
   const parts = [
     tx('## 交叉表与 χ² 独立性检验', '## Crosstab and chi-square test of independence'),
     tx(
@@ -308,22 +298,20 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
       'Pearson χ²({0}) = {1}, p = {2} (no continuity correction). Cramér’s V = {3}.',
       df,
       stat(chi),
-      probability(c2p(chi, df)),
-      stat(Math.sqrt(chi / (n * Math.min(r - 1, c - 1)))),
+      probability(p),
+      stat(cramersV),
     ),
     sparseNote(expected.flat()),
   ]
-  if (r === 2 && c === 2) {
-    const [[x, y], [z, t]] = observed
-    if (Math.min(x, y, z, t) > 0) {
-      const log = Math.log((x * t) / (y * z)),
-        d = 1.95996398454 * Math.sqrt(1 / x + 1 / y + 1 / z + 1 / t)
+  if (association) {
+    const { oddsRatio, phi, fisherP } = association
+    if (oddsRatio) {
       parts.push(
         tx(
           '第一行相对第二行，第一列相对第二列的优势比 OR = {0}，Wald 95% CI {1}。',
           'First vs. second row and first vs. second column: OR = {0}, Wald 95% CI {1}.',
-          stat(Math.exp(log)),
-          interval(Math.exp(log - d), Math.exp(log + d)),
+          stat(oddsRatio.estimate),
+          interval(...oddsRatio.ci),
         ),
       )
     } else
@@ -333,13 +321,12 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
           'A zero cell count precludes the usual log odds ratio and Wald interval.',
         ),
       )
-    const phi = (x * t - y * z) / Math.sqrt(byRow[0] * byRow[1] * byColumn[0] * byColumn[1])
     parts.push(
       tx(
         '按表中顺序编码，φ = {0}。双侧 Fisher 精确检验 p = {1}。',
         'Using the displayed category order, φ = {0}. Two-sided Fisher’s exact p = {1}.',
         stat(phi),
-        probability(fisherExact(observed)),
+        probability(fisherP),
       ),
     )
   }

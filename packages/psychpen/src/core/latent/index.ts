@@ -122,6 +122,9 @@ function sem(input: SemInput, progress: Progress) {
 
 export type CfaResult = ReturnType<typeof cfa>
 export type SemResult = ReturnType<typeof sem>
+export function latentModel(input: CfaInput, progress?: Progress): CfaResult
+export function latentModel(input: SemInput, progress?: Progress): SemResult
+export function latentModel(input: LatentInput, progress?: Progress): CfaResult | SemResult
 export function latentModel(input: LatentInput, progress: Progress = () => {}) {
   progress(
     input.estimator === 'WLSMV'

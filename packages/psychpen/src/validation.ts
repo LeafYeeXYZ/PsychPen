@@ -1,0 +1,90 @@
+import { tx } from './locale.ts'
+
+export function vector(values: readonly number[], min = 1) {
+  if (values.length < min)
+    throw new RangeError(
+      tx('每列至少需要 {0} 个值', 'Each column requires at least {0} values', min),
+    )
+  for (const value of values) {
+    if (!Number.isFinite(value))
+      throw new TypeError(tx('请传入有限数值', 'Expected finite numeric values'))
+  }
+}
+
+/** Columns are parallel vectors of observations. */
+export function columns(data: readonly (readonly number[])[], minColumns = 1, minRows = 1) {
+  if (data.length < minColumns)
+    throw new RangeError(tx('至少需要 {0} 列数据', 'Expected at least {0} columns', minColumns))
+  const n = data[0].length
+  for (const column of data) {
+    if (column.length !== n)
+      throw new RangeError(tx('各列行数须相同', 'Columns must have the same length'))
+    vector(column, minRows)
+  }
+  return n
+}
+
+export function countTotal(counts: number[]) {
+  if (counts.some((v) => !Number.isSafeInteger(v) || v < 0))
+    throw new RangeError(tx('频数列只能包含非负整数', 'Frequencies must be nonnegative integers.'))
+  const n = counts.reduce((total, value) => total + value, 0)
+  if (!Number.isSafeInteger(n) || !n)
+    throw new RangeError(
+      tx('总频数必须是有效的正整数', 'The total frequency must be a positive integer.'),
+    )
+  return n
+}
+
+export function tableTotal(counts: number[][]) {
+  columns(counts, 2, 2)
+  return countTotal(counts.flat())
+}
+
+export function checkAlpha(alpha: number) {
+  if (!(alpha > 0 && alpha < 1))
+    throw new RangeError(
+      tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),
+    )
+}
+
+export type Group = string | number
+
+/** Encode labels by first appearance unless a level order is supplied. */
+export function groupCodes(labels: readonly Group[], n: number, order?: readonly Group[]) {
+  if (labels.length !== n)
+    throw new RangeError(tx('每行须有一个组别', 'Supply one group label per observation'))
+  const levels = order ? [...order] : [...new Set(labels)]
+  const index = new Map(levels.map((v, i) => [v, i]))
+  if (
+    levels.length < 2 ||
+    index.size !== levels.length ||
+    index.size !== new Set(labels).size ||
+    levels.some((v) => (typeof v === 'string' ? !v.length : !Number.isFinite(v)))
+  )
+    throw new RangeError(
+      tx('至少需要两个有效且不同的组别', 'Provide at least two distinct group labels'),
+    )
+  const codes = labels.map((label) => {
+    const id = index.get(label)
+    if (id === undefined)
+      throw new RangeError(tx('组别与观测数据不一致', 'Levels must match observed groups'))
+    return id
+  })
+  return { levels, codes }
+}
+
+export function checkpoint() {
+  return Promise.resolve()
+}
+
+export function seedValue(seed: number) {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647)
+    throw new RangeError(
+      tx('随机种子须为 0 至 2147483647 的整数', 'Use an integer seed between 0 and 2147483647'),
+    )
+  return seed
+}
+
+export function isMatrix(data: number[] | number[][]): data is number[][] {
+  return Array.isArray(data[0])
+}

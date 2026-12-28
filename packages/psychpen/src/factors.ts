@@ -1,2 +1,66 @@
 export * from './core/factors/index.ts'
 export * from './core/factors/options.ts'
+
+import { exploratory, omega, type FactorInput } from './core/factors/index.ts'
+import { possibleFactors } from './core/factors/options.ts'
+import { tx } from './locale.ts'
+import { columns, seedValue } from './validation.ts'
+
+export interface EFAOptions {
+  factors?: number
+  ordinal?: boolean
+  compare?: number[]
+  extraction?: FactorInput['extraction']
+  rotation?: FactorInput['rotation']
+  iterations?: number
+  seed?: number
+  onProgress?: (message: string) => void
+}
+
+/** One column per item. Omit factors to select a model using parallel analysis. */
+export function efa(items: number[][], options: EFAOptions = {}) {
+  columns(items, 3, items.length + 1)
+  const {
+    ordinal = false,
+    factors = 0,
+    compare = [],
+    extraction = 'minres',
+    rotation = 'oblimin',
+    iterations = 100,
+    seed = 2026,
+    onProgress,
+  } = options
+  const allowed = possibleFactors(items.length)
+  if ((factors !== 0 && !allowed.includes(factors)) || compare.some((k) => !allowed.includes(k)))
+    throw new RangeError(tx('请检查因子数', 'Check the number of factors'))
+  if (!Number.isInteger(iterations) || iterations < 10 || iterations > 1000)
+    throw new RangeError(
+      tx('平行分析次数应为 10 至 1000', 'Use 10–1,000 parallel analysis iterations'),
+    )
+  if (ordinal && items.some((v) => new Set(v).size > 8))
+    throw new RangeError(tx('有序题最多 8 个水平', 'Ordinal items may have up to eight levels'))
+  const result = exploratory(
+    {
+      columns: items.map((c) => new Float64Array(c)),
+      ordinal,
+      requested: factors,
+      compare,
+      extraction,
+      rotation,
+      iterations,
+      seed: seedValue(seed),
+    },
+    onProgress,
+  )
+  return { ...result, loadings: result.items.map((row) => row.slice(3)) }
+}
+
+export function omegaTotal(items: number[][], factors?: number) {
+  columns(items, 3, items.length + 1)
+  if (factors !== undefined && !Number.isInteger(factors))
+    throw new RangeError(tx('因子数须为整数', 'Expected an integer factor count'))
+  return omega(
+    items.map((v) => new Float64Array(v)),
+    factors,
+  )
+}

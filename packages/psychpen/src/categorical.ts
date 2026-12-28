@@ -1,1 +1,95 @@
 export * from './core/nonparam/mcnemar.ts'
+
+import { sum } from './core/base.ts'
+import { c2p } from './core/distribution/c.ts'
+import { fisherExact } from './core/nonparam/rank.ts'
+import { tx } from './locale.ts'
+import { countTotal, tableTotal } from './validation.ts'
+
+export { countTotal } from './validation.ts'
+
+/** Counts by category in first-occurrence order. Weights are nonnegative integer frequencies. */
+export function frequencies<T extends string | number>(values: readonly T[], weights?: number[]) {
+  if (!values.length || (weights && weights.length !== values.length))
+    throw new RangeError(tx('每个类别值须对应一个频数', 'Supply one frequency per observation'))
+  if (weights) countTotal(weights)
+  const counts = new Map<T, number>()
+  values.forEach((value, i) => {
+    counts.set(value, (counts.get(value) ?? 0) + (weights?.[i] ?? 1))
+  })
+  return counts
+}
+
+/** Pearson goodness-of-fit test with equal or user-supplied expected weights. */
+export function goodnessOfFit(observed: number[], weights?: number[]) {
+  if (observed.length < 2)
+    throw new RangeError(
+      tx('拟合优度检验至少需要两个类别', 'Goodness of fit requires at least two categories.'),
+    )
+  const n = countTotal(observed)
+  if (
+    weights &&
+    (weights.length !== observed.length || weights.some((v) => !Number.isFinite(v) || v <= 0))
+  )
+    throw new RangeError(
+      tx('每个类别需要一个正的期望权重', 'Supply a positive expected weight for each category'),
+    )
+  const total = weights ? sum(weights) : observed.length
+  const target = observed.map((_, i) => n * ((weights?.[i] ?? 1) / total))
+  if (target.some((v) => !(v > 0)))
+    throw new Error(tx('请检查期望权重的量纲', 'Check the scale of the expected weights.'))
+  const residuals = target.map((e, i) => (observed[i] - e) / Math.sqrt(e))
+  const chi = sum(residuals.map((r) => r ** 2)),
+    df = observed.length - 1
+  return {
+    n,
+    expected: target,
+    residuals,
+    chiSquare: chi,
+    df,
+    p: c2p(chi, df),
+    w: Math.sqrt(chi / n),
+  }
+}
+
+/** Uncorrected Pearson test of independence. For 2×2 tables also return φ, Fisher's p, and the odds ratio. */
+export function chiSquare(observed: number[][]) {
+  const n = tableTotal(observed)
+  const r = observed.length,
+    c = observed[0].length
+  const byRow = observed.map(sum),
+    byColumn = observed[0].map((_, j) => sum(observed.map((v) => v[j])))
+  if ([...byRow, ...byColumn].includes(0))
+    throw new Error(
+      tx(
+        '存在总频数为零的整行或整列，请删除相应的空类别',
+        'Remove empty categories with zero row or column totals.',
+      ),
+    )
+  const expected = byRow.map((x) => byColumn.map((y) => (x * y) / n))
+  const chi = sum(expected.map((v, i) => sum(v.map((e, j) => (observed[i][j] - e) ** 2 / e))))
+  const df = (r - 1) * (c - 1)
+  let oddsRatio: { estimate: number; ci: [number, number] } | undefined
+  let association: { phi: number; fisherP: number; oddsRatio?: typeof oddsRatio } | undefined
+  if (r === 2 && c === 2) {
+    const [[x, y], [z, t]] = observed
+    if (Math.min(x, y, z, t) > 0) {
+      const log = Math.log((x * t) / (y * z)),
+        d = 1.95996398454 * Math.sqrt(1 / x + 1 / y + 1 / z + 1 / t)
+      oddsRatio = { estimate: Math.exp(log), ci: [Math.exp(log - d), Math.exp(log + d)] }
+    }
+    const phi = (x * t - y * z) / Math.sqrt(byRow[0] * byRow[1] * byColumn[0] * byColumn[1])
+    association = { phi, fisherP: fisherExact(observed), oddsRatio }
+  }
+  return {
+    n,
+    byRow,
+    byColumn,
+    expected,
+    chiSquare: chi,
+    df,
+    p: c2p(chi, df),
+    cramersV: Math.sqrt(chi / (n * Math.min(r - 1, c - 1))),
+    association,
+  }
+}

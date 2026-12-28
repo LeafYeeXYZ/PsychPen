@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 
+import { structuralModel } from 'psychpen/sem'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { moderation } from '../src/lib/calculates/regressionReports'
 import { structuralReport } from '../src/lib/calculates/structural'
-import { structuralModel } from '../src/lib/calculates/structuralModel'
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 vi.mock('../src/hooks/useStates', () => ({ useStates: { getState: () => ({ disabled: false }) } }))
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
@@ -114,8 +114,8 @@ const survey = Array.from({ length: 480 }, (_, i) => {
 })
 it('自定义有向路径逐条分解，禁止循环、复用指标或重复指定残差', () => {
   const model = structuralModel(pathModel)
-  expect(model.effects[0]).toEqual({ kind: '特定间接', nodes: ['x', 'm', 'y'], products: [[1, 3]] })
-  expect(model.effects.map((e) => e.kind)).toEqual(['特定间接', '特定间接', '总效应', '总效应'])
+  expect(model.effects[0]).toEqual({ kind: 'indirect', nodes: ['x', 'm', 'y'], products: [[1, 3]] })
+  expect(model.effects.map((e) => e.kind)).toEqual(['indirect', 'indirect', 'total', 'total'])
   expect(() =>
     structuralModel({
       ...pathModel,

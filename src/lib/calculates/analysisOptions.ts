@@ -98,4 +98,4 @@ export const rotationLabels = (tr: Translate = tx) => ({
 })
 
 export const cfaEstimators = ['MLR', 'ML', 'WLSMV'] as const
-export const invarianceLevels = ['configural', 'metric', 'scalar', 'strict'] as const
+export { invarianceLevels } from 'psychpen/sem'

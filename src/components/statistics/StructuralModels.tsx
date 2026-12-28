@@ -1,11 +1,11 @@
 import { Form, Select } from 'antd'
 import { X } from 'lucide-react'
+import type { StructuralOptions } from 'psychpen/sem'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { conditionalAnalysis, stageNames } from '../../lib/calculates/conditional'
 import { structuralReport } from '../../lib/calculates/structural'
-import type { StructuralOptions } from '../../lib/calculates/structuralModel'
 import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 import { ModeratorFields } from './RegressionModels'

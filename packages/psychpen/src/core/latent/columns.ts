@@ -1,10 +1,8 @@
-import type { DataRow } from '../../types'
-import { tx } from '../locale'
-import { encodeGroups } from './groups'
-
+import { tx } from '../../locale.ts'
+import { type Observation, encodeGroups } from '../groups.ts'
 /** 只传输入模的数值列，保留原始组内次序。缺失记录按行剔除或显式保留 NaN。 */
 export function latentColumns(
-  rows: DataRow[],
+  rows: readonly Observation[],
   names: string[],
   group: string | undefined,
   fiml: boolean,
@@ -13,7 +11,7 @@ export function latentColumns(
 ) {
   const valid = rows.filter(
     (r) =>
-      (!group || r[group] !== undefined) &&
+      (!group || r[group] != null) &&
       (fiml ? names.some((k) => Number.isFinite(r[k])) : names.every((k) => Number.isFinite(r[k]))),
   )
   const { labels, codes } = group

@@ -1,6 +1,11 @@
 import { mean, std } from 'psychpen/descriptive'
 import { p2t, t2p } from 'psychpen/distributions'
-import { LinearRegressionSequential, type LinearRegressionStandard } from 'psychpen/regression'
+import {
+  type LinearRegressionSequential,
+  type LinearRegressionStandard,
+  moderationFit,
+  hierarchicalRegression,
+} from 'psychpen/regression'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -242,10 +247,14 @@ export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
   const names = blocks.flat()
   uniqueVariables([y, ...names])
   const [outcome, ...columns] = numericColumns(rows, [y, ...names])
-  const fit = new LinearRegressionSequential(
-    outcome.map((_, i) => columns.map((c) => c[i])),
+  let start = 0
+  const fit = hierarchicalRegression(
+    blocks.map((b) => {
+      const group = columns.slice(start, start + b.length)
+      start += b.length
+      return group
+    }),
     outcome,
-    blocks.map((b) => b.length),
   )
   const sample = tx(
     '因变量为“{0}”。各模型使用所有变量均有效的同一批样本。',
@@ -273,13 +282,6 @@ export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
   return { report, tables, chart: residualChart(fit.model) }
 }
 
-const design = (covariates: number[], a: number, b: number[]) => [
-  ...covariates,
-  a,
-  ...b,
-  ...b.map((v) => v * a),
-]
-
 export function moderation(
   rows: DataRow[],
   { x, w, y, kind, reference, points, controls = [] }: ModerationOptions,
@@ -289,9 +291,6 @@ export function moderation(
   const valid = completeRows(rows, numeric, categorical ? [w] : [])
   const [outcome, predictor, ...others] = numericColumns(valid, numeric)
   const adjustment = others.slice(0, controls.length)
-  const center = mean(predictor)
-  const spread = std(predictor)
-  const xc = predictor.map((v) => v - center)
   let moderator: number[][]
   let probes: { name: string; values: number[] }[]
   let terms: string[]
@@ -330,44 +329,25 @@ export function moderation(
       stat(sd),
     )
   }
-  const matrix = xc.map((a, i) =>
-    design(
-      adjustment.map((column) => column[i]),
-      a,
-      moderator[i],
-    ),
-  )
   const blocks = [
     ...(controls.length ? [controls] : []),
     [x, ...terms],
     terms.map((term) => `${x} × ${term}`),
   ]
-  const fit = new LinearRegressionSequential(
-    matrix,
+  const {
+    fit,
+    slopes: estimates,
+    center,
+    spread,
+  } = moderationFit(
+    predictor,
+    moderator,
     outcome,
-    blocks.map((b) => b.length),
+    adjustment,
+    probes.map((p) => p.values),
   )
   const model = fit.model
-  const critical = p2t(0.05, model.dfE)
-  const means = adjustment.map((v) => mean(v))
-  const slopes = probes.map(({ name, values }) => {
-    // 对全部斜率作线性对比。保留 X 与交互项间的协方差。
-    const contrast = design(
-      controls.map(() => 0),
-      1,
-      values,
-    ).map((v, j) => (j > controls.length && j <= controls.length + terms.length ? 0 : v))
-    const b = contrast.reduce((sum, v, j) => sum + v * model.coefficients[j + 1], 0)
-    const variance = model.slopeCovariance.reduce(
-      (sum, row, i) => sum + contrast[i] * row.reduce((s, v, j) => s + v * contrast[j], 0),
-      0,
-    )
-    const se = variance > 0 ? Math.sqrt(variance) : NaN
-    const t = b / se
-    const p = Number.isFinite(t) ? t2p(t, model.dfE) : NaN
-    const predictions = [-spread, 0, spread].map((v) => model.calc(design(means, v, values)))
-    return { name, b, se, t, p, low: b - critical * se, high: b + critical * se, predictions }
-  })
+  const slopes = estimates.map((estimate, i) => ({ ...estimate, name: probes[i].name }))
   const chart: ReportChart = {
     title: tx('交互图', 'Interaction plot'),
     x,

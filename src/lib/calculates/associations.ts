@@ -1,9 +1,6 @@
 import { mcnemar } from 'psychpen/categorical'
-import { unitResidual } from 'psychpen/correlation'
-import { PearsonCorrTest } from 'psychpen/correlation'
-import { sp } from 'psychpen/descriptive'
-import { t2p, z2p } from 'psychpen/distributions'
-import { shapiroWilk } from 'psychpen/tests'
+import { unitResidual, partialTest, compareCorrelations as compare } from 'psychpen/correlation'
+import { createShapiroWilk } from 'psychpen/tests'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -50,7 +47,6 @@ export async function partialAnalysis(
   const matrix = variables.map(() => variables.map(() => 1))
   const pairs: pub.Cell[][] = []
   const ps: number[] = []
-  const width = df > 1 ? 1.959963984540054 / Math.sqrt(df - 1) : NaN
   const pause = calculationBreaks(signal)
   for (const name of all) {
     const control = basis.length < controls.length
@@ -63,18 +59,10 @@ export async function partialAnalysis(
   }
   for (let i = 0; i < variables.length - 1; i++) {
     for (let j = i + 1; j < variables.length; j++) {
-      const r = Math.min(1, Math.max(-1, sp(residuals[i], residuals[j], [0, 0])))
+      const { r, p, ci } = partialTest(residuals[i], residuals[j], df)
       matrix[i][j] = matrix[j][i] = r
-      const z = Math.atanh(r)
-      const p = t2p(r * Math.sqrt(df / (1 - r * r)), df)
       ps.push(p)
-      pairs.push([
-        variables[i],
-        variables[j],
-        pub.value(r),
-        pub.bounds(Math.tanh(z - width), Math.tanh(z + width)),
-        pub.probability(p),
-      ])
+      pairs.push([variables[i], variables[j], pub.value(r), pub.bounds(...ci), pub.probability(p)])
     }
     await pause()
   }
@@ -140,24 +128,14 @@ export function compareCorrelations(
 ) {
   const valid = completeRows(rows, [x, y], [group])
   const { codes, labels } = encodeGroups(valid, group, 2)
-  const result = labels.map((_, i) => {
+  function groupData(i: number): [number[], number[]] {
     const [a, b] = numericColumns(
       valid.filter((_row, j) => codes[j] === i),
       [x, y],
     )
-    if (a.length < 4)
-      throw new Error(
-        tx('每个独立组至少需要四对数据', 'Each independent group needs at least four pairs.'),
-      )
-    const { r } = new PearsonCorrTest(a, b, 0.05)
-    if (!(Math.abs(r) < 1))
-      throw new Error(
-        tx('完全相关时无法作 Fisher z 比较', 'Fisher’s z is undefined for perfect correlations.'),
-      )
-    return { n: a.length, r, z: Math.atanh(r) }
-  })
-  const [a, b] = result
-  const z = (a.z - b.z) / Math.sqrt(1 / (a.n - 3) + 1 / (b.n - 3))
+    return [a, b]
+  }
+  const { groups: result, z, p, difference } = compare(groupData(0), groupData(1))
   return [
     tx('## 两独立组的相关系数比较', '## Comparing correlations in independent groups'),
     tx(
@@ -178,9 +156,9 @@ export function compareCorrelations(
     tx(
       'Δr = {0}，z = {1}，双侧 p = {2}。',
       'Δr = {0}, z = {1}, two-tailed p = {2}.',
-      stat(a.r - b.r),
+      stat(difference),
       stat(z),
-      probability(2 * z2p(-Math.abs(z))),
+      probability(p),
     ),
   ].join('\n\n')
 }
@@ -197,7 +175,7 @@ export async function shapiroReport(
     )
   const groups = group ? splitGroups(rows, variables[0], group) : undefined
   const names = (groups?.groups ?? variables).map(reportLabel)
-  const test = shapiroWilk()
+  const test = createShapiroWilk()
   const pause = calculationBreaks(signal)
   const results = []
   for (const [i, name] of names.entries()) {

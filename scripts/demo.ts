@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 
-import { generator } from '../src/lib/random.ts'
+import { generator } from '../packages/psychpen/src/distributions.ts'
 
 const score = (v: number) => Math.max(0, Math.min(100, Math.round((68 + 10 * v) * 10) / 10))
 

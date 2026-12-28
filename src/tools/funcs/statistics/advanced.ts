@@ -1,3 +1,4 @@
+import { structuralModel } from 'psychpen/sem'
 import { alternatives } from 'psychpen/tests'
 import { z } from 'zod'
 
@@ -9,7 +10,6 @@ import {
   invarianceLevels,
   rotationKeys,
 } from '../../../lib/calculates/analysisOptions'
-import { structuralModel } from '../../../lib/calculates/structuralModel'
 import { Funcs } from '../../enum'
 import { analysis, column } from './analysis'
 

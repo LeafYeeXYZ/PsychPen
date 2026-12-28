@@ -1,4 +1,4 @@
-import { vari } from 'psychpen/descriptive'
+import { roc } from 'psychpen/logistic'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -23,47 +23,32 @@ export function rocReport(
     throw new Error(
       tx('指定事件未出现在有效记录中', 'The chosen event is absent from the complete cases.'),
     )
-  const signed = direction === 'high' ? 1 : -1
-  const counts = new Map<number, [number, number]>()
-  let pos = 0
-  valid.forEach((row, i) => {
-    const v = Number(row[score])
-    const pair = counts.get(v) ?? [0, 0]
-    const idx = Number(codes[i] === target)
-    pair[idx]++
-    pos += idx
-    counts.set(v, pair)
-  })
-  const neg = valid.length - pos
-  if (Math.min(pos, neg) < 2)
-    throw new Error(tx('每类至少需要两条记录', 'Each class needs at least two observations.'))
-  const x: number[] = [],
-    z: number[] = []
-  let tp = 0,
-    fp = 0,
-    auc = 0
-  const curve: [number, number][] = [[0, 0]]
-  const points = Array.from(counts.keys())
-    .toSorted((a, b) => signed * (b - a))
-    .map((v) => {
-      const [b, a] = counts.get(v) ?? [0, 0]
-      const pr = (neg - fp - b / 2) / neg
-      const nr = (tp + a / 2) / pos
-      auc += (a * pr) / pos
-      for (let i = 0; i < a; i++) x.push(pr)
-      for (let i = 0; i < b; i++) z.push(nr)
-      tp += a
-      fp += b
-      curve.push([fp / neg, tp / pos])
-      return { v, tp, fp, j: tp / pos - fp / neg }
-    })
-  const best = points.reduce((a, b) => (a.j >= b.j ? a : b))
-  const se = Math.sqrt(vari(x) / pos + vari(z) / neg)
-  function metrics(v: number, t: number, f: number) {
-    return [v, stat(t / pos), stat(1 - f / neg), stat(t / pos - f / neg), t, f, neg - f, pos - t]
+  const {
+    positive: pos,
+    negative: neg,
+    auc,
+    se,
+    ci,
+    curve,
+    best,
+    selected,
+  } = roc(
+    valid.map((row) => Number(row[score])),
+    codes.map((code) => Number(code === target)),
+    { direction, cutoff },
+  )
+  function metrics({
+    cutoff: threshold,
+    sensitivity,
+    specificity,
+    youden,
+    tp,
+    fp,
+    tn,
+    fn,
+  }: typeof best) {
+    return [threshold, stat(sensitivity), stat(specificity), stat(youden), tp, fp, tn, fn]
   }
-  const chosen =
-    typeof cutoff === 'number' ? points.findLast((p) => (p.v - cutoff) * signed >= 0) : null
   const report = [
     tx('## ROC 曲线分析', '## ROC analysis'),
     sampleSize(valid.length, rows.length) +
@@ -73,7 +58,7 @@ export function rocReport(
         reportLabel(y),
         reportLabel(labels[target]),
         reportLabel(score),
-        signed > 0 ? '≥' : '≤',
+        direction === 'high' ? '≥' : '≤',
       ),
     table(
       [
@@ -83,15 +68,7 @@ export function rocReport(
         'DeLong SE',
         tx('近似 95% CI', 'Approx. 95% CI'),
       ],
-      [
-        [
-          pos,
-          neg,
-          stat(auc),
-          stat(se),
-          se > 0 ? interval(Math.max(0, auc - 1.96 * se), Math.min(1, auc + 1.96 * se)) : '—',
-        ],
-      ],
+      [[pos, neg, stat(auc), stat(se), ci ? interval(...ci) : '—']],
     ),
     table(
       [
@@ -106,10 +83,8 @@ export function rocReport(
         'FN',
       ],
       [
-        [tx('最大 J', 'Maximum J'), ...metrics(best.v, best.tp, best.fp)],
-        ...(typeof cutoff === 'number'
-          ? [[tx('指定', 'Specified'), ...metrics(cutoff, chosen?.tp ?? 0, chosen?.fp ?? 0)]]
-          : []),
+        [tx('最大 J', 'Maximum J'), ...metrics(best)],
+        ...(selected ? [[tx('指定', 'Specified'), ...metrics(selected)]] : []),
       ],
     ),
     tx(

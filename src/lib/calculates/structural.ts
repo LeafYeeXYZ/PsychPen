@@ -1,12 +1,12 @@
+import { type StructuralOptions, prepareSem } from 'psychpen/sem'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import { adjust } from './adjust'
 import { coefficient, interval, stat, probability, table } from './analysisResult'
-import { latentColumns } from './latentColumns'
 import { fitColumns, parameterTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
-import { structuralModel, type StructuralOptions } from './structuralModel'
 
 const inference = ([b, se, z, p, l, h]: number[]) => [
   coefficient(b),
@@ -22,68 +22,21 @@ export async function structuralReport(
   signal: AbortSignal,
 ) {
   const { estimator, missing, group, B = 0, seed = 2026 } = options
-  const { observed, names, edges, effects, params } = structuralModel(options)
-  const ordinal = estimator === 'WLSMV',
-    latent = names.length > observed.length
-  if (ordinal && (!latent || group || missing !== 'listwise'))
-    throw new Error(
-      tx(
-        'WLSMV 需要有序测量指标，只支持单组整行删除。多组请选 ML 或 MLR',
-        'WLSMV requires ordinal indicators, one group and listwise deletion. For multiple groups, choose ML or MLR.',
-      ),
-    )
-  if (!Number.isInteger(B) || B < 0 || B > 10000 || (B > 0 && B < 100))
-    throw new Error(
-      tx(
-        'Bootstrap 次数请填 0 或 100 至 10000 的整数',
-        'Use 0 or a whole number from 100 to 10,000 for bootstrap samples.',
-      ),
-    )
-  if (B && estimator !== 'ML')
-    throw new Error(
-      tx(
-        '重抽样请使用 ML 估计，其他估计方法请将次数设为 0',
-        'Choose ML for bootstrapping or set the sample count to 0.',
-      ),
-    )
-  if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647)
-    throw new Error(
-      tx('随机种子须为 0 至 2147483647 的整数', 'Enter an integer seed from 0 to 2147483647'),
-    )
-  const nItems = params.sizes.reduce((a, b) => a + b, 0)
-  const { groups, labels: groupLabels } = latentColumns(
-    rows,
-    observed,
-    group,
-    missing === 'fiml',
-    ordinal ? nItems : 0,
-    false,
-  )
-  if ((names.length ** 2 + effects.length) * groups.length * B > 30_000_000)
-    throw new Error(
-      tx(
-        '重抽样模型过大，请减少抽样次数、变量或组别',
-        'Reduce the number of bootstrap samples, variables or groups.',
-      ),
-    )
-  const result = await runLatent(
-    {
-      kind: 'sem',
-      groups,
-      estimator,
-      fiml: missing === 'fiml',
-      ...params,
-      B,
-      seed,
-    },
-    signal,
-  )
+  const { input, names, edges, effects, ordinal, latent, groupLabels } = prepareSem(rows, options)
+  const result = await runLatent(input, signal)
   const n = result.n,
     count = n.reduce((s, v) => s + v, 0),
     labels = groupLabels.map(reportLabel)
   const vars = names.map(reportLabel)
   const paths = edges.map((e) => reportLabel(e.from) + ' → ' + reportLabel(e.to))
-  const products = effects.map((e) => e.kind + ' · ' + e.nodes.map(reportLabel).join(' → '))
+  const effectNames = {
+    indirect: tx('特定间接', 'Specific indirect'),
+    totalIndirect: tx('合计间接', 'Total indirect'),
+    total: tx('总效应', 'Total effect'),
+  }
+  const products = effects.map(
+    (e) => effectNames[e.kind] + ' · ' + e.nodes.map(reportLabel).join(' → '),
+  )
   const parameters = parameterTable(labels)
   const metrics = fitColumns(ordinal)
   const residualPairs = options.covariances?.length ?? 0
@@ -116,7 +69,7 @@ export async function structuralReport(
     group
       ? tx('{0}。', '{0}.', labels.map((label, i) => label + ' n = ' + n[i]).join(tx('，', ', ')))
       : '',
-    (params.covariances.length > residualPairs
+    (input.covariances.length > residualPairs
       ? tx('外生变量允许相关。', 'Exogenous variables may correlate. ')
       : '') +
       residuals +

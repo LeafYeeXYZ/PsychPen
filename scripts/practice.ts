@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 
-import { generator } from '../src/lib/random.ts'
+import { generator } from '../packages/psychpen/src/distributions.ts'
 
 const average = (a: number[]) => a.reduce((sum, n) => sum + n, 0) / a.length
 const score = (z: number) => Math.min(100, Math.max(0, Math.round((65 + 9 * z) * 10) / 10))

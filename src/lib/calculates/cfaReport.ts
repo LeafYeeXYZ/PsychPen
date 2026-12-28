@@ -1,86 +1,22 @@
+import { type CfaPreparationOptions, prepareCfa } from 'psychpen/sem'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import { adjust } from './adjust'
-import { cfaEstimators, invarianceLevels } from './analysisOptions'
 import { coefficient, interval, probability, stat, table } from './analysisResult'
-import { uniqueVariables } from './groups'
-import { latentColumns } from './latentColumns'
 import { fitColumns, parameterTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
 
-type CfaOptions = {
-  factors: { name: string; items: string[] }[]
-  estimator: (typeof cfaEstimators)[number]
-  missing: 'listwise' | 'fiml'
-  compare?: boolean
-  group?: string
-  invariance?: (typeof invarianceLevels)[number]
-}
-
 export async function cfaReport(
   rows: DataRow[],
-  { factors, estimator, missing, compare = false, group, invariance = 'strict' }: CfaOptions,
+  options: CfaPreparationOptions,
   signal: AbortSignal,
 ) {
-  const ordinal = estimator === 'WLSMV'
-  if (ordinal && missing === 'fiml')
-    throw new Error(
-      tx('WLSMV 仅支持整行删除，请更改缺失处理方式', 'Use listwise deletion with WLSMV.'),
-    )
-  const minimum = factors.length === 1 ? 3 : 2
-  if (
-    !factors.length ||
-    factors.some((f) => !f?.name?.trim() || !f.items || f.items.length < minimum)
-  )
-    throw new Error(
-      tx(
-        '请填写因子名称，并为每个因子分配至少 {0} 道题',
-        'Name each factor and assign at least {0} items to it.',
-        minimum,
-      ),
-    )
-  const labels = factors.map((f) => f.name.trim())
-  if (new Set(labels).size !== labels.length)
-    throw new Error(tx('因子名称有重复', 'Give each factor a unique name.'))
-  const items = factors.flatMap((f) => f.items)
-  uniqueVariables(group ? [...items, group] : items)
-  const {
-    groups,
-    labels: groupLabels,
-    levels,
-  } = latentColumns(rows, items, group, missing === 'fiml', ordinal ? items.length : 0, true)
-  const orderedGroups = Boolean(ordinal && group)
-  const binary = orderedGroups && levels.includes(2)
-  const last = group ? invarianceLevels.indexOf(invariance) : 0
-  if (binary && last === 1)
-    throw new Error(
-      tx(
-        '含二分类题时需联合约束阈值、载荷和截距，请选强等价或严格等价',
-        'With binary items, constrain thresholds, loadings and intercepts jointly. Choose scalar or strict invariance.',
-      ),
-    )
-  // 三分类题只有两个阈值，仅能识别题目的位置与尺度，不单独进行阈值检验。
-  const steps = orderedGroups
-    ? [
-        ...(!binary && last >= 1 && levels.some((n) => n > 3) ? [1] : []),
-        ...(!binary && last >= 1 ? [2] : []),
-        ...(last >= 2 ? [3] : []),
-        ...(last >= 3 ? [4] : []),
-      ]
-    : Array.from({ length: last }, (_, i) => i + 1)
-  const result = await runLatent(
-    {
-      kind: 'cfa',
-      groups,
-      estimator,
-      fiml: missing === 'fiml',
-      compare,
-      sizes: factors.map((f) => f.items.length),
-      steps,
-    },
-    signal,
-  )
+  const { factors, estimator, missing, group, invariance = 'strict' } = options
+  const { input, labels, items, ordinal, groupLabels, levels, orderedGroups, binary, last } =
+    prepareCfa(rows, options)
+  const result = await runLatent(input, signal)
   const { n } = result
   const used = n.reduce((a, b) => a + b, 0)
   const groupNames = groupLabels.map(reportLabel)

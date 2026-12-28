@@ -1,5 +1,4 @@
-import { ancova } from 'psychpen/anova'
-import { manova } from 'psychpen/anova'
+import { fitAncova, fitManova } from 'psychpen/anova'
 import { mean } from 'psychpen/descriptive'
 
 import type { DataRow } from '../../types'
@@ -28,7 +27,7 @@ export async function ancovaReport(
   const { labels, codes } = encodeGroups(valid, group, 60)
   const names = labels.map(reportLabel)
   const [outcome, ...covariates] = numericColumns(valid, [value, ...controls])
-  const fit = await ancova(codes, labels.length, covariates, outcome, pause)
+  const fit = await fitAncova(codes, labels.length, covariates, outcome, pause)
   const p = fit.slope?.p ?? NaN
   const pairs = adjust(
     fit.pairs.map((v) => v.p),
@@ -169,7 +168,7 @@ export async function manovaReport(
   const valid = completeRows(rows, [...variables, ...controls], [group])
   const { labels, codes } = encodeGroups(valid, group, 60)
   const cols = numericColumns(valid, [...controls, ...variables])
-  const { mult, uni } = await manova(
+  const { mult, uni } = await fitManova(
     codes,
     labels.length,
     cols.slice(0, controls.length),

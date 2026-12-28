@@ -1,5 +1,5 @@
 import { c2p } from 'psychpen/distributions'
-import { binaryLogit } from 'psychpen/logistic'
+import { binaryLogit, categoricalLogit } from 'psychpen/logistic'
 
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
@@ -80,9 +80,7 @@ export async function logisticReport(
   const predictors = columns.slice(1)
   const fit = binary
     ? await binaryLogit(columns[0], predictors, x.length, calculationBreaks(signal))
-    : await (
-        await import('psychpen/logistic')
-      ).categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
+    : await categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
   const outcomes = labels.map(reportLabel)
   const [chi, df, aic, bic] = fit.likelihood
   if (!ordered) names.unshift(tx('截距', 'Intercept'))

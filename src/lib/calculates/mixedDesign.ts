@@ -1,3 +1,5 @@
+import { withinVariation } from 'psychpen/mixed'
+
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
@@ -138,28 +140,6 @@ function design(rows: DataRow[], id: string, numeric: string[], stable: string[]
   return { data, ids, counts, outcome, levels, indicators, terms, note }
 }
 
-function withinVariation(values: number[], ids: number[], count: number) {
-  const first = new Map<number, number>()
-  const varying = new Set<number>()
-  values.forEach((value, i) => {
-    if (first.has(ids[i]) && first.get(ids[i]) !== value) varying.add(ids[i])
-    else first.set(ids[i], value)
-  })
-  if (!varying.size)
-    throw new Error(
-      tx(
-        '所选一层变量或时间在所有 ID 内均无变异',
-        'No within-ID variation in the selected level-1 variable or time.',
-      ),
-    )
-  if (varying.size < 3 || values.length <= 2 * count)
-    throw new Error(
-      tx(
-        '随机斜率需至少三个 ID 有组内变异，且观测总数需超过 ID 数的两倍',
-        'The random slope needs within-ID variation for at least three IDs and more than twice as many observations as IDs.',
-      ),
-    )
-}
 function product(x: Term, z: Term): Term {
   return {
     name: x.name + ' × ' + z.name,

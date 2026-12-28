@@ -1,17 +1,79 @@
-export * from './anova.ts'
-export * from './categorical.ts'
-export * from './correlation.ts'
-export * from './descriptive.ts'
-export * from './distributions.ts'
-export * from './factors.ts'
-export * from './logistic.ts'
-export * from './mediation.ts'
-export * from './mixed.ts'
-export * from './power.ts'
-export * from './profiles.ts'
-export * from './ranks.ts'
-export * from './regression.ts'
-export * from './reliability.ts'
-export * from './sem.ts'
-export * from './tests.ts'
+export {
+  oneWayAnova,
+  welchAnova,
+  repeatedMeasuresAnova,
+  twoWayAnova,
+  mixedAnova,
+  ancova,
+  manova,
+} from './anova.ts'
+export { frequencies, goodnessOfFit, chiSquare, mcnemar } from './categorical.ts'
+export { pearson, spearman, partialCorrelation, compareCorrelations } from './correlation.ts'
+export {
+  describe,
+  sum,
+  mean,
+  median,
+  mode,
+  min,
+  max,
+  quantile,
+  range,
+  std,
+  vari,
+  cov,
+  skewness,
+  kurtosis,
+  centralize,
+  standardize,
+  type Observation,
+} from './descriptive.ts'
+export {
+  adjustPValues,
+  c2p,
+  f2p,
+  t2p,
+  z2p,
+  p2c,
+  p2f,
+  p2t,
+  p2z,
+  studentizedRange,
+  type Correction,
+} from './distributions.ts'
+export { efa, omegaTotal, type EFAOptions } from './factors.ts'
+export { logisticRegression, roc, type LogisticOptions } from './logistic.ts'
+export {
+  mediation,
+  multipleMediation,
+  moderatedMediation,
+  type MultipleMediationOptions,
+  type ModeratedMediationOptions,
+} from './mediation.ts'
+export { linearMixedModel, type MixedOptions } from './mixed.ts'
+export { power, type PowerOptions } from './power.ts'
+export { latentProfiles, type ProfileOptions } from './profiles.ts'
+export { mannWhitney, wilcoxon, kruskalWallis, friedman, ranks, fisherExact } from './ranks.ts'
+export {
+  linearRegression,
+  hierarchicalRegression,
+  stepwiseRegression,
+  moderation,
+} from './regression.ts'
+export { cronbachAlpha, kappa, itemAnalysis, splitHalf, testRetest, icc } from './reliability.ts'
+export { cfa, sem, type CFAOptions, type SEMOptions, type Estimator, type Factors } from './sem.ts'
+export {
+  oneSampleTTest,
+  independentTTest,
+  pairedTTest,
+  welchTTest,
+  levene,
+  shapiroWilk,
+  kolmogorovSmirnov,
+  skewnessTest,
+  kurtosisTest,
+  type TTestOptions,
+  type Alternative,
+} from './tests.ts'
+export type { Group } from './validation.ts'
 export { setMessageLanguage, type Language } from './locale.ts'
