@@ -143,11 +143,16 @@ export default defineConfig({
     ],
   },
   build: {
-    // 首页图标与按需图标分开聚合，保留独立的 React 缓存。
+    // 合并首页共用的小模块，后续表单和计算保持按需加载。
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
+            {
+              name: 'workspace',
+              tags: ['$initial'],
+              test: /[\\/]src[\\/](?:hooks|lib|components[\\/]widgets)[\\/]/,
+            },
             { name: 'react', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
             { name: 'navigation', tags: ['$initial'], test: /node_modules[\\/]lucide-react[\\/]/ },
             { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
