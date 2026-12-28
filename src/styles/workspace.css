@@ -130,6 +130,15 @@ table.three-line-table {
   border: 1px solid var(--rule);
   box-shadow: 0 12px 30px -8px #0f172a30;
 }
+.method-catalog:lang(en) {
+  width: min(35rem, calc(100vw - 2rem));
+}
+.catalog-body:lang(en):not([data-searching='true']) {
+  grid-template-columns: clamp(6.25rem, 34%, 11rem) minmax(0, 1fr);
+}
+.catalog-groups:lang(en) button span {
+  hyphens: auto;
+}
 .catalog-search,
 .method-catalog button {
   display: flex;
@@ -236,7 +245,8 @@ table.three-line-table {
   }
 }
 @media (width < 43rem) {
-  .method-catalog {
+  .method-catalog,
+  .method-catalog:lang(en) {
     width: 100%;
     max-height: calc(100dvh - 6.75rem);
   }

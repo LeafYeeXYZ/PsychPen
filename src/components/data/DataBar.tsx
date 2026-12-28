@@ -3,6 +3,7 @@ import { Download, Filter, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import { ExportTypes } from '../../lib/sheet/formats'
 import { downloadSheet } from '../../lib/sheet/load'
@@ -10,6 +11,7 @@ import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 
 export function DataSummary() {
+  const tr = useText()
   const rows = useData((s) => s.dataRows.length)
   const cols = useData((s) => s.dataCols.length)
   const total = useData((s) => s.data?.length ?? 0)
@@ -19,20 +21,27 @@ export function DataSummary() {
       <p className="count">
         <span>
           {rows}
-          {filterExpression && ' / ' + total} 行
+          {filterExpression && ' / ' + total}{' '}
+          {tr('行', (filterExpression ? total : rows) === 1 ? 'row' : 'rows')}
         </span>{' '}
-        <span>× {cols} 列</span>
+        <span>
+          × {cols} {tr('列', cols === 1 ? 'column' : 'columns')}
+        </span>
       </p>
       <Popover
-        title={'筛选已排除 ' + (total - rows) + ' 行'}
+        title={tr('筛选已排除 {0} 行', 'Rows filtered out: {0}', total - rows)}
         content={<Expression value={filterExpression} />}
         trigger="click"
       >
         <button
           type="button"
           className="data-filter"
-          aria-label="查看筛选条件"
-          title={filterExpression ? '筛选已排除 ' + (total - rows) + ' 行' : '查看筛选条件'}
+          aria-label={tr('查看筛选条件', 'View filter')}
+          title={
+            filterExpression
+              ? tr('筛选已排除 {0} 行', 'Rows filtered out: {0}', total - rows)
+              : tr('查看筛选条件', 'View filter')
+          }
           data-filtered={Boolean(filterExpression)}
         >
           <Filter size={16} />
@@ -43,6 +52,7 @@ export function DataSummary() {
 }
 
 export function DataActions() {
+  const tr = useText()
   const dataRows = useData((s) => s.dataRows)
   const setData = useData((s) => s.setData)
   const { disabled, setDisabled, messageApi } = useStates()
@@ -62,10 +72,10 @@ export function DataActions() {
       await downloadSheet(dataRows, format, filename.trim() || 'psychpen', controller.signal)
       setExportOpen(false)
       setFilename('')
-      messageApi?.success('导出完成')
+      messageApi?.success(tr('导出完成', 'Export complete'))
     } catch (error) {
       if (!controller.signal.aborted)
-        messageApi?.error(error instanceof Error ? error.message : '导出失败')
+        messageApi?.error(error instanceof Error ? error.message : tr('导出失败', 'Export failed'))
     } finally {
       exporting.current = null
       controller.abort()
@@ -79,9 +89,9 @@ export function DataActions() {
     setTask('clear')
     try {
       await setData(null)
-      messageApi?.success('数据已清除')
+      messageApi?.success(tr('数据已清除', 'Data cleared'))
     } catch {
-      messageApi?.error('清除失败，请重试')
+      messageApi?.error(tr('清除失败，请重试', 'Could not clear data. Try again'))
     } finally {
       setTask(undefined)
       setDisabled(false)
@@ -94,33 +104,36 @@ export function DataActions() {
           type="button"
           className="header-control"
           disabled={disabled || !dataRows.length}
-          aria-label="导出数据"
-          title="导出数据"
+          aria-label={tr('导出数据', 'Export data')}
+          title={tr('导出数据', 'Export data')}
           onClick={() => setExportOpen(true)}
         >
           <Download size={16} />
-          <span className="data-action-label">导出数据</span>
+          <span className="data-action-label">{tr('导出数据', 'Export')}</span>
         </button>
         <Popconfirm
-          title="清除当前数据"
-          description="原始文件不受影响，本机分析记录和未导出的修改将一并清除"
-          okText="清除"
+          title={tr('清除当前数据', 'Clear this dataset?')}
+          description={tr(
+            '将同时清除本机分析记录和未导出的修改',
+            'This also removes local analysis history and unsaved changes.',
+          )}
+          okText={tr('清除', 'Clear')}
           okButtonProps={{ danger: true }}
           onConfirm={() => void clear()}
         >
           <button
             type="button"
             className="header-control data-clear"
-            aria-label="清除数据"
-            title="清除数据"
+            aria-label={tr('清除数据', 'Clear data')}
+            title={tr('清除数据', 'Clear data')}
             disabled={disabled}
           >
             {task === 'clear' ? (
-              <Activity variant="inline" label="正在清除" />
+              <Activity variant="inline" label={tr('正在清除', 'Clearing')} />
             ) : (
               <>
                 <Trash2 size={16} aria-hidden />
-                <span className="data-action-label">清除数据</span>
+                <span className="data-action-label">{tr('清除数据', 'Clear')}</span>
               </>
             )}
           </button>
@@ -131,7 +144,7 @@ export function DataActions() {
         title={
           <span className="drawer-title">
             <Download size={18} aria-hidden />
-            导出数据
+            {tr('导出数据', 'Export data')}
           </span>
         }
         open={exportOpen}
@@ -147,7 +160,7 @@ export function DataActions() {
               disabled={disabled && task !== 'save'}
               onClick={() => (task === 'save' ? exporting.current?.abort() : setExportOpen(false))}
             >
-              {task === 'save' ? '取消导出' : '取消'}
+              {task === 'save' ? tr('取消导出', 'Cancel export') : tr('取消', 'Cancel')}
             </button>
             <button
               type="button"
@@ -156,11 +169,11 @@ export function DataActions() {
               onClick={() => void save()}
             >
               {task === 'save' ? (
-                <Activity variant="inline" label="正在导出" />
+                <Activity variant="inline" label={tr('正在导出', 'Exporting')} />
               ) : (
                 <>
                   <Download size={16} aria-hidden />
-                  导出
+                  {tr('导出', 'Export')}
                 </>
               )}
             </button>
@@ -169,7 +182,7 @@ export function DataActions() {
       >
         <div className="my-5 grid gap-4">
           <label htmlFor="file-name">
-            文件名
+            {tr('文件名', 'File name')}
             <Input
               disabled={disabled}
               onPressEnter={() => void save()}
@@ -180,12 +193,12 @@ export function DataActions() {
             />
           </label>
           <label htmlFor="file-format">
-            导出格式
+            {tr('导出格式', 'Export format')}
             <Select
               disabled={disabled}
               id="file-format"
               className="w-full"
-              aria-label="导出格式"
+              aria-label={tr('导出格式', 'Export format')}
               value={format}
               onChange={setFormat}
               options={Object.values(ExportTypes).map((type) => ({

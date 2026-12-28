@@ -1,7 +1,9 @@
 import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
+import { useLanguage, useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
+import { menuName } from '../../lib/menu'
 import { groupFor, methodDetails, searchMethods, type CatalogMethod } from './methodCatalog'
 
 export function CatalogPicker<T extends CatalogMethod>({
@@ -17,6 +19,8 @@ export function CatalogPicker<T extends CatalogMethod>({
   recent?: T[]
   title: '绘图' | '统计'
 }) {
+  const lang = useLanguage()
+  const tr = useText()
   const disabled = useStates((s) => s.disabled)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -31,7 +35,10 @@ export function CatalogPicker<T extends CatalogMethod>({
   const menu: Record<string, T[]> = recent?.length ? { 最近使用: recent, ...groups } : groups
   const categories = Object.keys(menu)
   const methods = filtering ? searchMethods(groups, query) : category ? (menu[category] ?? []) : []
-  const label = '选择' + title + '功能'
+  const label =
+    title === '统计'
+      ? tr('选择统计功能', 'Choose an analysis')
+      : tr('选择绘图功能', 'Choose a plot')
 
   useEffect(() => {
     if (disabled || open) return
@@ -161,16 +168,21 @@ export function CatalogPicker<T extends CatalogMethod>({
         type="button"
         ref={trigger}
         className="header-control method-trigger"
-        aria-label={label + '，当前为' + active}
+        aria-label={tr(
+          '{0}，当前为{1}',
+          '{0}, current selection is {1}',
+          label,
+          menuName(active, lang),
+        )}
         aria-haspopup="dialog"
         aria-controls={open ? id : undefined}
         aria-expanded={open}
-        title={active + '　按 / 搜索'}
+        title={menuName(active, lang) + tr('　按 / 搜索', ' · Press / to search')}
         aria-keyshortcuts="/"
         disabled={disabled}
         onClick={open ? close : show}
       >
-        <span>{active}</span>
+        <span>{menuName(active, lang)}</span>
         <kbd aria-hidden>/</kbd>
         <ChevronDown size={16} aria-hidden />
       </button>
@@ -183,9 +195,15 @@ export function CatalogPicker<T extends CatalogMethod>({
               type="search"
               ref={search}
               autoComplete="off"
-              aria-label={'搜索全部' + title + '方法'}
+              aria-label={
+                title === '统计'
+                  ? tr('搜索全部统计方法', 'Search analyses')
+                  : tr('搜索全部绘图方法', 'Search plots')
+              }
               placeholder={
-                title === '统计' ? '搜索方法，如「中介」或 EFA' : '搜索图表，如「散点」或 3D'
+                title === '统计'
+                  ? tr('搜索方法，如「中介」或 EFA', 'Search methods, e.g. mediation or EFA')
+                  : tr('搜索图表，如「散点」或 3D', 'Search plots, e.g. scatter or 3D')
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -194,7 +212,7 @@ export function CatalogPicker<T extends CatalogMethod>({
               <button
                 onKeyDown={keyboard}
                 type="button"
-                aria-label="清空搜索"
+                aria-label={tr('清空搜索', 'Clear search')}
                 onClick={() => {
                   setQuery('')
                   search.current?.focus()
@@ -206,7 +224,12 @@ export function CatalogPicker<T extends CatalogMethod>({
           </div>
           <div className="catalog-body" data-searching={filtering}>
             {!filtering && (
-              <div ref={groupList} className="catalog-groups" role="group" aria-label="分类">
+              <div
+                ref={groupList}
+                className="catalog-groups"
+                role="group"
+                aria-label={tr('分类', 'Categories')}
+              >
                 {categories.map((name) => (
                   <button
                     onKeyDown={keyboard}
@@ -216,7 +239,7 @@ export function CatalogPicker<T extends CatalogMethod>({
                     tabIndex={category === name ? 0 : -1}
                     onClick={() => setCategory(name)}
                   >
-                    <span>{name}</span>
+                    <span>{menuName(name, lang)}</span>
                     {category === name ? (
                       <ChevronRight size={16} aria-hidden />
                     ) : (
@@ -231,12 +254,23 @@ export function CatalogPicker<T extends CatalogMethod>({
               key={category + query}
               ref={choices}
               role="group"
-              aria-label={filtering ? '搜索结果' : (category ?? '')}
+              aria-label={
+                filtering ? tr('搜索结果', 'Search results') : menuName(category ?? '', lang)
+              }
             >
               <p role="status">
                 {filtering
-                  ? `找到 ${methods.length} 个结果`
-                  : `${category}  ·  ${methods.length} 项`}
+                  ? tr(
+                      '找到 {0} 个结果',
+                      methods.length === 1 ? '{0} result' : '{0} results',
+                      methods.length,
+                    )
+                  : tr(
+                      '{0}  ·  {1} 项',
+                      '{0}  ·  {1}',
+                      menuName(category ?? '', lang),
+                      methods.length,
+                    )}
               </p>
               {methods.map((method) => (
                 <button
@@ -247,13 +281,17 @@ export function CatalogPicker<T extends CatalogMethod>({
                   onClick={() => choose(method)}
                 >
                   <span>
-                    {method}
-                    <small>{methodDetails[method].summary}</small>
+                    {menuName(method, lang)}
+                    <small>
+                      {tr(methodDetails[method].summary, methodDetails[method].enSummary)}
+                    </small>
                   </span>
                   {method === active && <Check size={17} aria-hidden />}
                 </button>
               ))}
-              {!methods.length && <p>试试其他名称或英文缩写</p>}
+              {!methods.length && (
+                <p>{tr('试试其他名称或英文缩写', 'Try another name or abbreviation')}</p>
+              )}
             </div>
           </div>
         </div>

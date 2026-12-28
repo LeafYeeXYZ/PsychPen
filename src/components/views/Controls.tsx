@@ -1,10 +1,13 @@
 import { ConfigProvider, message, theme } from 'antd'
+import enUS from 'antd/locale/en_US'
 import zhCN from 'antd/locale/zh_CN'
 import { useEffect, type ReactNode } from 'react'
 
+import { useLanguage } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 
 export default function Controls({ children }: { children: ReactNode }) {
+  const english = useLanguage() === 'en'
   const dark = useStates((s) => s.isDarkMode)
   const setMessage = useStates((s) => s.setMessageApi)
   const [api, holder] = message.useMessage({ top: 72 })
@@ -14,10 +17,12 @@ export default function Controls({ children }: { children: ReactNode }) {
   }, [api, setMessage])
   return (
     <ConfigProvider
-      locale={zhCN}
+      locale={english ? enUS : zhCN}
       button={{ autoInsertSpace: false }}
       form={{ colon: false, scrollToFirstError: { block: 'nearest', focus: true } }}
-      renderEmpty={() => <div className="empty-choice">没有可选项</div>}
+      renderEmpty={() => (
+        <div className="empty-choice">{english ? 'No options' : '没有可选项'}</div>
+      )}
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {

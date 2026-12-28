@@ -1,9 +1,13 @@
+import { getLanguage } from '../locale'
 import type { FactorInput, exploratory, omega } from '../statistics/factors'
 import { runWorker } from './task'
 
 export type OmegaInput = { groups: Float64Array[][]; factors?: number }
 function start() {
-  return new Worker(new URL('./factors.worker.ts', import.meta.url), { type: 'module' })
+  return new Worker(new URL('./factors.worker.ts', import.meta.url), {
+    type: 'module',
+    name: 'psychpen-' + getLanguage(),
+  })
 }
 export function runExploratory(input: FactorInput, signal: AbortSignal) {
   return runWorker<ReturnType<typeof exploratory>>(

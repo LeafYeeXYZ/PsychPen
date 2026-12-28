@@ -2,8 +2,10 @@
 export default {
   fetch(request: Request) {
     const html = request.method === 'GET' && request.headers.get('Sec-Fetch-Mode') === 'navigate'
+    const zh = /^zh(?:-|,|;|$)/i.test(request.headers.get('Accept-Language') ?? '')
+    const message = zh ? '页面不存在' : 'Page not found'
     const body = html
-      ? '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>页面不存在 · PsychPen</title><main><h1>404 · 页面不存在</h1><a href="/">返回 PsychPen</a></main></html>'
+      ? `<!doctype html><html lang="${zh ? 'zh-CN' : 'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>${message} · PsychPen</title><main><h1>404 · ${message}</h1><a href="/">${zh ? '返回 PsychPen' : 'Back to PsychPen'}</a></main></html>`
       : 'Not Found'
     return new Response(request.method === 'HEAD' ? null : body, {
       status: 404,

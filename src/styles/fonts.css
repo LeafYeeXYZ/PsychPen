@@ -1,3 +1,7 @@
+:root:lang(en) {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
 :root {
   --font-sans: 'Maple Mono', 'PsychPen Round', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Maple Mono', 'PsychPen Round', ui-monospace, monospace;

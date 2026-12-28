@@ -1,6 +1,7 @@
 import { CircleAlert, CircleStop, FileChartColumn, ChartSpline } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
 import { uiText } from '../../lib/uiText'
 import { methodDetails } from '../views/methodCatalog'
@@ -27,10 +28,15 @@ export function Activity({
 }
 
 export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: string }) {
+  const tr = useText()
   const page = useNav((s) => s.activeMainPage)
   const method = useNav((s) => (plot ? s.activePlotsViewSubPage : s.activeStatisticsViewSubPage))
   const power = page === '工具'
-  const cancelled = notice === '已取消计算' || notice === '已取消绘图'
+  const cancelled =
+    notice === '已取消计算' ||
+    notice === '已取消绘图' ||
+    notice === 'Analysis cancelled' ||
+    notice === 'Plot cancelled'
   const Icon = notice
     ? cancelled
       ? CircleStop
@@ -50,22 +56,24 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
           ? cancelled
             ? notice
             : plot
-              ? '未能生成图表'
-              : '未能完成计算'
+              ? tr('未能生成图表', 'Plot failed')
+              : tr('未能完成计算', 'Analysis failed')
           : plot
-            ? '图表预览'
-            : '统计报告'}
+            ? tr('图表预览', 'Plot preview')
+            : tr('统计报告', 'Report')}
       </h2>
       <p>
         {notice
           ? cancelled
-            ? '参数已保留，可调整后重试'
+            ? tr('参数已保留，可调整后重试', 'Adjust the settings and try again')
             : uiText(notice)
           : power
-            ? '估算所需样本量、检验力或最小可检出效应'
-            : methodDetails[method].summary}
+            ? tr(
+                '估算所需样本量、检验力或最小可检出效应',
+                'Estimate sample size, power or the minimum detectable effect',
+              )
+            : tr(methodDetails[method].summary, methodDetails[method].enSummary)}
       </p>
-      {!notice && <p>设置参数后点击「{plot ? '生成' : '计算'}」</p>}
     </div>
   )
 }

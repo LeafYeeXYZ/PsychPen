@@ -136,7 +136,7 @@
   }
   .site-header {
     display: grid;
-    grid-template-columns: 1fr minmax(0, 32rem) 1fr;
+    grid-template-columns: 1fr minmax(0, 34.5rem) 1fr;
     grid-template-areas: 'context nav actions';
     align-items: center;
     gap: 0.5rem 0.75rem;
@@ -144,11 +144,17 @@
     border-bottom: 1px solid var(--rule);
     z-index: 2;
   }
+  .site-header:lang(en) {
+    grid-template-columns: 1fr minmax(0, 39rem) 1fr;
+  }
   .site-header[data-view='landing'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'nav';
     padding-block: 1rem;
     border: 0;
   }
   .nav-bar-group,
+  .nav-settings,
   .nav-tabs,
   .header-control {
     display: flex;
@@ -158,10 +164,11 @@
   .nav-bar-group {
     grid-area: nav;
     container: nav / inline-size;
-    gap: 0.5rem;
+    gap: clamp(0.25rem, 1.25vw, 0.625rem);
+    min-width: 0;
   }
   .header-control {
-    height: 2.25rem;
+    height: 2.375rem;
     padding-inline: 0.625rem;
     gap: 0.3125rem;
     border: 1px solid var(--field);
@@ -176,13 +183,21 @@
   }
   .header-icon {
     flex: none;
-    width: 2.25rem;
+    width: 2.375rem;
     padding: 0;
   }
+  .nav-settings,
+  .nav-tabs,
+  .nav-assistant {
+    flex: none;
+    --slot: min(2.75rem, (100cqi - 5.25rem) / 8);
+  }
+  .nav-settings .header-control + .header-control,
   .nav-tab + .nav-tab {
-    border-left-width: 0;
+    margin-inline-start: -1px;
   }
   .header-control[aria-current='page'] {
+    z-index: 1;
     background: var(--line);
     color: var(--surface);
     border-color: var(--line);
@@ -191,63 +206,70 @@
   .header-control:enabled:not([aria-disabled='true'], [aria-current='page']):hover,
   .header-control[aria-expanded='true'] {
     background: var(--soft);
-  }
-  .header-control:disabled,
-  .header-control[aria-disabled='true'] {
-    color: var(--muted);
-    cursor: not-allowed;
-  }
-  .nav-tab:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent);
     z-index: 1;
   }
-  @container nav (width < 31.5rem) {
-    .nav-tab,
-    .nav-assistant {
-      padding-inline: 0.3125rem;
+  .header-control:disabled,
+  .header-control[aria-disabled='true']:not([aria-current]) {
+    color: light-dark(#536581, #94a3b8);
+    background: light-dark(#e2e8f0, #1e293b);
+    border-color: light-dark(#b6c2d4, #475569);
+    cursor: not-allowed;
+  }
+  .header-control:focus-visible {
+    z-index: 2;
+    outline-color: var(--accent);
+  }
+  @container nav (width < 38rem) {
+    .nav-bar-group:lang(en) > * {
+      --compact-display: none;
+      --compact-width: var(--slot);
+      --compact-padding: 0;
     }
   }
-  @container nav (width < 28rem) {
-    .nav-tab svg {
-      display: none;
+  @container nav (width < 34rem) {
+    .nav-bar-group > * {
+      --compact-display: none;
+      --compact-width: var(--slot);
+      --compact-padding: 0;
     }
-    .nav-tab {
-      padding-inline: 0.625rem;
-    }
+  }
+  .nav-tab:not([aria-current]) span,
+  .nav-assistant span {
+    display: var(--compact-display, inline);
+  }
+  .nav-tab:not([aria-current]),
+  .nav-assistant {
+    width: var(--compact-width, auto);
+    padding-inline: var(--compact-padding, 0.625rem);
+  }
+  .header-icon {
+    width: var(--compact-width, 2.375rem);
   }
   @container nav (width < 24rem) {
-    .nav-assistant svg {
-      display: none;
-    }
-    .nav-tab,
-    .nav-assistant {
-      /* 五个栏目和 AI助手共用剩余宽度，每个标签左右各一份。 */
-      padding-inline: clamp(0.375rem, (100cqi - 15.5rem) / 12, 0.625rem);
-    }
-  }
-  @container nav (width < 20rem) {
-    .nav-tab,
-    .nav-assistant {
+    .nav-tab[aria-current] {
+      padding-inline: 0.375rem;
       font-size: 0.8125rem;
     }
   }
-  @container nav (width < 19rem) {
-    .nav-assistant {
-      width: 2.25rem;
-      padding: 0;
+  @media (pointer: coarse) {
+    .nav-bar-group .header-control {
+      height: 2.75rem;
     }
-    .nav-assistant svg {
-      display: block;
+  }
+  @media (forced-colors: active) {
+    .header-control[aria-current='page'] {
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
     }
-    .nav-assistant span {
-      display: none;
-    }
-    .nav-tab {
-      padding-inline: 0.25rem;
+    .header-control[aria-disabled='true'] {
+      color: GrayText;
     }
   }
   @media (width < 43rem) {
-    .site-header {
-      grid-template-columns: 1fr auto;
+    .site-header[data-view] {
+      grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: 'nav nav';
     }
     .site-header[data-view='table'] {
@@ -289,6 +311,7 @@
     padding-block: 1.5rem 2.5rem;
   }
   .landing h1 {
+    font-family: var(--font-mono);
     display: flex;
     align-items: center;
     gap: 0.22em;
@@ -309,7 +332,7 @@
   }
   .tagline {
     font-size: clamp(0.94rem, 0.76rem + 0.94vw, 1.18rem);
-    letter-spacing: 0.055em;
+    letter-spacing: 0.035em;
     text-wrap: balance;
   }
   .drop-zone {

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
-import { STATISTICS_SUB_PAGES_LABELS } from '../lib/methods'
-export { STATISTICS_SUB_PAGES_LABELS, STATISTICS_SUB_PAGES_MAP } from '../lib/methods'
+import { STATISTICS_SUB_PAGES_LABELS } from '../lib/catalog'
+export { STATISTICS_SUB_PAGES_LABELS, STATISTICS_SUB_PAGES_MAP } from '../lib/catalog'
 
 export const MAIN_PAGES_LABELS = {
   DATA: '数据',

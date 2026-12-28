@@ -11,13 +11,24 @@
     <link rel="icon" href="/psychpen.svg" type="image/svg+xml" />
     <title>PsychPen · 运行在浏览器内的高性能统计软件</title>
     <script>
+      let language = navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en'
       try {
+        const choice = localStorage.getItem('psychpen-language')
+        if (choice === 'en' || choice === 'zh') language = choice
         const theme = localStorage.getItem('psychpen-theme')
         if (theme === 'light' || theme === 'dark')
           document.querySelector('meta[name=color-scheme]').content = theme
       } catch {}
+      if (language === 'en') {
+        document.documentElement.lang = 'en'
+        document.title = 'PsychPen · High-performance statistical software for your browser'
+      }
     </script>
     <style>
+      :root:lang(en) #start [lang='zh-CN'],
+      :root:lang(zh) #start [lang='en'] {
+        display: none;
+      }
       body {
         margin: 0;
       }
@@ -29,8 +40,9 @@
     <div id="root">
       <div id="start" class="activity activity-panel">
         <span class="activity-line">
-          <progress aria-label="正在打开 PsychPen"></progress>
-          <span aria-hidden="true">正在打开 PsychPen</span>
+          <progress aria-label="PsychPen"></progress>
+          <span lang="zh-CN">正在打开 PsychPen</span>
+          <span lang="en">Opening PsychPen</span>
         </span>
       </div>
     </div>

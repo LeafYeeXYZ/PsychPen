@@ -1,5 +1,6 @@
 import { runWorker } from '../calculates/task'
 import { downloadFile } from '../download'
+import { getLanguage } from '../locale'
 import { bookMarkdown, initialSettings, type BookSettings, type Section } from './book'
 import { sectionData, type Content, type DocumentInput } from './content'
 
@@ -51,7 +52,11 @@ export async function generateBook(
     sections,
   }
   return runWorker<Blob>(
-    () => new Worker(new URL('./word.worker.ts', import.meta.url), { type: 'module' }),
+    () =>
+      new Worker(new URL('./word.worker.ts', import.meta.url), {
+        type: 'module',
+        name: 'psychpen-' + getLanguage(),
+      }),
     input,
     signal,
     transfers,

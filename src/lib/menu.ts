@@ -1,0 +1,71 @@
+import type {
+  MAIN_PAGES_LABELS,
+  PLOTS_SUB_PAGES_LABELS,
+  TOOLS_VIEW_SUB_PAGES_LABELS,
+  VARIABLE_SUB_PAGES_LABELS,
+} from '../hooks/useNav'
+import { catalog } from './catalog'
+import { getLanguage } from './locale'
+
+// 菜单值也用于复算和助手工具，切换语言只更换显示名。
+type Page =
+  | MAIN_PAGES_LABELS
+  | PLOTS_SUB_PAGES_LABELS
+  | TOOLS_VIEW_SUB_PAGES_LABELS
+  | VARIABLE_SUB_PAGES_LABELS
+const pages = {
+  数据: 'Data',
+  变量: 'Variables',
+  绘图: 'Plots',
+  统计: 'Statistics',
+  工具: 'Tools',
+  变量表格: 'Variables',
+  变量核对: 'Review fields',
+  量表计分: 'Scale scoring',
+  追踪与宽长转换: 'Reshape longitudinal data',
+  定义缺失值: 'Define missing values',
+  缺失值插值: 'Impute missing values',
+  '中心化/标准化/离散化': 'Transform variables',
+  数据筛选: 'Filter rows',
+  生成新变量: 'Compute a variable',
+  检验力与样本量: 'Power and sample size',
+  正态分布动态演示: 'Normal distribution',
+  T分布动态演示: 't distribution',
+  统计量与P值相互转换: 'Statistics and p-values',
+  描述与频数: 'Descriptives',
+  't 检验': 't-tests',
+  方差分析: 'ANOVA',
+  协方差与多元: 'ANCOVA / MANOVA',
+  秩检验: 'Rank tests',
+  前提检验: 'Assumptions',
+  相关分析: 'Correlation',
+  回归与预测: 'Regression',
+  中介与调节: 'Mediation',
+  多层与追踪: 'Mixed models',
+  评分一致性: 'Agreement',
+  信度分析: 'Reliability',
+  因素与结构: 'Latent models',
+  折线图: 'Lines',
+  散点图: 'Scatter',
+  柱状图: 'Bars',
+  分布图: 'Distribution',
+  构成图: 'Composition',
+  最近使用: 'Recent',
+  基础折线图: 'Line chart',
+  堆叠折线图: 'Stacked line chart',
+  平行折线图: 'Parallel coordinates',
+  基础柱状图: 'Bar chart',
+  三维柱状图: '3D bar chart',
+  分组柱状图: 'Grouped bar chart',
+  基础散点图: 'Scatter plot',
+  三维散点图: '3D scatter plot',
+  基础箱线图: 'Box plot',
+  'Q-Q图': 'Q–Q plot',
+  基础饼图: 'Pie chart',
+} satisfies Record<Page, string> & Record<string, string>
+const names = new Map(Object.entries(pages))
+for (const [key, item] of Object.entries(catalog)) names.set(key, item.title)
+
+export function menuName(label: string, language = getLanguage()) {
+  return language === 'en' ? (names.get(label) ?? label) : label
+}

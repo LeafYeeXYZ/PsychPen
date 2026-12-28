@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
 import { useData } from '../../hooks/useData'
+import { useLanguage, useText } from '../../hooks/useLanguage'
 import { useNav, VARIABLE_SUB_PAGES_LABELS } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
 import { ImportTypes } from '../../lib/sheet/formats'
@@ -21,6 +22,8 @@ import { Activity } from '../widgets/Activity'
 const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
 export function ImportData() {
+  const tr = useText()
+  const lang = useLanguage()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const temporary = useData((s) => s.temporary)
@@ -38,6 +41,9 @@ export function ImportData() {
     },
     [],
   )
+  function sampleName(key: Example) {
+    return tr(examples[key].label, examples[key].enLabel)
+  }
   async function load(file?: File, example: Example = 'demo') {
     if (useStates.getState().disabled) return
     const controller = new AbortController()
@@ -47,7 +53,11 @@ export function ImportData() {
     setDisabled(true)
     setError('')
     setReading(true)
-    setProgress(file ? '正在导入 ' + file.name : '正在加载' + examples[example].label)
+    setProgress(
+      file
+        ? tr('正在导入 {0}', 'Importing {0}', file.name)
+        : tr('正在加载{0}', 'Loading {0}', sampleName(example)),
+    )
     try {
       // 读文件时并行准备工作区，空首页不加载统计与表格控件。
       const [{ rows, large, fields }] = await Promise.all([
@@ -58,7 +68,7 @@ export function ImportData() {
       ])
       signal.throwIfAborted()
       setReading(false)
-      setProgress('正在汇总变量')
+      setProgress(tr('正在汇总变量', 'Summarizing variables'))
       await setData(rows, large, fields)
       if (fields?.length)
         useNav.setState({
@@ -66,7 +76,12 @@ export function ImportData() {
           activeVariableViewSubPage: VARIABLE_SUB_PAGES_LABELS.FIELDS,
         })
     } catch (e) {
-      if (!signal.aborted) setError(e instanceof Error ? e.message : '导入失败，请检查文件后重试')
+      if (!signal.aborted)
+        setError(
+          e instanceof Error
+            ? e.message
+            : tr('导入失败，请检查文件后重试', 'Import failed. Check the file and try again'),
+        )
     } finally {
       controller.abort()
       active.current = null
@@ -95,12 +110,17 @@ export function ImportData() {
         if (disabled || !e.dataTransfer.types.includes('Files')) return
         const files = e.dataTransfer.files
         if (files.length === 1) void load(files[0])
-        else setError('每次请选择一个文件')
+        else setError(tr('每次请选择一个文件', 'Choose one file at a time'))
       }}
     >
       <div className="landing-body">
         <h1>PsychPen</h1>
-        <p className="tagline">运行在浏览器内的高性能统计软件</p>
+        <p className="tagline">
+          {tr(
+            '运行在浏览器内的高性能统计软件',
+            'High-performance statistical software for your browser',
+          )}
+        </p>
         <div className="drop-zone">
           <div className="landing-actions">
             <input
@@ -120,7 +140,7 @@ export function ImportData() {
               onClick={() => input.current?.click()}
             >
               <FolderOpen size={18} />
-              导入数据
+              {tr('导入数据', 'Import data')}
             </button>
             <div className="example-choice">
               <button
@@ -130,14 +150,14 @@ export function ImportData() {
                 onClick={() => void load()}
               >
                 <FileSpreadsheet size={17} aria-hidden />
-                打开示例数据
+                {tr('打开示例数据', 'Open example')}
               </button>
               <button
                 type="button"
                 className="paper-button"
                 disabled={disabled}
-                title="选择示例数据"
-                aria-label="选择示例数据"
+                title={tr('选择示例数据', 'Choose an example')}
+                aria-label={tr('选择示例数据', 'Choose an example')}
                 aria-haspopup="dialog"
                 onClick={() => picker.current?.showModal()}
               >
@@ -146,8 +166,12 @@ export function ImportData() {
             </div>
             <dialog ref={picker} aria-labelledby="example-title" className="example-dialog">
               <header>
-                <h2 id="example-title">选择示例数据</h2>
-                <button type="button" aria-label="关闭" onClick={() => picker.current?.close()}>
+                <h2 id="example-title">{tr('选择示例数据', 'Choose an example')}</h2>
+                <button
+                  type="button"
+                  aria-label={tr('关闭', 'Close')}
+                  onClick={() => picker.current?.close()}
+                >
                   <X size={18} aria-hidden />
                 </button>
               </header>
@@ -163,8 +187,8 @@ export function ImportData() {
                 >
                   <FileSpreadsheet size={18} aria-hidden />
                   <span>
-                    {examples[key].label}
-                    <small>{examples[key].hint}</small>
+                    {sampleName(key)}
+                    <small>{tr(examples[key].hint, examples[key].enHint)}</small>
                   </span>
                 </button>
               ))}
@@ -180,14 +204,16 @@ export function ImportData() {
                     className="action-button shrink-0"
                     onClick={() => active.current?.abort()}
                   >
-                    取消导入
+                    {tr('取消导入', 'Cancel import')}
                   </button>
                 )}
               </>
             ) : (
               <>
                 <Upload size={16} aria-hidden />
-                {over ? '松开以导入文件' : '也可以将文件拖到这里'}
+                {over
+                  ? tr('松开以导入文件', 'Drop to import')
+                  : tr('或将文件拖到这里', 'Or drop a file here')}
               </>
             )}
           </div>
@@ -200,13 +226,22 @@ export function ImportData() {
         )}
         <p className="local-note">
           <LockKeyhole size={13} />
-          {temporary ? '存储不可用，关闭或刷新前请导出数据' : '数据保存在当前浏览器中'}
+          {temporary
+            ? tr(
+                '存储不可用，关闭或刷新前请导出数据',
+                'Storage unavailable. Export before closing or refreshing',
+              )
+            : tr('数据保存在当前浏览器中', 'Data stays in this browser')}
         </p>
       </div>
       <footer className="landing-footer">
-        <a href={repo + '/tree/main/docs'} target="_blank" rel="noreferrer">
+        <a
+          href={repo + (lang === 'en' ? '/tree/main/docs/en' : '/tree/main/docs')}
+          target="_blank"
+          rel="noreferrer"
+        >
           <BookOpen size={14} />
-          使用手册
+          {tr('使用手册', 'User guide')}
         </a>
         <a href={repo} title="GPL-3.0" target="_blank" rel="noreferrer">
           GitHub v{version}

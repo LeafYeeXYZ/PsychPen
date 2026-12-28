@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useLanguage } from '../../hooks/useLanguage'
 import {
   MAIN_PAGES_LABELS,
   PLOTS_SUB_PAGES_MAP,
@@ -11,6 +12,7 @@ import {
   useNav,
 } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
+import { menuName } from '../../lib/menu'
 import { CatalogPicker } from './CatalogPicker'
 import { recentMethods } from './methodCatalog'
 
@@ -23,13 +25,19 @@ function Picker<T extends string>({
   onChange: (page: T) => void
   items: T[]
 }) {
+  const lang = useLanguage()
   const disabled = useStates((s) => s.disabled)
   const title = useNav((s) => s.activeMainPage)
   const listId = useId()
   const highlighted = useRef<HTMLButtonElement>(null)
   const [cursor, setCursor] = useState<{ item: T; scroll: boolean } | null>(null)
   const open = cursor !== null && !disabled
-  const label = '选择' + title + '功能'
+  const label =
+    lang === 'en'
+      ? title === '工具'
+        ? 'Choose a tool'
+        : 'Choose a variable operation'
+      : '选择' + title + '功能'
 
   useLayoutEffect(() => {
     if (cursor?.scroll) highlighted.current?.scrollIntoView({ block: 'nearest' })
@@ -72,7 +80,7 @@ function Picker<T extends string>({
         if (event.key.length !== 1) return
         const prefix = event.key.toLowerCase()
         const match = [...items.slice(index + 1), ...items.slice(0, index + 1)].find((item) =>
-          item.toLowerCase().startsWith(prefix),
+          menuName(item, lang).toLowerCase().startsWith(prefix),
         )
         if (!match) return
         next = match
@@ -92,7 +100,7 @@ function Picker<T extends string>({
         aria-expanded={open}
         aria-controls={listId}
         aria-activedescendant={open ? listId + '-' + items.indexOf(cursor.item) : undefined}
-        title={active}
+        title={menuName(active, lang)}
         disabled={disabled}
         onKeyDown={handleKey}
         onBlur={() => setCursor(null)}
@@ -103,7 +111,7 @@ function Picker<T extends string>({
           setCursor(open ? null : { item: active, scroll: true })
         }}
       >
-        <span>{active}</span>
+        <span>{menuName(active, lang)}</span>
         <ChevronDown size={16} aria-hidden />
       </button>
       <div
@@ -133,7 +141,7 @@ function Picker<T extends string>({
               }}
               onClick={() => choose(method)}
             >
-              {method}
+              {menuName(method, lang)}
               {method === active && <Check size={15} aria-hidden />}
             </button>
           )

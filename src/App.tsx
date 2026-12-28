@@ -3,6 +3,7 @@ import {
   BotMessageSquare,
   ChartNoAxesCombined,
   ChartScatter,
+  Languages,
   Moon,
   SlidersHorizontal,
   Sun,
@@ -19,8 +20,11 @@ import { ToolsView } from './components/views/ToolsView'
 import { VariableView } from './components/views/VariableView'
 import { Activity } from './components/widgets/Activity'
 import { useData } from './hooks/useData'
+import { useLanguage, useText } from './hooks/useLanguage'
 import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
 import { useStates, watchTheme } from './hooks/useStates'
+import { setLanguage } from './lib/locale'
+import { menuName } from './lib/menu'
 
 const Controls = lazy(() => import('./components/views/Controls'))
 const StatisticsView = lazy(() =>
@@ -46,42 +50,61 @@ const sections = {
 } as const
 
 function Menu({ openAssistant }: { openAssistant: () => void }) {
+  const tr = useText()
+  const lang = useLanguage()
+  const languageTitle = lang === 'zh' ? 'Switch to English' : '切换到中文'
   const dark = useStates((s) => s.isDarkMode)
   const toggle = useStates((s) => s.toggleTheme)
   const hasData = useData((s) => Boolean(s.data))
   const disabled = useStates((s) => s.disabled)
   const page = useNav((s) => s.activeMainPage)
   const navigate = useNav((s) => s.setMainPage)
-  const modeTitle = dark ? '切换到浅色主题' : '切换到深色主题'
+  const modeTitle = dark
+    ? tr('切换到浅色主题', 'Switch to light mode')
+    : tr('切换到深色主题', 'Switch to dark mode')
   return (
-    <nav aria-label="主导航" className="nav-bar-group">
-      <button
-        className="header-control header-icon"
-        aria-label={modeTitle}
-        title={modeTitle}
-        onClick={toggle}
-      >
-        {dark ? <Sun size={16} /> : <Moon size={16} />}
-      </button>
+    <nav aria-label={tr('主导航', 'Main navigation')} className="nav-bar-group">
+      <div className="nav-settings">
+        <button
+          type="button"
+          className="header-control header-icon"
+          aria-label={languageTitle}
+          title={languageTitle}
+          lang={lang === 'zh' ? 'en' : 'zh-CN'}
+          disabled={disabled}
+          onClick={() => setLanguage(lang === 'zh' ? 'en' : 'zh')}
+        >
+          <Languages size={17} aria-hidden />
+        </button>
+        <button
+          className="header-control header-icon"
+          aria-label={modeTitle}
+          title={modeTitle}
+          onClick={toggle}
+        >
+          {dark ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
+      </div>
       <div className="nav-tabs">
         {Object.values(MAIN_PAGES_LABELS).map((label) => {
+          const caption = menuName(label, lang)
           const Icon = sections[label][1]
           const locked =
             !hasData && label !== MAIN_PAGES_LABELS.DATA && label !== MAIN_PAGES_LABELS.TOOLS
           return (
             <button
               key={label}
-              aria-label={label}
+              aria-label={caption}
               aria-current={page === label ? 'page' : undefined}
-              title={locked ? '导入数据后使用' + label : label}
+              title={locked ? tr('导入数据后使用{0}', 'Import data to use {0}', caption) : caption}
               aria-disabled={locked || disabled}
               onClick={() => {
                 if (!locked && !disabled) navigate(label)
               }}
               className="header-control nav-tab"
             >
-              <Icon size={16} />
-              <span>{label}</span>
+              <Icon size={17} aria-hidden />
+              <span>{caption}</span>
             </button>
           )
         })}
@@ -90,32 +113,35 @@ function Menu({ openAssistant }: { openAssistant: () => void }) {
         className="header-control nav-assistant"
         disabled={disabled}
         onClick={openAssistant}
-        title="AI助手"
-        aria-label="AI助手"
+        title={tr('AI 助手', 'AI assistant')}
+        aria-label={tr('AI 助手', 'AI assistant')}
       >
         <BotMessageSquare size={16} />
-        <span>AI助手</span>
+        <span>{tr('AI 助手', 'AI')}</span>
       </button>
     </nav>
   )
 }
 
 function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
+  const tr = useText()
   return (
     <div role="alert" className="grid h-full place-content-center gap-4 p-6 text-center">
-      <h1>页面加载失败</h1>
-      <p>{error instanceof Error ? error.message : '发生未知错误'}</p>
+      <h1>{tr('页面加载失败', 'Page failed to load')}</h1>
+      <p>{error instanceof Error ? error.message : tr('发生未知错误', 'Unexpected error')}</p>
       <button className="paper-button" onClick={resetErrorBoundary}>
-        返回数据
+        {tr('返回数据', 'Back to data')}
       </button>
       <a href="https://github.com/LeafYeeXYZ/PsychPen/issues" target="_blank" rel="noreferrer">
-        反馈问题
+        {tr('反馈问题', 'Report an issue')}
       </a>
     </div>
   )
 }
 
 export function App() {
+  const lang = useLanguage()
+  const tr = useText()
   const hasData = useData((s) => Boolean(s.data))
   const page = useNav((s) => s.activeMainPage)
   const view = useNav((s) => s.currentPageInfo())
@@ -136,9 +162,14 @@ export function App() {
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
   useEffect(watchTheme, [])
   useEffect(() => {
-    document.title =
-      'PsychPen · ' + (hasData || page !== '数据' ? page : '运行在浏览器内的高性能统计软件')
-  }, [page, hasData])
+    const tagline = tr(
+      '运行在浏览器内的高性能统计软件',
+      'High-performance statistical software for your browser',
+    )
+    document.title = 'PsychPen · ' + (hasData || page !== '数据' ? menuName(page, lang) : tagline)
+    const description = document.querySelector<HTMLMetaElement>('meta[name=description]')
+    if (description) description.content = 'PsychPen · ' + tagline
+  }, [page, hasData, lang, tr])
   const content = (
     <>
       <div className="app-shell bg">
@@ -150,9 +181,9 @@ export function App() {
           <Menu openAssistant={() => setShowAI(true)} />
           {showTable && <DataActions />}
         </header>
-        <main key={view} className="workspace-body" aria-label={view}>
+        <main key={view} className="workspace-body" aria-label={menuName(page, lang)}>
           {waiting ? (
-            <Activity label={`正在加载${page}工作区`} />
+            <Activity label={tr('正在加载{0}工作区', 'Loading {0}', menuName(page, lang))} />
           ) : (
             <Page key={analysis ? revision : page} />
           )}
@@ -162,7 +193,7 @@ export function App() {
         <Suspense
           fallback={
             <div className="runtime-status">
-              <Activity variant="inline" label="正在打开 AI 助手" />
+              <Activity variant="inline" label={tr('正在打开 AI 助手', 'Opening AI assistant')} />
             </div>
           }
         >
@@ -170,7 +201,7 @@ export function App() {
             title={
               <span className="drawer-title">
                 <BotMessageSquare size={18} aria-hidden />
-                AI 助手
+                {tr('AI 助手', 'AI assistant')}
               </span>
             }
             closeIcon={<X size={18} aria-hidden />}
@@ -183,7 +214,9 @@ export function App() {
               onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
             }}
           >
-            <Suspense fallback={<Activity label="正在加载 AI 助手" />}>
+            <Suspense
+              fallback={<Activity label={tr('正在加载 AI 助手', 'Loading AI assistant')} />}
+            >
               <AI key={dataset} close={() => setShowAI(false)} />
             </Suspense>
           </Drawer>
@@ -203,7 +236,7 @@ export function App() {
       <Suspense
         fallback={
           <div className="bg h-full">
-            <Activity label="正在加载工作区" />
+            <Activity label={tr('正在加载工作区', 'Loading workspace')} />
           </div>
         }
       >
