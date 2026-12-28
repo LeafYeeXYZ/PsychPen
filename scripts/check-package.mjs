@@ -79,12 +79,12 @@ try {
       '-e',
       `
     import { readFileSync } from 'node:fs'
-    import { quickStart, sampleSize } from './packageConsumer.mjs'
+    import { quickStart, sampleSize, figureStatistics } from './packageConsumer.mjs'
     import { examples } from './packageExamples.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const demo=quickStart([1,2,3,4,5],[1,3,2,5,4])
     const values=await examples(JSON.parse(readFileSync('samples.json','utf8')))
-    console.log(JSON.stringify({values,demo,sampleSize}))
+    console.log(JSON.stringify({values,demo,sampleSize,figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
@@ -95,13 +95,27 @@ try {
   assert.equal(methods.length, 48)
   assert.deepEqual(new Set(Object.keys(output.values)), new Set([...methods, 'POWER']))
   for (const [name, value] of Object.entries(output.values)) assert(Number.isFinite(value), name)
+  const { figures } = output
+  assert.equal(figures.n, 5)
+  assert(Math.abs(figures.se - Math.sqrt(0.5)) < 1e-12)
+  assert.equal(figures.median, 3)
+  assert.deepEqual(figures.counts, [2, 3])
+  assert.equal(figures.bandwidth, 1)
+  assert.equal(figures.quantiles, 5)
+  assert.equal(figures.midpoint, 0.2)
+  assert.equal(figures.fitted, 3)
+  assert(figures.interval[0] < 3 && figures.interval[1] > 3)
+  assert(figures.slope[0] < 0.8 && figures.slope[1] > 0.8)
   assert.equal(output.sampleSize, 85)
   assert(Math.abs(output.demo.rho - 0.8) < 1e-14)
   assert(
     Math.abs(output.values.STRUCTURAL_EQUATION_MODEL - output.values.SIMPLE_MEDIATOR_TEST) < 1e-8,
   )
   console.log(archive.id, archive.size, 'bytes packed,', archive.unpackedSize, 'bytes installed')
-  console.log(imports.length, 'entry points, 48 methods, power, ESM and declarations passed')
+  console.log(
+    imports.length,
+    'entry points, 48 methods, power, figure statistics, ESM and declarations passed',
+  )
 } finally {
   rmSync(scratch, { recursive: true, force: true })
 }

@@ -11,6 +11,14 @@ export { frequencies, goodnessOfFit, chiSquare, mcnemar } from './categorical.ts
 export { pearson, spearman, partialCorrelation, compareCorrelations } from './correlation.ts'
 export {
   describe,
+  meanSummary,
+  meanError,
+  type ErrorSize,
+  boxSummary,
+  histogram,
+  quantilePairs,
+  densityCurve,
+  likertSummary,
   sum,
   mean,
   median,
@@ -56,6 +64,8 @@ export { latentProfiles, type ProfileOptions } from './profiles.ts'
 export { mannWhitney, wilcoxon, kruskalWallis, friedman, ranks, fisherExact } from './ranks.ts'
 export {
   linearRegression,
+  fitTrend,
+  type Trend,
   hierarchicalRegression,
   stepwiseRegression,
   moderation,

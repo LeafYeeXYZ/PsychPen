@@ -1,5 +1,15 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import { linearRegression, pearson, spearman, power, type CFAOptions } from 'psychpen'
+import {
+  boxSummary,
+  densityCurve,
+  histogram,
+  likertSummary,
+  meanError,
+  meanSummary,
+  quantilePairs,
+} from 'psychpen/descriptive'
+import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { cfa, sem } from 'psychpen/sem'
 
 export function quickStart(x: number[], y: number[]) {
@@ -39,3 +49,20 @@ export const sampleSize: number = (
 ).n
 // @ts-expect-error The public declarations must reject nonnumeric columns.
 export const invalid = () => spearman(['1'], [2])
+
+export function figureStatistics(x: number[], y: number[]) {
+  const { n, sd } = meanSummary(x)
+  const trend = fitTrend(x, y)
+  return {
+    n,
+    se: meanError(n, sd, 'se'),
+    median: boxSummary(x).box[2],
+    counts: histogram(x, { bins: 2 }).map((bin) => bin.count),
+    bandwidth: densityCurve(x, 1).bandwidth,
+    quantiles: quantilePairs(null, x, 5, true).points.length,
+    midpoint: likertSummary(x)[2].proportion,
+    fitted: trend.predict(3),
+    interval: trend.interval(3),
+    slope: new LinearRegressionOne(x, y).slopeInterval(),
+  }
+}

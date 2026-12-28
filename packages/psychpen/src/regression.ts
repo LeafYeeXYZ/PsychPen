@@ -192,3 +192,5 @@ export function moderation(
     regions: levels.length ? undefined : regionsOfSignificance(fit.model, w, controls.length),
   }
 }
+
+export * from './core/regression/trend.ts'

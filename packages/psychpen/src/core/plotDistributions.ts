@@ -1,0 +1,246 @@
+import { tx } from '../locale.ts'
+import { vector } from '../validation.ts'
+import { mean, quantile, std } from './base.ts'
+import { p2t, p2z } from './distribution/index.ts'
+
+export function meanSummary(sample: number[]) {
+  vector(sample)
+  const n = sample.length
+  const sd = n > 1 ? std(sample) : undefined
+  return { n, mean: mean(sample), sd }
+}
+
+export type ErrorSize = number | 'se' | 'ci'
+/** Half-width for the sample mean. A single observation has no sample SD. */
+export function meanError(n: number, sd: number | undefined, kind: ErrorSize) {
+  if (
+    !Number.isSafeInteger(n) ||
+    n < 0 ||
+    (sd != null && (!Number.isFinite(sd) || sd < 0)) ||
+    (typeof kind === 'number' ? !Number.isFinite(kind) || kind < 0 : kind !== 'ci' && kind !== 'se')
+  )
+    throw new RangeError(
+      tx('请检查样本量、标准差和误差棒类型。', 'Check the sample size, SD and error bar type.'),
+    )
+  if (kind === 0 || n < 2 || sd == null) return undefined
+  if (typeof kind === 'number') return kind * sd
+  return (sd / Math.sqrt(n)) * (kind === 'ci' ? p2t(0.05, n - 1) : 1)
+}
+
+export function boxSummary(values: number[]) {
+  if (!values.length || !values.every(Number.isFinite))
+    throw new Error(
+      tx('每个箱体至少需要一条有效的数值记录', 'Each box needs at least one valid numeric value.'),
+    )
+  const sample = values.toSorted((a, b) => a - b)
+  const q1 = quantile(sample, 0.25, true)
+  const median = quantile(sample, 0.5, true)
+  const q3 = quantile(sample, 0.75, true)
+  const margin = (q3 - q1) * 1.5
+  let left = 0
+  let right = sample.length - 1
+  while (sample[left] < q1 - margin) left++
+  while (sample[right] > q3 + margin) right--
+  return {
+    box: [sample[left], q1, median, q3, sample[right]],
+    outliers: [...sample.slice(0, left), ...sample.slice(right + 1)],
+  }
+}
+
+export function quantilePairs(
+  a: number[] | null,
+  b: number[] | null,
+  count: number,
+  scale: boolean,
+) {
+  if ((!a && !b) || !Number.isInteger(count) || count < 4 || count > 1000)
+    throw new RangeError(
+      tx('请选择样本和 4 至 1000 个分位点', 'Select a sample and 4 to 1,000 quantiles.'),
+    )
+  const prepare = (col: number[] | null) => {
+    if (!col) return p2z
+    vector(col, 2)
+    const sorted = col.toSorted((x, y) => x - y)
+    const center = scale ? mean(col) : 0
+    const spread = scale ? std(col) : 1
+    if (!(spread > 0))
+      throw new RangeError(
+        tx(
+          '标准化要求变量的标准差大于零',
+          'Standardization requires a positive standard deviation.',
+        ),
+      )
+    return (p: number) => (quantile(sorted, p, true) - center) / spread
+  }
+  const x = prepare(a),
+    y = prepare(b)
+  const points = Array.from({ length: count }, (_, i) => {
+    const p = (i + 1) / (count + 1)
+    return [x(p), y(p)] as [number, number]
+  })
+  const reference = [0.25, 0.75].map((p) => [x(p), y(p)] as [number, number])
+  return { points, reference }
+}
+
+/** Equal-width, left-closed bins. The final bin includes its right boundary. */
+export function histogram(values: number[], options: { bins?: number; width?: number } = {}) {
+  vector(values)
+  const { bins, width } = options
+  if (
+    (width != null && bins != null) ||
+    (bins != null && (!Number.isInteger(bins) || bins < 1 || bins > 200)) ||
+    (width != null && (!(width > 0) || !Number.isFinite(width)))
+  )
+    throw new RangeError(
+      tx('请指定正组距或 1 至 200 个分箱。', 'Choose a positive width or 1 to 200 bins.'),
+    )
+  const data = values.toSorted((a, b) => a - b)
+  const n = data.length
+  const lower = data[0],
+    span = data[n - 1] - lower
+  const fd = (2 * (quantile(data, 0.75, true) - quantile(data, 0.25, true))) / Math.cbrt(n)
+  const count =
+    span === 0
+      ? 1
+      : width != null
+        ? Math.max(1, Math.ceil(span / width - 1e-12))
+        : (bins ?? Math.min(200, Math.max(1, Math.ceil(fd > 0 ? span / fd : Math.log2(n) + 1))))
+  const step = width ?? (span === 0 ? Math.max(1, Math.abs(lower) * 0.01) : span / count)
+  const start = span === 0 ? lower - step / 2 : lower
+  if (count > 200 || !Number.isFinite(start + count * step) || !(start + step > start))
+    throw new RangeError(
+      tx(
+        '分箱过多或组距过小，请增大组距。',
+        'Too many bins or insufficient precision. Increase the bin width.',
+      ),
+    )
+  const result = Array.from({ length: count }, (_, i) => ({
+    lower: start + i * step,
+    upper: i === count - 1 ? Math.max(start + count * step, data[n - 1]) : start + (i + 1) * step,
+    count: 0,
+    density: 0,
+  }))
+  let index = 0
+  for (const value of data) {
+    // A computed interior edge such as 3 * 0.1 may be one ulp above the observed 0.3.
+    while (index < count - 1) {
+      const edge = result[index].upper
+      const tolerance = Math.min(
+        step * 1e-10,
+        Number.EPSILON * Math.max(Math.abs(edge), Math.abs(start), Math.abs(value)),
+      )
+      if (value < edge - tolerance) break
+      index++
+    }
+    result[index].count++
+  }
+  for (const bin of result) {
+    if (!(bin.upper > bin.lower))
+      throw new RangeError(
+        tx('组距过小，请调整数据单位。', 'Rescale the data or use a larger bin width.'),
+      )
+    bin.density = bin.count / n / step
+    if (!Number.isFinite(bin.density))
+      throw new RangeError(
+        tx('密度超出数值范围，请调整单位。', 'Rescale the data to obtain finite densities.'),
+      )
+  }
+  return result
+}
+
+/** Gaussian KDE with a robust normal-reference bandwidth. */
+export function densityCurve(sample: number[], bandwidth?: number) {
+  vector(sample, 2)
+  const sorted = sample.toSorted((a, b) => a - b)
+  const sd = std(sorted)
+  const spread = (quantile(sorted, 0.75, true) - quantile(sorted, 0.25, true)) / 1.34
+  const h = bandwidth ?? 0.9 * Math.min(spread || sd, sd) * sample.length ** -0.2
+  if (!(h > 0) || !Number.isFinite(h))
+    throw new RangeError(
+      tx(
+        '密度估计需要有变异的数据或正带宽。',
+        'Density estimation needs variation or a positive bandwidth.',
+      ),
+    )
+  const low = sorted[0] - 3 * h,
+    high = sorted[sorted.length - 1] + 3 * h
+  if (!Number.isFinite(high - low) || !(high > low))
+    throw new RangeError(tx('请调整带宽或数据尺度。', 'Adjust the bandwidth or rescale the data.'))
+  const factor = 1 / (Math.sqrt(2 * Math.PI) * h * sample.length)
+  // Include local support around observations when a distant outlier would make
+  // the regular grid skip the central peak. Separate clusters share no mass beyond 9h.
+  const grid = new Set(Array.from({ length: 161 }, (_, i) => low + (high - low) * (i / 160)))
+  if ((high - low) / h > 80) {
+    let last = -Infinity
+    for (const v of sorted) {
+      if (v - last < h / 2) continue
+      last = v
+      if (grid.size > 8192)
+        throw new RangeError(
+          tx(
+            '数据跨度相对带宽过大，请调整数据尺度或带宽。',
+            'The data span is too large for this bandwidth. Rescale the data or increase the bandwidth.',
+          ),
+        )
+      for (let j = -24; j <= 24; j++) {
+        const x = v + (j * h) / 4
+        if (x >= low && x <= high) grid.add(x)
+      }
+    }
+  }
+  let first = 0
+  const points = Array.from(grid)
+    .toSorted((a, b) => a - b)
+    .map((x) => {
+      while (first < sorted.length && x - sorted[first] > 9 * h) first++
+      let total = 0
+      for (let j = first; j < sorted.length; j++) {
+        const d = (x - sorted[j]) / h
+        if (d < -9) break
+        total += Math.exp(-0.5 * d * d)
+      }
+      return [x, total * factor] as [number, number]
+    })
+  return { bandwidth: h, points }
+}
+
+/** Ordered response shares on a diverging axis. Center half of a neutral tier on each side. */
+export function likertSummary(values: number[], first = 1, levels = 5) {
+  vector(values)
+  if (
+    !Number.isSafeInteger(first) ||
+    !Number.isInteger(levels) ||
+    levels < 2 ||
+    levels > 9 ||
+    !Number.isSafeInteger(first + levels - 1)
+  )
+    throw new RangeError(
+      tx(
+        '请指定首个整数分值和 2 至 9 个等级。',
+        'Choose an integer starting score and 2 to 9 levels.',
+      ),
+    )
+  const counts = Array<number>(levels).fill(0)
+  for (const v of values) {
+    if (!Number.isInteger(v) || v < first || v >= first + levels)
+      throw new RangeError(
+        tx('题目包含超出指定等级的分值。', 'Some responses fall outside the specified levels.'),
+      )
+    counts[v - first]++
+  }
+  const middle = Math.floor(levels / 2)
+  const left =
+    counts.slice(0, middle).reduce((s, v) => s + v, 0) + (levels % 2 ? counts[middle] / 2 : 0)
+  let start = -left
+  return counts.map((count, i) => {
+    const from = start / values.length
+    start += count
+    return {
+      score: i + first,
+      count,
+      proportion: count / values.length,
+      from,
+      to: start / values.length,
+    }
+  })
+}

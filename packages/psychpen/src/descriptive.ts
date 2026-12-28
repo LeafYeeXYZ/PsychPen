@@ -25,3 +25,5 @@ export function describe(values: number[]) {
     range: sorted[sorted.length - 1] - sorted[0],
   }
 }
+
+export * from './core/plotDistributions.ts'

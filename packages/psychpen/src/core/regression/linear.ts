@@ -1,7 +1,8 @@
 import { tx } from '../../locale.ts'
+import { checkAlpha } from '../../validation.ts'
 import { sp, ssDiff } from '../base.ts'
 import { isNegligibleSS, RELATIVE_TOLERANCE } from '../center.ts'
-import { f2p, t2p } from '../distribution/index.ts'
+import { f2p, p2t, t2p } from '../distribution/index.ts'
 
 function dot(a: number[], b: number[]) {
   return sp(a, b, [0, 0])
@@ -1021,6 +1022,13 @@ export class LinearRegressionOne {
     this.t = Math.sign(this.b1) * Math.sqrt(Math.abs(this.F))
     this.p = f2p(this.F, this.dfR, this.dfE, false)
     this.SEb1 = Math.sqrt(this.SSe / (this.dfE * this.SSx))
+  }
+  /** Two-sided t interval for the slope. No inference is available for a perfect fit. */
+  slopeInterval(alpha = 0.05): [number, number] | undefined {
+    checkAlpha(alpha)
+    if (!Number.isFinite(this.SEb1)) return undefined
+    const half = p2t(alpha, this.dfE) * this.SEb1
+    return [this.b1 - half, this.b1 + half]
   }
   #xOrigin: number
   #xOffset: number
