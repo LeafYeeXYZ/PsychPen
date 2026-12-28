@@ -60,7 +60,9 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 1. 点击「打开示例数据」，载入 300 条阅读与学习模拟记录。
 2. 在「统计」中搜索 `Spearman`，选择「阅读兴趣」和「自主支持」，点击「计算」。结果为 ρ = .436，双侧 p < .001。
-3. 在「绘图」中选择「基础散点图」，用相同的两列变量[绘制散点图](readme/intro-2.png)，点击「保存图片」下载 PNG。
+3. 在「绘图」中选择「基础散点图」，用自主支持做横轴，阅读兴趣做纵轴，[显示线性拟合与置信带](readme/intro-2.png)。点击「生成」，再保存 SVG 或 300、600 dpi 的 PNG。
+
+[18 种静态统计图](docs/plots.md)覆盖分布、重复测量、相关和效应量。独立图可与统计表一起编排，导出 Word 或 Markdown。
 
 ## 统计方法
 
@@ -102,4 +104,4 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## Citation
 
-Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.23.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.23.0
+Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.24.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.24.0

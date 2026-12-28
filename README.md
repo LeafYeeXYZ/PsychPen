@@ -60,7 +60,9 @@ Import a spreadsheet, score a questionnaire, fit a model and export the results 
 
 1. Select **Open example** to load 300 simulated observations.
 2. In **Statistics**, search for `Spearman`. Select `ReadingInterest` and `AutonomySupport`, then choose **Calculate**. You should get ρ = .436, two-tailed p < .001.
-3. In **Plots**, choose **Scatter plot** and use the same columns. Select **Plot**, then **Save image** for a PNG.
+3. In **Plots**, plot `ReadingInterest` against `AutonomySupport`. Choose a [scatter plot with a fitted line and confidence band](readme/en/scatter.png), select **Plot**, then save SVG or PNG at 300 or 600 dpi.
+
+[18 static plot types](docs/en/plots.md) cover distributions, repeated measures, correlations and effect estimates. Add figures to the same Word or Markdown report as your statistical tables.
 
 ## Statistical methods
 
@@ -102,4 +104,4 @@ Across 95 unrounded values, the largest absolute difference was 8.032 × 10⁻�
 
 ## Citation
 
-Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.23.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.23.0
+Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.24.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.24.0

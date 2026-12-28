@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.24.0
+
+- Draw [18 static figures](docs/en/plots.md) with local fonts, paper widths and SVG or 300/600 dpi PNG export. Histograms, paired plots, rainclouds, correlation heatmaps and interval plots share one native renderer. Grouped heatmaps and scatterplot matrices replace the 3D views.
+- Add figures to Word and Markdown reports. Changing the data or settings blocks stale downloads. Regression results include coefficient plots with 95% confidence intervals.
+- Use the [figure statistics API](docs/en/api.md#figure-statistics) for bins, densities, quantiles, trend lines and intervals. The library has no runtime dependencies.
+
+[18 种静态统计图](docs/plots.md)统一使用本地 Maple Mono 和寒蝉圆黑体。新增直方图、配对连线图、雨云图、相关热图、森林图等，用分组热图和散点图矩阵替代三维图。绘图与报告移除第三方绘图库。
+
+按毫米设置图宽，保存 SVG 或 300、600 dpi 的 PNG。图形可与统计表一起导出 Word 或 Markdown。改动变量或版式后，须重新生成或撤销更改才能保存。线性回归可查看带 95% 置信区间的系数图。
+
+[绘图统计量](docs/api.md#绘图统计量) · [数值与浏览器验证](docs/verification.md#3240-静态统计图) · [网页体积](docs/performance.md#3240-静态绘图)
+
 ## 3.23.0
 
 - Install [psychpen](https://www.npmjs.com/package/psychpen) with `npm install psychpen`. The typed, dependency-free ES modules cover all 48 statistical methods and power analysis. The web app shares the same source.
