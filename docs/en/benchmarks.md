@@ -4,7 +4,7 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
 
-Of 454 results, **347 were within 10⁻⁹ of R**. In the four confirmatory factor analyses shown below, standardized loadings differed by at most **3.44 × 10⁻⁷** and χ² by at most **2.91 × 10⁻⁵**.
+Of 454 results, **353 were within 10⁻⁹ of R**. In the four confirmatory factor analyses shown below, standardized loadings differed by at most **3.44 × 10⁻⁷** and χ² by at most **2.91 × 10⁻⁵**.
 
 [Timings](../package-benchmarks.csv) · [R comparison](../package-accuracy.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -97,8 +97,8 @@ Differences use the units of the original statistic. The [individual results](..
 | Ordinal logistic · bfi                      |  2,694 |      13.2× |         43.6× |  1.13 × 10⁻⁵ |
 | Multinomial logistic · NeuroCog             |    242 |      4.15× |         10.1× |  7.02 × 10⁻⁶ |
 | ROC curve · NeuroCog                        |    242 |      21.5× |          168× | 2.22 × 10⁻¹⁵ |
-| Random intercept · MathAchieve              |  7,185 |      27.9× |         61.7× |  2.08 × 10⁻⁷ |
-| Random slope · sleepstudy                   |    180 |      60.4× |          221× |       0.0104 |
+| Random intercept · MathAchieve              |  7,185 |      26.3× |         58.1× | 7.28 × 10⁻¹² |
+| Random slope · sleepstudy                   |    180 |      56.5× |          207× |       0.0104 |
 | Simple mediation · NeuroCog                 |    242 |      35.5× |          186× | 5.55 × 10⁻¹⁶ |
 | Parallel mediation · NeuroCog               |    242 |      6.59× |         24.4× | 8.33 × 10⁻¹⁷ |
 | Moderation · NeuroCog                       |    242 |      4.76× |         24.6× | 1.94 × 10⁻¹⁵ |
@@ -120,7 +120,7 @@ Differences use the units of the original statistic. The [individual results](..
 | CFA (FIML) · bfi                            |  2,800 |        36× |          142× |  2.91 × 10⁻⁵ |
 | CFA (WLSMV) · bfi                           |  2,694 |      26.1× |         83.2× |  3.83 × 10⁻⁶ |
 | Path analysis · NeuroCog                    |    242 |       261× |         1020× | 8.88 × 10⁻¹⁶ |
-| Latent profiles · NeuroCog                  |    242 |      8.95× |         41.7× |   4.1 × 10⁻⁸ |
+| Latent profiles · NeuroCog                  |    242 |      7.24× |         33.8× |  4.83 × 10⁻⁸ |
 
 ## Data and models
 

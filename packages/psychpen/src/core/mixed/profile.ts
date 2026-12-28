@@ -116,6 +116,66 @@ function covarianceScore(
     : [scale * q00 * a]
 }
 
+// 对每个实测间隔的 r = rho^gap 求导。白化残差 (a-rb)/sqrt(1-r²)
+// 的导数为 (ra-b)/(1-r²)^(3/2)。二次型还要计入随机效应的条件协方差，
+// REML 再加上固定效应的投影项。
+function arScore(
+  { groups: { order, begin, count }, columns, time, random, reml, p, d }: Design,
+  {
+    beta,
+    inverse,
+    sigma2,
+    rho,
+  }: { beta: number[]; inverse: number[][]; sigma2: number; rho: number },
+  best: Float64Array,
+  conditional: Float64Array,
+) {
+  if (!time) return 0
+  const m = p + 1
+  const left = new Float64Array(p),
+    right = new Float64Array(p)
+  let total = 0
+  for (let g = 0; g < count; g++) {
+    const u = 2 * g * m,
+      v = u + m
+    const d00 = conditional[3 * g],
+      d01 = conditional[3 * g + 1],
+      d11 = conditional[3 * g + 2]
+    for (let k = begin[g] + 1; k < begin[g + 1]; k++) {
+      const i = order[k],
+        prev = order[k - 1]
+      const gap = time[i] - time[prev]
+      const r = rho ** gap,
+        variance = (1 - r) * (1 + r)
+      const dr = gap * rho ** (gap - 1) * (1 - rho) * (1 + rho)
+      const z = 1 - r
+      const a = random ? random.x[i] - r * random.x[prev] : 0
+      const b = random ? r * random.x[i] - random.x[prev] : 0
+      let product = -z * z * d00 + z * (b - a) * d01 + a * b * d11
+      let e = 0,
+        f = 0
+      for (let j = p; j >= 0; j--) {
+        const col = columns[j]
+        const l = col[i] - r * col[prev] - z * best[u + j] - a * best[v + j]
+        const h = r * col[i] - col[prev] + z * best[u + j] - b * best[v + j]
+        if (j === p) {
+          e = l
+          f = h
+        } else {
+          left[j] = l
+          right[j] = h
+          e -= beta[j] * l
+          f -= beta[j] * h
+        }
+      }
+      product += (e * f) / sigma2
+      if (reml) for (let j = 0; j < p; j++) product += left[j] * dot(inverse[j], right)
+      total += (dr * (product / variance - r)) / variance
+    }
+  }
+  return (2 * total) / d
+}
+
 export function profiler(data: Design) {
   const {
     random,
@@ -142,7 +202,8 @@ export function profiler(data: Design) {
     const info = cross.map((row) => row.slice())
     let logdet = cache.logdet
     const m = p + 1
-    const best = diagnostics ? new Float64Array(2 * count * m) : undefined
+    const conditional = time && differentiate ? new Float64Array(3 * count) : undefined
+    const best = diagnostics || conditional ? new Float64Array(2 * count * m) : undefined
     for (let g = 0; g < count; g++) {
       const start = g * stride,
         u = start + 3,
@@ -156,6 +217,11 @@ export function profiler(data: Design) {
       const d00 = (g00 + det * w) / h,
         d01 = (g01 - det * t) / h,
         d11 = (g11 + det * s) / h
+      if (conditional) {
+        conditional[3 * g] = d00
+        conditional[3 * g + 1] = d01
+        conditional[3 * g + 2] = d11
+      }
       for (let j = 0; j < m; j++) {
         const r = local[u + j],
           q = random ? local[v + j] : 0
@@ -178,6 +244,7 @@ export function profiler(data: Design) {
     if (!Number.isFinite(value)) return
     const fit = { value, beta, inverse: normal.inverse, sigma2, g00, g01, g11, rho, best }
     const score = differentiate ? covarianceScore(data, cache, x, fit) : undefined
+    if (score && conditional && best) score.push(arScore(data, fit, best, conditional))
     return { ...fit, score }
   }
 }

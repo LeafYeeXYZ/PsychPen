@@ -84,8 +84,10 @@ function fit(
   const normalizer = new Float64Array(k)
   const precision = new Float64Array(k * p)
   const tolerance = refine ? 1e-14 : 1e-9
+  const limit = refine ? 250 : 500
+  let change = Infinity
   let previous = -Infinity
-  for (let step = 1; step <= (refine ? 100 : 500); step++) {
+  for (let step = 1; step <= limit; step++) {
     for (let c = 0; c < k; c++) {
       let norm = Math.log(prior[c])
       for (let j = 0; j < p; j++) {
@@ -95,7 +97,8 @@ function fit(
       }
       normalizer[c] = norm
     }
-    let ll = 0
+    let ll = 0,
+      correction = 0
     weights.fill(0)
     for (let i = 0; i < n; i++) {
       const offset = i * k
@@ -116,23 +119,30 @@ function fit(
         posterior[offset + 1] = first ? low : high
         weights[0] += posterior[offset]
         weights[1] += posterior[offset + 1]
-        ll += peak + Math.log1p(ratio)
-        continue
+        peak += Math.log1p(ratio)
+      } else {
+        let sum = 0
+        for (let c = 0; c < k; c++) {
+          const prob = Math.exp(posterior[offset + c] - peak)
+          posterior[offset + c] = prob
+          sum += prob
+        }
+        peak += Math.log(sum)
+        for (let c = 0; c < k; c++) {
+          posterior[offset + c] /= sum
+          weights[c] += posterior[offset + c]
+        }
       }
-      let sum = 0
-      for (let c = 0; c < k; c++) {
-        const prob = Math.exp(posterior[offset + c] - peak)
-        posterior[offset + c] = prob
-        sum += prob
-      }
-      ll += peak + Math.log(sum)
-      for (let c = 0; c < k; c++) {
-        posterior[offset + c] /= sum
-        weights[c] += posterior[offset + c]
-      }
+      // 补偿累加，避免大样本求和误差干扰最后几轮的似然比较。
+      const term = peak - correction
+      const next = ll + term
+      correction = next - ll - term
+      ll = next
     }
     if (!Number.isFinite(ll) || ll < previous - 1e-7) return
-    if (Math.abs(ll - previous) <= tolerance * (1 + Math.abs(ll))) {
+    // 似然稳定后，类别比例和后验概率仍可能变化。只对胜出的起点继续求精。
+    const stable = Math.abs(ll - previous) <= tolerance * (1 + Math.abs(ll))
+    if (stable && (!refine || change <= 1e-12 || step === limit)) {
       if (weights.some((v) => v < 2 - 1e-8)) return
       return {
         k,
@@ -146,16 +156,19 @@ function fit(
     }
     if (weights.some((v) => v < 1e-8)) return
     previous = ll
-    means.fill(0)
+    change = 0
     variances.fill(0)
     for (let c = 0; c < k; c++) {
+      if (refine) change = Math.max(change, Math.abs(prior[c] - weights[c] / n))
       prior[c] = weights[c] / n
       for (let j = 0; j < p; j++) {
         const index = c * p + j
         let sum = 0,
           ss = 0
         for (let i = 0; i < n; i++) sum += posterior[i * k + c] * x[j][i]
-        means[index] = sum / weights[c]
+        const mean = sum / weights[c]
+        if (refine) change = Math.max(change, Math.abs(mean - means[index]))
+        means[index] = mean
         for (let i = 0; i < n; i++) ss += posterior[i * k + c] * (x[j][i] - means[index]) ** 2
         if (varying) variances[index] = ss / weights[c]
         else variances[j] += ss / n
@@ -163,6 +176,10 @@ function fit(
     }
     if (!varying) for (let c = 1; c < k; c++) variances.copyWithin(c * p, 0, p)
     if (variances.some((v) => !Number.isFinite(v) || v <= 1e-6)) return
+    // precision 仍为上一轮的 1/(2σ²)，用相对变化检查小方差。
+    if (refine)
+      for (let j = 0; j < variances.length; j++)
+        change = Math.max(change, Math.abs(2 * precision[j] * variances[j] - 1))
   }
 }
 

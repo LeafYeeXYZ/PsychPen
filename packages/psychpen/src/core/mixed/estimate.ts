@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { positive, symmetric } from '../matrix.ts'
+import { dot, positive, symmetric } from '../matrix.ts'
 import { bounded, minimize } from '../optimize.ts'
 import type { Design } from './design.ts'
 import { profiler, type Profile } from './profile.ts'
@@ -8,19 +8,6 @@ function gradient(profile: Profile, x: number[]) {
   const fit = profile(x, false, true)
   if (!fit?.score) return
   const { value, score: g } = fit
-  // 只有 AR(1) 的相关参数需要重新白化后做中心差分。
-  if (g.length < x.length) {
-    const i = g.length,
-      v = x[i]
-    const h = 1e-5 * Math.max(1, Math.abs(v)),
-      trial = x.slice()
-    trial[i] = v + h
-    const plus = profile(trial)?.value
-    trial[i] = v - h
-    const minus = profile(trial)?.value
-    if (plus === undefined || minus === undefined) return
-    g.push((plus - minus) / (2 * h))
-  }
   return g.every(Number.isFinite) ? { value, gradient: g } : undefined
 }
 
@@ -41,6 +28,36 @@ function curvature(profile: Profile, x: number[]) {
   )
 }
 
+// 似然值舍入为同一个数时，利用已有的梯度和曲率求解 score = 0。
+// 只在正定的局部邻域内细化，避免把方差边界误当成内点。
+function refine(profile: Profile, start: number[], random: boolean) {
+  const boundary = (x: number[]) => Math.abs(x[0]) < 1e-5 || (random && Math.abs(x[2]) < 1e-5)
+  if (boundary(start)) return { x: start, unreliable: true }
+  const hessian = curvature(profile, start)
+  if (!hessian) return { x: start, unreliable: true }
+  let x = start
+  let fit = gradient(profile, x)
+  // 初值已收敛，复用局部曲率即可校正剩余的微小偏差。
+  for (let i = 0; fit && i < 3; i++) {
+    const g = fit.gradient
+    const delta = hessian.inverse.map((row) => dot(row, g))
+    if (delta.every((v, j) => Math.abs(v) <= 4 * Number.EPSILON * (1 + Math.abs(x[j])))) break
+    if (delta.some((v, j) => Math.abs(v) > 1e-3 * (1 + Math.abs(x[j])))) break
+    const next = x.map((v, j) => v - delta[j])
+    if (boundary(next) || next[0] * x[0] <= 0 || (random && next[2] * x[2] <= 0)) break
+    const trial = gradient(profile, next)
+    if (
+      !trial ||
+      trial.value > fit.value + 64 * Number.EPSILON * (1 + Math.abs(fit.value)) ||
+      dot(trial.gradient, trial.gradient) >= dot(g, g)
+    )
+      break
+    x = next
+    fit = trial
+  }
+  return { x, unreliable: false }
+}
+
 function intercept(profile: Profile) {
   const f = (v: number) => profile([Math.sqrt(Math.expm1(v))])?.value ?? Infinity
   const v = bounded(f, 0, 24)
@@ -50,12 +67,12 @@ function intercept(profile: Profile) {
 export function estimate(data: Design, initial?: number) {
   const { random, time } = data
   const profile = profiler(data)
-  let x: number[]
-  if (!random && !time) x = [intercept(profile)]
+  let start: number[]
+  if (!random && !time) start = [intercept(profile)]
   else {
     const scale = Math.max(0.15, Math.min(initial ?? 1, 5))
-    const start = random ? [scale, 0, 0.4] : [scale]
-    const starts = time ? [0, 0.65, -0.65].map((q) => [...start, q]) : [start]
+    const base = random ? [scale, 0, 0.4] : [scale]
+    const starts = time ? [0, 0.65, -0.65].map((q) => [...base, q]) : [base]
     let best: ReturnType<typeof minimize> | undefined
     for (const init of starts) {
       const fit = minimize(init, (v) => gradient(profile, v), {
@@ -71,8 +88,9 @@ export function estimate(data: Design, initial?: number) {
           'Mixed model failed to converge. Check scales or simplify the random effects and residual structure',
         ),
       )
-    x = best.x
+    start = best.x
   }
+  const { x, unreliable } = refine(profile, start, !!random)
   const fit = profile(x, true)
   if (!fit)
     throw new Error(
@@ -81,8 +99,6 @@ export function estimate(data: Design, initial?: number) {
         'Mixed model estimation failed. Check collinearity and within-group variation',
       ),
     )
-  const unreliable =
-    Math.abs(x[0]) < 1e-5 || !!(random && Math.abs(x[2]) < 1e-5) || !curvature(profile, x)
   const sigma2 = fit.sigma2 * data.scale * data.scale
   if (!(sigma2 > 0 && Number.isFinite(sigma2))) {
     throw new RangeError(

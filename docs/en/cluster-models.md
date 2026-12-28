@@ -19,3 +19,5 @@ Check convergence, boundary estimates and the number of observations per person.
 ## Latent profiles
 
 Open **Latent profiles** and select Motivation and Efficacy. Compare class sizes, fit statistics and the patterns of indicator means. A class label alone conveys no ranking. Inspect the posterior probabilities for uncertainty and save the individual CSV before leaving the result.
+
+For each model with two or more classes, EM runs for up to 500 iterations per start. PsychPen refines the valid solution with the highest log likelihood for up to 250 more iterations, checking changes in log likelihood, class proportions, means and variances. Multiple starts can still lead to a local optimum.

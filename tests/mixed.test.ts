@@ -36,6 +36,70 @@ const hlm = {
 const lmm = { y: 'y', subject: 'id', time: 't', group: 'g', controls: ['x'] }
 
 describe('混合模型的剖面梯度', () => {
+  it.each(['ML', 'REML'] as const)('%s 平衡设计的方差成分与解析解一致', (method) => {
+    // 四人的截距和斜率的离差平方和为 16、5，交叉积为 4。
+    // 残差 (1, -2, 1)/4 与截距和时间正交，每人贡献一个残差自由度。
+    const time = Float64Array.from({ length: 12 }, (_, i) => (i % 3) - 1)
+    const model = mixedModel({
+      method,
+      ids: Uint32Array.from(time, (_, i) => Math.floor(i / 3)),
+      fixed: [time],
+      blocks: [0],
+      slope: time,
+      outcome: time.map((t, i) => {
+        const a = i < 6 ? -2 : 2
+        const b = a / 4 + (i % 6 < 3 ? -1 : 1)
+        return a + b * t + (t === 0 ? -0.5 : 0.25)
+      }),
+    })
+    const df = method === 'ML' ? 4 : 3
+    const residual = 6 / 16
+    // 从个体回归系数的协方差扣除 σ²(X′X)⁻¹。零模型将时间变异计入残差。
+    const nullResidual = (4 * residual + 2 * 5) / 8
+    expect(model.baseline[0]).toBeCloseTo(16 / df - nullResidual / 3, 11)
+    expect(model.baseline[1]).toBeCloseTo(nullResidual, 11)
+    expect(model.components[0]).toBeCloseTo(16 / df - residual / 3, 11)
+    expect(model.components[1]).toBeCloseTo(residual, 11)
+    expect(model.components[2]).toBeCloseTo(5 / df - residual / 2, 11)
+    expect(model.components[3]).toBeCloseTo(4 / df, 11)
+  })
+
+  it('间隔不等的负 AR(1) 模型恢复已知的 ML 解', () => {
+    // 六列正交、均值为零的 ±1 对比使样本协方差恰好等于模型协方差。
+    const visits = [0, 1, 3, 4]
+    const ids = Uint32Array.from({ length: 32 }, (_, i) => Math.floor(i / 4))
+    const time = Float64Array.from(ids, (_, i) => visits[i % 4])
+    const outcome = new Float64Array(ids.length)
+    for (let id = 0; id < 8; id++) {
+      const a = id & 1 ? 1 : -1,
+        b = id & 2 ? 1 : -1,
+        c = id & 4 ? 1 : -1
+      const noise = [c, a * b, a * c, b * c]
+      let e = noise[0]
+      for (let j = 0; j < visits.length; j++) {
+        if (j) {
+          const r = (-0.4) ** (visits[j] - visits[j - 1])
+          e = r * e + Math.sqrt(1 - r * r) * noise[j]
+        }
+        outcome[id * 4 + j] = a + 0.5 * b * visits[j] + e
+      }
+    }
+    const model = mixedModel({
+      method: 'ML',
+      ids,
+      time,
+      outcome,
+      fixed: [time],
+      slope: time,
+      blocks: [0],
+    })
+    expect(model.components[0]).toBeCloseTo(1, 11)
+    expect(model.components[1]).toBeCloseTo(1, 11)
+    expect(model.components[2]).toBeCloseTo(0.25, 11)
+    expect(model.components[3]).toBeCloseTo(0, 11)
+    expect(model.components[5]).toBeCloseTo(-0.4, 11)
+  })
+
   it('随机截距和斜率的相关不受因变量计量单位影响', () => {
     const time = Float64Array.from(data, (row) => row.t)
     const fit = (unit: number) =>
@@ -79,7 +143,7 @@ describe('混合模型的剖面梯度', () => {
             const x = slope ? [1.3, -0.25, c] : [c]
             if (ar) x.push(-0.37)
             const score = profile(x, false, true)?.score
-            expect(score).toHaveLength(slope ? 3 : 1)
+            expect(score).toHaveLength(x.length)
             score?.forEach((derivative, i) => {
               const at = (step: number) => profile(x.with(i, x[i] + step))?.value ?? NaN
               expect(derivative).toBeCloseTo((at(1e-5) - at(-1e-5)) / 2e-5, 7)
