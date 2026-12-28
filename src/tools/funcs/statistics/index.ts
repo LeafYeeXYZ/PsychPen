@@ -1,8 +1,8 @@
+import { alternatives } from 'psychpen/tests'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import { metricKeys, postHocKeys, regressionKeys } from '../../../lib/calculates/analysisOptions'
-import { alternatives } from '../../../lib/statistics/ttest/inference'
 import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'

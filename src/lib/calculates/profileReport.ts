@@ -1,6 +1,7 @@
+import { estimateProfiles, type ProfileInput } from 'psychpen/profiles'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { estimateProfiles, type ProfileInput } from '../statistics/profiles'
 import { posteriorHeader } from '../study/posteriorHeader'
 import { coefficient, sampleSize, stat, table, type ReportChart } from './analysisResult'
 import { uniqueVariables } from './groups'

@@ -1,5 +1,5 @@
 // node tests/mixedReference.ts
-import { mixedModel, type MixedInput } from '../src/lib/statistics/mixed/index.ts'
+import { mixedModel, type MixedInput } from '../packages/psychpen/src/core/mixed/index.ts'
 import { comparisons, reference } from './numericReference.ts'
 
 type Case = {

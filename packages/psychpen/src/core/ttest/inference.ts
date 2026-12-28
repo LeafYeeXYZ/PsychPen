@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { p2t, t2p } from '../distribution'
+import { p2t, t2p } from '../distribution/index.ts'
 
 export const alternatives = ['two.sided', 'less', 'greater'] as const
 export type Alternative = (typeof alternatives)[number]

@@ -1,8 +1,8 @@
 import { kmeans } from 'ml-kmeans'
+import { max, min } from 'psychpen/descriptive'
 
 import { ALLOWED_DISCRETE_METHODS, type DataRow, type Variable } from '../../types.ts'
 import { tx } from '../locale'
-import { max, min } from '../statistics/base'
 import { derivedNames } from './derivedNames'
 
 /**

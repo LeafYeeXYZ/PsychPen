@@ -1,5 +1,6 @@
+import { randomNormal } from 'psychpen/distributions'
+
 import { tx } from '../locale'
-import { randomNormal } from '../statistics/distribution/z'
 
 export interface Population {
   mean: number

@@ -1,7 +1,7 @@
 // 可选的原生 R 数值对照。固定分段边界及随机种子，直接通过管道传递结果。
 import { execFileSync } from 'node:child_process'
 
-import { studentizedRange } from '../src/lib/statistics/distribution/range.ts'
+import { studentizedRange } from '../packages/psychpen/src/core/distribution/range.ts'
 
 const x = [0.01, 0.2, 1, 2, 3, 4, 5, 6, 8, 10, 20, 50]
 const output = execFileSync('Rscript', ['--vanilla', '-'], {

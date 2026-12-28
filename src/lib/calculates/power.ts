@@ -1,6 +1,7 @@
+import { calculatePower, type PowerOptions } from 'psychpen/power'
+
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
-import { calculatePower, type PowerOptions } from '../statistics/power'
 import { table } from './analysisResult'
 import { calculationBreaks } from './groups'
 import { reportLabel } from './reportLabel'

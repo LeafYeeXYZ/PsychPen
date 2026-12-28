@@ -1,8 +1,9 @@
+import { mediationPaths } from 'psychpen/mediation'
+
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { mediationPaths } from '../statistics/mediation/paths'
 import { sampleSize } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'

@@ -1,4 +1,5 @@
 import { Form, InputNumber, Select, Space } from 'antd'
+import { max, min } from 'psychpen/descriptive'
 
 import { useChartId } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
@@ -6,7 +7,6 @@ import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { statisticOptions } from '../../lib/plots/options'
 import { spatialBarData, formatPlotValue, type Statistic } from '../../lib/plots/seriesData'
-import { max, min } from '../../lib/statistics'
 import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
 import { AxisFields } from './ScatterFields'

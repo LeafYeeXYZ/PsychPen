@@ -1,5 +1,6 @@
+import type { Edge } from 'psychpen/sem'
+
 import { tx } from '../locale'
-import type { Edge } from '../statistics/latent/data'
 import { uniqueVariables } from './groups'
 
 export interface StructuralOptions {

@@ -1,6 +1,6 @@
 import { tx } from '../../locale.ts'
 import { mean, std } from '../base.ts'
-import { inferT, type Alternative } from './inference'
+import { inferT, type Alternative } from './inference.ts'
 
 /**
  * One sample Student's t-test

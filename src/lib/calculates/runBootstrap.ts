@@ -1,6 +1,7 @@
+import type { conditional, ConditionalJob } from 'psychpen/mediation'
+import type { multiple, MultipleJob } from 'psychpen/mediation'
+
 import { getLanguage } from '../locale'
-import type { conditional, ConditionalJob } from '../statistics/mediation/conditional'
-import type { multiple, MultipleJob } from '../statistics/mediation/multiple'
 import { runWorker } from './task'
 
 const worker = () =>

@@ -1,7 +1,8 @@
+import { mean } from 'psychpen/descriptive'
+
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
 import * as pub from '../publication/table'
-import { mean } from '../statistics/base'
 import { stat, sampleSize } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns } from './groups'
 import { probePoints } from './probes'

@@ -1,5 +1,6 @@
+import { c2p, f2p, p2c, p2f, p2t, p2z, t2p, z2p } from 'psychpen/distributions'
+
 import { tx } from '../locale'
-import { c2p, f2p, p2c, p2f, p2t, p2z, t2p, z2p } from '../statistics/distribution'
 import type { Distribution } from './distributionOptions'
 
 export { distributions, type Distribution } from './distributionOptions'

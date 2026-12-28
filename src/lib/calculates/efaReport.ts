@@ -1,6 +1,7 @@
+import { possibleFactors } from 'psychpen/factors'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { possibleFactors } from '../statistics/factors/options'
 import { extractionKeys, extractionLabels, rotationKeys, rotationLabels } from './analysisOptions'
 import { probability, sampleSize, stat, table, type ReportChart } from './analysisResult'
 import { numericColumns, uniqueVariables } from './groups'

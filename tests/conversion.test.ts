@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vite-plus/test'
 
+import { c2p, p2c, t2p, z2p } from '../packages/psychpen/src/core/distribution'
 import { criticalValues, distributions, probability } from '../src/lib/calculates/conversion'
-import { c2p, p2c, t2p, z2p } from '../src/lib/statistics/distribution'
 
 describe('统计量与 P 值换算（参考 R 的 pt、qf、pchisq 和 pnorm）', () => {
   it('单尾 t 换算使用右尾，负数和大于 0.5 的概率互逆', () => {

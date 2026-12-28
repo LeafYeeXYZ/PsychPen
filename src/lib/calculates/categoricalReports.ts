@@ -1,9 +1,10 @@
+import { sum } from 'psychpen/descriptive'
+import { c2p } from 'psychpen/distributions'
+import { fisherExact, ranks, spearman } from 'psychpen/ranks'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { sum } from '../statistics/base'
-import { c2p } from '../statistics/distribution/c'
-import { fisherExact, ranks, spearman } from '../statistics/nonparam/rank'
 import { adjust, correlationCorrections, type Correction } from './adjust'
 import { interval, probability, sampleSize, stat, table } from './analysisResult'
 import {

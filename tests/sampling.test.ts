@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { sum } from '../packages/psychpen/src/core'
 import {
   accumulate,
   drawTrial,
@@ -8,7 +9,6 @@ import {
   tAxis,
   valueAxis,
 } from '../src/lib/calculates/sampling'
-import { sum } from '../src/lib/statistics'
 
 describe('分布演示', () => {
   it('同一批样本同时提供均值、估计标准误和 t 值', () => {

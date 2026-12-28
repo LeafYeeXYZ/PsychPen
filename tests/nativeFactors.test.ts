@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { exploratory, omega, type FactorInput } from '../packages/psychpen/src/core/factors'
+import { dot } from '../packages/psychpen/src/core/matrix'
+import { bivariate, cells, polyMatrix } from '../packages/psychpen/src/core/ordinal'
 import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
-import { exploratory, omega, type FactorInput } from '../src/lib/statistics/factors'
-import { dot } from '../src/lib/statistics/matrix'
-import { bivariate, cells, polyMatrix } from '../src/lib/statistics/ordinal'
 import { rankData } from './fixtures/rankData'
 
 vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/factors'))

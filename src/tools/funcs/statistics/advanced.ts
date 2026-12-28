@@ -1,3 +1,4 @@
+import { alternatives } from 'psychpen/tests'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
@@ -9,7 +10,6 @@ import {
   rotationKeys,
 } from '../../../lib/calculates/analysisOptions'
 import { structuralModel } from '../../../lib/calculates/structuralModel'
-import { alternatives } from '../../../lib/statistics/ttest/inference'
 import { Funcs } from '../../enum'
 import { analysis, column } from './analysis'
 

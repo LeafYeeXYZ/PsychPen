@@ -19,7 +19,7 @@ function pairedCorrelation(a: number[], b: number[]) {
  *
  * 重测信度/复本信度
  */
-export class CorrRealiability {
+export class CorrReliability {
   /**
    * Corralation between two variables
    *
@@ -32,7 +32,7 @@ export class CorrRealiability {
    * const x1 = Array.from({length:100},() => Math.random())
    * const x2 = Array.from({length:100},() => Math.random())
    * const group = Array.from({length:100},() => Math.random() > 0.5 ? 1 : 0)
-   * const result = new CorrRealiability(x1, x2, group)
+   * const result = new CorrReliability(x1, x2, group)
    * console.log(result)
    * ```
    * @throws {Error} x1, x2 and group must have the same length

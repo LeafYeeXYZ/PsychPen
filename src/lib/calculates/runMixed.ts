@@ -1,5 +1,6 @@
+import type { mixedModel, MixedInput } from 'psychpen/mixed'
+
 import { getLanguage } from '../locale'
-import type { mixedModel, MixedInput } from '../statistics/mixed'
 import { runWorker } from './task'
 
 export function runMixed(input: MixedInput, signal: AbortSignal) {

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
+import { latentModel, type CfaInput, type LatentInput } from '../packages/psychpen/src/core/latent'
 import { runLatent } from '../src/lib/calculates/runLatent'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
-import { latentModel, type CfaInput, type LatentInput } from '../src/lib/statistics/latent'
 
 const fixture = (): CfaInput => ({
   kind: 'cfa',

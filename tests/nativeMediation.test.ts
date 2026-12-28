@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vite-plus/test'
 
+import { multiple } from '../packages/psychpen/src/core/mediation/multiple'
+import { mediationPaths } from '../packages/psychpen/src/core/mediation/paths'
+import { rowSampler } from '../packages/psychpen/src/core/mediation/sample'
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
-import { multiple } from '../src/lib/statistics/mediation/multiple'
-import { mediationPaths } from '../src/lib/statistics/mediation/paths'
-import { rowSampler } from '../src/lib/statistics/mediation/sample'
 import { rankData } from './fixtures/rankData'
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 

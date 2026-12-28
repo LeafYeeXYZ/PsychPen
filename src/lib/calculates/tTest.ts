@@ -1,12 +1,13 @@
-import type { DataRow } from '../../types'
-import { tx, type Translate } from '../locale.ts'
 import {
   type Alternative,
   OneSampleTTest,
   PeerSampleTTest,
   TwoSampleTTest,
   WelchTTest,
-} from '../statistics'
+} from 'psychpen/tests'
+
+import type { DataRow } from '../../types'
+import { tx, type Translate } from '../locale.ts'
 import { markP, markS } from '../utils'
 import { numericColumns, twoGroups } from './groups'
 import { reportLabel } from './reportLabel'

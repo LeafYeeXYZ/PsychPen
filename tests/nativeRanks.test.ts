@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { rankComparison, rankSummary } from '../packages/psychpen/src/core/nonparam/rankTests'
 import { rankReport } from '../src/lib/calculates/rankReports'
-import { rankComparison, rankSummary } from '../src/lib/statistics/nonparam/rankTests'
 import { rankData } from './fixtures/rankData'
 
 const signal = new AbortController().signal

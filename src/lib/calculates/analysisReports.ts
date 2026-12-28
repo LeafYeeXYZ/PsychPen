@@ -1,21 +1,10 @@
+import { OneWayAnova, PeerAnova } from 'psychpen/anova'
+import { PearsonCorrTest, pearsonSample } from 'psychpen/correlation'
+import { max, mean, min, mode, quantile, range, std, sum, vari } from 'psychpen/descriptive'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import {
-  max,
-  mean,
-  min,
-  mode,
-  OneWayAnova,
-  PearsonCorrTest,
-  pearsonSample,
-  PeerAnova,
-  quantile,
-  range,
-  std,
-  sum,
-  vari,
-} from '../statistics'
 import { markBonferroniP, markP, markS } from '../utils'
 import { adjust, correlationCorrections } from './adjust'
 import {

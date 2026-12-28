@@ -109,7 +109,7 @@
 
 ### 验证性因素分析与结构方程
 
-用 R 4.6.2、lavaan 0.7-4、semTools 0.5-10 与 jsonlite 在仓库根目录执行 `node tests/latentReference.ts`。脚本先运行[参照设计](../tests/latentReference.R)，再将同样的逐列数据交给[统计实现](../src/lib/statistics/latent/index.ts)。R 代码仅保留在测试目录中。日常离线测试通过[固定参照值](../tests/latent.test.ts)检查拟合、约束、标准误、量纲变换、空类别、非正定和缺失模式。
+用 R 4.6.2、lavaan 0.7-4、semTools 0.5-10 与 jsonlite 在仓库根目录执行 `node tests/latentReference.ts`。脚本先运行[参照设计](../tests/latentReference.R)，再将同样的逐列数据交给[统计实现](../packages/psychpen/src/core/latent/index.ts)。R 代码仅保留在测试目录中。日常离线测试通过[固定参照值](../tests/latent.test.ts)检查拟合、约束、标准误、量纲变换、空类别、非正定和缺失模式。
 
 3.21.0 复核 15 个 CFA、12 个路径和 SEM 模型，另含 26 层等价性约束。共比较 6,826 个有限值，含组号、参数序号、有效次数和二分类模型的复核值，另查缺值位置与表长。最大误差为 `|差值| / max(1, |参照值|)`，取整前逐项计算。
 

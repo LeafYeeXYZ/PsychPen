@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 
+import { mediationBootstrap } from '../packages/psychpen/src/core/mediation/bootstrap'
+import { LinearRegressionStandard } from '../packages/psychpen/src/core/regression/linear'
 import { useData } from '../src/hooks/useData'
 import { pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import { describe } from '../src/lib/calculates/describe'
 import { prepareRows } from '../src/lib/calculates/pipeline'
 import { generator } from '../src/lib/random'
 import { parseSheet } from '../src/lib/sheet'
-import { mediationBootstrap } from '../src/lib/statistics/mediation/bootstrap'
-import { LinearRegressionStandard } from '../src/lib/statistics/regression/linear'
 
 async function measure(name: string, work: (round: number) => unknown) {
   const times: number[] = []

@@ -1,9 +1,9 @@
 // 在项目根目录执行 node tests/linearReference.ts，仅需 R 自带 stats。
 import { execFileSync } from 'node:child_process'
 
-import { ancova } from '../src/lib/statistics/anova/ancova.ts'
-import { factorial } from '../src/lib/statistics/anova/factorial.ts'
-import { manova } from '../src/lib/statistics/anova/manova.ts'
+import { ancova } from '../packages/psychpen/src/core/anova/ancova.ts'
+import { factorial } from '../packages/psychpen/src/core/anova/factorial.ts'
+import { manova } from '../packages/psychpen/src/core/anova/manova.ts'
 
 const reference = execFileSync('Rscript', ['--vanilla', 'tests/linearReference.R'], {
   encoding: 'utf8',

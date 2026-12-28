@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { mediationPaths } from '../packages/psychpen/src/core/mediation/paths'
+import { fisherExact, ranks, spearman } from '../packages/psychpen/src/core/nonparam/rank'
+import { LinearRegressionSequential } from '../packages/psychpen/src/core/regression/linear'
 import {
   crossReport,
   frequencyReport,
   spearmanAnalysis,
 } from '../src/lib/calculates/categoricalReports'
 import { blockReport, moderation } from '../src/lib/calculates/regressionReports'
-import { mediationPaths } from '../src/lib/statistics/mediation/paths'
-import { fisherExact, ranks, spearman } from '../src/lib/statistics/nonparam/rank'
-import { LinearRegressionSequential } from '../src/lib/statistics/regression/linear'
 
 const rows = Array.from({ length: 36 }, (_, i) => {
   const x = i % 7,

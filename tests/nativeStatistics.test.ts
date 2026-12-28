@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { welchAnova } from '../packages/psychpen/src/core/anova/welch'
+import { studentizedRange } from '../packages/psychpen/src/core/distribution/range'
+import { p2t, t2p } from '../packages/psychpen/src/core/distribution/t'
+import { mcnemar } from '../packages/psychpen/src/core/nonparam/mcnemar'
 import { adjust } from '../src/lib/calculates/adjust'
 import { mcnemarReport, partialAnalysis } from '../src/lib/calculates/associations'
 import { powerReport } from '../src/lib/calculates/power'
 import { welchAnalysis } from '../src/lib/calculates/robustAnova'
-import { welchAnova } from '../src/lib/statistics/anova/welch'
-import { studentizedRange } from '../src/lib/statistics/distribution/range'
-import { p2t, t2p } from '../src/lib/statistics/distribution/t'
-import { mcnemar } from '../src/lib/statistics/nonparam/mcnemar'
 
 const signal = new AbortController().signal
 

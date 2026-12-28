@@ -1,8 +1,9 @@
+import { median, quantile, sortedCopy } from 'psychpen/descriptive'
+import { rankComparison, rankSummary } from 'psychpen/ranks'
+import type { Alternative } from 'psychpen/tests'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { median, quantile, sortedCopy } from '../statistics/base'
-import { rankComparison, rankSummary } from '../statistics/nonparam/rankTests'
-import type { Alternative } from '../statistics/ttest/inference'
 import { adjust } from './adjust'
 import { adjustments, adjustmentLabels, rankDirections } from './analysisOptions'
 import { probability, sampleSize, stat, table } from './analysisResult'

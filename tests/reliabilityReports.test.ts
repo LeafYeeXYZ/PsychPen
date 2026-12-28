@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import {
+  AlphaReliability,
+  CorrReliability,
+  HalfReliability,
+} from '../packages/psychpen/src/core/reliability'
+import {
   corrReliabilityReport,
   halfReliabilityReport,
   homoReliabilityReport,
 } from '../src/lib/calculates/reliabilityReports'
 import { runOmega } from '../src/lib/calculates/runFactors'
-import {
-  AlphaRealiability,
-  CorrRealiability,
-  HalfRealiability,
-} from '../src/lib/statistics/reliability'
 import type { DataRow } from '../src/types'
 
 vi.mock(import('../src/lib/calculates/runFactors'), async () => {
@@ -77,17 +77,17 @@ describe('手动与助手共用的信度报告', () => {
   })
 
   it('数值退化时避免返回空结果、NaN 和无穷大', () => {
-    expect(() => new CorrRealiability([1, 2], [2, 1], [1, 2])).toThrow('两对')
-    expect(() => new CorrRealiability([1, 2, 3], [0.1, 0.1, 0.1])).toThrow('变异')
-    expect(() => new HalfRealiability([1, 2], [3, 2])).toThrow('负相关')
+    expect(() => new CorrReliability([1, 2], [2, 1], [1, 2])).toThrow('两对')
+    expect(() => new CorrReliability([1, 2, 3], [0.1, 0.1, 0.1])).toThrow('变异')
+    expect(() => new HalfReliability([1, 2], [3, 2])).toThrow('负相关')
     expect(
       () =>
-        new AlphaRealiability([
+        new AlphaReliability([
           [1, 2],
           [2, 1],
         ]),
     ).toThrow('总分')
-    expect(() => new AlphaRealiability([[], []], [])).toThrow('两个')
+    expect(() => new AlphaReliability([[], []], [])).toThrow('两个')
   })
 })
 

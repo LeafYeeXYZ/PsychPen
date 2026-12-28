@@ -1,8 +1,9 @@
+import { max, mean, median, min, std, sum } from 'psychpen/descriptive'
+
 import type { DataRow } from '../../types'
 import { sortGroupLabels } from '../calculates/groups'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import { max, mean, median, min, std, sum } from '../statistics'
 import { barGroups } from './columns'
 import {
   checkRange,

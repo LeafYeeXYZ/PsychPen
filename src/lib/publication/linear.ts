@@ -1,5 +1,6 @@
+import type { LinearRegressionOne } from 'psychpen/regression'
+
 import { tx } from '../locale'
-import type { LinearRegressionOne } from '../statistics/regression/linear'
 import { value, type ResultTable } from './table'
 type Sums = Pick<LinearRegressionOne, 'dfT' | 'dfR' | 'dfE' | 'SSt' | 'SSr' | 'SSe'>
 export function modelDetails(m: Sums, sample: string): ResultTable {

@@ -1,7 +1,8 @@
+import { mean, std } from 'psychpen/descriptive'
+import { p2t } from 'psychpen/distributions'
+import type { LinearRegressionStandard } from 'psychpen/regression'
+
 import { tx } from '../locale'
-import { mean, std } from '../statistics/base'
-import { p2t } from '../statistics/distribution'
-import type { LinearRegressionStandard } from '../statistics/regression/linear'
 import { table } from './analysisResult'
 
 const display = (x: number) => String(Number(x.toPrecision(7)))

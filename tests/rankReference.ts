@@ -1,7 +1,7 @@
 // 在项目根目录运行 node tests/rankReference.ts，用 R 4.6 的精确分布核对并列秩。
 import { execFileSync } from 'node:child_process'
 
-import { rankComparison, rankSummary } from '../src/lib/statistics/nonparam/rankTests.ts'
+import { rankComparison, rankSummary } from '../packages/psychpen/src/core/nonparam/rankTests.ts'
 
 const reference = execFileSync('Rscript', ['--vanilla', '-'], {
   encoding: 'utf8',

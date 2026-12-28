@@ -1,5 +1,6 @@
+import type { FactorInput, exploratory, omega } from 'psychpen/factors'
+
 import { getLanguage } from '../locale'
-import type { FactorInput, exploratory, omega } from '../statistics/factors'
 import { runWorker } from './task'
 
 export type OmegaInput = { groups: Float64Array[][]; factors?: number }

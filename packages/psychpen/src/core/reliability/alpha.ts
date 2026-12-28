@@ -6,7 +6,7 @@ import { sum, vari } from '../base.ts'
  *
  * 同质性信度 (克伦巴赫α系数)
  */
-export class AlphaRealiability {
+export class AlphaReliability {
   /**
    * Homogeneity reliability (Cronbach's alpha)
    *
@@ -20,7 +20,7 @@ export class AlphaRealiability {
    *   [2, 3, 4, 5, 6],
    *   [3, 4, 5, 6, 7]
    * ]
-   * const result = new AlphaRealiability(items)
+   * const result = new AlphaReliability(items)
    * console.log(result)
    * ```
    * @throws {Error} items must have at least two items

@@ -1,4 +1,5 @@
-import { exploratory, omega, type FactorInput } from '../statistics/factors'
+import { exploratory, omega, type FactorInput } from 'psychpen/factors'
+
 import { modelWorker } from './modelWorker'
 import type { OmegaInput } from './runFactors'
 

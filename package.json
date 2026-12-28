@@ -1,8 +1,8 @@
 {
   "name": "psych-pen",
-  "version": "3.22.0",
+  "version": "3.23.0",
   "private": true,
-  "description": "High-performance statistical software for your browser",
+  "description": "Pure TypeScript statistics library and web app for data analysis and visualization",
   "homepage": "https://github.com/LeafYeeXYZ/PsychPen#readme",
   "bugs": {
     "url": "https://github.com/LeafYeeXYZ/PsychPen/issues"
@@ -22,12 +22,13 @@
     "format": "vp fmt",
     "test": "vp test run",
     "check": "cf workers types && vp fmt && vp lint",
-    "ci": "cf workers types && vp check && vp test run && vp build",
+    "ci": "cf workers types && vp check && pnpm run build:lib && vp test run && vp build",
     "methods": "node scripts/methods.ts",
     "release:create": "commit-and-tag-version",
     "release:push": "git push --follow-tags origin main",
     "deploy:check": "vp build && cf deploy --dry-run --prebuilt --mode production",
-    "deploy": "vp build && cf deploy --prebuilt --mode production"
+    "deploy": "vp build && cf deploy --prebuilt --mode production",
+    "build:lib": "tsc -p packages/psychpen/tsconfig.json"
   },
   "dependencies": {
     "@e965/xlsx": "0.20.3",
@@ -48,6 +49,7 @@
     "marked": "^18.4.2",
     "ml-kmeans": "^7.0.1",
     "pele": "^1.13.0",
+    "psychpen": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-error-boundary": "^6.0.0",

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { shapiroWilk } from '../packages/psychpen/src/core/nonparam/shapiro'
+import { intraclass } from '../packages/psychpen/src/core/reliability/icc'
 import { adjust } from '../src/lib/calculates/adjust'
 import { shapiroReport } from '../src/lib/calculates/associations'
 import { iccReport } from '../src/lib/calculates/measurement'
 import { repeatedAnalysis } from '../src/lib/calculates/robustAnova'
-import { shapiroWilk } from '../src/lib/statistics/nonparam/shapiro'
-import { intraclass } from '../src/lib/statistics/reliability/icc'
 
 const signal = new AbortController().signal
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { LinearRegressionStandard } from '../packages/psychpen/src/core'
 import { useAnalysisState } from '../src/hooks/useAnalysis'
 import { useNav } from '../src/hooks/useNav'
 import { adjust } from '../src/lib/calculates/adjust'
@@ -17,7 +18,6 @@ import { itemReport, kappaReport, iccReport } from '../src/lib/calculates/measur
 import { powerReport } from '../src/lib/calculates/power'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { rocReport } from '../src/lib/calculates/roc'
-import { LinearRegressionStandard } from '../src/lib/statistics'
 import { Funcs } from '../src/tools/enum'
 import { executeTool } from '../src/tools/executeTool'
 

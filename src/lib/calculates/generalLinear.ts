@@ -1,8 +1,9 @@
+import { ancova } from 'psychpen/anova'
+import { manova } from 'psychpen/anova'
+import { mean } from 'psychpen/descriptive'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { ancova } from '../statistics/anova/ancova'
-import { manova } from '../statistics/anova/manova'
-import { mean } from '../statistics/base'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
 import { stat, interval, probability, sampleSize, table } from './analysisResult'

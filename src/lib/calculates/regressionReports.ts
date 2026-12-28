@@ -1,12 +1,10 @@
+import { mean, std } from 'psychpen/descriptive'
+import { p2t, t2p } from 'psychpen/distributions'
+import { LinearRegressionSequential, type LinearRegressionStandard } from 'psychpen/regression'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { mean, std } from '../statistics/base'
-import { p2t, t2p } from '../statistics/distribution'
-import {
-  LinearRegressionSequential,
-  type LinearRegressionStandard,
-} from '../statistics/regression/linear'
 import { probability, sampleSize, stat, type ReportChart } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns, uniqueVariables } from './groups'
 import { johnsonNeyman, probePoints } from './probes'

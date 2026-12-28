@@ -8,7 +8,7 @@
 | ----------------------------------------- | ------------------------------------------------ |
 | `src/components`、`src/styles`            | React 工作区、数据表格、图表和报告               |
 | `src/hooks`                               | 页面导航、浏览器存储、主题和 AI 配置             |
-| `src/lib/statistics`                      | 统计分布、检验、回归、因素分析、混合与结构模型   |
+| `packages/psychpen/src/core`              | 统计分布、检验、回归、因素分析、混合与结构模型   |
 | `src/lib/study`、`src/lib/records`        | 变量说明、计分与追踪核查、处理步骤、历史与复算   |
 | `src/lib/plots`                           | 绘图选项、有效样本、分类汇总、散点拟合           |
 | `src/lib/sheet`                           | 九种格式的导入与四种格式的导出                   |
@@ -20,7 +20,7 @@
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
-Tukey 和 Games–Howell 在 `src/lib/statistics/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[浏览器计算耗时与加载量](performance.md)。
+Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[浏览器计算耗时与加载量](performance.md)。
 
 `pnpm-workspace.yaml` 中的补丁分别处理 Numbers 负数写入和 3D 图表合成器的动态代码执行。升级上游库时请核对补丁及相应功能。`public/fonts` 包含 Maple Mono 和基于 Chill Round Gothic 制作的 PsychPen Round 子集及其 OFL 许可。
 
@@ -59,7 +59,7 @@ pnpm run dev
 
 48 个统计入口和检验力工具均在浏览器中使用 TypeScript。简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
 
-CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`src/lib/statistics/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
+CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`packages/psychpen/src/core/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
 
 `tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
 

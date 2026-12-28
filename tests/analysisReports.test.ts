@@ -1,6 +1,14 @@
 import { marked, type Tokens } from 'marked'
 import { describe, expect, it } from 'vite-plus/test'
 
+import {
+  LinearRegressionOne,
+  LinearRegressionSequential,
+  LinearRegressionStandard,
+  LinearRegressionStepwise,
+  OneWayAnova,
+  PeerAnova,
+} from '../packages/psychpen/src/core'
 import { metricKeys, postHocKeys, regressionKeys } from '../src/lib/calculates/analysisOptions'
 import {
   descriptionAnalysis,
@@ -9,14 +17,6 @@ import {
   pearsonAnalysis,
 } from '../src/lib/calculates/analysisReports'
 import { multiLinearAnalysis } from '../src/lib/calculates/multiLinearReport'
-import {
-  LinearRegressionOne,
-  LinearRegressionSequential,
-  LinearRegressionStandard,
-  LinearRegressionStepwise,
-  OneWayAnova,
-  PeerAnova,
-} from '../src/lib/statistics'
 import { markBonferroniP } from '../src/lib/utils'
 
 const x = [1, 3, 4, 7, 8, 11, 13, 16]

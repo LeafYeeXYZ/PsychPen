@@ -1,7 +1,7 @@
 // node tests/binaryReference.ts，在原始输出上核对拟合、预测区间与分类。
 import { execFileSync } from 'node:child_process'
 
-import { binaryLogit } from '../src/lib/statistics/regression/binary.ts'
+import { binaryLogit } from '../packages/psychpen/src/core/regression/binary.ts'
 
 const data = execFileSync('Rscript', ['--vanilla', 'tests/binaryReference.R'], {
   encoding: 'utf8',

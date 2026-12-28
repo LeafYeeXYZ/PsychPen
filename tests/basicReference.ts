@@ -1,9 +1,9 @@
 // 在项目根目录运行 node tests/basicReference.ts，输入和基准值全部由本机 R 生成。
 import { execFileSync } from 'node:child_process'
 
-import { PeerAnova } from '../src/lib/statistics/anova/peer.ts'
-import { pairedDifference, sphericity } from '../src/lib/statistics/anova/repeated.ts'
-import { shapiroWilk } from '../src/lib/statistics/nonparam/shapiro.ts'
+import { PeerAnova } from '../packages/psychpen/src/core/anova/peer.ts'
+import { pairedDifference, sphericity } from '../packages/psychpen/src/core/anova/repeated.ts'
+import { shapiroWilk } from '../packages/psychpen/src/core/nonparam/shapiro.ts'
 
 const reference = execFileSync('Rscript', ['--vanilla', '-'], {
   encoding: 'utf8',

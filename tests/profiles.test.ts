@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
+import { estimateProfiles } from '../packages/psychpen/src/core/profiles'
 import { buildProfileReport, profileInput } from '../src/lib/calculates/profileReport'
 import { runWorker, trackTask } from '../src/lib/calculates/task'
-import { estimateProfiles } from '../src/lib/statistics/profiles'
 const rows = Array.from({ length: 180 }, (_, i) => {
   const g = Number(i > 69)
   return {

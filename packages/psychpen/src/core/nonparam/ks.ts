@@ -1,6 +1,6 @@
 import { tx } from '../../locale.ts'
-import { mean, std } from '../base'
-import { z2p } from '../distribution'
+import { mean, std } from '../base.ts'
+import { z2p } from '../distribution/index.ts'
 
 /**
  * Lilliefors 正态性检验。均值与标准差来自同一样本，普通 K-S 临界值不再适用。

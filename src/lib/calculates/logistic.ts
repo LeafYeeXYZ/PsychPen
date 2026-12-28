@@ -1,7 +1,8 @@
+import { c2p } from 'psychpen/distributions'
+import { binaryLogit } from 'psychpen/logistic'
+
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
-import { c2p } from '../statistics/distribution'
-import { binaryLogit } from '../statistics/regression/binary'
 import { coefficient, stat, table, interval, probability, sampleSize } from './analysisResult'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
@@ -80,7 +81,7 @@ export async function logisticReport(
   const fit = binary
     ? await binaryLogit(columns[0], predictors, x.length, calculationBreaks(signal))
     : await (
-        await import('../statistics/regression/categorical')
+        await import('psychpen/logistic')
       ).categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
   const outcomes = labels.map(reportLabel)
   const [chi, df, aic, bic] = fit.likelihood

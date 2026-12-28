@@ -1,17 +1,18 @@
 import { tx } from '../../locale.ts'
-import { mean, ss, std } from '../base.ts'
-import { inferT, type Alternative } from './inference'
+import { mean, vari } from '../base.ts'
+import { inferT, type Alternative } from './inference.ts'
 
 /**
- * Two sample Student's t-test
+ * Welch's t-test
  *
- * 独立样本 t 检验
+ * 韦尔奇 t 检验 (不等方差 t 检验)
+ * @see https://en.wikipedia.org/wiki/Welch%27s_t-test
  */
-export class TwoSampleTTest {
+export class WelchTTest {
   /**
-	 * Two sample Student's t-test
+	 * Welch's t-test
 	 *
-	 * 独立样本 t 检验
+	 * 韦尔奇 t 检验 (不等方差 t 检验)
 	 * @param a numbers array a
 	 * @param b numbers array b
 	 * @param alternative two.sided (default), less or greater
@@ -23,9 +24,10 @@ export class TwoSampleTTest {
 
 	 * const a = [1, 2, 3, 4, 5]
 	 * const b = [6, 7, 8, 9, 10]
-	 * const ttest = new TwoSampleTTest(a, b)
+	 * const ttest = new WelchTTest(a, b)
 	 * console.log(ttest.p, ttest.t)
 	 * ```
+	 * @see https://en.wikipedia.org/wiki/Welch%27s_t-test
 	 */
   constructor(
     a: number[],
@@ -41,22 +43,27 @@ export class TwoSampleTTest {
     this.alpha = alpha
     this.twoside = alternative === 'two.sided'
     this.mu = mu
-    this.dfA = a.length - 1
-    this.dfB = b.length - 1
     this.meanA = mean(a)
     this.meanB = mean(b)
+    this.dfA = a.length - 1
+    this.dfB = b.length - 1
     this.meanDiff = this.meanA - this.meanB
-    this.stdA = std(a, true, this.meanA)
-    this.stdB = std(b, true, this.meanB)
-    this.df = this.dfA + this.dfB
-    const ssA = ss(a, this.meanA)
-    const ssB = ss(b, this.meanB)
-    const variance = (ssA + ssB) / this.df
-    this.sem = Math.sqrt(variance * (1 / a.length + 1 / b.length))
+    const variA = vari(a, true, this.meanA)
+    const variB = vari(b, true, this.meanB)
+    this.stdA = Math.sqrt(variA)
+    this.stdB = Math.sqrt(variB)
+    const semA = this.stdA / Math.sqrt(a.length)
+    const semB = this.stdB / Math.sqrt(b.length)
+    this.sem = Math.sqrt(semA ** 2 + semB ** 2)
+    const up = (variA / a.length + variB / b.length) ** 2
+    const down1 = variA ** 2 / (a.length ** 2 * this.dfA)
+    const down2 = variB ** 2 / (b.length ** 2 * this.dfB)
+    this.df = up / (down1 + down2)
     const result = inferT(this.meanDiff, mu, this.sem, this.df, alpha, alternative)
     this.t = result.t
     this.p = result.p
     this.ci = result.ci
+    const variance = (variA * this.dfA + variB * this.dfB) / (this.dfA + this.dfB)
     this.cohenD = (this.meanDiff - this.mu) / Math.sqrt(variance)
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }

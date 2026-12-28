@@ -1,6 +1,9 @@
 // Node 下直接运行与浏览器 Worker 相同的函数。
-import { conditional, type ConditionalJob } from '../../src/lib/statistics/mediation/conditional'
-import { multiple, type MultipleJob } from '../../src/lib/statistics/mediation/multiple'
+import {
+  conditional,
+  type ConditionalJob,
+} from '../../packages/psychpen/src/core/mediation/conditional'
+import { multiple, type MultipleJob } from '../../packages/psychpen/src/core/mediation/multiple'
 
 export function runConditional(job: ConditionalJob, signal: AbortSignal) {
   signal.throwIfAborted()

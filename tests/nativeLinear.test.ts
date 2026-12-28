@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { ancova } from '../packages/psychpen/src/core/anova/ancova'
+import { manova } from '../packages/psychpen/src/core/anova/manova'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
-import { ancova } from '../src/lib/statistics/anova/ancova'
-import { manova } from '../src/lib/statistics/anova/manova'
 
 const signal = new AbortController().signal
 const pause = () => Promise.resolve()

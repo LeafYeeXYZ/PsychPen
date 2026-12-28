@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { mixedModel } from '../packages/psychpen/src/core/mixed'
 import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
 import { longitudinalDesign, multilevelDesign } from '../src/lib/calculates/mixedDesign'
-import { mixedModel } from '../src/lib/statistics/mixed'
 vi.mock(import('../src/lib/calculates/runMixed'), () => import('./fixtures/mixed'))
 const signal = new AbortController().signal
 const data = Array.from({ length: 180 }, (_, i) => {

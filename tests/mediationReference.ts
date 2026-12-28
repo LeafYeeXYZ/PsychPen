@@ -1,10 +1,10 @@
 // node tests/mediationReference.ts，核对完整重抽样序列和所有报告原值。
 import { execFileSync } from 'node:child_process'
 
-import { conditional } from '../src/lib/statistics/mediation/conditional.ts'
-import { multiple } from '../src/lib/statistics/mediation/multiple.ts'
-import { mediationPaths } from '../src/lib/statistics/mediation/paths.ts'
-import { rowSampler } from '../src/lib/statistics/mediation/sample.ts'
+import { conditional } from '../packages/psychpen/src/core/mediation/conditional.ts'
+import { multiple } from '../packages/psychpen/src/core/mediation/multiple.ts'
+import { mediationPaths } from '../packages/psychpen/src/core/mediation/paths.ts'
+import { rowSampler } from '../packages/psychpen/src/core/mediation/sample.ts'
 
 const data = execFileSync('Rscript', ['--vanilla', 'tests/mediationReference.R'], {
   encoding: 'utf8',

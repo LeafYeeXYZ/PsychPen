@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { boxSummary } from '../src/lib/calculates/boxPlot'
-import { tTestReport } from '../src/lib/calculates/tTest'
 import {
-  AlphaRealiability,
-  HalfRealiability,
+  AlphaReliability,
+  HalfReliability,
   LinearRegressionOne,
   LinearRegressionStandard,
   OneSampleKSTest,
@@ -26,7 +24,9 @@ import {
   p2f,
   t2p,
   p2t,
-} from '../src/lib/statistics'
+} from '../packages/psychpen/src/core'
+import { boxSummary } from '../src/lib/calculates/boxPlot'
+import { tTestReport } from '../src/lib/calculates/tTest'
 import { formatCoefficient, markCoefficient, markS } from '../src/lib/utils'
 
 it('回归方程只去除机器舍入产生的尾数，保留小斜率和大截距', () => {
@@ -110,11 +110,11 @@ describe('统计量与 R 参考值一致', () => {
   it('克伦巴赫 α 按被试分组，保留组内全部题项', () => {
     // 3/2 * (1 - (var(x)+var(y)+var(z))/var(x+y+z))
     const items = [x, y, z]
-    expect(new AlphaRealiability(items).alpha[0]).toBeCloseTo(0.9421727558674, 9)
-    const split = new AlphaRealiability(items, [1, 1, 1, 1, 2, 2, 2, 2])
+    expect(new AlphaReliability(items).alpha[0]).toBeCloseTo(0.9421727558674, 9)
+    const split = new AlphaReliability(items, [1, 1, 1, 1, 2, 2, 2, 2])
     expect(split.alpha[0]).toBeCloseTo(0.9440789473684, 9)
     expect(split.alpha[1]).toBeCloseTo(0.8346268656716, 9)
-    expect(new HalfRealiability([x, x], [y, y]).r[0]).toBeCloseTo(0.9553548502081, 9)
+    expect(new HalfReliability([x, x], [y, y]).r[0]).toBeCloseTo(0.9553548502081, 9)
   })
   it('总效应来自 lm(y ~ x)，并等于直接效应与间接效应之和', () => {
     const model = new SimpleMediationModel(x, z, y)

@@ -1,8 +1,9 @@
+import { defaultOmega } from 'psychpen/factors'
+import { AlphaReliability, CorrReliability, HalfReliability } from 'psychpen/reliability'
+
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import { defaultOmega } from '../statistics/factors/options'
-import { AlphaRealiability, CorrRealiability, HalfRealiability } from '../statistics/reliability'
 import { markS } from '../utils'
 import { sortGroupLabels } from './groups'
 import { reportLabel } from './reportLabel'
@@ -84,7 +85,7 @@ export function corrReliabilityReport(
       ),
     )
   const table = samples(rows, variables, group).map(({ label, items: [a, b], n }) => {
-    const model = new CorrRealiability(a, b)
+    const model = new CorrReliability(a, b)
     return `| ${label} | ${n} | ${markS(model.r[0])} | ${markS(model.r2[0])} |`
   })
   return `
@@ -110,7 +111,7 @@ export function halfReliabilityReport(
       tx('分半信度要求前后两半题数相等', 'Both halves must contain the same number of items.'),
     )
   const table = samples(rows, [...variablesA, ...variablesB], group).map(({ label, items, n }) => {
-    const model = new HalfRealiability(items.slice(0, k), items.slice(k))
+    const model = new HalfReliability(items.slice(0, k), items.slice(k))
     return `| ${label} | ${n} | ${k} | ${variablesB.length} | ${markS(model.r[0])} |`
   })
   return `
@@ -137,7 +138,7 @@ export async function homoReliabilityReport(
 ) {
   signal.throwIfAborted()
   const groups = samples(rows, variables, group)
-  const alpha = groups.map(({ items }) => new AlphaRealiability(items).alpha[0])
+  const alpha = groups.map(({ items }) => new AlphaReliability(items).alpha[0])
   const omega: number[] = []
   const notes: string[] = []
   if (calculateOmega) {

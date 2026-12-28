@@ -1,6 +1,7 @@
+import { vari } from 'psychpen/descriptive'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { vari } from '../statistics/base'
 import { interval, sampleSize, stat, table, type ReportChart } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'

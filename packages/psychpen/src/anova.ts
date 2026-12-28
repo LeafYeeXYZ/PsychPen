@@ -1,0 +1,6 @@
+export * from './core/anova/index.ts'
+export * from './core/anova/ancova.ts'
+export * from './core/anova/factorial.ts'
+export * from './core/anova/manova.ts'
+export * from './core/anova/repeated.ts'
+export * from './core/anova/welch.ts'

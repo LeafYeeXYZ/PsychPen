@@ -2,11 +2,12 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import { defineConfig } from 'vite-plus'
+import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite-plus'
 
 import { sandboxPlugin } from './scripts/sandboxPlugin'
 
 export default defineConfig({
+  resolve: { conditions: ['psychpen-source', ...defaultClientConditions] },
   plugins: [
     sandboxPlugin(),
     react(),
@@ -16,7 +17,8 @@ export default defineConfig({
     tailwindcss(),
     !process.env.VITEST && cloudflare(),
   ],
-  test: { maxWorkers: 3 },
+  ssr: { resolve: { conditions: ['psychpen-source', ...defaultServerConditions] } },
+  test: { maxWorkers: 3, setupFiles: ['./tests/setup.ts'] },
   worker: { format: 'es' },
   staged: {
     '*': 'vp check --fix',

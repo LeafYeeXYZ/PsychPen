@@ -1,5 +1,6 @@
+import type { CfaInput, CfaResult, LatentInput, SemInput, SemResult } from 'psychpen/sem'
+
 import { getLanguage } from '../locale'
-import type { CfaInput, CfaResult, LatentInput, SemInput, SemResult } from '../statistics/latent'
 import { runWorker } from './task'
 
 export function runLatent(input: CfaInput, signal: AbortSignal): Promise<CfaResult>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { binaryLogit } from '../packages/psychpen/src/core/regression/binary'
+import { categoricalLogit } from '../packages/psychpen/src/core/regression/categorical'
 import { logisticReport } from '../src/lib/calculates/logistic'
-import { binaryLogit } from '../src/lib/statistics/regression/binary'
-import { categoricalLogit } from '../src/lib/statistics/regression/categorical'
 
 const signal = new AbortController().signal
 const pause = () => Promise.resolve()

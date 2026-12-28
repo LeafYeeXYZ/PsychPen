@@ -1,7 +1,8 @@
+import { corr, mean, std, sum, vari } from 'psychpen/descriptive'
+import { intraclass } from 'psychpen/reliability'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { corr, mean, std, sum, vari } from '../statistics/base'
-import { intraclass } from '../statistics/reliability/icc'
 import { interval, probability, sampleSize, stat, table } from './analysisResult'
 import { pairedCategories } from './associations'
 import { numericColumns, uniqueVariables } from './groups'

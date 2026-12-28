@@ -1,7 +1,8 @@
+import { SimpleMediationModel } from 'psychpen/mediation'
+
 import { tx } from '../locale'
 import * as pub from '../publication/table'
 import { generator } from '../random'
-import { SimpleMediationModel } from '../statistics/mediation/simple'
 import { reportLabel } from './reportLabel'
 
 export type MediationInput = {

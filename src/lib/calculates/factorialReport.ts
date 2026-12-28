@@ -1,7 +1,8 @@
+import { factorial } from 'psychpen/anova'
+
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import { factorial } from '../statistics/anova/factorial'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
 import {

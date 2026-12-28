@@ -2,12 +2,12 @@ import { readFile } from 'node:fs/promises'
 
 import { it, describe, expect } from 'vite-plus/test'
 
+import { estimateProfiles } from '../packages/psychpen/src/core/profiles'
 import { demoCsv } from '../scripts/demo'
 import { longitudinalDesign, multilevelDesign } from '../src/lib/calculates/mixedDesign'
 import { prepareRows } from '../src/lib/calculates/pipeline'
 import { profileInput } from '../src/lib/calculates/profileReport'
 import { exportSheet, parseSheet, ExportTypes, ImportTypes } from '../src/lib/sheet'
-import { estimateProfiles } from '../src/lib/statistics/profiles'
 
 async function readExample(name: string) {
   const file = await readFile(new URL('../public/' + name + '.csv', import.meta.url))

@@ -1,6 +1,6 @@
 import { tx } from '../../locale.ts'
 import { mean } from '../base.ts'
-import { CorrRealiability } from './corr.ts'
+import { CorrReliability } from './corr.ts'
 
 function halfScores(input: number[] | number[][]) {
   if (!input.length) throw new Error(tx('请为每半选择题目', 'Select items for each half'))
@@ -18,7 +18,7 @@ function halfScores(input: number[] | number[][]) {
  *
  * 分半信度
  */
-export class HalfRealiability {
+export class HalfReliability {
   /**
    * Half reliability
    *
@@ -31,7 +31,7 @@ export class HalfRealiability {
    * const firstHalf = Array.from({length:100},() => Math.random())
    * const lastHalf = Array.from({length:100},() => Math.random())
    * const group = Array.from({length:100},() => Math.random() > 0.5 ? 1 : 0)
-   * const result = new HalfRealiability(firstHalf, lastHalf, group)
+   * const result = new HalfReliability(firstHalf, lastHalf, group)
    * console.log(result)
    * ```
    * @throws {Error} firstHalf, lastHalf and group must have the same length
@@ -45,7 +45,7 @@ export class HalfRealiability {
   ) {
     const first = halfScores(firstHalf)
     const last = halfScores(lastHalf)
-    const paired = new CorrRealiability(first, last, group)
+    const paired = new CorrReliability(first, last, group)
     this.group = paired.group
     this.r = paired.r.map((r) => {
       if (1 + r <= Number.EPSILON)

@@ -1,5 +1,6 @@
+import { quantile } from 'psychpen/descriptive'
+
 import { tx } from '../locale'
-import { quantile } from '../statistics'
 
 /** 箱体使用与描述统计相同的线性插值分位数，须端取 1.5 IQR 范围内的实测值。 */
 export function boxSummary(values: number[]) {

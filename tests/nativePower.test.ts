@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { noncentralPower } from '../packages/psychpen/src/core/distribution/noncentral'
+import { calculatePower, type PowerOptions } from '../packages/psychpen/src/core/power'
 import { powerReport } from '../src/lib/calculates/power'
-import { noncentralPower } from '../src/lib/statistics/distribution/noncentral'
-import { calculatePower, type PowerOptions } from '../src/lib/statistics/power'
 
 const pause = () => Promise.resolve()
 const signal = new AbortController().signal

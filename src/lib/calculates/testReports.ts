@@ -1,14 +1,10 @@
+import { LinearRegressionOne } from 'psychpen/regression'
+import { KurtosisTest, LeveneTest, OneSampleKSTest, SkewnessTest } from 'psychpen/tests'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import { modelDetails } from '../publication/linear'
 import * as pub from '../publication/table'
-import {
-  KurtosisTest,
-  LeveneTest,
-  LinearRegressionOne,
-  OneSampleKSTest,
-  SkewnessTest,
-} from '../statistics'
 import { formatCoefficient, markP, markS } from '../utils'
 import { numericColumns, splitGroups } from './groups'
 import type { MediationInput } from './mediationReport'

@@ -1,6 +1,7 @@
 import { Marked } from 'marked'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { LeveneTest } from '../packages/psychpen/src/core'
 import { buildMediationReport, type MediationInput } from '../src/lib/calculates/mediationReport'
 import type { WorkerReply } from '../src/lib/calculates/task'
 import {
@@ -11,7 +12,6 @@ import {
   oneLinearAnalysis,
 } from '../src/lib/calculates/testReports'
 import { tTestReport } from '../src/lib/calculates/tTest'
-import { LeveneTest } from '../src/lib/statistics'
 import type { DataRow } from '../src/types'
 
 const x = [1, 3, 4, 7, 8, 11, 13, 16]

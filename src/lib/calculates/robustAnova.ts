@@ -1,7 +1,8 @@
+import { pairedDifference, sphericity } from 'psychpen/anova'
+import { welchAnova } from 'psychpen/anova'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { pairedDifference, sphericity } from '../statistics/anova/repeated'
-import { welchAnova } from '../statistics/anova/welch'
 import { adjust } from './adjust'
 import type { PeerAnovaOptions } from './analysisOptions'
 import { peerAnovaFit } from './analysisReports'

@@ -1,0 +1,145 @@
+{
+  "name": "psychpen",
+  "version": "3.23.0",
+  "description": "A pure TypeScript statistics library for Node.js and browsers, from hypothesis tests to structural equation modeling",
+  "keywords": [
+    "anova",
+    "data-analysis",
+    "factor-analysis",
+    "hypothesis-testing",
+    "mediation-analysis",
+    "mixed-models",
+    "psychology",
+    "psychometrics",
+    "regression",
+    "statistical-analysis",
+    "statistics",
+    "structural-equation-modeling",
+    "typescript",
+    "zero-dependencies"
+  ],
+  "homepage": "https://github.com/LeafYeeXYZ/PsychPen#readme",
+  "bugs": {
+    "url": "https://github.com/LeafYeeXYZ/PsychPen/issues"
+  },
+  "license": "GPL-3.0",
+  "author": "LeafYeeXYZ",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LeafYeeXYZ/PsychPen.git",
+    "directory": "packages/psychpen"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "psychpen-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./anova": {
+      "psychpen-source": "./src/anova.ts",
+      "types": "./dist/anova.d.ts",
+      "default": "./dist/anova.js"
+    },
+    "./categorical": {
+      "psychpen-source": "./src/categorical.ts",
+      "types": "./dist/categorical.d.ts",
+      "default": "./dist/categorical.js"
+    },
+    "./correlation": {
+      "psychpen-source": "./src/correlation.ts",
+      "types": "./dist/correlation.d.ts",
+      "default": "./dist/correlation.js"
+    },
+    "./descriptive": {
+      "psychpen-source": "./src/descriptive.ts",
+      "types": "./dist/descriptive.d.ts",
+      "default": "./dist/descriptive.js"
+    },
+    "./distributions": {
+      "psychpen-source": "./src/distributions.ts",
+      "types": "./dist/distributions.d.ts",
+      "default": "./dist/distributions.js"
+    },
+    "./factors": {
+      "psychpen-source": "./src/factors.ts",
+      "types": "./dist/factors.d.ts",
+      "default": "./dist/factors.js"
+    },
+    "./locale": {
+      "psychpen-source": "./src/locale.ts",
+      "types": "./dist/locale.d.ts",
+      "default": "./dist/locale.js"
+    },
+    "./logistic": {
+      "psychpen-source": "./src/logistic.ts",
+      "types": "./dist/logistic.d.ts",
+      "default": "./dist/logistic.js"
+    },
+    "./mediation": {
+      "psychpen-source": "./src/mediation.ts",
+      "types": "./dist/mediation.d.ts",
+      "default": "./dist/mediation.js"
+    },
+    "./mixed": {
+      "psychpen-source": "./src/mixed.ts",
+      "types": "./dist/mixed.d.ts",
+      "default": "./dist/mixed.js"
+    },
+    "./power": {
+      "psychpen-source": "./src/power.ts",
+      "types": "./dist/power.d.ts",
+      "default": "./dist/power.js"
+    },
+    "./profiles": {
+      "psychpen-source": "./src/profiles.ts",
+      "types": "./dist/profiles.d.ts",
+      "default": "./dist/profiles.js"
+    },
+    "./ranks": {
+      "psychpen-source": "./src/ranks.ts",
+      "types": "./dist/ranks.d.ts",
+      "default": "./dist/ranks.js"
+    },
+    "./regression": {
+      "psychpen-source": "./src/regression.ts",
+      "types": "./dist/regression.d.ts",
+      "default": "./dist/regression.js"
+    },
+    "./reliability": {
+      "psychpen-source": "./src/reliability.ts",
+      "types": "./dist/reliability.d.ts",
+      "default": "./dist/reliability.js"
+    },
+    "./sem": {
+      "psychpen-source": "./src/sem.ts",
+      "types": "./dist/sem.d.ts",
+      "default": "./dist/sem.js"
+    },
+    "./tests": {
+      "psychpen-source": "./src/tests.ts",
+      "types": "./dist/tests.d.ts",
+      "default": "./dist/tests.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "pnpm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

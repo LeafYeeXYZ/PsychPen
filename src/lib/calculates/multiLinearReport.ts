@@ -1,13 +1,14 @@
+import { corr } from 'psychpen/descriptive'
+import {
+  LinearRegressionSequential,
+  LinearRegressionStandard,
+  LinearRegressionStepwise,
+} from 'psychpen/regression'
+
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import { modelDetails } from '../publication/linear'
 import * as pub from '../publication/table'
-import {
-  corr,
-  LinearRegressionSequential,
-  LinearRegressionStandard,
-  LinearRegressionStepwise,
-} from '../statistics'
 import { formatCoefficient } from '../utils'
 import type { MultiLinearOptions } from './analysisOptions'
 import { numericColumns } from './groups'

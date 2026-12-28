@@ -1,5 +1,6 @@
+import { mean, quantile, std } from 'psychpen/descriptive'
+
 import type { DataRow, Variable } from '../../types.ts'
-import { mean, quantile, std } from '../statistics/base'
 
 function counts(rows: DataRow[], name: string) {
   let valid = 0

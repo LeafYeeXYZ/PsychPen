@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs'
 
 import { expect, it } from 'vite-plus/test'
 
+import { latentModel, type CfaInput } from '../packages/psychpen/src/core/latent'
+import { admissible, design, implied } from '../packages/psychpen/src/core/latent/model'
+import { normalSample } from '../packages/psychpen/src/core/latent/patterns'
 import { latentColumns } from '../src/lib/calculates/latentColumns'
-import { latentModel, type CfaInput } from '../src/lib/statistics/latent'
-import { admissible, design, implied } from '../src/lib/statistics/latent/model'
-import { normalSample } from '../src/lib/statistics/latent/patterns'
 
 // 参照值来自 tests/latentReference.R。这里固定一部分原始数值，日常 CI 无需安装 R。
 const rows = readFileSync('public/practice.csv', 'utf8')

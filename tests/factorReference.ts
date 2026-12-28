@@ -1,8 +1,12 @@
 // node tests/factorReference.ts
-import { exploratory, omega, type FactorInput } from '../src/lib/statistics/factors/index.ts'
-import { correlation, type Matrix } from '../src/lib/statistics/matrix.ts'
-import { polyMatrix } from '../src/lib/statistics/ordinal.ts'
-import { intraclass } from '../src/lib/statistics/reliability/icc.ts'
+import {
+  exploratory,
+  omega,
+  type FactorInput,
+} from '../packages/psychpen/src/core/factors/index.ts'
+import { correlation, type Matrix } from '../packages/psychpen/src/core/matrix.ts'
+import { polyMatrix } from '../packages/psychpen/src/core/ordinal.ts'
+import { intraclass } from '../packages/psychpen/src/core/reliability/icc.ts'
 import { comparisons, reference } from './numericReference.ts'
 
 type Solution = Pick<FactorInput, 'rotation' | 'extraction'> & {

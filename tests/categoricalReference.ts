@@ -1,7 +1,7 @@
 // node tests/categoricalReference.ts。保留 R 包拟合值和进一步数值求精的结果。
 import { execFileSync } from 'node:child_process'
 
-import { categoricalLogit } from '../src/lib/statistics/regression/categorical.ts'
+import { categoricalLogit } from '../packages/psychpen/src/core/regression/categorical.ts'
 
 const data = execFileSync('Rscript', ['--vanilla', 'tests/categoricalReference.R'], {
   encoding: 'utf8',

@@ -1,6 +1,7 @@
+import { conditional, type ConditionalJob } from 'psychpen/mediation'
+import { multiple, type MultipleJob } from 'psychpen/mediation'
+
 import { tx } from '../locale'
-import { conditional, type ConditionalJob } from '../statistics/mediation/conditional'
-import { multiple, type MultipleJob } from '../statistics/mediation/multiple'
 import type { WorkerReply } from './task'
 
 globalThis.addEventListener('message', ({ data }: MessageEvent<ConditionalJob | MultipleJob>) => {
