@@ -39,6 +39,12 @@ Open `/tests/browser.html` on the development server. Run the ten-round check in
 - Update the English software citation in both READMEs and [CITATION.cff](../../CITATION.cff) for each release.
 - Workers inherit the language selected when the task starts. End each task on completion, cancellation or failure.
 
+## Writing
+
+- Write clearly and concisely in Chinese and English documentation, interfaces and reports. Cut repetition, filler and boilerplate disclaimers.
+- In statistical reports, tool output and exports, give results and their meaning first. Omit implementation details.
+- Mention anomalies or limitations only when they affect interpretation. Explain how.
+
 ## Deployment
 
 The Cloudflare Vite plugin produces `.cloudflare/output/v1`. The Worker serves static assets and returns 404 for unknown paths. Headers come from `public/_headers` and the build plugin.
