@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.26.1
+
+- Mixed models estimate random intercept and slope variances more precisely, including models with AR(1) residuals and unevenly spaced visits.
+- Latent profile analysis refines class proportions, means and variances after the log likelihood stabilizes, improving the precision of posterior probabilities and entropy.
+
+[Benchmarks](https://psychpen.leaf.place/docs/en/benchmarks/) · [npm](https://www.npmjs.com/package/psychpen/v/3.26.1)
+
+混合模型的随机截距和随机斜率方差估计更精确，也适用于随访间隔不等、残差呈 AR(1) 相关的模型。
+
+潜在剖面分析在对数似然稳定后继续校准类别比例、均值和方差，提高后验概率和相对熵的计算精度。
+
+[性能与数值一致性](https://psychpen.leaf.place/docs/benchmarks/) · [逐项对照](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/docs/package-accuracy.csv)
+
 ## 3.26.0
 
 - On an Apple M3, PsychPen was fastest after warm-up in all 72 tests across 21 public datasets. Median speedups were **19.2× over R** and **110× over webR**.
