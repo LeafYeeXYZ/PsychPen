@@ -81,7 +81,9 @@ After warm-up on an Apple M3, PsychPen was **fastest in all 72 tests** across 21
 
 ## Numerical agreement
 
-Of 454 results, **372 (81.94%) were within 10⁻⁸ of R** and **437 (96.26%) were within 10⁻⁶**. The five largest differences came from the random-slope model fitted to sleepstudy.
+Of 454 results, **372 (81.94%) were within 10⁻⁸ of R** and **437 (96.26%) were within 10⁻⁶**. The chart below shows the remaining 17 results, each with an absolute difference above 10⁻⁶.
+
+> \* For all six estimates from the sleepstudy random-slope model, PsychPen had smaller absolute errors than R at its default settings, using the closed-form REML solution as the reference. After increasing the number of initial EM iterations in R’s `nlme` from 25 to 100, all six absolute differences between PsychPen and R were below 10⁻¹².
 
 ![The 17 results that differ from R by more than 10⁻⁶, largest difference first](readme/en/agreement.svg)
 

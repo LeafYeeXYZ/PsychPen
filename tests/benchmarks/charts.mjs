@@ -23,9 +23,6 @@ function line(x, y, end, bottom, color = grid) {
 function rect(x, y, width, height, color) {
   return `<rect x="${x}" y="${y}" width="${px(width)}" height="${height}" rx="2" fill="${color}"/>`
 }
-function dot(x, y, color, label) {
-  return `<circle cx="${px(x)}" cy="${y}" r="5" fill="${color}"><title>${xml(label)}</title></circle>`
-}
 function svg(lang, title, desc, height, body, extraFonts = '') {
   const family = lang
     ? "system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -113,67 +110,70 @@ function statistic(field, lang) {
   return statistics.get(field)[lang]
 }
 
-export function dots(rows, lang) {
-  const { ranked, count } = agreement(rows)
+// These six estimates were checked against the balanced-design REML solution.
+const checkedFields = new Set([
+  'interceptVar',
+  'covariance',
+  'residualVar',
+  'slopeVar',
+  'interceptSE',
+  'daysSE',
+])
+
+export function agreementBars(rows, lang) {
+  const { ranked } = agreement(rows)
   const cutoff = '10' + superscript(gapExponent)
   const title = lang
     ? 'Absolute differences above ' + cutoff
     : '与 R 的绝对差超过 ' + cutoff + ' 的结果'
-  const share = ((100 * ranked.length) / count).toFixed(2) + '%'
-  const summary = ranked.length + ' / ' + count + ' (' + share + ')'
-  const top = 88,
-    step = 50
-  const x0 = 554,
+  const top = 49,
+    step = 54
+  const x0 = 558,
     x1 = 792
   const upper = Math.max(-2, Math.log10(ranked[0]?.dr ?? 0))
-  const coordinate = (value) =>
-    x0 + ((Math.log10(value) - gapExponent) * (x1 - x0)) / (upper - gapExponent)
+  const width = (value) => ((Math.log10(value) - gapExponent) * (x1 - x0)) / (upper - gapExponent)
   const body = [
-    text(22, 34, title, 'start', ink, 700, 21),
-    text(938, 34, summary, 'end', blue, 650, 19),
-    rect(12, 50, 936, 38, '#f1f5f9'),
-    text(22, 75, lang ? 'Statistic' : '统计量', 'start', muted, 600, 16),
-    text(371, 75, 'PsychPen', 'end', muted, 600, 16),
-    text(504, 75, 'R', 'end', muted, 600, 16),
-    text(938, 75, lang ? 'Absolute gap' : '绝对差', 'end', muted, 600, 16),
+    text(22, 30, lang ? 'Statistic' : '统计量', 'start', ink, 600),
+    text(371, 30, 'PsychPen', 'end', ink, 600),
+    text(504, 30, 'R', 'end', ink, 600),
+    text(938, 30, lang ? 'Absolute gap' : '绝对差', 'end', ink, 600),
   ]
   for (let i = gapExponent; i <= upper; i++) {
-    const x = px(coordinate(10 ** i))
+    const x = px(x0 + width(10 ** i))
     body.push(
-      text(x, 75, '10' + superscript(i), 'middle', muted, 500, 15),
-      line(x, top, x, top + step * ranked.length, grid),
+      text(x, 30, '10' + superscript(i), 'middle', muted, 500, 15),
+      line(x, top - 8, x, top),
     )
   }
   for (const [i, { id, sample, field, psychpen, r, dr }] of ranked.entries()) {
-    const name = statistic(field, lang)
+    const checked = id === 'LMM' && sample === 'sleepstudy' && checkedFields.has(field)
+    const name = statistic(field, lang) + (checked ? '*' : '')
     const method =
       { FIML: 'CFA · MLR + FIML', CFA: 'CFA · MLR', WLSMV: 'CFA · WLSMV' }[id] ??
       labels.get(id)[lang]
     const detail = method + ' · ' + sample
     const y = top + i * step + step / 2
-    const x = px(coordinate(dr))
+    const length = width(dr)
     const label = [detail, name, 'PsychPen ' + psychpen, 'R ' + r, 'Δ ' + dr].join(' · ')
     body.push(
-      '<g>',
-      line(22, y + step / 2, 938, y + step / 2, grid),
+      '<g><title>' + xml(label) + '</title>',
+      line(22, y - step / 2, 938, y - step / 2),
       text(22, y - 2, name, 'start', ink, 600, 17),
-      text(22, y + 17, detail, 'start', muted, 400, 14),
+      text(22, y + 18, detail, 'start', muted, 450, 15),
       text(371, y + 6, psychpen.toFixed(7), 'end', ink, 500, 17),
       text(504, y + 6, r.toFixed(7), 'end', ink, 500, 17),
-      line(x0, y, x, y, '#93b4eb'),
-      dot(x, y, blue, label),
-      text(938, y + 6, difference(dr), 'end', blue, 650, 17),
+      rect(x0, y - 6, length, 12, checked ? colors[1] : blue),
+      text(x0 + length + 9, y + 5.5, difference(dr), 'start', checked ? muted : blue, 700, 16),
       '</g>',
     )
   }
   return svg(
     lang,
     title,
-    summary +
-      (lang
-        ? '. PsychPen and R values, sorted by decreasing absolute difference on a logarithmic scale.'
-        : '。各项按 PsychPen 与 R 的绝对差从大到小排列，横轴为对数刻度。'),
-    top + step * ranked.length + 8,
+    lang
+      ? 'Absolute differences from R on a logarithmic scale, largest first. Gray bars with an asterisk mark estimates where PsychPen was closer to the closed-form REML solution.'
+      : '与 R 的绝对差按降序排列，横轴为对数刻度。带星号的灰柱表示 PsychPen 更接近 REML 解析解的结果。',
+    top + step * ranked.length + 2,
     body,
     agreementFonts,
   )

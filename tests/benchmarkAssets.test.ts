@@ -35,14 +35,23 @@ it('按未舍入的绝对差降序展示所有超过 10⁻⁶ 的可比结果', 
   for (const dir of ['readme/', 'readme/en/']) {
     const chart = readFileSync(dir + 'agreement.svg', 'utf8')
     expect(chart).not.toMatch(/webR|原生 R|native R/i)
-    expect(chart).toContain('17 / 454 (3.74%)')
-    const marks = [...chart.matchAll(/<circle cx="([\d.]+)"[^>]*><title>([^<]+)<\/title>/g)]
+    expect(chart).not.toMatch(/<circle|#f1f5f9|3\.74%/)
+    const marks = [...chart.matchAll(/<g><title>([^<]+)<\/title>([\s\S]*?)<\/g>/g)]
     expect(marks).toHaveLength(ranked.length)
-    for (const [i, [, x, label]] of marks.entries()) {
-      const [, sample, , , psychpen, r, gap] = ranked[i]
+    expect(chart.match(/\*<\/text>/g)).toHaveLength(6)
+    let previous = Infinity
+    for (const [i, [, label, row]] of marks.entries()) {
+      const [method, sample, , , psychpen, r, gap] = ranked[i]
       expect(label).toContain(sample + ' · ')
       expect(label).toContain('PsychPen ' + psychpen + ' · R ' + r + ' · Δ ' + gap)
-      if (i > 0) expect(Number(x)).toBeLessThanOrEqual(Number(marks[i - 1][1]))
+      const checked = method === 'LMM' && sample === 'sleepstudy'
+      expect(row.includes('*</text>')).toBe(checked)
+      const bar = row.match(/<rect [^>]*width="([\d.]+)"[^>]*fill="([^"]+)"/)
+      expect(bar?.[2]).toBe(checked ? '#64748b' : '#1e40af')
+      const width = Number(bar?.[1])
+      expect(width).toBeGreaterThan(0)
+      expect(width).toBeLessThanOrEqual(previous)
+      previous = width
     }
     expect(chart).toMatch(/随机截距方差|Random intercept variance/)
     expect(chart).toMatch(/校正 χ²|Scaled χ²/)

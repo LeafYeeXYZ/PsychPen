@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { cfaSummary } from './cfa.mjs'
-import { bars, dots } from './charts.mjs'
+import { agreementBars, bars } from './charts.mjs'
 import { agreement, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
 
 const check = process.argv[2] === '--check'
@@ -12,10 +12,9 @@ const extended = cfaSummary(rows)
 const all = Array.from(rows.values())
 const values = all.flatMap((row) => [...row.values.values()]).filter((v) => v.dr !== null)
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
-const { ranked } = agreement(rows)
+const { count: fields, ranked } = agreement(rows)
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
-const fields = values.length
 const within = fields - ranked.length
 const close = values.filter((v) => v.dr <= 1e-8).length
 const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR)).length
@@ -43,7 +42,7 @@ for (const lang of [0, 1]) {
   const homepage = read(lang ? 'README.md' : 'README.zh-CN.md')
   for (const [filename, chart] of [
     ['performance.svg', bars],
-    ['agreement.svg', dots],
+    ['agreement.svg', agreementBars],
   ]) {
     const path = base + filename,
       content = chart(rows, lang)
@@ -70,6 +69,7 @@ for (const lang of [0, 1]) {
       samples,
       rows.size,
       fields,
+      ranked.length,
       within,
       ((100 * within) / fields).toFixed(2) + '%',
       close,
