@@ -1,5 +1,4 @@
-import { Lexer } from 'marked'
-
+import { reportTables } from '../lib/reportMarkdown'
 import type { Message } from './completion'
 
 export interface ReportLink {
@@ -16,9 +15,7 @@ const lengths = new WeakMap<Message, number[]>()
 function rowCounts(message: Message, report: string) {
   const previous = lengths.get(message)
   if (previous) return previous
-  const counts = Lexer.lex(report).flatMap((t) =>
-    t.type === 'table' && Array.isArray(t.rows) ? [t.rows.length] : [],
-  )
+  const counts = reportTables(report).map((table) => table.rows.length)
   lengths.set(message, counts)
   return counts
 }

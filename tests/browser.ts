@@ -33,6 +33,7 @@ import { reportFigure } from '../src/lib/publication/chart'
 import { generateBook } from '../src/lib/publication/export'
 import { entryOf, type Entry } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
+import { reportTables } from '../src/lib/reportMarkdown'
 import { exampleText } from '../src/lib/sheet/exampleText'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
@@ -495,7 +496,15 @@ async function checkExamples(signal: AbortSignal) {
         '报告正文异常 ' + label,
       )
       const rendered = template.content.querySelectorAll('table')
-      for (const t of rendered) {
+      const parsed = reportTables(entry.report)
+      check(parsed.length === rendered.length, '助手与显示表数不一致 ' + label)
+      for (const [index, t] of rendered.entries()) {
+        const table = parsed[index]
+        check(
+          t.tBodies[0].rows.length === table.rows.length &&
+            t.rows[0].cells.length === table.header.length,
+          '导出或引用行列与报告不一致 ' + label,
+        )
         check(
           t.rows.length > 1 &&
             Array.from(t.rows).every((row) => row.cells.length === t.rows[0].cells.length),

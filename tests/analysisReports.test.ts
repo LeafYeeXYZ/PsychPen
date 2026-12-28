@@ -1,4 +1,3 @@
-import { marked, type Tokens } from 'marked'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -17,16 +16,13 @@ import {
   pearsonAnalysis,
 } from '../src/lib/calculates/analysisReports'
 import { multiLinearAnalysis } from '../src/lib/calculates/multiLinearReport'
+import { reportTables as tables } from '../src/lib/reportMarkdown'
 import { markBonferroniP } from '../src/lib/utils'
 
 const x = [1, 3, 4, 7, 8, 11, 13, 16]
 const y = [2, 2, 5, 9, 5, 14, 10, 17]
 const z = [3, 1, 7, 8, 6, 17, 8, 12]
 const rows = x.map((value, i) => ({ x: value, y: y[i], z: z[i], group: 1 + Math.floor(i / 2) }))
-
-function tables(markdown: string) {
-  return marked.lexer(markdown).filter((token): token is Tokens.Table => token.type === 'table')
-}
 
 describe('序列回归', () => {
   it('第一个增量以截距模型为基准，各步与 R 的 anova(lm(...), lm(...)) 一致', () => {
@@ -59,7 +55,7 @@ describe('页面与助手共用的报告', () => {
     }).report
     const [table] = tables(report)
     expect(table.header).toHaveLength(metricKeys.length + 1)
-    expect(table.rows[0].map((cell) => cell.text.replace(/<\/?i>/g, ''))).toEqual([
+    expect(table.rows[0].map((cell) => cell.replace(/<\/?i>/g, ''))).toEqual([
       'x',
       '8',
       '8',
@@ -76,7 +72,7 @@ describe('页面与助手共用的报告', () => {
       '16.000',
       '15.000',
     ])
-    expect(table.rows[1][1].text).toBe('9')
+    expect(table.rows[1][1]).toBe('9')
   })
   it('分组描述统计排除缺失分组，转义组别，单样本不输出标准差', () => {
     const report = descriptionAnalysis(
@@ -102,13 +98,13 @@ describe('页面与助手共用的报告', () => {
     }).report
     const [pairs, matrix] = tables(report)
     expect(pairs.rows).toHaveLength(3)
-    expect(pairs.header[4].text).toBe('90%置信区间')
-    expect(pairs.rows[0][4].text).toBe('[<i>.674</i>, <i>.980</i>]')
-    expect(pairs.rows[0][7].text).toBe('6')
+    expect(pairs.header[4]).toBe('90%置信区间')
+    expect(pairs.rows[0][4]).toBe('[<i>.674</i>, <i>.980</i>]')
+    expect(pairs.rows[0][7]).toBe('6')
     expect(matrix.rows).toHaveLength(3)
-    expect(matrix.rows[0][2].text).toBe('<i>.915**</i>')
-    expect(matrix.rows[1][1].text).toBe(matrix.rows[0][2].text)
-    expect(matrix.rows[1][3].text).toBe('<i>.887**</i>')
+    expect(matrix.rows[0][2]).toBe('<i>.915**</i>')
+    expect(matrix.rows[1][1]).toBe(matrix.rows[0][2])
+    expect(matrix.rows[1][3]).toBe('<i>.887**</i>')
   })
   it('Pearson 保留三对数据的检验，拒绝重复变量和越界显著性水平', () => {
     expect(
@@ -124,19 +120,15 @@ describe('页面与助手共用的报告', () => {
       method: [...postHocKeys],
     })
     const [test, details, summary, comparisons] = tables(report)
-    expect(test.rows[0].slice(0, 3).map((cell) => cell.text)).toEqual(['8', '4', '3 / 4'])
+    expect(test.rows[0].slice(0, 3)).toEqual(['8', '4', '3 / 4'])
     expect(details.rows).toHaveLength(3)
     expect(summary.rows).toHaveLength(4)
     expect(comparisons.rows).toHaveLength(6)
     expect(comparisons.header).toHaveLength(10)
-    expect(comparisons.rows[0].slice(0, 3).map((cell) => cell.text)).toEqual([
-      '1',
-      '2',
-      '<i>-3.500</i>',
-    ])
-    expect(comparisons.rows[0][7].text).toBe('.1500')
-    expect(comparisons.rows[0][9].text).toBe('<i>.398</i>')
-    expect(comparisons.rows[2][9].text).toBe('<i>.011*</i>')
+    expect(comparisons.rows[0].slice(0, 3)).toEqual(['1', '2', '<i>-3.500</i>'])
+    expect(comparisons.rows[0][7]).toBe('.1500')
+    expect(comparisons.rows[0][9]).toBe('<i>.398</i>')
+    expect(comparisons.rows[2][9]).toBe('<i>.011*</i>')
     expect(report).toContain('8.013')
     const unbalanced = oneWayAnovaReport(rows.slice(1), {
       value: 'x',
@@ -146,21 +138,15 @@ describe('页面与助手共用的报告', () => {
     expect(unbalanced).toContain('Tukey–Kramer')
     expect(unbalanced).toContain('.779')
     expect(unbalanced).toContain('12.537')
-    expect(tables(unbalanced)[3].rows[0].at(-1)?.text).not.toEqual(
-      tables(unbalanced)[3].rows[5].at(-1)?.text,
-    )
+    expect(tables(unbalanced)[3].rows[0].at(-1)).not.toEqual(tables(unbalanced)[3].rows[5].at(-1))
   })
   it('单因素方差分析按分组描述统计的顺序相减，数值水平 2 在 10 之前', () => {
     const data = rows.map((r) => ({ ...r, group: r.group > 2 ? 10 : 2 }))
     const [, , summary, comparisons] = tables(
       oneWayAnovaReport(data, { value: 'x', group: 'group' }),
     )
-    expect(summary.rows.map((row) => row[0].text)).toEqual(['2', '10'])
-    expect(comparisons.rows[0].slice(0, 3).map((cell) => cell.text)).toEqual([
-      '2',
-      '10',
-      '<i>-8.250</i>',
-    ])
+    expect(summary.rows.map((row) => row[0])).toEqual(['2', '10'])
+    expect(comparisons.rows[0].slice(0, 3)).toEqual(['2', '10', '<i>-8.250</i>'])
   })
   it('重复测量使用完整被试数而非总观测数，误差项为 MSerror', () => {
     const report = peerAnovaReport([...rows, { x: -10, y: 123 }], {
@@ -168,13 +154,7 @@ describe('页面与助手共用的报告', () => {
       method: ['Bonferroni'],
     })
     const [test, details, summary, comparisons] = tables(report)
-    expect(test.rows[0].slice(0, 5).map((cell) => cell.text)).toEqual([
-      '8',
-      '3',
-      '2 / 14',
-      '<i>.029</i>',
-      '<i>.971</i>',
-    ])
+    expect(test.rows[0].slice(0, 5)).toEqual(['8', '3', '2 / 14', '<i>.029</i>', '<i>.971</i>'])
     expect(details.rows).toHaveLength(5)
     expect(summary.rows).toHaveLength(3)
     expect(comparisons.rows).toHaveLength(3)
@@ -236,8 +216,8 @@ describe('页面与助手共用的报告', () => {
     ])
     expect(output.chart?.title).toBe('残差图')
     if (method === 'sequence') {
-      expect(blocks[0].rows[0][7].text).toBe('<i>30.665**</i>')
-      expect(blocks[0].rows[1][7].text).toBe('<i>8.507*</i>')
+      expect(blocks[0].rows[0][7]).toBe('<i>30.665**</i>')
+      expect(blocks[0].rows[1][7]).toBe('<i>8.507*</i>')
     }
   })
   it('逐步回归没有入选变量时只报告截距，不虚构斜率检验', () => {
@@ -373,11 +353,7 @@ describe('线性回归的数值稳定性', () => {
     expect(fit.pChanges[1]).toBe(1)
     expect(fit.r2Changes[1]).toBe(0)
     const report = multiLinearAnalysis(data, { x: ['x', 'z'], y: 'y', method: 'sequence' }).report
-    expect(
-      tables(report)[0]
-        .rows[1].slice(-2)
-        .map((cell) => cell.text),
-    ).toEqual(['<i>.000</i>', '<i>1</i>'])
+    expect(tables(report)[0].rows[1].slice(-2)).toEqual(['<i>.000</i>', '<i>1</i>'])
   })
   it('前一步已经完全拟合时，序列回归不对舍入误差进行增量检验', () => {
     const fit = new LinearRegressionSequential(

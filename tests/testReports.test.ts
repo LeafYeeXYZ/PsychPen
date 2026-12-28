@@ -1,4 +1,3 @@
-import { Marked } from 'marked'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { LeveneTest } from '../packages/psychpen/src/core'
@@ -12,6 +11,7 @@ import {
   oneLinearAnalysis,
 } from '../src/lib/calculates/testReports'
 import { tTestReport } from '../src/lib/calculates/tTest'
+import { reportHTML } from '../src/lib/reportMarkdown'
 import type { DataRow } from '../src/types'
 
 const x = [1, 3, 4, 7, 8, 11, 13, 16]
@@ -45,7 +45,7 @@ describe('手动提交与助手共用的统计报告', () => {
       expect(result).toContain('| 10 | 5 |')
       expect(result.indexOf('| 2 |')).toBeLessThan(result.indexOf('| 10 |'))
       expect(result).not.toMatch(/NaN|Infinity|undefined/)
-      const html = new Marked().parse(result, { async: false })
+      const html = reportHTML(result)
       expect(html.match(/<table>/g)).toHaveLength(report === leveneReport ? 2 : 1)
       expect(() => report(rows, { type: 'paired', variables: ['x', 'x'] })).toThrow('重复')
       expect(() => report(rows, { type: 'independent', variable: 'x', group: 'x' })).toThrow('不同')
@@ -163,7 +163,7 @@ describe('手动提交与助手共用的统计报告', () => {
     const name = '前|测\n<i>得分</i> *A*'
     const values = x.map((value) => ({ [name]: value }))
     const result = ksReport(values, { type: 'paired', variables: [name] })
-    const html = new Marked().parse(result, { async: false })
+    const html = reportHTML(result)
     expect(html).toContain('>前|测 &lt;i&gt;得分&lt;/i&gt; *A*</td>')
     expect(html.match(/<\/td>/g)).toHaveLength(6)
   })

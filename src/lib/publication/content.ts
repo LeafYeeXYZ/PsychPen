@@ -1,6 +1,5 @@
-import { Lexer, type Token, type Tokens } from 'marked'
-
 import { tx } from '../locale'
+import { reportParts } from '../reportMarkdown'
 import type { Section } from './book'
 import { display, type ResultTable, type TableStyle } from './table'
 
@@ -28,11 +27,10 @@ export function sectionData({ caption, notes, item }: Section, png?: Uint8Array)
   return { caption, notes, kind: 'chart', png }
 }
 
-function plain(s: string) {
-  return s
-    .replace(/(?<!\\)<br\s*\/?>/gi, '\n')
-    .replace(/(?<!\\)<\/?(?:sub|sup|strong|i|b|em)>/gi, '')
-    .replace(/\\([\\|`*[\]<>~$&_])/g, '$1')
+function plain(html: string) {
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
     .replace(
       /&(?:gt|lt|amp|quot|#39);/g,
       (entity) =>
@@ -40,34 +38,23 @@ function plain(s: string) {
     )
     .trim()
 }
-function isTable(token: Token): token is Tokens.Table {
-  return token.type === 'table' && Array.isArray(token.header) && Array.isArray(token.rows)
-}
-function isList(token: Token): token is Tokens.List {
-  return token.type === 'list' && Array.isArray(token.items)
-}
-/** 旧记录以显示文本转写，不从 Markdown 推断统计量。 */
-function paragraphs(tokens: Token[]): Block[] {
+
+/** 旧记录按已显示的文本转写，保留原精度。 */
+function paragraphs(markdown: string): Block[] {
   const blocks: Block[] = []
-  for (const token of tokens) {
-    if (token.type === 'space' || token.type === 'hr' || token.type === 'def') continue
-    if (isTable(token)) {
-      const t = token
+  for (const part of reportParts(markdown)) {
+    if (part.kind === 'table') {
       blocks.push({
         kind: 'grid',
-        headers: t.header.map((c) => plain(c.text)),
-        rows: t.rows.map((row) => row.map((c) => plain(c.text))),
+        headers: part.header.map(plain),
+        rows: part.rows.map((row) => row.map(plain)),
         repeat: 1,
       })
-    } else if (isList(token)) {
-      for (const item of token.items) blocks.push(...paragraphs(item.tokens))
-    } else if (token.type === 'blockquote') {
-      blocks.push(...paragraphs(token.tokens ?? []))
     } else {
-      const text = plain('text' in token && typeof token.text === 'string' ? token.text : token.raw)
+      const text = plain(part.html)
       if (text)
         blocks.push({
-          kind: token.type === 'heading' || /^表\s*\d+/.test(text) ? 'detail' : 'body',
+          kind: part.kind === 'heading' || /^表\s*\d+/.test(text) ? 'detail' : 'body',
           text,
         })
     }
@@ -91,7 +78,7 @@ export function wordBlocks(input: DocumentInput) {
           rows: t.rows.map((r) => r.map((c) => display(c, input.style))),
           repeat,
         })
-      } else blocks.push(...paragraphs(Lexer.lex(section.text)))
+      } else blocks.push(...paragraphs(section.text))
     }
     if (notes.length)
       blocks.push({ kind: 'note', text: tx('注　{0}', 'Note. {0}', notes.join(' ')) })
