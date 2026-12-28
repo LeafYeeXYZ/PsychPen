@@ -7,7 +7,9 @@ import { extname, join } from 'node:path'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const old = process.env.OLD_ASSETS
-if (!old) throw Error('请用 OLD_ASSETS 指定 3.21.0 生产资源目录')
+if (!old) throw Error('请用 OLD_ASSETS 指定上一版的生产资源目录')
+const oldVersion = process.env.OLD_VERSION ?? '3.21.0'
+const newVersion = process.env.NEW_VERSION ?? '3.22.0'
 const types = {
   '.css': 'text/css',
   '.js': 'text/javascript',
@@ -60,7 +62,8 @@ async function run(index, round) {
       return performance.getEntriesByName('home-layout')[0].startTime
     })
     const switches = []
-    if (index === 1)
+    const bilingual = index === 1 || oldVersion !== '3.21.0'
+    if (bilingual)
       for (const target of ['en', 'zh-CN']) {
         const result = await page.evaluate((lang) => {
           const label = lang === 'en' ? 'Switch to English' : '切换到中文'
@@ -93,9 +96,9 @@ async function run(index, round) {
       console.log(
         [
           round,
-          index ? '3.22.0' : '3.21.0',
+          index ? newVersion : oldVersion,
           ...[layout, ...switches].map((n) => n.toFixed(1)),
-        ].join(',') + (index ? '' : ',,'),
+        ].join(',') + (bilingual ? '' : ',,'),
       )
   } finally {
     await page.close()
