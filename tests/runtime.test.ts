@@ -28,7 +28,7 @@ beforeEach(() => {
   fake.init.mockResolvedValue()
   fake.install.mockResolvedValue()
   fake.present.mockResolvedValue(true)
-  fake.version.mockResolvedValue('R test nlme 3')
+  fake.version.mockResolvedValue('R test lavaan 3')
   fake.compute.mockResolvedValue(['value\t1\t8'])
 })
 afterEach(() => {
@@ -37,7 +37,7 @@ afterEach(() => {
 })
 function run(signal: AbortSignal = new AbortController().signal) {
   return runR(
-    { script: '', columns: [[1]], dependency: 'nlme', params: {}, failure: '计算失败' },
+    { script: '', columns: [[1]], dependency: 'lavaan', params: {}, failure: '计算失败' },
     signal,
   )
 }
@@ -50,7 +50,7 @@ describe('会话生命周期', () => {
       vi.advanceTimersByTime(59999)
       expect(fake.closed).not.toHaveBeenCalled()
     }
-    expect(engineFor(owner.signal)).toBe('R test nlme 3')
+    expect(engineFor(owner.signal)).toBe('R test lavaan 3')
     expect(fake.install).toHaveBeenCalledOnce()
     expect(fake.version).toHaveBeenCalledOnce()
     vi.advanceTimersByTime(1)
@@ -83,7 +83,7 @@ describe('会话生命周期', () => {
   it('下载失败只重试一次，缺包不得报告计算成功', async () => {
     fake.install.mockRejectedValueOnce(new Error('network unavailable'))
     fake.present.mockResolvedValueOnce(false)
-    await expect(run()).rejects.toThrow('nlme 加载失败')
+    await expect(run()).rejects.toThrow('lavaan 加载失败')
     expect(fake.install).toHaveBeenCalledTimes(2)
     expect(fake.compute).not.toHaveBeenCalled()
     expect(rSessionCounts()).toEqual({ active: 0, idle: 0 })

@@ -239,8 +239,6 @@ export function longitudinalDesign(rows: DataRow[], opt: LongitudinalOptions) {
       throw new Error('AR(1) 需要整数时间，同一被试在同一时点只能有一条记录')
     if (times.length < 3 || !counts.some((n) => n >= 3))
       throw new Error('同时估计随机截距与 AR(1) 至少要有一个被试提供三个时点')
-    if (counts.reduce((n, v) => n + v * v, 0) > 2_000_000)
-      throw new Error('单个被试观测过多，AR(1) 相关矩阵过大，请减少时点或使用独立残差')
   }
   const label = reportLabel(time)
   const linear = { name: label, block: label, values: visit.map((t) => t - times[0]) }

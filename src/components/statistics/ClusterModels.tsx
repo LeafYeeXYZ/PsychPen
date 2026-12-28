@@ -115,7 +115,7 @@ export function Multilevel() {
     <AnalysisForm
       calculate={multilevelReport}
       defaults={{ method: 'REML', center: 'decompose' }}
-      note="仅选 ID 与因变量即可估计零模型和 ICC。二层变量在同一 ID 内须保持不变。首次计算需联网加载 nlme"
+      note="仅选 ID 与因变量即可估计零模型和 ICC。二层变量在同一 ID 内须保持不变。"
     >
       <VariableField
         name="cluster"
@@ -162,7 +162,7 @@ export function Longitudinal() {
         timeMode: 'linear',
         interaction: true,
       }}
-      note="使用长表，每行记录一次测量。缺少某个时点仍可保留其他有效观测。AR(1) 需要被试内不重复的整数时间。首次计算需联网加载 nlme"
+      note="使用长表，每行记录一次测量。缺少某个时点仍可保留其他有效观测。AR(1) 需要被试内不重复的整数时间。"
     >
       <VariableField name="subject" label="被试 ID" kind="group" />
       <VariableField name="y" label="连续因变量" />

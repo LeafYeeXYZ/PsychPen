@@ -1,12 +1,10 @@
 import { execFileSync } from 'node:child_process'
 
-export function reference(file: string): unknown {
-  return JSON.parse(
-    execFileSync('Rscript', ['--vanilla', 'tests/' + file + '.R'], {
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 ** 2,
-    }),
-  )
+export function reference(file: string) {
+  return execFileSync('Rscript', ['--vanilla', 'tests/' + file + '.R'], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 ** 2,
+  })
 }
 
 export function comparisons() {

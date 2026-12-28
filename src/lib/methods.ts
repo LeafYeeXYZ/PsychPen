@@ -58,7 +58,6 @@ export const engines = {
   omega: 'TypeScript，ω 使用 Worker',
   lavaan: 'webR · lavaan',
   cfa: 'webR · lavaan，多组有序题另用 semTools',
-  nlme: 'webR · nlme',
 }
 interface MethodInfo {
   group: string
@@ -473,7 +472,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     aliases:
       'hierarchical linear model multilevel HLM 零模型 随机截距 随机斜率 组均值中心化 跨层交互',
     shape: '每行一个一级观测，另列二级单位 ID',
-    engine: 'nlme',
+    engine: 'worker',
     guide:
       '指定二层 ID 和连续因变量即可拟合零模型。可增加组内和组间数值预测、二层分类变量、随机斜率与跨层交互。',
     sample: 'mixed',
@@ -485,7 +484,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     aliases:
       'longitudinal linear mixed model 追踪 日记 重复测量 随机斜率 线性混合模型 时间 序列相关 AR(1)',
     shape: '长表，每行一次测量，含 ID、时间和结果',
-    engine: 'nlme',
+    engine: 'worker',
     guide:
       '长表中每行一次测量。指定被试 ID、数值时间与连续结果。可比较时间与组别交互、设置随机斜率和 AR(1) 残差。',
     sample: 'mixed',

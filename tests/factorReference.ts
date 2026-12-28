@@ -16,7 +16,7 @@ const {
   cases,
   reliability,
   icc: iccCases,
-} = reference('factorReference') as {
+}: {
   cases: {
     k: number
     r: Matrix
@@ -28,7 +28,7 @@ const {
   }[]
   reliability: { value: number; k: number; columns: Matrix }[]
   icc: { result: Matrix; columns: Matrix }[]
-}
+} = JSON.parse(reference('factorReference'))
 const { check, report } = comparisons()
 for (const { k, r, ordinal, columns, summary, spectrum, solutions } of cases) {
   const data = columns.map((col) => Float64Array.from(col))

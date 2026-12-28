@@ -1,0 +1,112 @@
+import { dot } from '../matrix.ts'
+import { reflect, solveUpper } from '../qr.ts'
+
+export type MixedInput = {
+  outcome: Float64Array
+  ids: Uint32Array
+  fixed: Float64Array[]
+  blocks: number[]
+  slope?: Float64Array
+  time?: Float64Array
+  predictions?: number[]
+  method: 'REML' | 'ML'
+}
+
+/** 相邻位置只在同一 ID 内有意义。无需构造被试内的稠密相关矩阵。 */
+export function sequence({ ids, time }: MixedInput) {
+  const n = ids.length
+  let count = 0
+  for (const group of ids) count = Math.max(count, group + 1)
+  const begin = new Uint32Array(count + 1)
+  for (const group of ids) begin[group + 1]++
+  for (let i = 1; i <= count; i++) begin[i] += begin[i - 1]
+  const order = new Uint32Array(n),
+    next = begin.slice()
+  for (let i = 0; i < n; i++) order[next[ids[i]]++] = i
+  if (time)
+    for (let i = 0; i < count; i++) {
+      const group = order.subarray(begin[i], begin[i + 1])
+      group.set(group.toSorted((a, b) => time[a] - time[b]))
+    }
+  return { order, begin, count }
+}
+type Groups = ReturnType<typeof sequence>
+
+function standardized(col: Float64Array) {
+  const n = col.length
+  let sum = 0
+  for (const value of col) sum += value - col[0]
+  const center = sum / n
+  const x = col.map((v) => v - col[0] - center)
+  const sd = Math.sqrt(dot(x, x) / n)
+  if (!(sd > 0 && Number.isFinite(sd)))
+    throw new Error('设计矩阵不满秩，请检查共线性或恒定预测变量')
+  for (let i = 0; i < n; i++) x[i] /= sd
+  return { x, mean: col[0] + center, sd }
+}
+
+function denominatorDf(fixed: Float64Array[], { order, begin, count }: Groups) {
+  const inside = fixed.map((x) => {
+    for (let g = 0; g < count; g++) {
+      const first = x[order[begin[g]]]
+      for (let j = begin[g] + 1; j < begin[g + 1]; j++) if (x[order[j]] !== first) return true
+    }
+    return false
+  })
+  const within = inside.filter(Boolean).length
+  const betweenDf = count - 1 - fixed.length + within
+  const withinDf = order.length - count - within
+  // 与 nlme 的单一分组层一致，截距使用较大的误差层自由度。
+  const df = [
+    fixed.length ? Math.max(withinDf, betweenDf) : Math.max(count, withinDf),
+    ...inside.map((v) => (v ? withinDf : betweenDf)),
+  ]
+  if (df.some((d) => d <= 0)) throw new Error('有效自由度不足，请增加 ID 或观测次数，或减少参数')
+  return df
+}
+
+export function prepare(input: MixedInput, groups: Groups) {
+  const { fixed, slope, time, outcome, method } = input
+  const n = outcome.length,
+    p = fixed.length + 1
+  const df = denominatorDf(fixed, groups)
+  const y = standardized(outcome),
+    terms = fixed.map(standardized),
+    random = slope && standardized(slope)
+  const x = [new Float64Array(n).fill(1), ...terms.map((col) => col.x)]
+  // 先扣除 OLS 拟合值，避免剖面似然中的两个大平方和相减。最终还原系数与尺度。
+  const qr = [...x.map((col) => col.slice()), y.x.slice()]
+  for (let j = 0; j < p; j++)
+    if (!reflect(qr, j))
+      throw new Error('设计矩阵不满秩，请检查共线性、恒定预测变量或缺失的组别与时点组合')
+  const residual = qr[p].subarray(p)
+  const spread = Math.sqrt(dot(residual, residual) / n)
+  if (!(spread > 1e-10)) throw new Error('固定效应完全预测了因变量，无法估计随机效应')
+  const offset = solveUpper(qr, qr[p], p)
+  for (let j = 0; j < p; j++) for (let i = 0; i < n; i++) y.x[i] -= offset[j] * x[j][i]
+  for (let i = 0; i < n; i++) y.x[i] /= spread
+  const scale = y.sd * spread
+  const reml = method === 'REML',
+    d = reml ? n - p : n
+  const constant =
+    d * (1 + Math.log(2 * Math.PI) + 2 * Math.log(scale)) +
+    (reml ? 2 * terms.reduce((s, t) => s + Math.log(t.sd), 0) : 0)
+  return {
+    n,
+    p,
+    d,
+    reml,
+    constant,
+    groups,
+    df,
+    terms,
+    random,
+    time,
+    offset,
+    y,
+    spread,
+    scale,
+    columns: [...x, y.x],
+  }
+}
+export type Design = ReturnType<typeof prepare>

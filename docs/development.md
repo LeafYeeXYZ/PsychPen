@@ -55,7 +55,7 @@ pnpm run dev
 
 `tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
 
-`pnpm test` 按测试文件串行执行，避免多个 webR 实例同时初始化。测试包含 TypeScript 数值对照、助手参数和基础 webR 测试。设置 `TEST_WEBR_PACKAGES=1` 可追加真实 `psych`、`lavaan`、`semTools`、`nlme` 等扩展包测试，需要连接 webR 包仓库。在项目根目录运行 `TEST_WEBR_PACKAGES=1 pnpm run ci` 可连同类型、格式和构建一起检查。
+`pnpm test` 按测试文件串行执行，避免多个 webR 实例同时初始化。测试包含 TypeScript 数值对照、助手参数和基础 webR 测试。设置 `TEST_WEBR_PACKAGES=1` 可追加真实 `lavaan`、`semTools` 等扩展包测试，需要连接 webR 包仓库。在项目根目录运行 `TEST_WEBR_PACKAGES=1 pnpm run ci` 可连同类型、格式和构建一起检查。
 
 ## 部署到 Cloudflare Workers
 

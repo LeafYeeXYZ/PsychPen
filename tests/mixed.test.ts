@@ -1,21 +1,10 @@
-import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
 import { longitudinalDesign, multilevelDesign } from '../src/lib/calculates/mixedDesign'
-import { closeIdleR } from '../src/lib/calculates/r/runtime'
-vi.mock('webr', async (original) => {
-  const w = await original<typeof import('webr')>()
-  return {
-    ...w,
-    WebR: class extends w.WebR {
-      constructor(opts: ConstructorParameters<typeof w.WebR>[0]) {
-        super({ ...opts, channelType: w.ChannelType.PostMessage })
-      }
-    },
-  }
-})
+import { mixedModel } from '../src/lib/statistics/mixed'
+vi.mock(import('../src/lib/calculates/runMixed'), () => import('./fixtures/mixed'))
 const signal = new AbortController().signal
-afterAll(closeIdleR)
 const data = Array.from({ length: 180 }, (_, i) => {
   const id = Math.floor(i / 5),
     t = i % 5,
@@ -69,7 +58,7 @@ describe('聚类与长表输入', () => {
     expect(() => multilevelDesign(data.slice(0, 7), hlm)).toThrow('三个 ID')
     expect(() => multilevelDesign(data, { ...hlm, within: ['z'] })).toThrow('重复')
   })
-  it('在分配交互项之前限制设计矩阵，AR(1) 还需限制单个 ID 的相关矩阵', () => {
+  it('在分配交互项之前限制设计矩阵，不受旧版被试内稠密矩阵大小限制', () => {
     const wide = Array.from({ length: 120 }, (_, i) => ({
       id: i % 10,
       g: i % 10,
@@ -82,7 +71,7 @@ describe('聚类与长表输入', () => {
     const dense = Array.from({ length: 4500 }, (_, i) => ({ id: i % 3, t: i, y: i % 9 }))
     expect(() =>
       longitudinalDesign(dense, { subject: 'id', time: 't', y: 'y', residual: 'ar1' }),
-    ).toThrow('相关矩阵过大')
+    ).not.toThrow()
   })
   it('长表的参照顺序与轨迹矩阵一致，AR(1) 不允许重复或分数时间', () => {
     const ar = { ...lmm, residual: 'ar1' as const }
@@ -101,7 +90,7 @@ describe('聚类与长表输入', () => {
   })
 })
 
-describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('真实 webR · nlme，独立 R 公式基准', () => {
+describe('原生混合模型与独立 R 公式基准', () => {
   it('同一样本的零模型、分解与跨层交互', async () => {
     const result = await multilevelReport([...data, { id: 1 }], hlm, signal)
     expect(result).toContain('排除 1 条')
@@ -112,7 +101,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('真实 webR · nlme，�
     expect(result).toContain('622.828')
     const baseline = await multilevelReport(data, { y: 'y', cluster: 'id' }, signal)
     expect(baseline).toContain('629.694')
-  }, 120000)
+  })
   it('不齐时间的随机斜率与组间轨迹，交换参照组后方向翻转', async () => {
     const opt = { ...lmm, random: 'slope' as const }
     const { report, chart } = await longitudinalReport(data, opt, signal)
@@ -123,7 +112,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('真实 webR · nlme，�
     const other = await longitudinalReport(data, { ...opt, reference: '1' }, signal)
     expect(other.report).toContain('t × g［0］ | <i>-.376')
     expect(other.chart.series[1].data[0]).toEqual([0, expect.closeTo(5.12589, 4)])
-  }, 30000)
+  })
   it('分类时间、AR(1) 和 ML，交互检验匹配 anova.lme 的四自由度联合检验', async () => {
     const { report } = await longitudinalReport(
       data,
@@ -134,7 +123,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('真实 webR · nlme，�
     expect(report).toContain('t × g | 4 | 124 | <i>6.114')
     expect(report).toContain('477.150')
     expect(report).not.toMatch(/NaN|undefined|Infinity/)
-  }, 30000)
+  })
   it('共线性和零残差设计不能发布虚假显著结果', async () => {
     await expect(
       longitudinalReport(
@@ -150,5 +139,57 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('真实 webR · nlme，�
         signal,
       ),
     ).rejects.toThrow('完全预测')
-  }, 30000)
+  })
+})
+
+it('长序列 AR(1) 按实测间距处理，输入的行顺序不影响结果', () => {
+  const series = Array.from({ length: 4500 }, (_, i) => ({
+    id: i % 3,
+    t: Math.floor(i / 3) * 2,
+    y: 1 + (i % 3) * 0.5 + 0.004 * i + Math.sin(0.42 * i) + 0.3 * Math.cos(i * 1.87),
+  }))
+  function fit(rows: typeof series) {
+    const time = Float64Array.from(rows, (x) => x.t)
+    return mixedModel({
+      outcome: Float64Array.from(rows, (x) => x.y),
+      ids: Uint32Array.from(rows, (x) => x.id),
+      fixed: [time],
+      time,
+      blocks: [0],
+      method: 'REML',
+    })
+  }
+  const first = fit(series),
+    other = fit(series.toReversed())
+  expect(first.even).toBe(true)
+  expect(first.components[5]).toBeGreaterThanOrEqual(0)
+  expect(first.fixed[1][0]).toBeCloseTo(0.006, 4)
+  expect(first.fit[0]).toBeCloseTo(other.fit[0], 6)
+  expect(first.fit[4]).toBeCloseTo(other.fit[4], 5)
+})
+
+it('两层变量恢复原量尺，极小残差和巨大平移不会改变推断', () => {
+  const t = Float64Array.from(data, (r) => r.t)
+  const fit = (scaled: boolean) => {
+    return mixedModel({
+      ids: Uint32Array.from(data, (r) => r.id),
+      outcome: Float64Array.from(data, (r) => (scaled ? 1e5 + r.y * 0.005 : r.y)),
+      fixed: [t.map((v) => (scaled ? 10000 + v * 0.1 : v))],
+      slope: t,
+      blocks: [0],
+      method: 'ML',
+    })
+  }
+  const a = fit(false),
+    b = fit(true)
+  expect(b.fixed[1][0]).toBeCloseTo(a.fixed[1][0] * 0.05, 7)
+  expect(b.fixed[1][3]).toBeCloseTo(a.fixed[1][3], 5)
+  expect(b.components[0]).toBeCloseTo(a.components[0] * 0.005 ** 2, 8)
+})
+
+it('随机截距方差为零时接受边界解并给出提示', async () => {
+  const raw = Array.from({ length: 60 }, (_, i) => ({ id: Math.floor(i / 3), y: i % 3 }))
+  const report = await multilevelReport(raw, { cluster: 'id', y: 'y' }, signal)
+  expect(report).toContain('接近边界')
+  expect(report).not.toMatch(/NaN|Infinity/)
 })

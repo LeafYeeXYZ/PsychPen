@@ -244,13 +244,13 @@ AUC、敏感度、特异度与阈值。二分类结果与连续分数。TypeScri
 
 ### 多层线性模型 (HLM)
 
-学生、班级等二层嵌套数据。每行一个一级观测，另列二级单位 ID。webR · nlme。
+学生、班级等二层嵌套数据。每行一个一级观测，另列二级单位 ID。TypeScript · Worker。
 
 `MULTILEVEL_MODEL` · [多层与追踪](../public/mixed.csv) · `{"cluster":"被试","within":["投入"],"y":"表现"}`
 
 ### 线性混合效应模型 (LMM)
 
-比较长表中不同组的变化轨迹。长表，每行一次测量，含 ID、时间和结果。webR · nlme。
+比较长表中不同组的变化轨迹。长表，每行一次测量，含 ID、时间和结果。TypeScript · Worker。
 
 `LINEAR_MIXED_MODEL` · [多层与追踪](../public/mixed.csv) · `{"subject":"被试","time":"时间","group":"组别","reference":"对照组","y":"表现"}`
 
