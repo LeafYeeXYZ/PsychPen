@@ -1,7 +1,7 @@
 import { tx } from '../../locale.ts'
 import { corr } from '../base.ts'
 
-function pairedCorrelation(a: number[], b: number[]) {
+export function pairedCorrelation(a: number[], b: number[]) {
   if (a.length < 2)
     throw new Error(tx('每组至少需要两对完整记录', 'Each group needs at least two complete pairs'))
   if (a.every((v) => v === a[0]) || b.every((v) => v === b[0]))

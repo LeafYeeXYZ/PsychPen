@@ -7,14 +7,18 @@ import { estimate } from './estimate.ts'
 import { residuals, type Fit } from './profile.ts'
 export type { MixedInput } from './design.ts'
 
-function coefficients({ terms, offset, scale, y, spread, p, n, df, d }: Design, fit: Fit) {
-  const { beta, inverse, sigma2 } = fit
+function coefficients(
+  { terms, offset, y, spread, p, n, df, d }: Design,
+  fit: Fit,
+  residualVariance: number,
+) {
+  const { beta, inverse } = fit
   const transform = matrix(p, p, (i, j) =>
     !j ? Number(i === 0) : (i === 0 ? -terms[j - 1].mean : Number(i === j)) / terms[j - 1].sd,
   )
   const adjusted = Array.from(offset, (v, i) => v + spread * beta[i])
   const values = transform.map((row, i) => dot(row, adjusted) * y.sd + (i ? 0 : y.mean))
-  const factor = (sigma2 * scale ** 2 * d) / (n - p)
+  const factor = residualVariance * (d / (n - p))
   const vcov = multiply(multiply(transform, inverse), transpose(transform)).map((row) =>
     row.map((v) => v * factor),
   )
@@ -63,7 +67,7 @@ export function mixedModel(input: MixedInput, progress?: (message: string) => vo
   const b = base.interceptVar,
     e = base.sigma2
   progress?.(tx('估计固定效应与方差成分', 'Estimating fixed effects and variance components'))
-  const model = same ? base : estimate(data, Math.sqrt(b / e))
+  const model = same ? base : estimate(data, Math.sqrt(base.fit.g00))
   const { fit } = model
   const { order, begin, count } = groups
   let even = !!time
@@ -74,7 +78,7 @@ export function mixedModel(input: MixedInput, progress?: (message: string) => vo
   const params = p + 1 + (slope ? 3 : 1) + Number(!!time)
   const ll = -0.5 * (data.constant + d * fit.value)
   const { extreme, maximum } = residuals(data, fit)
-  const result = coefficients(data, fit)
+  const result = coefficients(data, fit, model.sigma2)
   const means: Matrix = []
   if (predictions)
     for (let i = 0; i < predictions.length; i += p) {
@@ -82,7 +86,7 @@ export function mixedModel(input: MixedInput, progress?: (message: string) => vo
       means.push([dot(row, result.values), Math.sqrt(Math.max(0, quad(row, result.vcov)))])
     }
   return {
-    baseline: [b, e, b / (b + e)],
+    baseline: [b, e, base.fit.g00 / (1 + base.fit.g00)],
     components: [
       model.interceptVar,
       model.sigma2,
@@ -98,7 +102,7 @@ export function mixedModel(input: MixedInput, progress?: (message: string) => vo
       extreme,
       maximum,
       Number(model.unreliable),
-      (y.sd ** 2 * n) / (n - 1),
+      y.sd ** 2 * (n / (n - 1)),
     ],
     even,
     fixed: result.fixed,

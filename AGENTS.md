@@ -4,5 +4,9 @@
 - Keep statistical algorithms in `packages/psychpen`. The web app handles interface state, Workers, reports and exports.
 - Keep the web interface and user documentation bilingual. Use English for citations.
 - [Write clearly and concisely](docs/en/development.md#writing) in both languages. Cut repetition, filler and boilerplate disclaimers.
+- Write for the reader. Omit work logs and details included only to show what changed. Keep the README introduction to core capabilities. Save operating instructions for the guide.
+- Lead comparisons with the overall finding and a few representative figures. Give exceptions space in proportion to their impact. Put individual cases and test conditions in the detailed results.
+- Use only public datasets for README benchmarks. Document constructed edge cases separately in the benchmark guide.
+- Label the engines PsychPen, R and webR. Compare results with R and use webR only for timing. Name the statistics in each chart and keep the software defaults for the chosen model and estimator.
 - Lead reports, tool output and exports with results and their meaning. Omit implementation details. Explain only issues that affect interpretation.
 - Run `vp run ci` before release. See [Development](docs/en/development.md) for package checks.

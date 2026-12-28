@@ -1,10 +1,9 @@
 import { tx } from '../../locale.ts'
 import { quantile, sum } from '../base.ts'
 import { c2p } from '../distribution/c.ts'
-import { p2z } from '../distribution/z.ts'
 import { correlation, dot, eigen, gram, multiply, positive, spd, type Matrix } from '../matrix.ts'
-import { uniformSampler } from '../mediation/sample.ts'
 import { polyMatrix } from '../ordinal.ts'
+import { normalSampler } from '../random.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
 import { defaultOmega, possibleFactors } from './options.ts'
 import { rotate, type Rotation } from './rotate.ts'
@@ -32,7 +31,7 @@ function checkMatrix(r: Matrix) {
   return values
 }
 
-export function omega(items: Float64Array[], factors?: number) {
+export function omega(items: (Float64Array | number[])[], factors?: number) {
   const k = factors ?? defaultOmega(items.length)
   if (k < 1 || k >= items.length)
     throw new Error(tx('Omega 因子数须小于题目数', 'Omega requires fewer factors than items'))
@@ -44,14 +43,7 @@ export function omega(items: Float64Array[], factors?: number) {
   checkMatrix(r)
   const { load, h } = extract(r, k, 'minres')
   // Schmid–Leiman 的共同度在旋转前后不变。高阶载荷只用于确定总分的题目方向。
-  const orthogonal = rotate(load, 'varimax').load
-  const { load: pattern, phi } = rotate(orthogonal, 'oblimin')
-  let general = [1]
-  if (k === 2) {
-    const g = Math.sqrt(Math.abs(phi[0][1]))
-    general = [g, g * Math.sign(phi[0][1])]
-  } else if (k > 2) general = extract(phi, 1, 'minres').load.map((row) => row[0])
-  const keys = pattern.map((row) => (dot(row, general) < 0 ? -1 : 1))
+  const keys = scoringKeys(load, k)
   const total = r.reduce((s, row, i) => s + dot(row, keys) * keys[i], 0)
   const value = 1 - (r.length - sum(h)) / total
   if (!Number.isFinite(value) || !(total > 0))
@@ -62,6 +54,21 @@ export function omega(items: Float64Array[], factors?: number) {
       ),
     )
   return { value, keys, k, underidentified: (items.length - k) ** 2 < items.length + k }
+}
+
+function scoringKeys(load: Matrix, k: number) {
+  if (k === 1) {
+    const sign = sum(load.map((row) => row[0])) < 0 ? -1 : 1
+    return load.map((row) => (row[0] * sign < 0 ? -1 : 1))
+  }
+  const orthogonal = rotate(load, 'varimax').load
+  const { load: pattern, phi } = rotate(orthogonal, 'oblimin')
+  let general
+  if (k === 2) {
+    const g = Math.sqrt(Math.abs(phi[0][1]))
+    general = [g, g * Math.sign(phi[0][1])]
+  } else general = extract(phi, 1, 'minres').load.map((row) => row[0])
+  return pattern.map((row) => (dot(row, general) < 0 ? -1 : 1))
 }
 
 const ratio = (v: number, w: number) => (v + w > 1e-24 ? v / (v + w) : NaN)
@@ -117,13 +124,11 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
   const chi = nullFit * (n - 1 - (2 * p + 5) / 6),
     df = (p * (p - 1)) / 2
   const observed = commonRoots(r)
-  const uniform = uniformSampler(seed)
-  // 对齐 R 的 Inversion 正态抽样。每个分位点由两次均匀抽样合成。
-  const normal = () => p2z((Math.floor(134217728 * uniform()) + uniform()) / 134217728)
+  const normal = normalSampler(seed)
   const reference = columns.map(() => new Float64Array(iterations))
   const sample = columns.map(() => new Float64Array(n))
   for (let b = 0; b < iterations; b++) {
-    for (const col of sample) for (let i = 0; i < n; i++) col[i] = normal()
+    for (const col of sample) normal.fill(col)
     const roots = commonRoots(correlation(sample), true)
     for (let j = 0; j < p; j++) reference[j][b] = roots[j]
     progress?.(tx('平行分析 {0} / {1}', 'Parallel analysis {0} / {1}', b + 1, iterations))
@@ -134,7 +139,7 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
   const allowed = possibleFactors(p)
   const k = requested || Math.min(allowed[allowed.length - 1], Math.max(1, suggested))
   const base = extract(r, k, extraction)
-  const { load, phi, variance } = rotate(base.load, rotation, normal)
+  const { load, phi, variance } = rotate(base.load, rotation, normal.draw)
   const structure = multiply(load, phi)
   const items = load.map((row, i) => [msa[i], base.h[i], 1 - base.h[i], ...row])
   const counts = [...new Set([k, ...compare])].toSorted((a, b) => a - b)

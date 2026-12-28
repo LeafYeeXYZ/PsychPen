@@ -1,6 +1,6 @@
 import { tx } from '../locale.ts'
 import { vector } from '../validation.ts'
-import { mean, quantile, std } from './base.ts'
+import { mean, quantile, sortedCopy, std } from './base.ts'
 import { p2t, p2z } from './distribution/index.ts'
 
 export function meanSummary(sample: number[]) {
@@ -32,7 +32,7 @@ export function boxSummary(values: number[]) {
     throw new Error(
       tx('每个箱体至少需要一条有效的数值记录', 'Each box needs at least one valid numeric value.'),
     )
-  const sample = values.toSorted((a, b) => a - b)
+  const sample = sortedCopy(values)
   const q1 = quantile(sample, 0.25, true)
   const median = quantile(sample, 0.5, true)
   const q3 = quantile(sample, 0.75, true)
@@ -60,9 +60,9 @@ export function quantilePairs(
   const prepare = (col: number[] | null) => {
     if (!col) return p2z
     vector(col, 2)
-    const sorted = col.toSorted((x, y) => x - y)
+    const sorted = sortedCopy(col)
     const center = scale ? mean(col) : 0
-    const spread = scale ? std(col) : 1
+    const spread = scale ? std(col, true, center) : 1
     if (!(spread > 0))
       throw new RangeError(
         tx(
@@ -94,7 +94,7 @@ export function histogram(values: number[], options: { bins?: number; width?: nu
     throw new RangeError(
       tx('请指定正组距或 1 至 200 个分箱。', 'Choose a positive width or 1 to 200 bins.'),
     )
-  const data = values.toSorted((a, b) => a - b)
+  const data = sortedCopy(values)
   const n = data.length
   const lower = data[0],
     span = data[n - 1] - lower
@@ -151,7 +151,7 @@ export function histogram(values: number[], options: { bins?: number; width?: nu
 /** Gaussian KDE with a robust normal-reference bandwidth. */
 export function densityCurve(sample: number[], bandwidth?: number) {
   vector(sample, 2)
-  const sorted = sample.toSorted((a, b) => a - b)
+  const sorted = sortedCopy(sample)
   const sd = std(sorted)
   const spread = (quantile(sorted, 0.75, true) - quantile(sorted, 0.25, true)) / 1.34
   const h = bandwidth ?? 0.9 * Math.min(spread || sd, sd) * sample.length ** -0.2

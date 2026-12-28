@@ -1,6 +1,7 @@
 import { tx } from '../../locale.ts'
-import { mean, std } from '../base.ts'
+import { mean, sortedCopy } from '../base.ts'
 import { z2p } from '../distribution/index.ts'
+import { spread } from '../moments.ts'
 
 /**
  * Lilliefors 正态性检验。均值与标准差来自同一样本，普通 K-S 临界值不再适用。
@@ -75,15 +76,21 @@ export class OneSampleKSTest {
     this.alpha = alpha
     this.count = n
     this.mean = mean(data)
-    this.std = std(data, true, this.mean)
+    const { origin, offset, sd } = spread(data)
+    this.std = sd
     if (!(this.std > 0) || !Number.isFinite(this.std))
       throw new Error(
         tx('样本缺少变异，无法检验正态性', 'Normality testing requires variation in the sample'),
       )
     let d = 0
-    for (const [i, x] of data.toSorted((a, b) => a - b).entries()) {
-      const cdf = z2p((x - this.mean) / this.std)
-      d = Math.max(d, (i + 1) / n - cdf, cdf - i / n)
+    const sorted = sortedCopy(data)
+    // 并列值只需比较经验分布跳跃前后的两个端点。
+    for (let i = 0; i < n;) {
+      let j = i + 1
+      while (j < n && sorted[j] === sorted[i]) j++
+      const cdf = z2p((sorted[i] - origin - offset) / this.std)
+      d = Math.max(d, j / n - cdf, cdf - i / n)
+      i = j
     }
     this.d = d
     this.p = probability(d, n)

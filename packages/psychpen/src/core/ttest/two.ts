@@ -1,6 +1,5 @@
 import { tx } from '../../locale.ts'
-import { mean, ss, std } from '../base.ts'
-import { inferT, type Alternative } from './inference.ts'
+import { inferT, independentStats, type Alternative } from './inference.ts'
 
 /**
  * Two sample Student's t-test
@@ -43,21 +42,19 @@ export class TwoSampleTTest {
     this.mu = mu
     this.dfA = a.length - 1
     this.dfB = b.length - 1
-    this.meanA = mean(a)
-    this.meanB = mean(b)
-    this.meanDiff = this.meanA - this.meanB
-    this.stdA = std(a, true, this.meanA)
-    this.stdB = std(b, true, this.meanB)
+    const { x, y, difference, pooled } = independentStats(a, b)
+    this.meanA = x.mean
+    this.meanB = y.mean
+    this.meanDiff = difference
     this.df = this.dfA + this.dfB
-    const ssA = ss(a, this.meanA)
-    const ssB = ss(b, this.meanB)
-    const variance = (ssA + ssB) / this.df
-    this.sem = Math.sqrt(variance * (1 / a.length + 1 / b.length))
+    this.stdA = x.sd
+    this.stdB = y.sd
+    this.sem = pooled * Math.sqrt(1 / a.length + 1 / b.length)
     const result = inferT(this.meanDiff, mu, this.sem, this.df, alpha, alternative)
     this.t = result.t
     this.p = result.p
     this.ci = result.ci
-    this.cohenD = (this.meanDiff - this.mu) / Math.sqrt(variance)
+    this.cohenD = result.delta / pooled
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
   /**

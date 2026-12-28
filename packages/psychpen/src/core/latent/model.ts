@@ -309,13 +309,8 @@ export function derivatives(group: Design, fit: Implied) {
 }
 export type Direction = ReturnType<typeof derivatives>[number]
 
-export function residualIndex(
-  samples: Moments[],
-  fits: Implied[],
-  center: number[],
-  scale: number[],
-  mplus: boolean,
-) {
+// 连续指标的均值和协方差残差统一用样本标准差缩放，平移量尺不改变 SRMR。
+export function residualIndex(samples: Moments[], fits: Implied[]) {
   let n = 0,
     rms = 0
   for (const [g, s] of samples.entries()) {
@@ -324,21 +319,17 @@ export function residualIndex(
       ordered = !!s.cuts.length
     let ss = 0
     for (let i = 0; i < p; i++) {
-      const v = s.cov[i][i],
-        offset = center[i] / scale[i]
-      if (!ordered)
-        ss += mplus
-          ? ((s.mean[i] + offset) / Math.sqrt(v) - (mean[i] + offset) / Math.sqrt(cov[i][i])) ** 2
-          : (s.mean[i] - mean[i]) ** 2 / v
+      const v = s.cov[i][i]
+      if (!ordered) ss += (s.mean[i] - mean[i]) ** 2 / v
       for (let j = 0; j < (ordered ? i : i + 1); j++) {
         const sd = Math.sqrt(v * s.cov[j][j])
-        const denominator = ordered
-          ? Math.sqrt(
-              (s.cuts[i]?.length ? cov[i][i] : v) * (s.cuts[j]?.length ? cov[j][j] : s.cov[j][j]),
-            )
-          : mplus && i !== j
-            ? Math.sqrt(cov[i][i] * cov[j][j])
-            : sd
+        if (!ordered) {
+          ss += ((s.cov[i][j] - cov[i][j]) / sd) ** 2
+          continue
+        }
+        const denominator = Math.sqrt(
+          (s.cuts[i]?.length ? cov[i][i] : v) * (s.cuts[j]?.length ? cov[j][j] : s.cov[j][j]),
+        )
         ss += (s.cov[i][j] / sd - cov[i][j] / denominator) ** 2
       }
     }

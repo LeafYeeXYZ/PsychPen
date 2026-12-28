@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { exploratory, omega, type FactorInput } from '../packages/psychpen/src/core/factors'
-import { dot } from '../packages/psychpen/src/core/matrix'
+import { correlation, dot } from '../packages/psychpen/src/core/matrix'
 import { bivariate, cells, polyMatrix } from '../packages/psychpen/src/core/ordinal'
+import { normalSampler } from '../packages/psychpen/src/core/random'
 import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { rankData } from './fixtures/rankData'
@@ -13,6 +14,34 @@ vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/fac
 const signal = new AbortController().signal
 
 describe('原生因子分析与 Omega', () => {
+  it('批量与单个抽样跨过 MT 状态边界时延续 R 的正态序列', () => {
+    // R 4.6: set.seed(2026), rnorm(626)[c(1,311:314,623:626)]
+    const reference = [
+      0.5205890729185229, -1.9697868211042429, -0.3801077489736818, 1.1577735440623282,
+      1.3896346541629399, -1.6625856514971258, 0.3900457808419357, 0.44136568240968105,
+      1.2839659243421113,
+    ]
+    const rng = normalSampler(2026)
+    const values = new Float64Array(626)
+    rng.fill(values.subarray(0, 311))
+    values[311] = rng.draw()
+    rng.fill(values.subarray(312, 625))
+    values[625] = rng.draw()
+    const scalar = normalSampler(2026)
+    expect(Array.from(values)).toEqual(Array.from(values, () => scalar.draw()))
+    for (const [j, i] of [0, 310, 311, 312, 313, 622, 623, 624, 625].entries())
+      expect(values[i]).toBeCloseTo(reference[j], 14)
+  })
+  it('逐列缩放到平方和溢出或下溢时，题目相关矩阵保持不变', () => {
+    const x = [-3, -1, 0, 1, 2, 4],
+      y = [0, -2, 1, -1, 2, 3]
+    const r = correlation([x, y])[0][1]
+    for (const factor of [1e-200, 1e200]) {
+      const scaled = correlation([Float64Array.from(x, (v) => v * factor), y])
+      expect(scaled[1][0]).toBeCloseTo(r, 14)
+      expect(scaled[0][1]).toBe(scaled[1][0])
+    }
+  })
   it('限制 EFA 的自由度，防止空类别和重复题', async () => {
     expect(possibleFactors(3)).toEqual([1])
     expect(possibleFactors(6)).toEqual([1, 2, 3])

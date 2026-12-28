@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { centerGroups, isNegligibleSS } from '../center.ts'
+import { centerGroups, checkSumOfSquares, isNegligibleSS } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
@@ -57,6 +57,7 @@ export class OneWayAnova {
       for (const score of sample) this.SSw += (score - sample[0] - centered.local[i]) ** 2
     }
     this.SSt = this.SSb + this.SSw
+    checkSumOfSquares(this.SSt, this.values)
     if (isNegligibleSS(this.SSw, this.SSt))
       throw new Error(
         tx(

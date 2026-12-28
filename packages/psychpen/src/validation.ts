@@ -5,10 +5,21 @@ export function vector(values: readonly number[], min = 1) {
     throw new RangeError(
       tx('每列至少需要 {0} 个值', 'Each column requires at least {0} values', min),
     )
-  for (const value of values) {
-    if (!Number.isFinite(value))
-      throw new TypeError(tx('请传入有限数值', 'Expected finite numeric values'))
+  let i = 0
+  for (; i + 3 < values.length; i += 4) {
+    if (
+      !Number.isFinite(values[i]) ||
+      !Number.isFinite(values[i + 1]) ||
+      !Number.isFinite(values[i + 2]) ||
+      !Number.isFinite(values[i + 3])
+    )
+      invalidValue()
   }
+  for (; i < values.length; i++) if (!Number.isFinite(values[i])) invalidValue()
+}
+
+export function invalidValue(): never {
+  throw new TypeError(tx('请传入有限数值', 'Expected finite numeric values'))
 }
 
 /** Columns are parallel vectors of observations. */
@@ -24,10 +35,19 @@ export function columns(data: readonly (readonly number[])[], minColumns = 1, mi
   return n
 }
 
-export function countTotal(counts: number[]) {
-  if (counts.some((v) => !Number.isSafeInteger(v) || v < 0))
-    throw new RangeError(tx('频数列只能包含非负整数', 'Frequencies must be nonnegative integers.'))
-  const n = counts.reduce((total, value) => total + value, 0)
+function countSum(counts: number[]) {
+  let n = 0
+  for (const v of counts) {
+    if (!Number.isSafeInteger(v) || v < 0)
+      throw new RangeError(
+        tx('频数列只能包含非负整数', 'Frequencies must be nonnegative integers.'),
+      )
+    n += v
+  }
+  return n
+}
+
+function validTotal(n: number) {
   if (!Number.isSafeInteger(n) || !n)
     throw new RangeError(
       tx('总频数必须是有效的正整数', 'The total frequency must be a positive integer.'),
@@ -35,9 +55,15 @@ export function countTotal(counts: number[]) {
   return n
 }
 
+export function countTotal(counts: number[]) {
+  return validTotal(countSum(counts))
+}
+
 export function tableTotal(counts: number[][]) {
   columns(counts, 2, 2)
-  return countTotal(counts.flat())
+  let n = 0
+  for (const row of counts) n += countSum(row)
+  return validTotal(n)
 }
 
 export function checkAlpha(alpha: number) {
@@ -58,7 +84,7 @@ export function groupCodes(labels: readonly Group[], n: number, order?: readonly
   if (
     levels.length < 2 ||
     index.size !== levels.length ||
-    index.size !== new Set(labels).size ||
+    (order && index.size !== new Set(labels).size) ||
     levels.some((v) => (typeof v === 'string' ? !v.length : !Number.isFinite(v)))
   )
     throw new RangeError(

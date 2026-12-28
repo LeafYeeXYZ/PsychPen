@@ -1,3 +1,4 @@
+import { tx } from '../locale.ts'
 import { ss, sum } from './base.ts'
 
 export const RELATIVE_TOLERANCE = 64 * Number.EPSILON
@@ -5,6 +6,18 @@ export const RELATIVE_TOLERANCE = 64 * Number.EPSILON
 // 在中心化后的残差与总变异间比较相对量级。平方和用容差的平方，保留微小但真实的变异。
 export function isNegligibleSS(error: number, total: number) {
   return Number.isFinite(total) && error <= RELATIVE_TOLERANCE ** 2 * total
+}
+
+// 方差分析和回归表须报告原单位的平方和，不能把下溢的零解释为没有变异。
+export function checkSumOfSquares(total: number, samples: number[][]) {
+  if (Number.isFinite(total) && total > 0) return
+  if (total === 0 && samples.every((col) => col.every((x) => x === samples[0][0]))) return
+  throw new RangeError(
+    tx(
+      '平方和超出数值范围，请调整变量单位',
+      'The sum of squares is outside the numeric range. Rescale the variables.',
+    ),
+  )
 }
 
 /** 各组都减去同一个原点后比较均值。组内另用各自的首个观测作原点，

@@ -1,6 +1,6 @@
 import { tx } from '../../locale.ts'
 import { sum } from '../base.ts'
-import { centerGroups } from '../center.ts'
+import { centerGroups, checkSumOfSquares } from '../center.ts'
 import { f2p, p2t, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 
@@ -12,6 +12,7 @@ export function welchAnova(samples: number[][]) {
     const n = sample.length
     let squares = 0
     for (const x of sample) squares += (x - sample[0] - local[i]) ** 2
+    if (n > 1) checkSumOfSquares(squares, [sample])
     const variance = squares / (n - 1)
     if (!(variance > 0) || !Number.isFinite(variance))
       throw new Error(

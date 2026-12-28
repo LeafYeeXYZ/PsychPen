@@ -22,7 +22,7 @@ type MomentPair = Pick<Implied, 'mean' | 'cov'>
 
 /** 每个缺失模式的负对数似然及其对均值、协方差的导数。常数单独计入 AIC / BIC。 */
 function likelihood({ idx, mean, cov }: Pattern, fit: MomentPair) {
-  const decomp = positive(subset(fit.cov, idx))
+  const decomp = positive(idx.length === fit.cov.length ? fit.cov : subset(fit.cov, idx))
   if (!decomp) return
   const w = decomp.inverse
   const delta = idx.map((j, i) => fit.mean[j] - mean[i])
@@ -80,7 +80,14 @@ function normalObjective(model: Model, samples: NormalSample[], n: number) {
   }
 }
 
-function weighted(dir: Direction, idx: number[], w: Matrix, m: Matrix, b: number[]) {
+function weighted(
+  dir: Direction,
+  idx: number[],
+  w: Matrix,
+  m: Matrix,
+  b: number[],
+  observed: boolean,
+) {
   const u = idx.map((i) => dir.u[i]),
     v = idx.map((i) => dir.v[i])
   return {
@@ -89,10 +96,10 @@ function weighted(dir: Direction, idx: number[], w: Matrix, m: Matrix, b: number
     v,
     wu: w.map((r) => dot(r, u)),
     wv: w.map((r) => dot(r, v)),
-    mu: m.map((r) => dot(r, u)),
-    mv: m.map((r) => dot(r, v)),
-    bu: dot(u, b),
-    bv: dot(v, b),
+    mu: observed ? m.map((r) => dot(r, u)) : [],
+    mv: observed ? m.map((r) => dot(r, v)) : [],
+    bu: observed ? dot(u, b) : 0,
+    bv: observed ? dot(v, b) : 0,
   }
 }
 type Weighted = ReturnType<typeof weighted>
@@ -101,15 +108,27 @@ type Weighted = ReturnType<typeof weighted>
 function information(a: Weighted, b: Weighted, fit: Implied, observed: boolean) {
   const ca = a.dir.c,
     cb = b.dir.c
-  const uu = dot(a.u, b.wu),
-    uv = dot(a.u, b.wv),
-    vu = dot(a.v, b.wu),
-    vv = dot(a.v, b.wv)
+  let uu = 0,
+    uv = 0,
+    vu = 0,
+    vv = 0
+  for (let i = 0; i < a.u.length; i++) {
+    uu += a.u[i] * b.wu[i]
+    uv += a.u[i] * b.wv[i]
+    vu += a.v[i] * b.wu[i]
+    vv += a.v[i] * b.wv[i]
+  }
   if (!observed) return ca * cb * uu + uu * vv + uv * vu
-  const umu = dot(a.u, b.mu),
-    umv = dot(a.u, b.mv),
-    vmu = dot(a.v, b.mu),
-    vmv = dot(a.v, b.mv)
+  let umu = 0,
+    umv = 0,
+    vmu = 0,
+    vmv = 0
+  for (let i = 0; i < a.u.length; i++) {
+    umu += a.u[i] * b.mu[i]
+    umv += a.u[i] * b.mv[i]
+    vmu += a.v[i] * b.mu[i]
+    vmv += a.v[i] * b.mv[i]
+  }
   let value =
     ca * cb * uu +
     uu * (vmv - vv) +
@@ -142,7 +161,7 @@ function accumulate(
   for (const pattern of sample.patterns) {
     const { w, m, b } = evaluated(pattern, fit)
     const { idx } = pattern
-    const dirs = directions.map((d) => weighted(d, idx, w, m, b))
+    const dirs = directions.map((d) => weighted(d, idx, w, m, b, observed))
     const ids = dirs.map((d) => d.dir.term.id)
     for (let j = 0; j < dirs.length; j++)
       for (let i = 0; i <= j; i++) {
@@ -158,7 +177,14 @@ function accumulate(
       for (let i = 0; i < idx.length; i++) values[i] = sample.columns[idx[i]][r] - fit.mean[idx[i]]
       for (let j = 0; j < dirs.length; j++) {
         const d = dirs[j]
-        score[j] = dot(values, d.wu) * (d.dir.c + dot(values, d.wv)) - center[j]
+        // 两个投影共享这一行的中心化观测。
+        let u = 0,
+          v = 0
+        for (let i = 0; i < values.length; i++) {
+          u += values[i] * d.wu[i]
+          v += values[i] * d.wv[i]
+        }
+        score[j] = u * (d.dir.c + v) - center[j]
         const row = meat[ids[j]]
         for (let i = 0; i <= j; i++) row[ids[i]] += score[j] * score[i]
       }
@@ -181,14 +207,14 @@ function sandwich(bread: Matrix, meat: Matrix) {
       if (i !== j) meat[i][j] = meat[j][i] = meat[i][j] + meat[j][i]
       trace += (i === j ? 1 : 2) * meat[i][j] * inv[i][j]
     }
-  return { vcov: multiply(multiply(inv, meat), inv), trace }
+  return { inv, trace }
 }
 
 function saturatedTrace(sample: NormalSample) {
   const { mean, cov, n, columns } = sample,
     p = mean.length
   if (!sample.missing) {
-    const w = spd(cov).inverse,
+    const w = sample.decomposition.inverse,
       dev = new Float64Array(p)
     let total = 0
     for (let r = 0; r < n; r++) {
@@ -222,18 +248,19 @@ function saturatedTrace(sample: NormalSample) {
   return sandwich(bread, meat).trace
 }
 
-function independentTrace({ columns, independent }: NormalSample) {
+function independentTrace({ columns, stats }: NormalSample) {
   let trace = 0
   for (const [i, col] of columns.entries()) {
-    let sum = 0,
-      count = 0
-    for (const x of col)
+    const { mean, variance, n } = stats[i]
+    let sum = 0
+    for (let r = 0; r < col.length; r++) {
+      const x = col[r]
       if (Number.isFinite(x)) {
-        const d2 = (x - independent.mean[i]) ** 2 / independent.cov[i][i]
+        const d2 = (x - mean) ** 2 / variance
         sum += d2 ** 2
-        count++
       }
-    trace += (sum / count + 1) / 2
+    }
+    trace += (sum / n + 1) / 2
   }
   return trace
 }
@@ -263,11 +290,13 @@ export function normalContext(data: Data, robust: boolean) {
     baseTrace = 0,
     constant = 0
   for (const s of samples) {
-    for (const pattern of s.patterns) {
-      saturated += pattern.n * evaluated(pattern, s).loss
-      independent += pattern.n * evaluated(pattern, s.independent).loss
-      for (const j of pattern.idx)
-        constant += pattern.n * (Math.log(data.scale[j]) + Math.log(2 * Math.PI) * 0.5)
+    // 完整样本的饱和模型有 tr(Σ⁻¹Σ) = p。独立模型按每列的有效样本量计算。
+    if (s.missing) {
+      for (const pattern of s.patterns) saturated += pattern.n * evaluated(pattern, s).loss
+    } else saturated += s.n * (s.decomposition.logdet + p) * 0.5
+    for (const [j, { n, variance }] of s.stats.entries()) {
+      independent += n * (1 + Math.log(variance)) * 0.5
+      constant += n * (Math.log(data.scale[j]) + Math.log(2 * Math.PI) * 0.5)
     }
     if (robust) {
       trace += saturatedTrace(s)
@@ -296,8 +325,15 @@ export function estimateNormal(
   model: Model,
   samples: NormalSample[],
   n: number,
-  initial = model.initial,
-  metric?: Matrix,
+  {
+    initial = model.initial,
+    metric,
+    tolerance = 2e-9,
+  }: {
+    initial?: number[]
+    metric?: Matrix
+    tolerance?: number
+  } = {},
 ) {
   const evaluate = normalObjective(model, samples, n)
   if (!metric) {
@@ -306,7 +342,7 @@ export function estimateNormal(
       accumulate(samples[g], group, implied(group, initial), h, false)
     metric = positive(h)?.inverse.map((row) => row.map((v) => v * n))
   }
-  const opt = minimize(initial, evaluate, { metric, tolerance: 2e-9, iterations: 500 })
+  const opt = minimize(initial, evaluate, { metric, tolerance, iterations: 500 })
   if (!opt.converged || !opt.gradient.every(Number.isFinite))
     throw new Error(
       tx(
@@ -326,16 +362,17 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
     { groups, k } = model
   const df = (groups.length * p * (p + 3)) / 2 - k
   checkDf(df)
-  const fit = estimateNormal(model, samples, n)
+  // MLR 的缩放因子还取决于估计点上的得分和观测信息。
+  const fit = estimateNormal(model, samples, n, { tolerance: robust ? 1e-12 : 2e-9 })
   const observed = robust || input.fiml
   const h = zeros(k),
     j = robust ? zeros(k) : undefined
   for (const [g, group] of groups.entries())
     accumulate(samples[g], group, fit.fits[g], h, observed, j)
-  const { vcov, trace } = j
+  const { inv, trace } = j
     ? sandwich(h, j)
     : {
-        vcov: spd(
+        inv: spd(
           h,
           tx(
             '参数协方差异常，模型可能未识别，请核查指标与残差相关',
@@ -344,15 +381,10 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
         ).inverse,
         trace: 0,
       }
+  const vcov = j ? multiply(multiply(inv, j), inv) : inv
   const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
   const test = statistic(raw, df, robust ? ctx.trace - trace : df)
-  const srmr = residualIndex(
-    samples,
-    fit.fits,
-    data.center,
-    data.scale,
-    observed && groups.length === 1 && input.kind === 'cfa',
-  )
+  const srmr = residualIndex(samples, fit.fits)
   const stats = measures(test, ctx.baseline, n, groups.length, srmr, -fit.loss - ctx.constant, k)
   return { ...fit, model, vcov, test, stats }
 }

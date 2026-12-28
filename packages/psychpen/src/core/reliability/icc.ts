@@ -1,6 +1,7 @@
 import { tx } from '../../locale.ts'
 import { isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, p2f } from '../distribution/f.ts'
+import { MIN_NORMAL, squareUnit } from '../moments.ts'
 
 /** Shrout–Fleiss 六种评分者信度。每列一名评分者，所有评分使用同一批对象。 */
 export function intraclass(columns: number[][]) {
@@ -13,7 +14,13 @@ export function intraclass(columns: number[][]) {
         'At least three subjects and two complete rating columns are required',
       ),
     )
-  const { subjects, between, error } = pairedSums(columns)
+  let sums = pairedSums(columns)
+  const total = sums.subjects + sums.between + sums.error
+  if (!Number.isFinite(total) || total < MIN_NORMAL) {
+    const unit = squareUnit(columns)
+    if (unit !== 1) sums = pairedSums(columns.map((col) => col.map((v) => v / unit)))
+  }
+  const { subjects, between, error } = sums
   if (!(subjects + error > 0))
     throw new Error(
       tx(
@@ -46,8 +53,9 @@ export function intraclass(columns: number[][]) {
     let intervalDf = df
     if (absolute && rater + residual > 0) {
       // 双向随机模型的区间另用近似自由度。消去 MSJ / MSE 中的分母。
-      const a = k * icc.single * rater
-      const c = (n * (1 + (k - 1) * icc.single) - k * icc.single) * residual
+      const scale = Math.max(rater, residual)
+      const a = k * icc.single * (rater / scale)
+      const c = (n * (1 + (k - 1) * icc.single) - k * icc.single) * (residual / scale)
       intervalDf = (df * (a + c) ** 2) / (df1 * a ** 2 + c ** 2)
     }
     const valid = Number.isFinite(intervalDf) && intervalDf > 0

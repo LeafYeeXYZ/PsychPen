@@ -1,16 +1,35 @@
 import { tx } from '../../locale.ts'
-import { mean } from '../base.ts'
+import { isMatrix } from '../../validation.ts'
 import { CorrReliability } from './corr.ts'
+
+export function spearmanBrown(r: number) {
+  if (1 + r <= Number.EPSILON)
+    throw new Error(
+      tx(
+        '两半得分完全负相关，无法进行分半信度修正',
+        'Perfect negative correlation between halves makes the split-half correction undefined',
+      ),
+    )
+  return (2 * r) / (1 + r)
+}
 
 function halfScores(input: number[] | number[][]) {
   if (!input.length) throw new Error(tx('请为每半选择题目', 'Select items for each half'))
-  if (input.every((item) => typeof item === 'number')) return input
+  if (!isMatrix(input)) {
+    for (let i = 0; i < input.length; i++)
+      if (typeof input[i] !== 'number')
+        throw new Error(tx('题目数据格式不一致', 'Inconsistent item formats'))
+    return input
+  }
   if (!input.every(Array.isArray))
     throw new Error(tx('题目数据格式不一致', 'Inconsistent item formats'))
   const n = input[0].length
   if (input.some((item) => item.length !== n))
     throw new Error(tx('题目的样本量不一致', 'Items have different sample sizes'))
-  return Array.from({ length: n }, (_, i) => mean(input.map((item) => item[i])))
+  // 正比例缩放不影响两半的相关，直接累计各题相对首例的分差。
+  const totals = Array<number>(n).fill(0)
+  for (const col of input) for (let i = 0; i < n; i++) totals[i] += col[i] - col[0]
+  return totals
 }
 
 /**
@@ -47,16 +66,7 @@ export class HalfReliability {
     const last = halfScores(lastHalf)
     const paired = new CorrReliability(first, last, group)
     this.group = paired.group
-    this.r = paired.r.map((r) => {
-      if (1 + r <= Number.EPSILON)
-        throw new Error(
-          tx(
-            '两半得分完全负相关，无法进行分半信度修正',
-            'Perfect negative correlation between halves makes the split-half correction undefined',
-          ),
-        )
-      return (2 * r) / (1 + r)
-    })
+    this.r = paired.r.map(spearmanBrown)
     this.r2 = this.r.map((value) => value ** 2)
   }
   /**

@@ -5,18 +5,22 @@ import type { Design } from './design.ts'
 import { profiler, type Profile } from './profile.ts'
 
 function gradient(profile: Profile, x: number[]) {
-  const value = profile(x)?.value
-  if (value === undefined) return
-  const g = x.map((v, i) => {
+  const fit = profile(x, false, true)
+  if (!fit?.score) return
+  const { value, score: g } = fit
+  // 只有 AR(1) 的相关参数需要重新白化后做中心差分。
+  if (g.length < x.length) {
+    const i = g.length,
+      v = x[i]
     const h = 1e-5 * Math.max(1, Math.abs(v)),
       trial = x.slice()
     trial[i] = v + h
     const plus = profile(trial)?.value
     trial[i] = v - h
     const minus = profile(trial)?.value
-    if (plus === undefined || minus === undefined) return NaN
-    return (plus - minus) / (2 * h)
-  })
+    if (plus === undefined || minus === undefined) return
+    g.push((plus - minus) / (2 * h))
+  }
   return g.every(Number.isFinite) ? { value, gradient: g } : undefined
 }
 
@@ -54,7 +58,10 @@ export function estimate(data: Design, initial?: number) {
     const starts = time ? [0, 0.65, -0.65].map((q) => [...start, q]) : [start]
     let best: ReturnType<typeof minimize> | undefined
     for (const init of starts) {
-      const fit = minimize(init, (v) => gradient(profile, v), { iterations: 180, tolerance: 5e-8 })
+      const fit = minimize(init, (v) => gradient(profile, v), {
+        iterations: 180,
+        tolerance: time ? 5e-8 : 1e-10,
+      })
       if (fit.converged && (!best || fit.value < best.value - 1e-12)) best = fit
     }
     if (!best)
@@ -76,16 +83,36 @@ export function estimate(data: Design, initial?: number) {
     )
   const unreliable =
     Math.abs(x[0]) < 1e-5 || !!(random && Math.abs(x[2]) < 1e-5) || !curvature(profile, x)
-  const sigma2 = fit.sigma2 * data.scale ** 2
-  const mean = random?.mean ?? 0,
-    sd = random?.sd ?? 1
-  const slope = random ? (sigma2 * fit.g11) / sd ** 2 : NaN
-  const covariance = random ? sigma2 * (fit.g01 / sd - (mean * fit.g11) / sd ** 2) : NaN
-  const interceptVar =
-    sigma2 * Math.max(0, fit.g00 - (2 * mean * fit.g01) / sd + (mean / sd) ** 2 * fit.g11)
+  const sigma2 = fit.sigma2 * data.scale * data.scale
+  if (!(sigma2 > 0 && Number.isFinite(sigma2))) {
+    throw new RangeError(
+      tx(
+        '残差方差超出数值范围，请调整因变量单位',
+        'Rescale the outcome. Its residual variance is outside the numeric range.',
+      ),
+    )
+  }
+  // 在 Cholesky 因子上还原随机截距和斜率，避免两个大方差相乘或相减。
+  const [a, b = 0, c = 0] = random ? x : [x[0]]
+  const shift = random ? random.mean / random.sd : 0
+  const u = a - shift * b,
+    v = -shift * c
+  const interceptVar = sigma2 * (u * u + v * v)
+  const slope = random ? (sigma2 / random.sd) * (fit.g11 / random.sd) : NaN
+  const covariance = random ? (sigma2 / random.sd) * (u * b + v * c) : NaN
+  if (
+    !Number.isFinite(interceptVar) ||
+    (random && (!Number.isFinite(slope) || !Number.isFinite(covariance)))
+  )
+    throw new RangeError(
+      tx(
+        '随机效应方差超出数值范围，请调整变量单位',
+        'Rescale the variables. The random effects covariance is outside the numeric range.',
+      ),
+    )
   const correlation =
-    interceptVar > 0 && slope > 0
-      ? Math.max(-1, Math.min(1, covariance / Math.sqrt(interceptVar * slope)))
+    random && interceptVar > 0 && slope > 0
+      ? Math.max(-1, Math.min(1, (u * b + v * c) / (Math.hypot(u, v) * Math.hypot(b, c))))
       : NaN
   return { fit, sigma2, interceptVar, slope, covariance, correlation, unreliable }
 }

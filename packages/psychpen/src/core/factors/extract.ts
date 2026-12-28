@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { dot, eigen, matrix, spd, type Matrix } from '../matrix.ts'
+import { dot, eigenInPlace, matrix, spd, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
 
 /** @inline */
@@ -7,13 +7,16 @@ export type Extraction = 'minres' | 'pa' | 'ml'
 
 function loadings(r: Matrix, k: number, psi: number[], ml: boolean) {
   const p = r.length
-  const scale = psi.map(Math.sqrt)
-  const reduced = matrix(p, p, (i, j) =>
-    ml ? r[i][j] / (scale[i] * scale[j]) : i === j ? 1 - psi[i] : r[i][j],
-  )
-  const { values, vectors } = eigen(reduced)
+  const scale = ml ? psi.map(Math.sqrt) : undefined
+  const reduced = r.map((row, i) => {
+    if (scale) return row.map((v, j) => v / (scale[i] * scale[j]))
+    const copy = row.slice()
+    copy[i] = 1 - psi[i]
+    return copy
+  })
+  const { values, vectors } = eigenInPlace(reduced)
   const roots = values.slice(0, k).map((v) => Math.sqrt(Math.max(0, v - (ml ? 1 : 0))))
-  const load = matrix(p, k, (i, j) => vectors[i][j] * roots[j] * (ml ? scale[i] : 1))
+  const load = matrix(p, k, (i, j) => vectors[i][j] * roots[j] * (scale ? scale[i] : 1))
   const h = load.map((row) => dot(row, row))
   return { load, h, values }
 }
@@ -47,8 +50,11 @@ export function extract(r: Matrix, k: number, method: Extraction, parallel = fal
     }
   } else {
     const ml = method === 'ml'
+    let last: { point: number[]; fit: ReturnType<typeof loadings> } | undefined
     const objective = (trial: number[]) => {
-      const { values, h } = loadings(r, k, trial, ml)
+      const fit = loadings(r, k, trial, ml)
+      last = { point: trial, fit }
+      const { values, h } = fit
       let value = 0
       for (let i = k; i < p; i++) {
         const d = values[i]
@@ -75,7 +81,8 @@ export function extract(r: Matrix, k: number, method: Extraction, parallel = fal
           'Factor extraction failed to converge. Check the sample size and number of factors',
         ),
       )
-    result = loadings(r, k, opt.x, ml)
+    // 线搜索可能拒绝最后一次试探，只复用恰好被接受的分解。
+    result = last?.point === opt.x ? last.fit : loadings(r, k, opt.x, ml)
   }
   if (!result) throw new Error(tx('无法估计共同度', 'Communalities could not be estimated'))
   const { load, h } = result
@@ -86,5 +93,5 @@ export function extract(r: Matrix, k: number, method: Extraction, parallel = fal
 
 export function commonRoots(r: Matrix, parallel = false) {
   const { h } = extract(r, 1, 'minres', parallel)
-  return eigen(r.map((row, i) => row.map((v, j) => (i === j ? h[i] : v)))).values
+  return eigenInPlace(r.map((row, i) => row.map((v, j) => (i === j ? h[i] : v)))).values
 }

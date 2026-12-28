@@ -5,6 +5,7 @@ import { expect, it } from 'vite-plus/test'
 
 import { latentModel, type CfaInput } from '../packages/psychpen/src/core/latent'
 import { admissible, design, implied } from '../packages/psychpen/src/core/latent/model'
+import { ordinalSample } from '../packages/psychpen/src/core/latent/ordinalSample'
 import { normalSample } from '../packages/psychpen/src/core/latent/patterns'
 
 // 参照值来自 tests/latentReference.R。这里固定一部分原始数值，日常 CI 无需安装 R。
@@ -70,6 +71,18 @@ it('多缺失模式下保留部分观测，复核 MLR、FIML、组间约束及�
   }
   const one = cfa({ groups: [cols], fiml: true })
   expect(one.n).toEqual([240])
+  const shifted = cols.map((col) => col.map((v) => v + 1000))
+  const translated = cfa({ groups: [shifted], fiml: true })
+  expect(translated.fit[9]).toBeCloseTo(one.fit[9], 11)
+  for (const exponent of [-700, 700]) {
+    const scaled = cols.map((col) => col.map((v) => v * 2 ** exponent))
+    const model = cfa({ groups: [scaled], fiml: true })
+    // 拟合指数和标准化载荷不依赖计量单位。AIC 和 BIC 随密度的单位变化。
+    close(model.fit, one.fit.slice(0, 10), 9)
+    for (const [i, row] of model.loadings.entries()) {
+      expect(row[7]).toBeCloseTo(one.loadings[i][7], 10)
+    }
+  }
   close(
     one.fit,
     [
@@ -125,6 +138,38 @@ it('换量纲、平移和反向计分后，载荷恢复原单位，拟合和标�
   expect(reversed.loadings[1][3]).toBeCloseTo(-25 * original.loadings[1][3], 5)
   expect(reversed.loadings[1][7]).toBeCloseTo(-original.loadings[1][7], 6)
   expect(reversed.quality[0][4]).toBe(1)
+})
+
+it('大幅平移完整题目后保留小数部分，不改变原始列', () => {
+  const source = columns()
+  const shifted = source.map((v) => v.map((x) => x + 2 ** 50))
+  const before = shifted.map((v) => v.slice())
+  const a = cfa({ groups: [source], estimator: 'ML' })
+  const b = cfa({ groups: [shifted], estimator: 'ML' })
+  expect(shifted).toEqual(before)
+  expect(b.fit[1]).toBeCloseTo(a.fit[1], 9)
+  for (const [i, row] of b.loadings.entries()) {
+    expect(row[3]).toBeCloseTo(a.loadings[i][3], 10)
+    expect(row[4]).toBeCloseTo(a.loadings[i][4], 10)
+  }
+})
+
+it('二分类题的空格校正、独立性与近完全相关符合 lavaan', () => {
+  // lavaan 0.7-4, lavCor(x, ordered = names(x), output = "cor").
+  for (const [counts, expected] of [
+    [[44, 0, 11, 50], 0.97627400250015],
+    [[8, 8, 8, 8], 0],
+    [[120, 1, 3, 159], 0.999],
+  ] as const) {
+    const cells = counts.flatMap((n, i) => Array<number>(n).fill(i))
+    const x = Float64Array.from(cells, (v) => v >> 1)
+    const y = Float64Array.from(cells, (v) => v % 2)
+    const xy = ordinalSample([x, y], 2, 1)
+    const flipped = ordinalSample([x, y.map((v) => 1 - v)], 2, 1)
+    expect(xy.cov[0][1]).toBeCloseTo(expected, 9)
+    expect(flipped.cov[0][1]).toBeCloseTo(-expected, 9)
+    expect(flipped.gamma[2][2]).toBeCloseTo(xy.gamma[2][2], 9)
+  }
 })
 
 it('拒绝重复题、空类别和没有共同观测的 FIML 变量', () => {

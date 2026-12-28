@@ -9,7 +9,7 @@
 
 [Open Web App](https://psychpen.leaf.place) · [Documentation](https://psychpen.leaf.place/docs/en/) · [API Reference](https://psychpen.leaf.place/docs/en/api/) · [Benchmarks](docs/en/benchmarks.md) · [简体中文](README.zh-CN.md)
 
-Run statistical analyses in Node.js or the browser, from basic hypothesis tests to structural equation modeling. Use the same statistical engine through an interactive web app with data visualization and report export.
+Run statistical analyses in Node.js or the browser, from hypothesis tests to structural equation modeling. Ask the web app’s [**AI assistant**](docs/en/assistant.md) to prepare data, run analyses, create plots and interpret results in plain language.
 
 **48 statistical methods · Zero runtime dependencies**
 
@@ -55,7 +55,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## Web app
 
-Import a spreadsheet, score a questionnaire, fit a model and export the results to Word or Markdown. Calculations run locally in the browser. Switch between English and Chinese beside the theme button.
+Score questionnaires, fit models and create plots in the browser. Export results to Word or Markdown.
 
 ![Spearman correlation between reading interest and autonomy support in 300 simulated observations](readme/en/results.png)
 
@@ -63,7 +63,7 @@ Import a spreadsheet, score a questionnaire, fit a model and export the results 
 2. In **Statistics**, search for `Spearman`. Select `ReadingInterest` and `AutonomySupport`, then choose **Calculate**. You should get ρ = .436, two-tailed p < .001.
 3. In **Plots**, plot `ReadingInterest` against `AutonomySupport`. Choose a [scatter plot with a fitted line and confidence band](readme/en/scatter.png), select **Plot**, then save SVG or PNG at 300 or 600 dpi.
 
-[18 plot types](docs/en/plots.md) cover distributions, repeated measures, correlations and effect estimates. Add figures to the same Word or Markdown report as your statistical tables.
+[18 plot types](docs/en/plots.md) cover distributions, repeated measures, correlations and effect estimates.
 
 ## Statistical methods
 
@@ -75,25 +75,17 @@ Import a spreadsheet, score a questionnaire, fit a model and export the results 
 
 ## Performance
 
-Median milliseconds per call across seven warm batches on an Apple M3. PsychPen and webR ran in Node.js. Native R ran via Rscript. All three used the same simulated observations. Timing excludes startup, package loading and file I/O.
+After warm-up on an Apple M3, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
 
-| Method             |      N | PsychPen |      R |   webR |
-| ------------------ | -----: | -------: | -----: | -----: |
-| Spearman           |    240 |   0.0225 | 0.0716 | 0.4133 |
-| OLS · 3 predictors |    240 |   0.0187 | 0.2547 | 1.4200 |
-| Binary logistic    |    240 |   0.0836 | 0.5045 | 2.1333 |
-| Mixed model · REML |    169 |   0.9514 | 15.420 | 48.333 |
-| CFA · MLR          |    240 |   1.7019 | 113.75 | 373.00 |
-| Path model · ML    |    240 |   0.2932 | 20.404 | 74.000 |
-| OLS · 3 predictors | 12,000 |   0.6445 | 1.2053 | 4.5000 |
+![Times and ratios for the eight analyses that took PsychPen the longest](readme/en/performance.svg)
 
-[All 13 cases, first calls and test conditions](docs/en/benchmarks.md) · [Raw timings](docs/package-benchmarks.csv)
+## Numerical agreement
 
-## Numerical accuracy
+Of 454 results, **347 were within 10⁻⁹ of R**. In the four confirmatory factor analyses shown below, standardized loadings differed by at most **3.44 × 10⁻⁷** and χ² by at most **2.91 × 10⁻⁵**.
 
-Across 95 unrounded values, the largest absolute difference was 8.032 × 10⁻⁷ against R and 8.029 × 10⁻⁷ against webR. Both occurred in the scaled CFA χ². For the three-predictor regressions, the maximum was 1.72 × 10⁻¹².
+![Absolute differences between PsychPen and R by statistic](readme/en/agreement.svg)
 
-[All 95 values](docs/package-accuracy.csv) · [Model settings](docs/en/benchmarks.md) · [Additional validation against R](docs/verification.md)
+[Results and data sources](docs/en/benchmarks.md) · [Timings](docs/package-benchmarks.csv) · [R comparison](docs/package-accuracy.csv)
 
 ## Documentation
 

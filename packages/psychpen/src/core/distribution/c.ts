@@ -1,4 +1,5 @@
-import { positiveQuantile, regularizedGamma, upperRegGamma } from './utils.ts'
+import { gammaWeight, positiveQuantile, regularizedGamma, upperRegGamma } from './utils.ts'
+import { p2z } from './z.ts'
 
 /**
  * Chi-square distribution chi-square value to p value
@@ -25,6 +26,7 @@ export function c2p(c: number, df: number): number {
   if (c === Number.POSITIVE_INFINITY) {
     return 0
   }
+  if (df === Infinity) return 1
   return upperRegGamma(df / 2, c / 2)
 }
 
@@ -44,7 +46,7 @@ export function p2c(p: number, df: number): number {
   if (df < 1) {
     throw new Error('degree of freedom must be greater than 0')
   }
-  if (p < 0 || p > 1) {
+  if (!(p >= 0 && p <= 1)) {
     throw new Error('p value must be between 0 and 1')
   }
   if (p === 0) {
@@ -53,7 +55,20 @@ export function p2c(p: number, df: number): number {
   if (p === 1) {
     return 0
   }
-  // jStat 的迭代次数随自由度线性增长。二分时直接比较较小一侧的尾概率。
-  if (p > 0.5) return positiveQuantile(df, (x) => regularizedGamma(df / 2, x / 2, 'lower') < 1 - p)
-  return positiveQuantile(df, (x) => c2p(x, df) > p)
+  if (df === Infinity) return Infinity
+  if (df === 2) return -2 * Math.log(p)
+  // Wilson–Hilferty 初值。以 log(x) 迭代，始终比较较小一侧的概率。
+  const a = df / 2,
+    scale = 2 / (9 * df)
+  const distance = (x: number) =>
+    p > 0.5 ? 1 - p - regularizedGamma(a, x / 2, 'lower') : upperRegGamma(a, x / 2) - p
+  let x = df * (1 - scale - p2z(p) * Math.sqrt(scale)) ** 3
+  for (let i = 0; i < 12 && x > 0 && Number.isFinite(x); i++) {
+    const delta = distance(x)
+    const step = delta / gammaWeight(a, x / 2)
+    if (Math.abs(step) <= 4e-15 || Math.abs(delta) < Math.min(p, 1 - p) * 4e-15) return x
+    if (!(Math.abs(step) < 4)) break
+    x *= Math.exp(step)
+  }
+  return positiveQuantile(df, (v) => distance(v) > 0)
 }

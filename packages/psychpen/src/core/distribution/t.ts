@@ -1,4 +1,5 @@
-import { ibeta, positiveQuantile } from './utils.ts'
+import { betaCritical, betaTail, logFTailConstant, upperRegGamma } from './utils.ts'
+import { p2z } from './z.ts'
 
 /**
  * Student's t-distribution t value to p value
@@ -28,12 +29,16 @@ export function t2p(t: number, df: number, twoside = true): number {
   if (x === 0 && !twoside) {
     return 0.5
   }
-  const ratio = (x * x) / df
-  // 只在 t 靠近 0 时用中心概率求补。自由度大时，即使 t² < df，尾概率也可能远小于机器精度。
-  const p =
-    x <= 1 && ratio < 1
-      ? 1 - ibeta(ratio / (1 + ratio), 0.5, df / 2)
-      : ibeta(1 / (1 + ratio), df / 2, 0.5)
+  // 小自由度用闭式解。df=2 时将 1 − x/q 有理化，避免尾部相消及 x² 溢出。
+  let p
+  if (df === Infinity) p = upperRegGamma(0.5, (x * x) / 2)
+  else if (df === 1) p = (2 / Math.PI) * Math.atan(1 / x)
+  else if (df === 2) {
+    const q = Math.hypot(x, Math.SQRT2)
+    p = x < 1 ? 1 - x / q : 2 / q / (q + x)
+  } else if (x > 1e100 && df < 4) {
+    p = Math.exp(logFTailConstant(0.5, df / 2) - df * Math.log(x))
+  } else p = betaTail(0.5, df / 2, (x * x) / df)
   return twoside ? p : p / 2
 }
 
@@ -68,5 +73,19 @@ export function p2t(p: number, df: number, twoside = true): number {
   // 在较小一侧反查，双尾 p 很小时也不必先除以二。
   if (!twoside && p > 0.5) return -p2t(1 - p, df, false)
   const target = twoside ? p : 2 * p
-  return positiveQuantile(1, (t) => t2p(t, df) > target)
+  if (df === Infinity) return -p2z(target / 2)
+  if (df === 1)
+    return target > 0.5
+      ? Math.tan(((1 - target) * Math.PI) / 2)
+      : 1 / Math.tan((target * Math.PI) / 2)
+  if (df === 2) return (Math.SQRT2 * (1 - target)) / Math.sqrt(target * (2 - target))
+  if (target < 1e-100 && df < 4)
+    return Math.exp((logFTailConstant(0.5, df / 2) - Math.log(target)) / df)
+  if (target > 0.5) return Math.sqrt(df / betaCritical(1 - target, df / 2, 0.5))
+  // Cornish–Fisher 的前两项给牛顿迭代提供接近解的初值。
+  const z = -p2z(target / 2)
+  const t = z * (1 + (z * z + 1) / (4 * df) + (5 * z ** 4 + 16 * z * z + 3) / (96 * df * df))
+  return Math.sqrt(
+    df * betaCritical(target, 0.5, df / 2, Number.isFinite(t * t) ? (t * t) / df : 1),
+  )
 }

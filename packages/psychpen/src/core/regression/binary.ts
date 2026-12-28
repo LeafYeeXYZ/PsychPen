@@ -14,11 +14,16 @@ export async function binaryLogit(
   const matrix = Array.from({ length: p + 1 }, () => new Float64Array(n))
   const response = matrix[p]
   // 与 glm.fit 的二项初值、相对离差收敛标准及最后一轮工作权重对齐。
-  const eta = Float64Array.from(y, (v) => (2 * v - 1) * Math.log(3))
+  const eta = new Float64Array(n),
+    probabilities = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    eta[i] = (2 * y[i] - 1) * Math.log(3)
+    probabilities[i] = y[i] ? 0.75 : 0.25
+  }
   let previous = -2 * n * Math.log(0.75)
   for (let step = 0; step < 25; step++) {
     for (let i = 0; i < n; i++) {
-      const prob = sigmoid(eta[i])
+      const prob = probabilities[i]
       const w = Math.sqrt(prob * (1 - prob))
       if (!(w > 0)) throw new Error(unstable())
       matrix[0][i] = w
@@ -44,7 +49,9 @@ export async function binaryLogit(
       maxStep = Math.max(maxStep, Math.abs(response[i] - eta[i]))
       eta[i] = response[i]
       const z = y[i] ? -eta[i] : eta[i]
-      const term = 2 * (Math.max(0, z) + Math.log1p(Math.exp(-Math.abs(z)))) - correction
+      const t = Math.exp(-Math.abs(z))
+      probabilities[i] = sigmoid(eta[i], t)
+      const term = 2 * (Math.max(0, z) + Math.log1p(t)) - correction
       const next = deviance + term
       correction = next - deviance - term
       deviance = next
@@ -60,7 +67,7 @@ export async function binaryLogit(
       [0, 0],
     ]
     for (let i = 0; i < n; i++) {
-      if (sigmoid(-Math.abs(eta[i])) < 1e-10) throw new Error(unstable())
+      if (Math.abs(eta[i]) > Math.log(1e10 - 1)) throw new Error(unstable())
       // 数学上恰为 0.5 时按事件计数，避免 QR 的舍入误差使整组翻转。
       counts[y[i]][Number(eta[i] >= -32 * Number.EPSILON)]++
     }

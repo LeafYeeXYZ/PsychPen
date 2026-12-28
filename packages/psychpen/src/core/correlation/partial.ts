@@ -1,9 +1,13 @@
 import { tx } from '../../locale.ts'
 import { sp, sum } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
+import { squareUnit } from '../moments.ts'
 
 /** 在工作列上消去截距和控制变量。所有目标变量共用一组正交基，不构造投影矩阵。 */
 export function unitResidual(x: Float64Array, basis: Float64Array[], control: boolean) {
+  // 控制变量和目标变量的尺度可以不同。先缩放再作差，避免极端值相减溢出。
+  const unit = squareUnit([x])
+  if (unit < 2 ** -450 || unit > 2 ** 450) for (let i = 0; i < x.length; i++) x[i] /= unit
   const origin = x[0]
   for (let i = 0; i < x.length; i++) x[i] -= origin
   const center = sum(x) / x.length

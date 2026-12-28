@@ -69,7 +69,7 @@ export function bootstrap(
             data.data.length,
           ),
         )
-        const refit = estimateNormal(fit.model, samples, data.n, fit.x, metric)
+        const refit = estimateNormal(fit.model, samples, data.n, { initial: fit.x, metric })
         if (!refit.proper) continue
         coefficients = fit.model.groups.map((group) => group.paths.map((t) => refit.x[t.id]))
       }

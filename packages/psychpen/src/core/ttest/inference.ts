@@ -1,9 +1,31 @@
 import { tx } from '../../locale.ts'
 import { choice } from '../../validation.ts'
+import { mean } from '../base.ts'
 import { p2t, t2p } from '../distribution/index.ts'
+import { spread } from '../moments.ts'
 
 export const alternatives = ['two.sided', 'less', 'greater'] as const
 export type Alternative = (typeof alternatives)[number]
+
+// 平移后的均值可能无法完整写入一个双精度数。相减前保留被舍去的分差。
+export function sampleStats(data: number[]) {
+  const { origin, offset, sd } = spread(data)
+  const value = origin + offset
+  if (Math.abs(offset) > Math.abs(origin) / 2 || !Number.isFinite(value))
+    return { mean: mean(data), remainder: 0, sd }
+  return { mean: value, remainder: offset - (value - origin), sd }
+}
+
+export function independentStats(a: number[], b: number[]) {
+  const x = sampleStats(a),
+    y = sampleStats(b)
+  const total = a.length + b.length - 2
+  const pooled = Math.hypot(
+    x.sd * Math.sqrt((a.length - 1) / total),
+    y.sd * Math.sqrt((b.length - 1) / total),
+  )
+  return { x, y, pooled, difference: x.mean - y.mean + (x.remainder - y.remainder) }
+}
 
 /** 单尾检验保留差异的符号。置信区间与备择假设的方向一致。 */
 export function inferT(
@@ -13,6 +35,7 @@ export function inferT(
   df: number,
   alpha: number,
   alternative: Alternative,
+  remainder = 0,
 ) {
   choice(alternative, alternatives)
   if (!(alpha > 0 && alpha < 1))
@@ -20,7 +43,14 @@ export function inferT(
       tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),
     )
   if (!Number.isFinite(mu)) throw new Error(tx('请输入有效的检验值', 'Enter a valid test value'))
-  if (!Number.isFinite(sem) || sem <= 0 || sem < 10 * Number.EPSILON * Math.abs(estimate))
+  // 检验值也会随量尺平移。以待检验的差值判断精度，避免误判有变异的数据。
+  const delta = estimate - mu + remainder
+  if (
+    !Number.isFinite(delta) ||
+    !Number.isFinite(sem) ||
+    sem <= 0 ||
+    sem < 10 * Number.EPSILON * Math.abs(delta)
+  )
     throw new Error(
       tx(
         '样本或配对差值的标准误过小，无法进行 t 检验',
@@ -29,15 +59,15 @@ export function inferT(
     )
   if (!Number.isFinite(df) || df <= 0)
     throw new Error(tx('没有足够的有效记录进行 t 检验', 'Too few valid observations for a t-test'))
-  const t = (estimate - mu) / sem
+  const t = delta / sem
   const both = alternative === 'two.sided'
   const tail = t2p(t, df, both)
   const reverse = alternative === 'greater' ? t < 0 : alternative === 'less' && t > 0
   const p = reverse ? 1 - tail : tail
   const halfWidth = p2t(alpha, df, both) * sem
   const ci: [number, number] = [
-    alternative === 'less' ? Number.NEGATIVE_INFINITY : estimate - halfWidth,
-    alternative === 'greater' ? Number.POSITIVE_INFINITY : estimate + halfWidth,
+    alternative === 'less' ? Number.NEGATIVE_INFINITY : estimate + (remainder - halfWidth),
+    alternative === 'greater' ? Number.POSITIVE_INFINITY : estimate + (remainder + halfWidth),
   ]
-  return { t, p, ci }
+  return { t, p, ci, delta }
 }

@@ -1,8 +1,16 @@
 import { tx } from '../../locale.ts'
 import { z2p } from '../distribution/z.ts'
 import { dot, symmetric, zeros } from '../matrix.ts'
+import { centeredProduct } from '../moments.ts'
 import { bounded } from '../optimize.ts'
-import { cells, density, ordinalColumn, polychoric, type OrdinalColumn } from '../ordinal.ts'
+import {
+  cells,
+  density,
+  ordinalColumn,
+  pairCounts,
+  polychoric,
+  type OrdinalColumn,
+} from '../ordinal.ts'
 import type { Columns, Edge } from './data.ts'
 import { sequence } from './model.ts'
 
@@ -10,18 +18,17 @@ function cutInfluence(x: OrdinalColumn) {
   return x.thresholds.map((t, k) => {
     const p = z2p(t),
       f = density(t)
-    return Float64Array.from(x.codes, (c) => ((c <= k ? 1 : 0) - p) / f)
+    const values = new Float64Array(x.codes.length)
+    const below = (1 - p) / f,
+      above = -p / f
+    for (let i = 0; i < values.length; i++) values[i] = x.codes[i] <= k ? below : above
+    return values
   })
 }
 
 /** 两步估计的影响函数。相关得分须扣除两个边际阈值估计的影响。 */
 function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: Columns) {
-  const rho = Math.max(-0.999, Math.min(0.999, polychoric(x, y, 'binary')))
-  const { table, derivative } = cells(x.thresholds, y.thresholds, rho)
-  const n = x.codes.length,
-    v = Math.sqrt(1 - rho * rho)
-  const freq = zeros(x.counts.length, y.counts.length)
-  for (let r = 0; r < n; r++) freq[x.codes[r]][y.codes[r]]++
+  const freq = pairCounts(x, y)
   if (freq.length === 2 && freq[0].length === 2 && freq.flat().filter((z) => !z).length >= 2)
     throw new Error(
       tx(
@@ -29,6 +36,10 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: C
         'Binary indicators are perfectly correlated. Check duplicate or reversed items',
       ),
     )
+  const rho = Math.max(-0.999, Math.min(0.999, polychoric(x, y, 'binary', freq)))
+  const { table, derivative } = cells(x.thresholds, y.thresholds, rho)
+  const n = x.codes.length,
+    v = Math.sqrt(1 - rho * rho)
   const a = left.map(() => 0),
     b = right.map(() => 0)
   let info = 0
@@ -52,13 +63,18 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: C
       cross(y.thresholds, j - 1, x.thresholds, i, -w, b)
       table[i][j] = score * n
     }
+  // 同一格的阈值影响完全相同。每种作答组合只需校正一次。
+  const rx = x.counts.map((_, i) => x.codes.indexOf(i)),
+    ry = y.counts.map((_, i) => y.codes.indexOf(i))
+  for (let i = 0; i < rx.length; i++)
+    for (let j = 0; j < ry.length; j++) {
+      let value = table[i][j]
+      for (let k = 0; k < a.length; k++) value -= a[k] * left[k][rx[i]]
+      for (let k = 0; k < b.length; k++) value -= b[k] * right[k][ry[j]]
+      table[i][j] = value / info
+    }
   const influence = new Float64Array(n)
-  for (let r = 0; r < n; r++) {
-    let value = table[x.codes[r]][y.codes[r]]
-    for (let k = 0; k < a.length; k++) value -= a[k] * left[k][r]
-    for (let k = 0; k < b.length; k++) value -= b[k] * right[k][r]
-    influence[r] = value / info
-  }
+  for (let r = 0; r < n; r++) influence[r] = table[x.codes[r]][y.codes[r]]
   return { value: rho, influence }
 }
 
@@ -166,7 +182,7 @@ export function ordinalSample(columns: Columns, count: number, groups: number) {
         vectors.push(dev[i].map((v, k) => v * dev[j][k] - cov[i][j]))
       }
     }
-  const gamma = symmetric(q, (i, j) => dot(vectors[i], vectors[j]) / n)
+  const gamma = symmetric(q, (i, j) => centeredProduct(vectors[i], vectors[j], 0, 0, 0, 0) / n)
   const weights = gamma.map((r, i) => 1 / r[i])
   if (!weights.every((v) => v > 0 && Number.isFinite(v)))
     throw new Error(

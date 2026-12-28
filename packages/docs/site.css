@@ -255,6 +255,9 @@ article a {
 article img {
   margin-inline: auto;
 }
+article:has(.benchmarks) > p > strong {
+  white-space: nowrap;
+}
 article td img {
   min-width: min(22rem, 60vw);
 }
@@ -429,11 +432,6 @@ footer {
   }
   .benchmarks td:nth-child(6) {
     grid-column: 2;
-  }
-  .benchmarks td:nth-child(6)::before {
-    content: '÷ PsychPen';
-    position: absolute;
-    left: 0;
   }
 }
 @media (max-width: 40rem) {

@@ -1,6 +1,5 @@
 import { tx } from '../../locale.ts'
-import { mean, std } from '../base.ts'
-import { inferT, type Alternative } from './inference.ts'
+import { inferT, sampleStats, type Alternative } from './inference.ts'
 
 /**
  * Peer sample Student's t-test
@@ -56,18 +55,29 @@ export class PeerSampleTTest {
     for (let i = 0; i < n; i++) {
       diff.push(a[i] - b[i])
     }
-    this.meanA = mean(a)
-    this.meanB = mean(b)
-    this.meanDiff = mean(diff)
-    this.stdA = std(a, true, this.meanA)
-    this.stdB = std(b, true, this.meanB)
-    this.stdDiff = std(diff, true, this.meanDiff)
+    const x = sampleStats(a),
+      y = sampleStats(b),
+      change = sampleStats(diff)
+    this.meanA = x.mean
+    this.meanB = y.mean
+    this.meanDiff = change.mean
+    this.stdA = x.sd
+    this.stdB = y.sd
+    this.stdDiff = change.sd
     this.sem = this.stdDiff / Math.sqrt(n)
-    const result = inferT(this.meanDiff, mu, this.sem, this.df, alpha, alternative)
+    const result = inferT(
+      this.meanDiff,
+      mu,
+      this.sem,
+      this.df,
+      alpha,
+      alternative,
+      change.remainder,
+    )
     this.t = result.t
     this.p = result.p
     this.ci = result.ci
-    this.cohenD = (this.meanDiff - this.mu) / this.stdDiff
+    this.cohenD = result.delta / this.stdDiff
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
   /**

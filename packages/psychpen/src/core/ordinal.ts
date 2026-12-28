@@ -4,10 +4,7 @@ import { matrix, symmetric } from './matrix.ts'
 import { bounded } from './optimize.ts'
 
 export const density = (x: number) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)
-export function normalQuantile(p: number) {
-  const z = p2z(p)
-  return Number.isFinite(z) ? z - (z2p(z) - p) / density(z) : z
-}
+export const normalQuantile = p2z
 
 export function ordinalColumn(values: ArrayLike<number>) {
   const levels = [...new Set(Array.from(values))].toSorted((a, b) => a - b)
@@ -16,11 +13,12 @@ export function ordinalColumn(values: ArrayLike<number>) {
       tx('有序题应有 2 至 8 个有效类别', 'Ordinal items need 2–8 observed categories'),
     )
   const counts = levels.map(() => 0)
-  const codes = Uint8Array.from(values, (v) => {
-    const i = levels.indexOf(v)
+  const codes = new Uint8Array(values.length)
+  for (let row = 0; row < values.length; row++) {
+    const i = levels.indexOf(values[row])
     counts[i]++
-    return i
-  })
+    codes[row] = i
+  }
   return { codes, counts, thresholds: thresholds(counts, values.length) }
 }
 export type OrdinalColumn = ReturnType<typeof ordinalColumn>
@@ -102,14 +100,21 @@ export function cells(x: number[], y: number[], rho: number) {
   return { table, derivative }
 }
 
+export function pairCounts(x: OrdinalColumn, y: OrdinalColumn) {
+  const counts = matrix(x.counts.length, y.counts.length, () => 0)
+  for (let r = 0; r < x.codes.length; r++) counts[x.codes[r]][y.codes[r]]++
+  return counts
+}
+
 export function polychoric(
   x: OrdinalColumn,
   y: OrdinalColumn,
   correction: 'none' | 'local' | 'binary' = 'none',
+  observed?: number[][],
 ) {
   const n = x.codes.length
-  const counts = matrix(x.counts.length, y.counts.length, () => 0)
-  for (let r = 0; r < n; r++) counts[x.codes[r]][y.codes[r]]++
+  // 相关估计可能校正空格。计算影响函数时仍需原始频数。
+  const counts = observed ? observed.map((row) => row.slice()) : pairCounts(x, y)
   let a = x.thresholds,
     b = y.thresholds
   if (correction === 'local') {
@@ -161,12 +166,23 @@ export function polychoric(
           sum += (counts[i][j] * derivative[i][j]) / Math.max(table[i][j], 1e-100)
     return sum
   }
+  // 用相邻两次得分做割线插值。越界或进展过小时改用二分，保留根的区间。
   let low = -0.999999,
-    high = 0.999999
-  for (let t = 0; t < 36; t++) {
-    const mid = (low + high) / 2
-    if (score(mid) > 0) low = mid
-    else high = mid
+    high = 0.999999,
+    rho = 0,
+    previous = 0,
+    last = 0
+  for (let t = 0; t < 64; t++) {
+    const value = score(rho)
+    if (value === 0) return rho
+    if (value > 0) low = rho
+    else high = rho
+    if (high - low < 1e-14) break
+    const next = rho - (value * (rho - previous)) / (value - last)
+    if (t > 0 && Math.abs(next - rho) < 1e-14 && Math.abs(value) < 1e-13 * n) return rho
+    previous = rho
+    last = value
+    rho = t < 12 && next > low && next < high ? next : (low + high) / 2
   }
   return (low + high) / 2
 }

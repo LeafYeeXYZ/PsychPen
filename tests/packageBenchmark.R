@@ -1,105 +1,520 @@
-# Both native R and webR evaluate this file with the same numeric CSV inputs.
-clock <- function() as.numeric(Sys.time()) * 1000
-started <- clock()
+# R and webR run the same script on the same numeric files.
+source("io.R")
 suppressPackageStartupMessages({
   library(nlme)
   library(lavaan)
+  library(nortest)
+  library(MASS)
+  library(nnet)
+  library(Ckmeans.1d.dp)
 })
-loaded <- clock()
-versions <- paste(getRversion(), packageVersion("nlme"), packageVersion("lavaan"), sep = "/")
+versions <- paste(getRversion(), packageVersion("nlme"), packageVersion("lavaan"),
+                  packageVersion("nortest"), packageVersion("MASS"), packageVersion("nnet"),
+                  packageVersion("Ckmeans.1d.dp"), sep = "/")
 
-correlations <- function(data, method) {
-  test <- cor.test(data$x, data$y, method = method, exact = FALSE)
-  if (method == "spearman") return(c(test$estimate, test$p.value))
-  c(test$estimate, test$statistic, test$p.value, test$conf.int)
+# Shrout-Fleiss ICCs from the balanced two-way ANOVA.
+icc <- function(y) {
+  n <- nrow(y)
+  k <- ncol(y)
+  fit <- anova(lm(c(y) ~ factor(row(y)) + factor(col(y))))
+  b <- fit[1, 3]
+  j <- fit[2, 3]
+  e <- fit[3, 3]
+  within <- (j + (n - 1) * e) / n
+  c((b - within) / (b + (k - 1) * within),
+    (b - e) / (b + (k - 1) * e + k * (j - e) / n),
+    (b - e) / (b + (k - 1) * e),
+    1 - within / b, (b - e) / (b + (j - e) / n), 1 - e / b)
 }
 
-regression <- function(data) {
-  fit <- summary(lm(y ~ x + m + w, data))
-  c(fit$coefficients[, 1:2], fit$r.squared, fit$adj.r.squared)
+# Delta method using the covariance of multinomial proportions.
+kappaTest <- function(tab, exponent = 0) {
+  freq <- prop.table(tab)
+  k <- nrow(freq)
+  w <- if (exponent == 0) diag(k) else 1 - (abs(row(tab) - col(tab)) / (k - 1))^exponent
+  observed <- sum(w * freq)
+  expected <- sum(w * outer(rowSums(freq), colSums(freq)))
+  value <- (observed - expected) / (1 - expected)
+  de <- outer(c(w %*% colSums(freq)), c(t(w) %*% rowSums(freq)), "+")
+  grad <- c((w + (value - 1) * de) / (1 - expected))
+  v <- diag(c(freq)) - tcrossprod(c(freq))
+  se <- sqrt(drop(t(grad) %*% v %*% grad) / sum(tab))
+  c(value, se, value + qnorm(c(.025, .975)) * se)
 }
 
-# Each callback returns the same unrounded fields as its JavaScript counterpart.
-models <- function(d, long) {
-  big <- d[rep(seq_len(nrow(d)), 50L), ]
-  a <- d$post[d$group == 0]
-  b <- d$post[d$group == 1]
-  grades <- factor(d$grade)
-  items <- as.matrix(d[c(paste0("M", 1:4), paste0("E", 1:4))])
-  syntax <- "motivation =~ M1 + M2 + M3 + M4
-             efficacy =~ E1 + E2 + E3 + E4"
-  paths <- "m ~ x
-            y ~ x + m"
+# The most extreme 27% at either end, with tied scores sharing their weight.
+reverseItems <- function(items) {
+  items[,4:6] <- 3 - items[,4:6]
+  total <- rowSums(items)
+  m <- round(.27 * length(total))
+  weight <- function(x) {
+    first <- rank(x, ties.method = "min")
+    last <- rank(x, ties.method = "max")
+    pmin(1, pmax(0, (m - first + 1) / (last - first + 1)))
+  }
+  contrast <- weight(-total) - weight(total)
+  c(alpha(items), mean(total), sd(total),
+    vapply(1:6, function(i) cor(items[,i], total - items[,i]), 0),
+    drop(crossprod(contrast, items)) / (3*m))
+}
+
+rocTest <- function(a, b) {
+  wins <- outer(a, b, ">") + .5 * outer(a, b, "==")
+  area <- mean(wins)
+  se <- sqrt(var(rowMeans(wins)) / length(a) + var(colMeans(wins)) / length(b))
+  c(area, se, area + qnorm(c(.025, .975)) * se)
+}
+
+alpha <- function(x) {
+  covs <- cov(x)
+  ncol(x) / (ncol(x) - 1) * (1 - sum(diag(covs)) / sum(covs))
+}
+
+# Matched resamples. Both implementations draw whole rows with replacement.
+indirect <- function(x, m, y, w, moderated) {
+  n <- length(x)
+  wc <- w - mean(w)
+  a <- if (moderated) cbind(1, x, wc, x * wc) else cbind(1, x)
+  b <- if (moderated) cbind(1, x, m) else cbind(1, x, m, w)
+  estimate <- function(i) {
+    u <- lm.fit(a[i, ], m[i])$coefficients
+    v <- lm.fit(b[i, ], y[i])$coefficients
+    if (moderated) return(u[4] * v[3])
+    u[2] * v[3] + lm.fit(a[i, ], w[i])$coefficients[2] * v[4]
+  }
+  set.seed(2026)
+  draws <- replicate(100, estimate(sample.int(n, replace = TRUE)))
+  c(estimate(seq_len(n)), sd(draws), quantile(draws, c(.025, .975)))
+}
+
+mixed <- function(y, x, id, slope) {
+  d <- data.frame(y, x, id = factor(id))
+  base <- lme(y ~ 1, random = ~ 1 | id, data = d, method = "REML")
+  fit <- lme(y ~ x, random = if (slope) ~ x | id else ~ 1 | id,
+             data = d, method = "REML")
+  g <- as.matrix(base$modelStruct$reStruct[[1]])[1, 1]
+  v <- as.matrix(fit$modelStruct$reStruct[[1]]) * fit$sigma^2
+  c(g / (1 + g), summary(fit)$tTable[, 1:2], as.numeric(logLik(fit)),
+    fit$sigma^2, v[1, 1], if (slope) c(v[2, 2], v[1, 2]))
+}
+
+# Parallel analysis on reduced correlations, with one-factor MINRES communalities.
+communalities <- function(r) {
+  objective <- function(psi) {
+    diag(r) <- 1 - psi
+    .5 * sum(eigen(r, symmetric = TRUE, only.values = TRUE)$values[-1]^2)
+  }
+  grad <- function(psi) {
+    diag(r) <- 1 - psi
+    ev <- eigen(r, symmetric = TRUE)
+    psi - 1 + ev$values[1] * ev$vectors[, 1]^2
+  }
+  fit <- optim(1 / diag(solve(r)), objective, grad, method = "L-BFGS-B",
+               lower = .005, upper = 1)
+  stopifnot(fit$convergence == 0)
+  1 - fit$par + grad(fit$par)
+}
+commonRoots <- function(r) {
+  diag(r) <- communalities(r)
+  eigen(r, symmetric = TRUE, only.values = TRUE)$values
+}
+efa <- function(items) {
+  r <- cor(items)
+  p <- ncol(items)
+  n <- nrow(items)
+  off <- lower.tri(r)
+  ss <- sum(r[off]^2)
+  kmo <- ss / (ss + sum(cov2cor(solve(r))[off]^2))
+  chi <- -log(det(r)) * (n - 1 - (2 * p + 5) / 6)
+  set.seed(2026)
+  sim <- replicate(10, commonRoots(cor(matrix(rnorm(n * p), n))))
+  suggest <- sum(cumprod(commonRoots(r) > apply(sim, 1, quantile, .95)))
+  fit <- factanal(items, 1, rotation = "none")
+  c(kmo, chi, fit$loadings[, 1], eigen(r, symmetric = TRUE)$values, suggest)
+}
+# Report each program’s default fit for the same model and estimator.
+cfaValues <- function(fit, data, estimator) {
+  n <- nrow(data)
+  stopifnot(lavInspect(fit, "converged"), lavInspect(fit, "post.check"), lavInspect(fit, "nobs") == n)
+  keys <- c("chisq", "df", "pvalue", "cfi", "tli", "rmsea")
+  if (estimator != "ML") keys <- paste0(keys, ".scaled")
+  values <- fitMeasures(fit, c(keys, "srmr", if (estimator != "WLSMV") c("aic", "bic")))
+  # Use R's upper tail directly to preserve very small probabilities.
+  values[3] <- pchisq(values[1], values[2], lower.tail = FALSE)
+  tab <- parameterEstimates(fit, standardized = TRUE)
+  loads <- tab[tab$op == "=~", ]
+  stopifnot(identical(loads$rhs, names(data)))
+  free <- duplicated(loads$lhs)
+  c(values, loads$std.all, loads$est[free], loads$se[free])
+}
+
+confirm <- function(hs, estimator) {
+  syntax <- "visual =~ x1 + x2 + x3
+             textual =~ x4 + x5 + x6
+             speed =~ x7 + x8 + x9"
+  fit <- cfa(syntax, data = hs, estimator = estimator)
+  cfaValues(fit, hs, estimator)
+}
+
+itemModel <- function(items, ordinal) {
+  syntax <- "N =~ N1 + N2 + N3 + N4 + N5"
+  fit <- if (ordinal) {
+    cfa(syntax, data = items, ordered = names(items), estimator = "WLSMV")
+  } else {
+    cfa(syntax, data = items, estimator = "MLR", missing = "fiml")
+  }
+  cfaValues(fit, items, if (ordinal) "WLSMV" else "MLR")
+}
+
+# Independent maximum likelihood fit via BFGS, with analytic scores.
+# Two equally dispersed diagonal normal components on standardized indicators.
+profiles <- function(dat) {
+  z <- scale(dat)
+  n <- nrow(z)
+  p <- ncol(z)
+  model <- function(theta, type) {
+    mix <- plogis(theta[1])
+    mu <- matrix(theta[2:(2*p+1)], 2, byrow = TRUE)
+    v <- exp(tail(theta, p))
+    a <- sweep(z, 2, mu[1, ])
+    b <- sweep(z, 2, mu[2, ])
+    norm <- sum(log(2 * pi * v))
+    left <- log(mix) - .5 * (norm + drop(a^2 %*% (1/v)))
+    right <- log1p(-mix) - .5 * (norm + drop(b^2 %*% (1/v)))
+    top <- pmax(left, right)
+    joint <- top + log(exp(left - top) + exp(right - top))
+    if (type == 1) return(-sum(joint))
+    q <- plogis(left - right)
+    if (type == 2) return(-c(sum(q) - n * mix, colSums(q * a) / v, colSums((1-q) * b) / v,
+                             .5 * (colSums(q * a^2 + (1-q) * b^2) / v - n)))
+    1 + mean(q * log(q) + (1 - q) * log1p(-q)) / log(2)
+  }
+  starts <- lapply(seq(.2, 1, by = .2), function(s) {
+    init <- c(0, rep(c(-s, s), each = p), rep(0, p))
+    optim(init, function(t) model(t, 1), function(t) model(t, 2),
+          method = "BFGS")
+  })
+  stopifnot(all(vapply(starts, function(s) s$convergence == 0, TRUE)))
+  best <- starts[[which.min(vapply(starts, function(s) s$value, 0))]]
+  ll <- -best$value
+  k <- length(best$par)
+  c(ll, 2*k - 2*ll, k*log(n) - 2*ll, model(best$par, 3))
+}
+
+models <- function() {
+  d <- readSample("NeuroCog")
+  x <- d$Speed
+  m <- d$Attention
+  y <- d$Memory
+  w <- d$Verbal
+  age <- d$Age
+  g <- factor(d$group)
+  h <- factor(d$male)
+  contrasts(g) <- contr.sum(nlevels(g))
+  contrasts(h) <- contr.sum(nlevels(h))
+  event <- as.numeric(g == 1)
+  a <- x[event == 1]
+  b <- x[event == 0]
+  groups <- split(x, g)
+  cross <- table(g, h)
+  v <- readSample("Vocab")
+  s <- readSample("sat.act")
+  pairs <- split(s, s$gender)
+  visits <- readSample("schizophrenia2")
+  paired <- table(visits$first, visits$last)
+  an <- readSample("anorexia")
+  arm <- factor(an$group)
+  contrasts(arm) <- contr.sum(nlevels(arm))
+  growth <- as.matrix(readSample("VocabGrowth"))
+  g8 <- growth[, 1]
+  g9 <- growth[, 2]
+  words <- readSample("WordMemory")
+  responses <- readSample("VerbAgg")
+  binary <- table(responses$male, responses$yes)
+  trial <- readSample("Garcia")
+  anxiety <- readSample("StressAnxiety")
+  recall <- readSample("Friendly")
+  recall$group <- factor(recall$group)
+  presentations <- split(recall$correct, recall$group)
+  jury <- readSample("MockJury")
+  attrGroup <- factor(jury$appearance)
+  crime <- factor(jury$crime)
+  contrasts(attrGroup) <- contr.sum(nlevels(attrGroup))
+  contrasts(crime) <- contr.sum(nlevels(crime))
+  health <- readSample("AddHealth")
+  health$grade <- factor(health$grade)
+  psg <- as.matrix(readSample("sleep_disorder_df"))
+  symptoms <- as.matrix(readSample("ADHD_df"))
+  mood <- as.matrix(readSample("small.msq"))
+  couples <- xtabs(count ~ h + w, readSample("SexualFun"))
+  long <- readSample("sleepstudy")
+  schools <- readSample("MathAchieve")
+  personality <- readSample("bfi")
+  allItems <- readSample("bfiAll")
+  items <- as.matrix(personality)
+  halves <- cbind(items[,1] + items[,3], items[,2] + items[,4])
+  hs <- readSample("HS1939")
+  paths <- data.frame(x,m,y)
+  tTest <- function(t) c(t$statistic, t$parameter, t$p.value, t$conf.int)
+  fTest <- function(t) c(t$statistic, t$parameter, t$p.value)
+  rankTest <- function(t) c(t$statistic, t$p.value)
+  pearson <- function(x, y) {
+    test <- cor.test(x, y)
+    c(test$estimate, test$statistic, test$p.value, test$conf.int)
+  }
+  spearman <- function(x, y) {
+    test <- cor.test(x, y, method = "spearman", exact = FALSE)
+    c(test$estimate, test$p.value)
+  }
+  linear <- function(model) {
+    fit <- summary(model)
+    c(fit$coefficients[, 1:2], fit$r.squared, fit$adj.r.squared)
+  }
   list(
-    Pearson = function() correlations(d, "pearson"),
-    Spearman = function() correlations(d, "spearman"),
-    Welch = function() {
-      test <- t.test(a, b)
-      c(test$statistic, test$parameter, test$p.value, test$conf.int)
+    Describe = function() {
+      q <- v$vocabulary
+      counts <- table(q)
+      c(mean(q), sd(q), median(q), quantile(q,c(.25,.75)), range(q), length(counts),
+        as.numeric(names(which.max(counts))))
     },
-    ANOVA = function() {
-      test <- oneway.test(d$post ~ grades, var.equal = TRUE)
-      c(test$statistic, test$parameter, test$p.value)
+    Box = function() {
+      x <- responses$anger
+      q <- quantile(x, c(.25, .5, .75))
+      margin <- 1.5 * (q[3] - q[1])
+      keep <- x >= q[1] - margin & x <= q[3] + margin
+      c(min(x[keep]), q, max(x[keep]), sum(!keep))
     },
-    Alpha = function() {
-      k <- ncol(items)
-      k / (k - 1) * (1 - sum(apply(items, 2L, var)) / var(rowSums(items)))
+    QQ = function() {
+      p <- (1:99) / 100
+      q <- quantile(scale(responses$anger), p)
+      c(rbind(qnorm(p), q)[, c(1, 50, 99)])
     },
-    OLS = function() regression(d),
+    KMeans = function() {
+      fit <- Ckmeans.1d.dp(v$vocabulary, 3)
+      c(fit$size, fit$centers)
+    },
+    Frequency = function() {
+      test <- chisq.test(table(g))
+      c(fTest(test), sqrt(test$statistic / length(x)))
+    },
+    Independence = function() {
+      test <- chisq.test(cross)
+      c(fTest(test), sqrt(test$statistic / sum(cross)))
+    },
+    Fisher = function() fisher.test(binary)$p.value,
+    McNemar = function() {
+      test <- mcnemar.test(paired)
+      c(rankTest(test), binom.test(paired[1,2], sum(paired[row(paired) != col(paired)]))$p.value)
+    },
+    OneSample = function() tTest(t.test(s$ACT, mu = 20)),
+    Student = function() tTest(t.test(a, b, var.equal = TRUE)),
+    Paired = function() tTest(t.test(g9, g8, paired = TRUE)),
+    Welch = function() tTest(t.test(a, b)),
+    ANOVA = function() fTest(oneway.test(x ~ g, var.equal = TRUE)),
+    WelchANOVA = function() fTest(oneway.test(x ~ g)),
+    Tukey = function() {
+      tab <- TukeyHSD(aov(correct ~ group, recall))$group
+      c(rbind(-tab[,1], (tab[,3] - tab[,2]) / 2, tab[,4]))
+    },
+    GamesHowell = function() {
+      unlist(combn(presentations, 2, function(pair) {
+        n <- lengths(pair)
+        v <- vapply(pair, var, 0) / n
+        df <- sum(v)^2 / sum(v^2/(n-1))
+        delta <- mean(pair[[1]]) - mean(pair[[2]])
+        se <- sqrt(sum(v)/2)
+        q <- abs(delta)/se
+        width <- qtukey(.95, length(presentations), df) * se
+        c(delta, df, q, ptukey(q, length(presentations), df, lower.tail = FALSE),
+          delta-width, delta+width)
+      }))
+    },
+    Adjustment = function() {
+      p <- combn(presentations, 2, function(pair) t.test(pair[[1]], pair[[2]])$p.value)
+      c(p.adjust(p, "holm"), p.adjust(p, "BH"))
+    },
+    Repeated = function() {
+      fit <- anova(lm(c(growth) ~ factor(row(growth)) + factor(col(growth))))
+      unlist(fit[2,4:5])
+    },
+    TwoWay = function() {
+      tests <- drop1(lm(x ~ g*h), scope = ~., test = "F")
+      c(t(as.matrix(tests[2:4, 5:6])))
+    },
+    Jury = function() {
+      tests <- drop1(lm(jury$years ~ attrGroup*crime), scope = ~., test = "F")
+      c(t(as.matrix(tests[2:4, 5:6])))
+    },
+    MixedANOVA = function() {
+      between <- anova(lm(I(an$Prewt + an$Postwt) ~ arm))
+      within <- summary(lm(I(an$Postwt - an$Prewt) ~ arm))
+      t <- within$coefficients[1, ]
+      c(unlist(between[1,4:5]), t[3]^2, t[4], unlist(anova(lm(I(an$Postwt - an$Prewt) ~ arm))[1,4:5]))
+    },
+    ANCOVA = function() {
+      fit <- anova(lm(an$Postwt ~ an$Prewt + arm))
+      c(fit[2,4],fit[2,1],fit[3,1],fit[2,5])
+    },
+    MANOVA = function() summary(manova(cbind(x,m,y) ~ g), test = "Pillai")$stats[1,2:6],
+    Grades = function() summary(manova(cbind(depression, anxiety) ~ grade, data = health,
+                                       contrasts = list(grade = "contr.sum")), test = "Pillai")$stats[1,2:6],
+    MannWhitney = function() rankTest(wilcox.test(a,b)),
+    Wilcoxon = function() {
+      diff <- words$common - words$rare
+      rankTest(wilcox.test(diff[diff != 0]))
+    },
+    Kruskal = function() rankTest(kruskal.test(groups)),
+    Friedman = function() rankTest(friedman.test(growth)),
+    Shapiro = function() rankTest(shapiro.test(s$ACT)),
+    Lilliefors = function() rankTest(lillie.test(s$ACT)),
+    Moments = function() {
+      u <- s$ACT - mean(s$ACT)
+      n <- length(u)
+      z <- u / sqrt(mean(u^2))
+      moment <- function(m, se) c(m, m/se, 2 * pnorm(-abs(m/se)))
+      c(moment(mean(z^3), sqrt(6/n)), moment(mean(z^4)-3, sqrt(24/n)))
+    },
+    Levene = function() fTest(oneway.test(abs(x - ave(x,g)) ~ g, var.equal = TRUE)),
+    Pearson = function() pearson(s$SATV, s$SATQ),
+    Spearman = function() spearman(s$SATV, s$SATQ),
+    Partial = function() {
+      fit <- lm(cbind(SATV, SATQ) ~ age + ACT, s)
+      r <- cor(resid(fit))[1,2]
+      df <- df.residual(fit) - 1
+      t <- r * sqrt(df / (1 - r^2))
+      c(r, t, 2 * pt(-abs(t), df), tanh(atanh(r) + qnorm(c(.025,.975)) / sqrt(df - 1)))
+    },
+    CompareR = function() {
+      r <- vapply(pairs, function(d) cor(d$SATV, d$SATQ), 0)
+      z <- -diff(atanh(r)) / sqrt(sum(1 / (vapply(pairs,nrow,0) - 3)))
+      c(r, -diff(r), z, 2 * pnorm(-abs(z)))
+    },
     Logistic = function() {
-      fit <- glm(event ~ pre + x, family = binomial(), data = d,
-                 control = glm.control(epsilon = 1e-10))
+      fit <- glm(event ~ x + age, family = binomial())
+      stopifnot(fit$converged)
       c(summary(fit)$coefficients[, 1:2], fit$null.deviance - fit$deviance, AIC(fit), BIC(fit))
     },
-    Mixed = function() {
-      base <- lme(score ~ 1, random = ~1 | id, data = long, method = "REML")
-      fit <- lme(score ~ time + engagement, random = ~time | id, data = long, method = "REML")
-      g <- as.matrix(base$modelStruct$reStruct[[1]])[1, 1]
-      c(g / (1 + g), summary(fit)$tTable[, 1:2], as.numeric(logLik(fit)), fit$sigma^2)
+    Ordinal = function() {
+      fit <- polr(ordered(N5) ~ N1 + N2, personality)
+      stopifnot(fit$convergence == 0)
+      c(coef(fit), fit$zeta, AIC(fit), BIC(fit))
     },
-    CFA = function() {
-      fit <- cfa(syntax, data = d, estimator = "MLR", meanstructure = TRUE, mimic = "Mplus")
-      keys <- c("chisq.scaled", "df.scaled", "pvalue.scaled", "cfi.scaled", "tli.scaled",
-                "rmsea.scaled", "srmr", "aic", "bic")
-      tab <- parameterEstimates(fit)
-      c(fitMeasures(fit, keys), tab$est[tab$op == "=~"], tab$se[tab$op == "=~"])
+    Multinomial = function() {
+      fit <- multinom(g ~ x + age, trace = FALSE)
+      stopifnot(fit$convergence == 0)
+      c(t(coef(fit)), AIC(fit), BIC(fit))
     },
+    ROC = function() rocTest(a,b),
+    SimpleOLS = function() linear(lm(vocabulary ~ education, v)),
+    Quadratic = function() coef(lm(anxiety ~ stress + I(stress^2), anxiety)),
+    OLS = function() linear(lm(ACT ~ SATV + SATQ + age, s)),
+    Stepwise = function() {
+      terms <- c("SATV", "SATQ", "age", "gender")
+      selected <- character()
+      fit <- lm(ACT ~ 1, s)
+      while (length(selected) < length(terms)) {
+        remaining <- setdiff(terms, selected)
+        tests <- add1(fit, scope = remaining, test = "F")[-1, "Pr(>F)"]
+        index <- which.min(tests)
+        if (tests[index] >= .05) break
+        selected <- c(selected, remaining[index])
+        fit <- lm(reformulate(selected, "ACT"), s)
+      }
+      c(match(selected, terms), linear(fit))
+    },
+    Blocks = function() {
+      base <- lm(ACT ~ age, s)
+      full <- lm(ACT ~ age + SATV + SATQ, s)
+      c(summary(full)$r.squared - summary(base)$r.squared, unlist(anova(base,full)[2,5:6]))
+    },
+    Mediation = function() {
+      a <- coef(lm(m ~ x))[2]
+      b <- coef(lm(y ~ x + m))
+      c(a, b[3], b[2], a * b[3], coef(lm(y ~ x))[2])
+    },
+    Parallel = function() indirect(x,m,y,w,FALSE),
+    Moderation = function() {
+      fit <- lm(y ~ x*w)
+      L <- cbind(0,1,0,mean(w) + c(-1,0,1)*sd(w))
+      c(t(cbind(L %*% coef(fit), sqrt(diag(L %*% vcov(fit) %*% t(L))))))
+    },
+    Conditional = function() indirect(trial$prot2,trial$respappr,trial$liking,trial$sexism,TRUE),
+    HLM = function() mixed(schools$MathAch,schools$SES,schools$School,FALSE),
+    LMM = function() mixed(long$Reaction,long$Days,long$Subject,TRUE),
+    ICC = function() icc(growth),
+    Scoring = function() icc(psg),
+    Kappa = function() kappaTest(paired),
+    Weighted = function() c(kappaTest(couples, 1), kappaTest(couples, 2)),
+    Items = function() {
+      total <- rowSums(items)
+      c(alpha(items), mean(total), sd(total),
+        vapply(1:5, function(i) cor(items[,i], total - items[,i]), 0),
+        vapply(1:5, function(i) alpha(items[,-i]), 0))
+    },
+    Reverse = function() reverseItems(mood),
+    Retest = function() cor(g8,g9),
+    Split = function() {
+      r <- cor(halves)[1,2]
+      2 * r / (1 + r)
+    },
+    Alpha = function() alpha(items),
+    Dichotomous = function() alpha(symptoms),
+    Omega = function() {
+      r <- cor(items)
+      1 - sum(1 - communalities(r)) / sum(r)
+    },
+    EFA = function() efa(items),
+    CFA = function() confirm(hs, "MLR"),
+    CFAml = function() confirm(hs, "ML"),
+    FIML = function() itemModel(allItems, FALSE),
+    WLSMV = function() itemModel(personality, TRUE),
     SEM = function() {
-      fit <- sem(paths, data = d, estimator = "ML", meanstructure = TRUE,
-                 fixed.x = FALSE, conditional.x = FALSE, auto.cov.y = FALSE, auto.cov.lv.x = FALSE)
+      fit <- sem("m ~ x\ny ~ x + m", data = paths, estimator = "ML")
+      stopifnot(lavInspect(fit, "converged"))
       tab <- parameterEstimates(fit)
       b <- tab$est[tab$op == "~"]
       c(b, tab$se[tab$op == "~"], b[1] * b[3], b[2] + b[1] * b[3])
     },
-    PearsonLarge = function() correlations(big, "pearson"),
-    SpearmanLarge = function() correlations(big, "spearman"),
-    OLSLarge = function() regression(big)
+    LPA = function() profiles(cbind(x,m,y,w)),
+    Power = function() {
+      d <- abs(mean(g9 - g8)) / sd(g9 - g8)
+      n <- ceiling(power.t.test(delta = d, sd = 1, power = .8, type = "paired", strict = TRUE)$n)
+      c(n, power.t.test(delta = d, sd = 1, n = n, type = "paired", strict = TRUE)$power)
+    },
+    SpearmanLarge = function() spearman(v$education,v$vocabulary),
+    PearsonLarge = function() pearson(v$education,v$vocabulary)
   )
 }
 
-measure <- function(fn, batch) {
+clock <- function() as.numeric(Sys.time()) * 1000
+measure <- function(fn, timing, includeValues) {
   before <- clock()
   values <- fn()
   first <- clock() - before
-  stopifnot(all(is.finite(values)))
-  batchTime <- function() {
+  if (includeValues) stopifnot(all(is.finite(values)))
+  if (!timing) return(values)
+  batch <- function(n) {
     start <- clock()
-    for (i in seq_len(batch)) fn()
-    (clock() - start) / batch
+    for (i in seq_len(n)) fn()
+    (clock() - start) / n
   }
-  batchTime()
-  rounds <- replicate(7L, batchTime())
+  count <- 1L
+  repeat {
+    elapsed <- batch(count) * count
+    if (elapsed >= 25) break
+    count <- count * min(10, max(2, ceiling(30 / max(elapsed, 1))))
+    stopifnot(count < 1e7)
+  }
+  rounds <- replicate(7L, batch(count))
   stopifnot(all(rounds > 0))
-  paste(sprintf("%.17g", c(first, rounds, values)), collapse = ",")
+  c(count, first, rounds, if (includeValues) values)
 }
 
-runAll <- function(folder, batches) {
-  callbacks <- models(read.csv(file.path(folder, "practice.csv")),
-                      read.csv(file.path(folder, "mixed.csv")))
-  stopifnot(length(batches) == length(callbacks))
-  lines <- vapply(seq_along(callbacks), function(i) {
-    paste(names(callbacks)[i], measure(callbacks[[i]], batches[i]), sep = ",")
+runAll <- function(timing = TRUE, includeValues = TRUE) {
+  stopifnot(timing || includeValues)
+  callbacks <- models()
+  lines <- vapply(names(callbacks), function(name) {
+    paste(c(name, sprintf("%.17g", measure(callbacks[[name]], timing, includeValues))), collapse = ",")
   }, "")
-  paste(c(paste(versions, sprintf("%.3f", started), sprintf("%.3f", loaded - started), sep = ","),
-          lines), collapse = "\n")
+  paste(c(versions, lines), collapse = "\n")
 }

@@ -17,16 +17,12 @@ export function linearRegression(x: number[] | number[][], y: number[]) {
   return new LinearRegressionStandard({ columns: predictors }, y)
 }
 
-function designRows(predictors: number[][], y: number[]) {
-  columns([y, ...predictors], 2, predictors.length + 2)
-  return y.map((_, i) => predictors.map((c) => c[i]))
-}
-
 /** A block is a list of predictor columns entered together. */
 export function hierarchicalRegression(blocks: number[][][], y: number[]) {
-  const matrix = designRows(blocks.flat(), y)
+  const predictors = blocks.flat()
+  columns([y, ...predictors], 2, predictors.length + 2)
   return new LinearRegressionSequential(
-    matrix,
+    { columns: predictors },
     y,
     blocks.map((block) => block.length),
   )
@@ -40,7 +36,8 @@ export function stepwiseRegression(
 ) {
   checkAlpha(threshold)
   choice(method, ['forward', 'backward', 'both'])
-  return new LinearRegressionStepwise(designRows(predictors, y), y, method, threshold)
+  columns([y, ...predictors], 2, predictors.length + 2)
+  return new LinearRegressionStepwise({ columns: predictors }, y, method, threshold)
 }
 
 const limits = (data: number[]) => [
@@ -112,19 +109,14 @@ export function moderationFit(
   const center = mean(predictor),
     spread = std(predictor)
   const xc = predictor.map((v) => v - center)
-  const matrix = xc.map((a, i) =>
-    design(
-      adjustment.map((column) => column[i]),
-      a,
-      moderator[i],
-    ),
-  )
   const k = moderator[0].length
-  const fit = new LinearRegressionSequential(matrix, outcome, [
-    ...(adjustment.length ? [adjustment.length] : []),
-    k + 1,
-    k,
-  ])
+  const terms = moderator[0].map((_, j) => moderator.map((row) => row[j]))
+  const interactions = terms.map((column) => column.map((v, i) => v * xc[i]))
+  const fit = new LinearRegressionSequential(
+    { columns: [...adjustment, xc, ...terms, ...interactions] },
+    outcome,
+    [...(adjustment.length ? [adjustment.length] : []), k + 1, k],
+  )
   const model = fit.model
   const critical = p2t(0.05, model.dfE)
   const means = adjustment.map((v) => mean(v))
@@ -163,7 +155,9 @@ export function moderation(
 ) {
   const controls = options.controls ?? []
   columns([x, w, y, ...controls], 3, controls.length + 5)
-  if (!(std(w) > 0)) throw new RangeError(tx('调节变量没有变异', 'The moderator has no variation.'))
+  const avg = mean(w),
+    sd = std(w, true, avg)
+  if (!(sd > 0)) throw new RangeError(tx('调节变量没有变异', 'The moderator has no variation.'))
   const levels = options.categorical ? [...new Set(w)].toSorted((a, b) => a - b) : []
   if (levels.length > 30)
     throw new RangeError(tx('调节变量最多 30 组', 'At most 30 moderator levels are supported'))
@@ -171,8 +165,6 @@ export function moderation(
   if (levels.length && !levels.includes(reference))
     throw new RangeError(tx('无此参照组', 'Unknown reference group'))
   const terms = levels.filter((level) => level !== reference)
-  const avg = mean(w),
-    sd = std(w)
   const points = levels.length ? levels : (options.points ?? [avg - sd, avg, avg + sd])
   vector(points)
   const encode = (v: number) => (levels.length ? terms.map((t) => Number(t === v)) : [v - avg])

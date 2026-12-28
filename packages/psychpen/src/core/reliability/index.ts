@@ -1,3 +1,3 @@
 export * from './alpha.ts'
-export * from './corr.ts'
-export * from './half.ts'
+export { CorrReliability } from './corr.ts'
+export { HalfReliability } from './half.ts'

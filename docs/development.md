@@ -20,7 +20,7 @@
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
-Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[统计性能对照](benchmarks.md)。
+Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[R 结果](verification.md)和[统计性能对照](benchmarks.md)。
 
 `pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
 
@@ -49,7 +49,7 @@ pnpm run dev
 
 - 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
 - 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、Worker、报告和导出留在应用层。
-- `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，编译无 DOM 和 Node 类型的独立示例，运行全部方法。`node scripts/package-size.mjs` 测量[按需导入的体积](benchmarks.md)。
+- `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，编译无 DOM 和 Node 类型的独立示例，运行全部方法。`node scripts/package-size.mjs` 测量按需导入的体积。
 - 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
 
 ### 中英文界面
@@ -61,6 +61,11 @@ pnpm run dev
 ### 写作规范
 
 - 中英文文档、界面和报告都要简洁明确。删去重复内容、空话和“仅供参考”等套话。
+- 只写读者在此处需要的信息。删去开发过程和仅为展示工作量而保留的细节。
+- README 开头只介绍核心功能。操作步骤和界面细节放在使用手册里。
+- 对比结果先写总体结论和少量代表性数字。个例和测试条件放在明细中。例外占多少篇幅，取决于它对结论的影响。
+- README 的性能和一致性图表只使用公开数据集。构建数据仅用于边界测试，在[基准文档](benchmarks.md)中单独说明。
+- 软件名统一写作 PsychPen、R 和 webR。用 R 核对结果，webR 只参与计时。选定模型和估计方法后保留各自的默认设置。图中写明比较的是哪些统计量。
 - 统计报告、工具输出和导出文件先写结果及其含义，省略实现细节。
 - 只说明影响结果解读的异常或限制，写清具体影响。
 
@@ -74,7 +79,7 @@ pnpm run dev
 
 CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`packages/psychpen/src/core/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
 
-`tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
+`tests/mixed.test.ts` 对照 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
 
 `pnpm test` 最多并行执行三个测试文件，包含 48 个入口的示例、报告、助手参数和数值回归测试。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
 

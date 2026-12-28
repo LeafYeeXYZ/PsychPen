@@ -71,21 +71,28 @@ function fit(
   k: number,
   varying: boolean,
   random: () => number,
+  refine?: Fit,
 ): Fit | undefined {
   const p = x.length,
     n = x[0].length
-  const means = initialize(x, k, random)
+  const means = refine?.means.slice() ?? initialize(x, k, random)
   if (!means) return
-  const variances = new Float64Array(k * p).fill((n - 1) / n)
-  const prior = new Float64Array(k).fill(1 / k)
+  const variances = refine?.variances.slice() ?? new Float64Array(k * p).fill((n - 1) / n)
+  const prior = refine?.prior.slice() ?? new Float64Array(k).fill(1 / k)
   const posterior = new Float64Array(n * k)
   const weights = new Float64Array(k)
   const normalizer = new Float64Array(k)
+  const precision = new Float64Array(k * p)
+  const tolerance = refine ? 1e-14 : 1e-9
   let previous = -Infinity
-  for (let step = 1; step <= 500; step++) {
+  for (let step = 1; step <= (refine ? 100 : 500); step++) {
     for (let c = 0; c < k; c++) {
       let norm = Math.log(prior[c])
-      for (let j = 0; j < p; j++) norm -= 0.5 * Math.log(2 * Math.PI * variances[c * p + j])
+      for (let j = 0; j < p; j++) {
+        const t = c * p + j
+        norm -= 0.5 * Math.log(2 * Math.PI * variances[t])
+        precision[t] = 0.5 / variances[t]
+      }
       normalizer[c] = norm
     }
     let ll = 0
@@ -95,10 +102,22 @@ function fit(
       let peak = -Infinity
       for (let c = 0; c < k; c++) {
         let log = normalizer[c]
-        for (let j = 0; j < p; j++)
-          log -= (0.5 * (x[j][i] - means[c * p + j]) ** 2) / variances[c * p + j]
+        for (let j = 0; j < p; j++) log -= (x[j][i] - means[c * p + j]) ** 2 * precision[c * p + j]
         posterior[offset + c] = log
         peak = Math.max(peak, log)
+      }
+      if (k === 2) {
+        // 只计算较小一项的相对概率。两端分别归一化，保留极小的后验概率。
+        const first = posterior[offset] >= posterior[offset + 1]
+        const ratio = Math.exp(-Math.abs(posterior[offset] - posterior[offset + 1]))
+        const high = 1 / (1 + ratio),
+          low = ratio * high
+        posterior[offset] = first ? high : low
+        posterior[offset + 1] = first ? low : high
+        weights[0] += posterior[offset]
+        weights[1] += posterior[offset + 1]
+        ll += peak + Math.log1p(ratio)
+        continue
       }
       let sum = 0
       for (let c = 0; c < k; c++) {
@@ -113,9 +132,17 @@ function fit(
       }
     }
     if (!Number.isFinite(ll) || ll < previous - 1e-7) return
-    if (Math.abs(ll - previous) <= 1e-9 * (1 + Math.abs(ll))) {
+    if (Math.abs(ll - previous) <= tolerance * (1 + Math.abs(ll))) {
       if (weights.some((v) => v < 2 - 1e-8)) return
-      return { k, means, variances, prior, posterior, ll, iterations: step }
+      return {
+        k,
+        means,
+        variances,
+        prior,
+        posterior,
+        ll,
+        iterations: step + (refine?.iterations ?? 0),
+      }
     }
     if (weights.some((v) => v < 1e-8)) return
     previous = ll
@@ -221,6 +248,13 @@ export function estimateProfiles(input: ProfileInput, progress?: (message: strin
       likelihoods.push(result.ll)
       if (!best || result.ll > best.ll) best = result
     }
+    // 在相同停止条件下比较各起点，再对最优解继续迭代。
+    const peak = best?.ll ?? NaN
+    const repeated = likelihoods.filter((l) => Math.abs(l - peak) <= 1e-4).length
+    if (best && k > 1) {
+      const refined = fit(columns, k, varying, random, best)
+      if (refined && refined.ll >= best.ll) best = refined
+    }
     const parameters = k * p + (varying ? k : 1) * p + k - 1
     const ll = best ? best.ll - adjustment : NaN
     const bic = -2 * ll + parameters * Math.log(n)
@@ -236,7 +270,7 @@ export function estimateProfiles(input: ProfileInput, progress?: (message: strin
       entropy: classified?.entropy ?? NaN,
       minCount: classified ? Math.min(...classified.counts) : NaN,
       converged: likelihoods.length,
-      repeated: likelihoods.filter((l) => Math.abs(l - ll - adjustment) <= 1e-4).length,
+      repeated,
     })
     if (best && (selected === k || (selected === undefined && bic < lowest))) chosen = best
     if (bic < lowest) {

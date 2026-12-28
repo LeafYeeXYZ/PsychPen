@@ -1,11 +1,18 @@
 import { tx } from '../../locale.ts'
 import { checkAlpha } from '../../validation.ts'
-import { sp, ssDiff } from '../base.ts'
-import { isNegligibleSS, RELATIVE_TOLERANCE } from '../center.ts'
+import { sp } from '../base.ts'
+import { checkSumOfSquares, isNegligibleSS, RELATIVE_TOLERANCE } from '../center.ts'
 import { f2p, p2t, t2p } from '../distribution/index.ts'
+import { columnStats, centeredProduct } from '../moments.ts'
 
 function dot(a: number[], b: number[]) {
   return sp(a, b, [0, 0])
+}
+
+function regressionStats(values: number[]) {
+  const stats = columnStats(values)
+  checkSumOfSquares(stats.squares, [values])
+  return stats
 }
 
 // 标准化列的 Gram 矩阵对称。每对列只做一次内积，再用列主元高斯–约旦消元求逆。
@@ -56,15 +63,18 @@ function explained(before: number, after: number) {
   return difference
 }
 
-// 先减去原点再计算均值，保留大时间戳等数值列的小幅波动。
-function columnStats(values: number[]) {
-  const origin = values[0]
-  let offset = 0,
-    squares = 0
-  for (let i = 0; i < values.length; i++) offset += values[i] - origin
-  offset /= values.length
-  for (let i = 0; i < values.length; i++) squares += (values[i] - origin - offset) ** 2
-  return { mean: origin + offset, offset, squares, std: Math.sqrt(squares / (values.length - 1)) }
+// 一元回归直接累计中心积和残差。近乎完全拟合时不从总平方和中扣除回归平方和。
+function simpleFit(x: number[], y: number[], dx: number, dy: number, squares: number) {
+  const cross = centeredProduct(x, y, x[0], y[0], dx, dy)
+  let error = 0
+  const slope = cross / squares
+  for (let start = 0; start < x.length; start += 128) {
+    const end = Math.min(start + 128, x.length)
+    let ss = 0
+    for (let i = start; i < end; i++) ss += (y[i] - y[0] - dy - slope * (x[i] - x[0] - dx)) ** 2
+    error += ss
+  }
+  return { slope, error }
 }
 
 /** @inline */
@@ -77,6 +87,7 @@ abstract class RegressionData {
   protected readonly k: number
   readonly #ivOrigins: number[]
   readonly #ivOffsets: number[]
+  readonly #firstSS: number
   protected readonly dvOffset: number
   /** 总平方和 (Total sum of squares) */
   readonly SSt: number
@@ -110,14 +121,15 @@ abstract class RegressionData {
       )
     this.#iv = iv
     this.#dv = dv
-    const outcome = columnStats(dv)
+    const outcome = regressionStats(dv)
     this.dvMean = outcome.mean
     this.dvStd = outcome.std
     this.dvOffset = outcome.offset
     this.SSt = outcome.squares
     const predictors = byRow
-      ? iv[0].map((_, i) => columnStats(iv.map((row) => row[i])))
-      : iv.columns.map(columnStats)
+      ? iv[0].map((_, i) => regressionStats(iv.map((row) => row[i])))
+      : iv.columns.map(regressionStats)
+    this.#firstSS = predictors[0].squares
     this.ivMeans = predictors.map((p) => p.mean)
     this.ivStds = predictors.map((p) => p.std)
     this.#ivOrigins = byRow ? [...iv[0]] : iv.columns.map((col) => col[0])
@@ -135,6 +147,10 @@ abstract class RegressionData {
 
   get dv() {
     return this.#dv
+  }
+
+  protected simpleFit(x: number[]) {
+    return simpleFit(x, this.dv, this.#ivOffsets[0], this.dvOffset, this.#firstSS)
   }
 
   protected centeredPredictor(x: number, j: number) {
@@ -184,7 +200,7 @@ export class LinearRegressionSequential extends RegressionData {
 	 * console.log(lr.calc([6, 7]))
 	 * ```
 	 */
-  constructor(iv: number[][], dv: number[], blockSizes?: number[]) {
+  constructor(iv: Predictors, dv: number[], blockSizes?: number[]) {
     super(iv, dv)
     const sizes = blockSizes ?? this.ivMeans.map(() => 1)
     if (
@@ -197,7 +213,7 @@ export class LinearRegressionSequential extends RegressionData {
           'Each block needs a predictor. Assign each predictor to one block',
         ),
       )
-    this.#performSequentialRegression(sizes)
+    this.#performSequentialRegression(sizes, Array.isArray(iv) ? undefined : iv.columns)
   }
 
   /**
@@ -255,11 +271,13 @@ export class LinearRegressionSequential extends RegressionData {
    * 执行序列回归分析
    * @private
    */
-  #performSequentialRegression(sizes: number[]): void {
+  #performSequentialRegression(sizes: number[], columns?: number[][]): void {
     let end = 0
     for (const size of sizes) {
       end += size
-      const currentIv = this.iv.map((row) => row.slice(0, end))
+      const currentIv = columns
+        ? { columns: columns.slice(0, end) }
+        : this.iv.map((row) => row.slice(0, end))
       try {
         const model = new LinearRegressionStandard(currentIv, this.dv)
         // 第一步与仅含截距的模型比较，其残差平方和等于总平方和。
@@ -291,6 +309,7 @@ export class LinearRegressionSequential extends RegressionData {
  * 多元线性回归 (逐步回归)
  */
 export class LinearRegressionStepwise extends RegressionData {
+  readonly #columns: number[][]
   /**
 	 * Linear regression (stepwise selection)
 	 *
@@ -314,12 +333,13 @@ export class LinearRegressionStepwise extends RegressionData {
 	 * ```
 	 */
   constructor(
-    iv: number[][],
+    iv: Predictors,
     dv: number[],
     method: 'forward' | 'backward' | 'both' = 'both',
     threshold = 0.05,
   ) {
     super(iv, dv)
+    this.#columns = Array.isArray(iv) ? iv[0].map((_, j) => iv.map((row) => row[j])) : iv.columns
     this.#method = method
     this.#threshold = threshold
     this.#performStepwiseRegression()
@@ -645,8 +665,8 @@ export class LinearRegressionStepwise extends RegressionData {
   /**
    * 提取选定变量的子集
    */
-  #extractSubsetIv(indices: number[]): number[][] {
-    return this.iv.map((row) => indices.map((index) => row[index]))
+  #extractSubsetIv(indices: number[]) {
+    return { columns: indices.map((index) => this.#columns[index]) }
   }
 
   /**
@@ -852,17 +872,7 @@ export class LinearRegressionStandard extends RegressionData {
     return this.dvMean + this.predictCentered(x, this.coefficients)
   }
 
-  /**
-   * Fit the regression model
-   *
-   * 拟合回归模型
-   * @private
-   */
-  #fitRegression(raw?: number[][]): void {
-    if (!this.dvStd || this.ivStds.some((s) => !s))
-      throw new Error(
-        tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
-      )
+  #fitMultiple(raw?: number[][]) {
     // 标准化自变量 Z 和中心化因变量 y，避免原始设计矩阵的截距列与大数值列近乎共线。
     const columns = this.ivStds.map((scale, j) => {
       const col = Array<number>(this.n)
@@ -899,6 +909,28 @@ export class LinearRegressionStandard extends RegressionData {
       this.SSe = dot(residuals, residuals)
       if (isNegligibleSS(this.SSe, this.SSt)) break
     }
+    return inverse
+  }
+
+  /**
+   * Fit the regression model
+   *
+   * 拟合回归模型
+   * @private
+   */
+  #fitRegression(raw?: number[][]): void {
+    if (!this.dvStd || this.ivStds.some((s) => !s))
+      throw new Error(
+        tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
+      )
+    let inverse: number[][]
+    if (this.k === 1) {
+      const { slope, error } = this.simpleFit(raw ? raw[0] : this.iv.map((row) => row[0]))
+      this.coefficients = [0, slope]
+      this.vif = [1]
+      inverse = [[1 / (this.n - 1)]]
+      this.SSe = error
+    } else inverse = this.#fitMultiple(raw)
     if (isNegligibleSS(this.SSe, this.SSt)) {
       this.SSe = 0
       // 只清除在标准化尺度上也低于浮点精度的贡献，保留大单位变量的真实小斜率。
@@ -985,8 +1017,8 @@ export class LinearRegressionOne {
           'Too few complete cases for residual degrees of freedom',
         ),
       )
-    const predictor = columnStats(x)
-    const outcome = columnStats(y)
+    const predictor = regressionStats(x)
+    const outcome = regressionStats(y)
     if (!predictor.std || !outcome.std)
       throw new Error(
         tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
@@ -1001,16 +1033,12 @@ export class LinearRegressionOne {
     this.yStd = outcome.std
     this.dfE = x.length - 2
     this.dfT = x.length - 1
-    const centeredX = x.map((v) => v - this.#xOrigin - this.#xOffset)
-    const centeredY = y.map((v) => v - y[0] - outcome.offset)
-    this.b1 = dot(centeredX, centeredY) / this.SSx
+    const { slope, error } = simpleFit(x, y, predictor.offset, outcome.offset, this.SSx)
+    this.b1 = slope
     this.b0 = this.yMean - this.b1 * this.xMean
     this.SSt = this.SSy
-    this.SSr = this.b1 ** 2 * this.SSx
-    this.SSe = ssDiff(
-      centeredY,
-      centeredX.map((v) => v * this.b1),
-    )
+    this.SSr = (this.b1 * Math.sqrt(this.SSx)) ** 2
+    this.SSe = error
     if (isNegligibleSS(this.SSe, this.SSt)) {
       this.SSe = 0
       this.SSr = this.SSt
@@ -1022,7 +1050,7 @@ export class LinearRegressionOne {
     this.F = this.SSr / this.dfR / (this.SSe / this.dfE)
     this.t = Math.sign(this.b1) * Math.sqrt(Math.abs(this.F))
     this.p = f2p(this.F, this.dfR, this.dfE, false)
-    this.SEb1 = Math.sqrt(this.SSe / (this.dfE * this.SSx))
+    this.SEb1 = Math.sqrt(this.SSe / this.dfE) / Math.sqrt(this.SSx)
   }
   /** Two-sided t interval for the slope. No inference is available for a perfect fit. */
   slopeInterval(alpha = 0.05): [number, number] | undefined {

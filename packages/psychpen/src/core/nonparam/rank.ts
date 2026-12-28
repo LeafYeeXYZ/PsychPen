@@ -1,9 +1,25 @@
 import { tx } from '../../locale.ts'
 import { corr, sortedCopy } from '../base.ts'
 import { t2p } from '../distribution/t.ts'
+import { integerCounts } from '../frequency.ts'
 
 /** 平均秩法，秩从 1 开始。 */
 export function ranks(values: number[]) {
+  const counts = integerCounts(values)
+  if (counts) {
+    const { bins, low } = counts
+    let below = 0,
+      tied = 0
+    for (let i = 0; i < bins.length; i++) {
+      const count = bins[i]
+      if (count > 1) tied += count
+      bins[i] = below + (count + 1) / 2
+      below += count
+    }
+    const ranked = Array<number>(values.length)
+    for (let i = 0; i < values.length; i++) ranked[i] = bins[values[i] - low]
+    return { values: ranked, tied }
+  }
   const ordered = sortedCopy(values)
   const positions = new Map<number, number>()
   let tied = 0
@@ -52,7 +68,7 @@ export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks
         'Spearman correlation requires at least three complete pairs',
       ),
     )
-  const rho = Math.min(1, Math.max(-1, corr(a.values, b.values)))
+  const rho = Math.min(1, Math.max(-1, corr(a.values, b.values, [(n + 1) / 2, (n + 1) / 2])))
   if (!Number.isFinite(rho))
     throw new Error(
       tx('常数列无法计算 Spearman 相关', 'Spearman correlation requires nonconstant columns'),

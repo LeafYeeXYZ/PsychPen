@@ -1,4 +1,48 @@
 import { upperRegGamma } from './utils.ts'
+
+// Wichura, M. J. (1988). Algorithm AS 241: The Percentage Points of the Normal
+// Distribution. Applied Statistics, 37, 477–484. https://doi.org/10.2307/2347330
+// PPND16 系数按幂次递增排列。分子和分母按 Horner 法求值。
+const central = [
+  [
+    3.3871328727963665, 133.14166789178438, 1971.5909503065513, 13731.69376550946,
+    45921.95393154987, 67265.7709270087, 33430.57558358813, 2509.0809287301227,
+  ],
+  [
+    1, 42.31333070160091, 687.1870074920579, 5394.196021424751, 21213.794301586597,
+    39307.89580009271, 28729.08573572194, 5226.495278852855,
+  ],
+]
+const intermediate = [
+  [
+    1.4234371107496837, 4.630337846156546, 5.769497221460691, 3.6478483247632045,
+    1.2704582524523684, 0.2417807251774506, 0.022723844989269184, 0.0007745450142783414,
+  ],
+  [
+    1, 2.053191626637759, 1.6763848301838038, 0.6897673349851001, 0.14810397642748008,
+    0.015198666563616457, 0.0005475938084995345, 1.0507500716444169e-9,
+  ],
+]
+const extreme = [
+  [
+    6.657904643501104, 5.463784911164114, 1.7848265399172913, 0.2965605718285049,
+    0.026532189526576124, 0.0012426609473880784, 0.000027115555687434876, 2.0103343992922881e-7,
+  ],
+  [
+    1, 0.5998322065558879, 0.1369298809227358, 0.014875361290850615, 0.0007868691311456133,
+    0.000018463183175100545, 1.421511758316446e-7, 2.0442631033899397e-15,
+  ],
+]
+function rational(x: number, coefficients: number[][]) {
+  const a = coefficients[0],
+    b = coefficients[1]
+  const num =
+    ((((((a[7] * x + a[6]) * x + a[5]) * x + a[4]) * x + a[3]) * x + a[2]) * x + a[1]) * x + a[0]
+  const den =
+    ((((((b[7] * x + b[6]) * x + b[5]) * x + b[4]) * x + b[3]) * x + b[2]) * x + b[1]) * x + b[0]
+  return num / den
+}
+
 /**
  * Convert p value to z value (the z value from the left tail to p)
  *
@@ -8,6 +52,12 @@ import { upperRegGamma } from './utils.ts'
  * @throws {Error} p must be between 0 and 1
  */
 export function p2z(p: number): number {
+  const q = p - 0.5
+  if (Math.abs(q) <= 0.425) return q * rational(0.180625 - q * q, central)
+  return tailQuantile(p, q)
+}
+
+function tailQuantile(p: number, q: number) {
   if (p < 0 || p > 1) {
     throw new Error('p must be between 0 and 1')
   }
@@ -17,56 +67,18 @@ export function p2z(p: number): number {
   if (p === 1) {
     return Number.POSITIVE_INFINITY
   }
-  // Coefficients for the approximation
-  const a1 = -3.969683028665376e1
-  const a2 = 2.209460984245205e2
-  const a3 = -2.759285104469687e2
-  const a4 = 1.38357751867269e2
-  const a5 = -3.066479806614716e1
-  const a6 = 2.506628277459239
-  const b1 = -5.447609879822406e1
-  const b2 = 1.615858368580409e2
-  const b3 = -1.556989798598866e2
-  const b4 = 6.680131188771972e1
-  const b5 = -1.328068155288572e1
-  const c1 = -7.784894002430293e-3
-  const c2 = -3.223964580411365e-1
-  const c3 = -2.400758277161838
-  const c4 = -2.549732539343734
-  const c5 = 4.374664141464968
-  const c6 = 2.938163982698783
-  const d1 = 7.784695709041462e-3
-  const d2 = 3.224671290700398e-1
-  const d3 = 2.445134137142996
-  const d4 = 3.754408661907416
-  // Define break-points
-  const pLow: number = 0.02425
-  const pHigh: number = 1 - pLow
-  let q: number
-  let r: number
-  if (p < pLow) {
-    // Rational approximation for lower region
-    q = Math.sqrt(-2 * Math.log(p))
-    return (
-      (((((c1 * q + c2) * q + c3) * q + c4) * q + c5) * q + c6) /
-      ((((d1 * q + d2) * q + d3) * q + d4) * q + 1)
-    )
+  // 直接使用较小的尾概率，避免在上尾附近用接近 1 的 CDF 校正分位数。
+  const logTail = Math.log(q < 0 ? p : 1 - p)
+  const r = Math.sqrt(-logTail)
+  let z = r <= 5 ? rational(r - 1.6, intermediate) : rational(r - 5, extreme)
+  if (r > 25) {
+    // 极小尾概率可能已是次正规数，在对数尺度用 Mills 比率做一步牛顿校正。
+    let fraction = 0
+    for (let i = 8; i >= 1; i--) fraction = i / (z + fraction)
+    const hazard = z + fraction
+    z -= (0.5 * z * z + Math.log(hazard * Math.sqrt(2 * Math.PI)) + logTail) / hazard
   }
-  if (p <= pHigh) {
-    // Rational approximation for central region
-    q = p - 0.5
-    r = q * q
-    return (
-      ((((((a1 * r + a2) * r + a3) * r + a4) * r + a5) * r + a6) * q) /
-      (((((b1 * r + b2) * r + b3) * r + b4) * r + b5) * r + 1)
-    )
-  }
-  // Rational approximation for upper region
-  q = Math.sqrt(-2 * Math.log(1 - p))
-  return (
-    -(((((c1 * q + c2) * q + c3) * q + c4) * q + c5) * q + c6) /
-    ((((d1 * q + d2) * q + d3) * q + d4) * q + 1)
-  )
+  return q < 0 ? -z : z
 }
 
 /**

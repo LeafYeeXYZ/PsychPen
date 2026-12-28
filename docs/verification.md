@@ -2,11 +2,21 @@
 
 [报告编排测试](../tests/publication.test.ts)用统计练习数据核对均值、标准差、Pearson 区间、回归斜率、增量 F 和中介路径乘积。交叉检查取整、显著性、校正说明、可编辑单元格、续表和取消任务。再按[编排示例](publication.md)在浏览器实际下载，核对标题、脚注、区间和插图。
 
+## 公开数据复核
+
+[统计性能与数值一致性](benchmarks.md)列出 21 个公开数据集的筛选条件、模型设置、逐轮耗时与逐项差值。构建统计库后，运行 `node tests/packageBenchmark.mjs --check` 用 R 复核结果。常规 CI 离线校验样本量、计时、差值及中英文图表。
+
+脚本分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的 4 组。
+
+安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node tests/benchmarks/reliability.mjs`。这组[独立对照](../tests/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
+
+NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2 在原顺序下用 1 减去接近 1 的概率，损失了有效位。交换后可直接计算小尾概率。主表保留原组序的结果。
+
 ## 每次改动
 
 使用 `vp run ci` 依次执行类型生成、格式检查、lint、类型检查、离线测试和生产构建。测试最多并行执行三个文件，不使用常驻监听。全部 48 个统计入口均执行手册示例，核对参数、报告与编排结果。常规测试无需 R，以下带 R 的命令用来独立重建数值参照。
 
-在有原生 R 和 nlme 的机器上进入仓库根目录，执行 `Rscript --vanilla tests/reference.R`。脚本直接读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合以及两种方差约束下的剖面似然，对照 [混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)。基准数值变化时先定位原因，保留原始容差。
+在安装了 R 和 nlme 的机器上进入仓库根目录，执行 `Rscript --vanilla tests/reference.R`。脚本直接读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合以及两种方差约束下的剖面似然，对照 [混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)。基准数值变化时先定位原因，保留原始容差。
 
 运行 `Rscript --vanilla tests/reference.R` 还会检查统计练习的 McNemar、偏相关、Welch 和 Pearson 相关检验力。运行 `node tests/rangeReference.ts` 可用本机 R 的 `ptukey`、`qtukey` 核对 5,240 个右尾概率及 2,270 个临界值，覆盖分段边界、小数自由度、2 至 141 组和固定种子随机组合。用 R 4.6.2 对照 3.13.0 时，最大绝对误差分别为 4.61 × 10⁻¹¹ 和 1.60 × 10⁻⁹ 以内。两项对照均不写临时数据文件。
 
@@ -168,7 +178,7 @@
 
 - `pnpm run test:package` 先编译，再将压缩包安装到临时目录。检查 18 个 ESM 入口、文件清单、许可、类型声明、安装依赖、48 个统计示例和检验力工具。
 - 在 Node.js 20.19.5、26.15.1 运行安装包，用 TypeScript 5.9.3 和项目编译器检查类型。发布后在空目录从 npm 重新安装，核对 SHA-512 完整性及版本。Chromium 151 和 WebKit 26.5 通过 import map 直接加载发布的 JS 文件。49 个示例各取一个数值，和 Node 的最大差异为 3.27 × 10⁻¹²，计算方式为 `|差值| / (1 + |Node 结果|)`。
-- [与 R、webR 的对照](benchmarks.md)涵盖 13 个用例、95 个未舍入数值。另执行 11 组原生 R 核对脚本，覆盖基本检验、秩检验、学生化极差、功效、一般线性模型、两组 Logistic 脚本、中介、因素、混合及结构模型。
+- [3.23.0 与 R、webR 的对照](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.23.0/docs/benchmarks.md)涵盖 13 个用例、95 个未舍入数值。另执行 11 组 R 核对脚本，覆盖基本检验、秩检验、学生化极差、功效、一般线性模型、两组 Logistic 脚本、中介、因素、混合及结构模型。
 - 两款浏览器各完成 10 轮网页回归，每轮结束时运行中的 Worker 和图表实例均为 0。两种语言各运行 48 个方法、渲染 122 张表并读回 Word 与 Markdown 导出。
 - 同一批小样本数据在 3.22.0 和 3.23.0 生产构建中生成 39 对报告，逐字一致。两因素和混合设计的交互图数据一致。各用例完成后均无存活 Worker 或远程统计包请求。将 `OLD_ASSETS` 指向 3.22.0 的生产资源目录，在配置好 Playwright 的环境中复核。
 

@@ -2,6 +2,7 @@ export * from './core/nonparam/mcnemar.ts'
 
 import { sum } from './core/base.ts'
 import { c2p } from './core/distribution/c.ts'
+import { p2z } from './core/distribution/z.ts'
 import { fisherExact } from './core/nonparam/rank.ts'
 import { tx } from './locale.ts'
 import { countTotal, tableTotal } from './validation.ts'
@@ -75,7 +76,7 @@ export function chiSquare(observed: number[][]) {
     const [[x, y], [z, t]] = observed
     if (Math.min(x, y, z, t) > 0) {
       const log = Math.log((x * t) / (y * z)),
-        d = 1.95996398454 * Math.sqrt(1 / x + 1 / y + 1 / z + 1 / t)
+        d = p2z(0.975) * Math.sqrt(1 / x + 1 / y + 1 / z + 1 / t)
       oddsRatio = { estimate: Math.exp(log), ci: [Math.exp(log - d), Math.exp(log + d)] }
     }
     const phi = (x * t - y * z) / Math.sqrt(byRow[0] * byRow[1] * byColumn[0] * byColumn[1])

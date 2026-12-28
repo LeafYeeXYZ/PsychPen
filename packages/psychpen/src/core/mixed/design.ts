@@ -1,5 +1,6 @@
 import { tx } from '../../locale.ts'
 import { dot } from '../matrix.ts'
+import { standardizedGroups } from '../moments.ts'
 import { reflect, solveUpper } from '../qr.ts'
 
 export type MixedInput = {
@@ -34,21 +35,15 @@ export function sequence({ ids, time }: MixedInput) {
 type Groups = ReturnType<typeof sequence>
 
 function standardized(col: Float64Array) {
-  const n = col.length
-  let sum = 0
-  for (const value of col) sum += value - col[0]
-  const center = sum / n
-  const x = col.map((v) => v - col[0] - center)
-  const sd = Math.sqrt(dot(x, x) / n)
-  if (!(sd > 0 && Number.isFinite(sd)))
+  const normalized = standardizedGroups([col])
+  if (!normalized)
     throw new Error(
       tx(
         '设计矩阵不满秩，请检查共线性或恒定预测变量',
         'Rank-deficient design. Check for collinearity or constant predictors',
       ),
     )
-  for (let i = 0; i < n; i++) x[i] /= sd
-  return { x, mean: col[0] + center, sd }
+  return { x: normalized.columns[0], mean: normalized.mean, sd: normalized.sd }
 }
 
 function denominatorDf(fixed: Float64Array[], { order, begin, count }: Groups) {

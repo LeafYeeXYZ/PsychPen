@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { isNegligibleSS, pairedSums } from '../center.ts'
+import { checkSumOfSquares, isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
@@ -56,6 +56,7 @@ export class PeerAnova {
     this.SSerror = centered.error
     this.SSw = this.SSsubj + this.SSerror
     this.SSt = this.SSb + this.SSw
+    checkSumOfSquares(this.SSt, values)
     if (isNegligibleSS(this.SSerror, this.SSt))
       throw new Error(
         tx(

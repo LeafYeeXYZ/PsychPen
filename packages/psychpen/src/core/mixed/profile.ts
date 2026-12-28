@@ -46,6 +46,76 @@ function crossProducts(data: Design, rho: number) {
   return { local, stride, cross, logdet, rho }
 }
 
+// 固定残差相关阵，直接对剖面目标求导。每组只需 Z′V⁻¹Z 和 Z′V⁻¹[X,y]。
+// REML 还要扣除 U(X′V⁻¹X)⁻¹U′，其中 U = Z′V⁻¹X。
+function covarianceScore(
+  { random, p, d, reml }: Design,
+  { local, stride }: ReturnType<typeof crossProducts>,
+  x: number[],
+  fit: {
+    beta: number[]
+    inverse: number[][]
+    sigma2: number
+    g00: number
+    g01: number
+    g11: number
+  },
+) {
+  const { beta, inverse, sigma2, g00, g01, g11 } = fit
+  const [a, b = 0, c = 0] = random ? x : [x[0]]
+  const u = new Float64Array(p),
+    v = new Float64Array(p)
+  let q00 = 0,
+    q01 = 0,
+    q11 = 0
+  for (let i = 0; i < local.length; i += stride) {
+    const s = local[i],
+      t = local[i + 1],
+      w = local[i + 2]
+    const det = Math.max(0, s * w - t * t)
+    const h = 1 + g00 * s + 2 * g01 * t + g11 * w + g00 * c * c * det
+    q00 += (s + g11 * det) / h
+    q01 += (t - g01 * det) / h
+    q11 += (w + g00 * det) / h
+    // (I + Z′R⁻¹ZG)⁻¹。直接用伴随矩阵，避免在大方差时相减。
+    const l00 = (1 + t * g01 + w * g11) / h,
+      l01 = -(s * g01 + t * g11) / h
+    const l10 = -(t * g00 + w * g01) / h,
+      l11 = (1 + s * g00 + t * g01) / h
+    let e0 = 0,
+      e1 = 0
+    for (let j = p; j >= 0; j--) {
+      const r = local[i + 3 + j],
+        z = random ? local[i + 4 + p + j] : 0
+      const first = l00 * r + l01 * z,
+        second = l10 * r + l11 * z
+      if (j === p) {
+        e0 = first
+        e1 = second
+      } else {
+        u[j] = first
+        v[j] = second
+        e0 -= first * beta[j]
+        e1 -= second * beta[j]
+      }
+    }
+    q00 -= (e0 * e0) / sigma2
+    q01 -= (e0 * e1) / sigma2
+    q11 -= (e1 * e1) / sigma2
+    if (reml)
+      for (let j = 0; j < p; j++) {
+        const projected = dot(inverse[j], u)
+        q00 -= projected * u[j]
+        q01 -= projected * v[j]
+        q11 -= dot(inverse[j], v) * v[j]
+      }
+  }
+  const scale = 2 / d
+  return random
+    ? [scale * (q00 * a + q01 * b), scale * (q01 * a + q11 * b), scale * q11 * c]
+    : [scale * q00 * a]
+}
+
 export function profiler(data: Design) {
   const {
     random,
@@ -57,7 +127,7 @@ export function profiler(data: Design) {
   } = data
   let cache: ReturnType<typeof crossProducts> | undefined
   // G = LL' 以残差方差为单位。直接估计三角元素，允许方差估计落在零边界。
-  return (x: number[], diagnostics = false) => {
+  return (x: number[], diagnostics = false, differentiate = false) => {
     const a = x[0],
       b = random ? x[1] : 0,
       c = random ? x[2] : 0
@@ -106,7 +176,9 @@ export function profiler(data: Design) {
     if (!(sigma2 > 0)) return
     const value = Math.log(sigma2) + (logdet + (reml ? normal.logdet : 0)) / d
     if (!Number.isFinite(value)) return
-    return { value, beta, inverse: normal.inverse, sigma2, g00, g01, g11, rho, best }
+    const fit = { value, beta, inverse: normal.inverse, sigma2, g00, g01, g11, rho, best }
+    const score = differentiate ? covarianceScore(data, cache, x, fit) : undefined
+    return { ...fit, score }
   }
 }
 

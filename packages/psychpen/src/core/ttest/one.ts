@@ -1,6 +1,5 @@
 import { tx } from '../../locale.ts'
-import { mean, std } from '../base.ts'
-import { inferT, type Alternative } from './inference.ts'
+import { inferT, sampleStats, type Alternative } from './inference.ts'
 
 /**
  * One sample Student's t-test
@@ -33,15 +32,16 @@ export class OneSampleTTest {
     this.alpha = alpha
     this.mu = mu
     this.twoside = alternative === 'two.sided'
-    this.mean = mean(data)
-    this.std = std(data, true, this.mean)
+    const stats = sampleStats(data)
+    this.mean = stats.mean
+    this.std = stats.sd
     this.sem = this.std / Math.sqrt(n)
     this.df = n - 1
-    const result = inferT(this.mean, mu, this.sem, this.df, alpha, alternative)
+    const result = inferT(this.mean, mu, this.sem, this.df, alpha, alternative, stats.remainder)
     this.t = result.t
     this.p = result.p
     this.ci = result.ci
-    this.cohenD = (this.mean - this.mu) / this.std
+    this.cohenD = result.delta / this.std
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
   /**

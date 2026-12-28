@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { mixedModel } from '../packages/psychpen/src/core/mixed'
+import { prepare, sequence } from '../packages/psychpen/src/core/mixed/design'
+import { profiler } from '../packages/psychpen/src/core/mixed/profile'
 import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
 import { longitudinalDesign, multilevelDesign } from '../src/lib/calculates/mixedDesign'
 vi.mock(import('../src/lib/calculates/runMixed'), () => import('./fixtures/mixed'))
@@ -32,6 +34,61 @@ const hlm = {
   moderator: 'z',
 }
 const lmm = { y: 'y', subject: 'id', time: 't', group: 'g', controls: ['x'] }
+
+describe('混合模型的剖面梯度', () => {
+  it('随机截距和斜率的相关不受因变量计量单位影响', () => {
+    const time = Float64Array.from(data, (row) => row.t)
+    const fit = (unit: number) =>
+      mixedModel({
+        method: 'REML',
+        ids: Uint32Array.from(data, (row) => row.id),
+        outcome: Float64Array.from(data, (row) => row.y * unit),
+        fixed: [time],
+        blocks: [0],
+        slope: time,
+      })
+    const original = fit(1)
+    expect(Math.abs(original.components[4])).toBeLessThan(1)
+    for (const power of [-500, -330, 330, 500, 510]) {
+      const model = fit(2 ** power)
+      expect(model.fit[6] / (2 ** power) ** 2).toBeCloseTo(original.fit[6], 10)
+      expect(model.baseline[2]).toBeCloseTo(original.baseline[2], 10)
+      expect(model.components[4]).toBeCloseTo(original.components[4], 10)
+      expect(model.fixed[1][3]).toBeCloseTo(original.fixed[1][3], 10)
+      expect(model.tests[0][2]).toBeCloseTo(original.tests[0][2], 9)
+    }
+    for (const power of [-700, 700]) expect(() => fit(2 ** power)).toThrow(RangeError)
+  })
+  it.each(['ML', 'REML'] as const)(
+    '%s 在不等组长、缺测时点和奇异方差边界与中心差分一致',
+    (method) => {
+      const time = Float64Array.from(data, (row) => row.t)
+      for (const ar of [false, true])
+        for (const slope of [false, true]) {
+          const input = {
+            method,
+            ids: Uint32Array.from(data, (row) => row.id),
+            outcome: Float64Array.from(data, (row) => row.y),
+            fixed: [time, Float64Array.from(data, (row) => row.x)],
+            blocks: [0, 1],
+            slope: slope ? time : undefined,
+            time: ar ? time : undefined,
+          }
+          const profile = profiler(prepare(input, sequence(input)))
+          for (const c of [0, 0.6]) {
+            const x = slope ? [1.3, -0.25, c] : [c]
+            if (ar) x.push(-0.37)
+            const score = profile(x, false, true)?.score
+            expect(score).toHaveLength(slope ? 3 : 1)
+            score?.forEach((derivative, i) => {
+              const at = (step: number) => profile(x.with(i, x[i] + step))?.value ?? NaN
+              expect(derivative).toBeCloseTo((at(1e-5) - at(-1e-5)) / 2e-5, 7)
+            })
+          }
+        }
+    },
+  )
+})
 
 describe('聚类与长表输入', () => {
   it('组内偏差的和在每组均为零，连续二层预测变量按行加权中心化', () => {

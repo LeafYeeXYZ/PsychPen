@@ -1,7 +1,7 @@
 export * from './core/regression/binary.ts'
 export * from './core/regression/categorical.ts'
 
-import { vari } from './core/base.ts'
+import { p2z } from './core/distribution/z.ts'
 import { tx } from './locale.ts'
 import { choice, columns } from './validation.ts'
 
@@ -13,45 +13,58 @@ export function roc(
 ) {
   columns([scores, events])
   const { direction = 'high', cutoff } = options
-  if (events.some((value) => value !== 0 && value !== 1))
-    throw new RangeError(tx('请用 0 和 1 编码事件', 'Encode events as 0 or 1'))
   if (cutoff !== undefined && !Number.isFinite(cutoff))
     throw new RangeError(tx('请输入有效的阈值', 'Enter a finite cutoff'))
   choice(direction, ['high', 'low'])
   const signed = direction === 'high' ? 1 : -1
   const counts = new Map<number, [number, number]>()
   let pos = 0
-  scores.forEach((v, i) => {
-    const pair = counts.get(v) ?? [0, 0]
+  for (let i = 0; i < scores.length; i++) {
+    const v = scores[i]
     const idx = events[i]
+    if (idx !== 0 && idx !== 1)
+      throw new RangeError(tx('请用 0 和 1 编码事件', 'Encode events as 0 or 1'))
+    let pair = counts.get(v)
+    if (!pair) {
+      pair = [0, 0]
+      counts.set(v, pair)
+    }
     pair[idx]++
     pos += idx
-    counts.set(v, pair)
-  })
+  }
   const neg = scores.length - pos
   if (Math.min(pos, neg) < 2)
     throw new Error(tx('每类至少需要两条记录', 'Each class needs at least two observations.'))
-  const x: number[] = [],
-    z: number[] = []
   let tp = 0,
     fp = 0,
-    auc = 0
+    wins = 0
   const curve: [number, number][] = [[0, 0]]
   const points = Array.from(counts.keys())
     .toSorted((a, b) => signed * (b - a))
     .map((v) => {
       const [b, a] = counts.get(v) ?? [0, 0]
-      const pr = (neg - fp - b / 2) / neg
-      const nr = (tp + a / 2) / pos
-      auc += (a * pr) / pos
-      for (let i = 0; i < a; i++) x.push(pr)
-      for (let i = 0; i < b; i++) z.push(nr)
+      wins += a * (neg - fp - b / 2)
       tp += a
       fp += b
       curve.push([fp / neg, tp / pos])
       return { v, tp, fp, j: tp / pos - fp / neg }
     })
-  const se = Math.sqrt(vari(x) / pos + vari(z) / neg)
+  // 两组的平均放置值都等于 AUC。按并列频数计算 DeLong 方差，无需展开成逐人数组。
+  const auc = wins / (pos * neg)
+  let aSS = 0,
+    bSS = 0,
+    prevTP = 0,
+    prevFP = 0
+  for (const point of points) {
+    const pr = (neg - (point.fp + prevFP) / 2) / neg
+    const nr = (point.tp + prevTP) / (2 * pos)
+    aSS += (point.tp - prevTP) * (pr - auc) ** 2
+    bSS += (point.fp - prevFP) * (nr - auc) ** 2
+    prevTP = point.tp
+    prevFP = point.fp
+  }
+  const se = Math.sqrt(aSS / (pos * (pos - 1)) + bSS / (neg * (neg - 1)))
+  const margin = p2z(0.975) * se
   function metrics(threshold: number, positives: number, negatives: number) {
     return {
       cutoff: threshold,
@@ -74,7 +87,7 @@ export function roc(
     se,
     ci:
       se > 0
-        ? ([Math.max(0, auc - 1.96 * se), Math.min(1, auc + 1.96 * se)] as [number, number])
+        ? ([Math.max(0, auc - margin), Math.min(1, auc + margin)] as [number, number])
         : undefined,
     curve,
     best: metrics(best.v, best.tp, best.fp),

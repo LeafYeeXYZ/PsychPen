@@ -1,4 +1,10 @@
-import { ibeta, positiveQuantile } from './utils.ts'
+import {
+  betaCritical,
+  betaTail,
+  logFTailConstant,
+  positiveQuantile,
+  regularizedGamma,
+} from './utils.ts'
 
 /**
  * F distribution f value to p value
@@ -33,11 +39,24 @@ export function f2p(f: number, df1: number, df2: number, twoside = false): numbe
   if (f === Number.POSITIVE_INFINITY) {
     return 0
   }
-  const x: number = df2 / (df2 + df1 * f)
-  const p: number = ibeta(x, df2 / 2, df1 / 2)
-  if (p <= 0.5) return twoside ? 2 * p : p
-  const lower = ibeta((df1 * f) / (df2 + df1 * f), df1 / 2, df2 / 2)
-  return twoside ? Math.min(1, 2 * lower) : 1 - lower
+  // 无限自由度的卡方均方趋于 1。直接取另一项对应的尾部。
+  if (df1 === Infinity || df2 === Infinity) {
+    if (df1 === df2) return f === 1 ? (twoside ? 1 : 0.5) : Number(!twoside && f < 1)
+    const lower = df1 === Infinity
+    const a = (lower ? df2 : df1) / 2
+    const x = lower ? a / f : a * f
+    const p = regularizedGamma(a, x, lower ? 'lower' : 'upper')
+    return twoside ? 2 * Math.min(p, regularizedGamma(a, x, lower ? 'upper' : 'lower')) : p
+  }
+  if (f > 1e100 && df2 < 8 && df1 >= 1) {
+    const logTail = logFTailConstant(df1 / 2, df2 / 2) - (df2 / 2) * Math.log(f)
+    const p = Math.exp(logTail)
+    return twoside ? 2 * Math.min(p, -Math.expm1(logTail)) : p
+  }
+  const ratio = (df1 / df2) * f
+  const p = betaTail(df1 / 2, df2 / 2, ratio)
+  if (!twoside) return p
+  return Math.min(1, 2 * (p <= 0.5 ? p : betaTail(df2 / 2, df1 / 2, 1 / ratio)))
 }
 
 /**
@@ -75,5 +94,13 @@ export function p2f(p: number, df1: number, df2: number, twoside = false): numbe
   // 用 F 的倒数交换自由度，始终在概率较小的一侧搜索。
   const tail = twoside ? p / 2 : p
   if (tail > 0.5) return 1 / p2f(1 - tail, df2, df1)
-  return positiveQuantile(1, (f) => f2p(f, df1, df2) > tail)
+  if (df1 === Infinity || df2 === Infinity) {
+    if (df1 === df2) return 1
+    return positiveQuantile(1, (v) => f2p(v, df1, df2) > tail)
+  }
+  if (tail < 1e-100 && df2 < 8 && df1 >= 1) {
+    const logTail = Math.log(p) - (twoside ? Math.LN2 : 0)
+    return Math.exp((logFTailConstant(df1 / 2, df2 / 2) - logTail) / (df2 / 2))
+  }
+  return (df2 / df1) * betaCritical(tail, df1 / 2, df2 / 2)
 }

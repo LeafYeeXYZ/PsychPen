@@ -2,18 +2,13 @@ import type { Checkpoint } from '../qr.ts'
 import { coefficientTest, design, likelihood, sigmoid, unstable } from './logitBase.ts'
 import { contrast, newton, type Evaluation } from './newton.ts'
 
-// 在观测信息的一个块中累加 w x xᵀ。对角块只需要下三角。
+// 每个块都是对称的 w x xᵀ，只累加下三角。
 function outer(info: Float64Array, d: number, j: number, k: number, x: Float64Array, w: number) {
   for (let r = 0; r < x.length; r++) {
     const a = w * x[r],
       start = (j + r) * d + k
-    const limit = j === k ? r + 1 : x.length
-    for (let c = 0; c < limit; c++) info[start + c] += a * x[c]
+    for (let c = 0; c <= r; c++) info[start + c] += a * x[c]
   }
-}
-
-function softplus(x: number) {
-  return Math.max(0, x) + Math.log1p(Math.exp(-Math.abs(x)))
 }
 
 async function ordinal(y: number[], columns: Float64Array[], counts: number[], pause: Checkpoint) {
@@ -32,9 +27,23 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
   const fit = await newton(
     initial,
     async ({ b, score, info }: Evaluation) => {
-      for (let j = p + 1; j < d; j++) if (!(b[j] > b[j - 1])) return Infinity
       let loss = 0,
         correction = 0
+      // 相邻阈值之差与预测量无关。按频数一次计入损失、得分和信息矩阵。
+      for (let h = p + 1; h < d; h++) {
+        const l = h - 1,
+          gap = b[h] - b[l]
+        if (!(gap > 0)) return Infinity
+        const count = counts[h - p],
+          t = 1 / Math.expm1(gap),
+          w = count * t * (1 + t)
+        loss -= count * Math.log(-Math.expm1(-gap))
+        score[h] += count * t
+        score[l] -= count * t
+        info[h * d + h] += w
+        info[l * d + l] += w
+        info[h * d + l] -= w
+      }
       etaMin = Infinity
       etaMax = -Infinity
       for (let i = 0; i < y.length; i++) {
@@ -51,25 +60,24 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
         const hi = h < d ? b[h] - eta : Infinity,
           lo = l >= p ? b[l] - eta : -Infinity
         // P = σ(hi) σ(−lo) (1 − exp(lo − hi))，避免在尾部相减两个近似相同的概率。
-        const gap = h < d && l >= p ? b[h] - b[l] : Infinity
-        const term = softplus(-hi) + softplus(lo) - Math.log(-Math.expm1(-gap)) - correction
+        const eHi = Math.exp(-Math.abs(hi)),
+          eLo = Math.exp(-Math.abs(lo))
+        const term =
+          Math.max(0, -hi) + Math.log1p(eHi) + Math.max(0, lo) + Math.log1p(eLo) - correction
         const next = loss + term
         correction = next - loss - term
         loss = next
-        const right = sigmoid(-hi),
-          left = sigmoid(lo)
+        const right = sigmoid(-hi, eHi),
+          left = sigmoid(lo, eLo)
         const high = right * (1 - right),
           low = left * (1 - left)
-        const t = 1 / Math.expm1(gap),
-          w = t * (1 + t)
         if (h < d) {
-          score[h] += right + t
-          info[h * d + h] += high + w
-          if (l >= p) info[h * d + l] -= w
+          score[h] += right
+          info[h * d + h] += high
         }
         if (l >= p) {
-          score[l] -= left + t
-          info[l * d + l] += low + w
+          score[l] -= left
+          info[l * d + l] += low
         }
         for (let j = 0; j < p; j++) {
           score[j] += (left - right) * x[j]
@@ -149,6 +157,13 @@ async function multinomial(
           }
         }
       }
+      // Cholesky 只读全矩阵的下三角，非对角块在这里补全一次。
+      for (let j = 1; j < k; j++)
+        for (let h = 0; h < j; h++) {
+          const start = j * p * d + h * p
+          for (let r = 1; r < p; r++)
+            for (let c = 0; c < r; c++) info[start + c * d + r] = info[start + r * d + c]
+        }
       return loss
     },
     pause,

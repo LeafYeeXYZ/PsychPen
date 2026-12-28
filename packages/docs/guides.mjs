@@ -66,7 +66,7 @@ function navigation(lang) {
     [
       'benchmarks',
       t('性能对照', 'Benchmarks'),
-      t('比较 PsychPen、R 和 webR 的耗时与结果', 'Compare timing and results with R and webR'),
+      t('比较计算速度，用 R 核对结果', 'Compare speed and check results against R'),
     ],
   ]
 }
@@ -97,7 +97,7 @@ function localLink(out, file, url, attribute) {
   if (pages.has(path)) return pages.get(path) + anchor
   if (path.startsWith('public/') && path !== 'public/licenses')
     return '/' + path.slice('public/'.length) + anchor
-  if (/^readme\/.+\.png$/.test(path) || /^docs\/[^/]+\.csv$/.test(path)) {
+  if (/^readme\/.+\.(?:png|svg)$/.test(path) || /^docs\/[^/]+\.csv$/.test(path)) {
     const asset = path.slice(path.indexOf('/') + 1)
     const dest = join(out, 'assets', asset)
     if (!existsSync(dest)) {
@@ -128,7 +128,7 @@ function linkCalls(out, base, html) {
   )
 }
 
-// Narrow screens show the three measurements together under each method.
+// Narrow screens group timings and absolute differences under each method.
 // Derive the labels from the same table headings in both languages.
 function benchmarkTable(table) {
   const columns = [...table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(([, name]) => name)
@@ -140,9 +140,7 @@ function benchmarkTable(table) {
       let index = 0
       return row.replace(/<td /g, () => {
         const column = index++
-        return column >= 2 && column <= 4
-          ? '<td data-column="' + escapeHtml(columns[column]) + '" '
-          : '<td '
+        return column >= 2 ? '<td data-column="' + escapeHtml(columns[column]) + '" ' : '<td '
       })
     })
 }

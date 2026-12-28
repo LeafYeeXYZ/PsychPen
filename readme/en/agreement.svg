@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="798" viewBox="0 0 960 798" role="img" aria-labelledby="title desc">
+<title id="title">Agreement with R</title><desc id="desc">Absolute differences by statistic. For CFA, blue shows the largest standardized loading difference and orange shows the chi-square difference.</desc>
+<rect width="960" height="798" rx="12" fill="white"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="22" y="31" text-anchor="start" fill="#475569" font-size="15" font-weight="500">Absolute difference vs R</text>
+<text x="232" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">0</text>
+<text x="294" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">&lt;10⁻¹⁶</text>
+<text x="366" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻¹⁶</text>
+<text x="452.8" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻¹³</text>
+<text x="539.6" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻¹⁰</text>
+<text x="626.4" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁷</text>
+<text x="713.2" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻⁴</text>
+<text x="800" y="31" text-anchor="middle" fill="#475569" font-size="15" font-weight="500">10⁻¹</text>
+<path d="M22 46L938 46" stroke="#e2e8f0"/>
+<text x="22" y="72" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Internal consistency</text>
+<text x="22" y="92" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Cronbach’s α</text>
+<path d="M232 47L232 104" stroke="#edf2f7"/>
+<path d="M294 47L294 104" stroke="#edf2f7"/>
+<path d="M366 47L366 104" stroke="#edf2f7"/>
+<path d="M452.8 47L452.8 104" stroke="#edf2f7"/>
+<path d="M539.6 47L539.6 104" stroke="#edf2f7"/>
+<path d="M626.4 47L626.4 104" stroke="#edf2f7"/>
+<path d="M713.2 47L713.2 104" stroke="#edf2f7"/>
+<path d="M800 47L800 104" stroke="#edf2f7"/>
+<circle cx="402.915" cy="76" r="5" fill="#1e40af"><title>R · Cronbach’s α · bfi · alpha · 1.89 × 10⁻¹⁵</title></circle>
+<circle cx="381.119" cy="76" r="5" fill="#1e40af"><title>R · Reverse scoring &amp; item analysis · small.msq · alpha · 3.33 × 10⁻¹⁶</title></circle>
+<circle cx="232" cy="76" r="5" fill="#1e40af"><title>R · Binary items, Cronbach’s α · ADHD_df · alpha · 0</title></circle>
+<path d="M408.915 76l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="434.915" y="74" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">1.89 × 10⁻¹⁵</text>
+<path d="M22 104L938 104" stroke="#e2e8f0"/>
+<text x="22" y="130" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Composite reliability</text>
+<text x="22" y="150" text-anchor="start" fill="#475569" font-size="14" font-weight="400">McDonald’s ω</text>
+<path d="M232 105L232 162" stroke="#edf2f7"/>
+<path d="M294 105L294 162" stroke="#edf2f7"/>
+<path d="M366 105L366 162" stroke="#edf2f7"/>
+<path d="M452.8 105L452.8 162" stroke="#edf2f7"/>
+<path d="M539.6 105L539.6 162" stroke="#edf2f7"/>
+<path d="M626.4 105L626.4 162" stroke="#edf2f7"/>
+<path d="M713.2 105L713.2 162" stroke="#edf2f7"/>
+<path d="M800 105L800 162" stroke="#edf2f7"/>
+<circle cx="624.86" cy="134" r="5" fill="#1e40af"><title>R · McDonald’s ω · bfi · omega · 8.85 × 10⁻⁸</title></circle>
+<path d="M630.86 134l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="656.86" y="132" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">8.85 × 10⁻⁸</text>
+<path d="M22 162L938 162" stroke="#e2e8f0"/>
+<text x="22" y="202" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Intraclass correlation</text>
+<text x="22" y="222" text-anchor="start" fill="#475569" font-size="14" font-weight="400">ICC</text>
+<path d="M232 163L232 248" stroke="#edf2f7"/>
+<path d="M294 163L294 248" stroke="#edf2f7"/>
+<path d="M366 163L366 248" stroke="#edf2f7"/>
+<path d="M452.8 163L452.8 248" stroke="#edf2f7"/>
+<path d="M539.6 163L539.6 248" stroke="#edf2f7"/>
+<path d="M626.4 163L626.4 248" stroke="#edf2f7"/>
+<path d="M713.2 163L713.2 248" stroke="#edf2f7"/>
+<path d="M800 163L800 248" stroke="#edf2f7"/>
+<circle cx="387.537" cy="199" r="5" fill="#1e40af"><title>R · ICC · sleep_disorder_df · ICC2 · 5.55 × 10⁻¹⁶</title></circle>
+<circle cx="387.537" cy="211" r="5" fill="#1e40af"><title>R · ICC · sleep_disorder_df · ICC3 · 5.55 × 10⁻¹⁶</title></circle>
+<circle cx="384.733" cy="187" r="5" fill="#1e40af"><title>R · ICC · sleep_disorder_df · ICC1 · 4.44 × 10⁻¹⁶</title></circle>
+<circle cx="376.024" cy="223" r="5" fill="#1e40af"><title>R · ICC · sleep_disorder_df · ICC2k · 2.22 × 10⁻¹⁶</title></circle>
+<circle cx="376.024" cy="175" r="5" fill="#1e40af"><title>R · ICC · sleep_disorder_df · ICC3k · 2.22 × 10⁻¹⁶</title></circle>
+<circle cx="367.314" cy="199" r="5" fill="#1e40af"><title>R · ICC · VocabGrowth · ICC3 · 1.11 × 10⁻¹⁶</title></circle>
+<circle cx="367.314" cy="211" r="5" fill="#1e40af"><title>R · ICC · VocabGrowth · ICC2k · 1.11 × 10⁻¹⁶</title></circle>
+<circle cx="367.314" cy="187" r="5" fill="#1e40af"><title>R · ICC · VocabGrowth · ICC3k · 1.11 × 10⁻¹⁶</title></circle>
+<circle cx="367.314" cy="235" r="5" fill="#1e40af"><title>R · ICC · sleep_disorder_df · ICC1k · 1.11 × 10⁻¹⁶</title></circle>
+<circle cx="232" cy="199" r="5" fill="#1e40af"><title>R · ICC · VocabGrowth · ICC1 · 0</title></circle>
+<circle cx="232" cy="211" r="5" fill="#1e40af"><title>R · ICC · VocabGrowth · ICC2 · 0</title></circle>
+<circle cx="232" cy="187" r="5" fill="#1e40af"><title>R · ICC · VocabGrowth · ICC1k · 0</title></circle>
+<path d="M393.537 199l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="419.537" y="197" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">5.55 × 10⁻¹⁶</text>
+<path d="M22 248L938 248" stroke="#e2e8f0"/>
+<text x="22" y="274" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Pearson correlation</text>
+<text x="22" y="294" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Coefficient r</text>
+<path d="M232 249L232 306" stroke="#edf2f7"/>
+<path d="M294 249L294 306" stroke="#edf2f7"/>
+<path d="M366 249L366 306" stroke="#edf2f7"/>
+<path d="M452.8 249L452.8 306" stroke="#edf2f7"/>
+<path d="M539.6 249L539.6 306" stroke="#edf2f7"/>
+<path d="M626.4 249L626.4 306" stroke="#edf2f7"/>
+<path d="M713.2 249L713.2 306" stroke="#edf2f7"/>
+<path d="M800 249L800 306" stroke="#edf2f7"/>
+<circle cx="432.945" cy="278" r="5" fill="#1e40af"><title>R · Pearson · Vocab · r · 2.06 × 10⁻¹⁴</title></circle>
+<circle cx="367.314" cy="278" r="5" fill="#1e40af"><title>R · Pearson · sat.act · r · 1.11 × 10⁻¹⁶</title></circle>
+<path d="M438.945 278l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="464.945" y="276" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">2.06 × 10⁻¹⁴</text>
+<path d="M22 306L938 306" stroke="#e2e8f0"/>
+<text x="22" y="332" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Mean &amp; correlation tests</text>
+<text x="22" y="352" text-anchor="start" fill="#475569" font-size="14" font-weight="400">t statistic</text>
+<path d="M232 307L232 364" stroke="#edf2f7"/>
+<path d="M294 307L294 364" stroke="#edf2f7"/>
+<path d="M366 307L366 364" stroke="#edf2f7"/>
+<path d="M452.8 307L452.8 364" stroke="#edf2f7"/>
+<path d="M539.6 307L539.6 364" stroke="#edf2f7"/>
+<path d="M626.4 307L626.4 364" stroke="#edf2f7"/>
+<path d="M713.2 307L713.2 364" stroke="#edf2f7"/>
+<path d="M800 307L800 364" stroke="#edf2f7"/>
+<circle cx="502.691" cy="336" r="5" fill="#1e40af"><title>R · Pearson · Vocab · t · 5.3 × 10⁻¹²</title></circle>
+<circle cx="436.992" cy="336" r="5" fill="#1e40af"><title>R · One-sample t · sat.act · t · 2.84 × 10⁻¹⁴</title></circle>
+<circle cx="432.284" cy="348" r="5" fill="#1e40af"><title>R · Student’s t · NeuroCog · t · 1.95 × 10⁻¹⁴</title></circle>
+<circle cx="432.284" cy="324" r="5" fill="#1e40af"><title>R · Welch’s t · NeuroCog · t · 1.95 × 10⁻¹⁴</title></circle>
+<circle cx="419.573" cy="336" r="5" fill="#1e40af"><title>R · Partial correlation · sat.act · t · 7.11 × 10⁻¹⁵</title></circle>
+<circle cx="410.863" cy="348" r="5" fill="#1e40af"><title>R · Pearson · sat.act · t · 3.55 × 10⁻¹⁵</title></circle>
+<circle cx="232" cy="336" r="5" fill="#1e40af"><title>R · Paired t · VocabGrowth · t · 0</title></circle>
+<path d="M508.691 336l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="534.691" y="334" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">5.3 × 10⁻¹²</text>
+<path d="M22 364L938 364" stroke="#e2e8f0"/>
+<text x="22" y="398" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Analysis of variance</text>
+<text x="22" y="418" text-anchor="start" fill="#475569" font-size="14" font-weight="400">F statistic</text>
+<path d="M232 365L232 438" stroke="#edf2f7"/>
+<path d="M294 365L294 438" stroke="#edf2f7"/>
+<path d="M366 365L366 438" stroke="#edf2f7"/>
+<path d="M452.8 365L452.8 438" stroke="#edf2f7"/>
+<path d="M539.6 365L539.6 438" stroke="#edf2f7"/>
+<path d="M626.4 365L626.4 438" stroke="#edf2f7"/>
+<path d="M713.2 365L713.2 438" stroke="#edf2f7"/>
+<path d="M800 365L800 438" stroke="#edf2f7"/>
+<circle cx="473.136" cy="401" r="5" fill="#1e40af"><title>R · MANOVA · AddHealth · F · 5.04 × 10⁻¹³</title></circle>
+<circle cx="458.413" cy="401" r="5" fill="#1e40af"><title>R · Repeated measures · VocabGrowth · F · 1.56 × 10⁻¹³</title></circle>
+<circle cx="457.829" cy="413" r="5" fill="#1e40af"><title>R · Two-way ANOVA · NeuroCog · groupF · 1.49 × 10⁻¹³</title></circle>
+<circle cx="457.216" cy="389" r="5" fill="#1e40af"><title>R · Welch ANOVA · NeuroCog · F · 1.42 × 10⁻¹³</title></circle>
+<circle cx="456.571" cy="425" r="5" fill="#1e40af"><title>R · One-way ANOVA · NeuroCog · F · 1.35 × 10⁻¹³</title></circle>
+<circle cx="449.99" cy="377" r="5" fill="#1e40af"><title>R · Two-way ANOVA · NeuroCog · sexF · 8 × 10⁻¹⁴</title></circle>
+<circle cx="441.355" cy="401" r="5" fill="#1e40af"><title>R · Two-way ANOVA · MockJury · crimeF · 4.02 × 10⁻¹⁴</title></circle>
+<circle cx="440.994" cy="413" r="5" fill="#1e40af"><title>R · Mixed ANOVA · anorexia · groupF · 3.91 × 10⁻¹⁴</title></circle>
+<circle cx="439.152" cy="389" r="5" fill="#1e40af"><title>R · MANOVA · NeuroCog · F · 3.38 × 10⁻¹⁴</title></circle>
+<circle cx="432.843" cy="425" r="5" fill="#1e40af"><title>R · Two-way ANOVA · MockJury · interactionF · 2.04 × 10⁻¹⁴</title></circle>
+<circle cx="431.086" cy="377" r="5" fill="#1e40af"><title>R · Two-way ANOVA · MockJury · appearanceF · 1.78 × 10⁻¹⁴</title></circle>
+<circle cx="424.668" cy="401" r="5" fill="#1e40af"><title>R · Mixed ANOVA · anorexia · timeF · 1.07 × 10⁻¹⁴</title></circle>
+<circle cx="417.895" cy="413" r="5" fill="#1e40af"><title>R · Mixed ANOVA · anorexia · interactionF · 6.22 × 10⁻¹⁵</title></circle>
+<circle cx="417.203" cy="389" r="5" fill="#1e40af"><title>R · Two-way ANOVA · NeuroCog · interactionF · 5.88 × 10⁻¹⁵</title></circle>
+<circle cx="407.248" cy="401" r="5" fill="#1e40af"><title>R · ANCOVA · anorexia · F · 2.66 × 10⁻¹⁵</title></circle>
+<path d="M479.136 401l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="505.136" y="399" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">5.04 × 10⁻¹³</text>
+<path d="M22 438L938 438" stroke="#e2e8f0"/>
+<text x="22" y="464" text-anchor="start" fill="#172554" font-size="16" font-weight="600">Mixed models</text>
+<text x="22" y="484" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Intercept variance</text>
+<path d="M232 439L232 496" stroke="#edf2f7"/>
+<path d="M294 439L294 496" stroke="#edf2f7"/>
+<path d="M366 439L366 496" stroke="#edf2f7"/>
+<path d="M452.8 439L452.8 496" stroke="#edf2f7"/>
+<path d="M539.6 439L539.6 496" stroke="#edf2f7"/>
+<path d="M626.4 439L626.4 496" stroke="#edf2f7"/>
+<path d="M713.2 439L713.2 496" stroke="#edf2f7"/>
+<path d="M800 439L800 496" stroke="#edf2f7"/>
+<circle cx="771.592" cy="468" r="5" fill="#1e40af"><title>R · Random slope · sleepstudy · interceptVar · 0.0104</title></circle>
+<circle cx="635.581" cy="468" r="5" fill="#1e40af"><title>R · Random intercept · MathAchieve · interceptVar · 2.08 × 10⁻⁷</title></circle>
+<path d="M777.592 468l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="803.592" y="466" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">0.0104</text>
+<path d="M22 496L938 496" stroke="#e2e8f0"/>
+<text x="22" y="526.5" text-anchor="start" fill="#172554" font-size="16" font-weight="600">EFA</text>
+<text x="22" y="546.5" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Loadings</text>
+<path d="M232 497L232 563" stroke="#edf2f7"/>
+<path d="M294 497L294 563" stroke="#edf2f7"/>
+<path d="M366 497L366 563" stroke="#edf2f7"/>
+<path d="M452.8 497L452.8 563" stroke="#edf2f7"/>
+<path d="M539.6 497L539.6 563" stroke="#edf2f7"/>
+<path d="M626.4 497L626.4 563" stroke="#edf2f7"/>
+<path d="M713.2 497L713.2 563" stroke="#edf2f7"/>
+<path d="M800 497L800 563" stroke="#edf2f7"/>
+<circle cx="652.008" cy="526" r="5" fill="#1e40af"><title>R · EFA · bfi · loading5 · 7.68 × 10⁻⁷</title></circle>
+<circle cx="649.854" cy="538" r="5" fill="#1e40af"><title>R · EFA · bfi · loading3 · 6.47 × 10⁻⁷</title></circle>
+<circle cx="646.29" cy="514" r="5" fill="#1e40af"><title>R · EFA · bfi · loading4 · 4.87 × 10⁻⁷</title></circle>
+<circle cx="641.57" cy="550" r="5" fill="#1e40af"><title>R · EFA · bfi · loading2 · 3.34 × 10⁻⁷</title></circle>
+<circle cx="636.74" cy="526" r="5" fill="#1e40af"><title>R · EFA · bfi · loading1 · 2.28 × 10⁻⁷</title></circle>
+<path d="M658.008 526l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="684.008" y="524" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">7.68 × 10⁻⁷</text>
+<path d="M22 563L938 563" stroke="#e2e8f0"/>
+<text x="22" y="589" text-anchor="start" fill="#172554" font-size="16" font-weight="600">CFA</text>
+<circle cx="27" cy="604" r="5" fill="#1e40af"><title>Standardized loading</title></circle>
+<text x="39" y="609" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Std. loading</text>
+<circle cx="144" cy="604" r="5" fill="#b45309"><title>χ²</title></circle>
+<text x="156" y="609" text-anchor="start" fill="#475569" font-size="14" font-weight="400">χ²</text>
+<path d="M232 564L232 621" stroke="#edf2f7"/>
+<path d="M294 564L294 621" stroke="#edf2f7"/>
+<path d="M366 564L366 621" stroke="#edf2f7"/>
+<path d="M452.8 564L452.8 621" stroke="#edf2f7"/>
+<path d="M539.6 564L539.6 621" stroke="#edf2f7"/>
+<path d="M626.4 564L626.4 621" stroke="#edf2f7"/>
+<path d="M713.2 564L713.2 621" stroke="#edf2f7"/>
+<path d="M800 564L800 621" stroke="#edf2f7"/>
+<text x="64" y="589" text-anchor="start" fill="#475569" font-size="14" font-weight="400">ML</text>
+<circle cx="641.927" cy="583" r="5" fill="#1e40af"><title>R · ML · HS1939 · std.x2 · 3.44 × 10⁻⁷</title></circle>
+<path d="M647.927 583l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="673.927" y="581" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">3.44 × 10⁻⁷</text>
+<circle cx="546.892" cy="605" r="5" fill="#b45309"><title>R · ML · HS1939 · chiSquare · 1.79 × 10⁻¹⁰</title></circle>
+<path d="M552.892 605l12 -8h8" stroke="#b45309" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="578.892" y="603" text-anchor="start" fill="#b45309" font-size="16" font-weight="650">1.79 × 10⁻¹⁰</text>
+<path d="M22 621L938 621" stroke="#e2e8f0"/>
+<text x="22" y="647" text-anchor="start" fill="#172554" font-size="16" font-weight="600">CFA</text>
+<circle cx="27" cy="662" r="5" fill="#1e40af"><title>Standardized loading</title></circle>
+<text x="39" y="667" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Std. loading</text>
+<circle cx="144" cy="662" r="5" fill="#b45309"><title>χ²</title></circle>
+<text x="156" y="667" text-anchor="start" fill="#475569" font-size="14" font-weight="400">χ²</text>
+<path d="M232 622L232 679" stroke="#edf2f7"/>
+<path d="M294 622L294 679" stroke="#edf2f7"/>
+<path d="M366 622L366 679" stroke="#edf2f7"/>
+<path d="M452.8 622L452.8 679" stroke="#edf2f7"/>
+<path d="M539.6 622L539.6 679" stroke="#edf2f7"/>
+<path d="M626.4 622L626.4 679" stroke="#edf2f7"/>
+<path d="M713.2 622L713.2 679" stroke="#edf2f7"/>
+<path d="M800 622L800 679" stroke="#edf2f7"/>
+<text x="64" y="647" text-anchor="start" fill="#475569" font-size="14" font-weight="400">MLR</text>
+<circle cx="641.922" cy="641" r="5" fill="#1e40af"><title>R · MLR · HS1939 · std.x2 · 3.44 × 10⁻⁷</title></circle>
+<path d="M647.922 641l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="673.922" y="639" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">3.44 × 10⁻⁷</text>
+<circle cx="683.653" cy="663" r="5" fill="#b45309"><title>R · MLR · HS1939 · chiSquare · 9.52 × 10⁻⁶</title></circle>
+<path d="M689.653 663l12 -8h8" stroke="#b45309" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="715.653" y="661" text-anchor="start" fill="#b45309" font-size="16" font-weight="650">9.52 × 10⁻⁶</text>
+<path d="M22 679L938 679" stroke="#e2e8f0"/>
+<text x="22" y="705" text-anchor="start" fill="#172554" font-size="16" font-weight="600">CFA</text>
+<circle cx="27" cy="720" r="5" fill="#1e40af"><title>Standardized loading</title></circle>
+<text x="39" y="725" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Std. loading</text>
+<circle cx="144" cy="720" r="5" fill="#b45309"><title>χ²</title></circle>
+<text x="156" y="725" text-anchor="start" fill="#475569" font-size="14" font-weight="400">χ²</text>
+<path d="M232 680L232 737" stroke="#edf2f7"/>
+<path d="M294 680L294 737" stroke="#edf2f7"/>
+<path d="M366 680L366 737" stroke="#edf2f7"/>
+<path d="M452.8 680L452.8 737" stroke="#edf2f7"/>
+<path d="M539.6 680L539.6 737" stroke="#edf2f7"/>
+<path d="M626.4 680L626.4 737" stroke="#edf2f7"/>
+<path d="M713.2 680L713.2 737" stroke="#edf2f7"/>
+<path d="M800 680L800 737" stroke="#edf2f7"/>
+<text x="64" y="705" text-anchor="start" fill="#475569" font-size="14" font-weight="400">FIML</text>
+<circle cx="622.149" cy="699" r="5" fill="#1e40af"><title>R · MLR + FIML · bfi · std.N4 · 7.13 × 10⁻⁸</title></circle>
+<path d="M628.149 699l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="654.149" y="697" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">7.13 × 10⁻⁸</text>
+<circle cx="697.678" cy="721" r="5" fill="#b45309"><title>R · MLR + FIML · bfi · chiSquare · 2.91 × 10⁻⁵</title></circle>
+<path d="M703.678 721l12 -8h8" stroke="#b45309" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="729.678" y="719" text-anchor="start" fill="#b45309" font-size="16" font-weight="650">2.91 × 10⁻⁵</text>
+<path d="M22 737L938 737" stroke="#e2e8f0"/>
+<text x="22" y="763" text-anchor="start" fill="#172554" font-size="16" font-weight="600">CFA</text>
+<circle cx="27" cy="778" r="5" fill="#1e40af"><title>Standardized loading</title></circle>
+<text x="39" y="783" text-anchor="start" fill="#475569" font-size="14" font-weight="400">Std. loading</text>
+<circle cx="144" cy="778" r="5" fill="#b45309"><title>χ²</title></circle>
+<text x="156" y="783" text-anchor="start" fill="#475569" font-size="14" font-weight="400">χ²</text>
+<path d="M232 738L232 795" stroke="#edf2f7"/>
+<path d="M294 738L294 795" stroke="#edf2f7"/>
+<path d="M366 738L366 795" stroke="#edf2f7"/>
+<path d="M452.8 738L452.8 795" stroke="#edf2f7"/>
+<path d="M539.6 738L539.6 795" stroke="#edf2f7"/>
+<path d="M626.4 738L626.4 795" stroke="#edf2f7"/>
+<path d="M713.2 738L713.2 795" stroke="#edf2f7"/>
+<path d="M800 738L800 795" stroke="#edf2f7"/>
+<text x="64" y="763" text-anchor="start" fill="#475569" font-size="14" font-weight="400">WLSMV</text>
+<circle cx="577.586" cy="757" r="5" fill="#1e40af"><title>R · WLSMV · bfi · std.N5 · 2.06 × 10⁻⁹</title></circle>
+<path d="M583.586 757l12 -8h8" stroke="#1e40af" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="609.586" y="755" text-anchor="start" fill="#1e40af" font-size="16" font-weight="650">2.06 × 10⁻⁹</text>
+<circle cx="672.217" cy="779" r="5" fill="#b45309"><title>R · WLSMV · bfi · chiSquare · 3.83 × 10⁻⁶</title></circle>
+<path d="M678.217 779l12 -8h8" stroke="#b45309" stroke-width="1.25" fill="none" stroke-linejoin="round"/>
+<text x="704.217" y="777" text-anchor="start" fill="#b45309" font-size="16" font-weight="650">3.83 × 10⁻⁶</text>
+</g>
+</svg>

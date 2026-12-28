@@ -1,5 +1,6 @@
 import { tx } from '../locale.ts'
 import { vector } from '../validation.ts'
+import { integerCounts } from './frequency.ts'
 
 /**
  * Partition one numeric column into k nonempty groups with minimum within-group
@@ -13,8 +14,14 @@ import { vector } from '../validation.ts'
  */
 export function kmeans1d(values: readonly number[], k: number): number[] {
   vector(values)
+  const counts = integerCounts(values)
   const freq = new Map<number, number>()
-  for (const x of values) freq.set(x, (freq.get(x) ?? 0) + 1)
+  if (counts) {
+    const { bins, low } = counts
+    for (let i = 0; i < bins.length; i++) if (bins[i]) freq.set(low + i, bins[i])
+  } else {
+    for (const x of values) freq.set(x, (freq.get(x) ?? 0) + 1)
+  }
   const n = freq.size
   if (!Number.isInteger(k) || k < 1 || k > n)
     throw new RangeError(
@@ -109,5 +116,12 @@ export function kmeans1d(values: readonly number[], k: number): number[] {
     partition(mid, hi, groups - half, label + half)
   }
   partition(0, n, k, 0)
+  if (counts) {
+    const { bins, low } = counts
+    for (const [score, label] of freq) bins[score - low] = label
+    const labels = Array<number>(values.length)
+    for (let i = 0; i < values.length; i++) labels[i] = bins[values[i] - low]
+    return labels
+  }
   return values.map((x) => freq.get(x) ?? 0)
 }

@@ -1,6 +1,5 @@
 import { tx } from '../../locale.ts'
-import { mean, vari } from '../base.ts'
-import { inferT, type Alternative } from './inference.ts'
+import { inferT, independentStats, type Alternative } from './inference.ts'
 
 /**
  * Welch's t-test
@@ -43,28 +42,24 @@ export class WelchTTest {
     this.alpha = alpha
     this.twoside = alternative === 'two.sided'
     this.mu = mu
-    this.meanA = mean(a)
-    this.meanB = mean(b)
+    const { x, y, difference, pooled } = independentStats(a, b)
+    this.meanA = x.mean
+    this.meanB = y.mean
     this.dfA = a.length - 1
     this.dfB = b.length - 1
-    this.meanDiff = this.meanA - this.meanB
-    const variA = vari(a, true, this.meanA)
-    const variB = vari(b, true, this.meanB)
-    this.stdA = Math.sqrt(variA)
-    this.stdB = Math.sqrt(variB)
+    this.meanDiff = difference
+    this.stdA = x.sd
+    this.stdB = y.sd
     const semA = this.stdA / Math.sqrt(a.length)
     const semB = this.stdB / Math.sqrt(b.length)
-    this.sem = Math.sqrt(semA ** 2 + semB ** 2)
-    const up = (variA / a.length + variB / b.length) ** 2
-    const down1 = variA ** 2 / (a.length ** 2 * this.dfA)
-    const down2 = variB ** 2 / (b.length ** 2 * this.dfB)
-    this.df = up / (down1 + down2)
+    this.sem = Math.hypot(semA, semB)
+    // 先除以合并标准误，使四次方始终在 [0, 1] 内。
+    this.df = 1 / ((semA / this.sem) ** 4 / this.dfA + (semB / this.sem) ** 4 / this.dfB)
     const result = inferT(this.meanDiff, mu, this.sem, this.df, alpha, alternative)
     this.t = result.t
     this.p = result.p
     this.ci = result.ci
-    const variance = (variA * this.dfA + variB * this.dfB) / (this.dfA + this.dfB)
-    this.cohenD = (this.meanDiff - this.mu) / Math.sqrt(variance)
+    this.cohenD = result.delta / pooled
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
   /**

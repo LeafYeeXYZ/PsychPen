@@ -1,7 +1,29 @@
+import { integerCounts } from './frequency.ts'
+import {
+  centeredProduct,
+  centeredSquares,
+  meanOffset,
+  MIN_NORMAL,
+  scaleForCorrelation,
+  spread,
+  standardizedMoment,
+} from './moments.ts'
+
 /** @inline */
 type Sample = number[] | Float64Array
 
 export function sortedCopy(data: Sample) {
+  const counts = integerCounts(data)
+  if (counts) {
+    const { low, bins } = counts
+    const out = new Float64Array(data.length)
+    let start = 0
+    for (let i = 0; i < bins.length; i++) {
+      if (bins[i]) out.fill(low + i, start, start + bins[i])
+      start += bins[i]
+    }
+    return out
+  }
   // oxlint-disable-next-line unicorn/no-array-sort -- 数值缓冲区按数值原地排序，输入保持原顺序。
   return new Float64Array(data).sort()
 }
@@ -19,11 +41,20 @@ export function sortedCopy(data: Sample) {
  * ```
  */
 export function sum(n: Sample): number {
-  let r = 0
+  // Neumaier 补偿求和，保留不同量级的数相加时丢失的低位。
+  let r = 0,
+    correction = 0
   for (let i = 0; i < n.length; i++) {
-    r += n[i]
+    const v = n[i],
+      next = r + v
+    correction += Math.abs(r) >= Math.abs(v) ? r - next + v : v - next + r
+    r = next
   }
-  return r
+  if (Number.isFinite(r)) return r + correction
+  if (Number.isNaN(r) || !n.every(Number.isFinite)) return r
+  // 部分和可能先溢出，后续异号观测又使总和回到可表示的范围。
+  const scale = 2 ** (Math.floor(Math.log2(n.length)) + 1)
+  return sum(n.map((v) => v / scale)) * scale
 }
 
 /**
@@ -41,7 +72,16 @@ export function sum(n: Sample): number {
 export function mean(data: Sample): number {
   // 重复累加 0.1 等小数会产生舍入误差，使常数列被误判为有变异。
   if (data.length && data.every((value) => value === data[0])) return data[0]
-  return sum(data) / data.length
+  const total = sum(data)
+  if (Number.isFinite(total)) return total / data.length
+  // 有限观测的和可能溢出，而均值仍然有限。
+  const scaled = data.map((v) => v / data.length)
+  return sum(scaled)
+}
+
+function midpoint(a: number, b: number) {
+  const total = a + b
+  return Number.isFinite(total) ? total / 2 : a / 2 + b / 2
 }
 
 /**
@@ -61,11 +101,9 @@ export function mean(data: Sample): number {
  */
 export function median(data: Sample, sorted = false): number {
   const n = data.length
-  const a = sorted ? data : data.toSorted((x, y) => x - y)
-  if (n % 2 === 0) {
-    return (a[n >> 1] + a[(n >> 1) - 1]) / 2
-  }
-  return a[n >> 1]
+  const a = sorted ? data : sortedCopy(data)
+  const i = n >>> 1
+  return n % 2 === 0 ? midpoint(a[i - 1], a[i]) : a[i]
 }
 
 /**
@@ -84,10 +122,16 @@ export function median(data: Sample, sorted = false): number {
  */
 export function quantile(data: Sample, q: number, sorted = false): number {
   const n = data.length
-  const a = sorted ? data : data.toSorted((x, y) => x - y)
+  const a = sorted ? data : sortedCopy(data)
   const i = Math.floor(q * (n - 1))
   const f = q * (n - 1) - i
-  return f === 0 ? a[i] : a[i] + f * (a[i + 1] - a[i])
+  if (f === 0) return a[i]
+  const low = a[i],
+    high = a[i + 1]
+  if (f === 0.5) return midpoint(low, high)
+  // 异号端点的间距可能溢出，直接加权可保留有限的分位数。
+  if (low < 0 && high > 0) return (1 - f) * low + f * high
+  return f < 0.5 ? low + f * (high - low) : high - (1 - f) * (high - low)
 }
 
 /**
@@ -179,12 +223,9 @@ export function range(data: number[], sorted = false): number {
  * ```
  */
 export function ss(data: Sample, _mean?: number): number {
-  const m = _mean ?? mean(data)
-  let r = 0
-  for (let i = 0; i < data.length; i++) {
-    r += (data[i] - m) ** 2
-  }
-  return r
+  return _mean == null
+    ? centeredSquares(data, data[0], meanOffset(data))
+    : centeredSquares(data, 0, _mean)
 }
 
 /**
@@ -233,12 +274,9 @@ export function sp(a: Sample, b: Sample, _mean?: [number, number]): number {
   if (n !== b.length) {
     throw new Error('the length of a and b must be the same')
   }
-  const m = _mean ?? [mean(a), mean(b)]
-  let r = 0
-  for (let i = 0; i < n; i++) {
-    r += (a[i] - m[0]) * (b[i] - m[1])
-  }
-  return r
+  return _mean
+    ? centeredProduct(a, b, 0, 0, ..._mean)
+    : centeredProduct(a, b, a[0], b[0], meanOffset(a), meanOffset(b))
 }
 
 /**
@@ -281,25 +319,7 @@ export function cov(a: number[], b: number[], sample = true, _mean?: [number, nu
  * @see https://en.wikipedia.org/wiki/Kurtosis
  */
 export function kurtosis(data: number[], sample = true, _mean?: number): number {
-  const n = data.length
-  const m = _mean ?? mean(data)
-  if (sample) {
-    let rT = 0
-    let rB = 0
-    for (let i = 0; i < n; i++) {
-      rT += (data[i] - m) ** 4
-      rB += (data[i] - m) ** 2
-    }
-    rT /= n
-    rB /= n
-    return rT / rB ** 2 - 3
-  }
-  const s = std(data, false, m)
-  let r = 0
-  for (let i = 0; i < n; i++) {
-    r += ((data[i] - m) / s) ** 4
-  }
-  return r / n
+  return standardizedMoment(data, 4, _mean) - (sample ? 3 : 0)
 }
 
 /**
@@ -307,7 +327,7 @@ export function kurtosis(data: number[], sample = true, _mean?: number): number 
  *
  * 计算数组所有元素的偏度
  * @param data numbers
- * @param sample whether to calculate the sample skewness (default is true)
+ * @param _sample Both modes use the third standardized moment.
  * @param _mean mean if already calculated
  * @returns skewness of numbers
  * @example
@@ -317,26 +337,8 @@ export function kurtosis(data: number[], sample = true, _mean?: number): number 
  * ```
  * @see https://en.wikipedia.org/wiki/Skewness
  */
-export function skewness(data: number[], sample = true, _mean?: number): number {
-  const n = data.length
-  const m = _mean ?? mean(data)
-  if (sample) {
-    let rT = 0
-    let rB = 0
-    for (let i = 0; i < n; i++) {
-      rT += (data[i] - m) ** 3
-      rB += (data[i] - m) ** 2
-    }
-    rT /= n
-    rB /= n
-    return rT / rB ** 1.5
-  }
-  const s = std(data, false, m)
-  let r = 0
-  for (let i = 0; i < n; i++) {
-    r += ((data[i] - m) / s) ** 3
-  }
-  return r / n
+export function skewness(data: number[], _sample = true, _mean?: number): number {
+  return standardizedMoment(data, 3, _mean)
 }
 
 /**
@@ -354,7 +356,7 @@ export function skewness(data: number[], sample = true, _mean?: number): number 
  * ```
  */
 export function vari(data: Sample, sample = true, _mean?: number): number {
-  return ss(data, _mean) / (data.length - (sample ? 1 : 0))
+  return spread(data, sample, _mean).variance
 }
 
 /**
@@ -372,7 +374,7 @@ export function vari(data: Sample, sample = true, _mean?: number): number {
  * ```
  */
 export function std(data: Sample, sample = true, _mean?: number): number {
-  return Math.sqrt(vari(data, sample, _mean))
+  return spread(data, sample, _mean).sd
 }
 
 /**
@@ -394,8 +396,54 @@ export function corr(a: number[], b: number[], _mean?: [number, number]): number
   if (a.length !== b.length) {
     throw new Error('the length of a and b must be the same')
   }
-  const m = _mean ?? [mean(a), mean(b)]
-  return sp(a, b, m) / Math.sqrt(ss(a, m[0]) * ss(b, m[1]))
+  const ax = _mean ? 0 : a[0],
+    bx = _mean ? 0 : b[0]
+  const da = _mean?.[0] ?? meanOffset(a),
+    db = _mean?.[1] ?? meanOffset(b)
+  // 一次读取同时算平方和与交叉积。分块和两两相加顺序与相关矩阵一致。
+  let xx = 0,
+    yy = 0,
+    xy = 0
+  for (let start = 0; start < a.length; start += 128) {
+    let aa = 0,
+      bb = 0,
+      ab = 0
+    const end = Math.min(start + 128, a.length)
+    let i = start
+    for (; i + 3 < end; i += 4) {
+      const x0 = a[i] - ax - da,
+        x1 = a[i + 1] - ax - da,
+        x2 = a[i + 2] - ax - da,
+        x3 = a[i + 3] - ax - da
+      const y0 = b[i] - bx - db,
+        y1 = b[i + 1] - bx - db,
+        y2 = b[i + 2] - bx - db,
+        y3 = b[i + 3] - bx - db
+      aa += x0 * x0 + x1 * x1 + (x2 * x2 + x3 * x3)
+      bb += y0 * y0 + y1 * y1 + (y2 * y2 + y3 * y3)
+      ab += x0 * y0 + x1 * y1 + (x2 * y2 + x3 * y3)
+    }
+    for (; i < end; i++) {
+      const x = a[i] - ax - da,
+        y = b[i] - bx - db
+      aa += x * x
+      bb += y * y
+      ab += x * y
+    }
+    xx += aa
+    yy += bb
+    xy += ab
+  }
+  const product = xx * yy
+  if (xx >= MIN_NORMAL && yy >= MIN_NORMAL && Number.isFinite(xx) && Number.isFinite(yy)) {
+    if (product >= MIN_NORMAL && Number.isFinite(product)) return xy / Math.sqrt(product)
+    return xy / Math.sqrt(xx) / Math.sqrt(yy)
+  }
+  if (_mean) return NaN
+  // 单列平方和本身溢出或下溢时，在标准化后的量纲上重算。
+  const x = scaleForCorrelation(a),
+    y = scaleForCorrelation(b)
+  return x && y ? corr(x, y) : NaN
 }
 
 /**

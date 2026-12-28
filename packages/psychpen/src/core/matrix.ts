@@ -1,4 +1,5 @@
 import { tx } from '../locale.ts'
+import { centeredProduct, columnStats, MIN_NORMAL, scaleForCorrelation } from './moments.ts'
 /**
  * 按行存储模型的小型矩阵。观测数据另按列存储，不构造 n × n 投影矩阵。
  * @inline
@@ -12,7 +13,9 @@ export function dot(x: Vector, y: Vector) {
   return s
 }
 export function zeros(rows: number, cols = rows): Matrix {
-  return Array.from({ length: rows }, () => Array<number>(cols).fill(0))
+  const result: Matrix = []
+  for (let i = 0; i < rows; i++) result.push(Array<number>(cols).fill(0))
+  return result
 }
 export function matrix(rows: number, cols: number, at: (i: number, j: number) => number) {
   const a = zeros(rows, cols)
@@ -130,8 +133,12 @@ export function inverse(x: Matrix) {
 
 /** 循环 Jacobi 法。对称矩阵特征值按降序返回，特征向量按列对应。 */
 export function eigen(x: Matrix) {
-  const n = x.length,
-    a = x.map((r) => r.slice()),
+  return eigenInPlace(x.map((r) => r.slice()))
+}
+
+/** 仅用于不再读取的工作矩阵。 */
+export function eigenInPlace(a: Matrix) {
+  const n = a.length,
     vectors = identity(n)
   let max = 0
   for (const row of a) for (const v of row) max = Math.max(max, Math.abs(v))
@@ -179,18 +186,26 @@ export function eigen(x: Matrix) {
   )
 }
 
+// 每列只汇总一次。计算交叉积时再除以两列的范数，无需复制并标准化整份数据。
 export function correlation(columns: Vector[]) {
-  const n = columns[0].length
-  const centered = columns.map((col) => {
-    let mean = 0
-    for (let i = 0; i < n; i++) mean += (col[i] - col[0]) / n
-    const x = new Float64Array(n)
-    for (let i = 0; i < n; i++) x[i] = col[i] - col[0] - mean
-    const norm = Math.sqrt(dot(x, x))
-    if (!(norm > 0 && Number.isFinite(norm)))
+  const stats = columns.map((values) => {
+    const { squares, offset } = columnStats(values)
+    if (squares >= MIN_NORMAL && Number.isFinite(squares)) return { values, squares, offset }
+    const scaled = scaleForCorrelation(values)
+    if (!scaled)
       throw new Error(tx('题目没有变异或取值异常', 'Check for constant items or invalid values'))
-    for (let i = 0; i < n; i++) x[i] /= norm
-    return x
+    return { values: scaled, ...columnStats(scaled) }
   })
-  return symmetric(columns.length, (i, j) => (i === j ? 1 : dot(centered[i], centered[j])))
+  return symmetric(columns.length, (i, j) => {
+    if (i === j) return 1
+    const a = stats[i],
+      b = stats[j],
+      x = a.values,
+      y = b.values
+    const cross = centeredProduct(x, y, x[0], y[0], a.offset, b.offset)
+    const product = a.squares * b.squares
+    return product >= MIN_NORMAL && Number.isFinite(product)
+      ? cross / Math.sqrt(product)
+      : cross / Math.sqrt(a.squares) / Math.sqrt(b.squares)
+  })
 }

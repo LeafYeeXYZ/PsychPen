@@ -1,37 +1,6 @@
 import { tx } from '../../locale.ts'
-import { betacf, gammaln, positiveQuantile, regularizedGamma } from './utils.ts'
+import { betaWeight, betaTail, betaCritical, regularizedGamma } from './utils.ts'
 import { z2p } from './z.ts'
-
-const logRootTwoPi = Math.log(2 * Math.PI) / 2
-
-function correction(a: number) {
-  if (a < 10) return gammaln(a) - (a - 0.5) * Math.log(a) + a - logRootTwoPi
-  const t = 1 / (a * a)
-  return (
-    (1 / 12 +
-      t * (-1 / 360 + t * (1 / 1260 + t * (-1 / 1680 + t * (1 / 1188 - (t * 691) / 360360))))) /
-    a
-  )
-}
-
-// x = r/(1+r)，y = 1/(1+r)。直接算 x^a y^b / B(a,b)，大自由度不相减两个巨大的 log Γ。
-function betaWeight(a: number, b: number, r: number) {
-  const log =
-    a * (Math.log1p(b / a) - Math.log1p(1 / r)) +
-    b * (Math.log1p(a / b) - Math.log1p(r)) +
-    0.5 * Math.log((a * b) / (a + b)) -
-    logRootTwoPi +
-    correction(a + b) -
-    correction(a) -
-    correction(b)
-  return Math.exp(log)
-}
-
-function betaTail(a: number, b: number, r: number, w: number) {
-  return r > (a + 1) / (b + 1)
-    ? (w * betacf(1 / (1 + r), b, a, r / (1 + r))) / b
-    : 1 - (w * betacf(r / (1 + r), a, b, 1 / (1 + r))) / a
-}
 
 // 以 Poisson 众数为起点，向两侧递推权重和 I_y(b, a+j)。从相对权重归一化，避免 exp(-u) 下溢。
 function mixture(a: number, b: number, r: number, u: number, offset: number) {
@@ -67,9 +36,6 @@ function mixture(a: number, b: number, r: number, u: number, offset: number) {
   return sum / mass
 }
 
-const quantile = (p: number, l: number, h: number) =>
-  positiveQuantile(1, (r) => betaTail(l, h, r, betaWeight(l, h, r)) > p)
-
 // F 右尾和双尾 t 共用非中心 beta 展开。单尾 t 再加半整数项，权重总和为 erf(δ/√2)。
 export function noncentralPower(alpha: number, df1: number, df2: number, oneTailed = false) {
   if (
@@ -82,7 +48,8 @@ export function noncentralPower(alpha: number, df1: number, df2: number, oneTail
   const a = df1 / 2,
     b = df2 / 2
   // r 为临界 F × df1 / df2，t 设计中 df1=1、F=t²。反演时只比较较小尾概率。
-  const ratio = tail === 1 ? 0 : tail > 0.5 ? 1 / quantile(1 - tail, b, a) : quantile(tail, a, b)
+  const ratio =
+    tail === 1 ? 0 : tail > 0.5 ? 1 / betaCritical(1 - tail, b, a) : betaCritical(tail, a, b)
   return (lambda: number) => {
     if (!(lambda >= 0 && Number.isFinite(lambda)))
       throw Error(tx('非中心参数无效', 'Invalid noncentrality parameter'))

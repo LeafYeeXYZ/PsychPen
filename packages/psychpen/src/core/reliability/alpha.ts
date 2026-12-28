@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { sum, vari } from '../base.ts'
+import { scaleSummary } from './totals.ts'
 
 /**
  * Homogeneity reliability (Cronbach's alpha)
@@ -29,26 +29,29 @@ export class AlphaReliability {
   constructor(items: number[][], group?: (number | string)[]) {
     const k = items.length
     if (k < 2) {
-      throw new Error('items must have at least two items')
+      throw new RangeError(tx('至少需要两道题', 'At least two items are required'))
     }
     const n = items[0].length
     if (items.some((item) => item.length !== n) || (group && n !== group.length)) {
-      throw new Error('items and group must have the same length')
+      throw new RangeError(
+        tx('题目和分组的样本量须相同', 'Items and groups must have the same length'),
+      )
     }
     if (n < 2)
-      throw new Error(tx('每组至少需要两个有效样本', 'Each group needs at least two valid cases'))
+      throw new RangeError(
+        tx('每组至少需要两个有效样本', 'Each group needs at least two valid cases'),
+      )
     if (group) this.group = Array.from(new Set(group)).toSorted((a, b) => Number(a) - Number(b))
     for (const g of this.group) {
       const samples = group ? items.map((item) => item.filter((_, i) => group[i] === g)) : items
       if (samples[0].length < 2)
         throw new Error(tx('每组至少需要两个有效样本', 'Each group needs at least two valid cases'))
-      const total = samples[0].map((_, i) => sum(samples.map((item) => item[i])))
-      const totalVariance = vari(total)
-      if (!totalVariance || total.every((score) => score === total[0]))
+      const { vt, sv } = scaleSummary(samples)
+      if (!vt)
         throw new Error(
           tx('题目总分没有变异，无法计算信度', 'Reliability requires variation in total scores'),
         )
-      this.alpha.push((k / (k - 1)) * (1 - sum(samples.map((item) => vari(item))) / totalVariance))
+      this.alpha.push((k / (k - 1)) * (1 - sv / vt))
     }
   }
   /**

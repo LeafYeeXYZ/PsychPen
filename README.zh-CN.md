@@ -9,7 +9,7 @@
 
 [在线使用](https://psychpen.leaf.place) · [文档](https://psychpen.leaf.place/docs/) · [API 参考](https://psychpen.leaf.place/docs/api/) · [性能对照](docs/benchmarks.md) · [English](README.md)
 
-在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版使用同一套统计引擎，支持交互式分析、数据可视化和报告导出。
+在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版内置 [**AI 助手**](docs/assistant.md)，可用自然语言处理数据、运行分析、绘图和解读结果。
 
 **48 种统计方法 · 运行时零依赖**
 
@@ -55,7 +55,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## 网页版
 
-导入表格，完成量表计分、统计建模和绘图，将结果导出为 Word 或 Markdown。计算在浏览器中完成。点击主题按钮旁的语言图标可切换中英文。
+在浏览器中完成量表计分、统计建模和绘图，将结果导出为 Word 或 Markdown。
 
 ![300 条模拟记录中阅读兴趣与自主支持的 Spearman 相关](readme/intro-1.png)
 
@@ -63,7 +63,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 2. 在「统计」中搜索 `Spearman`，选择「阅读兴趣」和「自主支持」，点击「计算」。结果为 ρ = .436，双侧 p < .001。
 3. 在「绘图」中选择「基础散点图」，用自主支持做横轴，阅读兴趣做纵轴，[显示线性拟合与置信带](readme/intro-2.png)。点击「生成」，再保存 SVG 或 300、600 dpi 的 PNG。
 
-用 [18 种统计图](docs/plots.md)展示分布、重复测量、相关和效应量。图和表可以一起导出到 Word 或 Markdown。
+用 [18 种统计图](docs/plots.md)展示分布、重复测量、相关和效应量。
 
 ## 统计方法
 
@@ -75,25 +75,17 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## 性能
 
-同一台 Apple M3 上使用相同的模拟数据。PsychPen 和 webR 在 Node.js 中运行，原生 R 通过 Rscript 运行。下表为预热后 7 轮的单次耗时中位数，单位为毫秒，不含启动、加载包和读取文件的时间。
+在 Apple M3 上预热后，PsychPen 在 21 个公开数据集的 **72 组测试中全部用时最短**。相对 R 和 webR，中位加速倍数分别为 **19.2 倍**和 **110 倍**。
 
-| 方法               |      N | PsychPen |      R |   webR |
-| ------------------ | -----: | -------: | -----: | -----: |
-| Spearman 相关      |    240 |   0.0225 | 0.0716 | 0.4133 |
-| 三元线性回归       |    240 |   0.0187 | 0.2547 | 1.4200 |
-| 二元 Logistic 回归 |    240 |   0.0836 | 0.5045 | 2.1333 |
-| 混合模型 · REML    |    169 |   0.9514 | 15.420 | 48.333 |
-| CFA · MLR          |    240 |   1.7019 | 113.75 | 373.00 |
-| 路径分析 · ML      |    240 |   0.2932 | 20.404 | 74.000 |
-| 三元线性回归       | 12,000 |   0.6445 | 1.2053 | 4.5000 |
-
-[全部 13 个用例、首次调用和测试条件](docs/benchmarks.md) · [逐轮数据](docs/package-benchmarks.csv)
+![PsychPen 耗时最长的 8 组分析，比较三方耗时及相对倍数](readme/performance.svg)
 
 ## 数值一致性
 
-对照 95 个未舍入数值，PsychPen 与 R、webR 的最大绝对差分别为 8.032 × 10⁻⁷ 和 8.029 × 10⁻⁷，均出现在 CFA 的校正 χ²。三元线性回归的最大绝对差为 1.72 × 10⁻¹²。
+与 R 对照的 454 项结果中，**347 项相差不超过 10⁻⁹**。图中 4 组验证性因子分析的标准化载荷最多相差 **3.44 × 10⁻⁷**，χ² 最多相差 **2.91 × 10⁻⁵**。
 
-[95 个数值逐项对照](docs/package-accuracy.csv) · [模型设定](docs/benchmarks.md) · [更多 R 对照](docs/verification.md)
+![PsychPen 与 R 各项统计量的绝对差](readme/agreement.svg)
+
+[全部结果与数据来源](docs/benchmarks.md) · [逐轮耗时](docs/package-benchmarks.csv) · [R 对照](docs/package-accuracy.csv)
 
 ## 文档
 

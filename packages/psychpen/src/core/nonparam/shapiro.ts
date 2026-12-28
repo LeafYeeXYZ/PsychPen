@@ -9,9 +9,7 @@ function weights(n: number) {
   let ss = 0
   for (let i = 0; i < a.length; i++) {
     const p = (i + 0.625) / (n + 0.25)
-    const z = p2z(p)
-    // 一次牛顿迭代消除分位数初值的舍入误差。
-    a[i] = -z + (z2p(z) - p) * Math.sqrt(2 * Math.PI) * Math.exp((z * z) / 2)
+    a[i] = -p2z(p)
     ss += 2 * a[i] ** 2
   }
   const norm = Math.sqrt(ss)

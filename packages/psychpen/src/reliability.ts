@@ -1,9 +1,12 @@
 export * from './core/reliability/index.ts'
 export * from './core/reliability/icc.ts'
 
-import { corr, mean, std, sum, vari } from './core/base.ts'
+import { sortedCopy } from './core/base.ts'
+import { p2z } from './core/distribution/z.ts'
+import { meanOffset } from './core/moments.ts'
+import { scaleSummary } from './core/reliability/totals.ts'
 import { tx } from './locale.ts'
-import { choice, columns, tableTotal } from './validation.ts'
+import { choice, columns, invalidValue, tableTotal } from './validation.ts'
 
 /** Cohen's kappa for a square table. Both raters must share the same category order. */
 export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic' = 'none') {
@@ -12,19 +15,35 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
   if (counts.length !== counts[0].length)
     throw new RangeError(tx('Kappa 需要方阵', 'Kappa requires a square table'))
   const k = counts.length
-  const a = counts.map((row) => sum(row) / n),
-    b = counts.map((_, j) => sum(counts.map((r) => r[j])) / n)
-  const dis = counts.map((row, i) =>
-    row.map((_, j) =>
-      weight === 'none'
-        ? Number(i !== j)
-        : (Math.abs(i - j) / (k - 1)) ** (weight === 'linear' ? 1 : 2),
-    ),
-  )
-  const obs = sum(counts.map((row, i) => sum(row.map((x, j) => (x / n) * dis[i][j]))))
-  const expectedA = dis.map((row) => sum(row.map((d, j) => d * b[j])))
-  const expectedB = dis.map((_, j) => sum(dis.map((row, i) => row[j] * a[i])))
-  const exp = sum(expectedA.map((d, i) => d * a[i]))
+  // 权重只取决于两次评分的距离。只保留边际与各类别的期望分歧。
+  const distances = counts.map((_, i) => {
+    if (weight === 'none') return Number(i !== 0)
+    const d = i / (k - 1)
+    return weight === 'linear' ? d : d * d
+  })
+  const a = Array<number>(k).fill(0),
+    b = Array<number>(k).fill(0)
+  let obs = 0
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) {
+      const count = counts[i][j]
+      a[i] += count
+      b[j] += count
+      obs += count * distances[Math.abs(i - j)]
+    }
+  }
+  obs /= n
+  const expectedA = Array<number>(k).fill(0),
+    expectedB = Array<number>(k).fill(0)
+  let exp = 0
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) {
+      const d = distances[Math.abs(i - j)]
+      expectedA[i] += d * (b[j] / n)
+      expectedB[j] += d * (a[i] / n)
+    }
+    exp += expectedA[i] * (a[i] / n)
+  }
   if (!(exp > 0))
     throw new Error(
       tx(
@@ -32,16 +51,19 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
         'No comparable variation in categories across the two columns.',
       ),
     )
-  const value = 1 - obs / exp
-  // 多项分布的 delta 法，两个边际均由同一张表估计。
-  const influence = counts.flatMap((row, i) =>
-    row.map((x, j) => ({
-      p: x / n,
-      d: -dis[i][j] / exp + (obs * (expectedA[i] + expectedB[j])) / exp ** 2,
-    })),
-  )
-  const avg = sum(influence.map(({ p, d }) => p * d))
-  const se = Math.sqrt(sum(influence.map(({ p, d }) => p * (d - avg) ** 2)) / n)
+  const ratio = obs / exp
+  const value = 1 - ratio
+  // 多项分布的 delta 法。梯度的加权均值为 obs / exp，可直接累计中心化平方和。
+  let variance = 0
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) {
+      if (!counts[i][j]) continue
+      const d = ratio * (expectedA[i] + expectedB[j] - exp) - distances[Math.abs(i - j)]
+      variance += counts[i][j] * d * d
+    }
+  }
+  const se = Math.sqrt(variance) / (n * exp)
+  const margin = p2z(0.975) * se
   return {
     n,
     observed: 1 - obs,
@@ -50,7 +72,7 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
     se,
     ci:
       se > 0
-        ? ([Math.max(-1, value - 1.96 * se), Math.min(1, value + 1.96 * se)] as [number, number])
+        ? ([Math.max(-1, value - margin), Math.min(1, value + margin)] as [number, number])
         : undefined,
   }
 }
@@ -60,7 +82,6 @@ export function itemAnalysis(
   data: number[][],
   { lower, upper, reverse = [] }: { lower: number; upper: number; reverse?: number[] },
 ) {
-  columns(data)
   if (data.length < 2)
     throw new Error(tx('每个分量表至少选两题', 'Select at least two items per subscale.'))
   if (!Number.isFinite(lower) || !Number.isFinite(upper) || !(upper > lower))
@@ -72,55 +93,88 @@ export function itemAnalysis(
     throw new Error(
       tx('反向题必须在所选题目中', 'Choose reverse-keyed items from the selected items.'),
     )
-  const items = data.map((col, i) => {
-    if (col.some((v) => v < lower || v > upper))
-      throw new Error(
-        tx(
-          '存在超出计分范围的值，请核对缺失编码及上下限',
-          'Some values fall outside the scoring range. Check missing codes and score bounds.',
-        ),
-      )
-    return reverse.includes(i) ? col.map((v) => lower + (upper - v)) : col
-  })
-  const n = items[0].length,
-    k = items.length
+  const n = data[0].length,
+    k = data.length
   if (n < 3)
     throw new Error(tx('至少需要三条完整记录', 'At least three complete cases are required.'))
-  const total = items[0].map((_, i) => sum(items.map((col) => col[i])))
-  const vt = vari(total)
+  const half = Number.isFinite(upper - lower) ? 1 : 0.5
+  const span = upper * half - lower * half
+  const items = data.map((col, i) => {
+    if (col.length !== n)
+      throw new RangeError(tx('各列行数须相同', 'Columns must have the same length'))
+    const flipped: number[] | undefined = reverse.includes(i) ? [] : undefined
+    for (let j = 0; j < n; j++) {
+      const v = col[j]
+      if (!Number.isFinite(v)) invalidValue()
+      if (v < lower || v > upper)
+        throw new Error(
+          tx(
+            '存在超出计分范围的值，请核对缺失编码及上下限',
+            'Some values fall outside the scoring range. Check missing codes and score bounds.',
+          ),
+        )
+      if (flipped) flipped.push(half === 1 ? lower + (upper - v) : lower + upper - v)
+    }
+    return flipped ?? col
+  })
+  const {
+    columns: working,
+    unit,
+    total,
+    totalMean,
+    vt,
+    means,
+    offsets,
+    vs,
+    sv,
+  } = scaleSummary(items)
   if (!(vt > 0))
     throw new Error(
       tx('总分没有变异，请检查计分方向', 'Total scores are constant. Check scoring directions.'),
     )
-  const vs = items.map((v) => vari(v)),
-    sv = sum(vs)
   const alpha = (k / (k - 1)) * (1 - sv / vt)
-  const order = total.map((_, i) => i).toSorted((a, b) => total[a] - total[b])
+  const sorted = sortedCopy(total)
   const m = Math.max(1, Math.round(n * 0.27))
-  // 在高低组边界按同分人数分配权重，避免输入顺序改变区分度。
-  function tailWeights(sorted: number[]) {
-    const cutoff = total[sorted[m - 1]]
-    const tied = sorted.filter((i) => total[i] === cutoff).length
-    const weight = (m - sorted.findIndex((i) => total[i] === cutoff)) / tied
-    return sorted
-      .map((index, j) => ({ index, w: total[index] === cutoff ? weight : j < m ? 1 : 0 }))
-      .filter((v) => v.w > 0)
+  // 截点并列时按人数平分权重。两端可能落在同一个分值上。
+  function tailWeight(index: number, direction: number) {
+    const cutoff = sorted[index]
+    let first = index,
+      last = index
+    while (sorted[first - 1] === cutoff) first--
+    while (sorted[last + 1] === cutoff) last++
+    const beyond = direction < 0 ? first : n - 1 - last
+    const fraction = (m - beyond) / (last - first + 1)
+    return (v: number) => (v === cutoff ? fraction : Number((v - cutoff) * direction > 0))
   }
-  const low = tailWeights(order),
-    high = tailWeights(order.toReversed())
-  const details = items.map((col, i) => {
-    const rest = total.map((v, j) => v - col[j])
-    const vr = vari(rest)
+  const low = tailWeight(m - 1, -1),
+    high = tailWeight(n - m, 1)
+  const weights = total.map((v) => high(v) - low(v))
+  const rest = new Float64Array(n)
+  const details = working.map((col, i) => {
+    let contrast = 0
+    for (let j = 0; j < n; j++) {
+      const shifted = col[j] - col[0]
+      rest[j] = total[j] - shifted
+      contrast += weights[j] * shifted
+    }
+    // 每列和总分均相对首例计分，rest[0] 恒为零。
+    const center = meanOffset(rest)
+    let squares = 0,
+      cross = 0
+    for (let j = 0; j < n; j++) {
+      const d = rest[j] - center
+      squares += d * d
+      cross += d * (col[j] - col[0] - offsets[i])
+    }
+    const vr = squares / (n - 1)
     const deleted = k > 2 && vr > 0 ? ((k - 1) / (k - 2)) * (1 - (sv - vs[i]) / vr) : NaN
-    const top = sum(high.map(({ index, w }) => col[index] * w)) / m
-    const bottom = sum(low.map(({ index, w }) => col[index] * w)) / m
     return {
       reversed: reverse.includes(i),
-      mean: mean(col),
-      sd: std(col),
-      difficulty: (mean(col) - lower) / (upper - lower),
-      discrimination: (top - bottom) / (upper - lower),
-      citc: vs[i] > 0 && vr > 0 ? corr(col, rest) : NaN,
+      mean: means[i],
+      sd: Math.sqrt(vs[i]) * unit,
+      difficulty: (means[i] * half - lower * half) / span,
+      discrimination: ((contrast / m) * (unit * half)) / span,
+      citc: vs[i] > 0 && vr > 0 ? cross / (Math.sqrt(vs[i] * (n - 1)) * Math.sqrt(squares)) : NaN,
       alphaIfDeleted: deleted,
     }
   })
@@ -128,33 +182,33 @@ export function itemAnalysis(
     n,
     k,
     alpha,
-    totalMean: mean(total),
-    totalSD: std(total),
-    itemMean: mean(total) / k,
+    totalMean,
+    totalSD: Math.sqrt(vt) * unit,
+    itemMean: totalMean / k,
     tailSize: m,
     details,
     scores: items,
   }
 }
 
+import { AlphaReliability } from './core/reliability/alpha.ts'
+import { pairedCorrelation } from './core/reliability/corr.ts'
+import { spearmanBrown } from './core/reliability/half.ts'
 import { intraclass } from './core/reliability/icc.ts'
-import { AlphaReliability, CorrReliability, HalfReliability } from './core/reliability/index.ts'
 
 /** Raw Cronbach's alpha. Supply item columns in their scored direction. */
 export function cronbachAlpha(items: number[][]) {
-  columns(items, 2, 2)
   return new AlphaReliability(items).alpha[0]
 }
 
 export function testRetest(x: number[], y: number[]) {
   columns([x, y], 2, 2)
-  return new CorrReliability(x, y).r[0]
+  return pairedCorrelation(x, y)
 }
 
 /** Spearman–Brown corrected reliability for two sets of half scores. */
 export function splitHalf(x: number[], y: number[]) {
-  columns([x, y], 2, 2)
-  return new HalfReliability(x, y).r[0]
+  return spearmanBrown(testRetest(x, y))
 }
 
 /** One column per rater, aligned by subject. */

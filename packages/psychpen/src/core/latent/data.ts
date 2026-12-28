@@ -1,5 +1,6 @@
 import { tx } from '../../locale.ts'
 import { symmetric, type Matrix } from '../matrix.ts'
+import { standardizedGroups } from '../moments.ts'
 
 export type Estimator = 'ML' | 'MLR' | 'WLSMV'
 /** @inline */
@@ -50,26 +51,14 @@ export function standardize({ groups, sizes, estimator }: ModelInput) {
   checkParameters((2 * p - ordinal) * groups.length)
   const center = Array<number>(p).fill(0),
     scale = Array<number>(p).fill(1)
+  const data = groups.map((cols) => cols.slice())
   for (let i = ordinal; i < p; i++) {
-    let start = NaN,
-      sum = 0,
-      count = 0
-    for (const group of groups)
-      for (const x of group[i])
-        if (Number.isFinite(x)) {
-          if (!count) start = x
-          sum += x - start
-          count++
-        }
-    const average = sum / count
-    let ss = 0
-    for (const group of groups)
-      for (const x of group[i]) if (Number.isFinite(x)) ss += (x - start - average) ** 2
-    const sd = Math.sqrt(ss / count)
-    if (!(sd > 0 && Number.isFinite(sd)))
+    const result = standardizedGroups(groups.map((group) => group[i]))
+    if (!result)
       throw new Error(tx('变量缺少变异或有效观测', 'Insufficient variation or valid observations'))
-    center[i] = start + average
-    scale[i] = sd
+    center[i] = result.mean
+    scale[i] = result.sd
+    for (let g = 0; g < data.length; g++) data[g][i] = result.columns[g]
   }
   let pos = 0
   for (const size of sizes) {
@@ -77,9 +66,6 @@ export function standardize({ groups, sizes, estimator }: ModelInput) {
     center.push(0)
     pos += size
   }
-  const data = groups.map((cols) =>
-    cols.map((col, j) => (j < ordinal ? col : col.map((v) => (v - center[j]) / scale[j]))),
-  )
   return { data, p, ordinal, center, scale, n: data.reduce((s, cols) => s + cols[0].length, 0) }
 }
 export type Data = ReturnType<typeof standardize>

@@ -179,7 +179,7 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
   const result = minimize(model.initial, objective(samples, model, n), {
     metric: metric(samples, model, n),
     iterations: 800,
-    tolerance: 2e-9,
+    tolerance: 1e-12,
   })
   if (!result.converged)
     throw new Error(
@@ -199,7 +199,7 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
   const info = inference(samples, deltas, n, k)
   const vcov = robustCovariance(samples, model, fits, estimates, n, info.j)
   const test = adjusted(result.value * 2 * n, df, info.trace, info.trace2)
-  const srmr = residualIndex(samples, fits, data.center, data.scale, false)
+  const srmr = residualIndex(samples, fits)
   // WLSMV 的 RMSEA 点估计采用 N − 组数。区间延续原报告按 N 反演非中心 χ²。
   const stats = measures(test, ctx.baseline, n, groups.length, srmr, NaN, k, n - groups.length)
   return {

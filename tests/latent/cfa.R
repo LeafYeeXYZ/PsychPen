@@ -21,8 +21,7 @@ analyze <- function() {
         control = if(refine) list(reltol=1e-14,maxit=10000) else list(), return.fit = TRUE))
     }
     lavaan::cfa(syntax, data = dat, estimator = estimator, missing = missingMethod,
-      # Mplus 兼容模式会默认约束多组载荷和截距。形态等价模型须从组间自由估计起步。
-      mimic = if (ordinal || grouped) "lavaan" else "Mplus", meanstructure = TRUE,
+      meanstructure = TRUE,
       ordered = if (ordinal) items else NULL, parameterization = if (ordinal) "theta" else "delta",
       # lavaan 默认按首个观测出现的顺序分组，这里显式采用前端编码的顺序。
       group = if (grouped) "Grp" else NULL,

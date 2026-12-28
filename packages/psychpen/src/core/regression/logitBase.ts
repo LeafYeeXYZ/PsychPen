@@ -13,8 +13,7 @@ export const rankError = () =>
     'Model fit failed. Check collinearity, separation, sparse categories and scaling',
   )
 
-export function sigmoid(x: number) {
-  const t = Math.exp(-Math.abs(x))
+export function sigmoid(x: number, t = Math.exp(-Math.abs(x))) {
   return x >= 0 ? 1 / (1 + t) : t / (1 + t)
 }
 

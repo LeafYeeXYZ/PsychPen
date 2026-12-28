@@ -1,15 +1,16 @@
 import { tx } from '../../locale.ts'
-import { mean, sp, ss } from '../base.ts'
+import { corr } from '../base.ts'
 import { p2z, t2p } from '../distribution/index.ts'
+import { centeredProduct, columnStats, MIN_NORMAL } from '../moments.ts'
 
 /** 只在同一批完整观测内复用列统计量，缺失处理和行顺序由调用方统一。 */
 export function pearsonSample(values: number[]) {
-  const center = mean(values)
-  return { values, center, squares: ss(values, center) }
+  const { mean: center, squares, offset } = columnStats(values)
+  return { values, center, squares, offset }
 }
 
 /** @inline */
-type Sample = number[] | ReturnType<typeof pearsonSample>
+type Sample = number[] | { values: number[]; center: number; squares: number; offset?: number }
 
 /**
  * Pearson correlation test
@@ -40,10 +41,8 @@ export class PearsonCorrTest {
 	 * @throws {Error} 两个变量的有效记录数须相同
 	 */
   constructor(x: Sample, y: Sample, alpha = 0.05) {
-    const a = Array.isArray(x) ? pearsonSample(x) : x
-    const b = Array.isArray(y) ? pearsonSample(y) : y
-    const n = a.values.length
-    if (n !== b.values.length)
+    const n = Array.isArray(x) ? x.length : x.values.length
+    if (n !== (Array.isArray(y) ? y.length : y.values.length))
       throw new Error(
         tx(
           '两个变量的有效记录数须相同',
@@ -56,7 +55,23 @@ export class PearsonCorrTest {
       )
     this.alpha = alpha
     this.df = n - 2
-    const r = sp(a.values, b.values, [a.center, b.center]) / Math.sqrt(a.squares * b.squares)
+    let r: number
+    if (Array.isArray(x) && Array.isArray(y)) r = corr(x, y)
+    else {
+      const a = Array.isArray(x) ? pearsonSample(x) : x
+      const b = Array.isArray(y) ? pearsonSample(y) : y
+      const product = a.squares * b.squares
+      r =
+        product >= MIN_NORMAL &&
+        Number.isFinite(product) &&
+        a.squares >= MIN_NORMAL &&
+        b.squares >= MIN_NORMAL &&
+        a.offset != null &&
+        b.offset != null
+          ? centeredProduct(a.values, b.values, a.values[0], b.values[0], a.offset, b.offset) /
+            Math.sqrt(product)
+          : corr(a.values, b.values)
+    }
     if (!Number.isFinite(r))
       throw new Error(
         tx('变量缺少变异，无法计算相关系数', 'Correlation requires variation in both variables'),
@@ -71,7 +86,7 @@ export class PearsonCorrTest {
       return
     }
     const fisherZ = Math.atanh(this.r)
-    const delta = p2z(1 - alpha / 2) / Math.sqrt(n - 3)
+    const delta = -p2z(alpha / 2) / Math.sqrt(n - 3)
     this.ci = [Math.tanh(fisherZ - delta), Math.tanh(fisherZ + delta)]
   }
   /**

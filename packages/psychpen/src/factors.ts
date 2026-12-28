@@ -61,8 +61,5 @@ export function omegaTotal(items: number[][], factors?: number) {
   columns(items, 3, items.length + 1)
   if (factors !== undefined && !Number.isInteger(factors))
     throw new RangeError(tx('因子数须为整数', 'Expected an integer factor count'))
-  return omega(
-    items.map((v) => new Float64Array(v)),
-    factors,
-  )
+  return omega(items, factors)
 }

@@ -73,7 +73,8 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
       ),
     )
   let { mean, cov } = initial
-  for (let iter = 0; iter < 2000; iter++) {
+  const limit = 2000
+  for (let iter = 0; iter < limit; iter++) {
     const next = Array<number>(p).fill(0),
       cross = zeros(p)
     for (const group of patterns) {
@@ -117,7 +118,7 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
     })
     mean = next
     cov = updated
-    if (delta < 1e-9) return { mean, cov }
+    if (delta < 1e-12 || (iter + 1 === limit && delta < 1e-9)) return { mean, cov }
   }
   throw new Error(
     tx(
@@ -131,20 +132,41 @@ export function normalSample(columns: Columns, groups = 1) {
   const n = columns[0].length,
     p = columns.length
   const patterns = collect(columns, groups)
-  const stats = columns.map(marginal)
-  const independent = {
-    mean: stats.map((s) => s.mean),
-    cov: symmetric(p, (i, j) => (i === j ? stats[i].variance : 0)),
-  }
-  const missing = patterns.length > 1
-  const full = missing ? completeMoments(independent, patterns, n) : patterns[0]
-  spd(
+  const missing = patterns.length > 1 || patterns[0].absent.length > 0
+  const stats = missing
+    ? columns.map(marginal)
+    : patterns[0].mean.map((mean, i) => ({
+        mean,
+        variance: patterns[0].cov[i][i],
+        n,
+      }))
+  const full = missing
+    ? completeMoments(
+        {
+          mean: stats.map((s) => s.mean),
+          cov: symmetric(p, (i, j) => (i === j ? stats[i].variance : 0)),
+        },
+        patterns,
+        n,
+      )
+    : patterns[0]
+  const decomposition = spd(
     full.cov,
     tx(
       '样本协方差矩阵非正定，请检查共线性、重复题或缺失情况',
       'The sample covariance matrix is not positive definite. Check collinearity, duplicate items and missing data',
     ),
   )
-  return { columns, n, mean: full.mean, cov: full.cov, cuts: [], patterns, independent, missing }
+  return {
+    columns,
+    n,
+    mean: full.mean,
+    cov: full.cov,
+    cuts: [],
+    patterns,
+    stats,
+    decomposition,
+    missing,
+  }
 }
 export type NormalSample = ReturnType<typeof normalSample>

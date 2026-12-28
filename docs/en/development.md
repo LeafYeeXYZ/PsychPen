@@ -42,6 +42,11 @@ Open `/tests/browser.html` on the development server. Run the ten-round check in
 ## Writing
 
 - Write clearly and concisely in Chinese and English documentation, interfaces and reports. Cut repetition, filler and boilerplate disclaimers.
+- Include what readers need at this point. Omit work logs and details that only demonstrate effort.
+- Keep the README introduction to core capabilities. Put operating instructions and interface details in the user guide.
+- Open comparisons with the overall finding and a few representative figures. Put individual cases and test conditions in the detailed results. Give exceptions space in proportion to their effect on the conclusion.
+- Use only public datasets for README performance and agreement charts. Reserve constructed data for edge cases and describe them separately in the [benchmark guide](benchmarks.md).
+- Use the names PsychPen, R and webR. Check results against R and use webR only for timing. Keep each program’s defaults for the chosen model and estimator. Name the statistics in the chart.
 - In statistical reports, tool output and exports, give results and their meaning first. Omit implementation details.
 - Mention anomalies or limitations only when they affect interpretation. Explain how.
 

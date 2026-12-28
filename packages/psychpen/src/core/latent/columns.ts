@@ -31,12 +31,18 @@ export function latentColumns(
         ),
       )
     return names.map((key, j) => {
-      const col = Float64Array.from(indices, (r) => {
-        const x = valid[r][key]
-        return typeof x === 'number' && Number.isFinite(x) ? x : NaN
-      })
-      const first = col.find(Number.isFinite)
-      if (first === undefined || !col.some((x) => Number.isFinite(x) && x !== first))
+      const col = new Float64Array(indices.length)
+      let first: number | undefined,
+        varied = false
+      for (let i = 0; i < indices.length; i++) {
+        const x = valid[indices[i]][key]
+        if (typeof x === 'number' && Number.isFinite(x)) {
+          col[i] = x
+          first ??= x
+          if (x !== first) varied = true
+        } else col[i] = NaN
+      }
+      if (!varied)
         throw new Error(
           tx(
             '{0} 中的 {1} 缺少有效数值或变异',
