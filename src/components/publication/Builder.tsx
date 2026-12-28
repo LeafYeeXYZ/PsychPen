@@ -26,7 +26,7 @@ import { generateBook, saveBook } from '../../lib/publication/export'
 import { display, type ResultTable } from '../../lib/publication/table'
 import { isCurrent, type Entry } from '../../lib/records/archive'
 import { uiText } from '../../lib/uiText'
-import { errorMessage, ResultGrid } from '../study/shared'
+import { errorMessage, ResultGrid, StudySelect } from '../study/shared'
 import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
 import { useNarrowSheet } from '../widgets/SheetDialog'
@@ -250,19 +250,13 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 onChange={(e) => set({ ...settings, title: e.target.value })}
               />
             </label>
-            <label>
-              小数位
-              <select
-                value={settings.digits}
-                onChange={(e) => set({ ...settings, digits: Number(e.target.value) })}
-              >
-                {[2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>
-                    {n} 位
-                  </option>
-                ))}
-              </select>
-            </label>
+            <StudySelect<number>
+              title="小数位"
+              value={settings.digits}
+              disabled={busy}
+              set={(digits) => set({ ...settings, digits })}
+              choices={[2, 3, 4, 5, 6].map((n) => [n, n + ' 位'])}
+            />
           </div>
           <div className="book-options">
             <label>

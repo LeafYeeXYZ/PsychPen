@@ -34,6 +34,7 @@
 }
 .book-form {
   display: grid;
+  align-items: end;
   gap: 1rem;
   grid-template-columns: minmax(0, 1fr) 6rem;
 }

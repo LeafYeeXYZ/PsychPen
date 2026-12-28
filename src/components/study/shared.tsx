@@ -192,13 +192,14 @@ export function ResetButton({ ask }: { ask: (request: Request) => void }) {
     </button>
   ) : null
 }
-export function StudySelect<T extends string>({
+export function StudySelect<T extends string | number>({
   title,
   value,
   set,
   choices,
   search = false,
   hiddenLabel = false,
+  disabled,
 }: {
   title: string
   value: T
@@ -206,6 +207,7 @@ export function StudySelect<T extends string>({
   choices: [T, string][]
   search?: boolean
   hiddenLabel?: boolean
+  disabled?: boolean
 }) {
   const id = useId()
   return (
@@ -217,6 +219,8 @@ export function StudySelect<T extends string>({
         id={id}
         className="w-full"
         value={value}
+        disabled={disabled}
+        getPopupContainer={(trigger) => trigger.closest('dialog') ?? document.body}
         showSearch={search && { optionFilterProp: 'label' }}
         onChange={set}
         options={choices.map(([key, label]) => ({ value: key, label }))}

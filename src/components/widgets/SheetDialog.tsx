@@ -35,6 +35,15 @@ export function SheetDialog({
       ref={ref}
       aria-labelledby={id}
       className={'sheet-dialog' + (compact ? ' compact' : '')}
+      onKeyDownCapture={(e) => {
+        // 展开的组合框先处理 Escape，避免浏览器同时关闭整个对话框。
+        if (
+          e.key === 'Escape' &&
+          e.target instanceof Element &&
+          e.target.closest('[role="combobox"][aria-expanded="true"]')
+        )
+          e.preventDefault()
+      }}
       onCancel={(e) => {
         e.preventDefault()
         close()
