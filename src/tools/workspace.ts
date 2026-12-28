@@ -2,6 +2,22 @@ import { useAnalysisState } from '../hooks/useAnalysis'
 import { useNav } from '../hooks/useNav'
 import { usePlotRequest } from '../hooks/usePlotRequest'
 import { useUtility } from '../hooks/useUtility'
+import { getLanguage } from '../lib/locale'
+import { menuName } from '../lib/menu'
+
+function pageName(nav: ReturnType<typeof useNav.getState>) {
+  if (getLanguage() === 'zh') return nav.currentPageInfo()
+  const pages = {
+    数据: undefined,
+    统计: nav.activeStatisticsViewSubPage,
+    变量: nav.activeVariableViewSubPage,
+    工具: nav.activeToolsViewSubPage,
+    绘图: nav.activePlotsViewSubPage,
+  }
+  const detail = pages[nav.activeMainPage]
+  const main = menuName(nav.activeMainPage)
+  return detail ? main + ' / ' + menuName(detail) : main
+}
 
 /** 只采集当时的工作区引用。动态演示的定时抽样不会打断一轮对话。 */
 export function captureWorkspace() {
@@ -10,7 +26,7 @@ export function captureWorkspace() {
   const plot = usePlotRequest.getState()
   const { inputs, demo } = useUtility.getState()
   return {
-    page: nav.currentPageInfo(),
+    page: pageName(nav),
     currentResult: analysis.report
       ? ('统计报告' as const)
       : plot.current

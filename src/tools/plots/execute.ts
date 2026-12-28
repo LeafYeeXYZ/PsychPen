@@ -2,6 +2,7 @@ import type { z } from 'zod'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
+import { tx } from '../../lib/locale'
 import { barGroups, pieSlices, qqDotCount, validateColumns } from '../../lib/plots/columns'
 import { checkRange, normalAxis } from '../../lib/plots/options'
 import type { DataRow, Variable } from '../../types'
@@ -12,7 +13,8 @@ type PlotOptions = z.infer<typeof plotTool.schema>['plot']
 
 /** 在切换页面前校验字段与样本，并映射为对应表单的真实参数。 */
 export function plotFields(plot: PlotOptions, cols: Variable[], rows: DataRow[]) {
-  if (!rows.length) throw new Error('筛选后没有可用于绘图的数据')
+  if (!rows.length)
+    throw new Error(tx('筛选后没有可用于绘图的数据', 'No rows to plot after filtering.'))
   if ('minY' in plot) checkRange(plot.minY, plot.maxY)
   const { page, ...fields } = plot
   switch (page) {
@@ -30,7 +32,12 @@ export function plotFields(plot: PlotOptions, cols: Variable[], rows: DataRow[])
         validateColumns([dataVar], [groupVar, ...stack], cols, rows)
         return { type: 'independent', dataVar, groupVar, ...other }
       }
-      throw new Error('请只传 variables 数组，或同时传 groupVar 和 dataVar')
+      throw new Error(
+        tx(
+          '请只传 variables 数组，或同时传 groupVar 和 dataVar',
+          'Use either variables or the pair groupVar and dataVar.',
+        ),
+      )
     }
     case P.THREE_D_BAR_PLOT:
       validateColumns([plot.zVar], [plot.xVar, plot.yVar], cols, rows)
@@ -43,13 +50,16 @@ export function plotFields(plot: PlotOptions, cols: Variable[], rows: DataRow[])
     case P.BASIC_SCATTER_PLOT:
       validateColumns([plot.xVar, plot.yVar], [], cols, rows)
       if (plot.formula && (!plot.regression || plot.regression === 'none'))
-        throw new Error('显示公式需要指定回归线类型')
+        throw new Error(
+          tx('显示公式需要指定回归线类型', 'Choose a regression line to show its equation.'),
+        )
       break
     case P.THREE_D_SCATTER_PLOT:
       validateColumns([plot.xVar, plot.yVar, plot.zVar], [], cols, rows)
       break
     case P.QQ_PLOT:
-      if (plot.xVar === plot.yVar) throw new Error('Q-Q 图的两轴须不同')
+      if (plot.xVar === plot.yVar)
+        throw new Error(tx('Q-Q 图的两轴须不同', 'Use different axes for the Q–Q plot.'))
       validateColumns(
         [plot.xVar, plot.yVar].filter((key) => key !== normalAxis),
         [],
@@ -60,7 +70,7 @@ export function plotFields(plot: PlotOptions, cols: Variable[], rows: DataRow[])
     case P.PARALLEL_LINE_PLOT:
       validateColumns([], plot.variables, cols, rows)
       if (plot.labels?.length && plot.labels.length !== plot.variables.length)
-        throw new Error('标签数量必须与变量数量相同')
+        throw new Error(tx('标签数量必须与变量数量相同', 'Enter one label per variable.'))
       break
     case P.BASIC_PIE_PLOT:
       validateColumns([], [plot.variable], cols, rows)

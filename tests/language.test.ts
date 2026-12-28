@@ -8,6 +8,7 @@ import {
   TOOLS_VIEW_SUB_PAGES_LABELS,
 } from '../src/hooks/useNav'
 import { calculate } from '../src/lib/calculates/pipeline'
+import { powerReport } from '../src/lib/calculates/power'
 import { prepareVariableChange } from '../src/lib/calculates/variableActions'
 import { getLanguage, setLanguage, subscribeLanguage, tx, translators } from '../src/lib/locale'
 import { menuName } from '../src/lib/menu'
@@ -19,6 +20,27 @@ import { addScale, scorer, type ScaleRule } from '../src/lib/study/score'
 import { reshape, type WideStep } from '../src/lib/study/waves'
 
 afterEach(() => setLanguage('zh'))
+
+it('检验力报告随语言切换并保留计算结果', async () => {
+  const options = {
+    kind: 'correlation',
+    alpha: 0.05,
+    effect: 0.3,
+    target: 0.8,
+    mode: 'size',
+    loss: 10,
+  } as const
+  const signal = new AbortController().signal
+  const zh = await powerReport([], options, signal)
+  setLanguage('en')
+  const en = await powerReport([], options, signal)
+  expect(en).not.toMatch(/\p{Script=Han}/u)
+  expect(zh).toMatch(/\p{Script=Han}/u)
+  for (const n of ['| 0.3 | 85 | 0.804396', '95']) {
+    expect(en).toContain(n)
+    expect(zh).toContain(n)
+  }
+})
 
 it('只替换文案占位符，保留数据中的括号、换行与特殊字符', () => {
   const name = '平均值 {1} $& $1 \n“|”'

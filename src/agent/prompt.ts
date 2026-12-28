@@ -1,4 +1,5 @@
 import readme from '../../README_FOR_AI.md?raw'
+import { getLanguage, tx } from '../lib/locale'
 import { filterSummary, variablePage } from '../tools/funcs/variable/info'
 import type { Variable } from '../types'
 
@@ -9,7 +10,7 @@ const instruction = `
 修改数据、加载示例和下载前会暂停等待用户确认。以实际工具回执为准，不要重复请求成功的操作。后续计算使用最新数据，历史结果不可当作当前结果。失败时检查参数，不能解决时说明限制。私有文件由用户自行选择，清除整份数据须用户在数据页操作。
 解读时在结论后引用本轮完整报告，如【R1.2.3】指报告 R1 中按出现顺序数的第 2 张表第 3 行数据（从 1 数，不含表头）。仅引用正文时用【R1】。不可猜测省略的内容或补写未经计算的数值。
 回复支持 Markdown、LaTeX 公式和 Mermaid 图。解释统计量、效应量或模型时，主动用公式呈现关键关系，并用简短文字说明符号和结果的含义。行内公式用 $...$，独立公式前后的 $$ 分别独占一行且无缩进。
-说明分析流程、方法选择或变量关系时，主动用标记为 mermaid 的围栏代码块画图。用简短中文标签，区分假设路径与实证结果，不把相关画成因果。展示实际数据分布、组间差异或拟合趋势时调用绘图工具。简单问题直接回答。
+说明分析流程、方法选择或变量关系时，主动用标记为 mermaid 的围栏代码块画图。用简短标签，区分假设路径与实证结果，不把相关画成因果。展示实际数据分布、组间差异或拟合趋势时调用绘图工具。按界面语言回答，用户指定其他语言时按要求切换。直接报告结果，只解释影响判断的异常或限制。文献和软件引用用英文。保留数据列名、取值和工具参数原文。
 `.trim()
 
 // 系统指令保持固定。动态内容跟随新消息发送，不回填到系统指令中。
@@ -29,7 +30,14 @@ export function limited(s: Sharing) {
   return !!s.variables || !s.filter || !s.reports
 }
 export const privatePrompt =
-  '你是 PsychPen 心理统计助手。仅根据对话和获准的工作区摘要回答。未共享的变量、筛选和报告不代表不存在。当前未启用工具，不得声称已执行分析，不能编造数值。'
+  '你是 PsychPen 心理统计助手。仅根据对话和获准的工作区摘要回答。用户只分享了部分信息，工具已关闭。按界面语言回答，引用用英文。保留数据原文，未执行的操作和未计算的数值不得虚构。'
+export function replyPrompt(privateMode: boolean) {
+  const prompt = privateMode ? privatePrompt : systemPrompt
+  return getLanguage() === 'en'
+    ? prompt +
+        '\nThe interface is in English. Reply concisely in English unless the user requests another language. Keep column names, values and tool arguments unchanged. Use English citations. Explain only issues that affect the result.'
+    : prompt
+}
 export function workspaceSnapshot({
   revision,
   vars,
@@ -58,7 +66,10 @@ export function workspaceSnapshot({
           missingRefer: v.missingRefer && allowed.has(v.missingRefer) ? v.missingRefer : undefined,
         }))
     : vars
-  const visibleResult = limited(sharing) ? undefined : currentResult
+  const visibleResult =
+    limited(sharing) || !currentResult
+      ? undefined
+      : tx(currentResult, currentResult === '图表' ? 'Plot' : 'Report')
   const context = totalCount
     ? {
         page,
@@ -72,7 +83,10 @@ export function workspaceSnapshot({
     : {
         page,
         revision,
-        status: '尚未导入数据，仅可换算 P 值、演示分布、打开示例或引导用户导入数据',
+        status: tx(
+          '尚未导入数据，可换算 P 值、演示分布、计算检验力或打开示例',
+          'No data loaded. P-value conversion, distribution demos, power analysis and examples are available.',
+        ),
       }
   return { revision, json: JSON.stringify(context), page, currentResult: visibleResult }
 }

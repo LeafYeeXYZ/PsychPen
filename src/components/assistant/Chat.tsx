@@ -18,8 +18,10 @@ import { limited, type Sharing } from '../../agent/prompt'
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { usePlotRequest } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
+import { menuName } from '../../lib/menu'
 import { ConfigAI } from './ConfigAI'
 import { ContextPreview } from './ContextPreview'
 import { Messages } from './Messages'
@@ -59,6 +61,8 @@ export function Chat({
   usage,
   onClear,
 }: Props) {
+  const tr = useText()
+
   const configured = useAssistant((s) => s.ai !== null)
   const hasData = useData((s) => Boolean(s.data))
   const hasReport = useAnalysisState((s) => Boolean(s.report))
@@ -74,8 +78,11 @@ export function Chat({
     ...(hasReport && !privateMode
       ? [
           {
-            title: '解读当前报告',
-            message: '请读取并解释当前统计报告，说明样本量、主要结果和解读时应注意的限制',
+            title: tr('解读当前报告', 'Explain this report'),
+            message: tr(
+              '请解释当前报告的样本量、主要结果和影响解读的异常',
+              'Explain the sample, main findings and any issues affecting this result.',
+            ),
             icon: BookOpen,
           },
         ]
@@ -83,47 +90,87 @@ export function Chat({
     ...(currentPlot && !privateMode
       ? [
           {
-            title: '调整当前图表',
-            message: '请查看当前「' + currentPlot + '」的绘图参数，并告诉我可以怎样调整',
+            title: tr('调整当前图表', 'Adjust the plot'),
+            message: tr(
+              '请查看当前「{0}」的绘图参数，并告诉我可以怎样调整',
+              'Read the settings for “{0}” and suggest adjustments.',
+              menuName(currentPlot),
+            ),
             icon: ChartNoAxesCombined,
           },
         ]
       : []),
-    { title: '功能介绍', message: '你能为我做什么', icon: BotMessageSquare },
+    {
+      title: tr('功能介绍', 'What can I do?'),
+      message: tr('你能为我做什么', 'How can you help me?'),
+      icon: BotMessageSquare,
+    },
     ...(numeric && !privateMode
       ? [
           {
-            title: '筛选数据',
-            message: '请帮我筛选出「' + numeric + '」在三个标准差以内的数据',
+            title: tr('筛选数据', 'Filter rows'),
+            message: tr(
+              '请帮我筛选出「{0}」在三个标准差以内的数据',
+              'Keep rows where “{0}” is within three standard deviations of the mean.',
+              numeric,
+            ),
             icon: Filter,
           },
           {
-            title: '绘制箱线图',
-            message: '请先对「' + numeric + '」做描述统计，再绘制箱线图',
+            title: tr('绘制箱线图', 'Draw a box plot'),
+            message: tr(
+              '请先对「{0}」做描述统计，再绘制箱线图',
+              'Summarize “{0}” and draw its box plot.',
+              numeric,
+            ),
             icon: ChartNoAxesCombined,
           },
           {
-            title: '单样本 t 检验',
-            message: '请对「' + numeric + '」进行单样本 t 检验',
+            title: tr('单样本 t 检验', 'One-sample t-test'),
+            message: tr(
+              '请对「{0}」进行单样本 t 检验',
+              'Run a one-sample t test on “{0}”.',
+              numeric,
+            ),
             icon: ChartNoAxesCombined,
           },
         ]
       : []),
-    { title: '讲解概念', message: '请问什么是最小二乘法', icon: BookOpen },
-    { title: '分布演示', message: '我想体验 t 分布动态演示', icon: Waypoints },
+    {
+      title: tr('讲解概念', 'Explain a concept'),
+      message: tr('请问什么是最小二乘法', 'What is least squares?'),
+      icon: BookOpen,
+    },
+    {
+      title: tr('分布演示', 'Distribution demo'),
+      message: tr('我想体验 t 分布动态演示', 'Show me the t distribution simulation.'),
+      icon: Waypoints,
+    },
     ...(privateMode
       ? []
       : hasData
-        ? [{ title: '导出数据', message: '帮我将当前数据导出为 Excel 工作簿', icon: Download }]
+        ? [
+            {
+              title: tr('导出数据', 'Export data'),
+              message: tr('帮我将当前数据导出为 Excel 工作簿', 'Export the current data to Excel.'),
+              icon: Download,
+            },
+          ]
         : [
             {
-              title: '打开示例',
-              message: '请打开示例数据，并介绍其中的变量',
+              title: tr('打开示例', 'Open example'),
+              message: tr(
+                '请打开示例数据，并介绍其中的变量',
+                'Open an example and describe its variables.',
+              ),
               icon: BotMessageSquare,
             },
             {
-              title: '换算 P 值',
-              message: '双尾 t 检验，t = 2.3，自由度 30，P 值是多少',
+              title: tr('换算 P 值', 'Calculate a p value'),
+              message: tr(
+                '双尾 t 检验，t = 2.3，自由度 30，P 值是多少',
+                'What is the two-tailed p value for t = 2.3 with 30 degrees of freedom?',
+              ),
               icon: ChartNoAxesCombined,
             },
           ]),
@@ -144,7 +191,7 @@ export function Chat({
       <div className="agent-config mx-auto">
         {configured && (
           <button className="agent-small bd mb-4" onClick={() => setEditing(false)}>
-            返回对话
+            {tr('返回对话', 'Back to chat')}
           </button>
         )}
         <ConfigAI onSaved={() => setEditing(false)} />
@@ -163,20 +210,41 @@ export function Chat({
         />
       )}
       {privateMode && (
-        <p className="sheet-warning">限量分享中 · 仅按已选摘要与对话回答，工具已关闭</p>
+        <p className="sheet-warning">
+          {tr(
+            '限量分享中 · 仅按已选摘要与对话回答，工具已关闭',
+            'Limited sharing · Selected summaries and chat only · Tools off',
+          )}
+        </p>
       )}
       {messages.length === 0 ? (
         <div className="agent-intro">
           <BotMessageSquare size={38} strokeWidth={1.4} />
-          <h2>{hasData ? '想了解这份数据的什么' : '想了解哪种统计方法'}</h2>
+          <h2>
+            {hasData
+              ? tr('想了解这份数据的什么', 'What would you like to learn from these data?')
+              : tr('想了解哪种统计方法', 'Which method would you like to explore?')}
+          </h2>
           <p>
             {privateMode
-              ? '我可以根据你选择的摘要解释方法。请在发送前核对问题中是否含有敏感信息'
+              ? tr(
+                  '可根据所选摘要解释统计方法',
+                  'Ask about a method using the summaries you selected.',
+                )
               : hasData
-                ? '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认'
-                : '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例'}
+                ? tr(
+                    '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认',
+                    'Prepare variables, draw plots, analyze data or interpret results. Data changes and exports require confirmation.',
+                  )
+                : tr(
+                    '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例',
+                    'Calculate p values, explore distributions or ask a question. Open an example or import a file to analyze data.',
+                  )}
           </p>
-          <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-label="示例问题">
+          <ul
+            className="mt-3 flex flex-wrap justify-center gap-2"
+            aria-label={tr('示例问题', 'Example questions')}
+          >
             {suggestions.map(({ title, message, icon: Icon }) => (
               <li key={title}>
                 <button className="bd bg agent-small" title={message} onClick={() => edit(message)}>
@@ -199,7 +267,7 @@ export function Chat({
       )}
       <div className="agent-compose bd bg">
         <textarea
-          aria-label="聊天消息"
+          aria-label={tr('聊天消息', 'Chat messages')}
           autoComplete="off"
           ref={textarea}
           rows={3}
@@ -212,12 +280,14 @@ export function Chat({
               void onSubmit()
             }
           }}
-          placeholder="按 Shift + Enter 发送消息"
+          placeholder={tr('按 Shift + Enter 发送消息', 'Shift + Enter to send')}
         />
         <div className="agent-toolbar">
           {stats && (
             <div className="agent-usage">
-              <span>上下文 {stats.input}</span>
+              <span>
+                {tr('上下文', 'Context')} {stats.input}
+              </span>
               {stats.cache && <span>{stats.cache}</span>}
             </div>
           )}
@@ -225,12 +295,12 @@ export function Chat({
             <button
               disabled={loading}
               className="agent-small agent-clear"
-              aria-label="清空对话"
-              title="清空对话"
+              aria-label={tr('清空对话', 'Clear conversation')}
+              title={tr('清空对话', 'Clear conversation')}
               onClick={onClear}
             >
               <Trash2 size={14} />
-              <span>清空对话</span>
+              <span>{tr('清空对话', 'Clear conversation')}</span>
             </button>
           )}
           <button
@@ -240,11 +310,11 @@ export function Chat({
             aria-haspopup="dialog"
           >
             <ShieldCheck size={14} />
-            发送预览
+            {tr('发送预览', 'Preview request')}
           </button>
           <button className="bd agent-small" disabled={loading} onClick={() => setEditing(true)}>
             <Settings2 size={14} />
-            设置
+            {tr('设置', 'Settings')}
           </button>
           <button
             className="bd agent-small agent-send"
@@ -257,12 +327,12 @@ export function Chat({
             {loading ? (
               <>
                 <Square size={13} />
-                停止
+                {tr('停止', 'Stop')}
               </>
             ) : (
               <>
                 <Send size={13} />
-                发送
+                {tr('发送', 'Send')}
               </>
             )}
           </button>

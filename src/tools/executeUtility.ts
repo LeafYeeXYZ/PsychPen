@@ -3,6 +3,7 @@ import { setConversion, useUtility } from '../hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../lib/calculates/distributionDemo'
 import { tx } from '../lib/locale'
+import { menuName } from '../lib/menu'
 import { Funcs } from './enum'
 import { convertStatistic, showDistribution } from './utilities'
 
@@ -13,30 +14,59 @@ function open(page: TOOLS_VIEW_SUB_PAGES_LABELS) {
 function convert(raw: unknown) {
   const { distribution: id, from, value, df1, df2 } = convertStatistic.schema.parse(raw)
   const distribution = distributions.find((item) => item.id === id)
-  if (!distribution) throw new Error('未找到指定分布')
+  if (!distribution) throw new Error(tx('未找到指定分布', 'Distribution not found.'))
   const { degrees, symbol } = distribution
   const name = tx(distribution.name, distribution.nameEn),
     tail = tx(distribution.tail, distribution.tailEn)
   if (degrees === 0 && (df1 !== undefined || df2 !== undefined))
-    throw new Error('标准正态分布无须自由度')
-  if (degrees === 1 && (df1 === undefined || df2 !== undefined)) throw new Error('此分布仅需要 df1')
+    throw new Error(
+      tx('标准正态分布无须自由度', 'The standard normal distribution takes no degrees of freedom.'),
+    )
+  if (degrees === 1 && (df1 === undefined || df2 !== undefined))
+    throw new Error(tx('此分布仅需要 df1', 'Provide only df1 for this distribution.'))
   if (degrees === 2 && (df1 === undefined || df2 === undefined))
-    throw new Error('F 分布需要 df1 和 df2')
+    throw new Error(tx('F 分布需要 df1 和 df2', 'Provide df1 and df2 for the F distribution.'))
   const inverse = from === 'p'
   const input = { value, df1: df1 ?? 1, df2: df2 ?? 1 }
   const result = conversionResult(distribution, inverse, input)
-  if (!result) throw new Error('换算值超出范围，p 须在 0 到 1 之间，F 和卡方统计量须非负')
+  if (!result)
+    throw new Error(
+      tx(
+        '换算值超出范围，p 须在 0 到 1 之间，F 和卡方统计量须非负',
+        'Use a p-value between 0 and 1 and a nonnegative F or chi-square statistic.',
+      ),
+    )
   open(TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE)
   setConversion(conversionField(distribution, inverse), input, true)
-  const df = degrees === 2 ? `，df₁ = ${df1}，df₂ = ${df2}` : degrees === 1 ? `，df = ${df1}` : ''
-  return `${name}（${tail}${df}）\n\n${inverse ? 'p' : symbol} = ${value}，${inverse ? symbol : 'p'} = ${result}`
+  const df =
+    degrees === 2
+      ? tx('，df₁ = {0}，df₂ = {1}', ', df₁ = {0}, df₂ = {1}', df1, df2)
+      : degrees === 1
+        ? tx('，df = {0}', ', df = {0}', df1)
+        : ''
+  return tx(
+    '{0}（{1}{2}）\n\n{3} = {4}，{5} = {6}',
+    '{0} ({1}{2})\n\n{3} = {4}, {5} = {6}',
+    name,
+    tail,
+    df,
+    inverse ? 'p' : symbol,
+    value,
+    inverse ? symbol : 'p',
+    result,
+  )
 }
 
 function demonstrate(raw: unknown) {
   const { distribution, ...changes } = showDistribution.schema.parse(raw)
   const student = distribution === 't'
   if (!student && (changes.df !== undefined || changes.display !== undefined))
-    throw new Error('仅 t 分布演示可指定自由度和展示统计量')
+    throw new Error(
+      tx(
+        '仅 t 分布演示可指定自由度和展示统计量',
+        'Only the t distribution takes df and display settings.',
+      ),
+    )
   const page = student
     ? TOOLS_VIEW_SUB_PAGES_LABELS.T_DISTRIBUTION
     : TOOLS_VIEW_SUB_PAGES_LABELS.NORMAL_DISTRIBUTION
@@ -49,12 +79,24 @@ function demonstrate(raw: unknown) {
   })
   open(page)
   useUtility.setState({ demo })
-  const label = student ? (demo.scores ? 't 值' : '样本均值') : '观测值'
-  const status = demo.running ? '动态抽样中' : '已暂停'
+  const label = student
+    ? demo.scores
+      ? tx('t 值', 't statistic')
+      : tx('样本均值', 'Sample mean')
+    : tx('观测值', 'Observation')
+  const status = demo.running ? tx('动态抽样中', 'sampling') : tx('已暂停', 'paused')
   const rows = samplingRows(demo.summary, demo.population).map(
     ([key, value]) => `| ${key} | ${value} |`,
   )
-  return `${page}（${label}），${status}，每半秒 ${demo.speed} 次。以下为本次操作时的模拟结果。\n\n| 统计量 | 数值 |\n| --- | ---: |\n${rows.join('\n')}`
+  return tx(
+    '{0}（{1}），{2}，每半秒 {3} 次。\n\n| 统计量 | 数值 |\n| --- | ---: |\n{4}',
+    '{0} ({1}), {2}, {3} draws per half second\n\n| Statistic | Value |\n| --- | ---: |\n{4}',
+    menuName(page),
+    label,
+    status,
+    demo.speed,
+    rows.join('\n'),
+  )
 }
 
 export function executeUtility(

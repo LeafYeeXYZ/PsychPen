@@ -1,5 +1,6 @@
 import type OpenAI from 'openai'
 
+import { tx } from '../lib/locale'
 import { workspaceDataBytes } from '../tools/funcs/variable/info'
 import { dataChanges, funcsTools } from '../tools/tools'
 import { compactTarget, contextLimit, estimateTokens, requestByteLimit } from './budget'
@@ -54,17 +55,23 @@ function workspaceUpdate(current: WorkspaceSnapshot, previous?: WorkspaceSnapsho
   if (previous?.revision === current.revision && current.page) {
     const { page, currentResult = null, revision } = current
     return {
-      note: '[PsychPen 页面更新，数据未变]',
+      note: tx('[PsychPen 页面更新，数据未变]', '[PsychPen page changed. Data unchanged.]'),
       json: JSON.stringify({ page, currentResult, revision }),
     }
   }
   const stale = previous && previous.revision !== current.revision
-  const warning = stale ? '旧版本均为历史结果，数据已变更，当前结论需重算。' : ''
+  const warning = stale
+    ? tx(
+        '旧版本均为历史结果，数据已变更，当前结论需重算。',
+        'The data changed. Recalculate conclusions based on earlier versions. ',
+      )
+    : ''
   return {
-    note:
-      '[PsychPen 当前工作区，以最新版本为准。' +
-      warning +
-      'omittedFields 表示字段省略，filterExpressionTruncated 为 true 时筛选条件仅为片段，不可照抄。]',
+    note: tx(
+      '[PsychPen 当前工作区，以最新版本为准。{0}omittedFields 表示字段省略，filterExpressionTruncated 为 true 时筛选条件仅为片段，不可照抄。]',
+      '[Current PsychPen workspace. Use the latest revision. {0}omittedFields lists omitted fields. If filterExpressionTruncated is true, the filter is incomplete. Do not reuse it.]',
+      warning,
+    ),
     json: current.json,
   }
 }
@@ -75,7 +82,11 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
   const text = message.excerpt ?? (typeof message.content === 'string' ? message.content : '')
   const workspace = update ? update.note + '\n' + update.json : ''
   if (role === 'user') {
-    const content = [summary, workspace, update || summary ? '[本轮提问]\n' + text : text]
+    const content = [
+      summary,
+      workspace,
+      update || summary ? tx('[本轮提问]\n{0}', '[Current question]\n{0}', text) : text,
+    ]
       .filter(Boolean)
       .join('\n\n')
     return { role, content }
@@ -84,10 +95,20 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
     let content = text
     if (display?.kind === 'report') {
       if (display.reportNumber && message.excerpt === undefined)
-        content = '[本轮报告 R' + display.reportNumber + ']\n' + content
+        content = tx(
+          '[本轮报告 R{0}]\n{1}',
+          '[Report R{0} for this turn]\n{1}',
+          display.reportNumber,
+          content,
+        )
       if (display.revision !== undefined)
-        content = '[数据版本 ' + display.revision + ']\n' + content
-      if (display.detached) content = '[计算期间工作区已变更，报告只保存在对话中]\n' + content
+        content = tx('[数据版本 {0}]\n{1}', '[Data revision {0}]\n{1}', display.revision, content)
+      if (display.detached)
+        content = tx(
+          '[计算期间工作区已变更，报告只保存在对话中]\n{0}',
+          '[Workspace changed during analysis. Report saved to chat only.]\n{0}',
+          content,
+        )
     }
     if (update && display?.format === 'json') {
       // 同批最后一个工具读回变量或图表时，附加状态也要保留单个有效 JSON 对象。
@@ -97,7 +118,7 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
     } else if (update) content += '\n\n' + workspace
     return { role, tool_call_id: message.tool_call_id, content }
   }
-  if (role !== 'assistant') throw new Error('不支持的对话消息')
+  if (role !== 'assistant') throw new Error(tx('不支持的对话消息', 'Unsupported chat message.'))
   const calls = message.tool_calls?.map((call) =>
     call.type === 'function'
       ? {
@@ -209,11 +230,11 @@ function reportExcerpt(text: string, allowance: number) {
     if (text[end] === '|') rows++
     end = next
   }
-  return (
-    text.slice(0, end) +
-    '\n[报告已截断。仅保留开头的完整行，含 ' +
-    rows +
-    ' 行表格（含表头）。完整报告见本地对话，不可推断省略部分。]'
+  return tx(
+    '{0}\n[报告已截断。仅保留开头的完整行，含 {1} 行表格（含表头）。完整报告见本地对话，不可推断省略部分。]',
+    '{0}\n[Report excerpt with {1} complete table rows including headers. The full report is in the local chat. Do not infer omitted content.]',
+    text.slice(0, end),
+    rows,
   )
 }
 
@@ -238,7 +259,10 @@ function fitBatch(history: Message[], total: number) {
     room -= Math.min(allowance, tokens)
     if (tokens <= allowance) continue
     const m = history[i]
-    let excerpt = '[工具回执过长，正文已省略。可缩小范围后重新查询，不可推断未展示的内容。]'
+    let excerpt = tx(
+      '[工具回执过长，正文已省略。可缩小范围后重新查询，不可推断未展示的内容。]',
+      '[Tool response too long. Request a smaller subset. Do not infer omitted content.]',
+    )
     if (m.display?.kind === 'report' && typeof m.content === 'string')
       excerpt = reportExcerpt(m.excerpt ?? m.content, allowance - 128)
     else if (m.display?.format === 'json')
@@ -251,7 +275,8 @@ function fitBatch(history: Message[], total: number) {
 export function prepareHistory(original: Message[], snapshot: WorkspaceSnapshot): PreparedHistory {
   const history = original.slice()
   const last = history.length - 1
-  if (last < 0 || history[0].role !== 'user') throw new Error('对话缺少提问')
+  if (last < 0 || history[0].role !== 'user')
+    throw new Error(tx('对话缺少提问', 'Missing question.'))
   const previous = history.findLast((m) => m.workspace)?.workspace
   history[last] = {
     ...history[last],
@@ -283,7 +308,13 @@ export function prepareHistory(original: Message[], snapshot: WorkspaceSnapshot)
       cut.summary = 'omitted'
       request = render(history, cut, last)
     }
-    if (full(request)) throw new Error('本轮内容超过 40 万 tokens 的输入预算，请缩短问题或拆分任务')
+    if (full(request))
+      throw new Error(
+        tx(
+          '本轮内容超过 40 万 tokens 的输入预算，请缩短问题或拆分任务',
+          'The input exceeds the 400,000-token budget. Shorten the question or split the task.',
+        ),
+      )
   }
   return { history, messages: request.messages, tokens: request.tokens, archive }
 }
@@ -307,7 +338,7 @@ export function checkToolBatch(history: Message[], response: Message) {
   const user = history.findLast((m) => m.role === 'user')
   const snapshot = history.at(-1)?.workspace
   if (!user || response.role !== 'assistant' || !response.tool_calls)
-    throw new Error('对话缺少提问或工具调用')
+    throw new Error(tx('对话缺少提问或工具调用', 'Missing question or tool call.'))
   // 能移除的旧轮次及整批工具可以摘要。仅剩本轮提问时必须保留服务端实测。
   const firstUser = history.findLast((m) => m.compaction)?.compaction?.firstUser ?? 0
   const initial =
@@ -324,5 +355,7 @@ export function checkToolBatch(history: Message[], response: Message) {
   )
   const reserve = changesData ? workspaceDataBytes * 1.5 + 4096 : 512
   if (initial + size(toWire(response)) + replies + reserve >= contextLimit)
-    throw new Error('本批工具参数和问题过长，请拆分任务')
+    throw new Error(
+      tx('本批工具参数和问题过长，请拆分任务', 'Too much input for one batch. Split the task.'),
+    )
 }

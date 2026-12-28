@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { tx } from '../../lib/locale'
 import type { DataRow, Variable } from '../../types'
 import { SANDBOX_LIMITS } from './limits'
 import { SANDBOX_PATH } from './paths'
@@ -77,10 +78,23 @@ export async function executeIsolated(
         else resolve(value ?? '')
       }
       const onAbort = () =>
-        finish(undefined, signal?.reason ?? new DOMException('已取消代码执行', 'AbortError'))
+        finish(
+          undefined,
+          signal?.reason ??
+            new DOMException(tx('已取消代码执行', 'Code execution canceled.'), 'AbortError'),
+        )
       signal?.addEventListener('abort', onAbort, { once: true })
       const timer = setTimeout(
-        () => finish(undefined, new Error('代码执行超时，执行环境已终止')),
+        () =>
+          finish(
+            undefined,
+            new Error(
+              tx(
+                '代码执行超时，执行环境已终止',
+                'Code timed out and the execution environment was closed.',
+              ),
+            ),
+          ),
         Math.min(
           SANDBOX_LIMITS.maxTimeoutSeconds,
           Math.max(SANDBOX_LIMITS.minTimeoutSeconds, timeout),
@@ -93,30 +107,52 @@ export async function executeIsolated(
           typeof data !== 'string' ||
           data.length > SANDBOX_LIMITS.responseLength
         ) {
-          finish(undefined, new Error('执行环境消息超过限制'))
+          finish(
+            undefined,
+            new Error(tx('执行环境消息超过限制', 'Execution message exceeds the size limit.')),
+          )
           return
         }
         let parsed
         try {
           parsed = MessageSchema.safeParse(JSON.parse(data))
         } catch {
-          finish(undefined, new Error('执行环境消息无效'))
+          finish(
+            undefined,
+            new Error(tx('执行环境消息无效', 'Invalid message from the execution environment.')),
+          )
           return
         }
         if (!parsed.success) {
-          finish(undefined, new Error('执行环境消息无效'))
+          finish(
+            undefined,
+            new Error(tx('执行环境消息无效', 'Invalid message from the execution environment.')),
+          )
           return
         }
         const message = parsed.data
         if (message.type === 'ready') {
           if (started) {
-            finish(undefined, new Error('重复初始化执行环境'))
+            finish(
+              undefined,
+              new Error(
+                tx('重复初始化执行环境', 'Duplicate initialization of the execution environment.'),
+              ),
+            )
             return
           }
           started = true
           const request = JSON.stringify({ type: 'start', code, data: rows, vars })
           if (request.length > SANDBOX_LIMITS.requestLength) {
-            finish(undefined, new Error('数据过大，请先筛选或使用普通导出'))
+            finish(
+              undefined,
+              new Error(
+                tx(
+                  '数据过大，请先筛选或使用普通导出',
+                  'Data too large. Filter rows or use standard export.',
+                ),
+              ),
+            )
             return
           }
           port?.postMessage(request)
@@ -125,7 +161,10 @@ export async function executeIsolated(
         if (message.type === 'failed') {
           finish(undefined, new Error(message.error))
         } else if (!started) {
-          finish(undefined, new Error('执行环境尚未就绪'))
+          finish(
+            undefined,
+            new Error(tx('执行环境尚未就绪', 'The execution environment is not ready.')),
+          )
         } else {
           finish(message.value)
         }

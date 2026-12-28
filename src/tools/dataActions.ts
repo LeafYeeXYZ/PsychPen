@@ -3,6 +3,8 @@ import { useData } from '../hooks/useData'
 import { useNav } from '../hooks/useNav'
 import { usePlotRequest } from '../hooks/usePlotRequest'
 import { downloadFile, downloadReport } from '../lib/download'
+import { tx } from '../lib/locale'
+import { menuName } from '../lib/menu'
 import { loadRows, examples, downloadSheet } from '../lib/sheet/load'
 import { Funcs } from './enum'
 import { custom_export } from './funcs/data/custom_export'
@@ -21,13 +23,23 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
   const { dataRows, dataCols } = useData.getState()
   if (fn === Funcs.OPEN_EXAMPLE) {
     const { example = 'demo' } = openExample.schema.parse(raw)
-    if (useData.getState().data) throw new Error('已有数据，请勿覆盖')
+    if (useData.getState().data)
+      throw new Error(
+        tx('已有数据，请勿覆盖', 'Clear the current dataset before opening an example.'),
+      )
     return {
-      summary: `加载并在本机保存「${examples[example].label}」数据，然后将示例的变量摘要发给所选 AI 服务继续分析。`,
+      summary: tx(
+        '加载并在本机保存「{0}」数据，然后将示例的变量摘要发给所选 AI 服务继续分析。',
+        'Save “{0}” on this device and send its variable summaries to the selected AI service.',
+        tx(examples[example].label, examples[example].enLabel),
+      ),
       async run() {
         const { rows, large } = await loadRows(undefined, signal, example)
         signal.throwIfAborted()
-        if (useData.getState().data) throw new Error('已有数据，请勿覆盖')
+        if (useData.getState().data)
+          throw new Error(
+            tx('已有数据，请勿覆盖', 'Clear the current dataset before opening an example.'),
+          )
         await useData.getState().setData(rows, large)
         useNav.getState().setMainPage('数据')
       },
@@ -38,23 +50,35 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
     const nav = useNav.getState()
     if (target === 'plot') {
       const current = usePlotRequest.getState().current
-      if (!current || nav.activeMainPage !== '绘图') throw new Error('请先生成图表')
+      if (!current || nav.activeMainPage !== '绘图')
+        throw new Error(tx('请先生成图表', 'Create a plot first.'))
       return {
-        summary: `将当前「${current.page}」保存为 psychpen.png。`,
+        summary: tx(
+          '将当前「{0}」保存为 psychpen.png。',
+          'Save “{0}” as psychpen.png.',
+          menuName(current.page),
+        ),
         async run() {
           const { downloadImage } = await import('../lib/downloadImage')
           signal.throwIfAborted()
-          if (usePlotRequest.getState().current !== current) throw new Error('图表已变更，请重试')
+          if (usePlotRequest.getState().current !== current)
+            throw new Error(tx('图表已变更，请重试', 'The plot changed. Try again.'))
           await downloadImage(current.plotId, signal)
         },
       }
     }
     const current = useAnalysisState.getState()
-    if (!current.report || nav.activeMainPage !== '统计') throw new Error('请先生成统计结果')
+    if (!current.report || nav.activeMainPage !== '统计')
+      throw new Error(tx('请先生成统计结果', 'Run an analysis first.'))
     return {
-      summary: `将当前「${nav.activeStatisticsViewSubPage}」报告保存为 Markdown 文件。`,
+      summary: tx(
+        '将当前「{0}」报告保存为 Markdown 文件。',
+        'Save the “{0}” report as Markdown.',
+        menuName(nav.activeStatisticsViewSubPage),
+      ),
       run() {
-        if (useAnalysisState.getState() !== current) throw new Error('报告已变更，请重试')
+        if (useAnalysisState.getState() !== current)
+          throw new Error(tx('报告已变更，请重试', 'The report changed. Try again.'))
         downloadReport(nav.activeStatisticsViewSubPage, current.report)
         return Promise.resolve()
       },
@@ -62,14 +86,22 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
   }
   if (fn !== Funcs.EXPORT_DATA && fn !== Funcs.CUSTOM_EXPORT)
     return prepareVariableAction(fn, raw, dataCols)
-  if (!dataRows.length) throw new Error('筛选后没有可导出的记录')
+  if (!dataRows.length)
+    throw new Error(tx('筛选后没有可导出的记录', 'No rows to export after filtering.'))
   if (fn === Funcs.EXPORT_DATA) {
     const { file_name, file_type } = export_data.schema.parse(raw)
     const name = file_name.trim() || 'data'
     return {
-      summary: `将当前筛选后的 ${dataRows.length} 行数据导出为「${name}.${file_type}」。`,
+      summary: tx(
+        '将当前筛选后的 {0} 行数据导出为「{1}.{2}」。',
+        'Export {0} filtered rows to “{1}.{2}”.',
+        dataRows.length,
+        name,
+        file_type,
+      ),
       async run() {
-        if (useData.getState().dataRows !== dataRows) throw new Error('数据已变更，请重试')
+        if (useData.getState().dataRows !== dataRows)
+          throw new Error(tx('数据已变更，请重试', 'The data changed. Try again.'))
         await downloadSheet(dataRows, file_type, name, signal)
       },
     }
@@ -77,7 +109,12 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
   const { file_name, file_type, function_code: code } = custom_export.schema.parse(raw)
   const name = (file_name.trim() || 'data') + '.' + file_type
   return {
-    summary: `在隔离环境中对当前 ${dataRows.length} 行数据运行以下代码，并下载「${name}」。请先检查代码。`,
+    summary: tx(
+      '在隔离环境中对当前 {0} 行数据运行以下代码，并下载「{1}」。请先检查代码。',
+      'Check the code below. Run it on {0} rows in an isolated environment and download “{1}”.',
+      dataRows.length,
+      name,
+    ),
     code,
     async run() {
       const { executeIsolated } = await import('../agent/sandbox/execute')
@@ -88,7 +125,13 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
         downloadFile(new Blob([result], { type: 'text/plain;charset=utf-8' }), name)
       } catch (cause) {
         signal.throwIfAborted()
-        throw new Error('本地自定义导出失败，未下载文件，请检查代码和数据量', { cause })
+        throw new Error(
+          tx(
+            '本地自定义导出失败，未下载文件，请检查代码和数据量',
+            'Export failed. Check the code and dataset size.',
+          ),
+          { cause },
+        )
       }
     },
   }

@@ -1,3 +1,4 @@
+import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import { uiText } from '../../lib/uiText'
 import type { Preview } from '../../tools/executeTool'
@@ -21,22 +22,28 @@ export function ActionPreview({ preview }: { preview: Preview }) {
 }
 
 export function ToolCall({ pending }: { pending: Pending }) {
+  const tr = useText()
+
   const disabled = useStates((s) => s.disabled)
   return (
-    <article className="agent-entry agent-tool bd" aria-label="等待确认">
+    <article
+      className="agent-entry agent-tool bd"
+      aria-label={tr('等待确认', 'Waiting for confirmation')}
+    >
       <strong>{pending.preview.label}</strong>
       <ActionPreview preview={pending.preview} />
-      <p className="agent-hint">确认后将执行此操作，助手会根据实际结果继续</p>
       <div className="flex flex-wrap gap-2">
         <button
           className="paper-button primary"
           disabled={disabled}
           onClick={() => pending.resolve(true)}
         >
-          {pending.preview.code ? '确认执行代码并导出' : '确认' + pending.preview.label}
+          {pending.preview.code
+            ? tr('确认执行代码并导出', 'Run code and export')
+            : tr('确认{0}', 'Confirm: {0}', pending.preview.label)}
         </button>
         <button className="paper-button" onClick={() => pending.resolve(false)}>
-          拒绝并停止
+          {tr('拒绝并停止', 'Decline and stop')}
         </button>
       </div>
     </article>

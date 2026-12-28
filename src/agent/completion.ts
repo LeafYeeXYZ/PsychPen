@@ -1,5 +1,6 @@
 import type OpenAI from 'openai'
 
+import { tx } from '../lib/locale'
 import type { ToolDisplay } from '../tools/executeTool'
 import { funcsTools } from '../tools/tools'
 import { requestByteLimit } from './budget'
@@ -24,9 +25,21 @@ export interface Connection {
 }
 
 const requestIssues = {
-  context: '对话超出模型的上下文长度，请缩短输入或减少分析变量',
-  tools: '请确认所选模型支持工具调用及其参数格式',
-  usage: '当前接口不支持流式用量统计',
+  get context() {
+    return tx(
+      '对话超出模型的上下文长度，请缩短输入或减少分析变量',
+      'The context is too long. Shorten the message or select fewer variables.',
+    )
+  },
+  get tools() {
+    return tx(
+      '请确认所选模型支持工具调用及其参数格式',
+      'Check that the model supports tool calls and the specified parameters.',
+    )
+  },
+  get usage() {
+    return tx('当前接口不支持流式用量统计', 'This endpoint does not support streaming usage.')
+  },
 }
 
 function classifyRequestError(value: unknown): keyof typeof requestIssues | undefined {
@@ -99,10 +112,18 @@ async function openStream(
   responses: boolean,
 ) {
   if (new TextEncoder().encode(body).length > requestByteLimit)
-    throw new Error('对话内容过长，请先清空历史对话')
+    throw new Error(
+      tx(
+        '对话内容过长，请先清空历史对话',
+        'This chat is too long. Clear the history and try again.',
+      ),
+    )
   const controller = new AbortController()
   const timer = setTimeout(
-    () => controller.abort(new DOMException('AI 服务响应超时', 'TimeoutError')),
+    () =>
+      controller.abort(
+        new DOMException(tx('AI 服务响应超时', 'The AI service timed out.'), 'TimeoutError'),
+      ),
     60_000,
   )
   const requestSignal = AbortSignal.any([signal, controller.signal])
@@ -128,8 +149,15 @@ async function openStream(
       const issue = await readRequestIssue(response, requestSignal)
       requestSignal.throwIfAborted()
       if (issue !== 'usage' || !canRetryWithoutUsage) {
-        const hint = issue ? '。' + requestIssues[issue] : ''
-        throw new Error('AI 服务请求失败（HTTP ' + response.status + '）' + hint)
+        const hint = issue ? tx('。{0}', '. {0}', requestIssues[issue]) : ''
+        throw new Error(
+          tx(
+            'AI 服务请求失败（HTTP {0}）{1}',
+            'AI request failed (HTTP {0}){1}',
+            response.status,
+            hint,
+          ),
+        )
       }
       // 只在接口明确拒绝可选字段且尚未开始流式回复时重试一次。
       const fallback: { stream_options?: unknown } = JSON.parse(body)
@@ -211,11 +239,14 @@ export async function complete(
     !calls.every(isCompleteFunctionToolCall) ||
     new Set(calls.map((c) => c.id)).size !== calls.length
   )
-    throw new Error('工具调用信息不完整或重复')
+    throw new Error(tx('工具调用信息不完整或重复', 'Incomplete or duplicate tool calls.'))
   const content = answerText(text)
   state.complete(content, calls.length, signal.aborted)
   onUsage(compressing ? { ...state.usage, purpose } : state.usage)
-  if (compressing && calls.length) throw new Error('压缩对话时不可调用工具')
+  if (compressing && calls.length)
+    throw new Error(
+      tx('压缩对话时不可调用工具', 'Tools are disabled during conversation summarization.'),
+    )
   responses?.remember(ai.model, calls)
   return { content, calls }
 }

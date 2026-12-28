@@ -1,9 +1,10 @@
 import { ZodError } from 'zod'
 
 import { useData } from '../hooks/useData'
+import { tx } from '../lib/locale'
 import { shortId } from '../lib/utils'
 import { executeTool, checkRevision, type Confirm, type ToolResult } from '../tools/executeTool'
-import { funcsLabel } from '../tools/tools'
+import { toolLabel } from '../tools/tools'
 import { captureWorkspace } from '../tools/workspace'
 import { complete, type Connection, type Message } from './completion'
 import type { CompletionUsage } from './completionState'
@@ -11,7 +12,7 @@ import { applyModelSummary, prepareHistory, checkToolBatch } from './history'
 import {
   fullSharing,
   limited,
-  privatePrompt,
+  replyPrompt,
   type Sharing,
   systemPrompt,
   workspaceSnapshot,
@@ -69,15 +70,17 @@ async function compress(
 
 function failure(error: unknown) {
   if (error instanceof ZodError)
-    return (
-      '参数不符合要求。' +
+    return tx(
+      '参数不符合要求。{0}',
+      'Invalid parameters. {0}',
       error.issues
         .slice(0, 3)
         .map((issue) => issue.path.join('.') + ' ' + issue.message)
-        .join('，')
+        .join(tx('，', ', ')),
     )
-  if (error instanceof SyntaxError) return '参数必须是有效的 JSON 对象'
-  return error instanceof Error ? error.message.slice(0, 500) : '工具执行失败'
+  if (error instanceof SyntaxError)
+    return tx('参数必须是有效的 JSON 对象', 'Parameters must be a valid JSON object.')
+  return error instanceof Error ? error.message.slice(0, 500) : tx('工具执行失败', 'Tool failed.')
 }
 
 /** 工具批次按返回顺序串行执行。先确认再继续，始终保持请求和工具回执一一配对。 */
@@ -119,19 +122,25 @@ export async function runTurn({
       let prepared = prepareHistory(history, snapshot)
       if (prepared.archive) {
         onMessages(history)
-        onWaiting('正在用当前模型压缩较早对话…')
+        onWaiting(tx('正在用当前模型压缩较早对话…', 'Summarizing earlier messages…'))
         prepared = await compress(prepared, ai, signal, onUsage, round === 0 ? messages : undefined)
         signal.throwIfAborted()
         checkRevision(revision)
-        if (workspace.changed()) throw new Error('压缩期间工作区已变更，请重新提问')
+        if (workspace.changed())
+          throw new Error(
+            tx(
+              '压缩期间工作区已变更，请重新提问',
+              'The workspace changed during summarization. Ask again.',
+            ),
+          )
       }
       history = prepared.history
       let promptTokens: number | undefined
-      onWaiting('正在等待回复…')
+      onWaiting(tx('正在等待回复…', 'Waiting for reply…'))
       onMessages(history)
       const { content, calls } = await complete(
         ai,
-        limited(sharing) ? privatePrompt : systemPrompt,
+        replyPrompt(limited(sharing)),
         prepared.messages,
         signal,
         (text) => {
@@ -150,27 +159,39 @@ export async function runTurn({
       )
       signal.throwIfAborted()
       checkRevision(revision)
-      if (limited(sharing) && calls.length) throw new Error('当前分享范围已关闭工具，未执行请求')
+      if (limited(sharing) && calls.length)
+        throw new Error(
+          tx('当前分享范围已关闭工具，未执行请求', 'Current sharing settings disable tools.'),
+        )
       if (!calls.length) {
         onMessages([...history, { role: 'assistant', id, content, promptTokens }])
         return
       }
-      if (workspace.changed()) throw new Error('工作区已变更，未执行本次操作，请重新提问')
+      if (workspace.changed())
+        throw new Error(
+          tx(
+            '工作区已变更，未执行本次操作，请重新提问',
+            'The workspace changed. Ask again to run this action.',
+          ),
+        )
       const response: Message = { role: 'assistant', id, content, tool_calls: calls, promptTokens }
       checkToolBatch(history, response)
       history = [...history, response]
       let skip = false
       let stop = false
       for (const call of calls) {
-        const label = funcsLabel.get(call.function.name) ?? '未知工具'
+        const label = toolLabel(call.function.name) ?? tx('未知工具', 'Unknown tool')
         let result: ToolResult
         if (skip || signal.aborted) {
           result = {
-            content: '未执行，前面的操作已取消或失败。',
+            content: tx(
+              '未执行，前面的操作已取消或失败。',
+              'Skipped after a previous cancellation or error.',
+            ),
             display: { label, kind: 'skipped' },
           }
         } else {
-          onWaiting('正在执行「' + label + '」…')
+          onWaiting(tx('正在执行「{0}」…', 'Running “{0}”…', label))
           onMessages(history)
           const before = captureWorkspace()
           try {
@@ -179,8 +200,11 @@ export async function runTurn({
             if (result.display.kind === 'action') revision = useData.getState().revision
             if (result.display.kind === 'declined' || result.display.detached) skip = stop = true
           } catch (error) {
-            const reason = signal.aborted ? '已停止' : failure(error)
-            result = { content: '执行失败。' + reason, display: { label, kind: 'error' } }
+            const reason = signal.aborted ? tx('已停止', 'Stopped') : failure(error)
+            result = {
+              content: tx('执行失败。{0}', 'Failed. {0}', reason),
+              display: { label, kind: 'error' },
+            }
             skip = true
             const key = call.function.name + ' ' + reason
             stop = before.changed() || errors.has(key)
@@ -196,7 +220,9 @@ export async function runTurn({
       checkRevision(revision)
       if (stop) return
     }
-    throw new Error('已达到连续工具调用次数上限，请分步操作')
+    throw new Error(
+      tx('已达到连续工具调用次数上限，请分步操作', 'Tool call limit reached. Split the task.'),
+    )
   } catch (error) {
     // 网络中断或停止时保留已完成的操作及报告，不能让已生效的修改从记录里消失。
     onMessages(history.length > messages.length + 1 ? history : messages)

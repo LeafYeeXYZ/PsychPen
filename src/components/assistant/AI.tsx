@@ -5,6 +5,7 @@ import { fullSharing, type Sharing } from '../../agent/prompt'
 import { runTurn } from '../../agent/turn'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import type { Confirm } from '../../tools/executeTool'
 import { Chat } from './Chat'
@@ -17,6 +18,8 @@ export function AI({ close }: { close: () => void }) {
 }
 
 function Conversation({ close }: { close: () => void }) {
+  const tr = useText()
+
   const ai = useAssistant((s) => s.ai)
   const api = useStates((s) => s.messageApi)
   const [sharing, share] = useState<Sharing>(fullSharing)
@@ -44,7 +47,8 @@ function Conversation({ close }: { close: () => void }) {
     const { promise, resolve, reject } = Promise.withResolvers<boolean>()
     const abort = () => reject(signal.reason)
     const unsubscribe = useData.subscribe((next, previous) => {
-      if (next.revision !== previous.revision) reject(new Error('数据已变更，确认请求已失效'))
+      if (next.revision !== previous.revision)
+        reject(new Error(tr('数据已变更，确认请求已失效', 'Data changed. This request expired.')))
     })
     signal.addEventListener('abort', abort, { once: true })
     setPending({ preview, resolve })
@@ -78,8 +82,8 @@ function Conversation({ close }: { close: () => void }) {
         onUsage: (last) => setUsage((previous) => recordUsage(previous, last)),
       })
     } catch (error) {
-      if (controller.signal.aborted) api?.info('已取消请求')
-      else api?.error(error instanceof Error ? error.message : '请求失败')
+      if (controller.signal.aborted) api?.info(tr('已取消请求', 'Request canceled'))
+      else api?.error(error instanceof Error ? error.message : tr('请求失败', 'Request failed'))
       if (keptHistory) setInput(input)
     } finally {
       active.current = null

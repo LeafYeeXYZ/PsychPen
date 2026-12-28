@@ -1,3 +1,4 @@
+import { tx } from '../lib/locale'
 export const localOllama = { endpoint: 'http://localhost:11434/v1', model: 'qwen4:latest' }
 const deepseek = {
   name: 'DeepSeek',
@@ -6,7 +7,9 @@ const deepseek = {
   example: 'deepseek-flash',
 }
 const bailian = {
-  name: '阿里云百炼',
+  get name() {
+    return tx('阿里云百炼', 'Alibaba Cloud Model Studio')
+  },
   url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   key: 'https://bailian.console.aliyun.com/?apiKey=1#/api-key',
   example: 'qwen4-max',
@@ -18,7 +21,14 @@ const openai = {
   example: 'gpt-6.3-astra',
 }
 export const providers = [
-  { name: 'Ollama（本机）', url: localOllama.endpoint, example: localOllama.model, key: undefined },
+  {
+    get name() {
+      return tx('Ollama（本机）', 'Ollama (local)')
+    },
+    url: localOllama.endpoint,
+    example: localOllama.model,
+    key: undefined,
+  },
   deepseek,
   bailian,
   openai,

@@ -1,5 +1,7 @@
 import type OpenAI from 'openai'
 
+import { tx } from '../lib/locale'
+
 type Item = Record<string, unknown>
 type ChatMessage = OpenAI.ChatCompletionMessageParam
 
@@ -30,7 +32,8 @@ export function responseBody(
       }
       if (content) input.push({ role: m.role, content })
       for (const call of m.tool_calls ?? []) {
-        if (call.type !== 'function') throw new Error('不支持的历史工具类型')
+        if (call.type !== 'function')
+          throw new Error(tx('不支持的历史工具类型', 'Unsupported tool type in chat history.'))
         input.push({
           type: 'function_call',
           call_id: call.id,
@@ -40,7 +43,7 @@ export function responseBody(
       }
     } else if (m.role === 'user' || m.role === 'system' || m.role === 'developer')
       input.push({ role: m.role, content })
-    else throw new Error('不支持的对话消息')
+    else throw new Error(tx('不支持的对话消息', 'Unsupported chat message.'))
   }
   return {
     model,
@@ -49,7 +52,7 @@ export function responseBody(
     stream: true,
     store: false,
     tools: tools.map((t) => {
-      if (t.type !== 'function') throw new Error('不支持的工具类型')
+      if (t.type !== 'function') throw new Error(tx('不支持的工具类型', 'Unsupported tool type.'))
       return { type: 'function', ...t.function }
     }),
     tool_choice: compressing ? 'none' : undefined,
@@ -59,7 +62,13 @@ export function responseBody(
 function record(item: unknown): item is Item {
   return typeof item === 'object' && item !== null && !Array.isArray(item)
 }
-const invalid = () => new Error('Responses 返回的内容不完整或格式异常，未执行工具')
+const invalid = () =>
+  new Error(
+    tx(
+      'Responses 返回的内容不完整或格式异常，未执行工具',
+      'Incomplete or invalid response. No tools ran.',
+    ),
+  )
 export class ResponseEvents {
   private text = ''
   private finished = false
@@ -75,8 +84,14 @@ export class ResponseEvents {
       type === 'response.incomplete' ||
       type === 'response.cancelled'
     )
-      throw new Error('AI 服务未能完成回复，未执行工具')
-    if (type.startsWith('response.refusal.')) throw new Error('模型拒绝了本次请求')
+      throw new Error(
+        tx(
+          'AI 服务未能完成回复，未执行工具',
+          'The AI service returned an incomplete answer. No tools ran.',
+        ),
+      )
+    if (type.startsWith('response.refusal.'))
+      throw new Error(tx('模型拒绝了本次请求', 'The model declined this request.'))
     if (record(response) && typeof response.id === 'string') {
       if (this.id && this.id !== response.id) throw invalid()
       this.id = response.id

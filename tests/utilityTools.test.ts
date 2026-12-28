@@ -4,6 +4,7 @@ import { TOOLS_VIEW_SUB_PAGES_LABELS as pages, useNav } from '../src/hooks/useNa
 import { setConversion, useUtility } from '../src/hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../src/lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../src/lib/calculates/distributionDemo'
+import { setLanguage } from '../src/lib/locale'
 import { Funcs } from '../src/tools/enum'
 import { executeUtility } from '../src/tools/executeUtility'
 
@@ -11,11 +12,22 @@ const convert = (params: unknown) => executeUtility(Funcs.CONVERT_STATISTIC, par
 const demo = (params: unknown) => executeUtility(Funcs.SHOW_DISTRIBUTION, params)
 
 afterEach(() => {
+  setLanguage('zh')
   vi.restoreAllMocks()
   useNav.setState(useNav.getInitialState(), true)
 })
 
 describe('助手与工具页共用换算结果', () => {
+  it('工具页按当前语言报告换算和动态演示，页面标识不变', () => {
+    setLanguage('en')
+    const text = convert({ distribution: 't2', df1: 30, from: 'p', value: 0.05 })
+    expect(text).toContain('t = -2.042272, 2.042272')
+    expect(text).not.toMatch(/\p{Script=Han}/u)
+    expect(demo({ distribution: 'normal', samples: 4 })).not.toMatch(/\p{Script=Han}/u)
+    expect(demo({ distribution: 't', df: 4, samples: 3 })).not.toMatch(/\p{Script=Han}/u)
+    expect(useNav.getState().activeMainPage).toBe('工具')
+  })
+
   for (const distribution of distributions) {
     const { id, degrees, tail } = distribution
     it(id + ' 正反两向填入不同的输入行，结果与页面完全一致', () => {

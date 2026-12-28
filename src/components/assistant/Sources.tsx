@@ -3,6 +3,8 @@ import { useState } from 'react'
 
 import type { Message } from '../../agent/completion'
 import { reportLinks, type ReportLink } from '../../agent/sources'
+import { useText } from '../../hooks/useLanguage'
+import { menuName } from '../../lib/menu'
 import { Result } from '../widgets/Result'
 import { SheetDialog } from '../widgets/SheetDialog'
 
@@ -10,8 +12,8 @@ function title(link: ReportLink) {
   return (
     link.id +
     ' · ' +
-    link.label +
-    (link.table ? ' · 表 ' + link.table + ' 第 ' + link.row + ' 行' : '')
+    menuName(link.label, 'en') +
+    (link.table ? ' · Table ' + link.table + ', row ' + link.row : '')
   )
 }
 export function Sources({
@@ -23,19 +25,18 @@ export function Sources({
   index: number
   revision: number
 }) {
+  const tr = useText()
+
   const [open, set] = useState<ReportLink>()
-  const { links, missing, numeric } = reportLinks(messages, index)
-  if (!links.length && !missing && !numeric) return null
+  const { links, missing } = reportLinks(messages, index)
+  if (!links.length && !missing) return null
   return (
     <>
-      <p className="agent-hint">
-        {missing && '部分引用无法定位到本轮完整报告。'}
-        {numeric
-          ? 'AI 解读中的数字未经核实，请以实际计算报告为准'
-          : links.length
-            ? '点击引用核对原始计算结果'
-            : '请核对分析记录'}
-      </p>
+      {missing && (
+        <p className="agent-hint">
+          {tr('部分引用未匹配到本轮报告', 'Some references do not match this turn’s reports.')}
+        </p>
+      )}
       {links.length > 0 && (
         <div className="agent-sources">
           {links.map((link) => (
@@ -47,16 +48,24 @@ export function Sources({
             >
               <BookOpenText size={14} aria-hidden />
               {title(link)}
-              {link.revision !== revision && ' · 历史'}
+              {link.revision !== revision && tr(' · 历史', ' · Historical')}
             </button>
           ))}
         </div>
       )}
       {open && (
         <SheetDialog title={title(open)} close={() => set(undefined)}>
-          {open.revision !== revision && <p className="sheet-warning">这是数据变更前的历史报告</p>}
+          {open.revision !== revision && (
+            <p className="sheet-warning">
+              {tr('这是数据变更前的历史报告', 'This report predates the latest data change.')}
+            </p>
+          )}
           <div className="record-result">
-            <Result result={open.report} title="引用的计算报告" focus={open} />
+            <Result
+              result={open.report}
+              title={tr('引用的计算报告', 'Cited report')}
+              focus={open}
+            />
           </div>
         </SheetDialog>
       )}

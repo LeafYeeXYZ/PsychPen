@@ -5,6 +5,8 @@ import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnaly
 import { useData } from '../hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
+import { tx } from '../lib/locale'
+import { menuName } from '../lib/menu'
 import { yieldToPaint } from '../lib/utils'
 import { prepareAction } from './dataActions'
 import { Funcs } from './enum'
@@ -23,7 +25,7 @@ import { analysisTools } from './funcs/statistics'
 import { variableInfo, variablePage } from './funcs/variable/info'
 import { currentPlot } from './plots/current'
 import { executePlot } from './plots/execute'
-import { funcsLabel } from './tools'
+import { toolLabel } from './tools'
 import { powerTool } from './utilities'
 import { captureWorkspace } from './workspace'
 
@@ -54,7 +56,9 @@ export interface ToolResult {
 
 export function checkRevision(revision: number) {
   if (useData.getState().revision !== revision)
-    throw new Error('数据已变更，请基于最新数据重新提问')
+    throw new Error(
+      tx('数据已变更，请基于最新数据重新提问', 'The data changed. Ask again with the latest data.'),
+    )
 }
 
 /** 只在当前请求内等待确认，历史消息没有可重复执行的操作。 */
@@ -65,8 +69,8 @@ export async function executeTool(
 ): Promise<ToolResult> {
   signal.throwIfAborted()
   const fn = call.function.name
-  const label = funcsLabel.get(fn)
-  if (!label) throw new Error('未知工具 ' + fn)
+  const label = toolLabel(fn)
+  if (!label) throw new Error(tx('未知工具 {0}', 'Unknown tool {0}', fn))
   const raw: unknown = JSON.parse(call.function.arguments || '{}')
   const {
     data,
@@ -84,11 +88,25 @@ export async function executeTool(
     case Funcs.NAV_TO_DATA_VIEW:
       nav_to_data_view.schema.parse(raw)
       useNav.getState().setMainPage('数据')
-      return workspace(data ? '已打开数据页' : '已打开数据页，可由用户选择文件或打开示例数据。')
+      return workspace(
+        data
+          ? tx('已打开数据页', 'Opened Data')
+          : tx(
+              '已打开数据页，可由用户选择文件或打开示例数据。',
+              'Opened Data. Choose a file or example.',
+            ),
+      )
     case Funcs.NAV_TO_TOOLS_VIEW: {
       const { page } = nav_to_tools_view.schema.parse(raw)
       useNav.setState({ activeMainPage: '工具', activeToolsViewSubPage: page })
-      return workspace('已打开' + page + '。' + nav_to_tools_view_desc.get(page))
+      return workspace(
+        tx(
+          '已打开{0}。{1}',
+          'Opened {0}. {1}',
+          menuName(page),
+          nav_to_tools_view_desc.get(page)?.() ?? '',
+        ),
+      )
     }
     case Funcs.POWER: {
       const values = powerTool.schema.parse(raw)
@@ -114,7 +132,8 @@ export async function executeTool(
     case Funcs.SHOW_DISTRIBUTION:
       return workspace(executeUtility(fn, raw), 'utility')
   }
-  if (!data && fn !== Funcs.OPEN_EXAMPLE) throw new Error('请先导入数据或打开示例数据')
+  if (!data && fn !== Funcs.OPEN_EXAMPLE)
+    throw new Error(tx('请先导入数据或打开示例数据', 'Import a file or open an example first.'))
   switch (fn) {
     case Funcs.GET_VARIABLE_INFO: {
       const result = variablePage(
@@ -129,7 +148,12 @@ export async function executeTool(
           kind: 'workspace',
           format: 'json',
           revision,
-          summary: `共匹配 ${result.variableCount} 个变量，已读取 ${result.variables.length} 个变量的摘要。`,
+          summary: tx(
+            '共匹配 {0} 个变量，已读取 {1} 个变量的摘要。',
+            'Read summaries for {1} of {0} matching variables.',
+            result.variableCount,
+            result.variables.length,
+          ),
         },
       }
     }
@@ -137,7 +161,8 @@ export async function executeTool(
       get_user_stat_result.schema.parse(raw)
       const { report, chart, initialValues, recordId } = useAnalysisState.getState()
       const nav = useNav.getState()
-      if (!report || nav.activeMainPage !== '统计') throw new Error('当前页面没有统计结果')
+      if (!report || nav.activeMainPage !== '统计')
+        throw new Error(tx('当前页面没有统计结果', 'No report on this page.'))
       const analysis = {
         method: nav.activeStatisticsViewSubPage,
         values: initialValues,
@@ -150,21 +175,46 @@ export async function executeTool(
     case Funcs.NAV_TO_VARIABLE_VIEW: {
       const { page } = nav_to_variable_view.schema.parse(raw)
       useNav.setState({ activeMainPage: '变量', activeVariableViewSubPage: page })
-      return workspace('已打开' + page + '。' + nav_to_variable_view_desc.get(page))
+      return workspace(
+        tx(
+          '已打开{0}。{1}',
+          'Opened {0}. {1}',
+          menuName(page),
+          nav_to_variable_view_desc.get(page)?.() ?? '',
+        ),
+      )
     }
     case Funcs.NAV_TO_STATISTICS_VIEW: {
       const { page } = nav_to_statistics_view.schema.parse(raw)
       useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: page })
-      return workspace('已打开' + page + '。' + nav_to_statistics_view_desc.get(page))
+      return workspace(
+        tx(
+          '已打开{0}。{1}',
+          'Opened {0}. {1}',
+          menuName(page),
+          nav_to_statistics_view_desc.get(page)?.() ?? '',
+        ),
+      )
     }
     case Funcs.NAV_TO_PLOTS_VIEW: {
       const { page } = nav_to_plots_view.schema.parse(raw)
       useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: page })
-      return workspace('已打开' + page + '。' + nav_to_plots_view_desc.get(page))
+      return workspace(
+        tx(
+          '已打开{0}。{1}',
+          'Opened {0}. {1}',
+          menuName(page),
+          nav_to_plots_view_desc.get(page)?.() ?? '',
+        ),
+      )
     }
     case Funcs.CREATE_PLOT: {
       const plot = await executePlot(raw, cols, rows, signal)
-      const content = `已在绘图工作区生成「${plot.page}」。收起助手即可查看、调整参数或保存图片。`
+      const content = tx(
+        '已生成「{0}」。进入绘图页可编辑或下载。',
+        'Created “{0}”. Open Plots to edit or download it.',
+        menuName(plot.page),
+      )
       return { content, display: { label, kind: 'workspace', plot, revision } }
     }
     case Funcs.GET_CURRENT_PLOT: {
@@ -177,14 +227,18 @@ export async function executeTool(
           kind: 'workspace',
           format: 'json',
           revision,
-          summary: `已读取「${settings.page}」的变量和绘图选项。`,
+          summary: tx(
+            '已读取「{0}」的变量和绘图选项。',
+            'Read the variables and options for “{0}”.',
+            menuName(settings.page),
+          ),
         },
       }
     }
   }
   const tool = analysisTools.find((item) => item.name === fn)
   if (tool) {
-    if (!rows.length) throw new Error('筛选后没有可用数据')
+    if (!rows.length) throw new Error(tx('筛选后没有可用数据', 'No rows left after filtering.'))
     const before = captureWorkspace()
     const { attachment, tables, ...analysis } = await tool.execute(raw, {
       rows,
@@ -206,10 +260,19 @@ export async function executeTool(
   const agreed = await confirm(preview, signal)
   signal.throwIfAborted()
   if (!agreed)
-    return { content: '用户已拒绝，未执行。', display: { label, kind: 'declined', preview } }
+    return {
+      content: tx('用户已拒绝，未执行。', 'Declined.'),
+      display: { label, kind: 'declined', preview },
+    }
   checkRevision(revision)
   const { disabled, setDisabled } = useStates.getState()
-  if (disabled) throw new Error('正在处理其他数据操作，请稍后重试')
+  if (disabled)
+    throw new Error(
+      tx(
+        '正在处理其他数据操作，请稍后重试',
+        'Another operation is in progress. Try again shortly.',
+      ),
+    )
   setDisabled(true)
   try {
     if (isLargeData) await yieldToPaint(signal)
@@ -219,8 +282,13 @@ export async function executeTool(
     const after = useData.getState()
     const content =
       after.revision === revision
-        ? '已确认并发起文件下载。'
-        : `已确认并执行。当前可用 ${after.dataRows.length} 行，共 ${after.dataCols.length} 列。`
+        ? tx('已开始下载。', 'Download started.')
+        : tx(
+            '已完成。当前可用 {0} 行，共 {1} 列。',
+            'Done. {0} rows and {1} columns available.',
+            after.dataRows.length,
+            after.dataCols.length,
+          )
     return { content, display: { label, kind: 'action', preview, revision: after.revision } }
   } finally {
     setDisabled(false)

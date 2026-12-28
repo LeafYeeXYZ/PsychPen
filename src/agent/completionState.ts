@@ -1,21 +1,65 @@
+import { tx } from '../lib/locale'
 const completionDiagnostics = {
-  invalidResponse: '聊天响应格式不正确',
-  missingChoices: '聊天响应缺少 choices',
-  unsupportedChoice: '聊天响应包含不支持的 choice',
-  missingDelta: '聊天响应缺少 delta',
-  invalidContent: '聊天响应内容格式不正确',
-  invalidTools: '聊天响应工具调用格式不正确',
-  serviceError: '聊天服务返回错误，已停止本次回复',
-  refusal: '聊天服务拒绝了本次请求，未执行本次回复中的工具',
-  contentAfterCompletion: '聊天结束后仍返回了内容',
-  lengthLimit: '聊天回复达到长度限制，未完整生成',
-  contentFiltered: '聊天回复被内容过滤，未完整生成',
-  unsupportedFinishReason: '聊天响应包含不支持的结束原因',
-  inconsistentFinishReason: '聊天响应包含不一致的结束标志',
-  missingFinishReason: '聊天响应意外中断，未收到完整结束标志',
-  unexpectedToolsFinishReason: '聊天工具调用与结束标志不一致',
-  missingTools: '聊天结束标志为 tool_calls, 但未返回工具调用',
-  emptyReply: '聊天服务返回了空回复',
+  get invalidResponse() {
+    return tx('聊天响应格式不正确', 'Invalid response format.')
+  },
+  get missingChoices() {
+    return tx('聊天响应缺少 choices', 'Response missing choices.')
+  },
+  get unsupportedChoice() {
+    return tx('聊天响应包含不支持的 choice', 'Unsupported response choice.')
+  },
+  get missingDelta() {
+    return tx('聊天响应缺少 delta', 'Response missing delta.')
+  },
+  get invalidContent() {
+    return tx('聊天响应内容格式不正确', 'Invalid response content.')
+  },
+  get invalidTools() {
+    return tx('聊天响应工具调用格式不正确', 'Invalid tool calls in response.')
+  },
+  get serviceError() {
+    return tx('聊天服务返回错误，已停止本次回复', 'The chat service returned an error.')
+  },
+  get refusal() {
+    return tx(
+      '聊天服务拒绝了本次请求，未执行本次回复中的工具',
+      'The service declined the request. No tools ran.',
+    )
+  },
+  get contentAfterCompletion() {
+    return tx('聊天结束后仍返回了内容', 'Content arrived after the response ended.')
+  },
+  get lengthLimit() {
+    return tx('聊天回复达到长度限制，未完整生成', 'The response reached its length limit.')
+  },
+  get contentFiltered() {
+    return tx('聊天回复被内容过滤，未完整生成', 'Content filtering interrupted the response.')
+  },
+  get unsupportedFinishReason() {
+    return tx('聊天响应包含不支持的结束原因', 'Unsupported finish reason.')
+  },
+  get inconsistentFinishReason() {
+    return tx('聊天响应包含不一致的结束标志', 'Conflicting finish reasons.')
+  },
+  get missingFinishReason() {
+    return tx(
+      '聊天响应意外中断，未收到完整结束标志',
+      'The stream ended before the finish reason arrived.',
+    )
+  },
+  get unexpectedToolsFinishReason() {
+    return tx('聊天工具调用与结束标志不一致', 'Tool calls do not match the finish reason.')
+  },
+  get missingTools() {
+    return tx(
+      '聊天结束标志为 tool_calls, 但未返回工具调用',
+      'The response ended with tool_calls but contained no calls.',
+    )
+  },
+  get emptyReply() {
+    return tx('聊天服务返回了空回复', 'The service returned an empty reply.')
+  },
 } as const
 
 class ChatCompletionError extends Error {
@@ -148,7 +192,8 @@ export class ChatCompletionState {
   }
 
   complete(content: string, toolCount: number, aborted = false): void {
-    if (aborted) throw new DOMException('聊天请求已取消', 'AbortError')
+    if (aborted)
+      throw new DOMException(tx('聊天请求已取消', 'Chat request canceled.'), 'AbortError')
     if (!this.finishReason) throw new ChatCompletionError('missingFinishReason')
     if (toolCount > 0) {
       if (this.finishReason !== 'tool_calls')

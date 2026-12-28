@@ -1,5 +1,6 @@
 import { contextLimit } from '../../agent/budget'
 import type { CompletionUsage } from '../../agent/completionState'
+import { tx } from '../../lib/locale'
 
 export type ConversationUsage = {
   last: CompletionUsage
@@ -37,10 +38,14 @@ export function describeUsage({ last }: ConversationUsage) {
   const estimated = promptTokens === undefined
   const amount = tokens > 0 && tokens < 100 ? '<0.1' : thousands.format(tokens / 1000)
   const input =
-    (estimated ? '约 ' : '') + amount + ' / ' + thousands.format(contextLimit / 1000) + ' K'
+    (estimated ? tx('约 ', '≈ ') : '') +
+    amount +
+    ' / ' +
+    thousands.format(contextLimit / 1000) +
+    ' K'
   const cache =
     promptTokens && cachedTokens !== undefined
-      ? '缓存命中 ' + rate(cachedTokens, promptTokens)
+      ? tx('缓存命中 {0}', 'Cache hit: {0}', rate(cachedTokens, promptTokens))
       : undefined
   return { input, ...(cache && { cache }) }
 }

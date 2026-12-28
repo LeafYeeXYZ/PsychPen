@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import { analysisOutput, type AnalysisResult } from '../../../lib/calculates/analysisResult'
 import { checkColumns } from '../../../lib/checkers'
+import { tx } from '../../../lib/locale'
 import { checkReverse } from '../../../lib/study/score'
 import type { DataRow, Variable } from '../../../types'
 import { defineTool } from '../../defineTool'
@@ -37,7 +38,9 @@ export function analysis<N extends Funcs, S extends z.ZodObject, V extends objec
     checkColumns(cols, numeric, groups)
     const columns = [...numeric, ...groups]
     if (new Set(columns).size !== columns.length)
-      throw new Error('请选择互不重复的数据变量和分组变量')
+      throw new Error(
+        tx('请选择互不重复的数据变量和分组变量', 'Choose distinct data and grouping variables.'),
+      )
     return { values, columns }
   }
   return {

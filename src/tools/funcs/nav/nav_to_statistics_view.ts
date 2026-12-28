@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { tx } from '../../../lib/locale'
 import { STATISTICS_SUB_PAGES_LABELS, statistics } from '../../../lib/methods'
 import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
@@ -10,7 +11,7 @@ const nav_to_statistics_view_type = z.strictObject({
 
 export const nav_to_statistics_view_desc = new Map(
   Object.values(STATISTICS_SUB_PAGES_LABELS).map(
-    (method) => [method, statistics[method].guide] as const,
+    (method) => [method, () => tx(statistics[method].guide, statistics[method].enGuide)] as const,
   ),
 )
 

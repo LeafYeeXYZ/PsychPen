@@ -1,7 +1,8 @@
+import { tx } from '../lib/locale'
 // 与博客的聊天流解析器共用字节、事件、超时和取消处理
 class ResponseTooLargeError extends Error {
   constructor() {
-    super('聊天响应超过大小限制')
+    super(tx('聊天响应超过大小限制', 'The response exceeded the size limit.'))
   }
 }
 type ChatStreamValidationOptions = {
@@ -32,7 +33,10 @@ function parseEventData(data: string): ParsedStreamEvent {
   try {
     return { value: JSON.parse(data) }
   } catch (error) {
-    if (error instanceof SyntaxError) throw new Error('聊天响应包含无效 JSON', { cause: error })
+    if (error instanceof SyntaxError)
+      throw new Error(tx('聊天响应包含无效 JSON', 'The response contains invalid JSON.'), {
+        cause: error,
+      })
     throw error
   }
 }
@@ -56,7 +60,8 @@ function createChatStreamParser(maxEventBytes: number) {
   const processLine = (text: string): ParsedStreamEvent | undefined => {
     if (!text) {
       eventBytes = 0
-      if (eventType === 'error') throw new Error('聊天服务返回了错误事件')
+      if (eventType === 'error')
+        throw new Error(tx('聊天服务返回了错误事件', 'The chat service returned an error.'))
       eventType = ''
       if (!eventData.length) return undefined
       const data = eventData.join('\n')
@@ -118,7 +123,9 @@ function createChatStreamParser(maxEventBytes: number) {
     if (tail) processLine(tail)
     const last = processLine('')
     if (last !== DONE_EVENT && (!responseCompleted || last !== undefined))
-      throw new Error('聊天 SSE 响应意外中断，未收到 DONE')
+      throw new Error(
+        tx('聊天 SSE 响应意外中断，未收到 DONE', 'The response stream ended before DONE.'),
+      )
     return DONE_EVENT
   }
 
@@ -131,7 +138,7 @@ export async function* readChatEventStream(
   options: ChatStreamValidationOptions = {},
 ): AsyncGenerator<unknown, void> {
   if (!response.body) {
-    throw new Error('聊天服务返回了空响应流')
+    throw new Error(tx('聊天服务返回了空响应流', 'The response stream is empty.'))
   }
 
   const reader = response.body.getReader()
@@ -158,7 +165,10 @@ export async function* readChatEventStream(
   }
 
   const onSignalAbort = () => {
-    fail(options.signal?.reason ?? new DOMException('聊天请求已取消', 'AbortError'))
+    fail(
+      options.signal?.reason ??
+        new DOMException(tx('聊天请求已取消', 'Chat request canceled.'), 'AbortError'),
+    )
   }
 
   const close = (reason?: unknown) => {

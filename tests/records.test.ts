@@ -41,6 +41,8 @@ it('搜索按方法和列名组合匹配，不改变时间顺序，兼容全角�
   expect(filterEntries(list, '交叉 Ｑ１')).toEqual([list[0]])
   expect(filterEntries(list, 'q2')).toEqual(list.slice(1))
   expect(filterEntries(list, 'Q1 班级')).toEqual([list[0]])
+  expect(filterEntries(list, 'crosstabs Ｑ２')).toEqual([list[1]])
+  expect(filterEntries(list, 'confirmatory Q1')).toEqual([list[2]])
   expect(filterEntries(list, '反向题')).toEqual([])
 })
 
