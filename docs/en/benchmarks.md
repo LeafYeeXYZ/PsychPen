@@ -8,7 +8,7 @@ After warm-up, PsychPen 3.23.0 took less time than R and webR in all 13 cases on
 
 Fitting a two-factor CFA for 240 participants took 1.70 ms in PsychPen, 113.75 ms in R and 373.00 ms in webR. With 12,000 rows, Spearman correlation took 1.39, 2.34 and 5.00 ms respectively.
 
-Times are median milliseconds per call across seven batches. We divided each batch time by the number of calls. A ratio of 2× means the reference took twice as long as PsychPen. Times cover model fitting and extracting results, excluding file reads, package loading and report generation.
+For each batch, we divided elapsed time by the number of calls. The table shows the median time per call in milliseconds across seven batches. A ratio of 2× means the reference took twice as long as PsychPen.
 
 | Method             |      N | PsychPen |      R |   webR | R / PsychPen | webR / PsychPen |
 | ------------------ | -----: | -------: | -----: | -----: | -----------: | --------------: |

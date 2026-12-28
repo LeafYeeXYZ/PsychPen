@@ -287,6 +287,7 @@ blockquote {
 }
 [data-markdown='table-wrapper'],
 .table-wrap {
+  container-type: inline-size;
   overflow: auto;
   margin: 1rem 0;
 }
@@ -379,6 +380,60 @@ footer {
   }
   aside a {
     break-inside: avoid;
+  }
+}
+@container (max-width: 40rem) {
+  .benchmarks {
+    display: block;
+    border: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .benchmarks thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .benchmarks tbody {
+    display: block;
+  }
+  .benchmarks tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    margin-block: 0 1.5rem;
+  }
+  .benchmarks td {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+  .benchmarks td:first-child {
+    grid-column: span 2;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .benchmarks td::before {
+    color: var(--sub);
+    font-size: 0.875rem;
+  }
+  .benchmarks td:nth-child(2)::before {
+    content: 'N = ';
+  }
+  .benchmarks [data-column]::before {
+    display: block;
+    margin-top: 0.35rem;
+    content: attr(data-column);
+  }
+  .benchmarks td:nth-child(6) {
+    grid-column: 2;
+  }
+  .benchmarks td:nth-child(6)::before {
+    content: '÷ PsychPen';
+    position: absolute;
+    left: 0;
   }
 }
 @media (max-width: 40rem) {

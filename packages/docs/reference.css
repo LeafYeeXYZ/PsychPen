@@ -59,6 +59,11 @@ footer,
 .tsd-comment {
   overflow-wrap: anywhere;
 }
+@media (max-width: 30rem) {
+  .container {
+    padding-inline: 1.25rem;
+  }
+}
 @media (max-width: 22rem) {
   .tsd-toolbar-contents .title {
     font-size: 0.875rem;

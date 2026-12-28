@@ -128,6 +128,25 @@ function linkCalls(out, base, html) {
   )
 }
 
+// Narrow screens show the three measurements together under each method.
+// Derive the labels from the same table headings in both languages.
+function benchmarkTable(table) {
+  const columns = [...table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(([, name]) => name)
+  if (![5, 7].includes(columns.length)) throw new Error('Unexpected benchmark columns')
+  return table
+    .replace('<table ', '<table class="benchmarks" ')
+    .replaceAll('<th ', '<th scope="col" ')
+    .replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
+      let index = 0
+      return row.replace(/<td /g, () => {
+        const column = index++
+        return column >= 2 && column <= 4
+          ? '<td data-column="' + escapeHtml(columns[column]) + '" '
+          : '<td '
+      })
+    })
+}
+
 function render(out, file) {
   const slug = new Slugger()
   const sections = []
@@ -155,7 +174,10 @@ function render(out, file) {
       .replaceAll('</table>', '</table></div>')
     if (!title) throw new Error('Missing title in ' + file)
     const base = posix.dirname(file) + '/'
-    const content = file === base + 'api.md' ? linkCalls(out, '/' + base, html) : html
+    let content = html
+    if (file === base + 'api.md') content = linkCalls(out, '/' + base, html)
+    if (file === base + 'benchmarks.md')
+      content = html.replace(/<table\b[\s\S]*?<\/table>/g, benchmarkTable)
     return { html: content, sections, title }
   } finally {
     renderer.dispose()
