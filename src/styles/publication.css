@@ -90,8 +90,7 @@
 .book-editor .review-grid tr > :first-child {
   min-width: min(5rem, 30vw);
 }
-.book-original,
-.book-chart {
+.book-original {
   height: clamp(18rem, 42dvh, 36rem);
   display: flex;
 }
