@@ -33,7 +33,7 @@ export function useResultView(busy: boolean, hasResult: boolean) {
         e.key === 'Escape' &&
         !e.defaultPrevented &&
         !e.isComposing &&
-        !document.querySelector('dialog[open], .method-catalog, .ant-drawer-open')
+        !document.querySelector('dialog[open], .method-catalog')
       ) {
         expand(false)
         node?.querySelector<HTMLButtonElement>('.expand-result')?.focus({ preventScroll: true })

@@ -1,10 +1,11 @@
-import { Form, Input, Select } from 'antd'
-
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { multipleMediationAnalysis } from '../../lib/calculates/multipleMediation'
 import { blockReport, moderationReport } from '../../lib/calculates/regressionReports'
+import { Field, useWatch } from '../controls/Form'
+import { Input } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 
 export function BlockRegression() {
@@ -28,8 +29,8 @@ export function BlockRegression() {
 export function ModeratorFields() {
   const tr = useText()
 
-  const kind = Form.useWatch<string>('kind')
-  const w = Form.useWatch<string>('w')
+  const kind = useWatch<string>('kind')
+  const w = useWatch<string>('w')
   const rows = useData((s) => s.dataRows)
   const categorical = kind === 'categorical'
   const values = categorical && w ? rows.map((row) => row[w]).filter((v) => v !== undefined) : []
@@ -45,29 +46,29 @@ export function ModeratorFields() {
         kind={categorical ? 'group' : 'numeric'}
       />
       {!categorical && (
-        <Form.Item
+        <Field
           name="points"
           label={tr(
             'W 探查点（可选，原始量尺）',
             'Values of W to probe (optional, original units)',
           )}
-          preserve={false}
+          clearOnUnmount
         >
           <Input
             placeholder={tr('用逗号分隔，如 1, 3, 5', 'Separate with commas, e.g. 1, 3, 5')}
             allowClear
           />
-        </Form.Item>
+        </Field>
       )}
       {categorical && (
-        <Form.Item name="reference" label={tr('参照组', 'Reference group')} preserve={false}>
+        <Field name="reference" label={tr('参照组', 'Reference group')} clearOnUnmount>
           <Select
             allowClear
-            showSearch
+            searchable
             placeholder={tr('默认使用首个有效组', 'First valid group by default')}
             options={levels.map((v) => ({ value: v, label: v }))}
           />
-        </Form.Item>
+        </Field>
       )}
     </>
   )

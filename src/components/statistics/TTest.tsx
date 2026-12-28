@@ -1,10 +1,9 @@
-import { Form } from 'antd'
-
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { twoGroups } from '../../lib/calculates/groups'
 import { tTestReport, type TOptions } from '../../lib/calculates/tTest'
+import { Form, Field, useWatch } from '../controls/Form'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { TestInputs } from '../widgets/TestInputs'
@@ -23,8 +22,8 @@ function GroupOrder() {
   const tr = useText()
 
   const rows = useData((s) => s.dataRows)
-  const dataVar: unknown = Form.useWatch('dataVar')
-  const groupVar: unknown = Form.useWatch('groupVar')
+  const dataVar: unknown = useWatch('dataVar')
+  const groupVar: unknown = useWatch('groupVar')
   if (typeof dataVar !== 'string' || typeof groupVar !== 'string') return null
   let hint: string
   try {
@@ -55,25 +54,21 @@ export function TTest({ kind }: { kind: Kind }) {
     <div className="component-main">
       <FormPanel>
         <Form<Values>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
-          autoComplete="off"
           initialValues={{ expect: 0, alternative: 'two.sided', alpha: 0.05, ...initialValues }}
           disabled={disabled}
         >
           {kind === 'one' ? (
-            <Form.Item
+            <Field
               label={tr('选择变量', 'Select a variable')}
               name="variable"
               rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
             >
               <VariableSelect placeholder={tr('请选择变量', 'Select variables')} kind="numeric" />
-            </Form.Item>
+            </Field>
           ) : kind === 'paired' ? (
             <>
-              <Form.Item
+              <Field
                 label={tr('配对变量 A', 'Paired variable A')}
                 name="variable1"
                 rules={[
@@ -84,8 +79,8 @@ export function TTest({ kind }: { kind: Kind }) {
                   placeholder={tr('请选择配对变量', 'Select paired variables')}
                   kind="numeric"
                 />
-              </Form.Item>
-              <Form.Item
+              </Field>
+              <Field
                 label={tr('配对变量 B（检验 A − B）', 'Paired variable B (test A − B)')}
                 name="variable2"
                 rules={[
@@ -96,11 +91,11 @@ export function TTest({ kind }: { kind: Kind }) {
                   placeholder={tr('请选择配对变量', 'Select paired variables')}
                   kind="numeric"
                 />
-              </Form.Item>
+              </Field>
             </>
           ) : (
             <>
-              <Form.Item
+              <Field
                 label={tr('选择数据变量', 'Data variable')}
                 name="dataVar"
                 rules={[
@@ -111,8 +106,8 @@ export function TTest({ kind }: { kind: Kind }) {
                   placeholder={tr('请选择数据变量', 'Select a data variable')}
                   kind="numeric"
                 />
-              </Form.Item>
-              <Form.Item
+              </Field>
+              <Field
                 label={tr('选择分组变量', 'Select a grouping variable')}
                 name="groupVar"
                 rules={[
@@ -123,7 +118,7 @@ export function TTest({ kind }: { kind: Kind }) {
                   placeholder={tr('请选择分组变量', 'Select a grouping variable')}
                   kind="group"
                 />
-              </Form.Item>
+              </Field>
               <GroupOrder />
             </>
           )}

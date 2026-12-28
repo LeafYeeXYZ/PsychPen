@@ -1,5 +1,3 @@
-import { Form, Select } from 'antd'
-
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import {
@@ -8,6 +6,8 @@ import {
   type PeerAnovaOptions as Option,
 } from '../../lib/calculates/analysisOptions'
 import { repeatedAnalysis } from '../../lib/calculates/robustAnova'
+import { Form, Field } from '../controls/Form'
+import { Select } from '../controls/Select'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -19,16 +19,8 @@ export function PeerANOVA() {
   return (
     <div className="component-main">
       <FormPanel>
-        <Form<Option>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
-          onFinish={onFinish}
-          initialValues={initialValues}
-          autoComplete="off"
-          disabled={disabled}
-        >
-          <Form.Item
+        <Form<Option> onFinish={onFinish} initialValues={initialValues} disabled={disabled}>
+          <Field
             label={tr('配对变量', 'Paired variables')}
             name="value"
             rules={[
@@ -45,18 +37,15 @@ export function PeerANOVA() {
               mode="multiple"
               kind="numeric"
             />
-          </Form.Item>
-          <Form.Item
-            label={tr('事后检验（可多选或留空）', 'Post hoc tests (optional)')}
-            name="method"
-          >
+          </Field>
+          <Field label={tr('事后检验（可多选或留空）', 'Post hoc tests (optional)')} name="method">
             <Select
               className="w-full"
               placeholder={tr('请选择事后检验方法', 'Choose a post hoc test')}
               mode="multiple"
               options={postHocKeys.map((value) => ({ value, label: postHocLabels(tr)[value] }))}
             />
-          </Form.Item>
+          </Field>
           <p className="field-note">
             {tr('Cohen’s d 和事后检验使用 MS', 'Cohen’s d and post hoc tests use MS')}
             <sub>error</sub>

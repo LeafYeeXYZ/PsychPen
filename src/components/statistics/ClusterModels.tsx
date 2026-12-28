@@ -1,4 +1,3 @@
-import { Form, Radio, Select } from 'antd'
 import { useEffect } from 'react'
 
 import { useData } from '../../hooks/useData'
@@ -6,6 +5,9 @@ import { useText } from '../../hooks/useLanguage'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { longitudinalReport, multilevelReport } from '../../lib/calculates/mixed'
 import { profileReport } from '../../lib/calculates/runProfiles'
+import { Field, useFormStore, useWatch } from '../controls/Form'
+import { RadioGroup } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { AnalysisForm, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 
 function Method() {
@@ -33,26 +35,26 @@ function Subset({
   values: string[]
   hint: string
 }) {
-  const form = Form.useFormInstance()
-  const selected = Form.useWatch<string | undefined>(name, form)
+  const form = useFormStore()
+  const selected = useWatch<string | undefined>(name, form)
   const stale = selected != null && !values.includes(selected)
   useEffect(() => {
     if (stale) form.setFieldValue(name, undefined)
   }, [form, name, stale])
   return (
-    <Form.Item name={name} label={label} preserve={false}>
+    <Field name={name} label={label} clearOnUnmount>
       <Select
         allowClear
         placeholder={hint}
         options={values.map((value) => ({ label: value, value }))}
       />
-    </Form.Item>
+    </Field>
   )
 }
 function GroupOptions({ long = false }: { long?: boolean }) {
   const tr = useText()
 
-  const group = Form.useWatch<string>('group')
+  const group = useWatch<string>('group')
   const rows = useData((s) => s.dataRows)
   if (!group) return null
   const levels = new Set<string>()
@@ -84,20 +86,18 @@ function GroupOptions({ long = false }: { long?: boolean }) {
         hint={tr('默认使用首个有效水平', 'First valid level by default')}
       />
       {long && (
-        <Form.Item
+        <Field
           label={tr('时间与组别交互', 'Time × group interaction')}
           name="interaction"
-          preserve={false}
+          clearOnUnmount
         >
-          <Radio.Group block buttonStyle="solid">
-            <Radio.Button value={true}>
-              {tr('分组估计变化', 'Separate trends by group')}
-            </Radio.Button>
-            <Radio.Button value={false}>
-              {tr('各组共用变化', 'Common trend across groups')}
-            </Radio.Button>
-          </Radio.Group>
-        </Form.Item>
+          <RadioGroup
+            options={[
+              { value: true, label: tr('分组估计变化', 'Separate trends by group') },
+              { value: false, label: tr('各组共用变化', 'Common trend across groups') },
+            ]}
+          />
+        </Field>
       )}
     </>
   )
@@ -105,9 +105,9 @@ function GroupOptions({ long = false }: { long?: boolean }) {
 function RandomEffects() {
   const tr = useText()
 
-  const within = Form.useWatch<string[]>('within') ?? []
-  const between = Form.useWatch<string[]>('between') ?? []
-  const group = Form.useWatch<string>('group')
+  const within = useWatch<string[]>('within') ?? []
+  const between = useWatch<string[]>('between') ?? []
+  const group = useWatch<string>('group')
   const second = group ? [...between, group] : between
   if (!within.length && !between.length) return null
   return (
@@ -272,15 +272,16 @@ export function Longitudinal() {
 function DisplayClasses() {
   const tr = useText()
 
-  const form = Form.useFormInstance()
-  const limit = Form.useWatch<number>('maxClasses', form)
-  const selected = Form.useWatch<number>('selected', form)
+  const form = useFormStore()
+  const limit = useWatch<number>('maxClasses', form)
+  const selected = useWatch<number>('selected', form)
   useEffect(() => {
-    if (limit != null && selected > limit) form.setFieldValue('selected', undefined)
+    if (limit != null && selected != null && selected > limit)
+      form.setFieldValue('selected', undefined)
   }, [form, limit, selected])
   const max = limit ?? 4
   return (
-    <Form.Item name="selected" label={tr('展示的类别数', 'Classes to display')}>
+    <Field name="selected" label={tr('展示的类别数', 'Classes to display')}>
       <Select
         allowClear
         placeholder={tr('按最小 BIC 自动选择', 'Choose the lowest BIC')}
@@ -289,7 +290,7 @@ function DisplayClasses() {
           label: tr('{0} 类', 'Classes: {0}', i + 1),
         }))}
       />
-    </Form.Item>
+    </Field>
   )
 }
 export function Profiles() {

@@ -1,5 +1,3 @@
-import { Form, Radio } from 'antd'
-
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import {
@@ -8,6 +6,8 @@ import {
   leveneReport,
   type SampleOptions,
 } from '../../lib/calculates/testReports'
+import { Form, Field, Watch } from '../controls/Form'
+import { RadioGroup } from '../controls/Inputs'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -23,30 +23,28 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
     <div className="component-main">
       <FormPanel>
         <Form<SampleOptions>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
-          autoComplete="off"
           initialValues={{ type: 'paired', center: 'mean', ...initialValues }}
           disabled={disabled}
         >
-          <Form.Item
+          <Field
             name="type"
             label={tr('待检验变量类型', 'Variable type')}
             rules={[
               { required: true, message: tr('请选择待检验变量类型', 'Select a variable type') },
             ]}
           >
-            <Radio.Group className="w-full" block optionType="button" buttonStyle="solid">
-              <Radio value="paired">{tr('被试内变量', 'By variable')}</Radio>
-              <Radio value="independent">{tr('被试间变量', 'By group')}</Radio>
-            </Radio.Group>
-          </Form.Item>
-          <Form.Item noStyle dependencies={['type']}>
-            {({ getFieldValue }) =>
-              getFieldValue('type') === 'paired' ? (
-                <Form.Item
+            <RadioGroup
+              options={[
+                { value: 'paired', label: tr('被试内变量', 'By variable') },
+                { value: 'independent', label: tr('被试间变量', 'By group') },
+              ]}
+            />
+          </Field>
+          <Watch name="type">
+            {(choice) =>
+              choice === 'paired' ? (
+                <Field
                   label={
                     levene
                       ? tr('选择变量(至少两个)', 'Select at least two variables')
@@ -69,10 +67,10 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
                     mode="multiple"
                     kind="numeric"
                   />
-                </Form.Item>
+                </Field>
               ) : (
                 <>
-                  <Form.Item
+                  <Field
                     label={tr('数据变量', 'Data variable')}
                     name="variable"
                     rules={[
@@ -83,8 +81,8 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
                       placeholder={tr('请选择数据变量', 'Select a data variable')}
                       kind="numeric"
                     />
-                  </Form.Item>
-                  <Form.Item
+                  </Field>
+                  <Field
                     label={tr('分组变量', 'Grouping variable')}
                     name="group"
                     rules={[
@@ -98,24 +96,26 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
                       placeholder={tr('请选择分组变量', 'Select a grouping variable')}
                       kind="group"
                     />
-                  </Form.Item>
+                  </Field>
                 </>
               )
             }
-          </Form.Item>
+          </Watch>
           {levene && (
-            <Form.Item
+            <Field
               name="center"
               label={tr('中心化方法', 'Centering method')}
               rules={[
                 { required: true, message: tr('请选择中心化方法', 'Choose a centering method') },
               ]}
             >
-              <Radio.Group className="w-full" block optionType="button" buttonStyle="solid">
-                <Radio value="mean">{tr('均值', 'Mean')}</Radio>
-                <Radio value="median">{tr('中位数', 'Median')}</Radio>
-              </Radio.Group>
-            </Form.Item>
+              <RadioGroup
+                options={[
+                  { value: 'mean', label: tr('均值', 'Mean') },
+                  { value: 'median', label: tr('中位数', 'Median') },
+                ]}
+              />
+            </Field>
           )}
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

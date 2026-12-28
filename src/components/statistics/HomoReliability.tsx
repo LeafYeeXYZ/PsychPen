@@ -1,11 +1,11 @@
-import { Form, InputNumber, Radio, Space } from 'antd'
-
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import {
   homoReliabilityReport,
   type HomoReliabilityOptions as Option,
 } from '../../lib/calculates/reliabilityReports'
+import { Form, Field, Watch } from '../controls/Form'
+import { NumberInput, RadioGroup } from '../controls/Inputs'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -19,15 +19,11 @@ export function HomoReliability() {
     <div className="component-main">
       <FormPanel>
         <Form<Option>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
-          autoComplete="off"
           disabled={disabled}
           initialValues={{ calculateOmega: false, ...initialValues }}
         >
-          <Form.Item
+          <Field
             label={tr('量表的所有变量', 'Scale items')}
             name="variables"
             rules={[
@@ -44,15 +40,15 @@ export function HomoReliability() {
               mode="multiple"
               kind="numeric"
             />
-          </Form.Item>
-          <Form.Item label={tr('分组变量（可选）', 'Grouping variable (optional)')} name="group">
+          </Field>
+          <Field label={tr('分组变量（可选）', 'Grouping variable (optional)')} name="group">
             <VariableSelect
               kind="group"
               placeholder={tr('请选择变量', 'Select variables')}
               allowClear
             />
-          </Form.Item>
-          <Form.Item
+          </Field>
+          <Field
             label={tr('Omega 系数', 'McDonald’s omega')}
             name="calculateOmega"
             rules={[
@@ -62,32 +58,34 @@ export function HomoReliability() {
               },
             ]}
           >
-            <Radio.Group block buttonStyle="solid">
-              <Radio.Button value={true}>{tr('计算', 'Calculate')}</Radio.Button>
-              <Radio.Button value={false}>{tr('不计算', 'Skip')}</Radio.Button>
-            </Radio.Group>
-          </Form.Item>
-          <Form.Item noStyle dependencies={['calculateOmega']}>
-            {({ getFieldValue }) =>
-              getFieldValue('calculateOmega') && (
-                <Form.Item label={tr('手动指定 Omega 系数的因子数', 'Number of factors for omega')}>
-                  <Space.Compact block>
-                    <Space.Addon className="text-nowrap">{tr('提取', 'Extract')}</Space.Addon>
-                    <Form.Item name="manualNFactors" noStyle>
-                      <InputNumber
+            <RadioGroup
+              options={[
+                { value: true, label: tr('计算', 'Calculate') },
+                { value: false, label: tr('不计算', 'Skip') },
+              ]}
+            />
+          </Field>
+          <Watch name="calculateOmega">
+            {(choice) =>
+              choice === true && (
+                <Field label={tr('手动指定 Omega 系数的因子数', 'Number of factors for omega')}>
+                  <div className="field-row">
+                    <span className="field-addon text-nowrap">{tr('提取', 'Extract')}</span>
+                    <Field name="manualNFactors" compact>
+                      <NumberInput
                         placeholder={tr('留空自动设置', 'Automatic')}
                         min={1}
-                        step={1}
-                        precision={0}
+                        aria-label={tr('因子数', 'Number of factors')}
+                        integer
                         className="w-full!"
                       />
-                    </Form.Item>
-                    <Space.Addon className="text-nowrap">{tr('个因子', 'factors')}</Space.Addon>
-                  </Space.Compact>
-                </Form.Item>
+                    </Field>
+                    <span className="field-addon text-nowrap">{tr('个因子', 'factors')}</span>
+                  </div>
+                </Field>
               )
             }
-          </Form.Item>
+          </Watch>
           <p className="field-note">
             {tr(
               '默认取 3 个因子，5 题取 2 个，4 题及以下取 1 个。单维量表可指定 1 个因子。',

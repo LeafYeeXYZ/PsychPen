@@ -1,9 +1,10 @@
-import { Form, InputNumber, Select, Space } from 'antd'
-
 import { useText, useLanguage } from '../../hooks/useLanguage'
 import { variableOptions } from '../../lib/calculates/variableActions'
 import { fieldText } from '../../lib/study/labels'
 import { ALLOWED_DISCRETE_METHODS } from '../../types'
+import { Form, Field, useForm, useWatch } from '../controls/Form'
+import { NumberInput } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { FormPanel } from '../widgets/FormPanel'
 import { useVariableUpdate } from './useVariableUpdate'
 import { VariableAction, VariableGuide } from './VariableGuide'
@@ -30,9 +31,9 @@ export function SubVariables() {
     { value: 'discretize', label: tr('离散化', 'Discretize') },
   ]
   const { dataCols, disabled, update } = useVariableUpdate()
-  const [form] = Form.useForm<Option>()
-  const targets = Form.useWatch('variables', form)
-  const showDiscretize = Form.useWatch('subVars', form)?.includes('discretize')
+  const form = useForm<Option>()
+  const targets = useWatch('variables', form)
+  const showDiscretize = useWatch('subVars', form)?.includes('discretize')
 
   function onFinish({ variables, subVars, discretizeMethod, discretizeGroups }: Option) {
     update({
@@ -54,15 +55,8 @@ export function SubVariables() {
   return (
     <div className="component-main variable-view">
       <FormPanel>
-        <Form<Option>
-          className="w-full"
-          layout="vertical"
-          form={form}
-          onFinish={onFinish}
-          autoComplete="off"
-          disabled={disabled}
-        >
-          <Form.Item
+        <Form<Option> form={form} onFinish={onFinish} disabled={disabled}>
+          <Field
             label={tr('源变量（可多选）', 'Source variables')}
             name="variables"
             rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
@@ -73,20 +67,20 @@ export function SubVariables() {
               mode="multiple"
               options={variableOptions(dataCols, 'subVariables', tr)}
             />
-          </Form.Item>
-          <Form.Item label={tr('生成子变量（可多选）', 'Transformations')} name="subVars">
+          </Field>
+          <Field label={tr('生成子变量（可多选）', 'Transformations')} name="subVars">
             <Select
               mode="multiple"
               className="w-full"
               placeholder={tr('留空则会清除所有现有子变量', 'Leave blank to clear')}
               options={options}
             />
-          </Form.Item>
+          </Field>
           {showDiscretize && (
-            <Form.Item label={tr('离散化方法和分组数', 'Method and number of groups')}>
-              <Space.Compact block>
-                <Form.Item
-                  noStyle
+            <Field label={tr('离散化方法和分组数', 'Method and number of groups')}>
+              <div className="field-row">
+                <Field
+                  compact
                   name="discretizeMethod"
                   rules={[
                     {
@@ -103,10 +97,10 @@ export function SubVariables() {
                       label: fieldText(value, language),
                     }))}
                   />
-                </Form.Item>
-                <Space.Addon className="text-nowrap">{tr('离散为', 'Split into')}</Space.Addon>
-                <Form.Item
-                  noStyle
+                </Field>
+                <span className="field-addon text-nowrap">{tr('离散为', 'Split into')}</span>
+                <Field
+                  compact
                   name="discretizeGroups"
                   rules={[
                     {
@@ -115,16 +109,17 @@ export function SubVariables() {
                     },
                   ]}
                 >
-                  <InputNumber
+                  <NumberInput
                     className="w-full!"
                     placeholder={tr('请输入', 'Enter')}
                     min={2}
-                    step={1}
+                    integer
+                    aria-label={tr('分组数', 'Number of groups')}
                   />
-                </Form.Item>
-                <Space.Addon className="text-nowrap">{tr('组', 'groups')}</Space.Addon>
-              </Space.Compact>
-            </Form.Item>
+                </Field>
+                <span className="field-addon text-nowrap">{tr('组', 'groups')}</span>
+              </div>
+            </Field>
           )}
           <VariableAction disabled={disabled}>
             {tr('应用子变量设置', 'Apply transformations')}

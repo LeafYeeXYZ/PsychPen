@@ -1,7 +1,7 @@
-import { Form, Select } from 'antd'
-
 import { useText } from '../../hooks/useLanguage'
 import { variableOptions } from '../../lib/calculates/variableActions'
+import { Form, Field, useForm, useWatch } from '../controls/Form'
+import { Select } from '../controls/Select'
 import { FormPanel } from '../widgets/FormPanel'
 import { useVariableUpdate } from './useVariableUpdate'
 import { VariableAction, VariableGuide } from './VariableGuide'
@@ -14,8 +14,8 @@ type Option = {
 export function MissingValue() {
   const tr = useText()
 
-  const [form] = Form.useForm<Option>()
-  const targets = Form.useWatch('variable', form)
+  const form = useForm<Option>()
+  const targets = useWatch('variable', form)
   const { dataCols, disabled, update } = useVariableUpdate()
 
   return (
@@ -23,15 +23,13 @@ export function MissingValue() {
       <FormPanel>
         <Form<Option>
           form={form}
-          className="w-full"
-          layout="vertical"
           onFinish={({ variable, missing }) =>
             update({ kind: 'missing', names: variable, values: missing })
           }
-          autoComplete="off"
+
           disabled={disabled}
         >
-          <Form.Item
+          <Field
             label={tr('变量（可多选）', 'Variables')}
             name="variable"
             rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
@@ -42,14 +40,14 @@ export function MissingValue() {
               mode="multiple"
               options={variableOptions(dataCols, 'missing', tr)}
             />
-          </Form.Item>
-          <Form.Item label={tr('缺失编码', 'Missing codes')} name="missing">
+          </Field>
+          <Field label={tr('缺失编码', 'Missing codes')} name="missing">
             <Select
               mode="tags"
               className="w-full"
               placeholder={tr('输入编码后按回车，留空可清除', 'Press Enter after each code')}
             />
-          </Form.Item>
+          </Field>
           <VariableAction disabled={disabled}>
             {tr('应用缺失值设置', 'Apply missing codes')}
           </VariableAction>

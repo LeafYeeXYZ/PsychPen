@@ -5,12 +5,12 @@ import { submit } from '../../lib/actions'
 import { prepareVariableChange, type VariableChange } from '../../lib/calculates/variableActions'
 import { tx } from '../../lib/locale'
 import { yieldToPaint } from '../../lib/utils'
+import { notify } from '../controls/notify'
 
 export function useVariableUpdate() {
   const dataCols = useData((state) => state.dataCols)
   const disabled = useStates((state) => state.disabled)
   const setDisabled = useStates((state) => state.setDisabled)
-  const message = useStates((state) => state.messageApi)
 
   async function apply(change: VariableChange) {
     const loading = showProcessing()
@@ -23,9 +23,9 @@ export function useVariableUpdate() {
         )
       const { columns } = prepareVariableChange(dataCols, change)
       await data.updateData(columns)
-      message?.success(tx('数据已更新', 'Data updated'), 1)
+      notify.success(tx('数据已更新', 'Data updated'), 1)
     } catch (error) {
-      message?.error(
+      notify.error(
         error instanceof Error ? error.message : tx('数据处理失败', 'Data processing failed'),
       )
     } finally {

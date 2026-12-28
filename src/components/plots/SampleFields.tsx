@@ -1,6 +1,6 @@
-import { Form, Input, Radio, Space } from 'antd'
-
 import { useText } from '../../hooks/useLanguage'
+import { Field, useWatch } from '../controls/Form'
+import { Input, RadioGroup } from '../controls/Inputs'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function SampleFields({
@@ -14,26 +14,27 @@ export function SampleFields({
 }) {
   const tr = useText()
 
-  const form = Form.useFormInstance()
-  const type = Form.useWatch('type', form) ?? form.getFieldValue('type')
+  const type = useWatch('type')
   return (
     <>
-      <Form.Item
+      <Field
         name="type"
         label={tr('待绘图变量类型', 'Variable layout')}
         rules={[{ required: true }]}
       >
-        <Radio.Group block optionType="button" buttonStyle="solid">
-          <Radio value="peer">{tr('被试内变量', 'By variable')}</Radio>
-          <Radio value="independent">{tr('被试间变量', 'By group')}</Radio>
-        </Radio.Group>
-      </Form.Item>
+        <RadioGroup
+          options={[
+            { value: 'peer', label: tr('被试内变量', 'By variable') },
+            { value: 'independent', label: tr('被试间变量', 'By group') },
+          ]}
+        />
+      </Field>
       {type === 'independent' ? (
         <>
-          <Form.Item label={tr('X 轴分组变量与标签', 'X-axis group and label')}>
-            <Space.Compact block>
-              <Form.Item
-                noStyle
+          <Field label={tr('X 轴分组变量与标签', 'X-axis group and label')}>
+            <div className="field-row">
+              <Field
+                compact
                 name="groupVar"
                 rules={[
                   { required: true, message: tr('请选择分组变量', 'Select a grouping variable') },
@@ -44,20 +45,20 @@ export function SampleFields({
                   placeholder={tr('请选择分组变量', 'Select group')}
                   kind="group"
                 />
-              </Form.Item>
-              <Form.Item name="xLabel" noStyle>
+              </Field>
+              <Field name="xLabel" compact>
                 <Input
                   aria-label={tr('X 轴标签', 'X-axis label')}
                   className="w-max"
                   placeholder={tr('标签默认为变量名', 'Variable name')}
                 />
-              </Form.Item>
-            </Space.Compact>
-          </Form.Item>
-          <Form.Item label={tr('Y 轴数据变量与标签', 'Y-axis variables and label')}>
-            <Space.Compact block>
-              <Form.Item
-                noStyle
+              </Field>
+            </div>
+          </Field>
+          <Field label={tr('Y 轴数据变量与标签', 'Y-axis variables and label')}>
+            <div className="field-row">
+              <Field
+                compact
                 name="dataVar"
                 rules={[
                   { required: true, message: tr('请选择数据变量', 'Select a data variable') },
@@ -68,20 +69,20 @@ export function SampleFields({
                   placeholder={tr('请选择数据变量', 'Select variable')}
                   kind="numeric"
                 />
-              </Form.Item>
-              <Form.Item name="yLabel" noStyle>
+              </Field>
+              <Field name="yLabel" compact>
                 <Input
                   aria-label={tr('Y 轴标签', 'Y-axis label')}
                   className="w-max"
                   placeholder={tr('标签默认为变量名', 'Variable name')}
                 />
-              </Form.Item>
-            </Space.Compact>
-          </Form.Item>
+              </Field>
+            </div>
+          </Field>
         </>
       ) : (
         <>
-          <Form.Item
+          <Field
             name="variables"
             label={tr('配对变量（按 X 轴顺序多选）', 'Paired variables in X-axis order')}
             rules={[{ required: true, message: tr('请选择配对变量', 'Select paired variables') }]}
@@ -91,10 +92,10 @@ export function SampleFields({
               mode="multiple"
               kind="numeric"
             />
-          </Form.Item>
-          <Form.Item label={tr('X 轴与 Y 轴标签', 'X- and Y-axis labels')}>
-            <Space.Compact block>
-              <Form.Item noStyle name="xLabel">
+          </Field>
+          <Field label={tr('X 轴与 Y 轴标签', 'X- and Y-axis labels')}>
+            <div className="field-row">
+              <Field compact name="xLabel">
                 <Input
                   aria-label={tr('X 轴标签', 'X-axis label')}
                   className="w-full"
@@ -104,8 +105,8 @@ export function SampleFields({
                       : tr('X 轴默认显示{0}', 'Default X label: {0}', xDefault)
                   }
                 />
-              </Form.Item>
-              <Form.Item noStyle name="yLabel">
+              </Field>
+              <Field compact name="yLabel">
                 <Input
                   aria-label={tr('Y 轴标签', 'Y-axis label')}
                   className="w-full"
@@ -115,13 +116,13 @@ export function SampleFields({
                       : tr('Y 轴默认显示{0}', 'Default Y label: {0}', yDefault)
                   }
                 />
-              </Form.Item>
-            </Space.Compact>
-          </Form.Item>
+              </Field>
+            </div>
+          </Field>
         </>
       )}
       {stacked && (
-        <Form.Item
+        <Field
           name="stackVar"
           label={tr('分组变量', 'Grouping variable')}
           rules={[{ required: true, message: tr('请选择分组变量', 'Select a grouping variable') }]}
@@ -130,7 +131,7 @@ export function SampleFields({
             placeholder={tr('请选择分组变量', 'Select a grouping variable')}
             kind="group"
           />
-        </Form.Item>
+        </Field>
       )}
     </>
   )

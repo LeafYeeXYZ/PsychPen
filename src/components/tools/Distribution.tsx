@@ -1,9 +1,7 @@
-import { InputNumber, Radio } from 'antd'
 import { Pause, Play, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useState, useId } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
-import { useStates } from '../../hooks/useStates'
 import { useUtility } from '../../hooks/useUtility'
 import { initialDemo, samplingRows, updateDemo } from '../../lib/calculates/distributionDemo'
 import {
@@ -14,6 +12,8 @@ import {
   type Summary,
 } from '../../lib/calculates/sampling'
 import { axes, Paper, scale } from '../../lib/plots/paper'
+import { NumberInput, RadioGroup } from '../controls/Inputs'
+import { notify } from '../controls/notify'
 import { FigureView } from '../widgets/FigureView'
 
 function Histogram({
@@ -111,7 +111,6 @@ function Distribution({ student }: { student: boolean }) {
   const [initial] = useState(() => initialDemo(student))
   const demo = useUtility((s) => s.demo) ?? initial
   const { population, summary, running, speed, scores } = demo
-  const message = useStates((s) => s.messageApi)
   const axis = scores ? tAxis : valueAxis(population)
 
   function update(changes: Parameters<typeof updateDemo>[1]) {
@@ -119,7 +118,7 @@ function Distribution({ student }: { student: boolean }) {
       useUtility.setState({ demo: updateDemo(demo, changes) })
     } catch (error) {
       useUtility.setState({ demo: { ...demo, running: false } })
-      message?.error(error instanceof Error ? error.message : tr('抽样失败', 'Sampling failed'))
+      notify.error(error instanceof Error ? error.message : tr('抽样失败', 'Sampling failed'))
     }
   }
   const tick = useEffectEvent(() => {
@@ -136,7 +135,7 @@ function Distribution({ student }: { student: boolean }) {
       <div className="distribution-controls">
         <label htmlFor="distribution-mean">
           {tr('总体均值 μ', 'Population mean μ')}
-          <InputNumber
+          <NumberInput
             id="distribution-mean"
             aria-label={tr('总体均值', 'Population mean')}
             value={population.mean}
@@ -146,7 +145,7 @@ function Distribution({ student }: { student: boolean }) {
         </label>
         <label htmlFor="distribution-std">
           {tr('总体标准差 σ', 'Population SD σ')}
-          <InputNumber
+          <NumberInput
             id="distribution-std"
             aria-label={tr('总体标准差', 'Population SD')}
             value={population.std}
@@ -159,25 +158,25 @@ function Distribution({ student }: { student: boolean }) {
           <>
             <label htmlFor="distribution-df">
               {tr('自由度 df', 'Degrees of freedom (df)')}
-              <InputNumber
+              <NumberInput
                 id="distribution-df"
                 aria-label={tr('自由度', 'Degrees of freedom')}
                 value={population.df}
                 min={1}
                 max={10000}
-                precision={0}
+                integer
                 onChange={(v) => update({ df: v ?? 30 })}
               />
             </label>
-            <Radio.Group
-              buttonStyle="solid"
+            <RadioGroup
               value={scores}
-              onChange={(event) => update({ display: event.target.value === true ? 't' : 'mean' })}
+              onChange={(choice) => update({ display: choice ? 't' : 'mean' })}
               aria-label={tr('展示统计量', 'Statistic to display')}
-            >
-              <Radio.Button value={true}>{tr('t 值', 't statistic')}</Radio.Button>
-              <Radio.Button value={false}>{tr('样本均值', 'Sample mean')}</Radio.Button>
-            </Radio.Group>
+              options={[
+                { value: true, label: tr('t 值', 't statistic') },
+                { value: false, label: tr('样本均值', 'Sample mean') },
+              ]}
+            />
           </>
         )}
       </div>
@@ -209,13 +208,13 @@ function Distribution({ student }: { student: boolean }) {
         <div>
           <label htmlFor="distribution-speed">
             {tr('每半秒', 'Draws')}
-            <InputNumber
+            <NumberInput
               id="distribution-speed"
               aria-label={tr('每半秒抽样次数', 'Draws per half second')}
               value={speed}
               min={1}
               max={100}
-              precision={0}
+              integer
               onChange={(v) => update({ speed: v ?? 1 })}
             />
             {tr('次', 'per 0.5 s')}

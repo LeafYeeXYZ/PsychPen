@@ -50,7 +50,7 @@
   border-inline-start: 2px solid var(--rule);
   padding-inline-start: 0.875rem;
 }
-.agent-settings label:not(.ant-checkbox-wrapper) {
+.agent-settings label:not(.check-control) {
   font-weight: 700;
 }
 .agent-small {
@@ -224,11 +224,6 @@
 .agent-tool {
   padding: 0.8rem;
   background: var(--soft);
-}
-.agent-tool .ant-tag {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.45;
 }
 @media (max-width: 600px) {
   .agent-chat,

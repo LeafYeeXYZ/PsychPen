@@ -1,5 +1,3 @@
-import { Form, InputNumber, Select } from 'antd'
-
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import {
@@ -14,6 +12,9 @@ import { logisticKinds, logisticReport } from '../../lib/calculates/logistic'
 import { itemReport, kappaReport, iccReport } from '../../lib/calculates/measurement'
 import { welchAnalysis } from '../../lib/calculates/robustAnova'
 import { rocReport } from '../../lib/calculates/roc'
+import { Field, useWatch } from '../controls/Form'
+import { NumberInput } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function WelchAnova() {
@@ -206,16 +207,16 @@ export function ICC() {
 function ReverseItems() {
   const tr = useText()
 
-  const variables = Form.useWatch<string[]>('variables') ?? []
+  const variables = useWatch<string[]>('variables') ?? []
   return (
-    <Form.Item name="reverse" label={tr('反向题', 'Reverse-keyed items')}>
+    <Field name="reverse" label={tr('反向题', 'Reverse-keyed items')}>
       <Select
         mode="multiple"
         allowClear
         placeholder={tr('仅选择尚未反向计分的题目', 'Items still to reverse')}
         options={variables.map((v) => ({ label: v, value: v }))}
       />
-    </Form.Item>
+    </Field>
   )
 }
 export function Items() {
@@ -233,12 +234,12 @@ export function Items() {
       <VariableField name="variables" label={tr('分量表题目', 'Subscale items')} multiple />
       <ReverseItems />
       <div className="grid grid-cols-2 gap-2">
-        <Form.Item name="lower" label={tr('最低分', 'Minimum score')} rules={[{ required: true }]}>
-          <InputNumber className="w-full!" />
-        </Form.Item>
-        <Form.Item name="upper" label={tr('最高分', 'Maximum score')} rules={[{ required: true }]}>
-          <InputNumber className="w-full!" />
-        </Form.Item>
+        <Field name="lower" label={tr('最低分', 'Minimum score')} rules={[{ required: true }]}>
+          <NumberInput className="w-full!" />
+        </Field>
+        <Field name="upper" label={tr('最高分', 'Maximum score')} rules={[{ required: true }]}>
+          <NumberInput className="w-full!" />
+        </Field>
       </div>
     </AnalysisForm>
   )
@@ -246,7 +247,7 @@ export function Items() {
 function Level({ field }: { field: 'y' | 'factor' }) {
   const tr = useText()
 
-  const column = Form.useWatch<string>(field)
+  const column = useWatch<string>(field)
   const rows = useData((s) => s.dataRows)
   const values = column ? rows.map((r) => r[column]).filter((x) => x !== undefined) : []
   const levels = sortGroupLabels(
@@ -256,14 +257,14 @@ function Level({ field }: { field: 'y' | 'factor' }) {
   const event = field === 'y'
   if (!column) return null
   return (
-    <Form.Item
+    <Field
       name={event ? 'event' : 'reference'}
       label={
         event
           ? tr('目标事件', 'Target event')
           : tr('分类预测变量的参照组', 'Reference levels for categorical predictors')
       }
-      preserve={false}
+      clearOnUnmount
     >
       <Select
         allowClear
@@ -274,11 +275,11 @@ function Level({ field }: { field: 'y' | 'factor' }) {
         }
         options={levels.map((value) => ({ label: value, value }))}
       />
-    </Form.Item>
+    </Field>
   )
 }
 function EventLevel() {
-  const kind = Form.useWatch<string>('kind')
+  const kind = useWatch<string>('kind')
   return kind === 'binary' ? <Level field="y" /> : null
 }
 export function Logistic() {
@@ -334,9 +335,9 @@ export function ROC() {
           low: tr('分数 ≤ 阈值', 'Score ≤ cutoff'),
         }}
       />
-      <Form.Item name="cutoff" label={tr('另行比较的阈值', 'Additional cutoff to compare')}>
-        <InputNumber placeholder={tr('可选', 'Optional')} className="w-full!" />
-      </Form.Item>
+      <Field name="cutoff" label={tr('另行比较的阈值', 'Additional cutoff to compare')}>
+        <NumberInput placeholder={tr('可选', 'Optional')} className="w-full!" />
+      </Field>
     </AnalysisForm>
   )
 }

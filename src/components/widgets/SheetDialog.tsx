@@ -18,11 +18,13 @@ export function SheetDialog({
   children,
   close,
   compact = false,
+  locked = false,
 }: {
   title: ReactNode
   children: ReactNode
   close: () => void
   compact?: boolean
+  locked?: boolean
 }) {
   const tr = useText()
 
@@ -50,7 +52,7 @@ export function SheetDialog({
       }}
       onCancel={(e) => {
         e.preventDefault()
-        close()
+        if (!locked) close()
       }}
     >
       <div className="sheet-title">
@@ -59,6 +61,7 @@ export function SheetDialog({
           type="button"
           className="action-button"
           aria-label={tr('关闭', 'Close')}
+          disabled={locked}
           onClick={close}
         >
           <X size={17} aria-hidden />

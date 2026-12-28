@@ -1,4 +1,3 @@
-import type { MessageInstance } from 'antd/es/message/interface'
 import { create } from 'zustand'
 
 const system = matchMedia('(prefers-color-scheme: dark)')
@@ -9,8 +8,6 @@ function prefersDark() {
 }
 
 interface GlobalState {
-  messageApi: MessageInstance | null
-  setMessageApi: (api: MessageInstance | null) => void
   isDarkMode: boolean
   toggleTheme: () => void
   disabled: boolean
@@ -19,8 +16,6 @@ interface GlobalState {
 
 export const useStates = create<GlobalState>()((set, get) => {
   return {
-    messageApi: null,
-    setMessageApi: (messageApi) => set({ messageApi }),
     disabled: false,
     setDisabled: (disabled) => set({ disabled }),
     isDarkMode: prefersDark(),

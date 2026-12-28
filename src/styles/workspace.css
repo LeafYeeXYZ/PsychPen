@@ -370,10 +370,6 @@ table.three-line-table {
   display: flex;
   flex-direction: column;
 }
-.component-form .ant-form-item-label > label {
-  font-weight: 600;
-  min-height: 1.4rem;
-}
 .component-result {
   position: relative;
   display: flex;
@@ -456,12 +452,6 @@ table.three-line-table {
     height: auto;
     align-items: stretch;
   }
-  .component-form .ant-space-compact {
-    max-width: 100%;
-  }
-  .component-form .ant-form-item-control {
-    min-width: 0;
-  }
   .distribution {
     height: auto;
   }
@@ -510,9 +500,6 @@ table.three-line-table {
   }
   .data-summary .count {
     font-size: 0.8125rem;
-  }
-  .ant-space-compact {
-    max-width: 100%;
   }
 }
 
@@ -658,7 +645,7 @@ table.three-line-table {
   justify-content: center;
   gap: 0.55rem;
 }
-.distribution-controls .ant-input-number {
+.distribution-controls .text-control {
   width: 5.4rem;
 }
 .sampling-actions {
@@ -773,11 +760,11 @@ table.three-line-table {
   color: var(--muted);
   font-size: 0.825rem;
 }
-.conversion-inputs .ant-input-number {
+.conversion-inputs .text-control {
   flex: 1;
   min-width: 0;
 }
-.conversion-inputs .ant-input-number input {
+.conversion-inputs .text-control {
   padding-inline: 0.45rem;
 }
 @container (max-width: 26rem) {
@@ -787,7 +774,7 @@ table.three-line-table {
   .conversion-inputs {
     gap: 0.25rem;
   }
-  .conversion-inputs .ant-input-number input {
+  .conversion-inputs .text-control {
     font-size: 0.82rem;
     padding-inline: 0.2rem;
   }

@@ -1,11 +1,11 @@
-import { Input, Switch, Checkbox } from 'antd'
 import { ArrowUpRight, KeyRound, Save } from 'lucide-react'
 import { useState } from 'react'
 
 import { providers, findProvider, isLocalOllama } from '../../agent/providers'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useText } from '../../hooks/useLanguage'
-import { useStates } from '../../hooks/useStates'
+import { Checkbox, Input, Switch } from '../controls/Inputs'
+import { notify } from '../controls/notify'
 
 export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const tr = useText()
@@ -13,7 +13,6 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const { settings, save } = useAssistant()
   const [form, setForm] = useState(settings)
   const [error, setError] = useState('')
-  const message = useStates((s) => s.messageApi)
   const provider = findProvider(form.endpoint)
   const local = isLocalOllama(form.endpoint)
   function changeEndpoint(endpoint: string, preset?: string) {
@@ -38,7 +37,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
         event.preventDefault()
         try {
           save(form)
-          message?.success(
+          notify.success(
             form.enabled
               ? tr('已保存 AI 设置', 'Assistant settings saved')
               : tr('已关闭 AI 辅助分析', 'Assistant turned off'),
@@ -106,7 +105,8 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
               </a>
             )}
           </div>
-          <Input.Password
+          <Input
+            type="password"
             id="ai-key"
             value={form.apiKey}
             autoComplete="off"

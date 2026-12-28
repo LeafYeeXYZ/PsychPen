@@ -1,4 +1,3 @@
-import { Popover } from 'antd'
 import {
   Download,
   Calculator,
@@ -19,11 +18,12 @@ import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
-import { useStates } from '../../hooks/useStates'
 import { downloadReport } from '../../lib/download'
 import { menuName } from '../../lib/menu'
 import { linkedPlot, coefficientChart } from '../../lib/publication/linked'
 import { isCurrent, type Entry } from '../../lib/records/archive'
+import { notify } from '../controls/notify'
+import { Popover } from '../controls/Overlays'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
 import { Result } from './Result'
@@ -36,16 +36,15 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
   const tr = useText()
 
   const report = useAnalysisState((s) => s.report)
-  const message = useStates((s) => s.messageApi)
   const method = useNav((s) =>
     s.activeMainPage === '工具' ? s.activeToolsViewSubPage : s.activeStatisticsViewSubPage,
   )
   async function copy() {
     try {
       await navigator.clipboard.writeText(report)
-      message?.success(tr('已复制结果到剪贴板', 'Results copied'))
+      notify.success(tr('已复制结果到剪贴板', 'Results copied'))
     } catch {
-      message?.error(
+      notify.error(
         tr(
           '无法访问剪贴板，请允许复制或下载 Markdown 文件',
           'Allow clipboard access or download Markdown.',
@@ -82,7 +81,7 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
             )}
           </div>
         }
-        trigger={['hover', 'focus']}
+        tooltip
       >
         <button
           className="action-button"
@@ -130,7 +129,6 @@ function Elapsed({ startedAt, label }: { startedAt: number; label: string }) {
 
 function PlotShortcut({ entry }: { entry: Entry }) {
   const tr = useText()
-  const message = useStates((s) => s.messageApi)
   const study = useData((s) => s.study)
   const shortcut = linkedPlot(entry)
   if (!shortcut || !isCurrent(entry, study)) return null
@@ -146,7 +144,7 @@ function PlotShortcut({ entry }: { entry: Entry }) {
       await requestPlot(spec.page, fields, new AbortController().signal)
     } catch (error) {
       if (useNav.getState().activeMainPage === '统计')
-        message?.error(
+        notify.error(
           error instanceof Error ? error.message : tr('绘图失败', 'Could not draw the plot.'),
         )
     }

@@ -1,4 +1,3 @@
-import { Form, Input, InputNumber } from 'antd'
 import { X } from 'lucide-react'
 
 import { useData } from '../../hooks/useData'
@@ -17,6 +16,8 @@ import {
 } from '../../lib/calculates/factorialReport'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { rankReport, type RankOptions, type RankKind } from '../../lib/calculates/rankReports'
+import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
+import { Input, NumberInput } from '../controls/Inputs'
 import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
@@ -58,29 +59,26 @@ function Counts() {
 function Expectations() {
   const tr = useText()
 
-  const form = Form.useFormInstance()
-  const variable = Form.useWatch<string>('variable')
-  const kind = Form.useWatch<string>('kind')
+  const form = useFormStore()
+  const variable = useWatch<string>('variable')
+  const kind = useWatch<string>('kind')
   const rows = useData((s) => s.dataRows)
   if (kind !== 'custom') return null
   function fill() {
+    if (!variable) return
     const observed = rows.map((row) => row[variable]).filter((v) => v !== undefined)
     const categories = sortGroupLabels(
       new Set(observed.map(String)),
       observed.every((v) => typeof v === 'number'),
     )
     if (categories.length > 200) {
-      form.setFields([
-        {
-          name: 'variable',
-          errors: [
-            tr(
-              '批量填入最多支持 200 类，请检查变量',
-              'Automatic entry supports up to 200 categories. Check the variable',
-            ),
-          ],
-        },
-      ])
+      form.setError(
+        'variable',
+        tr(
+          '批量填入最多支持 200 类，请检查变量',
+          'Automatic entry supports up to 200 categories. Check the variable',
+        ),
+      )
       return
     }
     form.setFieldValue(
@@ -89,7 +87,7 @@ function Expectations() {
     )
   }
   return (
-    <Form.List name="expected">
+    <FieldList name="expected">
       {(fields, { add, remove }) => (
         <div className="mb-4 flex flex-col gap-2">
           <p className="field-note">
@@ -100,7 +98,7 @@ function Expectations() {
           </p>
           {fields.map(({ key, name }) => (
             <div className="flex gap-1" key={key}>
-              <Form.Item
+              <Field
                 className="mb-0! min-w-0 flex-1"
                 name={[name, 'category']}
                 rules={[{ required: true, message: tr('请填类别', 'Enter a category') }]}
@@ -109,17 +107,17 @@ function Expectations() {
                   placeholder={tr('类别', 'Category')}
                   aria-label={tr('第 {0} 类名称', 'Category {0} name', name + 1)}
                 />
-              </Form.Item>
-              <Form.Item
+              </Field>
+              <Field
                 className="mb-0!"
                 name={[name, 'weight']}
                 rules={[{ required: true, message: tr('请填权重', 'Enter a weight') }]}
               >
-                <InputNumber
+                <NumberInput
                   placeholder={tr('权重', 'Weight')}
                   aria-label={tr('第 {0} 类权重', 'Category {0} weight', name + 1)}
                 />
-              </Form.Item>
+              </Field>
               <FieldAction
                 icon={<X size={15} />}
                 aria-label={tr('删除第 {0} 类', 'Remove category {0}', name + 1)}
@@ -137,7 +135,7 @@ function Expectations() {
           </div>
         </div>
       )}
-    </Form.List>
+    </FieldList>
   )
 }
 

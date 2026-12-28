@@ -1,7 +1,7 @@
-import { Form } from 'antd'
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
+import { useForm } from '../components/controls/Form'
 import { trackTask } from '../lib/calculates/task'
 import { tx } from '../lib/locale'
 import {
@@ -23,15 +23,6 @@ import { usePlotRequest } from './usePlotRequest'
 
 function plotError(error: unknown) {
   if (error instanceof Error) return error
-  if (
-    error &&
-    typeof error === 'object' &&
-    'errorFields' in error &&
-    Array.isArray(error.errorFields)
-  ) {
-    const message: unknown = error.errorFields[0]?.errors?.[0]
-    if (typeof message === 'string') return new Error(message)
-  }
   return new Error(
     tx('绘图参数不正确，请检查选择的变量', 'Check your plot settings and selected variables.'),
   )
@@ -43,7 +34,6 @@ interface Result {
 }
 export function usePlot(page: Page, revision: number) {
   const plotId = useId()
-  const [form] = Form.useForm<PlotValues>()
   const [source] = useState(() => {
     const { pending } = usePlotRequest.getState()
     const request = pending?.page === page ? pending : undefined
@@ -53,6 +43,7 @@ export function usePlot(page: Page, revision: number) {
     return { request, draft, initialValues }
   })
   const { request, draft, initialValues } = source
+  const form = useForm<PlotValues>(initialValues)
   const [busy, setBusy] = useState(Boolean(request || draft?.applied))
   const [dirty, setDirty] = useState(draft?.dirty ?? false)
   const [result, setResult] = useState<Result>()
@@ -80,7 +71,7 @@ export function usePlot(page: Page, revision: number) {
     setDirty(true)
     storeDraft(page, {
       revision,
-      values: form.getFieldsValue(true),
+      values: form.snapshot(),
       applied: result?.values ?? draft?.applied,
       dirty: true,
     })
@@ -110,8 +101,7 @@ export function usePlot(page: Page, revision: number) {
     const restoringDirty = mode === 'restore' && !!draft?.dirty
     try {
       signal.throwIfAborted()
-      const values =
-        submitted ?? (mode === 'restore' ? draft?.applied : await form.validateFields())
+      const values = submitted ?? (mode === 'restore' ? draft?.applied : form.requireValues())
       if (!values) throw new Error(tx('请重新选择变量。', 'Select variables again.'))
       const spec = plotFromForm(page, values)
       const { dataRows, dataCols } = useData.getState()
@@ -150,7 +140,7 @@ export function usePlot(page: Page, revision: number) {
         setDirty(true)
         storeDraft(page, {
           revision,
-          values: form.getFieldsValue(true),
+          values: form.snapshot(),
           applied: result?.values ?? draft?.applied,
           dirty: true,
         })
@@ -199,7 +189,6 @@ export function usePlot(page: Page, revision: number) {
     },
     formProps: {
       form,
-      initialValues,
       disabled: busy,
       onFinish: (values: PlotValues) => void draw('manual', values),
       onValuesChange: changed,

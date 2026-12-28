@@ -1,10 +1,12 @@
-import { Form, Input, InputNumber, Select } from 'antd'
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useAnalysis, type Calculate } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import { adjustmentLabels } from '../../lib/calculates/analysisOptions'
+import { Form, Field, FieldList, useWatch } from '../controls/Form'
+import { Input, NumberInput } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { FieldAction } from '../widgets/FieldAction'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
@@ -26,13 +28,9 @@ export function AnalysisForm<T extends object>({
     <div className="component-main">
       <FormPanel>
         <Form<T>
-          className="w-full"
-          layout="vertical"
           disabled={disabled}
-          autoComplete="off"
           initialValues={{ ...defaults, ...initialValues }}
           onFinish={onFinish}
-          scrollToFirstError={{ block: 'nearest' }}
         >
           {children}
           {note && <p className="field-note">{note}</p>}
@@ -64,7 +62,7 @@ export function VariableField({
   const tr = useText()
 
   return (
-    <Form.Item
+    <Field
       name={name}
       label={label}
       rules={optional ? [] : [{ required: true, message: tr('请选择{0}', 'Choose {0}', label) }]}
@@ -76,7 +74,7 @@ export function VariableField({
         maxCount={limit}
         placeholder={placeholder ?? (optional ? tr('可选', 'Optional') : tr('请选择', 'Select'))}
       />
-    </Form.Item>
+    </Field>
   )
 }
 
@@ -92,13 +90,13 @@ export function Choice({
   const tr = useText()
 
   return (
-    <Form.Item
+    <Field
       name={name}
       label={label}
       rules={[{ required: true, message: tr('请选择{0}', 'Choose {0}', label) }]}
     >
       <Select options={Object.entries(options).map(([value, text]) => ({ value, label: text }))} />
-    </Form.Item>
+    </Field>
   )
 }
 
@@ -129,7 +127,7 @@ export function IntegerField({
   const tr = useText()
 
   return (
-    <Form.Item
+    <Field
       name={name}
       label={label}
       rules={[
@@ -142,8 +140,8 @@ export function IntegerField({
         },
       ]}
     >
-      <InputNumber className="w-full!" min={min} max={max} step={step} precision={0} />
-    </Form.Item>
+      <NumberInput className="w-full!" min={min} max={max} step={step} integer />
+    </Field>
   )
 }
 export function Seed() {
@@ -162,15 +160,15 @@ export function BlockList({
   const tr = useText()
 
   const noun = factors ? tr('因子', 'Factor') : tr('区块', 'Block')
-  const form = Form.useFormInstance<{ factors: { name?: string }[] }>()
+  const rows = useWatch<{ name?: string }[]>('factors') ?? []
   function newFactor() {
-    const names = new Set((form.getFieldsValue().factors ?? []).map((f) => f.name?.trim()))
+    const names = new Set(rows.map((f) => f.name?.trim()))
     let i = 1
     while (names.has(`F${i}`)) i++
     return { name: `F${i}`, items: [] }
   }
   return (
-    <Form.List name={factors ? 'factors' : 'blocks'}>
+    <FieldList name={factors ? 'factors' : 'blocks'}>
       {(fields, { add, remove, move }) => (
         <div className="mb-5 flex flex-col gap-2">
           {fields.map(({ name, key }, i) => (
@@ -202,7 +200,7 @@ export function BlockList({
                 )}
               </div>
               {factors && (
-                <Form.Item
+                <Field
                   className="mb-2!"
                   name={[name, 'name']}
                   rules={[
@@ -217,9 +215,9 @@ export function BlockList({
                     placeholder={tr('因子名称', 'Factor name')}
                     aria-label={tr('因子 {0} 的名称', 'Name of factor {0}', i + 1)}
                   />
-                </Form.Item>
+                </Field>
               )}
-              <Form.Item
+              <Field
                 name={factors ? [name, 'items'] : name}
                 className="mb-1!"
                 rules={[
@@ -242,7 +240,7 @@ export function BlockList({
                       : tr('选择本步加入的变量', 'Add predictors for this step')
                   }
                 />
-              </Form.Item>
+              </Field>
             </div>
           ))}
           <FieldAction add onClick={() => add(factors ? newFactor() : [])}>
@@ -254,6 +252,6 @@ export function BlockList({
           </FieldAction>
         </div>
       )}
-    </Form.List>
+    </FieldList>
   )
 }

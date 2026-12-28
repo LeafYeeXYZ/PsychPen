@@ -2,13 +2,12 @@ import { Download } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
-import { useStates } from '../../hooks/useStates'
 import { downloadImage, type ImageFormat } from '../../lib/downloadImage'
+import { notify } from '../controls/notify'
 import { Activity } from './Activity'
 
 export function SaveImage({ plotId, disabled }: { plotId: string; disabled?: boolean }) {
   const tr = useText()
-  const message = useStates((s) => s.messageApi)
   const [saving, setSaving] = useState(false)
   const [format, setFormat] = useState<ImageFormat>(300)
   const active = useRef<{ controller: AbortController; plotId: string } | null>(null)
@@ -23,10 +22,10 @@ export function SaveImage({ plotId, disabled }: { plotId: string; disabled?: boo
     setSaving(true)
     try {
       await downloadImage(plotId, controller.signal, format)
-      message?.success(tr('已开始下载图片', 'Image download started'))
+      notify.success(tr('已开始下载图片', 'Image download started'))
     } catch (error) {
       if (!controller.signal.aborted)
-        message?.error(
+        notify.error(
           error instanceof Error ? error.message : tr('图片保存失败', 'Could not save the image.'),
         )
     } finally {

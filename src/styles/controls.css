@@ -32,47 +32,6 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.component-form .ant-form-item {
-  min-width: 0;
-}
-.component-form .ant-form-item-explain-error {
-  font-size: 0.8125rem;
-  padding-block: 0.2rem;
-}
-.component-form .ant-form-item-required::before {
-  font-size: 0.8rem;
-}
-.component-form .ant-space-compact > :is(.ant-select, .ant-input, .ant-input-number) {
-  min-width: 0;
-}
-.component-form .ant-radio-group-block .ant-radio-button-wrapper {
-  white-space: normal;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  line-height: 1.4;
-  height: auto;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.4rem;
-}
-.component-form .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-  font-weight: 600;
-  border-color: var(--accent);
-}
-.component-form .ant-select-focused,
-.component-form .ant-input-number-focused,
-.component-form .ant-input-affix-wrapper-focused,
-.component-form .ant-input:not(.ant-input-affix-wrapper input):focus-visible,
-.agent-config .ant-input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-  box-shadow: inset 3px 0 var(--accent);
-}
-.ant-select-dropdown .ant-select-item-option-selected::after {
-  color: var(--accent);
-}
 .variable-option {
   display: flex;
   align-items: baseline;
@@ -421,14 +380,6 @@
   height: 100%;
 }
 @media (pointer: coarse) {
-  .component-form :is(.ant-select, .ant-input-number, .ant-input),
-  .ant-select-dropdown .ant-select-item-option {
-    min-height: 2.75rem;
-    align-items: center;
-  }
-  .component-form :is(.ant-input, .ant-input-number-input, .ant-select-input) {
-    font-size: 1rem;
-  }
   .action-button,
   .report-bar .record-toggle,
   .form-actions .action-button,

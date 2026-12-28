@@ -7,9 +7,9 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
-import { useStates } from '../../hooks/useStates'
 import { uiText } from '../../lib/uiText'
 import type { ToolDisplay } from '../../tools/executeTool'
+import { notify } from '../controls/notify'
 import { Activity } from '../widgets/Activity'
 import { Result } from '../widgets/Result'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -36,7 +36,6 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
   const [drawing, setDrawing] = useState<{ display: ToolDisplay; controller: AbortController }>()
   const revision = useData((s) => s.revision)
   const currentPage = useNav((s) => s.currentPageInfo())
-  const api = useStates((s) => s.messageApi)
   const ref = useRef<HTMLDivElement>(null)
   const entries = useRef<HTMLDivElement>(null)
   const [atEnd, setAtEnd] = useState(true)
@@ -75,21 +74,21 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
       close()
     } catch (error) {
       if (!controller.signal.aborted)
-        api?.error(error instanceof Error ? error.message : tr('重绘失败', 'Redraw failed'))
+        notify.error(error instanceof Error ? error.message : tr('重绘失败', 'Redraw failed'))
     } finally {
       setDrawing(undefined)
     }
   }
   function copy(text: string) {
     if (!navigator.clipboard) {
-      api?.error(tr('剪贴板不可用，请手动复制', 'Clipboard unavailable. Copy manually.'))
+      notify.error(tr('剪贴板不可用，请手动复制', 'Clipboard unavailable. Copy manually.'))
       return
     }
     navigator.clipboard
       .writeText(text)
-      .then(() => api?.success(tr('已复制到剪贴板', 'Copied')))
+      .then(() => notify.success(tr('已复制到剪贴板', 'Copied')))
       .catch(() =>
-        api?.error(tr('复制失败，请检查剪贴板权限', 'Allow clipboard access and try again.')),
+        notify.error(tr('复制失败，请检查剪贴板权限', 'Allow clipboard access and try again.')),
       )
   }
   return (

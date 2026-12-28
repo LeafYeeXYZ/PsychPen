@@ -1,5 +1,3 @@
-import { Form, InputNumber } from 'antd'
-
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import {
@@ -9,6 +7,8 @@ import {
   effectNames,
   type PowerOptions,
 } from '../../lib/calculates/power'
+import { Field, useWatch } from '../controls/Form'
+import { NumberInput } from '../controls/Inputs'
 import { AnalysisForm, Choice, IntegerField } from '../statistics/AnalysisForm'
 
 function Decimal({
@@ -27,7 +27,7 @@ function Decimal({
   const tr = useText()
 
   return (
-    <Form.Item
+    <Field
       name={name}
       label={label}
       rules={[
@@ -39,17 +39,17 @@ function Decimal({
           message: tr('请填写有效数值', 'Enter a valid number.'),
         },
       ]}
-      preserve={false}
+      clearOnUnmount
     >
-      <InputNumber className="w-full!" min={min} max={max} step={step} />
-    </Form.Item>
+      <NumberInput className="w-full!" min={min} max={max} step={step} />
+    </Field>
   )
 }
 function Fields() {
   const tr = useText()
 
-  const kind = Form.useWatch<PowerOptions['kind']>('kind') ?? 'independent'
-  const mode = Form.useWatch<PowerOptions['mode']>('mode') ?? 'size'
+  const kind = useWatch<PowerOptions['kind']>('kind') ?? 'independent'
+  const mode = useWatch<PowerOptions['mode']>('mode') ?? 'size'
   return (
     <>
       {kind !== 'regression' && kind !== 'anova' && (

@@ -1,10 +1,9 @@
-import { Form } from 'antd'
-
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { type PearsonOptions as Option } from '../../lib/calculates/analysisOptions'
 import { pearsonAnalysis } from '../../lib/calculates/analysisReports'
+import { Form, Field } from '../controls/Form'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { SignificanceInput } from '../widgets/TestInputs'
@@ -19,11 +18,7 @@ export function PearsonCorrelationTest() {
     <div className="component-main">
       <FormPanel>
         <Form<Option>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
-          autoComplete="off"
           initialValues={{
             alpha: 0.05,
             correction: 'none',
@@ -31,7 +26,7 @@ export function PearsonCorrelationTest() {
           }}
           disabled={disabled}
         >
-          <Form.Item
+          <Field
             label={tr('选择变量（至少两个）', 'Variables (at least two)')}
             name="variable"
             rules={[
@@ -48,10 +43,10 @@ export function PearsonCorrelationTest() {
               mode="multiple"
               kind="numeric"
             />
-          </Form.Item>
-          <Form.Item label={tr('显著性水平（α）', 'Significance level (α)')} htmlFor="alpha">
+          </Field>
+          <Field label={tr('显著性水平（α）', 'Significance level (α)')}>
             <SignificanceInput />
-          </Form.Item>
+          </Field>
           <Choice
             name="correction"
             label={tr('多重比较校正', 'Multiple comparisons')}

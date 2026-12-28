@@ -1,4 +1,3 @@
-import { Select } from 'antd'
 import { ChevronLeft, ChevronRight, Check, Undo2 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
@@ -8,6 +7,8 @@ import { useStates } from '../../hooks/useStates'
 import { tx } from '../../lib/locale'
 import { yieldToPaint } from '../../lib/utils'
 import type { Variable } from '../../types'
+import { notify } from '../controls/notify'
+import { Select } from '../controls/Select'
 import { Activity } from '../widgets/Activity'
 import { SheetDialog } from '../widgets/SheetDialog'
 
@@ -108,7 +109,7 @@ export function useConfirmChange() {
   async function run(next: Request) {
     if (active.current || useStates.getState().disabled) return
     active.current = true
-    const { setDisabled, messageApi } = useStates.getState()
+    const { setDisabled } = useStates.getState()
     working(true)
     setDisabled(true)
     warn('')
@@ -118,7 +119,7 @@ export function useConfirmChange() {
         throw new Error(tr('数据已变更，请重新预览', 'The data changed. Refresh the preview.'))
       await next.action()
       set(undefined)
-      messageApi?.success(
+      notify.success(
         tr(
           '已更新数据，旧报告保留在分析记录中',
           'Data updated. Previous reports remain in the analysis history.',
@@ -239,8 +240,7 @@ export function StudySelect<T extends string | number>({
         className="w-full"
         value={value}
         disabled={disabled}
-        getPopupContainer={(trigger) => trigger.closest('dialog') ?? document.body}
-        showSearch={search && { optionFilterProp: 'label' }}
+        searchable={search}
         onChange={set}
         options={choices.map(([key, label]) => ({ value: key, label }))}
       />

@@ -1,4 +1,3 @@
-import { Input, InputNumber, Popconfirm, Select } from 'antd'
 import { Check, Filter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -13,6 +12,10 @@ import type { Translate } from '../../lib/locale'
 import { generator } from '../../lib/random'
 import { displayValue, yieldToPaint } from '../../lib/utils'
 import type { DataRow, Variable } from '../../types'
+import { Input, NumberInput } from '../controls/Inputs'
+import { notify } from '../controls/notify'
+import { ConfirmAction } from '../controls/Overlays'
+import { Select } from '../controls/Select'
 import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 import { FormPanel } from '../widgets/FormPanel'
@@ -60,7 +63,6 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   } = useData()
   const disabled = useStates((s) => s.disabled)
   const setDisabled = useStates((s) => s.setDisabled)
-  const message = useStates((s) => s.messageApi)
   const [name, setName] = useState('')
   const [text, setText] = useState(compute ? '' : filterExpression)
   const savedSeed = compute ? 2026 : (study?.recipe.seed ?? 2026)
@@ -125,16 +127,16 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
       if (isLargeData) await yieldToPaint()
       if (compute) {
         await addNewVar(name, formula, chosenSeed)
-        message?.success(tr('已生成变量「{0}」', 'Created “{0}”', name.trim()))
+        notify.success(tr('已生成变量「{0}」', 'Created “{0}”', name.trim()))
         setName('')
       } else {
         await setFilterExpression(formula, formula ? chosenSeed : 2026)
-        message?.success(
+        notify.success(
           formula ? tr('已更新筛选条件', 'Filter updated') : tr('已清除筛选条件', 'Filter cleared'),
         )
       }
     } catch (error) {
-      message?.error(
+      notify.error(
         error instanceof Error ? error.message : tr('数据处理失败', 'Data processing failed'),
       )
     } finally {
@@ -162,7 +164,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={tr('请输入新变量名', 'Enter a variable name')}
-                status={conflict ? 'error' : undefined}
+                aria-invalid={conflict || undefined}
               />
               {conflict && (
                 <p role="alert">
@@ -195,7 +197,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
               disabled={disabled}
               placeholder={tr('搜索变量，插入到光标处', 'Search and insert at the cursor')}
               value={null}
-              showSearch={{ optionFilterProp: 'value' }}
+              searchable
               onChange={insert}
               options={dataCols.map(({ name: variable }) => ({ value: variable, label: variable }))}
             />
@@ -228,30 +230,28 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
           {random && (
             <div>
               <label htmlFor="formula-seed">{tr('随机种子', 'Random seed')}</label>
-              <InputNumber
+              <NumberInput
                 id="formula-seed"
                 className="w-full"
                 value={seed}
                 onChange={setSeed}
                 min={0}
                 max={2147483647}
-                precision={0}
+                integer
                 disabled={disabled}
               />
             </div>
           )}
           <div className="form-actions">
             {compute ? (
-              <Popconfirm
+              <ConfirmAction
                 title={tr('生成新变量', 'Create variable')}
                 description={tr(
                   '将结果写入全部数据行，后续修改原变量不会同步更新',
                   'Store the result for every row. Later edits to source columns leave these values unchanged.',
                 )}
-                okText={tr('生成', 'Create')}
-                cancelText={tr('取消', 'Cancel')}
-                onConfirm={() => submit(setDisabled, apply, expression)}
-                disabled={invalid}
+                confirmText={tr('生成', 'Create')}
+                confirm={() => submit(setDisabled, apply, expression)}
               >
                 <button type="button" className="action-button primary" disabled={invalid}>
                   {busy ? (
@@ -263,7 +263,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
                     </>
                   )}
                 </button>
-              </Popconfirm>
+              </ConfirmAction>
             ) : (
               <>
                 <button type="submit" className="action-button primary" disabled={invalid}>

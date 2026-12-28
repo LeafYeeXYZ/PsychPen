@@ -1,4 +1,3 @@
-import { InputNumber } from 'antd'
 import { useEffect, useRef } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
@@ -11,6 +10,7 @@ import {
   type Distribution,
   type ConversionInput,
 } from '../../lib/calculates/conversion'
+import { NumberInput } from '../controls/Inputs'
 
 function ConversionRow({
   distribution,
@@ -58,36 +58,36 @@ function ConversionRow({
       </div>
       <div className="conversion-inputs">
         <label htmlFor={field}>{inverse ? 'p' : symbol}</label>
-        <InputNumber
+        <NumberInput
           id={field}
           value={value}
           min={min}
           max={inverse ? 1 : undefined}
           onChange={(v) => update({ value: v })}
           step={0.01}
-          controls={false}
+          hideArrows
         />
         {degrees > 0 && (
           <>
             <label htmlFor={field + '-df1'}>{degrees === 2 ? 'df₁' : 'df'}</label>
-            <InputNumber
+            <NumberInput
               id={field + '-df1'}
               value={df1}
               min={1}
               onChange={(v) => update({ df1: v })}
-              controls={false}
+              hideArrows
             />
           </>
         )}
         {degrees === 2 && (
           <>
             <label htmlFor={field + '-df2'}>df₂</label>
-            <InputNumber
+            <NumberInput
               id={field + '-df2'}
               value={df2}
               min={1}
               onChange={(v) => update({ df2: v })}
-              controls={false}
+              hideArrows
             />
           </>
         )}

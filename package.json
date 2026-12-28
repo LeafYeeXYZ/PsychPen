@@ -38,7 +38,6 @@
     "@pierre/words": "^0.3.0",
     "ag-grid-community": "^37.0.0",
     "ag-grid-react": "^37.0.0",
-    "antd": "^6.7.4",
     "dompurify": "^3.5.1",
     "fflate": "0.8.4",
     "hyparquet": "^1.35.2",

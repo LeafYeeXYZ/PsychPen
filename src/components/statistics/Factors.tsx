@@ -1,38 +1,39 @@
-import { Checkbox, Form, Radio, Select } from 'antd'
-
 import { useText } from '../../hooks/useLanguage'
 import { extractionLabels, rotationLabels } from '../../lib/calculates/analysisOptions'
 import { cfaReport } from '../../lib/calculates/cfaReport'
 import { efaReport, possibleFactors } from '../../lib/calculates/efaReport'
+import { Field, useFormStore, useWatch } from '../controls/Form'
+import { Checkbox, RadioGroup } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 
 function FactorCounts() {
   const tr = useText()
 
-  const items = Form.useWatch<string[]>('variables')
+  const items = useWatch<string[]>('variables')
   const options = possibleFactors(items?.length ?? 0).map((value) => ({
     value,
     label: tr('{0} 个因子', 'Factors: {0}', value),
   }))
   return (
     <>
-      <Form.Item name="factors" label={tr('提取因子数', 'Factors to extract')}>
+      <Field name="factors" label={tr('提取因子数', 'Factors to extract')}>
         <Select
           options={options}
           allowClear
           placeholder={tr('由平行分析建议', 'Use parallel analysis')}
-          notFoundContent={tr('请先选择至少三个题目', 'Select at least three items first')}
+          emptyText={tr('请先选择至少三个题目', 'Select at least three items first')}
         />
-      </Form.Item>
-      <Form.Item name="compare" label={tr('同时比较其他因子数', 'Compare other factor counts')}>
+      </Field>
+      <Field name="compare" label={tr('同时比较其他因子数', 'Compare other factor counts')}>
         <Select
           options={options}
           mode="multiple"
           allowClear
           placeholder={tr('可选', 'Optional')}
-          notFoundContent={tr('请先选择至少三个题目', 'Select at least three items first')}
+          emptyText={tr('请先选择至少三个题目', 'Select at least three items first')}
         />
-      </Form.Item>
+      </Field>
     </>
   )
 }
@@ -60,14 +61,14 @@ export function EFA() {
         multiple
         placeholder={tr('选择同一量表的题目', 'Select items from the same scale')}
       />
-      <Form.Item name="ordinal" label={tr('题目类型', 'Item type')}>
-        <Radio.Group
+      <Field name="ordinal" label={tr('题目类型', 'Item type')}>
+        <RadioGroup
           options={[
             { value: false, label: tr('连续题', 'Continuous') },
             { value: true, label: tr('有序题', 'Ordinal') },
           ]}
         />
-      </Form.Item>
+      </Field>
       <FactorCounts />
       <Choice
         name="extraction"
@@ -90,18 +91,18 @@ export function EFA() {
 function CfaSettings() {
   const tr = useText()
 
-  const estimator = Form.useWatch<string>('estimator')
-  const group = Form.useWatch<string>('group')
-  const factors = Form.useWatch<unknown[]>('factors')
-  const form = Form.useFormInstance()
+  const estimator = useWatch<string>('estimator')
+  const group = useWatch<string>('group')
+  const factors = useWatch<unknown[]>('factors')
+  const form = useFormStore()
   return (
     <>
-      {factors?.length > 1 && (
-        <Form.Item name="compare" valuePropName="checked">
+      {(factors?.length ?? 0) > 1 && (
+        <Field name="compare">
           <Checkbox>{tr('同时拟合单因子竞争模型', 'Compare with a one-factor model')}</Checkbox>
-        </Form.Item>
+        </Field>
       )}
-      <Form.Item name="estimator" label={tr('估计方法', 'Estimator')}>
+      <Field name="estimator" label={tr('估计方法', 'Estimator')}>
         <Select
           onChange={(value) => {
             if (value === 'WLSMV') form.setFieldValue('missing', 'listwise')
@@ -112,8 +113,8 @@ function CfaSettings() {
             { value: 'WLSMV', label: tr('WLSMV · 有序题', 'WLSMV · Ordinal items') },
           ]}
         />
-      </Form.Item>
-      <Form.Item name="missing" label={tr('缺失值处理', 'Missing values')}>
+      </Field>
+      <Field name="missing" label={tr('缺失值处理', 'Missing values')}>
         <Select
           options={[
             { value: 'listwise', label: tr('整行删除', 'Listwise deletion') },
@@ -124,7 +125,7 @@ function CfaSettings() {
             },
           ]}
         />
-      </Form.Item>
+      </Field>
       <VariableField
         name="group"
         label={tr('多组测量等价性', 'Multigroup invariance')}

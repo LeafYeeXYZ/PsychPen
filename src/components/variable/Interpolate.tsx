@@ -1,9 +1,9 @@
-import { Form, Select } from 'antd'
-
 import { useText, useLanguage } from '../../hooks/useLanguage'
 import { needsReference, variableOptions } from '../../lib/calculates/variableActions'
 import { fieldText } from '../../lib/study/labels'
 import { ALLOWED_INTERPOLATION_METHODS } from '../../types'
+import { Form, Field, useForm, useWatch } from '../controls/Form'
+import { Select } from '../controls/Select'
 import { FormPanel } from '../widgets/FormPanel'
 import { useVariableUpdate } from './useVariableUpdate'
 import { VariableAction, VariableGuide } from './VariableGuide'
@@ -24,17 +24,15 @@ export function Interpolate() {
 
   const language = useLanguage()
   const { dataCols, disabled, update } = useVariableUpdate()
-  const [form] = Form.useForm<Option>()
-  const showReference = needsReference(Form.useWatch('method', form))
-  const reference = Form.useWatch('peer', form)
-  const targets = Form.useWatch('variables', form)
+  const form = useForm<Option>()
+  const showReference = needsReference(useWatch('method', form))
+  const reference = useWatch('peer', form)
+  const targets = useWatch('variables', form)
 
   return (
     <div className="component-main variable-view">
       <FormPanel>
         <Form<Option>
-          className="w-full"
-          layout="vertical"
           form={form}
           onFinish={({ variables, method, peer }) =>
             update({
@@ -44,10 +42,10 @@ export function Interpolate() {
               reference: needsReference(method) ? peer : undefined,
             })
           }
-          autoComplete="off"
+
           disabled={disabled}
         >
-          <Form.Item
+          <Field
             label={tr('变量（可多选）', 'Variables')}
             name="variables"
             rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
@@ -58,8 +56,8 @@ export function Interpolate() {
               mode="multiple"
               options={variableOptions(dataCols, 'interpolation', tr)}
             />
-          </Form.Item>
-          <Form.Item label={tr('插值方法', 'Imputation method')} name="method">
+          </Field>
+          <Field label={tr('插值方法', 'Imputation method')} name="method">
             <Select
               className="w-full"
               placeholder={tr('选择方法，留空可清除', 'Leave blank to clear')}
@@ -69,12 +67,12 @@ export function Interpolate() {
                 value: method,
               }))}
             />
-          </Form.Item>
+          </Field>
           {showReference && (
-            <Form.Item
+            <Field
               label={tr('插值参考变量', 'Reference variable')}
               name="peer"
-              preserve={false}
+              clearOnUnmount
               rules={[
                 {
                   required: true,
@@ -90,7 +88,7 @@ export function Interpolate() {
                   ({ value }) => !targets?.includes(value),
                 )}
               />
-            </Form.Item>
+            </Field>
           )}
           <VariableAction disabled={disabled}>
             {tr('应用插值设置', 'Apply imputation')}

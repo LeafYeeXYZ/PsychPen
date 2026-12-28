@@ -1,4 +1,3 @@
-import { Checkbox, Form, Input, InputNumber, Radio, Select, Space } from 'antd'
 import { useMemo } from 'react'
 
 import { useData } from '../../hooks/useData'
@@ -14,6 +13,9 @@ import {
   regressionLabels,
   statisticOptions,
 } from '../../lib/plots/options'
+import { Field, useWatch } from '../controls/Form'
+import { Checkbox, Input, NumberInput, RadioGroup } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { VariableSelect } from '../widgets/VariableSelect'
 import { SampleFields } from './SampleFields'
 import { ScatterFields } from './ScatterFields'
@@ -48,7 +50,7 @@ function Column({
       ]
     : [{ required: !optional, message: tr('请选择变量', 'Select a variable.') }]
   return (
-    <Form.Item name={name} label={label} rules={rules}>
+    <Field name={name} label={label} rules={rules}>
       <VariableSelect
         aria-label={label}
         kind={kind}
@@ -62,91 +64,90 @@ function Column({
               : tr('请选择变量', 'Select variable')
         }
       />
-    </Form.Item>
+    </Field>
   )
 }
 function Toggle({ name, label }: { name: string; label: string }) {
   return (
-    <Form.Item name={name} valuePropName="checked">
+    <Field name={name}>
       <Checkbox>{label}</Checkbox>
-    </Form.Item>
+    </Field>
   )
 }
 function Axes() {
   const tr = useText()
   return (
-    <Form.Item label={tr('坐标轴标签', 'Axis labels')}>
-      <Space.Compact block>
+    <Field label={tr('坐标轴标签', 'Axis labels')}>
+      <div className="field-row">
         {['x', 'y'].map((key) => {
           const label = tr('{0} 轴标签', '{0}-axis label', key.toUpperCase())
           return (
-            <Form.Item key={key} name={key + 'Label'} noStyle>
+            <Field key={key} name={key + 'Label'} compact>
               <Input aria-label={label} placeholder={label} />
-            </Form.Item>
+            </Field>
           )
         })}
-      </Space.Compact>
-    </Form.Item>
+      </div>
+    </Field>
   )
 }
 function Range() {
   const tr = useText()
   return (
-    <Form.Item label={tr('Y 轴范围', 'Y-axis range')}>
-      <Space.Compact block>
-        <Form.Item noStyle name="minY">
-          <InputNumber
+    <Field label={tr('Y 轴范围', 'Y-axis range')}>
+      <div className="field-row">
+        <Field compact name="minY">
+          <NumberInput
             className="w-full!"
             aria-label={tr('Y 轴最小值', 'Y-axis minimum')}
             placeholder={tr('最小值 · 自动', 'Minimum · auto')}
           />
-        </Form.Item>
-        <Form.Item noStyle name="maxY">
-          <InputNumber
+        </Field>
+        <Field compact name="maxY">
+          <NumberInput
             className="w-full!"
             aria-label={tr('Y 轴最大值', 'Y-axis maximum')}
             placeholder={tr('最大值 · 自动', 'Maximum · auto')}
           />
-        </Form.Item>
-      </Space.Compact>
-    </Form.Item>
+        </Field>
+      </div>
+    </Field>
   )
 }
 function Statistic() {
   const tr = useText()
   return (
-    <Form.Item label={tr('统计量', 'Statistic')} name="statistic">
+    <Field label={tr('统计量', 'Statistic')} name="statistic">
       <Select options={statisticOptions(tr)} />
-    </Form.Item>
+    </Field>
   )
 }
 function Tags({ name = 'labels', label, hint }: { name?: string; label: string; hint?: string }) {
   const tr = useText()
   return (
-    <Form.Item name={name} label={label} extra={hint}>
+    <Field name={name} label={label} extra={hint}>
       <Select
         aria-label={label}
         mode="tags"
         placeholder={tr('可选，每项按回车确认', 'Optional, press Enter for each')}
       />
-    </Form.Item>
+    </Field>
   )
 }
 function Errors() {
   const tr = useText()
   return (
-    <Form.Item label={tr('误差棒', 'Error bars')} name="error">
-      <Select options={errorOptions(tr)} />
-    </Form.Item>
+    <Field label={tr('误差棒', 'Error bars')} name="error">
+      <Select<string | number> options={errorOptions(tr)} />
+    </Field>
   )
 }
 
 function GroupedBars() {
   const tr = useText()
   const rows = useData((s) => s.dataRows)
-  const form = Form.useFormInstance()
-  const group: string | undefined = Form.useWatch('group', form)
-  const variables: string[] | undefined = Form.useWatch('variables', form)
+  const group: string | undefined = useWatch('group')
+  const variables: string[] | undefined = useWatch('variables')
   const order = useMemo(() => {
     if (!group || !variables?.length)
       return tr(
@@ -178,9 +179,8 @@ function GroupedBars() {
 }
 function Series({ page }: { page: P }) {
   const tr = useText()
-  const form = Form.useFormInstance()
-  const type = Form.useWatch('type', form) ?? form.getFieldValue('type')
-  const statistic = Form.useWatch('statistic', form) ?? form.getFieldValue('statistic')
+  const type = useWatch('type')
+  const statistic = useWatch('statistic')
   const line = page === P.BASIC_LINE_PLOT || page === P.STACK_LINE_PLOT
   return (
     <>
@@ -206,9 +206,9 @@ function Series({ page }: { page: P }) {
         </>
       ) : (
         <>
-          <Form.Item label={tr('数据标签', 'Data labels')} name="label">
+          <Field label={tr('数据标签', 'Data labels')} name="label">
             <Select options={labelOptions(tr)} />
-          </Form.Item>
+          </Field>
           <Errors />
         </>
       )}
@@ -219,8 +219,7 @@ function Series({ page }: { page: P }) {
 
 function Scatter() {
   const tr = useText()
-  const form = Form.useFormInstance()
-  const regression = Form.useWatch('regression', form) ?? form.getFieldValue('regression')
+  const regression = useWatch('regression')
   return (
     <ScatterFields kind="scatter">
       <Column
@@ -229,11 +228,11 @@ function Scatter() {
         optional
         label={tr('分组变量（最多 4 组）', 'Grouping variable (up to 4 groups)')}
       />
-      <Form.Item name="regression" label={tr('回归线', 'Trend line')}>
+      <Field name="regression" label={tr('回归线', 'Trend line')}>
         <Select
           options={Object.entries(regressionLabels(tr)).map(([value, label]) => ({ value, label }))}
         />
-      </Form.Item>
+      </Field>
       {regression !== 'none' && (
         <Toggle name="formula" label={tr('显示回归方程', 'Show equations')} />
       )}
@@ -249,12 +248,12 @@ function Scatter() {
 function Quantiles() {
   const tr = useText()
   const rows = useData((s) => s.dataRows)
-  const x: string | undefined = Form.useWatch('xVar')
-  const y: string | undefined = Form.useWatch('yVar')
+  const x: string | undefined = useWatch('xVar')
+  const y: string | undefined = useWatch('yVar')
   return (
     <ScatterFields kind="qq">
       <Toggle name="standardize" label={tr('标准化样本', 'Standardize samples')} />
-      <Form.Item
+      <Field
         label={tr('分位点数', 'Quantiles')}
         name="dotCount"
         extra={tr(
@@ -262,37 +261,36 @@ function Quantiles() {
           'Defaults to 4–1,000 points based on complete cases.',
         )}
       >
-        <InputNumber
+        <NumberInput
           min={4}
           max={maxQQDots}
           className="w-full!"
-          precision={0}
+          integer
           placeholder={String(qqDotCount(rows, x, y))}
         />
-      </Form.Item>
+      </Field>
     </ScatterFields>
   )
 }
 function Histogram() {
   const tr = useText()
-  const form = Form.useFormInstance()
-  const density = Form.useWatch('density', form) ?? form.getFieldValue('density')
+  const density = useWatch('density')
   return (
     <>
       <Column name="variable" label={tr('连续变量', 'Continuous variable')} />
       <div className="plot-pair">
-        <Form.Item name="bins" label={tr('分箱数', 'Bin count')}>
-          <InputNumber
+        <Field name="bins" label={tr('分箱数', 'Bin count')}>
+          <NumberInput
             className="w-full!"
             min={1}
             max={200}
-            precision={0}
+            integer
             placeholder={tr('自动', 'Auto')}
           />
-        </Form.Item>
-        <Form.Item name="binWidth" label={tr('组距', 'Bin width')}>
-          <InputNumber className="w-full!" min={0} placeholder={tr('自动', 'Auto')} />
-        </Form.Item>
+        </Field>
+        <Field name="binWidth" label={tr('组距', 'Bin width')}>
+          <NumberInput className="w-full!" min={0} placeholder={tr('自动', 'Auto')} />
+        </Field>
       </div>
       <p className="plot-help">
         {tr(
@@ -349,12 +347,12 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
           />
           <Tags label={tr('自定义轴标签', 'Custom axis labels')} />
           <div className="plot-pair">
-            <Form.Item name="lineWidth" label={tr('线宽', 'Line width')}>
-              <InputNumber min={1} max={10} className="w-full!" />
-            </Form.Item>
-            <Form.Item name="lineColor" label={tr('线条颜色', 'Line color')}>
-              <input className="plot-color" type="color" disabled={busy} />
-            </Form.Item>
+            <Field name="lineWidth" label={tr('线宽', 'Line width')}>
+              <NumberInput min={1} max={10} className="w-full!" />
+            </Field>
+            <Field name="lineColor" label={tr('线条颜色', 'Line color')}>
+              <Input className="plot-color" type="color" disabled={busy} />
+            </Field>
           </div>
         </>
       )
@@ -362,14 +360,14 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
       return (
         <>
           <Column name="variable" kind="group" label={tr('类别变量', 'Category')} />
-          <Form.Item name="label" label={tr('图例', 'Legend')}>
+          <Field name="label" label={tr('图例', 'Legend')}>
             <Select
               options={Object.entries(pieLabels(tr)).map(([value, label]) => ({
                 value,
                 label,
               }))}
             />
-          </Form.Item>
+          </Field>
           <Tags
             label={tr('自定义类别标签', 'Category labels')}
             hint={tr(
@@ -425,17 +423,15 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
             max={20}
             label={tr('数值变量（2 至 20 列）', 'Numeric variables (2–20)')}
           />
-          <Form.Item name="method" label={tr('相关方法', 'Correlation')}>
-            <Radio.Group
-              block
-              optionType="button"
+          <Field name="method" label={tr('相关方法', 'Correlation')}>
+            <RadioGroup
               options={[
                 { value: 'pearson', label: 'Pearson' },
                 { value: 'spearman', label: 'Spearman' },
               ]}
             />
-          </Form.Item>
-          <Form.Item
+          </Field>
+          <Field
             name="correction"
             label={tr('多重比较校正', 'Multiple comparisons')}
             extra={tr('所有变量使用同一份完整样本。', 'All variables use the same complete cases.')}
@@ -446,7 +442,7 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
                 label,
               }))}
             />
-          </Form.Item>
+          </Field>
         </>
       )
     case P.LIKERT:
@@ -460,12 +456,12 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
             label={tr('题目列（连续整数计分）', 'Items with consecutive integer scores')}
           />
           <div className="plot-pair">
-            <Form.Item label={tr('首个分值', 'First score')} name="first">
-              <InputNumber className="w-full!" precision={0} />
-            </Form.Item>
-            <Form.Item label={tr('等级数', 'Levels')} name="levels">
-              <InputNumber className="w-full!" min={2} max={9} precision={0} />
-            </Form.Item>
+            <Field label={tr('首个分值', 'First score')} name="first">
+              <NumberInput className="w-full!" integer />
+            </Field>
+            <Field label={tr('等级数', 'Levels')} name="levels">
+              <NumberInput className="w-full!" min={2} max={9} integer />
+            </Field>
           </div>
         </>
       )
@@ -476,7 +472,7 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
           <Column name="estimate" label={tr('估计值', 'Estimate')} />
           <Column name="lower" label={tr('区间下限', 'Lower limit')} />
           <Column name="upper" label={tr('区间上限', 'Upper limit')} />
-          <Form.Item
+          <Field
             name="reference"
             label={tr('参照值', 'Reference')}
             extra={tr(
@@ -484,11 +480,11 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
               'Typically 0 for differences or 1 for ratios.',
             )}
           >
-            <InputNumber className="w-full!" />
-          </Form.Item>
-          <Form.Item name="xLabel" label={tr('横轴标签', 'X-axis label')}>
+            <NumberInput className="w-full!" />
+          </Field>
+          <Field name="xLabel" label={tr('横轴标签', 'X-axis label')}>
             <Input />
-          </Form.Item>
+          </Field>
         </>
       )
     case P.JOHNSON_NEYMAN:

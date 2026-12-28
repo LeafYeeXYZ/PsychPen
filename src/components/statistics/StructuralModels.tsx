@@ -1,4 +1,3 @@
-import { Form, Select } from 'antd'
 import { X } from 'lucide-react'
 import type { StructuralOptions } from 'psychpen/sem'
 
@@ -6,6 +5,8 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { conditionalAnalysis, stageNames } from '../../lib/calculates/conditional'
 import { structuralReport } from '../../lib/calculates/structural'
+import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
+import { Select } from '../controls/Select'
 import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 import { ModeratorFields } from './RegressionModels'
@@ -53,8 +54,8 @@ function EquationList() {
 
   const columns = useData((s) => s.dataCols)
   const observed = columns.filter((c) => c.type === '等距或等比数据').map((c) => c.name)
-  const factors = Form.useWatch<StructuralOptions['factors']>('factors') ?? []
-  const equations = Form.useWatch<StructuralOptions['equations']>('equations') ?? []
+  const factors = useWatch<StructuralOptions['factors']>('factors') ?? []
+  const equations = useWatch<StructuralOptions['equations']>('equations') ?? []
   const items = new Set(factors.flatMap((f) => f.items ?? []))
   const names = [...new Set(factors.map((f) => f?.name?.trim()).filter(Boolean))]
   const collision = names.find((n) => columns.some((c) => c.name === n))
@@ -82,7 +83,7 @@ function EquationList() {
           'Enter one equation per outcome. For mediation, predict M from X, then Y from X and M.',
         )}
       </p>
-      <Form.List name="equations">
+      <FieldList name="equations">
         {(fields, { add, remove }) => (
           <div className="mb-5 flex flex-col gap-2">
             {fields.map(({ name, key }, i) => (
@@ -99,30 +100,30 @@ function EquationList() {
                     />
                   )}
                 </div>
-                <Form.Item
+                <Field
                   name={[name, 'outcome']}
                   className="mb-2!"
                   rules={[
                     { required: true, message: tr('请选择因变量', 'Choose an outcome') },
                     {
-                      validator: (_, v: string) =>
-                        v && (!options.some((o) => o.value === v) || collision === v)
-                          ? Promise.reject(
-                              new Error(tr('请核对变量名', 'Check the variable names.')),
-                            )
-                          : Promise.resolve(),
+                      check: (value) =>
+                        (Array.isArray(value) ? value : [value]).some(
+                          (v) => !options.some((o) => o.value === v) || collision === v,
+                        )
+                          ? tr('请核对变量名', 'Check the variable names.')
+                          : undefined,
                     },
                   ]}
                 >
                   <Select
                     aria-label={tr('方程 {0} 的因变量', 'Outcome for equation {0}', i + 1)}
                     allowClear
-                    showSearch
+                    searchable
                     placeholder={tr('因变量', 'Outcome')}
                     options={options}
                   />
-                </Form.Item>
-                <Form.Item
+                </Field>
+                <Field
                   name={[name, 'predictors']}
                   className="mb-1!"
                   rules={[
@@ -133,12 +134,12 @@ function EquationList() {
                       message: tr('请选择预测变量', 'Select predictors'),
                     },
                     {
-                      validator: (_, vs?: string[]) =>
-                        vs?.some((v) => !options.some((o) => o.value === v) || collision === v)
-                          ? Promise.reject(
-                              new Error(tr('请核对变量名', 'Check the variable names.')),
-                            )
-                          : Promise.resolve(),
+                      check: (value) =>
+                        (Array.isArray(value) ? value : [value]).some(
+                          (v) => !options.some((o) => o.value === v) || collision === v,
+                        )
+                          ? tr('请核对变量名', 'Check the variable names.')
+                          : undefined,
                     },
                   ]}
                 >
@@ -149,7 +150,7 @@ function EquationList() {
                     allowClear
                     options={options.filter((o) => o.value !== equations[name]?.outcome)}
                   />
-                </Form.Item>
+                </Field>
               </div>
             ))}
             <FieldAction add onClick={() => add({ predictors: [] })}>
@@ -157,13 +158,13 @@ function EquationList() {
             </FieldAction>
           </div>
         )}
-      </Form.List>
-      <Form.List name="covariances">
+      </FieldList>
+      <FieldList name="covariances">
         {(fields, { add, remove }) => (
           <div className="mb-5 flex flex-col gap-2">
             {fields.map(({ key, name }, i) => (
               <div className="flex items-start gap-1" key={key}>
-                <Form.Item
+                <Field
                   name={name}
                   className="mb-0! min-w-0 flex-1"
                   rules={[
@@ -183,7 +184,7 @@ function EquationList() {
                     options={residuals}
                     placeholder={tr('两个指标或内生变量', 'Two indicators or endogenous variables')}
                   />
-                </Form.Item>
+                </Field>
                 <FieldAction
                   icon={<X size={15} />}
                   aria-label={tr('删除残差相关 {0}', 'Delete residual correlation {0}', i + 1)}
@@ -196,7 +197,7 @@ function EquationList() {
             </FieldAction>
           </div>
         )}
-      </Form.List>
+      </FieldList>
     </>
   )
 }
@@ -204,13 +205,13 @@ function EquationList() {
 function Estimation() {
   const tr = useText()
 
-  const form = Form.useFormInstance<StructuralOptions>()
-  const estimator = Form.useWatch<string>('estimator')
-  const times = Form.useWatch<number>('B')
+  const form = useFormStore()
+  const estimator = useWatch<string>('estimator')
+  const times = useWatch<number>('B')
   const ordinal = estimator === 'WLSMV'
   return (
     <>
-      <Form.Item name="estimator" label={tr('估计方法', 'Estimator')} rules={[{ required: true }]}>
+      <Field name="estimator" label={tr('估计方法', 'Estimator')} rules={[{ required: true }]}>
         <Select
           options={[
             { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust maximum likelihood') },
@@ -222,7 +223,7 @@ function Estimation() {
             if (value === 'WLSMV') form.setFieldsValue({ missing: 'listwise', group: undefined })
           }}
         />
-      </Form.Item>
+      </Field>
       <div hidden={ordinal}>
         <Choice
           name="missing"
@@ -259,7 +260,7 @@ function Estimation() {
             max={10000}
             step={100}
           />
-          {times > 0 && <Seed />}
+          {(times ?? 0) > 0 && <Seed />}
         </>
       )}
     </>

@@ -126,10 +126,6 @@ export default defineConfig({
             { name: 'react', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
             { name: 'navigation', tags: ['$initial'], test: /node_modules[\\/]lucide-react[\\/]/ },
             { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
-            {
-              name: 'form-icons',
-              test: /node_modules[\\/]@ant-design[\\/]icons(?:-svg)?[\\/]/,
-            },
           ],
         },
       },

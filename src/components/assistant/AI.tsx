@@ -8,6 +8,7 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import type { Confirm } from '../../tools/executeTool'
+import { notify } from '../controls/notify'
 import { Chat } from './Chat'
 import type { Pending } from './ToolCall'
 import { recordUsage, type ConversationUsage } from './usage'
@@ -21,7 +22,6 @@ function Conversation({ close }: { close: () => void }) {
   const tr = useText()
 
   const ai = useAssistant((s) => s.ai)
-  const api = useStates((s) => s.messageApi)
   const [sharing, share] = useState<Sharing>(fullSharing)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -82,8 +82,8 @@ function Conversation({ close }: { close: () => void }) {
         onUsage: (last) => setUsage((previous) => recordUsage(previous, last)),
       })
     } catch (error) {
-      if (controller.signal.aborted) api?.info(tr('已取消请求', 'Request canceled'))
-      else api?.error(error instanceof Error ? error.message : tr('请求失败', 'Request failed'))
+      if (controller.signal.aborted) notify.info(tr('已取消请求', 'Request canceled'))
+      else notify.error(error instanceof Error ? error.message : tr('请求失败', 'Request failed'))
       if (keptHistory) setInput(input)
     } finally {
       active.current = null

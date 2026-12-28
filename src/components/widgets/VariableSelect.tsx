@@ -1,11 +1,10 @@
-import { Select, type SelectProps } from 'antd'
-
 import { useData } from '../../hooks/useData'
 import { useLanguage } from '../../hooks/useLanguage'
 import { filteredCounts } from '../../lib/calculates/describe'
 import { translators, type Language } from '../../lib/locale'
 import { fieldText, scaleText } from '../../lib/study/labels'
 import type { DataRow, Variable } from '../../types'
+import { Select, type SelectProps } from '../controls/Select'
 
 type Kind = 'numeric' | 'group' | 'repeat' | 'all'
 
@@ -25,20 +24,10 @@ function label(col: Variable, kind: Kind, language: Language, rows?: DataRow[]) 
   return name
 }
 
-const renderOption: NonNullable<SelectProps['optionRender']> = ({ data }) =>
-  data.hint ? (
-    <div className="variable-option">
-      <span>{data.label}</span>
-      <small>{data.hint}</small>
-    </div>
-  ) : (
-    data.label
-  )
-
 export function VariableSelect({
   kind,
   ...props
-}: Omit<SelectProps<string | string[]>, 'showSearch' | 'options'> & { kind: Kind }) {
+}: Omit<SelectProps<string>, 'searchable' | 'options'> & { kind: Kind }) {
   const language = useLanguage()
   const columns = useData((s) => s.dataCols)
   const rows = useData((s) => (s.dataRows.length === s.data?.length ? undefined : s.dataRows))
@@ -59,13 +48,5 @@ export function VariableSelect({
     const title = hint ? col.name + ' · ' + hint : text
     return { value: col.name, label: text, hint, title }
   })
-  return (
-    <Select
-      {...props}
-      className="w-full"
-      showSearch={{ optionFilterProp: 'title' }}
-      options={options}
-      optionRender={renderOption}
-    />
-  )
+  return <Select {...props} className="w-full" searchable options={options} />
 }

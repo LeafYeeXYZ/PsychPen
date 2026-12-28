@@ -1,5 +1,4 @@
 import {
-  X,
   BotMessageSquare,
   ChartNoAxesCombined,
   ChartScatter,
@@ -32,8 +31,7 @@ const PlotsView = lazy(() =>
 const StatisticsView = lazy(() =>
   import('./components/views/StatisticsView').then((m) => ({ default: m.StatisticsView })),
 )
-const Drawer = lazy(() => import('antd/es/drawer'))
-const AI = lazy(() => import('./components/assistant/AI').then((m) => ({ default: m.AI })))
+const AssistantDrawer = lazy(() => import('./components/assistant/Drawer'))
 const PreviewData = lazy(() =>
   import('./components/data/PreviewData').then((m) => ({ default: m.PreviewData })),
 )
@@ -155,10 +153,8 @@ export function App() {
   const waiting = ready !== screen
   const [activated, activate] = useState(false)
   if (!activated && (ready !== 'landing' || showAI !== null)) activate(true)
-  const [drawerWidth, setDrawerWidth] = useState(680)
   const showTable = !waiting && screen === 'table'
   const Page = showTable ? PreviewData : sections[page][0]
-  const dataset = useData((s) => s.dataset)
   const revision = useData((s) => s.revision)
   // AI助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
@@ -199,29 +195,7 @@ export function App() {
             </div>
           }
         >
-          <Drawer
-            title={
-              <span className="drawer-title">
-                <BotMessageSquare size={18} aria-hidden />
-                {tr('AI 助手', 'AI assistant')}
-              </span>
-            }
-            closeIcon={<X size={18} aria-hidden />}
-            closable={{ placement: 'end' }}
-            open={showAI}
-            onClose={() => setShowAI(false)}
-            size={drawerWidth}
-            styles={{ wrapper: { maxWidth: '100vw' }, body: { padding: 0 } }}
-            resizable={{
-              onResize: (w) => setDrawerWidth(Math.max(320, Math.min(window.innerWidth, w))),
-            }}
-          >
-            <Suspense
-              fallback={<Activity label={tr('正在加载 AI 助手', 'Loading AI assistant')} />}
-            >
-              <AI key={dataset} close={() => setShowAI(false)} />
-            </Suspense>
-          </Drawer>
+          <AssistantDrawer open={showAI} close={() => setShowAI(false)} />
         </Suspense>
       )}
     </>

@@ -1,9 +1,11 @@
-import { Form, InputNumber } from 'antd'
 import { useState } from 'react'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
 import { mediationAnalysis, type MediationOptions } from '../../lib/calculates/testReports'
+import { Form, Field } from '../controls/Form'
+import { differentFrom } from '../controls/formStore'
+import { NumberInput } from '../controls/Inputs'
 import { FormPanel } from '../widgets/FormPanel'
 import { ModelDiagram } from '../widgets/ModelDiagram'
 import { Report, ReportActions } from '../widgets/Report'
@@ -19,11 +21,7 @@ export function SimpleMediatorTest() {
     <div className="component-main">
       <FormPanel>
         <Form<MediationOptions>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
-          autoComplete="off"
           disabled={disabled}
           initialValues={{ B: 5000, seed: 2026, ...initialValues }}
         >
@@ -42,76 +40,58 @@ export function SimpleMediatorTest() {
               />
             )}
           </details>
-          <Form.Item
+          <Field
             label={tr('自变量 X', 'Predictor (X)')}
             name="x"
             rules={[
               { required: true, message: tr('请选择自变量', 'Choose predictors') },
-              ({ getFieldValue }) => ({
-                validator: (_, value) => {
-                  if (value === getFieldValue('m') || value === getFieldValue('y')) {
-                    return Promise.reject(
-                      tr(
-                        '有相同的变量，请为 X、M、Y 选择不同的列',
-                        'Choose separate columns for X, M and Y.',
-                      ),
-                    )
-                  }
-                  return Promise.resolve()
-                },
-              }),
+              differentFrom(
+                ['m', 'y'],
+                tr(
+                  '有相同的变量，请为 X、M、Y 选择不同的列',
+                  'Choose separate columns for X, M and Y.',
+                ),
+              ),
             ]}
           >
             <VariableSelect placeholder={tr('请选择自变量', 'Choose predictors')} kind="numeric" />
-          </Form.Item>
-          <Form.Item
+          </Field>
+          <Field
             label={tr('中介变量 M', 'Mediator (M)')}
             name="m"
             rules={[
               { required: true, message: tr('请选择中介变量', 'Select a mediator') },
-              ({ getFieldValue }) => ({
-                validator: (_, value) => {
-                  if (value === getFieldValue('x') || value === getFieldValue('y')) {
-                    return Promise.reject(
-                      tr(
-                        '有相同的变量，请为 X、M、Y 选择不同的列',
-                        'Choose separate columns for X, M and Y.',
-                      ),
-                    )
-                  }
-                  return Promise.resolve()
-                },
-              }),
+              differentFrom(
+                ['x', 'y'],
+                tr(
+                  '有相同的变量，请为 X、M、Y 选择不同的列',
+                  'Choose separate columns for X, M and Y.',
+                ),
+              ),
             ]}
           >
             <VariableSelect
               placeholder={tr('请选择中介变量', 'Select a mediator')}
               kind="numeric"
             />
-          </Form.Item>
-          <Form.Item
+          </Field>
+          <Field
             label={tr('因变量 Y', 'Outcome (Y)')}
             name="y"
             rules={[
               { required: true, message: tr('请选择因变量', 'Choose an outcome') },
-              ({ getFieldValue }) => ({
-                validator: (_, value) => {
-                  if (value === getFieldValue('x') || value === getFieldValue('m')) {
-                    return Promise.reject(
-                      tr(
-                        '有相同的变量，请为 X、M、Y 选择不同的列',
-                        'Choose separate columns for X, M and Y.',
-                      ),
-                    )
-                  }
-                  return Promise.resolve()
-                },
-              }),
+              differentFrom(
+                ['x', 'm'],
+                tr(
+                  '有相同的变量，请为 X、M、Y 选择不同的列',
+                  'Choose separate columns for X, M and Y.',
+                ),
+              ),
             ]}
           >
             <VariableSelect placeholder={tr('请选择因变量', 'Choose an outcome')} kind="numeric" />
-          </Form.Item>
-          <Form.Item
+          </Field>
+          <Field
             label={tr('Bootstrap 抽样次数', 'Bootstrap samples')}
             name="B"
             rules={[
@@ -121,16 +101,15 @@ export function SimpleMediatorTest() {
               },
             ]}
           >
-            <InputNumber
-              mode="spinner"
+            <NumberInput
               className="w-full!"
               min={100}
-              precision={0}
+              integer
               max={100000}
               step={100}
               placeholder={tr('请输入', 'Enter')}
             />
-          </Form.Item>
+          </Field>
           <Seed />
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

@@ -1,6 +1,7 @@
-import { ConfigProvider } from 'antd'
 import { Plus } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
+
+import { useFormDisabled } from '../controls/Form'
 
 /** 原生按钮也要遵守外层表单的计算中禁用状态。 */
 export function FieldAction({
@@ -10,7 +11,7 @@ export function FieldAction({
   disabled,
   ...props
 }: Omit<ComponentProps<'button'>, 'type' | 'className'> & { icon?: ReactNode; add?: boolean }) {
-  const { componentDisabled } = ConfigProvider.useConfig()
+  const componentDisabled = useFormDisabled()
   return (
     <button
       type="button"

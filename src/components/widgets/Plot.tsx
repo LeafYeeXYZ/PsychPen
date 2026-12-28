@@ -6,8 +6,8 @@ import { useNav } from '../../hooks/useNav'
 import type { usePlot } from '../../hooks/usePlot'
 import { addPlot, useSavedPlots } from '../../hooks/usePlotDrafts'
 import { useResultView } from '../../hooks/useResultView'
-import { useStates } from '../../hooks/useStates'
 import { menuName } from '../../lib/menu'
+import { notify } from '../controls/notify'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
 import { FigureView } from './FigureView'
@@ -51,13 +51,12 @@ export function Plot({
   const count = useSavedPlots((s) => s.plots.length)
   const [open, setOpen] = useState(false)
   const title = useNav((s) => s.activePlotsViewSubPage)
-  const message = useStates((s) => s.messageApi)
   const { ref, expanded, toggle } = useResultView(busy, Boolean(figure || notice))
   function add() {
     if (stale || !spec || !figure) return
     if (addPlot(spec, figure.title, revision))
-      message?.success(tr('已加入本次报告编排。', 'Added to this report.'))
-    else message?.info(tr('报告中已包含该图。', 'This figure is already in the report.'))
+      notify.success(tr('已加入本次报告编排。', 'Added to this report.'))
+    else notify.info(tr('报告中已包含该图。', 'This figure is already in the report.'))
   }
   return (
     <div

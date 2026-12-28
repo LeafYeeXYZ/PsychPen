@@ -60,7 +60,7 @@ export function CatalogPicker<T extends CatalogMethod>({
         )
       )
         return
-      if (document.querySelector('dialog[open],.ant-drawer-open,.ant-select-open')) return
+      if (document.querySelector('dialog[open],.combo[data-open="true"]')) return
       event.preventDefault()
       setQuery('')
       setCategory(groupFor(groups, active))

@@ -1,4 +1,3 @@
-import { Form, Radio, Select } from 'antd'
 import { useState } from 'react'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
@@ -9,6 +8,9 @@ import {
   type DescriptionOptions as Option,
 } from '../../lib/calculates/analysisOptions'
 import { descriptionAnalysis } from '../../lib/calculates/analysisReports'
+import { Form, Field } from '../controls/Form'
+import { RadioGroup } from '../controls/Inputs'
+import { Select } from '../controls/Select'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -22,37 +24,30 @@ export function Description() {
     <div className="component-main">
       <FormPanel>
         <Form<Option>
-          className="w-full"
-          layout="vertical"
-          scrollToFirstError={{ block: 'nearest' }}
           onFinish={onFinish}
-          autoComplete="off"
           initialValues={{
             type: 'peer',
             ...initialValues,
           }}
           disabled={disabled}
         >
-          <Form.Item
+          <Field
             name="type"
             label={tr('待描述统计的变量类型', 'Summarize')}
             rules={[
               { required: true, message: tr('请选择待描述统计的变量类型', 'Choose a data layout') },
             ]}
           >
-            <Radio.Group
-              className="w-full"
-              block
-              onChange={(e) => setFormType(e.target.value)}
-              optionType="button"
-              buttonStyle="solid"
-            >
-              <Radio value="peer">{tr('被试内变量', 'By variable')}</Radio>
-              <Radio value="independent">{tr('被试间变量', 'By group')}</Radio>
-            </Radio.Group>
-          </Form.Item>
+            <RadioGroup
+              onChange={setFormType}
+              options={[
+                { value: 'peer', label: tr('被试内变量', 'By variable') },
+                { value: 'independent', label: tr('被试间变量', 'By group') },
+              ]}
+            />
+          </Field>
           {formType === 'peer' ? (
-            <Form.Item
+            <Field
               label={tr('选择变量（可多选）', 'Variables')}
               name="variables"
               rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
@@ -62,10 +57,10 @@ export function Description() {
                 mode="multiple"
                 kind="numeric"
               />
-            </Form.Item>
+            </Field>
           ) : (
             <>
-              <Form.Item
+              <Field
                 label={tr('选择数据变量', 'Data variable')}
                 name="variable"
                 rules={[
@@ -76,8 +71,8 @@ export function Description() {
                   placeholder={tr('请选择数据变量', 'Select a data variable')}
                   kind="numeric"
                 />
-              </Form.Item>
-              <Form.Item
+              </Field>
+              <Field
                 label={tr('分组变量', 'Grouping variable')}
                 name="group"
                 rules={[
@@ -88,10 +83,10 @@ export function Description() {
                   placeholder={tr('请选择分组变量', 'Select a grouping variable')}
                   kind="group"
                 />
-              </Form.Item>
+              </Field>
             </>
           )}
-          <Form.Item
+          <Field
             label={tr('描述统计量（可多选）', 'Statistics')}
             name="statistic"
             rules={[{ required: true, message: tr('请选择描述统计量', 'Select statistics') }]}
@@ -102,7 +97,7 @@ export function Description() {
               mode="multiple"
               options={metricKeys.map((value) => ({ value, label: metricLabels(tr)[value] }))}
             />
-          </Form.Item>
+          </Field>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>
