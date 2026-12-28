@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { exploratory, omega, type FactorInput } from '../packages/psychpen/src/core/factors'
+import { extract } from '../packages/psychpen/src/core/factors/extract'
 import { correlation, dot } from '../packages/psychpen/src/core/matrix'
 import { bivariate, cells, polyMatrix } from '../packages/psychpen/src/core/ordinal'
 import { normalSampler } from '../packages/psychpen/src/core/random'
@@ -140,6 +141,45 @@ const options: FactorInput = {
   iterations: 40,
   seed: 2026,
 }
+
+// 由原始题目整数交叉积以 70 位十进制精度求解。ML 同时估计载荷和独特性，
+// MINRES 最小化非对角残差平方和，再由共同度计算 ω。
+const singleFactor = {
+  ml: [
+    0.6807180469767697, 0.6941498172872529, 0.7099487667587021, 0.6918650620764407,
+    0.35192410714931327, 0.4206524375704399, 0.2934807332630838, 0.28323388230593216,
+  ],
+  minres: [
+    0.5963536998670047, 0.5610027629250302, 0.5995810235603962, 0.5459458946262503,
+    0.5424754988331353, 0.6056960396757285, 0.48682157860857905, 0.4652624329070588,
+  ],
+}
+it.each(['ml', 'minres'] as const)('单因子 %s 的载荷、共同度和独特性符合高精度解', (extraction) => {
+  const fit = exploratory({ ...options, requested: 1, compare: [], iterations: 10, extraction })
+  for (const [i, loading] of singleFactor[extraction].entries()) {
+    const [, h, u, l] = fit.items[i]
+    expect(l).toBeCloseTo(loading, 14)
+    expect(h).toBeCloseTo(loading ** 2, 14)
+    expect(u).toBeCloseTo(1 - loading ** 2, 14)
+  }
+})
+it('单因子 ω 与高精度解一致，反向题不改变信度', () => {
+  const reversed = columns.map((col, i) => (i === 1 ? col.map((v) => 6 - v) : col))
+  const expected = 0.7773285393131731
+  expect(omega(columns, 1).value).toBeCloseTo(expected, 14)
+  const result = omega(reversed, 1)
+  expect(result.value).toBeCloseTo(expected, 14)
+  expect(result.keys).toEqual([1, -1, 1, 1, 1, 1, 1, 1])
+})
+it.each(['ml', 'minres'] as const)('单因子 %s 的独特性触及下界时保留约束解', (method) => {
+  // 三题的无约束解要求第一题的共同度为 0.7² / 0.45 > 1。
+  const r = [
+    [1, 0.7, 0.7],
+    [0.7, 1, 0.45],
+    [0.7, 0.45, 1],
+  ]
+  expect(extract(r, 1, method)).toEqual(extract(r, 1, method, 'auxiliary'))
+})
 
 it('固定种子复现公因子平行分析与模型比较，原始数据不变', () => {
   const original = columns.map((x) => x.slice())

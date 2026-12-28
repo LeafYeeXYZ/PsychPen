@@ -67,7 +67,7 @@ function scoringKeys(load: Matrix, k: number) {
   if (k === 2) {
     const g = Math.sqrt(Math.abs(phi[0][1]))
     general = [g, g * Math.sign(phi[0][1])]
-  } else general = extract(phi, 1, 'minres').load.map((row) => row[0])
+  } else general = extract(phi, 1, 'minres', 'auxiliary').load.map((row) => row[0])
   return pattern.map((row) => (dot(row, general) < 0 ? -1 : 1))
 }
 

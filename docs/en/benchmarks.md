@@ -66,6 +66,17 @@ The model predicted group membership from processing speed and age for 242 Neuro
 
 Setting `reltol = 1e-12` in `nnet::multinom` reduced the largest absolute difference from PsychPen across the two intercepts to 2.00 × 10⁻⁷. In a separate check, three Newton steps from the default estimates reduced it to 2.66 × 10⁻¹⁴.
 
+### Single-factor EFA and McDonald’s ω
+
+Across 2,694 complete responses to bfi items N1–N5, all five PsychPen loadings and ω were within 2 × 10⁻¹⁶ of the independent estimates. The independent calculation used 70 decimal digits of precision throughout, starting with the correlations between items. Maximum likelihood (ML) estimated loadings and uniquenesses jointly. Minimum residual estimation (MINRES) minimized the sum of squared off-diagonal residuals. We used the resulting communalities to calculate ω.
+
+| Statistic                                  | PsychPen absolute error | R absolute error at default settings |
+| ------------------------------------------ | ----------------------: | -----------------------------------: |
+| EFA, maximum error across five ML loadings |            1.53 × 10⁻¹⁶ |                          7.67 × 10⁻⁷ |
+| McDonald’s ω                               |            2.35 × 10⁻¹⁷ |                          8.85 × 10⁻⁸ |
+
+The R comparison retains the default convergence settings of `stats::factanal` for ML and of L-BFGS-B in `stats::optim` for the MINRES fit used to calculate ω. For interior solutions of single-factor models, PsychPen tries one Newton step. This took about 0.8 microseconds for these five items. Parallel analysis skips this step.
+
 ## All results
 
 N counts the observations used. Each speed ratio divides the reference time by PsychPen’s time. ΔR is the largest absolute difference from R in that test. A zero means every checked value matched exactly.
@@ -138,8 +149,8 @@ Differences use the units of the original statistic. The [individual results](..
 | Split-half · bfi                            |  2,694 |      2.58× |         79.8× | 2.66 × 10⁻¹⁵ |
 | Cronbach’s α · bfi                          |  2,694 |      1.58× |         71.1× | 1.89 × 10⁻¹⁵ |
 | Binary items, Cronbach’s α · ADHD_df        |    355 |      2.84× |          138× |            0 |
-| McDonald’s ω · bfi                          |  2,694 |       1.7× |         27.2× |  8.85 × 10⁻⁸ |
-| EFA · bfi                                   |  2,694 |      2.25× |           16× |  7.68 × 10⁻⁷ |
+| McDonald’s ω · bfi                          |  2,694 |      2.67× |         42.9× |  8.85 × 10⁻⁸ |
+| EFA · bfi                                   |  2,694 |       2.2× |         15.7× |  7.67 × 10⁻⁷ |
 | CFA (ML) · HS1939                           |    301 |      28.4× |          112× |  6.29 × 10⁻⁷ |
 | CFA (MLR) · HS1939                          |    301 |        16× |         60.1× |  9.52 × 10⁻⁶ |
 | CFA (FIML) · bfi                            |  2,800 |        36× |          142× |  2.91 × 10⁻⁵ |

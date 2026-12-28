@@ -184,17 +184,17 @@
 <path d="M22 205L938 205" stroke="#e2e8f0"/>
 <text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">探索性因子分析</text>
 <text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
-<g><title>PsychPen · 3.93ms (1x)</title>
-<rect x="238" y="217" width="34.833" height="12" rx="2" fill="#1e40af"/>
-<text x="281.833" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.93ms (1x)</text>
+<g><title>PsychPen · 4ms (1x)</title>
+<rect x="238" y="217" width="35.535" height="12" rx="2" fill="#1e40af"/>
+<text x="282.535" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4ms (1x)</text>
 </g>
-<g><title>R · 8.82ms (2.25x)</title>
+<g><title>R · 8.82ms (2.2x)</title>
 <rect x="238" y="238" width="78.255" height="12" rx="2" fill="#64748b"/>
-<text x="325.255" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.82ms (2.25x)</text>
+<text x="325.255" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.82ms (2.2x)</text>
 </g>
-<g><title>webR · 63ms (16x)</title>
+<g><title>webR · 63ms (15.7x)</title>
 <rect x="238" y="259" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (16x)</text>
+<text x="806" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (15.7x)</text>
 </g>
 </g>
 <g><title>潜在剖面分析 · NeuroCog</title>
