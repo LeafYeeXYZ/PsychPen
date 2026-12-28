@@ -58,12 +58,12 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 ### 有序与多项 Logistic
 
-执行 `node tests/categoricalReference.ts`，用[独立 R 脚本](../tests/categoricalReference.R)检查 3.19.0 的参数、标准误、z、p、似然比、自由度、AIC 和 BIC。R 4.6.2 先用 [MASS 7.3-66 的 polr](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/polr.html) 和 [nnet 7.3-21 的 multinom](https://stat.ethz.ch/R-manual/R-devel/library/nnet/html/multinom.html) 收紧优化容差拟合，再从原始量纲上的各类别概率计算得分，用复步微分计算观测信息并迭代求精。原生实现直接求解析导数，在中心化和缩放后的坐标上做带回溯的牛顿迭代，最后把系数、截距或阈值及其标准误变换回原量纲。
+执行 `node tests/categoricalReference.ts`，用[独立 R 脚本](../tests/categoricalReference.R)检查参数、标准误、z、p、似然比、自由度、AIC 和 BIC。R 4.6.2 先用 [MASS 7.3-66 的 polr](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/polr.html) 和 [nnet 7.3-21 的 multinom](https://stat.ethz.ch/R-manual/R-devel/library/nnet/html/multinom.html) 收紧优化容差拟合，再从原始量纲上的各类别概率计算得分，用复步微分计算观测信息并迭代求精。原生实现直接求解析导数，在中心化和缩放后的坐标上做带回溯的牛顿迭代，最后把系数、截距或阈值及其标准误变换回原量纲。
 
 | 模型 | 设计 | 未取整数值 | 与独立求精结果的最大误差上界 | 与 R 包直接输出的 B 或阈值 | 与 R 包直接输出的 SE |
 | ---- | ---: | ---------: | ---------------------------: | -------------------------: | -------------------: |
-| 有序 |   49 |      1,564 |                 1.42 × 10⁻¹² |                8.67 × 10⁻⁸ |          1.97 × 10⁻⁴ |
-| 多项 |   49 |      3,244 |                 4.52 × 10⁻¹² |                5.44 × 10⁻⁷ |          1.42 × 10⁻⁸ |
+| 有序 |   49 |      1,564 |                 1.01 × 10⁻¹² |                8.67 × 10⁻⁸ |          1.97 × 10⁻⁴ |
+| 多项 |   49 |      3,244 |                 3.52 × 10⁻¹² |                5.44 × 10⁻⁷ |          1.42 × 10⁻⁸ |
 
 误差按 `|差值| / max(1, |参照值|)` 计算。R 包结果受迭代终止条件影响，`polr` 的协方差还依赖数值 Hessian。另有[原生测试](../tests/nativeLogistic.test.ts)用分组频数直接核对优势比与相对风险比，覆盖反转等级、改变基准类别、含 20 个等级、共线、分离和中止。
 

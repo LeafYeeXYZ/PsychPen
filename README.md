@@ -79,17 +79,19 @@ After warm-up on an Apple M3, PsychPen was **fastest in all 72 tests** across 21
 
 ![Times and ratios for the eight analyses that took PsychPen the longest](readme/en/performance.svg)
 
+[Timings](docs/package-benchmarks.csv)
+
 ## Numerical agreement
 
-Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed by more than 10⁻⁶**. Some of the differences shown in the chart below arose from limited numerical precision under R’s default settings.
+Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed by more than 10⁻⁶**. Precision limits in R’s default settings account for 14 of the differences shown below.
 
 > \* For all six estimates from the random-slope model, PsychPen had smaller absolute errors than R at its default settings, using the closed-form REML solution as the reference. After increasing the number of initial EM iterations in R’s `nlme` from 25 to 100, all six absolute differences between PsychPen and R were below 10⁻¹².
 >
-> \*\* For the five thresholds and the N1 coefficient in the bfi ordinal logistic regression, all six PsychPen estimates differed by less than 10⁻¹⁴ from an independent numerical solution computed with 70 decimal digits of precision. Starting from the default estimates returned by `MASS::polr` in R, three Newton steps brought all six estimates within 10⁻¹⁴ of PsychPen’s results.
+> \*\* The five thresholds and N1 coefficient in the bfi ordinal logistic model and both intercepts in the NeuroCog multinomial logistic model were within 10⁻¹⁴ of independent solutions computed with 70 decimal digits of precision. After three Newton steps from the default estimates of `MASS::polr` and `nnet::multinom` in R, the refined estimates differed from PsychPen by less than 10⁻¹⁴ and 10⁻¹³, respectively.
 
 ![The 17 results that differ from R by more than 10⁻⁶, largest difference first](readme/en/agreement.svg)
 
-[Results and data sources](docs/en/benchmarks.md) · [Timings](docs/package-benchmarks.csv) · [R comparison](docs/package-accuracy.csv)
+[Results and data sources](docs/en/benchmarks.md) · [R comparison](docs/package-accuracy.csv)
 
 ## Documentation
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { cfaSummary } from './cfa.mjs'
-import { agreementBars, bars } from './charts.mjs'
+import { agreementBars, bars, referenceMark } from './charts.mjs'
 import { agreement, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
 
 const check = process.argv[2] === '--check'
@@ -13,6 +13,7 @@ const all = Array.from(rows.values())
 const values = all.flatMap((row) => [...row.values.values()]).filter((v) => v.dr !== null)
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
 const { count: fields, ranked } = agreement(rows)
+const verified = ranked.filter(referenceMark).length
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
@@ -69,6 +70,7 @@ for (const lang of [0, 1]) {
       rows.size,
       fields,
       ranked.length,
+      verified,
       close,
       ((100 * close) / fields).toFixed(2) + '%',
       wins,

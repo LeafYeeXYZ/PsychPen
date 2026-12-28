@@ -97,17 +97,17 @@
 <path d="M22 439L938 439" stroke="#e2e8f0"/>
 <text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Ordinal logistic</text>
 <text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
-<g><title>PsychPen · 1.44ms (1x)</title>
-<rect x="238" y="451" width="13.082" height="12" rx="2" fill="#1e40af"/>
-<text x="260.082" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.44ms (1x)</text>
+<g><title>PsychPen · 1.32ms (1x)</title>
+<rect x="238" y="451" width="11.949" height="12" rx="2" fill="#1e40af"/>
+<text x="258.949" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.32ms (1x)</text>
 </g>
-<g><title>R · 19ms (13.2x)</title>
+<g><title>R · 19ms (14.4x)</title>
 <rect x="238" y="472" width="172.059" height="12" rx="2" fill="#64748b"/>
-<text x="419.059" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">19ms (13.2x)</text>
+<text x="419.059" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">19ms (14.4x)</text>
 </g>
-<g><title>webR · 63ms (43.6x)</title>
+<g><title>webR · 63ms (47.8x)</title>
 <rect x="238" y="493" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (43.6x)</text>
+<text x="818" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (47.8x)</text>
 </g>
 </g>
 <g><title>Random intercept · MathAchieve</title>

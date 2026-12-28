@@ -74,7 +74,10 @@ export async function newton(
       gain += delta[i] * score[i]
     }
     if (!Number.isFinite(loss + max + gain)) throw new Error(unstable())
-    if (max < 1e-12) return { b, info, deviance: 2 * loss }
+    // 收敛时仍可能有一次有效修正。用信息矩阵度量步长，跳过已接近舍入噪声的更新。
+    const converged = max < 1e-12
+    if (converged && gain <= (32 * Number.EPSILON) ** 2 * (1 + loss))
+      return { b, info, deviance: 2 * loss }
     // 沿牛顿方向回溯，拒绝阈值逆序、非有限或未改善似然的步长。
     const next = new Float64Array(d)
     let scale = 1
@@ -89,6 +92,11 @@ export async function newton(
       scale /= 2
       if (scale < 1e-10) throw new Error(unstable())
       await pause()
+    }
+    if (converged) {
+      // 似然和标准误都在最后一次接受的参数处计算。
+      await cholesky(info, d, false, pause)
+      return { b, info, deviance: 2 * loss }
     }
   }
   throw new Error(unstable())

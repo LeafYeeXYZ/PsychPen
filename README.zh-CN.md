@@ -79,17 +79,19 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ![PsychPen 耗时最长的 8 组分析，比较三方耗时及相对倍数](readme/performance.svg)
 
+[逐轮耗时](docs/package-benchmarks.csv)
+
 ## 数值一致性
 
-与 R 对照的 454 项结果中，**372 项（81.94%）相差不超过 10⁻⁸**。**仅 17 项相差超过 10⁻⁶**，部分为 R 默认设置的精度问题导致，如下图所示。
+与 R 对照的 454 项结果中，**372 项（81.94%）相差不超过 10⁻⁸**。**仅 17 项相差超过 10⁻⁶**，14 项为 R 默认设置的精度问题导致，如下图所示。
 
 > \*：对于随机斜率模型的 6 项结果，以 REML 解析解为准，PsychPen 这 6 项的绝对误差均小于 R 默认设置下的误差。将 R 包 `nlme` 的初始 EM 迭代次数从 25 次增至 100 次后，PsychPen 与 R 的结果绝对差均小于 10⁻¹²。
 >
-> \*\*：对于 bfi 有序 Logistic 回归的 5 个阈值和 N1 系数，以 70 位十进制精度独立求得的数值解为准，PsychPen 这 6 项的绝对误差均小于 10⁻¹⁴。将 R 的 `MASS::polr` 默认结果作为初值，再用牛顿法迭代 3 次后，PsychPen 与精修结果的绝对差也均小于 10⁻¹⁴。
+> \*\*：对于 bfi 有序 Logistic 回归的 5 个阈值和 N1 系数，以及 NeuroCog 多项 Logistic 回归的 2 个截距，以 70 位十进制精度独立求得的数值解为准，PsychPen 这 8 项的绝对误差均小于 10⁻¹⁴。将 R 的 `MASS::polr` 和 `nnet::multinom` 默认结果作为初值，再用牛顿法迭代 3 次后，PsychPen 与精修结果的绝对差分别小于 10⁻¹⁴ 和 10⁻¹³。
 
 ![PsychPen 与 R 绝对差超过 10⁻⁶ 的 17 项结果，按差值降序排列](readme/agreement.svg)
 
-[全部结果与数据来源](docs/benchmarks.md) · [逐轮耗时](docs/package-benchmarks.csv) · [R 对照](docs/package-accuracy.csv)
+[全部结果与数据来源](docs/benchmarks.md) · [R 对照](docs/package-accuracy.csv)
 
 ## 文档
 

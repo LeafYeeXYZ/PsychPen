@@ -153,6 +153,18 @@ describe('有序与多项 Logistic', () => {
     expect(m.test[1][1]).toBeCloseTo(Math.log(2), 11)
     expect(m.test[3][1]).toBeCloseTo(Math.log(4), 11)
   })
+  it('最后一步按两组频数的解析解核对阈值、截距和斜率', async () => {
+    // 反转两组频数，两个分割点的累积优势比相同，两个模型都能精确拟合。
+    const d = [4, 12, 2, 2, 12, 4].flatMap((n, j) => Array<number>(n).fill(j % 3))
+    const group = d.map((_, i) => Number(i >= 18))
+    const ordinal = await categoricalLogit(d, [group], 3, true, pause)
+    const multi = await categoricalLogit(d, [group], 3, false, pause)
+    const odds = [16 / 7, 4 / 14, 16 / 2]
+    const risks = [12 / 4, 2, 2 / 4, 4]
+    odds.forEach((v, i) => expect(ordinal.test[i][1]).toBeCloseTo(Math.log(v), 14))
+    risks.forEach((v, i) => expect(multi.test[i][1]).toBeCloseTo(Math.log(v), 14))
+    expect(multi.test[2][2]).toBeCloseTo(Math.sqrt(1 / 2 + 1 / 4), 14)
+  })
   it('有序结果按数值升序，反转等级后斜率反号且阈值按相反顺序变换', async () => {
     const a = await categoricalLogit(y3, [x3, g3], 3, true, pause)
     const b = await categoricalLogit(

@@ -39,15 +39,17 @@ it('按未舍入的绝对差降序展示所有超过 10⁻⁶ 的可比结果', 
     const marks = [...chart.matchAll(/<g><title>([^<]+)<\/title>([\s\S]*?)<\/g>/g)]
     expect(marks).toHaveLength(ranked.length)
     expect(chart).toMatch(/<pattern id="hatch"[^>]*>\s*<rect [^>]*fill="#b6c2d1"\/>\s*<path /)
-    expect(chart.match(/fill="url\(#hatch\)"/g)).toHaveLength(12)
+    expect(chart).not.toMatch(/>(PsychPen|R)<\/text>/)
+    expect(chart.match(/fill="url\(#hatch\)"/g)).toHaveLength(14)
     expect(chart.match(/[^*]\*<\/text>/g)).toHaveLength(6)
-    expect(chart.match(/\*\*<\/text>/g)).toHaveLength(6)
+    expect(chart.match(/\*\*<\/text>/g)).toHaveLength(8)
     let previous = Infinity
     for (const [i, [, label, row]] of marks.entries()) {
       const [method, sample, , , psychpen, r, gap] = ranked[i]
       expect(label).toContain(sample + ' · ')
       expect(label).toContain('PsychPen ' + psychpen + ' · R ' + r + ' · Δ ' + gap)
-      const mark = method === 'LMM' ? '*' : method === 'Ordinal' ? '**' : ''
+      expect(row.match(/<text /g)).toHaveLength(3)
+      const mark = method === 'LMM' ? '*' : ['Ordinal', 'Multinomial'].includes(method) ? '**' : ''
       expect(row.match(/\*+(?=<\/text>)/)?.[0] ?? '').toBe(mark)
       const bar = row.match(/<rect [^>]*width="([\d.]+)"[^>]*fill="([^"]+)"/)
       expect(bar?.[2]).toBe(mark ? 'url(#hatch)' : '#1e40af')

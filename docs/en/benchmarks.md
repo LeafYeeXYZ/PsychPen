@@ -4,7 +4,7 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
 
-Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed by more than 10⁻⁶**. Some of the differences shown in the [chart below](#numerical-agreement) arose from limited numerical precision under R’s default settings.
+Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed by more than 10⁻⁶**. Precision limits in R’s default settings account for 14 of the differences in the [chart below](#numerical-agreement).
 
 [Timings](../package-benchmarks.csv) · [R comparison](../package-accuracy.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -22,7 +22,7 @@ Bars show absolute differences from R’s default estimates on a logarithmic sca
 
 > \* For all six estimates from the random-slope model, PsychPen had smaller absolute errors than R at its default settings, using the closed-form REML solution as the reference. After increasing the number of initial EM iterations in R’s `nlme` from 25 to 100, all six absolute differences between PsychPen and R were below 10⁻¹².
 >
-> \*\* For the five thresholds and the N1 coefficient in the bfi ordinal logistic regression, all six PsychPen estimates differed by less than 10⁻¹⁴ from an independent numerical solution computed with 70 decimal digits of precision. Starting from the default estimates returned by `MASS::polr` in R, three Newton steps brought all six estimates within 10⁻¹⁴ of PsychPen’s results.
+> \*\* The five thresholds and N1 coefficient in the bfi ordinal logistic model and both intercepts in the NeuroCog multinomial logistic model were within 10⁻¹⁴ of independent solutions computed with 70 decimal digits of precision. After three Newton steps from the default estimates of `MASS::polr` and `nnet::multinom` in R, the refined estimates differed from PsychPen by less than 10⁻¹⁴ and 10⁻¹³, respectively.
 
 [![The 17 results that differ from R by more than 10⁻⁶, largest difference first](../../readme/en/agreement.svg)](../../readme/en/agreement.svg)
 
@@ -54,6 +54,17 @@ All 18 participants were measured on the same 10 days, so this model has a close
 The model used N1 and N2 to predict the six response levels of N5 in 2,694 complete bfi records. We independently solved the score equations derived from the category probabilities using 70 decimal digits of precision. Across the six estimates shown, the largest absolute difference from this solution was 2.61 × 10⁻¹⁵ for PsychPen and 1.13 × 10⁻⁵ for R at its default settings.
 
 Tightening the convergence tolerance in R’s `MASS::polr` to `reltol = 1e-12` reduced the largest absolute difference between PsychPen and R to 1.07 × 10⁻⁷. In a separate check, we took three Newton steps starting from the default `MASS::polr` estimates. The largest absolute difference from PsychPen was then 2.33 × 10⁻¹⁵. The chart retains R’s default estimates.
+
+### Multinomial logistic regression
+
+The model predicted group membership from processing speed and age for 242 NeuroCog participants, with the control group as the reference. We independently solved the score equations using 70 decimal digits of precision.
+
+| Intercept       | PsychPen absolute error | R absolute error at default settings |
+| --------------- | ----------------------: | -----------------------------------: |
+| Schizophrenia   |            7.59 × 10⁻¹⁶ |                          7.02 × 10⁻⁶ |
+| Schizoaffective |            1.05 × 10⁻¹⁵ |                          3.73 × 10⁻⁶ |
+
+Setting `reltol = 1e-12` in `nnet::multinom` reduced the largest absolute difference from PsychPen across the two intercepts to 2.00 × 10⁻⁷. In a separate check, three Newton steps from the default estimates reduced it to 2.66 × 10⁻¹⁴.
 
 ## All results
 
@@ -108,8 +119,8 @@ Differences use the units of the original statistic. The [individual results](..
 | Forward selection · sat.act                 |    687 |      11.6× |         57.1× | 7.11 × 10⁻¹⁵ |
 | Blockwise regression · sat.act              |    687 |      17.5× |         87.5× | 1.14 × 10⁻¹³ |
 | Binary logistic · NeuroCog                  |    242 |      9.59× |         38.9× | 1.42 × 10⁻¹² |
-| Ordinal logistic · bfi                      |  2,694 |      13.2× |         43.6× |  1.13 × 10⁻⁵ |
-| Multinomial logistic · NeuroCog             |    242 |      4.15× |         10.1× |  7.02 × 10⁻⁶ |
+| Ordinal logistic · bfi                      |  2,694 |      14.4× |         47.8× |  1.13 × 10⁻⁵ |
+| Multinomial logistic · NeuroCog             |    242 |      3.69× |         8.92× |  7.02 × 10⁻⁶ |
 | ROC curve · NeuroCog                        |    242 |      21.5× |          168× | 2.22 × 10⁻¹⁵ |
 | Random intercept · MathAchieve              |  7,185 |      26.3× |         58.1× | 7.28 × 10⁻¹² |
 | Random slope · sleepstudy                   |    180 |      56.5× |          207× |       0.0104 |
