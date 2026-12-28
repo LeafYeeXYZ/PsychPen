@@ -29,10 +29,10 @@ export function VariableTable() {
     { headerName: tr('最小值', 'Minimum'), field: 'min', minWidth: 130, flex: 1 },
     { headerName: tr('最大值', 'Maximum'), field: 'max', minWidth: 130, flex: 1 },
     { headerName: tr('均值', 'Mean'), field: 'mean', minWidth: 130, flex: 1 },
-    { headerName: tr('25%分位数', '25th percentile'), field: 'q1', minWidth: 130, flex: 1 },
+    { headerName: tr('25%分位数', 'Q1'), field: 'q1', minWidth: 130, flex: 1 },
     { headerName: tr('50%分位数', 'Median'), field: 'q2', minWidth: 130, flex: 1 },
-    { headerName: tr('75%分位数', '75th percentile'), field: 'q3', minWidth: 130, flex: 1 },
-    { headerName: tr('标准差', 'Standard deviation'), field: 'std', minWidth: 130, flex: 1 },
+    { headerName: tr('75%分位数', 'Q3'), field: 'q3', minWidth: 130, flex: 1 },
+    { headerName: tr('标准差', 'SD'), field: 'std', minWidth: 130, flex: 1 },
     { headerName: tr('众数', 'Mode'), field: 'mode', minWidth: 150, flex: 1 },
   ] as const
 
@@ -67,11 +67,11 @@ export function VariableTable() {
           { headerName: tr('样本量', 'Sample size'), field: 'count', width: 130 },
           { headerName: tr('有效值数(含插值)', 'Valid incl. imputed'), field: 'valid', width: 185 },
           {
-            headerName: tr('缺失值数(未插值)', 'Missing before imputation'),
+            headerName: tr('缺失值数(未插值)', 'Missing (original)'),
             field: 'missing',
             width: 185,
           },
-          { headerName: tr('唯一值数', 'Distinct values'), field: 'unique', width: 130 },
+          { headerName: tr('唯一值数', 'Distinct'), field: 'unique', width: 130 },
           { headerName: tr('缺失值定义', 'Missing codes'), field: 'missingValues', width: 180 },
           { headerName: tr('缺失值插值方法', 'Imputation'), field: 'missingMethod', width: 180 },
           { headerName: tr('插值的参考变量', 'Reference'), field: 'missingRefer', width: 180 },
@@ -89,7 +89,7 @@ export function VariableTable() {
               pinned: 'left',
               width: 200,
             },
-            { headerName: tr('唯一值数', 'Distinct values'), field: 'unique', width: 130 },
+            { headerName: tr('唯一值数', 'Distinct'), field: 'unique', width: 130 },
             ...statisticColumns,
           ]}
         />

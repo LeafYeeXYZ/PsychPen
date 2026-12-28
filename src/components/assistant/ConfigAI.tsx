@@ -150,8 +150,8 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
       </div>
       <p className="agent-hint agent-privacy">
         {tr(
-          '浏览器直连所选服务商，按分享设置发送对话、页面、变量摘要、缺失与插值设置、筛选条件和工具结果。结果可含组名、报告和绘图参数。费用和隐私条款由服务商决定。切换接口、模型或密钥会清空对话',
-          'Your browser sends chat, page details, shared variable summaries, data settings, filters and tool results to your provider. Results may include group names, reports and plot settings. Check the provider’s fees and privacy terms. Changing the endpoint, model or key clears this chat.',
+          '浏览器向所选服务发送对话、当前页面及获准分享的变量摘要、数据设置、筛选和工具结果。发送前可预览。更换接口、模型或密钥会清空对话',
+          'Your provider receives the chat, current page and shared variable summaries, settings, filters and tool results. Preview the request before sending. Changing the URL, model or key clears the chat.',
         )}
       </p>
       {error && (

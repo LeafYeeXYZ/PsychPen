@@ -41,7 +41,7 @@ export function SampleFields({
               >
                 <VariableSelect
                   aria-label={tr('X 轴分组变量', 'X-axis grouping variable')}
-                  placeholder={tr('请选择分组变量', 'Select a grouping variable')}
+                  placeholder={tr('请选择分组变量', 'Select group')}
                   kind="group"
                 />
               </Form.Item>
@@ -49,7 +49,7 @@ export function SampleFields({
                 <Input
                   aria-label={tr('X 轴标签', 'X-axis label')}
                   className="w-max"
-                  placeholder={tr('标签默认为变量名', 'Defaults to the variable name')}
+                  placeholder={tr('标签默认为变量名', 'Variable name')}
                 />
               </Form.Item>
             </Space.Compact>
@@ -65,7 +65,7 @@ export function SampleFields({
               >
                 <VariableSelect
                   aria-label={tr('Y 轴数据变量', 'Y-axis variables')}
-                  placeholder={tr('请选择数据变量', 'Select a data variable')}
+                  placeholder={tr('请选择数据变量', 'Select variable')}
                   kind="numeric"
                 />
               </Form.Item>
@@ -73,7 +73,7 @@ export function SampleFields({
                 <Input
                   aria-label={tr('Y 轴标签', 'Y-axis label')}
                   className="w-max"
-                  placeholder={tr('标签默认为变量名', 'Defaults to the variable name')}
+                  placeholder={tr('标签默认为变量名', 'Variable name')}
                 />
               </Form.Item>
             </Space.Compact>

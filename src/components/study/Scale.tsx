@@ -372,8 +372,8 @@ export function Scale() {
               value={draft.aggregate}
               set={(aggregate) => patch({ aggregate })}
               choices={[
-                ['mean', tr('有效题均分', 'Mean of valid items')],
-                ['sum', tr('有效题合计', 'Sum of valid items')],
+                ['mean', tr('有效题均分', 'Mean')],
+                ['sum', tr('有效题合计', 'Sum')],
               ]}
             />
           </div>

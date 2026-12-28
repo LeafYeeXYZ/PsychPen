@@ -10,10 +10,7 @@ const nav_to_plots_view_type = z.strictObject({
 })
 
 const plotActions = () =>
-  tx(
-    '点击「生成」查看图表，再点「保存图片」下载。',
-    ' Select Generate, then Save image to download.',
-  )
+  tx('点击「生成」查看图表，再点「保存图片」下载。', ' Select Plot, then Save image to download.')
 
 export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, () => string> = new Map([
   [

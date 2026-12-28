@@ -23,6 +23,7 @@ import { profileReport } from '../src/lib/calculates/runProfiles'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
 import { chartPNG } from '../src/lib/downloadImage'
+import { getLanguage, setLanguage } from '../src/lib/locale'
 import { renderMarkdown } from '../src/lib/markdown'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
 import { bookItems, initialSettings, sections } from '../src/lib/publication/book'
@@ -30,6 +31,7 @@ import { printChart } from '../src/lib/publication/capture'
 import { generateBook } from '../src/lib/publication/export'
 import { entryOf, type Entry } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
+import { exampleText } from '../src/lib/sheet/exampleText'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
@@ -385,7 +387,9 @@ async function checkNative(signal: AbortSignal) {
   )
 }
 
-const clean = (text: string) => !/TypeScript|WebAssembly|webR|Worker|原生\s*TS/i.test(text)
+const clean = (text: string) =>
+  !/TypeScript|WebAssembly|webR|Worker|原生\s*TS/i.test(text) &&
+  (getLanguage() === 'en' ? !/\p{Script=Han}/u.test(text) : !/不能|不代表/.test(text))
 async function checkExamples(signal: AbortSignal) {
   const template = document.createElement('template')
   let count = 0,
@@ -403,8 +407,12 @@ async function checkExamples(signal: AbortSignal) {
         (t) => t.method === label && t.schema.safeParse(method.parameters).success,
       )
       if (!tool) throw Error('缺少示例入口 ' + label)
-      const { columns } = tool.resolve(method.parameters, dataCols)
-      const result = await tool.execute(method.parameters, {
+      const params: unknown =
+        getLanguage() === 'en'
+          ? JSON.parse(exampleText(JSON.stringify(method.parameters)))
+          : method.parameters
+      const { columns } = tool.resolve(params, dataCols)
+      const result = await tool.execute(params, {
         rows: dataRows,
         cols: dataCols,
         signal,
@@ -434,7 +442,7 @@ async function checkExamples(signal: AbortSignal) {
     const markdown = await (await output('md')).text()
     check(
       clean(markdown.replaceAll(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, '')),
-      'Markdown 导出包含实现说明',
+      'Markdown 语言或正文异常 ' + sample,
     )
     const bytes = new Uint8Array(await (await output('docx')).arrayBuffer())
     const name = 'word/document.xml'
@@ -443,7 +451,7 @@ async function checkExamples(signal: AbortSignal) {
     const text = doc.documentElement.textContent
     check(
       !doc.querySelector('parsererror') && clean(text) && text.includes(initialSettings.title),
-      'Word 导出正文异常',
+      'Word 导出正文异常 ' + sample,
     )
     for (const section of content)
       if (section.item.kind !== 'chart') {
@@ -453,7 +461,14 @@ async function checkExamples(signal: AbortSignal) {
     check(!activeWorkers(), '导出任务未释放')
   }
   check(count === 48, '示例数量变动')
-  note(count + ' 个统计示例，渲染 ' + tables + ' 张表，Markdown 与 Word 导出通过')
+  note(
+    getLanguage() +
+      ' · ' +
+      count +
+      ' 个统计示例，渲染 ' +
+      tables +
+      ' 张表，Markdown 与 Word 导出通过',
+  )
 }
 
 async function run(signal: AbortSignal) {
@@ -617,6 +632,12 @@ async function run(signal: AbortSignal) {
     start = performance.now()
   }
   await checkExamples(signal)
+  try {
+    setLanguage('en', false)
+    await checkExamples(signal)
+  } finally {
+    setLanguage('zh', false)
+  }
   note('全部通过，后台任务 0')
 }
 

@@ -78,10 +78,7 @@ export function SubVariables() {
             <Select
               mode="multiple"
               className="w-full"
-              placeholder={tr(
-                '留空则会清除所有现有子变量',
-                'Leave blank to remove derived columns',
-              )}
+              placeholder={tr('留空则会清除所有现有子变量', 'Leave blank to clear')}
               options={options}
             />
           </Form.Item>

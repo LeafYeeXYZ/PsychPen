@@ -50,7 +50,7 @@ export function AxisFields({ kind }: { kind: keyof typeof dotSizes | 'bar3D' }) 
               : tr('(数据)', ' (numeric)')
             : ''
         const title = tr('{0}变量', '{0} variable', axisName + qualifier)
-        const prompt = tr('请选择{0}变量', 'Choose a variable for the {0}', axisName)
+        const prompt = tr('请选择{0}变量', 'Select {0}', axisName)
         return (
           <Form.Item key={axis} label={tr('{0}及其标签', '{0} and label', title)}>
             <Space.Compact className="w-full">
@@ -87,7 +87,7 @@ export function AxisFields({ kind }: { kind: keyof typeof dotSizes | 'bar3D' }) 
                 <Input
                   aria-label={tr('{0}标签', '{0} label', axisName)}
                   className="w-max"
-                  placeholder={tr('标签默认为变量名', 'Defaults to the variable name')}
+                  placeholder={tr('标签默认为变量名', 'Variable name')}
                 />
               </Form.Item>
             </Space.Compact>

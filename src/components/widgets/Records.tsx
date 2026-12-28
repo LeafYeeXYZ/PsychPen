@@ -52,6 +52,31 @@ type Job = { plan: Plan; previous?: Entry; original: boolean }
 type Preview = { text: string; incoming?: Plan[] }
 type Failure = { job: Job; message: string }
 
+function countChange(before: number | undefined, after: number) {
+  return before != null && before !== after ? before + ' → ' + after : after
+}
+
+function RowCounts({ item, comparePrevious = false }: { item: Entry; comparePrevious?: boolean }) {
+  const tr = useText()
+  const { complete, inputRows, previous } = item
+  const previousRows = comparePrevious && previous ? previous.inputRows : inputRows
+  const previousComplete = comparePrevious && previous ? previous.complete : complete
+  return (
+    <p>
+      {item.recipe.filter || previousRows !== inputRows
+        ? tr('筛选后 {0} 行', 'After filtering: {0} rows', countChange(previousRows, inputRows))
+        : tr('数据 {0} 行', '{0} rows', inputRows)}
+      {complete != null &&
+        (complete !== inputRows || (previousComplete != null && previousComplete !== complete)) &&
+        tr(
+          ' · 所选列完整 {0} 行',
+          ' · Complete cases: {0}',
+          countChange(previousComplete, complete),
+        )}
+    </p>
+  )
+}
+
 function Summary({ item }: { item: Entry }) {
   const tr = useText()
 
@@ -114,15 +139,7 @@ function Comparison({ items }: { items: Entry[] }) {
                 {new Date(item.created).toLocaleString(language)} ·{' '}
                 {item.columns.join(tr('、', ', ')) || tr('见报告', 'See report')}
               </p>
-              <p>
-                {tr('筛选后', 'After filtering')} {item.inputRows} {tr('行', 'rows')}
-                {item.complete != null &&
-                  tr(
-                    ' · 所选列完整 {0} 行',
-                    ' · Complete across selected columns: {0}',
-                    item.complete,
-                  )}
-              </p>
+              <RowCounts item={item} />
               {changes.length ? (
                 changes.map((s, k) => (
                   <p className="comparison-change" key={k}>
@@ -256,12 +273,9 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
           : ''
       tell(
         interrupted +
-          tr(
-            '完成 {0} 项，失败 {1} 项。已完成的结果保留在列表中',
-            'Completed: {0}. Failed: {1}. Completed results are in the list.',
-            done,
-            errors.length,
-          ),
+          (errors.length
+            ? tr('完成 {0} 项，失败 {1} 项', 'Completed: {0}. Failed: {1}.', done, errors.length)
+            : tr('完成 {0} 项', 'Completed: {0}.', done)),
       )
       fail(retry ? [...failures.filter((x) => !jobs.includes(x.job)), ...errors] : errors)
       check([])
@@ -553,8 +567,8 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
           <h3>{tr('还没有分析记录', 'No analyses yet')}</h3>
           <p>
             {tr(
-              '在统计页或通过助手完成计算后，就能在这里查看报告、恢复参数和批量复算。也可以导入与原表匹配的步骤',
-              'Run an analysis here or with the assistant to review reports and reuse settings. You can also import steps for the same source table.',
+              '运行统计分析，或导入与原表匹配的步骤。',
+              'Run an analysis or import steps for this dataset.',
             )}
           </p>
         </div>
@@ -696,24 +710,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                         'Historical result · Restore settings to recalculate',
                       )}
                 </p>
-                <p>
-                  {tr('筛选后', 'After filtering')} {item.inputRows} {tr('行', 'rows')}
-                  {item.complete != null &&
-                    tr(
-                      '，所选列完整 {0} 行',
-                      ', complete cases across selected columns: {0}',
-                      item.complete,
-                    )}
-                  {tr('。各模型实际样本量见报告', '. See the report for each model’s sample size.')}
-                </p>
-                {item.previous && (
-                  <p>
-                    {tr('上次筛选后', 'Previously filtered')} {item.previous.inputRows}{' '}
-                    {tr('行', 'rows')}
-                    {item.previous.complete != null &&
-                      tr('，完整 {0} 行', ', complete: {0}', item.previous.complete)}
-                  </p>
-                )}
+                <RowCounts item={item} comparePrevious />
                 {item.recipe.filter && (
                   <p>
                     {tr('筛选', 'Filter')}　{item.recipe.filter}
@@ -789,18 +786,15 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
           {list.length} / {maxRecords} {tr('条 ·', 'records ·')} {used} / 8 MiB
         </span>
         {comparing
-          ? tr(
-              '突出显示不同的数据处理步骤。完整行数供核对，各模型实际样本量见报告',
-              'Different processing steps are highlighted. See the reports for model sample sizes.',
-            )
+          ? tr('已突出显示不同的数据处理步骤', 'Different processing steps are highlighted.')
           : query.trim()
             ? tr(
                 '全选、编排、对照、复算和删除仅限匹配记录。清空搜索可查看全部勾选',
                 'Actions apply to matching records. Clear the search to see all selections.',
               )
             : tr(
-                '勾选记录可编排报告，勾选两条可对照。记录保存在本机，超限移出最早记录，清除或替换数据时一并清除',
-                'Select records to build a report or two to compare. History is stored locally. Older records expire at the limit. Clearing or replacing data clears history.',
+                '勾选两条记录可对照。超限时移出最早的记录。',
+                'Select two records to compare. The oldest records are removed at the limit.',
               )}
       </p>
     </SheetDialog>

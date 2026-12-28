@@ -62,7 +62,7 @@ export function Interpolate() {
           <Form.Item label={tr('插值方法', 'Imputation method')} name="method">
             <Select
               className="w-full"
-              placeholder={tr('选择方法，留空可清除', 'Select a method or leave blank to clear')}
+              placeholder={tr('选择方法，留空可清除', 'Leave blank to clear')}
               allowClear
               options={INTERPOLATE_METHODS.map((method) => ({
                 label: fieldText(method, language),

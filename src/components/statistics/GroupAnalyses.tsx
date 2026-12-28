@@ -49,7 +49,7 @@ function Counts() {
     <VariableField
       name="count"
       label={tr('频数列', 'Count column')}
-      placeholder={tr('每行一条记录时留空', 'Leave blank for one observation per row')}
+      placeholder={tr('每行一条记录时留空', 'Leave blank for raw data')}
       optional
     />
   )
@@ -283,10 +283,7 @@ export function MixedAnova() {
         name="variables"
         label={tr('组内测量', 'Within-subject measures')}
         multiple
-        placeholder={tr(
-          '按时间顺序选择至少两列',
-          'Choose at least two columns in chronological order',
-        )}
+        placeholder={tr('按时间顺序选择至少两列', 'Select 2+ columns in time order')}
       />
       <Correction />
     </AnalysisForm>

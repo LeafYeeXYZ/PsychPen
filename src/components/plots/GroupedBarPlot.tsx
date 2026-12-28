@@ -65,7 +65,7 @@ export function GroupedBarPlot() {
               >
                 <VariableSelect
                   aria-label={tr('X 轴分组变量', 'X-axis grouping variable')}
-                  placeholder={tr('请选择分组变量', 'Select a grouping variable')}
+                  placeholder={tr('请选择分组变量', 'Select group')}
                   kind="group"
                 />
               </Form.Item>
@@ -73,7 +73,7 @@ export function GroupedBarPlot() {
                 <Input
                   aria-label={tr('X 轴标签', 'X-axis label')}
                   className="w-full"
-                  placeholder={tr('默认为分组变量名', 'Defaults to the grouping variable')}
+                  placeholder={tr('默认为分组变量名', 'Group name')}
                 />
               </Form.Item>
             </Space.Compact>
@@ -89,7 +89,7 @@ export function GroupedBarPlot() {
               >
                 <VariableSelect
                   aria-label={tr('Y 轴数据变量', 'Y-axis variables')}
-                  placeholder={tr('可多选', 'Select one or more')}
+                  placeholder={tr('可多选', 'Select columns')}
                   mode="multiple"
                   kind="numeric"
                 />
@@ -98,7 +98,7 @@ export function GroupedBarPlot() {
                 <Input
                   aria-label={tr('Y 轴标签', 'Y-axis label')}
                   className="w-full"
-                  placeholder={tr('默认为Y', 'Defaults to Y')}
+                  placeholder={tr('默认为Y', 'Y')}
                 />
               </Form.Item>
             </Space.Compact>
@@ -136,7 +136,7 @@ export function GroupedBarPlot() {
                 <Select
                   aria-label={tr('分组标签', 'Group labels')}
                   className="w-full"
-                  placeholder={tr('默认为分组变量值', 'Defaults to group values')}
+                  placeholder={tr('默认为分组变量值', 'Group values')}
                   mode="tags"
                 />
               </Form.Item>
@@ -144,7 +144,7 @@ export function GroupedBarPlot() {
                 <Select
                   aria-label={tr('数据标签名称', 'Series labels')}
                   className="w-full"
-                  placeholder={tr('默认为数据变量名', 'Defaults to variable names')}
+                  placeholder={tr('默认为数据变量名', 'Column names')}
                   mode="tags"
                 />
               </Form.Item>

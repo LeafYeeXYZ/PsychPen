@@ -4,8 +4,8 @@ import type {
   TOOLS_VIEW_SUB_PAGES_LABELS,
   VARIABLE_SUB_PAGES_LABELS,
 } from '../hooks/useNav'
-import { catalog } from './catalog'
-import { getLanguage } from './locale'
+import { catalog } from './catalog.ts'
+import { getLanguage } from './locale.ts'
 
 // 菜单值也用于复算和助手工具，切换语言只更换显示名。
 type Page =

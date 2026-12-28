@@ -58,7 +58,7 @@ async function mixedReport(
   const id = reportLabel(long ? opt.subject : opt.cluster)
   const heading = long
     ? tx('线性混合效应模型（LMM）', 'Linear mixed model (LMM)')
-    : tx('多层线性模型（HLM）', 'Hierarchical linear model (HLM)')
+    : tx('多层线性模型（HLM）', 'Multilevel linear model (HLM)')
   const messages = [
     `## ${heading}`,
     tx(
@@ -93,13 +93,15 @@ async function mixedReport(
       base.note,
     ),
     tx('### 零模型与方差成分', '### Null model and variance components'),
-    tx(
-      '在同一份有效样本上拟合独立残差的随机截距零模型。组间方差为 {0}，组内方差为 {1}，ICC = {2}。',
-      'Random-intercept null model with independent residuals on the same cases. Between-ID variance = {0}, within-ID variance = {1}, ICC = {2}.',
-      coefficient(b0),
-      coefficient(e0),
-      stat(icc),
-    ),
+    terms.length || random || ar1
+      ? tx(
+          '同一样本的随机截距零模型（独立残差）中，组间方差为 {0}，组内方差为 {1}，ICC = {2}。',
+          'Null model with independent residuals on the same cases. Between-ID variance = {0}, within-ID variance = {1}, ICC = {2}.',
+          coefficient(b0),
+          coefficient(e0),
+          stat(icc),
+        )
+      : 'ICC = ' + stat(icc),
     table(
       [tx('成分', 'Component'), tx('估计值', 'Estimate')],
       [

@@ -248,8 +248,8 @@ export async function cfaReport(
         '### Composite reliability and average variance extracted',
       ),
       tx(
-        '按完全标准化载荷 λ 计算。CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)]，AVE 为 λ² 的平均数。{0}',
-        'Using fully standardized loadings λ, CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)]. AVE is the mean of λ².{0}',
+        '按完全标准化载荷计算。{0}',
+        'Based on fully standardized loadings.{0}',
         ordinal
           ? tx(
               '有序题按潜在连续反应估计。',
@@ -271,8 +271,8 @@ export async function cfaReport(
     if (quality.some((row) => row[4] === 1))
       parts.push(
         tx(
-          '存在负载荷，解读等权组合信度前请核对反向计分与因子方向。',
-          'Negative loadings detected. Check reverse scoring and factor direction before interpreting unit-weighted reliability.',
+          '存在负载荷，请核对反向计分与因子方向。',
+          'Negative loadings. Check reverse scoring and factor direction.',
         ),
       )
   }
@@ -280,8 +280,8 @@ export async function cfaReport(
     parts.push(
       tx('### 区分效度 · HTMT', '### Discriminant validity · HTMT'),
       tx(
-        '按题间相关的绝对值计算。跨因子相关的算术均值除以两因子各自内部相关均值的几何平均数。{0}',
-        'HTMT divides the mean absolute correlation between factors’ items by the geometric mean of the two within-factor mean absolute correlations.{0}',
+        '按题间相关的绝对值计算。{0}',
+        'Based on absolute item correlations.{0}',
         ordinal
           ? tx(
               '有序题使用潜在连续反应相关。',

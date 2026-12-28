@@ -160,17 +160,28 @@ export async function rankReport(
     )
   }
   parts.push(
-    tx(
-      '{0}{1}检验。并列值取平均秩，表中列出参与并列的观测数。秩二列相关 r 为正表示 A 倾向于较大。',
-      '{0}{1} test. Ties receive average ranks. The table gives the number of tied observations. Positive rank-biserial r favors larger values in A.',
+    [
+      rankDirections()[direction] + tx('检验。', ' test.'),
       paired
         ? tx(
-            '配对 Wilcoxon 符号秩检验按 A − B 计算，差值保留 12 位有效数字，去除零差后按绝对值取秩。V 为正秩和。',
-            'Wilcoxon uses A − B, rounded to 12 significant digits. Nonzero absolute differences are ranked. V sums the positive ranks. ',
+            'V 是 A − B 的正秩和，计算时排除零差。',
+            'V sums the positive ranks of nonzero differences A − B.',
           )
-        : tx('Mann–Whitney U 按第一组 A 计算。', 'Mann–Whitney U refers to group A. '),
-      rankDirections()[direction],
-    ),
+        : tx('U 按第一组 A 计算。', 'U refers to group A.'),
+      tx(
+        '秩二列相关 r 为正表示 A 倾向于较大。',
+        'Positive rank-biserial r favors larger values in A.',
+      ),
+      stats.some((row) => row.tied) ? tx('并列值取平均秩。', 'Ties use average ranks.') : '',
+      stats.some((row) => !row.exact && Number.isFinite(row.p))
+        ? tx('正态近似使用连续性校正。', 'Normal approximations include a continuity correction.')
+        : '',
+      stats.some((row) => !Number.isFinite(row.p))
+        ? tx('无有效差异的比较用“—”标记。', 'A dash marks comparisons with no valid differences.')
+        : '',
+    ]
+      .filter(Boolean)
+      .join(tx('', ' ')),
     table(
       [
         'A',
@@ -198,13 +209,6 @@ export async function rankReport(
             : tx('正态近似', 'Normal approximation')
           : '—',
       ]),
-    ),
-    tx(
-      '{0}小于 50 时使用精确分布，否则使用含连续性校正的正态近似。无有效差异的比较用“—”标记。',
-      'Exact when {0} below 50. Larger samples use a continuity-corrected normal approximation. A dash marks comparisons with no valid differences.',
-      paired
-        ? tx('非零差值数', 'the number of nonzero differences is')
-        : tx('两组样本量分别', 'both sample sizes are'),
     ),
   )
   return parts.join('\n\n')

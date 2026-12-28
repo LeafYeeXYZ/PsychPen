@@ -212,10 +212,7 @@ function ReverseItems() {
       <Select
         mode="multiple"
         allowClear
-        placeholder={tr(
-          '仅选择尚未反向计分的题目',
-          'Select only items that still need reverse scoring.',
-        )}
+        placeholder={tr('仅选择尚未反向计分的题目', 'Items still to reverse')}
         options={variables.map((v) => ({ label: v, value: v }))}
       />
     </Form.Item>

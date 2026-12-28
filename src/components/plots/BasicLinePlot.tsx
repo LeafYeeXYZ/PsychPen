@@ -1,4 +1,4 @@
-import { Form, InputNumber, Select, Space } from 'antd'
+import { Checkbox, Form, InputNumber, Select, Space } from 'antd'
 import type { LabelLayoutOptionCallbackParams, DefaultLabelFormatterCallbackParams } from 'echarts'
 
 import { chartFor, useChartId } from '../../hooks/useChart'
@@ -84,55 +84,33 @@ export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
       <FormPanel>
         <Form<LineOptions> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <SampleFields stacked={stacked} />
-          <Form.Item label={tr('折线统计量和图形设置', 'Line statistic and appearance')}>
-            <Space.Compact className="w-full">
-              <Form.Item noStyle name="statistic">
-                <Select
-                  aria-label={tr('统计量', 'Statistic')}
-                  className="w-full"
-                  options={statisticOptions(tr)}
-                />
-              </Form.Item>
-              <Form.Item noStyle name="smooth">
-                <Select
-                  aria-label={tr('曲线平滑', 'Line smoothing')}
-                  className="w-full"
-                  placeholder={tr('曲线平滑', 'Line smoothing')}
-                >
-                  <Select.Option value={true}>{tr('启用曲线平滑', 'Smooth lines')}</Select.Option>
-                  <Select.Option value={false}>
-                    {tr('关闭曲线平滑', 'Straight lines')}
-                  </Select.Option>
-                </Select>
-              </Form.Item>
-              <Form.Item noStyle name="label">
-                <Select
-                  aria-label={tr('数据标签', 'Data labels')}
-                  className="w-full"
-                  placeholder={tr('数据标签', 'Data labels')}
-                >
-                  <Select.Option value={true}>{tr('显示数据标签', 'Show labels')}</Select.Option>
-                  <Select.Option value={false}>{tr('隐藏数据标签', 'Hide labels')}</Select.Option>
-                </Select>
-              </Form.Item>
-            </Space.Compact>
+          <Form.Item name="statistic" label={tr('统计量', 'Statistic')}>
+            <Select options={statisticOptions(tr)} />
           </Form.Item>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Form.Item name="smooth" valuePropName="checked">
+              <Checkbox>{tr('平滑折线', 'Smooth lines')}</Checkbox>
+            </Form.Item>
+            <Form.Item name="label" valuePropName="checked">
+              <Checkbox>{tr('显示数据标签', 'Show labels')}</Checkbox>
+            </Form.Item>
+          </div>
           <Form.Item label={tr('Y 轴数值范围', 'Y-axis range')}>
             <Space.Compact className="w-full">
-              <Space.Addon className="text-nowrap">{tr('最小值', 'Minimum')}</Space.Addon>
+              <Space.Addon className="text-nowrap">{tr('最小值', 'Min')}</Space.Addon>
               <Form.Item noStyle name="minY">
                 <InputNumber
                   aria-label={tr('Y 轴最小值', 'Y-axis minimum')}
                   className="w-full!"
-                  placeholder={tr('默认自动', 'Automatic')}
+                  placeholder={tr('默认自动', 'Auto')}
                 />
               </Form.Item>
-              <Space.Addon className="text-nowrap">{tr('最大值', 'Maximum')}</Space.Addon>
+              <Space.Addon className="text-nowrap">{tr('最大值', 'Max')}</Space.Addon>
               <Form.Item noStyle name="maxY">
                 <InputNumber
                   aria-label={tr('Y 轴最大值', 'Y-axis maximum')}
                   className="w-full!"
-                  placeholder={tr('默认自动', 'Automatic')}
+                  placeholder={tr('默认自动', 'Auto')}
                 />
               </Form.Item>
             </Space.Compact>

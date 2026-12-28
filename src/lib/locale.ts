@@ -21,13 +21,13 @@ export function subscribeLanguage(listener: () => void) {
     listeners.delete(listener)
   }
 }
-export function setLanguage(language: Language) {
+export function setLanguage(language: Language, persist = true) {
   if (current === language) return
   current = language
   if (typeof document !== 'undefined') {
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN'
     try {
-      localStorage.setItem('psychpen-language', language)
+      if (persist) localStorage.setItem('psychpen-language', language)
     } catch {
       // 站点存储不可用时仍可切换当前页。
     }

@@ -245,6 +245,7 @@
   overflow-wrap: anywhere;
 }
 .review-grid tr > th:first-child {
+  min-width: 5rem;
   z-index: 3;
 }
 .review-grid tr:hover > td {

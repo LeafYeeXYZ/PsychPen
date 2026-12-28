@@ -102,6 +102,15 @@ describe('等级相关与分类数据（参考 R stats）', () => {
     expect(spearman(base, ranks([1, 2, 4, 3, 5, 6])).p).toBeCloseTo(1 / 60, 12)
     expect(spearman(base, ranks([6, 5, 4, 3, 2, 1])).p).toBeCloseTo(2 / 720, 12)
   })
+  it('等级相关只说明本次检验实际用到的并列秩和多重比较处理', () => {
+    const sample = [3, 4, 2, 5, 1, 6].map((b, i) => ({ a: i, b, c: i % 3 }))
+    const pair = spearmanAnalysis(sample, { variables: ['a', 'b'] }).report
+    expect(pair).toContain('精确置换')
+    expect(pair).not.toMatch(/并列|未校正|近似/)
+    const multi = spearmanAnalysis(sample, { variables: ['a', 'b', 'c'] }).report
+    expect(multi).toContain('并列值取平均秩')
+    expect(multi).toContain('p 值未校正')
+  })
   it('并列值使用平均秩和 t 近似，常数列给出明确信息', () => {
     const a = ranks([1, 1, 3, 2, 5, 6])
     expect(a.values).toEqual([1.5, 1.5, 4, 3, 5, 6])

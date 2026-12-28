@@ -295,11 +295,11 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               />
             </label>
             <StudySelect<number>
-              title={tr('小数位', 'Decimal places')}
+              title={tr('小数位', 'Decimals')}
               value={settings.digits}
               disabled={busy}
               set={(digits) => set({ ...settings, digits })}
-              choices={[2, 3, 4, 5, 6].map((n) => [n, tr('{0} 位', '{0} places', n)])}
+              choices={[2, 3, 4, 5, 6].map((n) => [n, String(n)])}
             />
           </div>
           <div className="book-options">
@@ -420,8 +420,8 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
       </fieldset>
       <p className="sheet-foot">
         {tr(
-          '勾选要导出的内容，选中标题可调整顺序和注释。p 值至少保留三位，星号按未取整的 p 值判定。离开编排后不保留编辑',
-          'Select items for export. Select a title to reorder it or add notes. P values show at least three decimals. Stars use full precision. Edits last until you close the builder.',
+          '点标题可排序或加注。p 值至少保留三位，星号按原值判定。请在退出前导出',
+          'Select a title to reorder or annotate it. P values keep at least three decimals. Stars use unrounded values. Export before closing.',
         )}
       </p>
     </>

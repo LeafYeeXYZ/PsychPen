@@ -55,15 +55,15 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
     headers.push(correlationCorrections()[correction] + ' p')
     adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   }
-  const note = tx(
-    '采用平均秩处理并列值。无并列且 n ≤ 9 时枚举秩排列，其余采用双侧 t 近似。',
-    'Ties use average ranks. Untied samples with n ≤ 9 use exact permutations. All other tests use a two-tailed t approximation.',
-  )
+  const notes = []
+  if (columns.some((col) => col.tied)) notes.push(tx('并列值取平均秩。', 'Ties use average ranks.'))
+  if (correction === 'none' && pairs.length > 1)
+    notes.push(tx('p 值未校正。', 'Unadjusted p values.'))
   const sample = {
     n,
     sample: tx('所有所选变量均有效的记录。', 'Complete cases across all selected variables.'),
     correction: correlationCorrections()[correction],
-    notes: [note],
+    notes,
   }
   const tables: pub.ResultTable[] = [
     {
@@ -83,9 +83,7 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
   ]
   const report = [
     tx('## Spearman 等级相关', '## Spearman rank correlation'),
-    sampleSize(n, rows.length) +
-      note +
-      (correction === 'none' ? tx('p 值未校正。', 'Unadjusted p values.') : ''),
+    (sampleSize(n, rows.length) + notes.join(tx('', ' '))).trimEnd(),
     ...tables.map((t) => pub.tableMarkdown(t)),
   ].join('\n\n')
   return { report, tables }
