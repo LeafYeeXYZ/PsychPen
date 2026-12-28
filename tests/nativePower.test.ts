@@ -1,13 +1,8 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { powerReport } from '../src/lib/calculates/power'
-import { engineFor } from '../src/lib/calculates/task'
 import { noncentralPower } from '../src/lib/statistics/distribution/noncentral'
 import { calculatePower, type PowerOptions } from '../src/lib/statistics/power'
-
-vi.mock('webr', () => {
-  throw Error('检验力无需加载 webR')
-})
 
 const pause = () => Promise.resolve()
 const signal = new AbortController().signal
@@ -123,6 +118,5 @@ describe('检验力与样本量', () => {
     const report = await powerReport([], base, signal)
     expect(report).toContain('| 0.5 | 2 | 64 | 128 | 0.80146 |')
     expect(report).toContain('144 人')
-    expect(engineFor(signal)).toBeUndefined()
   })
 })

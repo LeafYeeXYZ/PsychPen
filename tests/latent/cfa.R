@@ -13,10 +13,12 @@ analyze <- function() {
   fit <- function(syntax, equal = character(0)) {
     if (ordinal && grouped) {
       # Wu & Estabrook (2016) 识别法。约束阈值时同步释放相应的截距及残差尺度。
+      refine <- refineBinary && length(equal)==3L
       return(semTools::measEq.syntax(configural.model = syntax, data = dat, ordered = items,
         parameterization = "theta", ID.fac = "std.lv", ID.cat = "Wu.Estabrook.2016",
         group = "Grp", group.label = levels(dat$Grp), group.equal = equal,
-        estimator = estimator, return.fit = TRUE))
+        estimator = estimator, optim.method = if(refine) "BFGS" else "nlminb",
+        control = if(refine) list(reltol=1e-14,maxit=10000) else list(), return.fit = TRUE))
     }
     lavaan::cfa(syntax, data = dat, estimator = estimator, missing = missingMethod,
       # Mplus 兼容模式会默认约束多组载荷和截距。形态等价模型须从组间自由估计起步。

@@ -1,0 +1,170 @@
+import { z2p } from '../distribution/z.ts'
+import { dot, symmetric, zeros } from '../matrix.ts'
+import { bounded } from '../optimize.ts'
+import { cells, density, ordinalColumn, polychoric, type OrdinalColumn } from '../ordinal.ts'
+import type { Columns, Edge } from './data.ts'
+import { sequence } from './model.ts'
+
+function cutInfluence(x: OrdinalColumn) {
+  return x.thresholds.map((t, k) => {
+    const p = z2p(t),
+      f = density(t)
+    return Float64Array.from(x.codes, (c) => ((c <= k ? 1 : 0) - p) / f)
+  })
+}
+
+/** 两步估计的影响函数。相关得分须扣除两个边际阈值估计的影响。 */
+function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: Columns) {
+  const rho = Math.max(-0.999, Math.min(0.999, polychoric(x, y, 'binary')))
+  const { table, derivative } = cells(x.thresholds, y.thresholds, rho)
+  const n = x.codes.length,
+    v = Math.sqrt(1 - rho * rho)
+  const freq = zeros(x.counts.length, y.counts.length)
+  for (let r = 0; r < n; r++) freq[x.codes[r]][y.codes[r]]++
+  if (freq.length === 2 && freq[0].length === 2 && freq.flat().filter((z) => !z).length >= 2)
+    throw new Error('二分类指标完全相关，请检查重复题或反向题')
+  const a = left.map(() => 0),
+    b = right.map(() => 0)
+  let info = 0
+  function cross(t: number[], k: number, s: number[], l: number, scale: number, weights: number[]) {
+    if (k < 0 || k >= t.length) return
+    const hi = l === s.length ? 1 : z2p((s[l] - rho * t[k]) / v)
+    const lo = l === 0 ? 0 : z2p((s[l - 1] - rho * t[k]) / v)
+    weights[k] += scale * density(t[k]) * (hi - lo)
+  }
+  for (let i = 0; i < freq.length; i++)
+    for (let j = 0; j < freq[i].length; j++) {
+      const count = freq[i][j]
+      if (!count) continue
+      const p = Math.max(table[i][j], Number.EPSILON)
+      const score = derivative[i][j] / p,
+        w = (count * score) / p
+      info += count * score * score
+      cross(x.thresholds, i, y.thresholds, j, w, a)
+      cross(x.thresholds, i - 1, y.thresholds, j, -w, a)
+      cross(y.thresholds, j, x.thresholds, i, w, b)
+      cross(y.thresholds, j - 1, x.thresholds, i, -w, b)
+      table[i][j] = score * n
+    }
+  const influence = new Float64Array(n)
+  for (let r = 0; r < n; r++) {
+    let value = table[x.codes[r]][y.codes[r]]
+    for (let k = 0; k < a.length; k++) value -= a[k] * left[k][r]
+    for (let k = 0; k < b.length; k++) value -= b[k] * right[k][r]
+    influence[r] = value / info
+  }
+  return { value: rho, influence }
+}
+
+/** 有序题与连续变量的多系列相关。给定连续观测，按相邻阈值的条件正态概率最大化。 */
+function mixedPair(x: OrdinalColumn, cut: Columns, centered: Float64Array, variance: number) {
+  const sd = Math.sqrt(variance),
+    z = centered.map((v) => v / sd),
+    n = z.length,
+    t = x.thresholds
+  const loss = (r: number) => {
+    const v = Math.sqrt(1 - r * r)
+    let sum = 0
+    for (let i = 0; i < n; i++) {
+      const k = x.codes[i]
+      const hi = k === t.length ? 1 : z2p((t[k] - r * z[i]) / v)
+      const lo = k === 0 ? 0 : z2p((t[k - 1] - r * z[i]) / v)
+      sum -= Math.log(Math.max(hi - lo, Number.EPSILON))
+    }
+    return sum
+  }
+  const rho = bounded(loss, -0.999, 0.999, 1e-10),
+    v = Math.sqrt(1 - rho * rho)
+  const influence = new Float64Array(n),
+    weights = t.map(() => 0)
+  let info = 0,
+    location = 0,
+    spread = 0
+  for (let i = 0; i < n; i++) {
+    const k = x.codes[i]
+    let prob = k === t.length ? 1 : 0,
+      dp = 0,
+      dr = 0,
+      dz = 0,
+      dpz = 0
+    const bounds = []
+    for (const j of [k - 1, k])
+      if (j >= 0 && j < t.length) {
+        const y = (t[j] - rho * z[i]) / v
+        const gy = (rho * t[j] - z[i]) / v ** 3
+        const sign = j === k ? 1 : -1,
+          f = sign * density(y)
+        prob += sign * z2p(y)
+        dp += f * gy
+        dr += f * (t[j] / v ** 3 + (3 * rho * gy) / v ** 2 - y * gy ** 2)
+        dz -= (f * rho) / v
+        dpz += f * (-1 / v ** 3 + ((y * rho) / v) * gy)
+        bounds.push({ j, y, gy, f })
+      }
+    prob = Math.max(Number.EPSILON, prob)
+    const score = dp / prob
+    info += score ** 2 - dr / prob
+    for (const { j, y, gy, f } of bounds)
+      weights[j] += (f * ((score + y * gy) / v - rho / v ** 3)) / prob
+    const h = (score * dz - dpz) / prob
+    location -= h / sd
+    spread -= (h * z[i]) / (2 * variance)
+    influence[i] = score * n
+  }
+  for (let i = 0; i < n; i++) {
+    const dv = centered[i] ** 2 - variance
+    let value = influence[i] - location * centered[i] - spread * dv
+    for (let j = 0; j < t.length; j++) value -= weights[j] * cut[j][i]
+    influence[i] = (sd * value) / info + (rho * dv) / (2 * sd)
+  }
+  return { value: rho * sd, influence }
+}
+
+export function ordinalSample(columns: Columns, count: number, groups: number) {
+  const p = columns.length,
+    n = columns[0].length,
+    items = columns.slice(0, count).map(ordinalColumn)
+  const cuts = items.map((x) => x.thresholds)
+  const q = cuts.flat().length + 2 * (p - count) + (p * (p - 1)) / 2
+  if (q * q > 3_000_000 || groups * q * q > 8_000_000 || q * n > 24_000_000)
+    throw new Error('有序题的权重矩阵过大，请减少指标、组数或样本量')
+  const mean = columns.map((x, i) => (i < count ? 0 : x.reduce((s, v) => s + v, 0) / n))
+  const dev = columns.map((x, i) => (i < count ? x : x.map((v) => v - mean[i])))
+  const cov = zeros(p)
+  for (let i = 0; i < p; i++) cov[i][i] = i < count ? 1 : dot(dev[i], dev[i]) / n
+  const continuous = sequence(p - count, count)
+  const inf = items.map(cutInfluence)
+  const vectors: Columns = [
+    ...inf.flat(),
+    ...dev.slice(count),
+    ...continuous.map((i) => dev[i].map((v) => v ** 2 - cov[i][i])),
+  ]
+  const pairs: Edge[] = []
+  for (let j = 0; j < p; j++)
+    for (let i = j + 1; i < p; i++) {
+      pairs.push([i, j])
+      if (i < count || j < count) {
+        const pair =
+          i < count
+            ? orderedPair(items[i], items[j], inf[i], inf[j])
+            : mixedPair(items[j], inf[j], dev[i], cov[i][i])
+        cov[i][j] = cov[j][i] = pair.value
+        vectors.push(pair.influence)
+      } else {
+        cov[i][j] = cov[j][i] = dot(dev[i], dev[j]) / n
+        vectors.push(dev[i].map((v, k) => v * dev[j][k] - cov[i][j]))
+      }
+    }
+  const gamma = symmetric(q, (i, j) => dot(vectors[i], vectors[j]) / n)
+  const weights = gamma.map((r, i) => 1 / r[i])
+  if (!weights.every((v) => v > 0 && Number.isFinite(v)))
+    throw new Error('有序题的权重不可估，请检查稀疏类别、常数列或重复变量')
+  const observed = [
+    ...cuts.flat(),
+    ...mean.slice(count),
+    ...continuous.map((i) => cov[i][i]),
+    ...pairs.map(([i, j]) => cov[i][j]),
+  ]
+  return { mean, cov, n, cuts, pairs, continuous, gamma, weights, observed }
+}
+export type OrdinalSample = ReturnType<typeof ordinalSample>

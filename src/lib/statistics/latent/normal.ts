@@ -1,0 +1,330 @@
+import { dot, identity, multiply, positive, quad, spd, zeros, type Matrix } from '../matrix.ts'
+import { minimize } from '../optimize.ts'
+import type { Data, LatentInput } from './data.ts'
+import { measures, type TestStatistic } from './measures.ts'
+import {
+  admissible,
+  derivatives,
+  design,
+  implied,
+  residualIndex,
+  sequence,
+  type Design,
+  type Direction,
+  type Implied,
+  type Model,
+  type Parameter,
+} from './model.ts'
+import { normalSample, subset, type NormalSample, type Pattern } from './patterns.ts'
+
+type MomentPair = Pick<Implied, 'mean' | 'cov'>
+
+/** 每个缺失模式的负对数似然及其对均值、协方差的导数。常数单独计入 AIC / BIC。 */
+function likelihood({ idx, mean, cov }: Pattern, fit: MomentPair) {
+  const decomp = positive(subset(fit.cov, idx))
+  if (!decomp) return
+  const w = decomp.inverse
+  const delta = idx.map((j, i) => fit.mean[j] - mean[i])
+  const b = w.map((r) => dot(r, delta))
+  const m = multiply(multiply(w, cov), w)
+  let trace = 0
+  for (let i = 0; i < w.length; i++) {
+    trace += dot(w[i], cov[i])
+    for (let j = 0; j < w.length; j++) m[i][j] += b[i] * b[j]
+  }
+  const loss = (decomp.logdet + trace + dot(delta, b)) * 0.5
+  return { w, m, b, loss }
+}
+
+function evaluated(pattern: Pattern, fit: MomentPair) {
+  const result = likelihood(pattern, fit)
+  if (!result) throw new Error('模型隐含协方差非正定，请检查共线性或模型设定')
+  return result
+}
+
+function normalObjective(model: Model, samples: NormalSample[], n: number) {
+  return (x: number[]) => {
+    let value = 0
+    const gradient = Array<number>(x.length).fill(0)
+    for (const [g, group] of model.groups.entries()) {
+      const fit = implied(group, x),
+        dirs = derivatives(group, fit)
+      for (const pattern of samples[g].patterns) {
+        const lp = likelihood(pattern, fit)
+        if (!lp || !Number.isFinite(lp.loss)) return
+        const { w, m, b } = lp,
+          idx = pattern.idx,
+          f = pattern.n / n
+        value += f * lp.loss
+        for (const { term, u, v, c } of dirs) {
+          let s = 0
+          for (let i = 0; i < idx.length; i++)
+            if (u[idx[i]]) {
+              let a = c * b[i]
+              if (term.kind !== 'mean')
+                for (let j = 0; j < idx.length; j++) a += (w[i][j] - m[i][j]) * v[idx[j]]
+              s += u[idx[i]] * a
+            }
+          gradient[term.id] += s * f
+        }
+      }
+    }
+    return { value, gradient }
+  }
+}
+
+function weighted(dir: Direction, idx: number[], w: Matrix, m: Matrix, b: number[]) {
+  const u = idx.map((i) => dir.u[i]),
+    v = idx.map((i) => dir.v[i])
+  return {
+    dir,
+    u,
+    v,
+    wu: w.map((r) => dot(r, u)),
+    wv: w.map((r) => dot(r, v)),
+    mu: m.map((r) => dot(r, u)),
+    mv: m.map((r) => dot(r, v)),
+    bu: dot(u, b),
+    bv: dot(v, b),
+  }
+}
+type Weighted = ReturnType<typeof weighted>
+
+/** 观测信息包含路径模型自身的二阶导数，约束参数的得分不能逐组当作零。 */
+function information(a: Weighted, b: Weighted, fit: Implied, observed: boolean) {
+  const ca = a.dir.c,
+    cb = b.dir.c
+  const uu = dot(a.u, b.wu),
+    uv = dot(a.u, b.wv),
+    vu = dot(a.v, b.wu),
+    vv = dot(a.v, b.wv)
+  if (!observed) return ca * cb * uu + uu * vv + uv * vu
+  const umu = dot(a.u, b.mu),
+    umv = dot(a.u, b.mv),
+    vmu = dot(a.v, b.mu),
+    vmv = dot(a.v, b.mv)
+  let value =
+    ca * cb * uu +
+    uu * (vmv - vv) +
+    uv * (vmu - vu) +
+    umu * vv +
+    umv * vu -
+    ca * (uu * b.bv + uv * b.bu) -
+    cb * (uu * a.bv + vu * a.bu)
+  const s = a.dir.term,
+    t = b.dir.term
+  if (t.kind === 'path') {
+    value += fit.h[t.j][s.i] * (ca * b.bu + vu - vmu)
+    if (s.kind === 'residual') value += (s.i === s.j ? 0.5 : 1) * fit.h[t.j][s.j] * (uu - umu)
+  }
+  if (s.kind === 'path') {
+    value += b.dir.u[s.j] * (cb * a.bu + uv - umv) + b.dir.v[s.j] * (uu - umu)
+  }
+  return value
+}
+
+function accumulate(
+  sample: NormalSample,
+  group: Design,
+  fit: Implied,
+  bread: Matrix,
+  observed: boolean,
+  meat?: Matrix,
+) {
+  const directions = derivatives(group, fit)
+  for (const pattern of sample.patterns) {
+    const { w, m, b } = evaluated(pattern, fit)
+    const { idx } = pattern
+    const dirs = directions.map((d) => weighted(d, idx, w, m, b))
+    const ids = dirs.map((d) => d.dir.term.id)
+    for (let j = 0; j < dirs.length; j++)
+      for (let i = 0; i <= j; i++) {
+        const v = pattern.n * information(dirs[i], dirs[j], fit, observed)
+        bread[ids[i]][ids[j]] += v
+        if (i !== j) bread[ids[j]][ids[i]] += v
+      }
+    if (!meat) continue
+    const center = dirs.map((d) => dot(d.u, d.wv))
+    const values = new Float64Array(idx.length),
+      score = new Float64Array(dirs.length)
+    for (const r of pattern.rows) {
+      for (let i = 0; i < idx.length; i++) values[i] = sample.columns[idx[i]][r] - fit.mean[idx[i]]
+      for (let j = 0; j < dirs.length; j++) {
+        const d = dirs[j]
+        score[j] = dot(values, d.wu) * (d.dir.c + dot(values, d.wv)) - center[j]
+        const row = meat[ids[j]]
+        for (let i = 0; i <= j; i++) row[ids[i]] += score[j] * score[i]
+      }
+    }
+  }
+}
+
+function sandwich(bread: Matrix, meat: Matrix) {
+  const inv = spd(bread, '观测信息矩阵非正定，模型可能未识别或存在共线性').inverse
+  let trace = 0
+  for (let i = 0; i < meat.length; i++)
+    for (let j = 0; j <= i; j++) {
+      // 相等约束会使不同组的局部参数编号次序与全局编号不一致。
+      if (i !== j) meat[i][j] = meat[j][i] = meat[i][j] + meat[j][i]
+      trace += (i === j ? 1 : 2) * meat[i][j] * inv[i][j]
+    }
+  return { vcov: multiply(multiply(inv, meat), inv), trace }
+}
+
+function saturatedTrace(sample: NormalSample) {
+  const { mean, cov, n, columns } = sample,
+    p = mean.length
+  if (!sample.missing) {
+    const w = spd(cov).inverse,
+      dev = new Float64Array(p)
+    let total = 0
+    for (let r = 0; r < n; r++) {
+      for (let i = 0; i < p; i++) dev[i] = columns[i][r] - mean[i]
+      total += quad(dev, w) ** 2
+    }
+    return (total / n + p) / 2
+  }
+  const parameters: Parameter[] = []
+  for (let i = 0; i < p; i++) {
+    parameters.push({ kind: 'mean', i, j: 0, id: parameters.length, value: mean[i] })
+    for (let j = 0; j <= i; j++)
+      parameters.push({ kind: 'residual', i, j, id: parameters.length, value: cov[i][j] })
+  }
+  const k = parameters.length
+  const group: Design = {
+    parameters,
+    p,
+    order: sequence(p),
+    paths: [],
+    loadings: [],
+    covariances: [],
+    means: [],
+    cuts: [],
+    delta: 0,
+  }
+  const fit = { mean, cov, residual: cov, cuts: [], h: identity(p) },
+    bread = zeros(k),
+    meat = zeros(k)
+  accumulate(sample, group, fit, bread, true, meat)
+  return sandwich(bread, meat).trace
+}
+
+function independentTrace({ columns, independent }: NormalSample) {
+  let trace = 0
+  for (const [i, col] of columns.entries()) {
+    let sum = 0,
+      count = 0
+    for (const x of col)
+      if (Number.isFinite(x)) {
+        const d2 = (x - independent.mean[i]) ** 2 / independent.cov[i][i]
+        sum += d2 ** 2
+        count++
+      }
+    trace += (sum / count + 1) / 2
+  }
+  return trace
+}
+
+function statistic(raw: number, df: number, trace: number) {
+  const scale = df > 0 ? trace / df : 1
+  return { raw, df, scale, chi: scale > 0 ? raw / scale : NaN }
+}
+
+export function normalContext(data: Data, robust: boolean) {
+  const p = data.p
+  if (
+    robust &&
+    (p * (p + 3)) / 2 > 1800 &&
+    data.data.some((cols) => cols.some((col) => !col.every(Number.isFinite)))
+  )
+    throw new Error('缺失模式的饱和模型过大，请减少观测变量或采用整行删除')
+  const samples = data.data.map((cols) => normalSample(cols, data.data.length))
+  let saturated = 0,
+    independent = 0,
+    trace = 0,
+    baseTrace = 0,
+    constant = 0
+  for (const s of samples) {
+    for (const pattern of s.patterns) {
+      saturated += pattern.n * evaluated(pattern, s).loss
+      independent += pattern.n * evaluated(pattern, s.independent).loss
+      for (const j of pattern.idx)
+        constant += pattern.n * (Math.log(data.scale[j]) + Math.log(2 * Math.PI) * 0.5)
+    }
+    if (robust) {
+      trace += saturatedTrace(s)
+      baseTrace += independentTrace(s)
+    }
+  }
+  const df = (p * (p - 1) * samples.length) / 2
+  const baseline = statistic(
+    Math.max(0, 2 * (independent - saturated)),
+    df,
+    robust ? trace - baseTrace : df,
+  )
+  return { data, samples, robust, constant, saturated, baseline, trace }
+}
+
+export function checkDf(df: number) {
+  if (df < 0) throw new Error('模型自由度为负，无法识别，请核查指标数与残差相关')
+}
+export function estimateNormal(
+  model: Model,
+  samples: NormalSample[],
+  n: number,
+  initial = model.initial,
+  metric?: Matrix,
+) {
+  const evaluate = normalObjective(model, samples, n)
+  if (!metric) {
+    const h = zeros(model.k)
+    for (const [g, group] of model.groups.entries())
+      accumulate(samples[g], group, implied(group, initial), h, false)
+    metric = positive(h)?.inverse.map((row) => row.map((v) => v * n))
+  }
+  const opt = minimize(initial, evaluate, { metric, tolerance: 2e-9, iterations: 500 })
+  if (!opt.converged || !opt.gradient.every(Number.isFinite))
+    throw new Error('模型未收敛，请检查模型识别、变量相关和样本量')
+  const fits = model.groups.map((group) => implied(group, opt.x))
+  const proper = fits.every((f, g) => admissible(model.groups[g], f))
+  return { x: opt.x, fits, proper, loss: opt.value * n }
+}
+
+export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalContext>, step = 0) {
+  const { samples, robust, data } = ctx,
+    { p, n } = data
+  const model = design(input, samples, step),
+    { groups, k } = model
+  const df = (groups.length * p * (p + 3)) / 2 - k
+  checkDf(df)
+  const fit = estimateNormal(model, samples, n)
+  const observed = robust || input.fiml
+  const h = zeros(k),
+    j = robust ? zeros(k) : undefined
+  for (const [g, group] of groups.entries())
+    accumulate(samples[g], group, fit.fits[g], h, observed, j)
+  const { vcov, trace } = j
+    ? sandwich(h, j)
+    : { vcov: spd(h, '参数协方差异常，模型可能未识别，请核查指标与残差相关').inverse, trace: 0 }
+  const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
+  const test = statistic(raw, df, robust ? ctx.trace - trace : df)
+  const srmr = residualIndex(
+    samples,
+    fit.fits,
+    data.center,
+    data.scale,
+    observed && groups.length === 1 && input.kind === 'cfa',
+  )
+  const stats = measures(test, ctx.baseline, n, groups.length, srmr, -fit.loss - ctx.constant, k)
+  return { ...fit, model, vcov, test, stats }
+}
+
+export type ModelFit = {
+  model: Model
+  x: number[]
+  fits: Implied[]
+  proper: boolean
+  vcov: Matrix
+  test: TestStatistic
+  stats: number[]
+}

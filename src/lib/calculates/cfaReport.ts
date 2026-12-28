@@ -1,11 +1,11 @@
 import type { DataRow } from '../../types'
+import { adjust } from './adjust'
 import { cfaEstimators, invarianceLevels } from './analysisOptions'
 import { coefficient, interval, probability, stat, table } from './analysisResult'
-import { encodeGroups, uniqueVariables } from './groups'
-import script from './r/cfa.R?raw'
-import fitMeasures from './r/fitMeasures.R?raw'
-import { runR } from './r/runtime'
+import { uniqueVariables } from './groups'
+import { latentColumns } from './latentColumns'
 import { reportLabel } from './reportLabel'
+import { runLatent } from './runLatent'
 
 type CfaOptions = {
   factors: { name: string; items: string[] }[]
@@ -53,34 +53,11 @@ export async function cfaReport(
   if (new Set(labels).size !== labels.length) throw new Error('因子名称不能重复')
   const items = factors.flatMap((f) => f.items)
   uniqueVariables(group ? [...items, group] : items)
-  const valid = rows.filter(
-    (r) =>
-      (!group || r[group] !== undefined) &&
-      (missing === 'fiml'
-        ? items.some((key) => Number.isFinite(r[key]))
-        : items.every((key) => Number.isFinite(r[key]))),
-  )
-  const groups = group
-    ? encodeGroups(valid, group, 20)
-    : { labels: ['全样本'], codes: valid.map(() => 0) }
-  const codes = groups.codes
-  const columns = items.map((key) =>
-    valid.map((row) => (Number.isFinite(row[key]) ? Number(row[key]) : NaN)),
-  )
-  const levels = columns.map((col) => new Set(col.filter(Number.isFinite)).size)
-  groups.labels.forEach((name, g) => {
-    const indices = codes.flatMap((v, i) => (v === g ? [i] : []))
-    if (indices.length <= items.length) throw new Error(`${name} 的有效样本量须大于题目数`)
-    columns.forEach((column, j) => {
-      const size = new Set(indices.map((i) => column[i]).filter(Number.isFinite)).size
-      if (size < 2) throw new Error(`${name} 中的 ${items[j]} 缺少变异`)
-      if (ordinal && size > 8)
-        throw new Error(`有序题 ${items[j]} 超过 8 个水平，请检查题目或改用 ML / MLR`)
-      if (ordinal && size !== levels[j])
-        throw new Error(`${items[j]} 的类别在各组中不一致，请检查空类别`)
-    })
-  })
-  if (group) columns.push(codes.map((v) => v + 1))
+  const {
+    groups,
+    labels: groupLabels,
+    levels,
+  } = latentColumns(rows, items, group, missing === 'fiml', ordinal ? items.length : 0, true)
   const orderedGroups = Boolean(ordinal && group)
   const binary = orderedGroups && levels.includes(2)
   const last = group ? invarianceLevels.indexOf(invariance) : 0
@@ -95,27 +72,21 @@ export async function cfaReport(
         ...(last >= 3 ? [4] : []),
       ]
     : Array.from({ length: last }, (_, i) => i + 1)
-  const result = await runR(
+  const result = await runLatent(
     {
-      script: fitMeasures + '\n' + script,
-      columns,
-      dependency: orderedGroups ? 'semTools' : 'lavaan',
-      params: {
-        estimator,
-        missingMethod: missing,
-        compare,
-        groupCount: groups.labels.length,
-        sizes: factors.map((f) => f.items.length),
-        steps: steps.length ? steps : [0],
-      },
-      failure: 'CFA 拟合失败，请核对测量模型、各组样本量、题目变异和缺失模式',
+      kind: 'cfa',
+      groups,
+      estimator,
+      fiml: missing === 'fiml',
+      compare,
+      sizes: factors.map((f) => f.items.length),
+      steps,
     },
     signal,
   )
-  if (result.has('error')) throw new Error('CFA 未收敛，请检查模型识别、题目相关和有效样本量')
-  const n = result.row('n')
+  const { n } = result
   const used = n.reduce((a, b) => a + b, 0)
-  const groupNames = groups.labels.map(reportLabel)
+  const groupNames = groupLabels.map(reportLabel)
   const names = labels.map(reportLabel)
   const levelsText = [
     '形态等价',
@@ -124,16 +95,14 @@ export async function cfaReport(
     ordinal ? '强等价（阈值、载荷、截距）' : '强等价（载荷、截距）',
     '严格等价（再约束残差）',
   ]
-  const fit = result.row('fit')
+  const fit = result.fit
   const fits = [fitRow(group ? levelsText[0] : '指定模型', fit)]
   const differences: (number | string)[][] = []
-  if (result.has('single')) fits.push(fitRow('单因子竞争模型', result.row('single')))
+  if (result.single) fits.push(fitRow('单因子竞争模型', result.single))
   let previous = fit
-  for (const i of steps) {
-    if (!result.has('step' + i)) break
-    const current = result.row('step' + i)
+  for (const { level: i, fit: current, diff } of result.steps) {
     fits.push(fitRow(levelsText[i], current))
-    const [delta, df, p] = result.has('diff' + i) ? result.row('diff' + i) : [NaN, NaN, NaN]
+    const [delta, df, p] = diff
     differences.push([
       levelsText[i],
       stat(delta),
@@ -147,10 +116,10 @@ export async function cfaReport(
   }
   const parts = [
     '## 验证性因素分析（CFA）',
-    `webR · lavaan，${estimator}${estimator === 'ML' ? '' : '（报告校正后的 χ² 和 scaled 拟合指标）'}。${missing === 'fiml' ? '全信息极大似然法（FIML）' : '整行删除'}，使用 ${used} 条记录，排除 ${rows.length - used} 条。${group ? `按“${reportLabel(group)}”分组。` : ''}`,
-    groupNames.map((name, i) => `${name} n = ${n[i]}`).join('，') + '。',
+    `采用 ${estimator} 估计${estimator === 'ML' ? '' : '（校正 χ² 与缩放拟合指标）'}。${missing === 'fiml' ? '全信息极大似然法（FIML）' : '整行删除'}，使用 ${used} 条记录，排除 ${rows.length - used} 条。${group ? `按“${reportLabel(group)}”分组。` : ''}`,
+    ...(group ? [groupNames.map((name, i) => `${name} n = ${n[i]}`).join('，') + '。'] : []),
     orderedGroups
-      ? '多组有序题采用 semTools 的 Wu & Estabrook (2016) 识别法、theta 参数化和潜变量方差定标。' +
+      ? '多组有序题采用 Wu & Estabrook (2016) 识别法、theta 参数化和潜变量方差定标。' +
         (binary
           ? '含二分类题，阈值、载荷和截距需一起约束，不单独检验弱等价。'
           : '先约束阈值，再约束载荷和截距。仅有三分类题时，阈值等价不单独检验。')
@@ -169,30 +138,28 @@ export async function cfaReport(
   if (differences.length)
     parts.push(
       '### 测量等价性',
-      '每一层与前一层比较。拟合指标变化量为本层减前一层，差异检验使用 lavaan 的嵌套模型检验。请结合 ΔCFI、ΔRMSEA 和 ΔSRMR 解读。',
+      '每一层与前一层比较。拟合指标变化量为本层减前一层，差异检验按估计方法使用嵌套模型检验。请结合 ΔCFI、ΔRMSEA 和 ΔSRMR 解读。',
       table(['约束层级', '差异 χ²', 'Δdf', 'p', 'ΔCFI', 'ΔRMSEA', 'ΔSRMR'], differences),
     )
   parts.push(
     `### ${group ? '形态等价模型' : '指定模型'}的因子载荷`,
     table(
       ['组别', '因子', '题目', 'B', 'SE', 'z', 'p', '标准化载荷', 'R²'],
-      result
-        .matrix('loadings')
-        .map(([g, f, item, b, se, z, p, standard]) => [
-          groupNames[g - 1],
-          names[f - 1],
-          reportLabel(items[item - 1]),
-          coefficient(b),
-          se === 0 ? '固定' : coefficient(se),
-          stat(z),
-          probability(p),
-          stat(standard),
-          stat(standard ** 2),
-        ]),
+      result.loadings.map(([g, f, item, b, se, z, p, standard]) => [
+        groupNames[g - 1],
+        names[f - 1],
+        reportLabel(items[item - 1]),
+        coefficient(b),
+        se === 0 ? '固定' : coefficient(se),
+        stat(z),
+        probability(p),
+        stat(standard),
+        stat(standard ** 2),
+      ]),
     ),
   )
-  if (result.has('quality')) {
-    const quality = result.matrix('quality')
+  if (result.quality.length) {
+    const quality = result.quality
     parts.push(
       '### 组合信度与平均方差提取量',
       '按完全标准化载荷 λ 计算。CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)]，AVE 为 λ² 的平均数。' +
@@ -211,7 +178,7 @@ export async function cfaReport(
     if (quality.some((row) => row[4] === 1))
       parts.push('存在负载荷，解读等权组合信度前请核对反向计分与因子方向。')
   }
-  if (result.has('htmt'))
+  if (result.htmt.length)
     parts.push(
       '### 区分效度 · HTMT',
       '按题间相关的绝对值计算。跨因子相关的算术均值除以两因子各自内部相关均值的几何平均数。' +
@@ -222,41 +189,48 @@ export async function cfaReport(
             : ''),
       table(
         ['组别', '因子 A', '因子 B', 'HTMT'],
-        result
-          .matrix('htmt')
-          .map(([g, a, b, r]) => [groupNames[g - 1], names[a - 1], names[b - 1], stat(r)]),
+        result.htmt.map(([g, a, b, r]) => [groupNames[g - 1], names[a - 1], names[b - 1], stat(r)]),
       ),
     )
-  if (result.has('means'))
+  const adjusted = adjust(
+    result.means.map((r) => r[5]),
+    'holm',
+  )
+  if (result.unstable)
+    parts.push(
+      '> 强等价模型的潜均值标准误超过参照组的 10 个标准差，估计很不稳定，请检查类别频数与定标。',
+    )
+  if (result.means.length)
     parts.push(
       '### 强等价模型的潜均值比较',
       `以 ${groupNames[0]} 的潜均值为 0，报告各组减去参照组的非标准化差值。只有强等价假设得到支持时才能解释。Holm 校正覆盖表内全部比较，区间为逐项 95% CI。`,
       table(
         ['组别', '因子', '潜均值差', 'SE', 'z', 'p', 'Holm p', '95% CI'],
-        result
-          .matrix('means')
-          .map(([g, f, b, se, z, p, l, h, q]) => [
-            groupNames[g - 1],
-            names[f - 1],
-            coefficient(b),
-            coefficient(se),
-            stat(z),
-            probability(p),
-            probability(q),
-            interval(l, h),
-          ]),
+        result.means.map(([g, f, b, se, z, p, l, h], index) => [
+          groupNames[g - 1],
+          names[f - 1],
+          coefficient(b),
+          coefficient(se),
+          stat(z),
+          probability(p),
+          probability(adjusted[index]),
+          interval(l, h),
+        ]),
       ),
     )
   else if (group && (invariance === 'strict' || invariance === 'scalar'))
     parts.push('强等价模型未能可靠估计潜均值差，已省略比较。')
-  if (result.has('correlations'))
+  if (result.correlations.length)
     parts.push(
       '### 因子相关',
       table(
         ['组别', '因子 A', '因子 B', 'r'],
-        result
-          .matrix('correlations')
-          .map(([g, a, b, r]) => [groupNames[g - 1], names[a - 1], names[b - 1], stat(r)]),
+        result.correlations.map(([g, a, b, r]) => [
+          groupNames[g - 1],
+          names[a - 1],
+          names[b - 1],
+          stat(r),
+        ]),
       ),
     )
   return parts.join('\n\n')

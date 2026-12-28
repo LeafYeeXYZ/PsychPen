@@ -1,13 +1,10 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 import { ancova } from '../src/lib/statistics/anova/ancova'
 import { manova } from '../src/lib/statistics/anova/manova'
 
-vi.mock('webr', () => {
-  throw new Error('一般线性模型不应加载 webR')
-})
 const signal = new AbortController().signal
 const pause = () => Promise.resolve()
 const cells = Array.from({ length: 25 }, (_, i) => {

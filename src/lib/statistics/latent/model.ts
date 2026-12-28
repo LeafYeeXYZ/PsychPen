@@ -1,0 +1,342 @@
+import {
+  dot,
+  identity,
+  multiply,
+  positive,
+  symmetric,
+  transpose,
+  zeros,
+  type Matrix,
+} from '../matrix.ts'
+import { checkParameters, type Edge, type LatentInput, type Moments } from './data.ts'
+import { subset } from './patterns.ts'
+
+export interface Parameter {
+  kind: 'path' | 'residual' | 'mean' | 'cut'
+  i: number
+  j: number
+  id: number
+  value: number
+}
+export type Design = {
+  p: number
+  order: number[]
+  parameters: Parameter[]
+  paths: Parameter[]
+  loadings: Parameter[]
+  covariances: Parameter[]
+  means: Parameter[]
+  cuts: Matrix
+  delta: number
+}
+
+export const sequence = (length: number, offset = 0) => Array.from({ length }, (_, i) => i + offset)
+export function blocks(sizes: number[]) {
+  let start = 0
+  return sizes.map((size) => {
+    const ids = sequence(size, start)
+    start += size
+    return ids
+  })
+}
+
+function topology(parents: number[][]) {
+  const seen = new Set<number>(),
+    order: number[] = []
+  while (order.length < parents.length) {
+    const prev = order.length
+    for (let i = 0; i < parents.length; i++)
+      if (!seen.has(i) && parents[i].every((j) => seen.has(j))) {
+        order.push(i)
+        seen.add(i)
+      }
+    if (prev === order.length) throw new Error('路径中存在循环或自我预测，请指定无环结构')
+  }
+  return order
+}
+
+/** 用题目与同因子其余题目的相关估计初始载荷，再在校正测量误差的协方差上初始化回归。 */
+function starting(
+  sample: Moments,
+  items: number[][],
+  parents: number[][],
+  theta: boolean,
+  unit: boolean,
+) {
+  const { cov, mean } = sample,
+    p = cov.length,
+    d = parents.length
+  const sd = sequence(p).map((i) => Math.sqrt(cov[i][i]))
+  const assoc = (i: number, j: number) => cov[i][j] / (sd[i] * sd[j])
+  const load: number[] = [],
+    psi: number[] = [],
+    score = identity(d)
+  for (const [f, block] of items.entries()) {
+    const root = block[0],
+      a = p + f
+    const sign = block.map((i) => (i === root || assoc(i, root) >= 0 ? 1 : -1))
+    const sums = block.map((i, k) =>
+      block.reduce((v, j, l) => (i === j ? v : v + assoc(i, j) * sign[k] * sign[l]), 0),
+    )
+    const average = sums.reduce((s, v) => s + v, 0) / block.length
+    let weight = 0
+    for (const [k, i] of block.entries()) {
+      const base =
+        average > 0.03 ? (Math.sqrt(average / (block.length - 1)) * sums[k]) / average : 0.5
+      const lambda = sign[k] * Math.min(0.95, Math.max(0.25, base))
+      const loading = theta ? lambda / Math.sqrt(1 - lambda ** 2) : lambda * sd[i]
+      if (i === root) sd[a] = unit ? 1 : loading
+      load[i] = loading / sd[a]
+      psi[i] = theta ? 1 : sd[i] ** 2 * (1 - lambda ** 2)
+      score[a][i] = sign[k] / sd[i]
+      weight += Math.abs(lambda)
+    }
+    for (const i of block) score[a][i] *= sd[a] / weight
+  }
+  const proxy = symmetric(d, (i, j) => {
+    if (i === j) return sd[i] ** 2
+    if (i < p && j < p) return cov[i][j]
+    let v = 0
+    for (let k = 0; k < p; k++)
+      if (score[i][k]) for (let l = 0; l < p; l++) v += score[i][k] * cov[k][l] * score[j][l]
+    const cap = sd[i] * sd[j] * 0.94
+    return Math.max(-cap, Math.min(cap, v))
+  })
+  const beta = zeros(d),
+    mu = sequence(d).map((i) => mean[i] ?? 0)
+  for (const [i, pred] of parents.entries()) {
+    if (i < load.length) continue
+    psi[i] = sd[i] ** 2
+    if (!pred.length) continue
+    const w = positive(subset(proxy, pred))?.inverse
+    if (!w) continue
+    const cross = pred.map((j) => proxy[i][j])
+    const b = w.map((row) => dot(row, cross))
+    if (b.some((v, k) => Math.abs(v) * sd[pred[k]] > 3 * sd[i])) continue
+    for (const [k, j] of pred.entries()) beta[i][j] = b[k]
+    psi[i] = Math.max(0.1 * psi[i], psi[i] - dot(b, cross))
+    if (i < p)
+      mu[i] -= dot(
+        b,
+        pred.map((j) => mean[j] ?? 0),
+      )
+  }
+  return { load, psi, beta, proxy, mu }
+}
+
+/** 各组重复使用同一参数编号来施加相等约束。step 按报告中的层级取值。 */
+export function design(input: LatentInput, samples: Moments[], step: number) {
+  const p = samples[0].mean.length,
+    d = p + input.sizes.length,
+    items = blocks(input.sizes)
+  const itemCount = items.flat().length
+  const cfa = input.kind === 'cfa',
+    ordered = input.estimator === 'WLSMV'
+  const theta = cfa && ordered,
+    unit = theta && samples.length > 1
+  const metric = !cfa || step >= (ordered ? 2 : 1),
+    scalar = cfa && step >= (ordered ? 3 : 2),
+    strict = cfa && step >= (ordered ? 4 : 3)
+  const edges = cfa ? [] : input.paths
+  const pairs: Edge[] = cfa
+    ? items.flatMap((_, i) => items.slice(i + 1).map((_other, j): Edge => [p + i, p + i + 1 + j]))
+    : input.covariances
+  const parents = Array.from({ length: d }, (): number[] => [])
+  for (const [i, j] of edges) parents[i].push(j)
+  for (const [f, block] of items.entries()) for (const i of block) parents[i].push(p + f)
+  const order = topology(parents)
+  const shared = new Map<string, number>(),
+    initial: number[] = [],
+    counts: number[] = []
+  const groups = samples.map((sample, g): Design => {
+    const parameters: Parameter[] = []
+    function param(
+      kind: Parameter['kind'],
+      i: number,
+      j: number,
+      value: number,
+      equal = false,
+      fixed = false,
+    ) {
+      let id = -1
+      if (!fixed) {
+        const key = [kind, i, j].join('/')
+        id = (equal ? shared.get(key) : undefined) ?? initial.length
+        if (id === initial.length) {
+          initial.push(value)
+          counts.push(1)
+          if (equal) shared.set(key, id)
+        } else initial[id] += (value - initial[id]) / ++counts[id]
+      }
+      const a = { kind, i, j, value, id }
+      parameters.push(a)
+      return a
+    }
+    const { psi, load, beta, proxy, mu } = starting(sample, items, parents, theta, unit)
+    const paths = edges.map(([i, j]) => param('path', i, j, beta[i][j], step > 0))
+    const loadings = items.flatMap((block, f) =>
+      block.map((i, k) => param('path', i, p + f, load[i], metric, k === 0 && !unit)),
+    )
+    for (let i = 0; i < d; i++) {
+      if (i < itemCount && ordered) {
+        if (theta) param('residual', i, i, 1, false, !g || step === 0 || strict)
+        if (g && step > 0 && !scalar && sample.cuts[i].length > 1) param('mean', i, 0, 0)
+        for (const [k, t] of sample.cuts[i].entries()) {
+          const sd = theta ? Math.sqrt(1 + load[i] ** 2 * psi[parents[i][0]]) : 1
+          param('cut', i, k, t * sd, step > 0)
+        }
+      } else {
+        const fixed = unit && i >= p && (!metric || !g)
+        param('residual', i, i, fixed ? 1 : psi[i], i < itemCount && strict, fixed)
+        if (i < p) param('mean', i, 0, mu[i], scalar)
+      }
+    }
+    const means = scalar && g ? items.map((_, f) => param('mean', p + f, 0, 0)) : []
+    const covariances = pairs.map(([i, j]) =>
+      param('residual', i, j, parents[i].length || parents[j].length ? 0 : proxy[i][j]),
+    )
+    return {
+      p,
+      order,
+      parameters,
+      paths,
+      loadings,
+      covariances,
+      means,
+      cuts: sample.cuts,
+      delta: ordered && !theta ? itemCount : 0,
+    }
+  })
+  const k = initial.length
+  checkParameters(k)
+  // 初始相关阵不正定时，从独立扰动开始。
+  if (
+    groups.some(
+      (m) =>
+        !positive(
+          implied(m, initial)
+            .cov.slice(0, p)
+            .map((r) => r.slice(0, p)),
+        ),
+    )
+  ) {
+    for (const group of groups) for (const v of group.covariances) initial[v.id] = 0
+  }
+  return { groups, initial, k }
+}
+export type Model = ReturnType<typeof design>
+export const estimate = (term: Parameter, x: number[]) => (term.id < 0 ? term.value : x[term.id])
+
+/** 无环路径按拓扑顺序求 H = (I − A)⁻¹，返回所有节点的均值和协方差。 */
+export function implied(group: Design, x: number[]) {
+  const d = group.order.length
+  const h = identity(d),
+    a = zeros(d),
+    residual = zeros(d),
+    mean = Array<number>(d).fill(0)
+  const cuts = group.cuts.map((row) => row.slice())
+  for (const t of group.parameters) {
+    const { i, j } = t,
+      val = estimate(t, x)
+    switch (t.kind) {
+      case 'path':
+        a[i][j] = val
+        break
+      case 'residual':
+        residual[i][j] = residual[j][i] = val
+        break
+      case 'mean':
+        mean[i] = val
+        break
+      case 'cut':
+        cuts[i][j] = val
+        break
+    }
+  }
+  for (const i of group.order) {
+    for (let j = 0; j < d; j++)
+      if (a[i][j] !== 0) {
+        mean[i] += a[i][j] * mean[j]
+        for (let k = 0; k < d; k++) h[i][k] += a[i][j] * h[j][k]
+      }
+  }
+  const tmp = multiply(h, residual),
+    cov = symmetric(d, (i, j) => dot(tmp[i], h[j]))
+  for (let i = 0; i < group.delta; i++) {
+    residual[i][i] = 1 - cov[i][i]
+    cov[i][i] = 1
+  }
+  return { mean, cov, h, residual, cuts }
+}
+export type Implied = ReturnType<typeof implied>
+
+export function admissible(group: Design, fit: Implied) {
+  const { residual, cov } = fit
+  // 扰动协方差也包含跨指标和潜变量的残差相关，须检查整个矩阵。
+  if (cov.some((r, i) => !(r[i] > 0)) || !positive(residual)) return false
+  const latent = sequence(cov.length - group.p, group.p)
+  return !latent.length || !!positive(subset(cov, latent))
+}
+
+/** dΣ = uv' + vu'，dμ = cu。保留低秩形式，避免每个参数分配一个协方差矩阵。 */
+export function derivatives(group: Design, fit: Implied) {
+  const { mean, cov, h } = fit,
+    columns = transpose(h)
+  const zero = Array<number>(mean.length).fill(0)
+  return group.parameters
+    .filter((t) => t.id >= 0)
+    .map((term) => {
+      const { kind, i, j } = term,
+        u = columns[i]
+      const v =
+        kind === 'path'
+          ? cov[j]
+          : kind === 'residual'
+            ? i === j
+              ? u.map((x) => x * 0.5)
+              : columns[j]
+            : zero
+      const c = kind === 'path' ? mean[j] : kind === 'mean' ? 1 : 0
+      return { term, u, v, c }
+    })
+}
+export type Direction = ReturnType<typeof derivatives>[number]
+
+export function residualIndex(
+  samples: Moments[],
+  fits: Implied[],
+  center: number[],
+  scale: number[],
+  mplus: boolean,
+) {
+  let n = 0,
+    rms = 0
+  for (const [g, s] of samples.entries()) {
+    const { mean, cov } = fits[g],
+      p = s.mean.length,
+      ordered = !!s.cuts.length
+    let ss = 0
+    for (let i = 0; i < p; i++) {
+      const v = s.cov[i][i],
+        offset = center[i] / scale[i]
+      if (!ordered)
+        ss += mplus
+          ? ((s.mean[i] + offset) / Math.sqrt(v) - (mean[i] + offset) / Math.sqrt(cov[i][i])) ** 2
+          : (s.mean[i] - mean[i]) ** 2 / v
+      for (let j = 0; j < (ordered ? i : i + 1); j++) {
+        const sd = Math.sqrt(v * s.cov[j][j])
+        const denominator = ordered
+          ? Math.sqrt(
+              (s.cuts[i]?.length ? cov[i][i] : v) * (s.cuts[j]?.length ? cov[j][j] : s.cov[j][j]),
+            )
+          : mplus && i !== j
+            ? Math.sqrt(cov[i][i] * cov[j][j])
+            : sd
+        ss += (s.cov[i][j] / sd - cov[i][j] / denominator) ** 2
+      }
+    }
+    rms += s.n * Math.sqrt((2 * ss) / (p * (p + (ordered ? 1 : 3))))
+    n += s.n
+  }
+  return rms / n
+}

@@ -8,9 +8,6 @@ import { rowSampler } from '../src/lib/statistics/mediation/sample'
 import { rankData } from './fixtures/rankData'
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 
-vi.mock('webr', () => {
-  throw new Error('中介分析不应启动 webR')
-})
 const signal = new AbortController().signal
 const sample = Array.from({ length: 160 }, (_, i) => {
   const x = Math.sin(i * 0.73),

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { adjust } from '../src/lib/calculates/adjust'
 import { shapiroReport } from '../src/lib/calculates/associations'
@@ -7,9 +7,6 @@ import { repeatedAnalysis } from '../src/lib/calculates/robustAnova'
 import { shapiroWilk } from '../src/lib/statistics/nonparam/shapiro'
 import { intraclass } from '../src/lib/statistics/reliability/icc'
 
-vi.mock('webr', () => {
-  throw new Error('这些方法不应加载 webR')
-})
 const signal = new AbortController().signal
 
 describe('Shapiro–Wilk', () => {

@@ -221,7 +221,7 @@ export function Structural() {
         B: 0,
         seed: 2026,
       }}
-      note="自动列出间接路径。多组潜变量模型假设载荷等价。ML 可另算 Bootstrap 区间，重拟合可能需要数分钟，可随时取消"
+      note="自动列出间接路径。多组潜变量模型假设载荷等价。ML 可另算 Bootstrap 区间"
     >
       <strong className="mb-1 block text-sm">测量模型（可选）</strong>
       <p className="field-note">

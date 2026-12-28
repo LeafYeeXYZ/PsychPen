@@ -200,7 +200,7 @@ export const additionalTools = [
   analysis(
     Funcs.MULTIPLE_MEDIATION,
     methods.MULTIPLE_MEDIATION,
-    '含控制变量、分组差异的中介模型，支持一个或多个中介。parallel 并行，serial 按 mediators 的顺序构建链式路径。各组在本地独立重抽样。',
+    '含控制变量、分组差异的中介模型，支持一个或多个中介。parallel 并行，serial 按 mediators 的顺序构建链式路径。各组独立重抽样。',
     z.strictObject({
       x: column,
       y: column,
@@ -244,7 +244,7 @@ export const additionalTools = [
   analysis(
     Funcs.CFA,
     methods.CFA,
-    '按题目归属拟合测量模型，报告 CR、AVE 和 HTMT，强等价模型比较潜均值。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时不能单独检验 metric。首用联网加载 lavaan，有序题多组另需 semTools。',
+    '按题目归属拟合测量模型，报告 CR、AVE 和 HTMT，强等价模型比较潜均值。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时不能单独检验 metric。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).min(1),
       estimator: z.enum(cfaEstimators).default('MLR'),

@@ -1,38 +1,10 @@
-import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
-import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
 import { rankData } from './fixtures/rankData'
 
-// 与常规浏览器一样使用 PostMessage，防止 Node 默认的共享内存通道掩盖二进制传输问题。
-vi.mock('webr', async (importOriginal) => {
-  const module = await importOriginal<typeof import('webr')>()
-  return {
-    ...module,
-    WebR: class extends module.WebR {
-      constructor(options: ConstructorParameters<typeof module.WebR>[0]) {
-        super({ ...options, channelType: module.ChannelType.PostMessage })
-      }
-    },
-  }
-})
+vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 const signal = new AbortController().signal
-afterAll(closeIdleR)
-
-describe('webR 内置 stats', () => {
-  it('取消正在运行的 R 任务后可以重新初始化，数据中的缺失值不会变成零', async () => {
-    const controller = new AbortController()
-    const job = { columns: [[15, NaN, 8]], params: {}, failure: '计算未完成' }
-    const interrupted = runR(
-      { ...job, script: 'Sys.sleep(10); output <- list(v=1)' },
-      controller.signal,
-    )
-    setTimeout(() => controller.abort(), 50)
-    await expect(interrupted).rejects.toMatchObject({ name: 'AbortError' })
-    const result = await runR({ ...job, script: 'output <- list(v = dat[[1]])' }, signal)
-    expect(result.row('v')).toEqual([15, NaN, 8])
-  }, 15000)
-})
 
 describe('模型输入检查', () => {
   it('CFA 区分估计方法和缺失模式，拒绝未识别的单因子模型', async () => {
@@ -48,8 +20,7 @@ describe('模型输入检查', () => {
   })
 })
 
-// 常规 CI 离线运行。设置 TEST_WEBR_PACKAGES=1 时在临时 WASM 文件系统安装真实 R 包。
-describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 lavaan 集成', () => {
+describe('原生验证性因素分析', () => {
   const variables = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
   let state = 21
   function noise() {
@@ -91,7 +62,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 lavaan 集成',
     expect(plain).toContain('| 0 | A | .842 | .640 | .800 |')
     expect(plain).toContain('| 0 | A | B | .500 |')
     expect(plain).toContain('| 1 | A | .320 |')
-  }, 160000)
+  })
   it('单因子比较与测量等价性的自由度逐级变化，FIML 保留部分缺失', async () => {
     const options = {
       factors,
@@ -127,7 +98,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 lavaan 集成',
       signal,
     )
     expect(one).toContain('恰好识别')
-  }, 180000)
+  })
   it('多组 WLSMV 先检验阈值约束，二分类题联合约束，保留组序', async () => {
     const opts = { factors, group: 'g', estimator: 'WLSMV' as const, missing: 'listwise' as const }
     const ordered = sample.slice(1).map((r) => ({
@@ -158,5 +129,5 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 lavaan 集成',
     await expect(cfaReport(binary, { ...opts, invariance: 'metric' }, signal)).rejects.toThrow(
       '联合约束',
     )
-  }, 180000)
+  })
 })

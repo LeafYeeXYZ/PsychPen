@@ -5,12 +5,10 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
 
 import { sandboxPlugin } from './scripts/sandboxPlugin'
-import { webRPlugin } from './scripts/webRPlugin'
 
 export default defineConfig({
   plugins: [
     sandboxPlugin(),
-    webRPlugin(),
     react(),
     babel({
       presets: [reactCompilerPreset()],
@@ -18,12 +16,7 @@ export default defineConfig({
     tailwindcss(),
     !process.env.VITEST && cloudflare(),
   ],
-  // 每个 webR 测试文件会启动独立的 WASM Worker，按文件串行执行以限制峰值内存。
-  test: {
-    fileParallelism: false,
-    ...(process.env.TEST_WEBR_PACKAGES === '1' && { reporters: ['default'], silent: false }),
-  },
-  optimizeDeps: { exclude: ['webr'] },
+  test: { maxWorkers: 3 },
   worker: { format: 'es' },
   staged: {
     '*': 'vp check --fix',

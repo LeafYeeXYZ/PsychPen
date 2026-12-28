@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
@@ -35,5 +35,5 @@ function directoryBytes(path: string) {
     0,
   )
 }
-console.log('独立 webR 资源', directoryBytes(join(root, '_webr')) + ' B')
-console.log('全部静态资源（含 webR）', directoryBytes(root) + ' B')
+if (existsSync(join(root, '_webr'))) throw new Error('构建中存在遗留的 webR 资源')
+console.log('全部静态资源', directoryBytes(root) + ' B')

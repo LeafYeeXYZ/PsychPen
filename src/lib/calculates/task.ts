@@ -1,11 +1,3 @@
-const engines = new WeakMap<AbortSignal, string>()
-export function trackEngine(signal: AbortSignal, engine: string) {
-  engines.set(signal, engine)
-}
-export function engineFor(signal: AbortSignal) {
-  return engines.get(signal)
-}
-
 let workers = 0
 export function activeWorkers() {
   return workers

@@ -12,7 +12,3 @@
 
 /index.html
   Cache-Control: no-cache
-
-/_webr/webr-worker.js
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self' https://repo.r-wasm.org; worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'

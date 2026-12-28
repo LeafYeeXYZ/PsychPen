@@ -1,27 +1,15 @@
 import { readFileSync } from 'node:fs'
 
-import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
-import { closeIdleR } from '../src/lib/calculates/r/runtime'
 import { moderation } from '../src/lib/calculates/regressionReports'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { structuralModel } from '../src/lib/calculates/structuralModel'
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 vi.mock('../src/hooks/useStates', () => ({ useStates: { getState: () => ({ disabled: false }) } }))
-vi.mock('webr', async (original) => {
-  const w = await original<typeof import('webr')>()
-  return {
-    ...w,
-    WebR: class extends w.WebR {
-      constructor(opts: ConstructorParameters<typeof w.WebR>[0]) {
-        super({ ...opts, channelType: w.ChannelType.PostMessage })
-      }
-    },
-  }
-})
+vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 const signal = new AbortController().signal
-afterAll(closeIdleR)
 
 const data = Array.from({ length: 160 }, (_, i) => {
   const x = Math.sin(0.21 * i) + Math.cos(0.78 * i),
@@ -156,7 +144,7 @@ it('自定义有向路径逐条分解，禁止循环、复用指标或重复指�
     ),
   ).not.toContain('stop')
 })
-describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () => {
+describe('原生结构方程', () => {
   it('内置样例 MLR 的 90% RMSEA 区间以独立 R 反演结果为准', async () => {
     const demo = readFileSync(new URL('../public/demo.csv', import.meta.url), 'utf8')
       .trim()
@@ -181,7 +169,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () =
     // 用未取整的 scaled χ² 反演 pchisq 的 .05 分位点。上限 .1582923，区别于 fitMeasures 直接返回的 .148。
     expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .158]')
     expect(report).toContain('1.204')
-  }, 160000)
+  })
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {
     const report = await structuralReport(data, pathModel, signal)
     expect(report).toContain('恰好识别')
@@ -195,7 +183,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () =
       signal,
     )
     expect(single).not.toContain('间接效应和总效应')
-  }, 160000)
+  })
   it('潜变量模型、组序、载荷相等时路径差异与 FIML', async () => {
     const report = await structuralReport(
       survey.slice(1),
@@ -215,7 +203,7 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () =
         signal,
       ),
     ).toContain('纳入 480 条')
-  }, 160000)
+  })
   it('有序潜变量单组 WLSMV 和无序变量的限制', async () => {
     const ordered = survey.map((row) =>
       Object.fromEntries(
@@ -230,10 +218,10 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () =
     await expect(
       structuralReport(ordered, { ...latentModel, estimator: 'WLSMV', missing: 'fiml' }, signal),
     ).rejects.toThrow('整行删除')
-  }, 160000)
+  })
   it('ML 模型按边号分解重抽样样本', async () => {
     const report = await structuralReport(data, { ...pathModel, B: 100 }, signal)
     expect(report).toContain('有效 100 / 100 次')
     expect(report).toContain('Boot SE')
-  }, 200000)
+  })
 })

@@ -59,7 +59,7 @@ async function mixedReport(
   const messages = [
     `## ${heading}`,
     `因变量为 ${reportLabel(y)}，按 ${id} 识别${long ? '被试' : '二层单元'}。${sampleSize(data.length, rows.length)}共 ${counts.length} 个 ID，每个 ID 有 ${size[0]} 至 ${size[size.length - 1]} 条观测，其中 ${singles} 个只有一次观测。`,
-    `TypeScript，${method}。随机截距${random ? '与随机斜率（' + random.name + '）允许相关' : ''}，${ar1 ? '组内残差采用 AR(1)，按实际整数时间差计算相关' : '给定随机效应后，残差独立同方差'}。${base.description}${base.note}`,
+    `采用 ${method} 估计。随机截距${random ? '与随机斜率（' + random.name + '）允许相关' : ''}，${ar1 ? '组内残差采用 AR(1)，按实际整数时间差计算相关' : '给定随机效应后，残差独立同方差'}。${base.description}${base.note}`,
     '### 零模型与方差成分',
     `在同一份有效样本上拟合独立残差的随机截距零模型。组间方差为 ${coefficient(b0)}，组内方差为 ${coefficient(e0)}，ICC = ${stat(icc)}。`,
     table(

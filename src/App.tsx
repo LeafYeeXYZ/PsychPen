@@ -21,7 +21,6 @@ import { Activity } from './components/widgets/Activity'
 import { useData } from './hooks/useData'
 import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
 import { useStates, watchTheme } from './hooks/useStates'
-import { closeR } from './lib/calculates/r/runtime'
 
 const Controls = lazy(() => import('./components/views/Controls'))
 const StatisticsView = lazy(() =>
@@ -136,17 +135,6 @@ export function App() {
   // AI助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
   useEffect(watchTheme, [])
-  useEffect(() => {
-    window.addEventListener('pagehide', closeR)
-    const unsubscribe = useData.subscribe((next, prev) => {
-      if (next.dataset !== prev.dataset) closeR()
-    })
-    return () => {
-      unsubscribe()
-      window.removeEventListener('pagehide', closeR)
-      closeR()
-    }
-  }, [])
   useEffect(() => {
     document.title =
       'PsychPen · ' + (hasData || page !== '数据' ? page : '运行在浏览器内的高性能统计软件')

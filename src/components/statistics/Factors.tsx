@@ -44,7 +44,7 @@ export function EFA() {
         iterations: 100,
         seed: 2026,
       }}
-      note="至少选择三道题。有序题按数值顺序编码，各题最多八级。平行分析在本地运行，可随时取消"
+      note="至少选择三道题。有序题按数值顺序编码，各题最多八级"
     >
       <VariableField label="题目变量" name="variables" multiple placeholder="选择同一量表的题目" />
       <Form.Item name="ordinal" label="题目类型">
@@ -116,10 +116,7 @@ function CfaSettings() {
         />
       )}
       {group && estimator === 'WLSMV' && (
-        <p className="field-note">
-          有序题多组分析需加载
-          semTools。含二分类题时请选形态、强或严格等价，阈值、载荷和截距需联合约束
-        </p>
+        <p className="field-note">含二分类题时请选形态、强或严格等价，阈值、载荷和截距需联合约束</p>
       )}
     </>
   )
@@ -138,7 +135,7 @@ export function CFA() {
         missing: 'listwise',
         invariance: 'strict',
       }}
-      note="每个题目只归属一个因子。首次使用需联网加载 lavaan。大样本 FIML 或多组比较可能需要数分钟，可随时取消"
+      note="每个题目只归属一个因子"
     >
       <BlockList factors />
       <CfaSettings />

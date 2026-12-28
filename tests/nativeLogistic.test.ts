@@ -1,13 +1,9 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { logisticReport } from '../src/lib/calculates/logistic'
-import { engineFor } from '../src/lib/calculates/task'
 import { binaryLogit } from '../src/lib/statistics/regression/binary'
 import { categoricalLogit } from '../src/lib/statistics/regression/categorical'
 
-vi.mock('webr', () => {
-  throw Error('原生回归不应加载 webR')
-})
 const signal = new AbortController().signal
 const pause = () => Promise.resolve()
 const options = { kind: 'binary' as const, y: 'y', factor: 'g' }
@@ -47,7 +43,6 @@ describe('二元 Logistic', () => {
     expect(reversed).toContain('事件为 0，对照为 1')
     expect(reversed).toContain('预测概率为 <i>.250')
     expect(reversed).toContain('95% CI')
-    expect(engineFor(signal)).toBeUndefined()
     await expect(logisticReport(data, { ...options, reference: 'C' }, signal)).rejects.toThrow(
       '参照水平',
     )
@@ -254,7 +249,6 @@ describe('有序与多项 Logistic', () => {
       )
       expect(fit.test).toHaveLength(ordered ? 20 : 38)
       expect(fit.test.flat().every(Number.isFinite)).toBe(true)
-      expect(engineFor(signal)).toBeUndefined()
     })
   }
   it('有序结果拒绝文字等级，多项允许类别名称和缺失行剔除', async () => {

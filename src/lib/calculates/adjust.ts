@@ -1,4 +1,4 @@
-import { adjustmentLabels } from './analysisOptions'
+import { adjustmentLabels } from './analysisOptions.ts'
 export type Correction = keyof typeof adjustmentLabels | 'none'
 export const correlationCorrections = { none: '不校正', ...adjustmentLabels }
 export function adjust(

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { adjust } from '../src/lib/calculates/adjust'
 import { mcnemarReport, partialAnalysis } from '../src/lib/calculates/associations'
@@ -8,10 +8,6 @@ import { welchAnova } from '../src/lib/statistics/anova/welch'
 import { studentizedRange } from '../src/lib/statistics/distribution/range'
 import { p2t, t2p } from '../src/lib/statistics/distribution/t'
 import { mcnemar } from '../src/lib/statistics/nonparam/mcnemar'
-
-vi.mock('webr', () => {
-  throw new Error('原生分析不应加载 webR')
-})
 
 const signal = new AbortController().signal
 

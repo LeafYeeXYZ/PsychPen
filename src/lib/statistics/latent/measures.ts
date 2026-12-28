@@ -1,0 +1,102 @@
+import { c2p } from '../distribution/c.ts'
+import { gammaln, regularizedGamma } from '../distribution/utils.ts'
+
+/** 非中心 χ² 左尾。以 Poisson 众数为起点，两侧递推 Gamma 累积概率。 */
+export function chiProbability(x: number, df: number, ncp: number) {
+  if (!(x > 0)) return 0
+  const rate = ncp / 2,
+    mid = Math.floor(rate),
+    t = x / 2,
+    a = mid + df / 2
+  const origin = regularizedGamma(a, t, 'lower')
+  if (!rate) return origin
+  const first = Math.exp(a * Math.log(t) - t - gammaln(a + 1))
+  let mass = 1,
+    probability = origin,
+    term = first,
+    p = origin,
+    weight = 1
+  for (let j = 1; j <= mid; j++) {
+    weight *= (mid - j + 1) / rate
+    if (weight < 1e-16) break
+    term *= (a - j + 1) / t
+    p = Math.min(1, p + term)
+    probability += p * weight
+    mass += weight
+  }
+  p = origin
+  term = first
+  weight = 1
+  for (let j = 1; j < 1_000_000; j++) {
+    weight *= rate / (mid + j)
+    if (weight < 1e-16) break
+    p = Math.max(0, p - term)
+    term *= t / (a + j)
+    probability += p * weight
+    mass += weight
+  }
+  return probability / mass
+}
+
+function interval(x: number, df: number, groups: number, n: number, point: number) {
+  if (!(df > 0 && x >= 0 && Number.isFinite(x))) return [NaN, NaN]
+  const atZero = chiProbability(x, df, 0)
+  const limit = (target: number) => {
+    if (atZero <= target) return 0
+    let low = 0,
+      high = Math.max(10, x - df + 12 * Math.sqrt(2 * (df + 2 * x)))
+    for (let i = 0; i < 48; i++) {
+      const lambda = (low + high) / 2
+      if (chiProbability(x, df, lambda) > target) low = lambda
+      else high = lambda
+    }
+    return Math.sqrt((((low + high) / 2) * groups) / (n * df))
+  }
+  const a = limit(0.95),
+    b = limit(0.05)
+  return a <= point && point <= b ? [a, b] : [NaN, NaN]
+}
+
+export type TestStatistic = {
+  chi: number
+  df: number
+  raw: number
+  scale: number
+}
+export function measures(
+  test: TestStatistic,
+  baseline: TestStatistic,
+  n: number,
+  groups: number,
+  srmr: number,
+  ll: number,
+  k: number,
+  rmseaN = n,
+) {
+  const { chi, df } = test
+  const excess = Math.max(0, chi - df)
+  const denominator = Math.max(excess, baseline.chi - baseline.df)
+  const cfi = denominator === 0 ? 1 : 1 - excess / denominator
+  const den = (baseline.chi - baseline.df) * df
+  const tli = df > 0 && den !== 0 ? 1 - ((chi - df) * baseline.df) / den : 1
+  const rmsea = df > 0 ? Math.sqrt((excess * groups) / (df * rmseaN)) : 0
+  return [
+    chi,
+    df,
+    df > 0 && chi >= 0 ? c2p(chi, df) : NaN,
+    cfi,
+    tli,
+    rmsea,
+    ...interval(chi, df, groups, n, rmsea),
+    srmr,
+    -2 * ll + 2 * k,
+    -2 * ll + Math.log(n) * k,
+  ]
+}
+export function likelihoodDifference(first: TestStatistic, next: TestStatistic) {
+  const df = next.df - first.df
+  if (!(df > 0)) return [NaN, df, NaN]
+  const weight = (next.scale * next.df - first.scale * first.df) / df
+  const delta = weight > 0 ? Math.max(0, (next.raw - first.raw) / weight) : NaN
+  return [delta, df, delta >= 0 ? c2p(delta, df) : NaN]
+}

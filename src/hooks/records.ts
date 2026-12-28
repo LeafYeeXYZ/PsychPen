@@ -1,4 +1,3 @@
-import { engineFor } from '../lib/calculates/task'
 import { entryOf, type Origin, type Completed, type Plan, type Entry } from '../lib/records/archive'
 import { validateForm, parameters } from '../lib/records/parameters'
 import { checkSource, materialize, sameRecipe, sourceRows } from '../lib/records/recipe'
@@ -11,18 +10,11 @@ export function remember(result: Completed, origin: Origin, signal: AbortSignal)
   if (!study || signal.aborted) return
   try {
     const { columns, values } = validateForm(result.method, result.values, dataCols)
-    const entry = entryOf(
-      { ...result, values },
-      columns,
-      study,
-      dataRows,
-      origin,
-      engineFor(signal),
-    )
+    const entry = entryOf({ ...result, values }, columns, study, dataRows, origin)
     record(entry)
     return entry.id
   } catch {
-    const entry = entryOf(result, [], study, dataRows, origin, engineFor(signal))
+    const entry = entryOf(result, [], study, dataRows, origin)
     record(entry)
     useData.setState({ archiveNotice: '已保留报告，但当前参数不支持自动复算。请恢复参数后检查' })
     return entry.id
@@ -58,7 +50,6 @@ export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, 
     different ? { ...study, revision: 0, recipe: plan.recipe } : study,
     rows,
     'replay',
-    engineFor(signal),
     previous,
   )
   record(next)

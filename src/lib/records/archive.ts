@@ -27,7 +27,6 @@ export interface Entry extends Plan, Omit<AnalysisOutput, 'attachment'> {
   created: number
   origin: Origin
   app: string
-  engine: string
   columns: string[]
   inputRows: number
   complete?: number
@@ -43,7 +42,6 @@ export function entryOf(
   study: Study,
   rows: DataRow[],
   origin: Origin,
-  engine?: string,
   previous?: Entry,
 ): Entry {
   const { report, chart, tables, values, method } = result
@@ -60,7 +58,6 @@ export function entryOf(
     revision: study.revision,
     created: Date.now(),
     app: version,
-    engine: engine ?? 'TypeScript',
     origin,
     method: methodId(method),
     values: structuredClone(values),

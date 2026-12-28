@@ -1,14 +1,12 @@
 import { readFile } from 'node:fs/promises'
 
-import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { methodIndex } from '../scripts/methods'
 import { practiceCsv } from '../scripts/practice'
 import { buildMediationReport } from '../src/lib/calculates/mediationReport'
 import { prepareRows, calculate } from '../src/lib/calculates/pipeline'
 import { buildProfileReport, profileInput } from '../src/lib/calculates/profileReport'
-import { closeR } from '../src/lib/calculates/r/runtime'
-import { engineFor } from '../src/lib/calculates/task'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
 import { bookItems } from '../src/lib/publication/book'
 import { tableMarkdown } from '../src/lib/publication/table'
@@ -20,6 +18,7 @@ import { examples } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 
 // Node 没有浏览器 Worker，直接执行相同的计算函数。
+vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 vi.mock(import('../src/lib/calculates/runMixed'), () => import('./fixtures/mixed'))
 vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/factors'))
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
@@ -45,7 +44,6 @@ const data = {
   mixed: await sample('mixed'),
   profiles: await sample('profiles'),
 }
-afterAll(closeR)
 it('目录、稳定编号、操作说明、示例数据和工具入口同步', async () => {
   expect(await readFile('docs/methods.md', 'utf8')).toBe(methodIndex())
   expect(await readFile('public/practice.csv', 'utf8')).toBe(practiceCsv())
@@ -81,8 +79,7 @@ const structured = new Set<string>([
 describe('逐项执行手册示例', () => {
   for (const [id, label] of Object.entries(labels)) {
     const m = statistics[label]
-    const online = ['cfa', 'lavaan'].includes(m.engine)
-    it.runIf(!online || process.env.TEST_WEBR_PACKAGES === '1')(
+    it(
       label,
       async () => {
         const { rows, cols, study } = data[m.sample]
@@ -93,13 +90,11 @@ describe('逐项执行手册示例', () => {
         const signal = new AbortController().signal
         const output = await tool.execute(m.parameters, { rows, cols, signal })
         const { columns } = tool.resolve(m.parameters, cols)
-        const entry = entryOf(output, columns, study, rows, 'assistant', engineFor(signal))
+        const entry = entryOf(output, columns, study, rows, 'assistant')
         expect(entry.method).toBe(id)
         expect(entry.report.trim()).not.toHaveLength(0)
         expect(entry.report).not.toMatch(/undefined|NaN/)
-        expect(entry.engine.startsWith('R version ')).toBe(
-          !['native', 'omega', 'worker'].includes(m.engine),
-        )
+        expect(entry.report).not.toMatch(/TypeScript|webR|Worker|WebAssembly/i)
         expect(!!entry.tables?.length).toBe(structured.has(label))
         const items = bookItems([entry])
         expect(new Set(items.map((v) => v.key)).size).toBe(items.length)
@@ -113,7 +108,7 @@ describe('逐项执行手册示例', () => {
           position = offset
         }
       },
-      90000,
+      10000,
     )
   }
 })

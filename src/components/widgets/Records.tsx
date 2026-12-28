@@ -54,9 +54,7 @@ function Summary({ item }: { item: Entry }) {
   const steps = describeSteps(item.recipe)
   return (
     <details className="record-info">
-      <summary>
-        数据与参数 · PsychPen {item.app} · {item.engine}
-      </summary>
+      <summary>数据与参数 · PsychPen {item.app}</summary>
       <p>
         数据集 {item.study.slice(0, 8)} · {item.revision ? '修订 ' + item.revision : '独立步骤'} ·
         原表 {item.recipe.source.rows} 行

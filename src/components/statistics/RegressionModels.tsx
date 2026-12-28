@@ -76,7 +76,7 @@ export function MultipleMediation() {
     <AnalysisForm
       calculate={multipleMediationAnalysis}
       defaults={{ model: 'parallel', B: 5000, seed: 2026 }}
-      note="单个中介也可加入控制变量。分组时自动比较各组效应之差。在浏览器中按组重抽样，可随时取消"
+      note="单个中介也可加入控制变量。分组时在各组内重抽样，并比较组间效应差异"
     >
       <VariableField name="x" label="自变量 X" />
       <VariableField name="y" label="因变量 Y" />

@@ -1,3 +1,4 @@
+import type { Edge } from '../statistics/latent/data'
 import { uniqueVariables } from './groups'
 
 export interface StructuralOptions {
@@ -43,7 +44,7 @@ export function structuralModel({
   const id = (name: string) => names.indexOf(name) + 1
   const exogenous = nodes.filter((v) => !outcomes.includes(v))
   const covPairs = new Set<string>()
-  const pairs = covariances.map((pair) => {
+  const pairs = covariances.map((pair): Edge => {
     if (pair?.length !== 2 || pair[0] === pair[1] || pair.some((n) => !names.includes(n)))
       throw new Error('残差相关须选择模型中两个不同的变量')
     if (pair.some((v) => exogenous.includes(v)))
@@ -54,7 +55,7 @@ export function structuralModel({
       .join(',')
     if (covPairs.has(key)) throw new Error('请勿重复指定同一对残差相关')
     covPairs.add(key)
-    return pair.map(id)
+    return [id(pair[0]) - 1, id(pair[1]) - 1]
   })
   const effects: Effect[] = []
   const totals = new Map<string, { nodes: string[]; products: number[][] }>()
@@ -89,18 +90,15 @@ export function structuralModel({
     edges,
     effects,
     params: {
-      sizes: factors.length ? factors.map((f) => f.items.length) : [0],
-      from: edges.map((e) => id(e.from)),
-      to: edges.map((e) => id(e.to)),
-      exogenous: exogenous.map(id),
-      pairs: pairs.length ? pairs.flat() : [0],
-      products: effects.length
-        ? effects.flatMap((e) => [
-            e.products.length,
-            ...e.products.flatMap((p) => [p.length, ...p]),
-          ])
-        : [0],
-      effectCount: effects.length,
+      sizes: factors.map((f) => f.items.length),
+      paths: edges.map((e): Edge => [id(e.to) - 1, id(e.from) - 1]),
+      covariances: [
+        ...exogenous.flatMap((a, i) =>
+          exogenous.slice(i + 1).map((b): Edge => [id(a) - 1, id(b) - 1]),
+        ),
+        ...pairs,
+      ],
+      effects: effects.map((e) => e.products.map((term) => term.map((i) => i - 1))),
     },
   }
 }

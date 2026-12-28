@@ -1,12 +1,9 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { rankReport } from '../src/lib/calculates/rankReports'
 import { rankComparison, rankSummary } from '../src/lib/statistics/nonparam/rankTests'
 import { rankData } from './fixtures/rankData'
 
-vi.mock('webr', () => {
-  throw new Error('秩检验不应加载 webR')
-})
 const signal = new AbortController().signal
 describe('秩检验与 R stats 对照', () => {
   it('独立秩和、配对符号秩处理并列组和零差记录', async () => {

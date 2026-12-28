@@ -27,7 +27,7 @@ analyze <- function(){
   path <- paste(nodes[to],"~",nodes[from])
   fit <- function(equal){
     lavaan::sem(paste(c(syntax,path),collapse="\n"),data=dat,estimator=estimator,
-      missing=missingMethod,meanstructure=TRUE,fixed.x=FALSE,auto.cov.y=FALSE,auto.cov.lv.x=FALSE,
+      missing=missingMethod,meanstructure=TRUE,fixed.x=FALSE,conditional.x=FALSE,auto.cov.y=FALSE,auto.cov.lv.x=FALSE,
       ordered=if(estimator=="WLSMV") items else NULL,
       group=if(multi)"Grp" else NULL,group.label=if(multi)levels(dat$Grp) else NULL,
       group.equal=equal)

@@ -1,0 +1,178 @@
+import { readFileSync } from 'node:fs'
+
+import { expect, it } from 'vite-plus/test'
+
+import { latentColumns } from '../src/lib/calculates/latentColumns'
+import { latentModel, type CfaInput } from '../src/lib/statistics/latent'
+import { admissible, design, implied } from '../src/lib/statistics/latent/model'
+import { normalSample } from '../src/lib/statistics/latent/patterns'
+
+// 参照值来自 tests/latentReference.R。这里固定一部分原始数值，日常 CI 无需安装 R。
+const rows = readFileSync('public/practice.csv', 'utf8')
+  .trim()
+  .split(/\r?\n/)
+  .slice(1)
+  .map((line) => line.split(','))
+const items = Array.from({ length: 8 }, (_, i) => 16 + i)
+const columns = (indices = items) =>
+  indices.map((j) => Float64Array.from(rows, (row) => Number(row[j])))
+const cfa = (overrides: Partial<CfaInput> = {}) => {
+  const result = latentModel({
+    kind: 'cfa',
+    groups: [columns()],
+    sizes: [4, 4],
+    estimator: 'MLR',
+    fiml: false,
+    compare: false,
+    steps: [],
+    ...overrides,
+  })
+  if (!('steps' in result)) throw new Error('CFA')
+  return result
+}
+function close(actual: number[], expected: number[], digits = 5) {
+  expect(actual.length).toBeGreaterThanOrEqual(expected.length)
+  expected.forEach((v, i) => expect(actual[i]).toBeCloseTo(v, digits))
+}
+function split(cols: Float64Array[], start = 0) {
+  return ['对照组', '训练组'].map((label) =>
+    cols.map((col) => col.filter((_, i) => i >= start && rows[i][2] === label)),
+  )
+}
+it('有序 CFA 复核 WLSMV 的缩放统计量、RMSEA、区间、载荷与标准误', () => {
+  const result = cfa({ estimator: 'WLSMV' })
+  close(
+    result.fit,
+    [2, 24.81284506, 19, 0.16679533, 0.99386145, 0.99095372, 0.03577821, 0, 0.07080783, 0.04210279],
+  )
+  close(result.loadings[1], [1, 1, 2, 1.13992732, 0.21006916, 5.42643812], 4)
+  close(result.quality[0], [1, 1, 0.83548369, 0.55953752, 0])
+  expect(result.fit.slice(-2).every(Number.isNaN)).toBe(true)
+})
+
+it('有序 CFA 两组不等样本量，检验严格等价和潜均值', () => {
+  const result = cfa({ estimator: 'WLSMV', groups: split(columns(), 1), steps: [1, 2, 3, 4] })
+  expect(result.n).toEqual([119, 120])
+  close(
+    result.steps[3].fit,
+    [2, 86.30758821, 74, 0.15515138, 0.98742069, 0.99048052, 0.03746377, 0, 0.06691756, 0.05771246],
+    4,
+  )
+  close(result.steps[3].diff, [14.54391651, 8, 0.06864445], 4)
+  close(result.means[0], [2, 1, -0.33862365, 0.17358044, -1.95081687, 0.05107883], 4)
+})
+
+it('多缺失模式下保留部分观测，复核 MLR、FIML、组间约束及潜均值', () => {
+  const cols = columns()
+  for (let i = 0; i < rows.length; i++) {
+    if (i % 11 === 0) cols[3][i] = NaN
+    if (i % 7 === 1) cols[5][i] = NaN
+  }
+  const one = cfa({ groups: [cols], fiml: true })
+  expect(one.n).toEqual([240])
+  close(
+    one.fit,
+    [
+      2, 23.54750184, 19, 0.21408583, 0.99183475, 0.98796699, 0.03157941, 0, 0.06799638, 0.04226865,
+      5001.62097643, 5088.63694951,
+    ],
+    4,
+  )
+  const two = cfa({ groups: split(cols), fiml: true, steps: [1, 2, 3] })
+  close(two.steps[1].fit, [2, 51.18253344, 50, 0.4270328], 4)
+  close(two.steps[1].diff, [9.60625303, 6, 0.14224307], 4)
+  close(two.means[0], [2, 1, -0.22473572, 0.10858449, -2.06968533, 0.03848182], 4)
+})
+
+it('混合连续协变量、连续结局与有序测量指标，复核路径和链式间接效应', () => {
+  const fit = latentModel({
+    kind: 'sem',
+    groups: [columns([...items, 9, 6])],
+    sizes: [4, 4],
+    paths: [
+      [10, 9],
+      [11, 10],
+      [8, 11],
+      [8, 9],
+    ],
+    covariances: [],
+    effects: [[[0, 1, 2]], [[0, 1, 2], [3]]],
+    estimator: 'WLSMV',
+    fiml: false,
+    B: 0,
+    seed: 2026,
+  })
+  if (!('paths' in fit)) throw new Error('SEM')
+  close(
+    fit.fit,
+    [
+      57.40169919, 33, 0.0053137, 0.97714078, 0.96882833, 0.05562296, 0.03012651, 0.07903113,
+      0.05320937,
+    ],
+    4,
+  )
+  close(fit.paths[0], [1, 1, 0.04734164, 0.00555175, 8.5273366], 4)
+  close(fit.effects[0], [1, 1, 0.09279475, 0.02341849, 3.96245667], 4)
+  close(fit.effects[1], [1, 2, 0.64180745, 0.08792974, 7.29909432], 4)
+})
+
+it('换量纲、平移和反向计分后，载荷恢复原单位，拟合和标准化绝对值不变', () => {
+  const original = cfa()
+  const cols = columns()
+  cols[1] = cols[1].map((x) => 1e5 - x * 25)
+  const reversed = cfa({ groups: [cols] })
+  close(reversed.fit, original.fit.slice(0, 10))
+  expect(reversed.loadings[1][3]).toBeCloseTo(-25 * original.loadings[1][3], 5)
+  expect(reversed.loadings[1][7]).toBeCloseTo(-original.loadings[1][7], 6)
+  expect(reversed.quality[0][4]).toBe(1)
+})
+
+it('拒绝重复题、空类别和没有共同观测的 FIML 变量', () => {
+  const cols = columns()
+  cols[1] = cols[0].slice()
+  expect(() => cfa({ groups: [cols] })).toThrow('正定')
+  const sample = rows.map((r) => ({
+    g: r[2],
+    x: r[2] === '训练组' ? Math.min(Number(r[16]), 4) : Number(r[16]),
+  }))
+  expect(() => latentColumns(sample, ['x'], 'g', false, 1, true)).toThrow('空类别')
+  const sparse = columns()
+  for (let i = 0; i < rows.length; i++) sparse[i % 2][i] = NaN
+  expect(() => cfa({ groups: [sparse], fiml: true })).toThrow('没有共同观测')
+})
+
+it('检查完整扰动矩阵，拒绝跨测量指标与潜变量的不可能残差相关', () => {
+  const cols = columns()
+  const model = design(
+    {
+      kind: 'sem',
+      sizes: [4, 4],
+      groups: [cols],
+      paths: [[9, 8]],
+      covariances: [[0, 9]],
+      effects: [],
+      estimator: 'ML',
+      fiml: false,
+      B: 0,
+      seed: 2026,
+    },
+    [normalSample(cols)],
+    0,
+  )
+  const group = model.groups[0]
+  expect(admissible(group, implied(group, model.initial))).toBe(true)
+  const x = model.initial.slice()
+  x[group.covariances[0].id] = 10
+  expect(admissible(group, implied(group, x))).toBe(false)
+})
+
+it('在分配大矩阵前拦截超限输入', () => {
+  const wide = Array<Float64Array>(800).fill(columns()[0])
+  expect(() => cfa({ groups: [wide], sizes: [800] })).toThrow('待估参数过多')
+  const missing = Array.from({ length: 60 }, () => columns()[0])
+  missing[0][0] = NaN
+  expect(() => cfa({ groups: [missing], sizes: [60], fiml: true })).toThrow('饱和模型过大')
+  expect(() => cfa({ groups: [missing.slice(1)], sizes: [59], estimator: 'WLSMV' })).toThrow(
+    '权重矩阵过大',
+  )
+})

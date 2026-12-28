@@ -1,0 +1,114 @@
+import { bootstrap } from './bootstrap.ts'
+import { standardize, type CfaInput, type SemInput, type LatentInput } from './data.ts'
+import { likelihoodDifference } from './measures.ts'
+import { fitNormal, normalContext, type ModelFit } from './normal.ts'
+import { coefficients, meanDifferences, measurementQuality, pathResults } from './results.ts'
+import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
+
+export type { CfaInput, SemInput, LatentInput } from './data.ts'
+type Progress = (label: string) => void
+type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
+function prepare(input: LatentInput) {
+  const data = standardize(input)
+  if (input.estimator === 'WLSMV') {
+    const ctx = ordinalContext(data)
+    return {
+      data,
+      samples: ctx.samples,
+      fit: (model: LatentInput, step = 0): Fit => fitOrdinal(model, ctx, step),
+    }
+  }
+  const ctx = normalContext(data, input.estimator === 'MLR')
+  return {
+    data,
+    samples: ctx.samples,
+    fit: (model: LatentInput, step = 0): Fit => fitNormal(model, ctx, step),
+  }
+}
+
+function optional<T>(run: () => T) {
+  try {
+    return run()
+  } catch (error) {
+    if (!(error instanceof Error) || error instanceof TypeError || error instanceof ReferenceError)
+      throw error
+    return undefined
+  }
+}
+function comparison(first: Fit, next: Fit) {
+  if ('deltas' in first && 'deltas' in next) return ordinalDifference(first, next)
+  return likelihoodDifference(first.test, next.test)
+}
+function row(fit?: ModelFit) {
+  return fit ? [fit.proper ? 2 : 1, ...fit.stats] : [0, ...Array<number>(11).fill(NaN)]
+}
+
+function cfa(input: CfaInput, progress: Progress) {
+  const { data, samples, fit } = prepare(input)
+  const target = fit(input)
+  const { loadings, covariances } = coefficients(target, data, true)
+  const quality = measurementQuality(target, input.sizes, samples, loadings)
+  const steps: { level: number; fit: number[]; diff: number[] }[] = []
+  let single: number[] | undefined
+  if (input.compare && input.sizes.length > 1) {
+    progress('拟合单因子竞争模型')
+    single = row(optional(() => fit({ ...input, sizes: [data.p] })))
+  }
+  let previous = target,
+    means: number[][] = [],
+    unstable = false
+  for (const level of input.steps) {
+    progress('检验测量等价性 ' + level + ' / ' + input.steps.at(-1))
+    const next = optional(() => fit(input, level))
+    const diff = next ? optional(() => comparison(previous, next)) : undefined
+    steps.push({ level, fit: row(next), diff: diff ?? [NaN, NaN, NaN] })
+    if (!next) break
+    if (level === (input.estimator === 'WLSMV' ? 3 : 2)) {
+      means = meanDifferences(next, data)
+      // 极稀疏的二分类锚题可能让参照组之外的尺度几乎不可识别。
+      unstable = input.estimator === 'WLSMV' && means.some((r) => r[3] > 10)
+    }
+    previous = next
+  }
+  return {
+    n: samples.map((s) => s.n),
+    fit: row(target),
+    loadings,
+    correlations: covariances,
+    ...quality,
+    single,
+    steps,
+    means,
+    unstable,
+  }
+}
+
+function sem(input: SemInput, progress: Progress) {
+  const { data, samples, fit } = prepare(input)
+  const target = fit(input)
+  if (!target.proper) throw new Error('结构模型出现不恰当解，请检查负方差、强相关和模型设定')
+  const result = pathResults(input, target, data)
+  const measurement = coefficients(target, data, false)
+  let lrt: number[] | undefined
+  if (samples.length > 1) {
+    progress('检验组间路径差异')
+    const equal = optional(() => fit(input, 1))
+    if (equal?.proper) lrt = optional(() => comparison(target, equal))
+  }
+  const boot = input.B ? bootstrap(input, data, target, progress) : undefined
+  return {
+    n: samples.map((s) => s.n),
+    fit: target.stats,
+    ...measurement,
+    ...result,
+    lrt: lrt ?? [NaN, NaN, NaN],
+    boot,
+  }
+}
+
+export type CfaResult = ReturnType<typeof cfa>
+export type SemResult = ReturnType<typeof sem>
+export function latentModel(input: LatentInput, progress: Progress = () => {}) {
+  progress(input.estimator === 'WLSMV' ? '估计阈值与有序题相关' : '估计模型与样本矩')
+  return input.kind === 'cfa' ? cfa(input, progress) : sem(input, progress)
+}

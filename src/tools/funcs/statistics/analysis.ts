@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import { analysisOutput, type AnalysisResult } from '../../../lib/calculates/analysisResult'
-import { trackEngine } from '../../../lib/calculates/task'
 import { checkColumns } from '../../../lib/checkers'
 import { checkReverse } from '../../../lib/study/score'
 import type { DataRow, Variable } from '../../../types'
@@ -48,7 +47,6 @@ export function analysis<N extends Funcs, S extends z.ZodObject, V extends objec
     async execute(raw: unknown, context: Context) {
       const { values } = resolve(raw, context.cols)
       context.signal.throwIfAborted()
-      trackEngine(context.signal, 'TypeScript')
       const output = analysisOutput(await calculate(values, context))
       context.signal.throwIfAborted()
       return { method, values, ...output }

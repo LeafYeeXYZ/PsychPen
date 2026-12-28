@@ -1,0 +1,103 @@
+import { quantile, std } from '../base.ts'
+import { dot, spd, type Matrix } from '../matrix.ts'
+import { rowSampler } from '../mediation/sample.ts'
+import { moments, type Data, type SemInput } from './data.ts'
+import { sequence } from './model.ts'
+import { estimateNormal, type ModelFit } from './normal.ts'
+import { normalSample, subset } from './patterns.ts'
+
+export function products(effects: number[][][], paths: number[]) {
+  return effects.map((terms) =>
+    terms.reduce((sum, term) => sum + term.reduce((v, j) => v * paths[j], 1), 0),
+  )
+}
+
+/** 完整观测的递归路径、无残差相关时，正态似然等价于逐方程最小二乘。 */
+function recursive(paths: SemInput['paths']) {
+  const equations = new Map<number, number[]>()
+  for (const [k, [i]] of paths.entries()) {
+    const ids = equations.get(i) ?? []
+    ids.push(k)
+    equations.set(i, ids)
+  }
+  return (cov: Matrix) => {
+    spd(cov)
+    const b = Array<number>(paths.length)
+    for (const [i, ids] of equations) {
+      const x = ids.map((k) => paths[k][1])
+      const inv = spd(subset(cov, x)).inverse,
+        cross = x.map((j) => cov[i][j])
+      for (const [a, k] of ids.entries()) b[k] = dot(inv[a], cross)
+    }
+    return b
+  }
+}
+
+export function bootstrap(
+  input: SemInput,
+  data: Data,
+  fit: ModelFit,
+  progress: (s: string) => void,
+) {
+  const { seed, B, paths, effects } = input
+  const count = paths.length + effects.length
+  const out = Array.from({ length: data.data.length * count }, () => new Float64Array(B))
+  const draw = rowSampler(seed),
+    indices = data.data.map((c) => new Uint32Array(c[0].length))
+  const endogenous = new Set(paths.map(([i]) => i))
+  const simple =
+    !input.sizes.length &&
+    input.covariances.every(([i]) => !endogenous.has(i)) &&
+    data.data.every((group) => group.every((c) => c.every(Number.isFinite)))
+  const solve = recursive(paths),
+    cols = sequence(data.p)
+  const metric = fit.vcov.map((row) => row.map((v) => v * data.n))
+  const scale = paths.map(([i, j]) => data.scale[i] / data.scale[j])
+  let used = 0
+  for (let b = 0; b < B; b++) {
+    if (b % 10 === 0) progress('结构方程重抽样 ' + (b + 1) + ' / ' + B)
+    for (const ids of indices) draw(ids)
+    let coefficients: Matrix
+    try {
+      if (simple) {
+        coefficients = data.data.map((group, g) => solve(moments(group, cols, indices[g]).cov))
+      } else {
+        const samples = data.data.map((group, g) =>
+          normalSample(
+            group.map((c) => Float64Array.from(indices[g], (r) => c[r])),
+            data.data.length,
+          ),
+        )
+        const refit = estimateNormal(fit.model, samples, data.n, fit.x, metric)
+        if (!refit.proper) continue
+        coefficients = fit.model.groups.map((group) => group.paths.map((t) => refit.x[t.id]))
+      }
+    } catch {
+      // 某一组的重抽样不可用时，整次剔除，保持各组抽样流和有效次数一致。
+      continue
+    }
+    const all = coefficients.flatMap((group) => {
+      const raw = group.map((v, i) => v * scale[i])
+      return [...raw, ...products(effects, raw)]
+    })
+    if (all.every(Number.isFinite)) {
+      for (let i = 0; i < out.length; i++) out[i][used] = all[i]
+      used++
+    }
+  }
+  const rows =
+    used >= 0.9 * B
+      ? out.map((buf, i) => {
+          const x = buf.subarray(0, used)
+          x.sort()
+          return [
+            1 + Math.floor(i / count),
+            1 + (i % count),
+            std(x),
+            quantile(x, 0.025, true),
+            quantile(x, 0.975, true),
+          ]
+        })
+      : []
+  return { used, rows }
+}

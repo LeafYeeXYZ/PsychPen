@@ -22,9 +22,6 @@ import { Funcs } from '../src/tools/enum'
 import { executeTool } from '../src/tools/executeTool'
 
 vi.mock('../src/hooks/useStates', () => ({ useStates: { getState: () => ({ disabled: false }) } }))
-vi.mock('webr', () => {
-  throw Error('这些方法无需加载 webR')
-})
 const signal = new AbortController().signal
 const data = Array.from({ length: 60 }, (_, i) => {
   const g = i % 3,
