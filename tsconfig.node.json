@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "customConditions": ["psychpen-source"],
     "lib": ["ESNext"],
     "types": ["node"]
   },
