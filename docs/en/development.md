@@ -1,0 +1,41 @@
+[User guide](README.md) · [中文开发文档](../development.md) · [Repository](../../README.md)
+
+# Development
+
+Use Node.js 24.22.0 or newer and pnpm 12.29.0. Run these commands from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec vp config --hooks --no-agent
+pnpm run dev
+```
+
+## Verification
+
+| Task                                                  | Command                               |
+| ----------------------------------------------------- | ------------------------------------- |
+| Run unit and integration tests                        | `pnpm test`                           |
+| Check types, formatting and lint, run tests and build | `pnpm run ci`                         |
+| Measure the production build                          | `node scripts/size.ts` after building |
+| Rebuild both example indexes                          | `pnpm run methods`                    |
+| Check deployment locally                              | `pnpm run deploy:check`               |
+
+Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 48 analyses, including Markdown and Word exports.
+
+[Statistical validation](../verification.md) · [Performance measurements](../performance.md) · [Analysis timings](../native-benchmarks.csv) · [Language and startup timings](../language-benchmarks.csv)
+
+## Localization
+
+- Keep method IDs and saved analysis settings stable. Use `menuName` for display, `useText()` in React and `tx` in report builders. Supply the Chinese and English text together. Use numbered placeholders for values.
+- Keep imported names, values, expressions and historical reports intact. Only built-in examples use the column and value dictionary in `src/lib/sheet/exampleText.ts`.
+- For new methods, add a title, summary, input requirements, instructions and sample settings to the catalog and method registry. Run `pnpm run methods` and `pnpm test`. The bilingual examples share the same inputs and numeric checks.
+- Update the English software citation in both READMEs and [CITATION.cff](../../CITATION.cff) for each release.
+- Workers inherit the language selected when the task starts. End each task on completion, cancellation or failure.
+
+## Deployment
+
+The Cloudflare Vite plugin produces `.cloudflare/output/v1`. The Worker serves static assets and returns 404 for unknown paths. Headers come from `public/_headers` and the build plugin.
+
+To deploy your own instance, configure the Worker name in `cloudflare.config.ts`, run `pnpm exec cf auth login`, check the target account and run `pnpm run deploy`.
+
+[GPL-3.0](../../LICENSE) · [Third-party notices](../../public/licenses)

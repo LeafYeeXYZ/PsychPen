@@ -1,321 +1,321 @@
-[统计方法](statistics.md) · [使用手册](README.md)
+[统计方法](statistics.md) · [使用手册](README.md) · [English](en/methods.md)
 
 # 统计方法与练习参数
 
-在数据页打开「选择示例数据」，按下列数据集和变量练习。统计练习是 240 行模拟数据，包含三个年级、两个组别、三个测量时间点和两组自评题。练习仅用来了解操作，不能作为真实研究证据。达标以 1 表示，0 表示未达标。量表题的取值为 1 至 5，动机和效能分别是对应四题的均分。
+在数据页点击「打开示例数据」右侧的箭头，选择对应示例。下方列出方法编号和复现分析的参数。使用中文打开示例，列名与本页一致。
 
-下列 48 项按菜单顺序排列。各项给出使用场景、数据形态、分析记录中的稳定编号和助手工具参数。参数中的变量名与示例表头对应。自助法次数供练习，正式研究要根据估计精度决定。
+「统计练习」含 240 行模拟数据，覆盖三个年级、两个组别和三个时点。达标记 1，未达标记 0。动机和效能分别取对应四题的均分，每题 1 至 5 分。
 
 ## 描述与频数
 
 ### 描述统计
 
-均值、标准差、分位数等。每列一个数值变量，也可按组描述。
+逐列统计选「被试内变量」，可选多个数值列。分组统计选「被试间变量」，指定一个数值列和一个分组列。选好所需统计量。
 
-`DESCRIPTION` · [统计练习](../public/practice.csv) · `{"variables":["动机","效能","投入"],"statistic":["count","mean","std","min","max"]}`
+[统计练习](../public/practice.csv) · `DESCRIPTION` · `{"variables":["动机","效能","投入"],"statistic":["count","mean","std","min","max"]}`
 
 ### 频数与 χ² 拟合优度检验
 
-类别占比与预期分布。单个分类变量，原始数据或汇总频数。
+选择分类变量，逐行数据留空频数列。可只看频数或按等比例、自定义权重做卡方拟合优度检验。
 
-`FREQUENCY` · [统计练习](../public/practice.csv) · `{"variable":"年级","kind":"uniform"}`
+[统计练习](../public/practice.csv) · `FREQUENCY` · `{"variable":"年级","kind":"uniform"}`
 
 ### 交叉表与 χ² 独立性检验
 
-列联表、Fisher 精确检验与效应量。两列分类变量，可另选频数列。
+选行变量和列变量。汇总数据需另选频数列。2 × 2 表自动输出双侧 Fisher 精确检验。
 
-`CROSS_TAB` · [统计练习](../public/practice.csv) · `{"row":"组别","column":"再次达标"}`
+[统计练习](../public/practice.csv) · `CROSS_TAB` · `{"row":"组别","column":"再次达标"}`
 
 ### McNemar 配对检验
 
-两次二分类测量的变化。每人一行，两列二分类结果。
+选择同一批对象的两列二分类观测，保持编码一致。
 
-`MCNEMAR` · [统计练习](../public/practice.csv) · `{"variables":["首次达标","再次达标"]}`
+[统计练习](../public/practice.csv) · `MCNEMAR` · `{"variables":["首次达标","再次达标"]}`
 
 ## t 检验
 
 ### 单样本T检验
 
-将样本均值与指定值比较。一列数值和一个检验值。
+选择数值列，输入要比较的均值作为检验值，设置检验方向和显著性水平。至少需要两条有效记录。
 
-`ONE_SAMPLE_T_TEST` · [统计练习](../public/practice.csv) · `{"alpha":0.05,"alternative":"two.sided","expect":65,"variable":"前测"}`
+[统计练习](../public/practice.csv) · `ONE_SAMPLE_T_TEST` · `{"alpha":0.05,"alternative":"two.sided","expect":65,"variable":"前测"}`
 
 ### 独立样本T检验
 
-比较两个独立组的均值。两独立组，一列数值与一列组别。
+选择数值列和分组列。筛选后须有两个有效组别，每组至少两条有效记录。按页面提示核对均值相减顺序，设置检验值、方向和显著性水平。
 
-`TWO_SAMPLE_T_TEST` · [统计练习](../public/practice.csv) · `{"alpha":0.05,"alternative":"two.sided","expect":0,"dataVar":"后测","groupVar":"组别"}`
+[统计练习](../public/practice.csv) · `TWO_SAMPLE_T_TEST` · `{"alpha":0.05,"alternative":"two.sided","expect":0,"dataVar":"后测","groupVar":"组别"}`
 
 ### 配对样本T检验
 
-比较同一批被试的两次测量。两次测量并列，每人一行。
+选择同一批被试的两列数值 A 和 B，检验差值 A − B。输入检验值，核对方向和显著性水平。至少需要两对完整记录。
 
-`PEER_SAMPLE_T_TEST` · [统计练习](../public/practice.csv) · `{"alpha":0.05,"alternative":"two.sided","expect":0,"variable1":"后测","variable2":"前测"}`
+[统计练习](../public/practice.csv) · `PEER_SAMPLE_T_TEST` · `{"alpha":0.05,"alternative":"two.sided","expect":0,"variable1":"后测","variable2":"前测"}`
 
 ### 不等方差T检验 (Welch's T Test)
 
-比较方差不等的两个独立组。两独立组，一列数值与一列组别。
+选择数值列和分组列，须有两个有效组别，每组至少两条有效记录。按页面提示核对均值相减顺序，设置检验值、方向和显著性水平。Welch 检验不要求两组方差相等。
 
-`WELCH_T_TEST` · [统计练习](../public/practice.csv) · `{"alpha":0.05,"alternative":"two.sided","expect":0,"dataVar":"后测","groupVar":"组别"}`
+[统计练习](../public/practice.csv) · `WELCH_T_TEST` · `{"alpha":0.05,"alternative":"two.sided","expect":0,"dataVar":"后测","groupVar":"组别"}`
 
 ## 方差分析
 
 ### 单因素方差分析
 
-一个组间因素，比较多组均值。一个组间因素，一列数值结果。
+选择数值型因变量和至少有两个有效组别的分组变量。事后检验可留空或多选。样本量不等时使用 Tukey–Kramer。
 
-`ONE_WAY_ANOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"年级","method":["Tukey"]}`
+[统计练习](../public/practice.csv) · `ONE_WAY_ANOVA` · `{"value":"后测","group":"年级","method":["Tukey"]}`
 
 ### Welch 单因素方差分析
 
-独立组方差不齐，Games–Howell 比较。一个组间因素，一列数值结果。
+选择一个数值因变量和一个分组变量。报告 Welch 总体检验与 Games–Howell 两两比较。
 
-`WELCH_ANOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"年级"}`
+[统计练习](../public/practice.csv) · `WELCH_ANOVA` · `{"value":"后测","group":"年级"}`
 
 ### 重复测量方差分析
 
-同一批被试的多次测量。宽表，每人一行，测量按顺序分列。
+按测量顺序选择至少两个配对数值列，可选事后检验。至少需要两行完整测量。
 
-`PEER_ANOVA` · [统计练习](../public/practice.csv) · `{"value":["前测","中测","后测"]}`
+[统计练习](../public/practice.csv) · `PEER_ANOVA` · `{"value":["前测","中测","后测"]}`
 
 ### 两因素方差分析
 
-两个组间因素与交互作用。两列组间因素，一列数值结果。
+选择一个因变量和两个组间因素，确保各组合有观测。查看主效应、交互效应和简单效应。
 
-`TWO_WAY_ANOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","factorA":"年级","factorB":"组别"}`
+[统计练习](../public/practice.csv) · `TWO_WAY_ANOVA` · `{"value":"后测","factorA":"年级","factorB":"组别"}`
 
 ### 混合设计方差分析
 
-组别 × 时间，比较各组变化。宽表，一列组别与多次测量。
+选择组别列，再按时间顺序选择至少两列重复测量，每名被试占一行。
 
-`MIXED_ANOVA` · [统计练习](../public/practice.csv) · `{"variables":["前测","中测","后测"],"group":"组别"}`
+[统计练习](../public/practice.csv) · `MIXED_ANOVA` · `{"variables":["前测","中测","后测"],"group":"组别"}`
 
 ## 协方差与多元
 
 ### 协方差分析 (ANCOVA)
 
-控制前测等协变量后比较均值。分组、连续结果与数值协变量。
+选择因变量、组别和数值协变量。先看组别与协变量交互检验，再解释调整后均值。
 
-`ANCOVA` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"组别","controls":["前测"]}`
+[统计练习](../public/practice.csv) · `ANCOVA` · `{"value":"后测","group":"组别","controls":["前测"]}`
 
 ### 多元方差分析 (MANOVA)
 
-比较多个因变量，可加协变量。一列分组与多个连续结果。
+多个因变量联合检验，加入协变量时拟合 MANCOVA。
 
-`MANOVA` · [统计练习](../public/practice.csv) · `{"variables":["后测","投入"],"group":"组别"}`
+[统计练习](../public/practice.csv) · `MANOVA` · `{"variables":["后测","投入"],"group":"组别"}`
 
 ## 秩检验
 
 ### Mann–Whitney U 检验
 
-两个独立样本的秩和检验。两独立组与一列有序数值。
+选择一个数值列与一个有两组的分类变量，设定检验方向。
 
-`MANN_WHITNEY` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"组别"}`
+[统计练习](../public/practice.csv) · `MANN_WHITNEY` · `{"value":"后测","group":"组别"}`
 
 ### Wilcoxon 符号秩检验
 
-两个配对样本的差值。同一对象的两列数值。
+按第一项减第二项的顺序选择两列配对数据，设定检验方向。
 
-`WILCOXON` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
+[统计练习](../public/practice.csv) · `WILCOXON` · `{"variables":["前测","后测"]}`
 
 ### Kruskal–Wallis H 检验
 
-三个及以上独立样本。至少三组与一列有序数值。
+选择一个数值列和至少三组的分类变量，设置两两比较校正。
 
-`KRUSKAL_WALLIS` · [统计练习](../public/practice.csv) · `{"value":"后测","group":"年级"}`
+[统计练习](../public/practice.csv) · `KRUSKAL_WALLIS` · `{"value":"后测","group":"年级"}`
 
 ### Friedman 检验
 
-三次及以上配对测量。同一对象的三列或更多次测量。
+按顺序选择同一批被试的至少三列测量，设置两两比较校正。
 
-`FRIEDMAN` · [统计练习](../public/practice.csv) · `{"variables":["前测","中测","后测"]}`
+[统计练习](../public/practice.csv) · `FRIEDMAN` · `{"variables":["前测","中测","后测"]}`
 
 ## 前提检验
 
 ### Shapiro–Wilk 正态性检验
 
-按列或按组检验正态性。按列或按组，每组 3 至 5000 个有效数值。
+按组仅选一列，逐列时可多选。每组须有 3 至 5000 个有效值。
 
-`SHAPIRO` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
+[统计练习](../public/practice.csv) · `SHAPIRO` · `{"variables":["前测","后测"]}`
 
 ### 单样本 KS 检验 (正态分布检验)
 
-使用 Lilliefors 校正。按列或按组，至少五个有效数值。
+选择数值列，或按组检验一列。每列或每组至少需 5 个有效值且有变异。结果采用 Lilliefors 校正。
 
-`KOLMOGOROV_SMIRNOV_TEST` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
+[统计练习](../public/practice.csv) · `KOLMOGOROV_SMIRNOV_TEST` · `{"variables":["前测","后测"]}`
 
 ### 峰度和偏度检验 (正态分布检验)
 
-检验分布的峰度与偏度。按列或按组，至少四个有效数值。
+选择数值列，或按组检验一列。每列或每组至少需 4 个有效值且有变异。结果包括超额峰度、偏度及对应的 z 值和 p 值。
 
-`KURTOSIS_SKEWNESS` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
+[统计练习](../public/practice.csv) · `KURTOSIS_SKEWNESS` · `{"variables":["前测","后测"]}`
 
 ### Levene 检验 (方差齐性检验)
 
-按均值或中位数比较方差。独立组的数值与组别，或多列独立样本。
+选择至少两个数值列，或选择一个数值列和一个分组列。每列或每组至少需要两个有效值。选择均值或中位数作为中心，比较方差。
 
-`LEVENE_TEST` · [统计练习](../public/practice.csv) · `{"dataVar":"后测","groupVar":"组别","center":"median"}`
+[统计练习](../public/practice.csv) · `LEVENE_TEST` · `{"dataVar":"后测","groupVar":"组别","center":"median"}`
 
 ## 相关分析
 
 ### Pearson 相关检验
 
-数值变量间的线性关联。同一批对象的多列数值。
+选择至少两个数值列，设置显著性水平。相关矩阵使用所选列均有值的完整记录。检验至少需要三条完整记录，置信区间至少需要四条。
 
-`PEARSON_CORRELATION_TEST` · [统计练习](../public/practice.csv) · `{"variables":["动机","效能","投入"],"alpha":0.05,"correction":"holm"}`
+[统计练习](../public/practice.csv) · `PEARSON_CORRELATION_TEST` · `{"variables":["动机","效能","投入"],"alpha":0.05,"correction":"holm"}`
 
 ### Spearman 等级相关
 
-按秩计算单调关联。同一批对象的多列有序数值。
+选择至少两列按等级顺序编码的数值，查看相关矩阵和双侧检验。
 
-`SPEARMAN` · [统计练习](../public/practice.csv) · `{"variables":["动机","效能","投入"],"correction":"holm"}`
+[统计练习](../public/practice.csv) · `SPEARMAN` · `{"variables":["动机","效能","投入"],"correction":"holm"}`
 
 ### 偏相关矩阵
 
-控制相同协变量后的 Pearson 相关。多列数值与独立的控制变量。
+选择至少两个相关变量及一组独立的数值控制变量。
 
-`PARTIAL_CORRELATION` · [统计练习](../public/practice.csv) · `{"variables":["动机","效能","投入"],"controls":["前测"]}`
+[统计练习](../public/practice.csv) · `PARTIAL_CORRELATION` · `{"variables":["动机","效能","投入"],"controls":["前测"]}`
 
 ### 相关系数差异检验
 
-比较两独立组的 Pearson 相关。两列数值与两组分类变量。
+选择两个数值变量和一个两组分类变量，比较独立组的相关系数。
 
-`CORRELATION_DIFFERENCE` · [统计练习](../public/practice.csv) · `{"x":"动机","y":"投入","group":"组别"}`
+[统计练习](../public/practice.csv) · `CORRELATION_DIFFERENCE` · `{"x":"动机","y":"投入","group":"组别"}`
 
 ## 回归与预测
 
 ### Logistic 回归
 
-二元、有序或多项分类结果。分类因变量和预测变量。
+选择分类结果和预测变量。二元可指定事件。有序结果按数字升序，多项以首个有效组为参照。
 
-`LOGISTIC` · [统计练习](../public/practice.csv) · `{"y":"再次达标","x":["前测","动机"],"event":"1"}`
+[统计练习](../public/practice.csv) · `LOGISTIC` · `{"y":"再次达标","x":["前测","动机"],"event":"1"}`
 
 ### ROC 曲线分析
 
-AUC、敏感度、特异度与阈值。二分类结果与连续分数。
+选择二分类结果和数值分数，指定目标事件、阳性方向和可选阈值。
 
-`ROC` · [统计练习](../public/practice.csv) · `{"y":"再次达标","score":"中测","event":"1"}`
+[统计练习](../public/practice.csv) · `ROC` · `{"y":"再次达标","score":"中测","event":"1"}`
 
 ### 一元线性回归
 
-用一个自变量预测结果。两列数值，区分预测和结果。
+选择不同的数值列作为自变量 X 和因变量 Y。至少需要三条完整记录，且 X 和 Y 都要有变异。
 
-`ONE_LINEAR_REGRESSION` · [统计练习](../public/practice.csv) · `{"independent_var":"前测","dependent_var":"后测"}`
+[统计练习](../public/practice.csv) · `ONE_LINEAR_REGRESSION` · `{"independent_var":"前测","dependent_var":"后测"}`
 
 ### 多元线性回归
 
-同时、逐个或逐步纳入自变量。多列数值预测一个连续结果。
+选择自变量 X 和一个因变量 Y，选好回归方式。标准回归同时纳入所有自变量，序列回归按选择顺序逐个纳入，逐步回归可选向前、向后或双向。
 
-`MULTI_LINEAR_REGRESSION` · [统计练习](../public/practice.csv) · `{"x":["前测","动机","效能"],"y":"后测","method":"standard"}`
+[统计练习](../public/practice.csv) · `MULTI_LINEAR_REGRESSION` · `{"x":["前测","动机","效能"],"y":"后测","method":"standard"}`
 
 ### 分块回归
 
-按块纳入自变量，比较 ΔR²。按理论顺序分块，多列预测同一结果。
+选择因变量，依次添加区块并指定每步新加入的变量。使用箭头调整区块顺序。
 
-`BLOCK_REGRESSION` · [统计练习](../public/practice.csv) · `{"blocks":[["前测"],["动机","效能"]],"y":"后测"}`
+[统计练习](../public/practice.csv) · `BLOCK_REGRESSION` · `{"blocks":[["前测"],["动机","效能"]],"y":"后测"}`
 
 ## 中介与调节
 
 ### 简单中介效应检验
 
-一个中介变量，Bootstrap 区间。三个不同数值变量 X、M、Y。
+用三个不同的数值列分别指定自变量 X、中介变量 M 和因变量 Y。设置 Bootstrap 抽样次数（100 至 100000，默认 5000）。至少需要四条完整记录。
 
-`SIMPLE_MEDIATOR_TEST` · [统计练习](../public/practice.csv) · `{"x":"支持","m":"动机","y":"投入","B":1000,"seed":2026}`
+[统计练习](../public/practice.csv) · `SIMPLE_MEDIATOR_TEST` · `{"x":"支持","m":"动机","y":"投入","B":1000,"seed":2026}`
 
 ### 多重中介分析
 
-并行、链式、协变量与组间差异。数值型 X、多个中介与 Y。
+选择 X、Y 和一个或多个中介变量，链式按选择顺序拟合。可加控制变量和分组变量。
 
-`MULTIPLE_MEDIATION` · [统计练习](../public/practice.csv) · `{"x":"支持","mediators":["动机","效能"],"model":"parallel","y":"投入","B":1000,"seed":2026}`
+[统计练习](../public/practice.csv) · `MULTIPLE_MEDIATION` · `{"x":"支持","mediators":["动机","效能"],"model":"parallel","y":"投入","B":1000,"seed":2026}`
 
 ### 调节效应分析
 
-交互图、简单斜率和显著区间。数值型 X、Y，连续或二分类 W。
+选择自变量、因变量和调节变量。分类调节可指定参照组，控制变量可选。交互项自动生成。连续 W 可以指定原始量尺探查点，并报告 Johnson–Neyman 区间。
 
-`MODERATION` · [统计练习](../public/practice.csv) · `{"x":"动机","w":"支持","y":"投入","kind":"continuous"}`
+[统计练习](../public/practice.csv) · `MODERATION` · `{"x":"动机","w":"支持","y":"投入","kind":"continuous"}`
 
 ### 有调节的中介分析
 
-条件间接效应与调节中介指数。数值型 X、M、Y，连续或二分类 W。
+选择 X、M、Y 和连续或二分类 W。选择第一或第二阶段，设置探查点、Bootstrap 次数和随机种子，检查调节中介指数与区间。
 
-`MODERATED_MEDIATION` · [统计练习](../public/practice.csv) · `{"x":"支持","m":"动机","y":"投入","w":"效能","stage":"first","B":1000,"seed":2026}`
+[统计练习](../public/practice.csv) · `MODERATED_MEDIATION` · `{"x":"支持","m":"动机","y":"投入","w":"效能","stage":"first","B":1000,"seed":2026}`
 
 ## 多层与追踪
 
 ### 多层线性模型 (HLM)
 
-学生、班级等二层嵌套数据。每行一个一级观测，另列二级单位 ID。
+指定二层 ID 和连续因变量即可拟合零模型。可增加组内和组间数值预测、二层分类变量、随机斜率与跨层交互。
 
-`MULTILEVEL_MODEL` · [多层与追踪](../public/mixed.csv) · `{"cluster":"被试","within":["投入"],"y":"表现"}`
+[多层与追踪](../public/mixed.csv) · `MULTILEVEL_MODEL` · `{"cluster":"被试","within":["投入"],"y":"表现"}`
 
 ### 线性混合效应模型 (LMM)
 
-比较长表中不同组的变化轨迹。长表，每行一次测量，含 ID、时间和结果。
+长表中每行一次测量。指定被试 ID、数值时间与连续结果。可比较时间与组别交互、设置随机斜率和 AR(1) 残差。
 
-`LINEAR_MIXED_MODEL` · [多层与追踪](../public/mixed.csv) · `{"subject":"被试","time":"时间","group":"组别","reference":"对照组","y":"表现"}`
+[多层与追踪](../public/mixed.csv) · `LINEAR_MIXED_MODEL` · `{"subject":"被试","time":"时间","group":"组别","reference":"对照组","y":"表现"}`
 
 ## 评分一致性
 
 ### 组内相关系数 (ICC)
 
-连续评分的绝对一致性与相对一致性。每行一名对象，每位评分者一列数值。
+选择两列或更多数值评分记录，每行一名对象。
 
-`ICC` · [统计练习](../public/practice.csv) · `{"variables":["评分甲","评分乙"]}`
+[统计练习](../public/practice.csv) · `ICC` · `{"variables":["评分甲","评分乙"]}`
 
 ### Cohen’s Kappa
 
-两位评分者的分类一致性。每行一名对象，两列分类评分。
+选择两个分类评分列，加权需有序数值编码。
 
-`KAPPA` · [统计练习](../public/practice.csv) · `{"variables":["分类甲","分类乙"]}`
+[统计练习](../public/practice.csv) · `KAPPA` · `{"variables":["分类甲","分类乙"]}`
 
 ## 信度分析
 
 ### 量表项目分析
 
-题总相关、删除后 α 与区分度。同一分量表每题一列，统一计分范围。
+一次选择一个分量表，指定计分上下限和未处理的反向题。
 
-`ITEM_ANALYSIS` · [统计练习](../public/practice.csv) · `{"variables":["动机1","动机2","动机3","动机4"],"lower":1,"upper":5}`
+[统计练习](../public/practice.csv) · `ITEM_ANALYSIS` · `{"variables":["动机1","动机2","动机3","动机4"],"lower":1,"upper":5}`
 
 ### 重测或复本信度
 
-比较两次测验或两份复本。同一批对象的两列测验分数。
+选择同一批被试的两次测验得分列或两份复本得分列。可按组分析，每组至少需要两对完整记录。
 
-`CORR_RELIABILITY` · [统计练习](../public/practice.csv) · `{"variables":["前测","后测"]}`
+[统计练习](../public/practice.csv) · `CORR_RELIABILITY` · `{"variables":["前测","后测"]}`
 
 ### 分半信度
 
-比较两半题目的得分。同一量表等长且不重叠的两组题目。
+两半各选相同数量的题目，题目互不重复。可按组估计修正后的分半信度。
 
-`HALF_RELIABILITY` · [统计练习](../public/practice.csv) · `{"variablesA":["动机1","动机3"],"variablesB":["动机2","动机4"]}`
+[统计练习](../public/practice.csv) · `HALF_RELIABILITY` · `{"variablesA":["动机1","动机3"],"variablesB":["动机2","动机4"]}`
 
 ### 同质性信度
 
-内部一致性，α 与 ω 系数。同一分量表，每题一列。
+选择至少两道题的得分列，可按组分析。默认只计算 Alpha。如需 Omega，先在「Omega 系数」中选「计算」，按需指定因子数。单维量表可指定 1 个因子。
 
-`HOMO_RELIABILITY` · [统计练习](../public/practice.csv) · `{"variables":["动机1","动机2","动机3","动机4"]}`
+[统计练习](../public/practice.csv) · `HOMO_RELIABILITY` · `{"variables":["动机1","动机2","动机3","动机4"]}`
 
 ## 因素与结构
 
 ### 探索性因素分析 (EFA)
 
-KMO、平行分析、旋转与载荷。同一批对象的至少三列题项。
+选择同一量表的数值题目、题目类型、提取方法和旋转方法。因子数留空使用平行分析，可增加候选模型。
 
-`EFA` · [统计练习](../public/practice.csv) · `{"variables":["动机1","动机2","动机3","动机4","效能1","效能2","效能3","效能4"],"factors":2,"seed":2026}`
+[统计练习](../public/practice.csv) · `EFA` · `{"variables":["动机1","动机2","动机3","动机4","效能1","效能2","效能3","效能4"],"factors":2,"seed":2026}`
 
 ### 验证性因素分析 (CFA)
 
-测量等价性、组合信度与潜均值。按理论因子指定题项，每题一列。
+为每个因子命名并指定所属题目，选择估计方法和缺失处理。可查看 CR、AVE、HTMT，比较单因子或做多组测量等价性。强等价模型可比较潜均值。
 
-`CFA` · [统计练习](../public/practice.csv) · `{"factors":[{"name":"F1","items":["动机1","动机2","动机3","动机4"]},{"name":"F2","items":["效能1","效能2","效能3","效能4"]}]}`
+[统计练习](../public/practice.csv) · `CFA` · `{"factors":[{"name":"F1","items":["动机1","动机2","动机3","动机4"]},{"name":"F2","items":["效能1","效能2","效能3","效能4"]}]}`
 
 ### 路径与结构方程模型 (SEM)
 
-观测或潜变量路径与多组比较。每行一个对象，按方程指定预测和结果。
+用因变量和预测变量列表指定各条回归方程。可先创建潜变量及其指标，或直接拟合观测变量模型。支持残差相关、间接效应、组间路径差异及 ML 重抽样。
 
-`STRUCTURAL_EQUATION_MODEL` · [统计练习](../public/practice.csv) · `{"equations":[{"outcome":"动机","predictors":["支持"]},{"outcome":"投入","predictors":["动机","支持"]}]}`
+[统计练习](../public/practice.csv) · `STRUCTURAL_EQUATION_MODEL` · `{"equations":[{"outcome":"动机","predictors":["支持"]},{"outcome":"投入","predictors":["动机","支持"]}]}`
 
 ### 潜在剖面分析 (LPA)
 
-从多个连续指标识别不同剖面。每人一行，至少两列连续指标。
+选择至少两项连续指标，比较不同类别数的高斯混合模型。查看类别规模、后验概率、似然重复命中次数和剖面图。
 
-`LATENT_PROFILE` · [潜在剖面](../public/profiles.csv) · `{"variables":["动机","效能"]}`
+[潜在剖面](../public/profiles.csv) · `LATENT_PROFILE` · `{"variables":["动机","效能"]}`

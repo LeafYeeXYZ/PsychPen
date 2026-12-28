@@ -1,14 +1,16 @@
 # PsychPen 使用手册
 
-[在线使用](https://psychpen.leafyee.xyz) · [项目首页](../README.md) · [开发和部署](development.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
+[English](en/README.md) · [在线使用](https://psychpen.leafyee.xyz) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
 
 ## 第一次使用
 
-第一次使用时，先打开示例数据，去「统计」选择「单样本 t 检验」，检验「阅读兴趣」的均值是否等于 65。想了解分布和抽样，可以直接打开「工具」，无需导入文件。
+点击「打开示例数据」，在「统计」选择「单样本 t 检验」，检验「阅读兴趣」的均值是否等于 65。分布演示和样本量估计可直接在「工具」使用。
 
 在顶部导航切换工作区。打开「绘图」或「统计」左上角的选择器，先选分类，再根据用途选择具体方法。也可以直接输入中文、英文或缩写，例如 `前后测`、`EFA` 或 `3D`。搜索会跨分类匹配。
 
-用 ↑ ↓ 浏览，← → 在分类和方法之间移动。搜索后按 Enter 可直接选中第一项。按 Esc 收起，保留原来的选择。导航左侧的日月按钮切换明暗主题，右侧打开 AI 助手。
+用 ↑ ↓ 浏览，← → 在分类和方法间移动。Enter 选择，Esc 收起。窄屏只在当前页的图标旁显示文字。
+
+导航栏的语言和日月按钮分别切换中英文和明暗主题。首次使用跟随浏览器，之后记住选择。新报告和复算结果使用当前语言。已有报告、列名和数据保留原文。
 
 首页默认打开 300 行阅读与学习模拟数据。点击「打开示例数据」右侧的箭头，可在「综合示例」「多层与追踪」「潜在剖面」「量表计分与追踪」「统计练习」五份模拟数据之间切换。
 
@@ -31,9 +33,9 @@
 | 不导入数据试用       | [样本量估计、统计量换算和抽样演示](tools.md)                                                              |
 | 让助手协助分析       | [服务设置、隐私和对话示例](assistant.md)                                                                  |
 
-## 参考文献
+## References
 
-- `基础统计` 刘红云. (2023). 教育与心理统计学. 北京师范大学出版社.
-- `进阶统计` 刘红云. (2019). 高级心理统计. 中国人民大学出版社.
-- `中介效应检验` 方杰, 张敏强, 李晓鹏. (2011). 中介效应的三类区间估计方法. 心理科学进展, 19(5), 765–774.
-- `图表库` Li, D., Mei, H., Shen, Y., Su, S., Zhang, W., Wang, J., Zu, M., & Chen, W. (2018). ECharts: A declarative framework for rapid construction of web-based visualization. Visual Informatics, 2(2), 136–146. https://doi.org/10.1016/j.visinf.2018.04.011
+- Liu, H. (2023). _Educational and psychological statistics_ [in Chinese]. Beijing Normal University Press.
+- Liu, H. (2019). _Advanced psychological statistics_ [in Chinese]. China Renmin University Press.
+- Fang, J., Zhang, M.-Q., & Li, X.-P. (2011). [Estimating confidence intervals of mediating effects by using the distribution of the product, bootstrap and Markov chain Monte Carlo methods](https://journal.psych.ac.cn/xlkxjz/EN/Y2011/V19/I5/765). _Advances in Psychological Science, 19_(5), 765–774.
+- Li, D., Mei, H., Shen, Y., Su, S., Zhang, W., Wang, J., Zu, M., & Chen, W. (2018). ECharts: A declarative framework for rapid construction of web-based visualization. _Visual Informatics, 2_(2), 136–146. https://doi.org/10.1016/j.visinf.2018.04.011

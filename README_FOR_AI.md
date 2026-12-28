@@ -1,6 +1,6 @@
 # PsychPen 使用说明
 
-[手册与参考文献](https://github.com/LeafYeeXYZ/PsychPen/tree/main/docs) · [引用](https://github.com/LeafYeeXYZ/PsychPen#引用信息) · [统计方法与使用示例](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/statistics.md)
+[手册与参考文献](https://github.com/LeafYeeXYZ/PsychPen/tree/main/docs) · [Citation](https://github.com/LeafYeeXYZ/PsychPen#citation) · [统计方法与使用示例](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/statistics.md)
 
 「统计」「绘图」左上角可按分类、用途或缩写搜索。显著性 `*`、`**`、`***` 分别对应 p < .05、.01、.001。
 
@@ -31,7 +31,7 @@ AI 默认关闭。在顶部「AI助手」或对话「设置」配置。本机 Ol
 - 数值组升序、文本组中文排序，按有效观测分组。t 检验默认双尾 two.sided。配对计算 A − B，独立样本和 Welch 按页面组序相减。单尾 less（左）或 greater（右）、相减方向有疑问时先澄清。
 - Pearson、Spearman、重复测量方差分析排除所选列有缺失的行。比较超过 10000 对时检查分组或减少变量。不等样本量可选 Tukey–Kramer，异方差可选 Welch 与 Games–Howell。三次及以上测量检查球形性及校正。混合设计用每人一行的组别与有序测量列。
 - 原始分类数据不填频数列，汇总用非负整数频数。2×2 表自动给双侧 Fisher 检验。独立组用 Mann–Whitney U 或 Kruskal–Wallis，配对用 Wilcoxon 或 Friedman。单样本 KS 正态检验有 Lilliefors 校正，至少 5 条有效记录，未拒绝仅代表证据不足。箱线图可按列或组展示，按 1.5 倍四分位距标离群值。
-- 分块回归共用完整样本。调节先解释交互，再看简单斜率和观测范围内的 Johnson–Neyman 区间。W 调节 X → M 或 M → Y 分别用模型 7 或 14，看调节中介指数的 Bootstrap 区间，不能只比较显著性。含协变量、分组、并行或链式路径用多重中介，链式按所选顺序。直接与间接效应反向或总效应接近零时，不把 ab / c 解释为中介百分比。
+- 分块回归共用完整样本。调节先解释交互，再看简单斜率和观测范围内的 Johnson–Neyman 区间。W 调节 X → M 或 M → Y 分别用模型 7 或 14，报告调节中介指数的 Bootstrap 区间。含协变量、分组、并行或链式路径用多重中介，链式按所选顺序。直接与间接效应反向或总效应接近零时，分别报告效应值和区间。
 - 二层嵌套用 HLM，二层变量须在 ID 内恒定，默认分解组内偏差和组均值。纵向长表用 LMM，每行一次测量。检查参照组、交互与随机结构。AR(1) 要求整数时间且被试内时点唯一。比较不同固定效应用同一样本和 ML。
 - LPA 用每人一行的连续指标，类内协方差为零。结合类别规模、熵、重复命中和理论解读。逐行后验概率仅能在当前统计页手动下载，按筛选后行号匹配。
 - EFA 可建议或比较因子数。CFA 每题归属单一因子，强等价得到支持后再比较潜均值。SEM 支持无环方程和残差相关，定义潜变量可估计潜变量中介，多组潜变量路径比较假设载荷等价。有序题用 WLSMV 并整行删除缺失记录，含二分类题时联合检验阈值、载荷与截距。ML 或 MLR 可选 FIML。检查收敛与异常解。

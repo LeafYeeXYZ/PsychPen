@@ -45,11 +45,17 @@ pnpm run dev
 | 构建并本地预览                     | `pnpm run build`，随后 `pnpm run preview` |
 | 汇总前端源代码到 `scripts/code.md` | `node scripts/genCodeMd.ts`               |
 
+### 中英文界面
+
+菜单和复算文件使用固定标识。界面用 `useText()` 或 `menuName`，计算和导出用 `tx`。列名、原始值、表达式和历史报告保持原文。通过占位符插入用户输入，按语言调整语序。新建计算 Worker 时使用 `psychpen-` 加当前语言，浏览器测试覆盖两种语言的报告及导出。
+
+新增方法时同步维护中英文名称、摘要、数据要求和操作说明。运行 `pnpm run methods` 更新[中文](methods.md)和[英文](en/methods.md)示例。发布时同步更新两个 README 的英文引用和 [CITATION.cff](../CITATION.cff) 中的版本、日期及链接。
+
 ### 统计实现与验证
 
 见[发布前检查](verification.md)和[性能对照](performance.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
 
-[统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具，执行 `pnpm run methods` 更新[练习索引](methods.md)。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
+[统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
 48 个统计入口和检验力工具均在浏览器中使用 TypeScript。简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
 

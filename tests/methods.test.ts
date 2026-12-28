@@ -49,12 +49,16 @@ const data = {
 }
 it('目录、稳定编号、操作说明、示例数据和工具入口同步', async () => {
   expect(await readFile('docs/methods.md', 'utf8')).toBe(methodIndex())
+  const guide = await readFile('docs/en/methods.md', 'utf8')
+  expect(guide).toBe(methodIndex('en'))
+  expect(guide.replace('[中文]', '')).not.toMatch(/\p{Script=Han}/u)
   expect(await readFile('public/practice.csv', 'utf8')).toBe(practiceCsv())
   expect(Object.values(labels)).toHaveLength(48)
   expect(new Set(analysisTools.map((t) => t.method))).toEqual(new Set(Object.values(labels)))
   for (const label of Object.values(labels)) {
     const m = statistics[label]
     expect(m.shape && m.guide && m.summary && m.aliases).toBeTruthy()
+    expect(m.enShape && m.enGuide && m.enSummary && m.title).toBeTruthy()
     expect(m.summary).not.toMatch(/[。！？；：，、…!?;:,.]$/)
     const tools = analysisTools.filter(
       (t) => t.method === label && t.schema.safeParse(m.parameters).success,

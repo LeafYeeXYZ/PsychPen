@@ -1,24 +1,21 @@
 # PsychPen
 
-**运行在浏览器内的高性能统计软件。** [在线使用](https://psychpen.leafyee.xyz) · [使用手册](docs/README.md) · [开发和部署](docs/development.md) · [最新发布](https://github.com/LeafYeeXYZ/PsychPen/releases/latest)
+**High-performance statistical software for your browser** · [简体中文](README.zh-CN.md)
 
-|    [导入数据](docs/data.md)    |  [整理变量](docs/variables.md)  | [统计分析](docs/statistics.md)  |
-| :----------------------------: | :-----------------------------: | :-----------------------------: |
-|   ![首页](readme/data-1.png)   |  ![筛选预览](readme/var-5.png)  | ![统计结果](readme/intro-1.png) |
-| ![数据表格](readme/data-2.png) | ![新变量预览](readme/var-6.png) | ![绘图示例](readme/intro-2.png) |
+[Open PsychPen](https://psychpen.leafyee.xyz) · [User guide](docs/en/README.md) · [48 statistical methods](docs/en/methods.md) · [Development](docs/en/development.md) · [Latest release](https://github.com/LeafYeeXYZ/PsychPen/releases/latest)
 
-## 快速上手
+Import a spreadsheet, score a questionnaire, fit a model and export the results to Word or Markdown. Calculations run in your browser. The language icon next to the theme button switches between English and Chinese.
 
-1. 在首页点击「打开示例数据」，或[导入自己的数据](docs/data.md)。计算在浏览器内进行。
-2. 前往「统计」，搜索 `Spearman`，选择「阅读兴趣」和「自主支持」，点击「计算」。综合模拟数据有 300 条完整记录，ρ = .436，双侧 p < .001。
-3. 前往「绘图」，搜索「散点」，用同两列变量画图。报告可保存为 Markdown，图表可保存为 PNG。
+![Spearman correlation between reading interest and autonomy support in 300 simulated observations](readme/en/results.png)
 
-首页「打开示例数据」右侧的箭头可切换五份模拟数据。用[统计练习](docs/methods.md)熟悉各个入口。先用[12 行问卷](docs/study.md)练习计分、核查重复时点和宽长表转换。参照[多层、追踪和潜在剖面教程](docs/cluster-models.md)，可以复现零模型 ICC、组别变化轨迹和剖面分类结果。
+## Try it
 
-[48 个统计入口与使用示例](docs/statistics.md) · [分析记录与复算](docs/records.md) · [编排报告与导出 Word](docs/publication.md) · [11 种图表](docs/plots.md) · [AI 助手](docs/assistant.md) · [分布演示与换算](docs/tools.md) · [更新记录](CHANGELOG.md)
+1. Select **Open example** to load 300 simulated observations.
+2. Open **Statistics**, search for `Spearman`, select `ReadingInterest` and `AutonomySupport`, then choose **Calculate**. You should get ρ = .436, two-tailed p < .001.
+3. In **Plots**, choose **Scatter plot** and use the same columns. Select **Plot**, then **Save image** for a PNG.
 
-[深色主题](readme/intro-3.png) · [手机预览](readme/mobile.png) · [GPL-3.0](LICENSE)
+[Data and privacy](docs/en/README.md#data-and-privacy) · [Scale scoring](docs/en/README.md#score-a-questionnaire) · [Analysis history and reports](docs/en/README.md#save-and-rerun-analyses) · [AI assistant](docs/en/README.md#ai-assistant) · [Mobile view](readme/en/mobile.png) · [GPL-3.0](LICENSE)
 
-## 引用信息
+## Citation
 
-叶一杉. (2026). _PsychPen: AI加持的在线统计分析和数据可视化工具_ (v3.21.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.21.0
+Ye, Y. (2026). _PsychPen: High-performance statistical software for your browser_ (Version 3.22.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.22.0
