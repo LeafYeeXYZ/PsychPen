@@ -1,6 +1,6 @@
 # PsychPen user guide
 
-[Open PsychPen](https://psychpen.leafyee.xyz) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library API](api.md) · [Development](development.md)
+[Open PsychPen](https://psychpen.leaf.place) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library API](api.md) · [Development](development.md)
 
 ## Start with an example
 
@@ -21,6 +21,8 @@ Choose English before opening an example to get English column names. Switching 
 [Home](../../readme/en/home.png) · [Mobile](../../readme/en/mobile.png) · [Dark theme](../../readme/en/dark.png)
 
 ## Data and privacy
+
+The previous address still works. Each domain has its own data, settings and analysis history. To continue at the new address, export your data and reports from the original site, then import the data on the new site.
 
 Drag a file onto Data or choose **Import data**. Supported formats are XLS, XLSX, CSV, TXT, JSON, Numbers, DTA, SAV and Parquet. Workbooks use the first sheet. Use column names in the first row, or an array of records for JSON. For SAV files, review value labels and user-defined missing codes in **Variables → Review fields**.
 
@@ -71,6 +73,8 @@ Use **Power and sample size** before importing data. For a two-tailed Pearson te
 **Statistics and p-values** converts test statistics and probabilities in either direction. For a two-tailed t test with 30 degrees of freedom, p = .05 gives critical values ±2.042272. The normal and t demos let you draw samples or pause a simulation to inspect its distribution. Select **View figure data** for the intervals, counts and percentages.
 
 ## AI assistant
+
+To use a local Ollama server from the [web app](https://psychpen.leaf.place), add `https://psychpen.leaf.place` to [`OLLAMA_ORIGINS`](https://ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama).
 
 Open the AI icon to configure a provider and model. Review the request preview before sending. The browser sends the selected service your messages, shared variable summaries, settings and tool results. Limiting shared context disables tools for that turn. Data changes and downloads require confirmation.
 

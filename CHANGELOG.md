@@ -16,7 +16,7 @@
 
 - Install [psychpen](https://www.npmjs.com/package/psychpen) with `npm install psychpen`. The typed, dependency-free ES modules cover all 48 statistical methods and power analysis. The web app shares the same source.
 - On 240 simulated observations, median warm CFA time was 1.70 ms in PsychPen, 113.75 ms in R and 373.00 ms in webR. The largest absolute difference across 95 unrounded values was below 8.04 × 10⁻⁷.
-- [API reference](docs/en/api.md) · [Benchmarks and numerical agreement](docs/en/benchmarks.md) · [Web app](https://psychpen.leafyee.xyz)
+- [API reference](docs/en/api.md) · [Benchmarks and numerical agreement](docs/en/benchmarks.md) · [Web app](https://psychpen.leaf.place)
 
 通过 `npm install psychpen` 安装与网页版共用源码的 TypeScript 统计库。支持 48 种统计方法和检验力计算，提供完整类型声明，运行时零依赖。
 

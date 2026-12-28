@@ -53,6 +53,8 @@ Run `node tests/plotReference.ts` with local R to compare the unrounded values b
 
 ## Deployment
 
+[psychpen.leaf.place](https://psychpen.leaf.place) uses Cloudflare Workers Builds. Pushes to `main` deploy after CI passes. The previous domain remains attached to the same Worker.
+
 The Cloudflare Vite plugin produces `.cloudflare/output/v1`. The Worker serves static assets and returns 404 for unknown paths. Headers come from `public/_headers` and the build plugin.
 
 To deploy your own instance, configure the Worker name in `cloudflare.config.ts`, run `pnpm exec cf auth login`, check the target account and run `pnpm run deploy`.

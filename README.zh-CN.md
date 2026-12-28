@@ -7,7 +7,7 @@
 
 **纯 TypeScript 统计库与在线统计分析软件**
 
-[在线使用](https://psychpen.leafyee.xyz) · [API 参考](docs/api.md) · [性能对照](docs/benchmarks.md) · [使用手册](docs/README.md) · [English](README.md)
+[在线使用](https://psychpen.leaf.place) · [API 参考](docs/api.md) · [性能对照](docs/benchmarks.md) · [使用手册](docs/README.md) · [English](README.md)
 
 在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版使用同一套统计引擎，支持交互式分析、数据可视化和报告导出。
 

@@ -12,7 +12,7 @@
 
 AI助手默认关闭。首次点击顶部「AI助手」会打开设置。选择服务和模型，打开「启用 AI 辅助分析」，点击「保存设置」。之后可在对话窗口点击「设置」修改配置。升级会保留浏览器中已保存的配置。
 
-- **本机 Ollama** 首次预填的接口地址为 `http://localhost:11434/v1`，示例模型为 [`qwen4:latest`](https://ollama.com/library/qwen4:latest)。请先在本机启动 Ollama 并安装所选模型。[本机接口无需密钥](https://docs.ollama.com/api/authentication)。使用在线版时，请按 [Ollama 跨域设置说明](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) 将 `https://psychpen.leafyee.xyz` 加入 `OLLAMA_ORIGINS`。
+- **本机 Ollama** 首次预填的接口地址为 `http://localhost:11434/v1`，示例模型为 [`qwen4:latest`](https://ollama.com/library/qwen4:latest)。请先在本机启动 Ollama 并安装所选模型。[本机接口无需密钥](https://docs.ollama.com/api/authentication)。使用在线版时，请按 [Ollama 跨域设置说明](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) 将 `https://psychpen.leaf.place` 加入 `OLLAMA_ORIGINS`。
 - **远程服务** 点击服务商按钮预填接口和默认模型。可选 [DeepSeek 的 `deepseek-flash`](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)、[阿里云百炼的 `qwen4-max`](https://help.aliyun.com/zh/model-studio/models) 和 [OpenAI 的 `gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra)。请填写自己的 API 密钥，并确认账户权限、价格及服务商的跨域支持。换到不同来源会清空密钥输入框。
 
 模型需支持流式输出和[工具调用](https://platform.openai.com/docs/guides/function-calling)。基础地址填到 `/v1` 等服务前缀即可，官方 OpenAI 的 GPT-6 系列使用 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)，请求设置 `store: false`，同一对话中的工具回合会带回官方接口提供的加密上下文。其余接口追加 `/chat/completions`。DeepSeek 和百炼默认模型使用非思考模式，便于连续调用工具。

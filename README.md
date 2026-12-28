@@ -7,7 +7,7 @@
 
 **A pure TypeScript statistics library and a browser-based statistical application.**
 
-[Open Web App](https://psychpen.leafyee.xyz) · [API Reference](docs/en/api.md) · [Benchmarks](docs/en/benchmarks.md) · [User Guide](docs/en/README.md) · [简体中文](README.zh-CN.md)
+[Open Web App](https://psychpen.leaf.place) · [API Reference](docs/en/api.md) · [Benchmarks](docs/en/benchmarks.md) · [User Guide](docs/en/README.md) · [简体中文](README.zh-CN.md)
 
 Run statistical analyses in Node.js or the browser, from basic hypothesis tests to structural equation modeling. Use the same statistical engine through an interactive web app with data visualization and report export.
 

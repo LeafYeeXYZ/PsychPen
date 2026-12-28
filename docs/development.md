@@ -99,7 +99,7 @@ pnpm exec cf auth login
 pnpm run deploy
 ```
 
-生产站 [psychpen.leafyee.xyz](https://psychpen.leafyee.xyz) 使用 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) 连接 `LeafYeeXYZ/PsychPen`。推送到 `main` 会自动触发构建，其他分支不发布到生产站。`pnpm run ci` 先生成 Workers 类型，检查格式、lint 和类型，再执行测试并构建。任一步失败都会阻止本次发布。
+生产站 [psychpen.leaf.place](https://psychpen.leaf.place) 使用 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) 连接 `LeafYeeXYZ/PsychPen`。推送到 `main` 会自动触发构建，其他分支不发布到生产站。`pnpm run ci` 先生成 Workers 类型，检查格式、lint 和类型，再执行测试并构建。任一步失败都会阻止本次发布。
 
 | Workers Builds 设置 | 值                                                     |
 | ------------------- | ------------------------------------------------------ |

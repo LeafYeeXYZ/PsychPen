@@ -1,8 +1,10 @@
 # PsychPen 使用手册
 
-[English](en/README.md) · [在线使用](https://psychpen.leafyee.xyz) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [统计库 API](api.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
+[English](en/README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [统计库 API](api.md) · [性能对照](performance.md) · [更新记录](../CHANGELOG.md)
 
 ## 第一次使用
+
+旧网址仍可使用。浏览器按域名分别保存数据、设置和分析记录。要在新网址继续分析，请先在原网址导出数据和报告，再到新网址导入数据。
 
 点击「打开示例数据」，在「统计」选择「单样本 t 检验」，检验「阅读兴趣」的均值是否等于 65。分布演示和样本量估计可直接在「工具」使用。
 

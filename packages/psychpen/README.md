@@ -1,6 +1,6 @@
 # PsychPen
 
-A pure TypeScript statistics library for Node.js and browsers. Run hypothesis tests, regression, psychometrics, mixed models and structural equation models with the same engine as the [web app](https://psychpen.leafyee.xyz).
+A pure TypeScript statistics library for Node.js and browsers. Run hypothesis tests, regression, psychometrics, mixed models and structural equation models with the same engine as the [web app](https://psychpen.leaf.place).
 
 **Zero runtime dependencies · 48 statistical methods · Fully typed**
 
