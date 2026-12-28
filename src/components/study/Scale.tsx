@@ -13,6 +13,7 @@ import {
   Choose,
   Count,
   ResultGrid,
+  StudySelect,
   errorMessage,
   readNumber,
   useConfirmChange,
@@ -257,23 +258,21 @@ export function Scale() {
           </div>
           {message && <p role="status">{message}</p>}
           {!!saved.length && (
-            <label>
-              已应用的量表
-              <select
-                value=""
-                onChange={(e) => {
-                  const picked = saved.find((v) => v.name === e.target.value)
-                  if (picked) choose(picked)
-                }}
-              >
-                <option value="">选择已有规则</option>
-                {saved.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name} · 至少 {s.minimum} 题
-                  </option>
-                ))}
-              </select>
-            </label>
+            <StudySelect
+              title="已应用的量表"
+              value=""
+              set={(name) => {
+                const picked = saved.find((v) => v.name === name)
+                if (picked) choose(picked)
+              }}
+              choices={[
+                ['', '选择已有规则'],
+                ...saved.map((entry): [string, string] => [
+                  entry.name,
+                  `${entry.name} · 至少 ${entry.minimum} 题`,
+                ]),
+              ]}
+            />
           )}
           <label>
             计分列名
@@ -321,16 +320,15 @@ export function Scale() {
           </div>
           <div className="study-pair">
             {numberInput('minimum', '最低有效题数')}
-            <label>
-              计分方式
-              <select
-                value={draft.aggregate}
-                onChange={(e) => patch({ aggregate: e.target.value === 'mean' ? 'mean' : 'sum' })}
-              >
-                <option value="mean">有效题均分</option>
-                <option value="sum">有效题合计</option>
-              </select>
-            </label>
+            <StudySelect<ScaleRule['aggregate']>
+              title="计分方式"
+              value={draft.aggregate}
+              set={(aggregate) => patch({ aggregate })}
+              choices={[
+                ['mean', '有效题均分'],
+                ['sum', '有效题合计'],
+              ]}
+            />
           </div>
           <label>
             额外缺失编码

@@ -1,8 +1,8 @@
 import { createDomRenderer } from '@pierre/words/html'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 
+import { renderMermaid } from '../widgets/mermaid'
 import { chatMarkdownOptions, formatMessage } from './markdown'
-import { renderMermaid } from './mermaid'
 
 import '../../styles/markdown.css'
 

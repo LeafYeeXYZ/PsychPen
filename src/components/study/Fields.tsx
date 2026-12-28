@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useData } from '../../hooks/useData'
 import { useNav, VARIABLE_SUB_PAGES_LABELS as pages } from '../../hooks/useNav'
 import { roles, suggestRole, type Field } from '../../lib/study/fields'
-import { ResultGrid, ResetButton, readNumber, useConfirmChange, words } from './shared'
+import { ResultGrid, StudySelect, ResetButton, readNumber, useConfirmChange, words } from './shared'
 
 type Draft = { info: Field; codes: string; range: boolean; useCodes: boolean }
 function build() {
@@ -154,16 +154,14 @@ export function Fields() {
                 {f.scale ?? (c?.type === '等距或等比数据' ? '数值' : '分类')} · 有效 {c?.valid}
               </p>
             </>,
-            <select
+            <StudySelect<(typeof roles)[number]>
               key="role"
-              aria-label={n + '角色'}
-              value={f.role}
-              onChange={(e) => patch(d, {}, { role: roles.find((r) => r === e.target.value) })}
-            >
-              {roles.map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>,
+              title={n + '角色'}
+              hiddenLabel
+              value={f.role ?? '未指定'}
+              set={(role) => patch(d, {}, { role })}
+              choices={roles.map((r) => [r, r])}
+            />,
             <div key="bounds" className="study-bounds">
               {bound('lower')}
               {bound('upper')}

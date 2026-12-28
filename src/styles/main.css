@@ -285,24 +285,32 @@
     flex-direction: column;
     align-items: center;
     margin: auto;
-    max-width: 100%;
-    padding-block: 1.2rem 2rem;
-  }
-  .graph-paper {
-    width: clamp(14rem, 40vh, 22rem);
-    max-width: 100%;
-    overflow: visible;
+    width: min(35rem, 100%);
+    padding-block: 1.5rem 2.5rem;
   }
   .landing h1 {
-    font-size: clamp(2.65rem, 6.5vh, 3.65rem);
+    display: flex;
+    align-items: center;
+    gap: 0.22em;
+    font-size: clamp(2.45rem, 1.6rem + 4vw, 4rem);
     font-weight: 700;
-    line-height: 1.22;
-    letter-spacing: -0.065em;
-    margin: 0.7rem 0 0.55rem;
+    line-height: 1.2;
+    letter-spacing: -0.06em;
+    margin-block-end: 0.8rem;
+  }
+  .landing h1::before {
+    content: '';
+    width: 1em;
+    height: 1em;
+    flex: none;
+    background: currentColor;
+    mask: url('/psychpen.svg') no-repeat center / contain;
+    forced-color-adjust: none;
   }
   .tagline {
-    font-size: clamp(1rem, 2.5vh, 1.25rem);
-    letter-spacing: 0.09em;
+    font-size: clamp(0.94rem, 0.76rem + 0.94vw, 1.18rem);
+    letter-spacing: 0.055em;
+    text-wrap: balance;
   }
   .drop-zone {
     width: min(35rem, 100%);
@@ -351,9 +359,9 @@
   }
   .landing-actions button {
     gap: 0.375rem;
-    min-height: 2.5rem;
-    padding: 0.4375rem 1rem;
-    font-size: 0.875rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.15rem;
+    font-size: 0.9375rem;
     box-shadow: none;
   }
   .example-choice {
@@ -479,15 +487,6 @@
     .paper-button:hover {
       transform: translateY(-2px);
     }
-    .graph-paper {
-      animation: arrive 0.52s ease-out;
-    }
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
   }
   @media (max-width: 650px) {
     .drop-zone {
@@ -497,15 +496,13 @@
       gap: 0.5rem;
     }
     .landing-actions button {
-      min-height: 2.75rem;
+      font-size: 0.875rem;
+      min-height: 3rem;
       padding-inline: 0.75rem;
     }
     .landing-footer {
       gap: 1rem;
       font-size: 0.75rem;
-    }
-    .graph-paper {
-      width: min(16rem, 78vw);
     }
     .landing-body {
       padding-bottom: 1.8rem;
@@ -519,8 +516,11 @@
     }
   }
   @media (width < 22rem) {
-    .landing-actions button {
-      padding-inline: 0.5rem;
+    .landing-actions {
+      display: grid;
+    }
+    .example-choice button:first-child {
+      flex: 1;
     }
   }
 }

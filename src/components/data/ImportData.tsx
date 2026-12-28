@@ -17,7 +17,6 @@ import { useStates } from '../../hooks/useStates'
 import { ImportTypes } from '../../lib/sheet/formats'
 import { examples, exampleNames, type Example, loadRows } from '../../lib/sheet/load'
 import { Activity } from '../widgets/Activity'
-import { GraphPaper } from './GraphPaper'
 
 const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
@@ -100,9 +99,8 @@ export function ImportData() {
       }}
     >
       <div className="landing-body">
-        <GraphPaper />
         <h1>PsychPen</h1>
-        <p className="tagline">在线统计分析与数据可视化</p>
+        <p className="tagline">运行在浏览器内的高性能统计软件</p>
         <div className="drop-zone">
           <div className="landing-actions">
             <input
@@ -172,7 +170,7 @@ export function ImportData() {
               ))}
             </dialog>
           </div>
-          <div className="import-status">
+          <div className="import-status" role="status">
             {progress ? (
               <>
                 <Activity variant="inline" label={progress} />
@@ -209,10 +207,6 @@ export function ImportData() {
         <a href={repo + '/tree/main/docs'} target="_blank" rel="noreferrer">
           <BookOpen size={14} />
           使用手册
-        </a>
-        <a href="https://leaf.place/Posts/FaceIdentify" target="_blank" rel="noreferrer">
-          示例来源
-          <ArrowUpRight size={13} />
         </a>
         <a href={repo} title="GPL-3.0" target="_blank" rel="noreferrer">
           GitHub v{version}

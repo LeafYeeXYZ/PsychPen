@@ -149,7 +149,7 @@ export function App() {
   }, [])
   useEffect(() => {
     document.title =
-      'PsychPen · ' + (hasData || page !== '数据' ? page : '在线统计分析与数据可视化')
+      'PsychPen · ' + (hasData || page !== '数据' ? page : '运行在浏览器内的高性能统计软件')
   }, [page, hasData])
   const content = (
     <>

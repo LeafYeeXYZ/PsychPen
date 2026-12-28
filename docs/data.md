@@ -8,7 +8,7 @@
 
 文件在后台线程中解析和导出，按照文件格式加载所需模块。读取阶段可点击「取消导入」，生成文件时可点击「取消导出」。汇总变量和保存数据时请等待处理完成。
 
-「打开示例数据」直接加载综合示例。点击右侧箭头，还能选择[多层与追踪](../public/mixed.csv)、[潜在剖面](../public/profiles.csv)、[量表计分与追踪](../public/questionnaire.csv)或[统计练习](../public/practice.csv)。各个统计入口都有[练习参数](methods.md)。参照[多层与剖面教程](cluster-models.md)或[问卷教程](study.md)核对结果。
+「打开示例数据」直接加载[阅读与学习综合示例](../public/demo.csv)。三组各 100 人，包括前测、后测、追踪和九道五级题。五份示例均为模拟数据，不代表实际研究发现。点击右侧箭头，还能选择[多层与追踪](../public/mixed.csv)、[潜在剖面](../public/profiles.csv)、[量表计分与追踪](../public/questionnaire.csv)或[统计练习](../public/practice.csv)。各个统计入口都有[练习参数](methods.md)。参照[多层与剖面教程](cluster-models.md)或[问卷教程](study.md)核对结果。
 
 导入带变量说明的 SAV 文件后，先在「变量核对」确认缺失码和值标签。标签仅用于显示，分析和数据导出使用实际值。
 

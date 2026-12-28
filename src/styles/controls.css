@@ -132,10 +132,22 @@
   cursor: pointer;
   color: var(--accent);
 }
-.model-help img {
-  margin-top: 0.75rem;
+.model-help figure {
+  margin: 0.75rem auto 0;
+  overflow-wrap: anywhere;
+}
+.model-help svg.pele {
+  display: block;
   width: 100%;
-  background: white;
+  height: auto;
+  --pele-bg: var(--surface);
+  --pele-fg: var(--line);
+  --pele-line: var(--line);
+  --pele-muted: var(--muted);
+  --pele-surface: var(--soft);
+  --pele-border: var(--field);
+  --pele-accent: var(--accent);
+  --pele-font: inherit;
 }
 .form-actions {
   position: sticky;

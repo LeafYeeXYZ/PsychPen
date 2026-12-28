@@ -178,9 +178,9 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () =
       },
       signal,
     )
-    // R: sqrt(uniroot(function(z) pchisq(3.0410259,1,ncp=z)-.05,c(0,50))$root/85)
-    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .368]')
-    expect(report).toContain('3.041')
+    // R: sqrt(uniroot(function(z) pchisq(1.204,1,ncp=z)-.05,c(0,50))$root/300)
+    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .148]')
+    expect(report).toContain('1.204')
   }, 160000)
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {
     const report = await structuralReport(data, pathModel, signal)

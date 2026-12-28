@@ -6,7 +6,7 @@
 
 ## 数据和设置
 
-首页可手动导入或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet、JSON 对象数组。工作簿取首表，首行为列名。无数据时可确认打开 demo 综合示例、mixed 多层与追踪、profiles 潜在剖面、questionnaire 量表计分与追踪或 practice 统计练习。导出支持 xlsx、csv、numbers、json。清除只影响本站数据。存储不可用时提醒刷新前导出。
+首页可手动导入或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet、JSON 对象数组。工作簿取首表，首行为列名。无数据时可确认打开 demo 阅读与学习综合模拟数据、mixed 多层与追踪、profiles 潜在剖面、questionnaire 量表计分与追踪或 practice 统计练习。导出支持 xlsx、csv、numbers、json。清除只影响本站数据。存储不可用时提醒刷新前导出。
 
 统计在浏览器内计算。Logistic 回归和检验力全部使用 TypeScript。需 webR 的方法按需加载 psych、lavaan、semTools 或 nlme 及其依赖。
 

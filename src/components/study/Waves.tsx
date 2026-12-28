@@ -17,6 +17,7 @@ import {
   Choose,
   Count,
   ResultGrid,
+  StudySelect,
   ResetButton,
   errorMessage,
   useConfirmChange,
@@ -185,21 +186,17 @@ export function Waves() {
               <Choose title="时点" value={time} set={setTime} cols={cols} />
               <Choose title="组别" value={group} set={setGroup} cols={cols} optional />
               <Choose title="核查用得分" value={score} set={setScore} cols={cols} optional />
-              <label>
-                重复和缺失键
-                <select
-                  value={policy}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    if (v === 'first' || v === 'last' || v === 'ask' || v === 'hold') setPolicy(v)
-                  }}
-                >
-                  <option value="ask">检查后再决定</option>
-                  <option value="hold">暂缓全部重复记录</option>
-                  <option value="first">每个重复键保留首条</option>
-                  <option value="last">每个重复键保留末条</option>
-                </select>
-              </label>
+              <StudySelect<Policy>
+                title="重复和缺失键"
+                value={policy}
+                set={setPolicy}
+                choices={[
+                  ['ask', '检查后再决定'],
+                  ['hold', '暂缓全部重复记录'],
+                  ['first', '每个重复键保留首条'],
+                  ['last', '每个重复键保留末条'],
+                ]}
+              />
               <p>缺少被试或时点时，明确选择处理方式后才会暂缓对应记录。首条和末条按当前行序确定</p>
             </>
           ) : inverse && auto ? (

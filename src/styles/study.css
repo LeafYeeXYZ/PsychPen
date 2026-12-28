@@ -38,6 +38,7 @@
 }
 .study-content p,
 .study-form p {
+  text-wrap: pretty;
   font-size: 0.835rem;
   line-height: 1.75;
   color: var(--muted);
@@ -68,7 +69,7 @@
   line-height: 1.6;
 }
 :is(.study-form, .study-content, .sheet-dialog)
-  :is(input:not([type='checkbox'], [type='file']), select, textarea) {
+  :is(input:not([type='checkbox'], [type='file'], .ant-select *), textarea) {
   display: block;
   box-sizing: border-box;
   min-height: 2.24rem;
@@ -79,13 +80,30 @@
   font-weight: 400;
   line-height: 1.5;
   padding: 0.38rem 0.52rem;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
+  border: 1px solid var(--field);
+  border-radius: 0;
   color: var(--line);
   background: var(--surface);
 }
-:is(.study-content, .study-form, .sheet-dialog) select {
-  cursor: pointer;
+.study-select {
+  min-width: 0;
+}
+.study-select label:not(.sr-only) {
+  display: block;
+  margin-bottom: 0.36rem;
+  line-height: 1.6;
+  font-weight: 600;
+}
+.study-select .ant-select {
+  background: var(--surface);
+  color: var(--line);
+}
+.study-select .ant-select-suffix {
+  color: var(--muted);
+}
+.study-select .ant-select-focused {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 :is(.study-form, .study-content, .sheet-dialog) input[type='checkbox'] {
   accent-color: var(--accent);
@@ -95,11 +113,12 @@
   margin-inline-end: 0.25rem;
   cursor: pointer;
 }
-:is(.study-form, .study-content, .sheet-dialog) :is(input, select, summary):focus-visible {
+:is(.study-form, .study-content, .sheet-dialog)
+  :is(input:not(.ant-select *), summary):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-:is(.study-form, .sheet-dialog) label :is(input:not([type='checkbox']), select),
+:is(.study-form, .sheet-dialog) label input:not([type='checkbox']),
 .study-form legend {
   margin-block: 0.36rem 0;
 }
@@ -231,7 +250,7 @@
 .review-grid tr:hover > td {
   background: var(--soft);
 }
-.field-review .review-grid :is(input[type='text'], select) {
+.field-review .review-grid :is(input[type='text']:not(.ant-select *), .study-select) {
   min-width: 7rem;
 }
 .field-review .review-grid td:first-child {
@@ -293,7 +312,11 @@
 }
 @media (pointer: coarse) {
   :is(.study-form, .study-content, .sheet-dialog)
-    :is(input:not([type='checkbox'], [type='file']), select, textarea) {
+    :is(input:not([type='checkbox'], [type='file'], .ant-select *), textarea) {
+    font-size: 1rem;
+    min-height: 2.625rem;
+  }
+  .study-select .ant-select {
     font-size: 1rem;
     min-height: 2.625rem;
   }

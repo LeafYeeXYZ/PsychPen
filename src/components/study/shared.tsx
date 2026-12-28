@@ -1,5 +1,6 @@
+import { Select } from 'antd'
 import { ChevronLeft, ChevronRight, Check, Undo2 } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useStates } from '../../hooks/useStates'
@@ -191,6 +192,38 @@ export function ResetButton({ ask }: { ask: (request: Request) => void }) {
     </button>
   ) : null
 }
+export function StudySelect<T extends string>({
+  title,
+  value,
+  set,
+  choices,
+  search = false,
+  hiddenLabel = false,
+}: {
+  title: string
+  value: T
+  set: (value: T) => void
+  choices: [T, string][]
+  search?: boolean
+  hiddenLabel?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="study-select">
+      <label className={hiddenLabel ? 'sr-only' : undefined} htmlFor={id}>
+        {title}
+      </label>
+      <Select<T>
+        id={id}
+        className="w-full"
+        value={value}
+        showSearch={search && { optionFilterProp: 'label' }}
+        onChange={set}
+        options={choices.map(([key, label]) => ({ value: key, label }))}
+      />
+    </div>
+  )
+}
 export function Choose({
   title,
   value,
@@ -205,17 +238,16 @@ export function Choose({
   optional?: boolean
 }) {
   return (
-    <label>
-      {title}
-      <select value={value} onChange={(e) => set(e.target.value)}>
-        <option value="">{optional ? '不指定' : '请选择'}</option>
-        {cols.map((c) => (
-          <option key={c.name} value={c.name}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <StudySelect
+      title={title}
+      value={value}
+      set={set}
+      search
+      choices={[
+        ['', optional ? '不指定' : '请选择'],
+        ...cols.map((c): [string, string] => [c.name, c.name]),
+      ]}
+    />
   )
 }
 export function Count({ name, value }: { name: string; value: ReactNode }) {
