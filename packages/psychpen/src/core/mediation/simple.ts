@@ -41,10 +41,7 @@ export class SimpleMediationModel {
     this.y = y
     const x2m = new LinearRegressionOne(x, m)
     const x2y = new LinearRegressionOne(x, y)
-    const xm2y = new LinearRegressionStandard(
-      x.map((_, i) => [x[i], m[i]]),
-      y,
-    )
+    const xm2y = new LinearRegressionStandard({ columns: [x, m] }, y)
     this.c = x2y.b1
     this.cT = x2y.t
     this.cP = x2y.p

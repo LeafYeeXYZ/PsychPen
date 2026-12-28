@@ -20,6 +20,7 @@ import {
   linearMixedModel,
   describe as summarize,
 } from 'psychpen'
+import { LinearRegressionStandard } from 'psychpen/regression'
 import { cfa as confirmatory } from 'psychpen/sem'
 import { describe, it, expect } from 'vite-plus/test'
 
@@ -62,6 +63,16 @@ describe('public statistics API', () => {
     expect(r2).toBeCloseTo(0.64, 14)
     expect(summarize(b)).toMatchObject({ n: 5, median: 3, q1: 2, q3: 4, variance: 2.5 })
     expect(b).toEqual([1, 3, 2, 5, 4])
+  })
+  it('fits predictor columns directly and constructs equivalent rows for diagnostics', () => {
+    const iv = x.map((value, i) => [value, m[i], w[i]])
+    const baseline = new LinearRegressionStandard(iv, y)
+    const model = linearRegression([x, m, w], y)
+    expect(model.coefficients).toEqual(baseline.coefficients)
+    expect(model.standardErrors).toEqual(baseline.standardErrors)
+    expect(model.diagnostics()).toEqual(baseline.diagnostics())
+    expect(model.iv).toEqual(iv)
+    expect(model.calc(iv[8])).toBe(baseline.calc(iv[8]))
   })
   it('distinguishes missing inputs, invalid counts and zero discordance', () => {
     expect(() => pearson(x, y.slice(1))).toThrow()

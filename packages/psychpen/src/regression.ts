@@ -13,7 +13,8 @@ import { columns, vector, isMatrix } from './validation.ts'
 /** Fit an intercept plus one predictor vector or a list of predictor columns. */
 export function linearRegression(x: number[] | number[][], y: number[]) {
   const predictors = isMatrix(x) ? x : [x]
-  return new LinearRegressionStandard(designRows(predictors, y), y)
+  columns([y, ...predictors], 2, predictors.length + 2)
+  return new LinearRegressionStandard({ columns: predictors }, y)
 }
 
 function designRows(predictors: number[][], y: number[]) {

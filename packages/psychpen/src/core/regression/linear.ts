@@ -58,13 +58,18 @@ function explained(before: number, after: number) {
 // 先减去原点再计算均值，保留大时间戳等数值列的小幅波动。
 function columnStats(values: number[]) {
   const origin = values[0]
-  const offset = values.reduce((total, v) => total + (v - origin), 0) / values.length
-  const squares = values.reduce((total, v) => total + (v - origin - offset) ** 2, 0)
+  let offset = 0,
+    squares = 0
+  for (let i = 0; i < values.length; i++) offset += values[i] - origin
+  offset /= values.length
+  for (let i = 0; i < values.length; i++) squares += (values[i] - origin - offset) ** 2
   return { mean: origin + offset, offset, squares, std: Math.sqrt(squares / (values.length - 1)) }
 }
 
+type Predictors = number[][] | { columns: number[][] }
+
 abstract class RegressionData {
-  #iv: number[][]
+  #iv: Predictors
   #dv: number[]
   protected readonly n: number
   protected readonly k: number
@@ -78,10 +83,11 @@ abstract class RegressionData {
   readonly ivMeans: number[]
   readonly ivStds: number[]
 
-  constructor(iv: number[][], dv: number[]) {
+  constructor(iv: Predictors, dv: number[]) {
     this.n = dv.length
-    this.k = iv[0]?.length ?? 0
-    if (iv.length !== this.n)
+    const byRow = Array.isArray(iv)
+    this.k = byRow ? (iv[0]?.length ?? 0) : iv.columns.length
+    if (byRow ? iv.length !== this.n : iv.columns.some((col) => col.length !== this.n))
       throw new TypeError(
         tx(
           '自变量与因变量的样本量须相同',
@@ -89,7 +95,7 @@ abstract class RegressionData {
         ),
       )
     if (!this.k) throw new TypeError(tx('至少需要一个自变量', 'Choose at least one predictor'))
-    if (iv.some((row) => row.length !== this.k))
+    if (byRow && iv.some((row) => row.length !== this.k))
       throw new TypeError(
         tx('每行的自变量数须相同', 'Every row must contain the same number of predictors'),
       )
@@ -107,14 +113,21 @@ abstract class RegressionData {
     this.dvStd = outcome.std
     this.dvOffset = outcome.offset
     this.SSt = outcome.squares
-    const predictors = iv[0].map((_, i) => columnStats(iv.map((row) => row[i])))
+    const predictors = byRow
+      ? iv[0].map((_, i) => columnStats(iv.map((row) => row[i])))
+      : iv.columns.map(columnStats)
     this.ivMeans = predictors.map((p) => p.mean)
     this.ivStds = predictors.map((p) => p.std)
-    this.#ivOrigins = [...iv[0]]
+    this.#ivOrigins = byRow ? [...iv[0]] : iv.columns.map((col) => col[0])
     this.#ivOffsets = predictors.map((p) => p.offset)
   }
 
-  get iv() {
+  get iv(): number[][] {
+    // Column-based callers only need rows for observation-level diagnostics.
+    if (!Array.isArray(this.#iv)) {
+      const { columns } = this.#iv
+      this.#iv = this.#dv.map((_, i) => columns.map((col) => col[i]))
+    }
     return this.#iv
   }
 
@@ -729,9 +742,9 @@ export class LinearRegressionStandard extends RegressionData {
 	 * console.log(lr.calc([6, 7]))
 	 * ```
 	 */
-  constructor(iv: number[][], dv: number[]) {
+  constructor(iv: Predictors, dv: number[]) {
     super(iv, dv)
-    this.#fitRegression()
+    this.#fitRegression(Array.isArray(iv) ? undefined : iv.columns)
   }
 
   /**
@@ -843,16 +856,22 @@ export class LinearRegressionStandard extends RegressionData {
    * 拟合回归模型
    * @private
    */
-  #fitRegression(): void {
+  #fitRegression(raw?: number[][]): void {
     if (!this.dvStd || this.ivStds.some((s) => !s))
       throw new Error(
         tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
       )
     // 标准化自变量 Z 和中心化因变量 y，避免原始设计矩阵的截距列与大数值列近乎共线。
-    const columns = this.ivStds.map((scale, i) =>
-      this.iv.map((row) => this.centeredPredictor(row[i], i) / scale),
-    )
-    const y = this.dv.map((v) => v - this.dv[0] - this.dvOffset)
+    const columns = this.ivStds.map((scale, j) => {
+      const col = Array<number>(this.n)
+      const source = raw?.[j]
+      for (let i = 0; i < this.n; i++) {
+        col[i] = this.centeredPredictor(source ? source[i] : this.iv[i][j], j) / scale
+      }
+      return col
+    })
+    const y = Array<number>(this.n)
+    for (let i = 0; i < this.n; i++) y[i] = this.dv[i] - this.dv[0] - this.dvOffset
     const inverse = inverseGram(columns)
     this.vif = inverse.map((row, i) => Math.max(1, row[i] * (this.n - 1)))
     // 对高度相关的自变量，初解可能残留数值误差。用同一逆矩阵拟合中心化残差，
@@ -866,7 +885,15 @@ export class LinearRegressionStandard extends RegressionData {
       for (let j = 0; j < this.k; j++) {
         this.coefficients[j + 1] += dot(inverse[j], cross) / this.ivStds[j]
       }
-      residuals = this.iv.map((row, i) => y[i] - this.predictCentered(row, this.coefficients))
+      if (pass === 0) residuals = Array<number>(this.n)
+      for (let i = 0; i < this.n; i++) {
+        let fitted = 0
+        for (let j = 0; j < this.k; j++) {
+          const value = raw ? raw[j][i] : this.iv[i][j]
+          fitted += this.coefficients[j + 1] * this.centeredPredictor(value, j)
+        }
+        residuals[i] = y[i] - fitted
+      }
       this.SSe = dot(residuals, residuals)
       if (isNegligibleSS(this.SSe, this.SSt)) break
     }
