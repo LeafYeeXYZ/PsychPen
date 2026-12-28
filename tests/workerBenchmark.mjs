@@ -7,6 +7,9 @@ import { resolve as resolvePath } from 'node:path'
 import { build } from 'vite-plus'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
+const models = process.argv[2] === '3.21'
+if (process.argv[2] && !models && process.argv[2] !== '3.19')
+  throw Error('用法：node tests/workerBenchmark.mjs [3.19|3.21]')
 const files = new Map()
 for (const worker of [false, true]) {
   const name = worker ? 'worker' : 'direct'
@@ -19,6 +22,9 @@ for (const worker of [false, true]) {
       alias: worker
         ? []
         : [
+            { find: /^.*\/runFactors$/, replacement: resolvePath('tests/fixtures/factors.ts') },
+            { find: /^.*\/runMixed$/, replacement: resolvePath('tests/fixtures/mixed.ts') },
+            { find: /^.*\/runLatent$/, replacement: resolvePath('tests/fixtures/latent.ts') },
             {
               find: /^.*\/run(?:Bootstrap|Mediation|Profiles)$/,
               replacement: resolvePath('tests/fixtures/mainThread.ts'),
@@ -28,7 +34,11 @@ for (const worker of [false, true]) {
     build: {
       write: false,
       minify: true,
-      lib: { entry: 'tests/workerCases.ts', formats: ['es'], fileName: () => 'test.js' },
+      lib: {
+        entry: models ? 'tests/workerModels.ts' : 'tests/workerCases.ts',
+        formats: ['es'],
+        fileName: () => 'test.js',
+      },
     },
   })
   const outputs = [builds].flat().flatMap((bundle) => bundle.output)
@@ -57,7 +67,11 @@ function sample(name) {
   )
 }
 async function measure({ task, B, n, rounds, data, cancel }) {
-  const rows = Array.from({ length: n }, (_, i) => ({ ...data[i % data.length] }))
+  const rows = Array.from({ length: n }, (_, i) => {
+    const row = { ...data[i % data.length] }
+    if (task === 'hlm' || task === 'lmm') row.被试 += 36 * Math.floor(i / data.length)
+    return row
+  })
   const record = { worker: [], direct: [] }
   let reference
   for (let round = -1; round < rounds; round++) {
@@ -116,17 +130,37 @@ try {
   })
   console.log('Chromium', browser.version(), process.version, process.arch)
   const practice = sample('practice'),
-    profiles = sample('profiles')
-  for (const [task, B, n, cancel] of [
-    ['parallel', 100, 240],
-    ['simple', 5000, 240],
-    ['parallel', 5000, 240],
-    ['model7', 5000, 240],
-    ['profiles', 0, 180],
-    ['parallel', 5000, 12000],
-    ['parallel', 50000, 240, true],
-  ]) {
-    const data = task === 'profiles' ? profiles : practice
+    profiles = sample('profiles'),
+    mixed = sample('mixed')
+  const cases = models
+    ? [
+        ...[240, 12000].flatMap((n) => [
+          ['omega', 0, n],
+          ['efa', 100, n],
+          ['cfa', 0, n],
+          ['cfaOrdinal', 0, n],
+          ['sem', 0, n],
+          ['semBootstrap', 100, n],
+        ]),
+        ...[169, 5070].flatMap((n) => [
+          ['hlm', 0, n],
+          ['lmm', 0, n],
+        ]),
+        ['cfaOrdinal', 0, 12000, true],
+        ['semBootstrap', 10000, 240, true],
+      ]
+    : [
+        ['parallel', 100, 240],
+        ['simple', 5000, 240],
+        ['parallel', 5000, 240],
+        ['model7', 5000, 240],
+        ['profiles', 0, 180],
+        ['parallel', 5000, 12000],
+        ['parallel', 50000, 240, true],
+      ]
+  for (const [task, B, n, cancel] of cases) {
+    const data =
+      task === 'profiles' ? profiles : task === 'hlm' || task === 'lmm' ? mixed : practice
     if (n % data.length) throw Error('示例行数变动')
     const rounds = cancel ? 3 : 7
     closed.length = 0

@@ -1,8 +1,10 @@
 import { getInstanceByDom } from 'echarts/core'
+import { strFromU8, unzipSync } from 'fflate'
 
 import { chartFor, watchChart } from '../src/hooks/useChart'
 import { useStates } from '../src/hooks/useStates'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
+import { cfaReport } from '../src/lib/calculates/cfaReport'
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { efaReport } from '../src/lib/calculates/efaReport'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
@@ -13,17 +15,24 @@ import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixe
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { powerReport } from '../src/lib/calculates/power'
-import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
 import { rankReport } from '../src/lib/calculates/rankReports'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
+import { reportLabel } from '../src/lib/calculates/reportLabel'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { profileReport } from '../src/lib/calculates/runProfiles'
+import { structuralReport } from '../src/lib/calculates/structural'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
 import { chartPNG } from '../src/lib/downloadImage'
 import { renderMarkdown } from '../src/lib/markdown'
+import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
+import { bookItems, initialSettings, sections } from '../src/lib/publication/book'
 import { printChart } from '../src/lib/publication/capture'
+import { generateBook } from '../src/lib/publication/export'
+import { entryOf, type Entry } from '../src/lib/records/archive'
+import { newStudy } from '../src/lib/records/recipe'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
+import { analysisTools } from '../src/tools/funcs/statistics'
 
 function get<T>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
@@ -370,11 +379,81 @@ async function checkNative(signal: AbortSignal) {
     check(recommendation.includes('**' + expected + ' 人**'), '样本量不符 ' + kind)
   }
   note('有序和多项 Logistic、t 和 F 设计检验力取消与复算通过')
-  const { active, idle } = rSessionCounts()
-  check(!active && !idle && !activeWorkers(), '原生计算启动或遗留了后台任务')
+  check(!activeWorkers(), '原生计算启动或遗留了后台任务')
   note(
-    'McNemar、偏相关、Welch、Pearson 检验力、正态性、ICC、重复测量和四种秩检验通过，后台任务和 R 会话均为 0',
+    'McNemar、偏相关、Welch、Pearson 检验力、正态性、ICC、重复测量和四种秩检验通过，后台任务为 0',
   )
+}
+
+const clean = (text: string) => !/TypeScript|WebAssembly|webR|Worker|原生\s*TS/i.test(text)
+async function checkExamples(signal: AbortSignal) {
+  const template = document.createElement('template')
+  let count = 0,
+    tables = 0
+  for (const sample of ['practice', 'mixed', 'profiles'] as const) {
+    const { cols, data } = prepareRows((await loadRows(undefined, signal, sample)).rows)
+    const { dataCols, dataRows } = calculate(cols, data)
+    const study = await newStudy(data, dataCols)
+    const entries: Entry[] = []
+    for (const label of Object.values(labels)) {
+      const method = statistics[label]
+      if (method.sample !== sample) continue
+      signal.throwIfAborted()
+      const tool = analysisTools.find(
+        (t) => t.method === label && t.schema.safeParse(method.parameters).success,
+      )
+      if (!tool) throw Error('缺少示例入口 ' + label)
+      const { columns } = tool.resolve(method.parameters, dataCols)
+      const result = await tool.execute(method.parameters, {
+        rows: dataRows,
+        cols: dataCols,
+        signal,
+      })
+      const entry = entryOf(result, columns, study, dataRows, 'manual')
+      template.innerHTML = renderMarkdown(entry.report)
+      check(
+        template.content.textContent.trim() && clean(template.content.textContent),
+        '报告正文异常 ' + label,
+      )
+      const rendered = template.content.querySelectorAll('table')
+      for (const t of rendered) {
+        check(
+          t.rows.length > 1 &&
+            Array.from(t.rows).every((row) => row.cells.length === t.rows[0].cells.length),
+          '表格列数不一致 ' + label,
+        )
+      }
+      check(!activeWorkers(), '报告任务未释放 ' + label)
+      entries.push(entry)
+      tables += rendered.length
+      count++
+    }
+    const content = sections(bookItems(entries), initialSettings, study)
+    const output = (kind: 'md' | 'docx') =>
+      generateBook(content, initialSettings, kind, signal, () => {})
+    const markdown = await (await output('md')).text()
+    check(
+      clean(markdown.replaceAll(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, '')),
+      'Markdown 导出包含实现说明',
+    )
+    const bytes = new Uint8Array(await (await output('docx')).arrayBuffer())
+    const name = 'word/document.xml'
+    const xml = unzipSync(bytes, { filter: (f) => f.name === name })[name]
+    const doc = new DOMParser().parseFromString(strFromU8(xml), 'application/xml')
+    const text = doc.documentElement.textContent
+    check(
+      !doc.querySelector('parsererror') && clean(text) && text.includes(initialSettings.title),
+      'Word 导出正文异常',
+    )
+    for (const section of content)
+      if (section.item.kind !== 'chart') {
+        check(text.includes(section.caption), 'Word 缺少 ' + section.caption)
+        check(markdown.includes(reportLabel(section.caption)), 'Markdown 缺少 ' + section.caption)
+      }
+    check(!activeWorkers(), '导出任务未释放')
+  }
+  check(count === 48, '示例数量变动')
+  note(count + ' 个统计示例，渲染 ' + tables + ' 张表，Markdown 与 Word 导出通过')
 }
 
 async function run(signal: AbortSignal) {
@@ -430,19 +509,46 @@ async function run(signal: AbortSignal) {
       },
       s,
     )
-  for (const fn of [hlm, lmm, omega]) await cancel(fn)
-  const controller = new AbortController()
-  const untrack = trackTask(controller.signal, () => controller.abort())
-  try {
-    await efa(controller.signal, 1000)
-    throw new Error('EFA 未在计算中取消')
-  } catch (reason) {
-    if (reason !== controller.signal.reason) throw reason
-  } finally {
-    untrack()
+  const factors = [
+    { name: 'A', items: variables.slice(0, 4) },
+    { name: 'B', items: variables.slice(4) },
+  ]
+  const cfa = (s: AbortSignal) =>
+    cfaReport(practice, { factors, estimator: 'WLSMV', missing: 'listwise', group: '组别' }, s)
+  const sem = (s: AbortSignal, B = 100) =>
+    structuralReport(
+      practice,
+      {
+        estimator: 'ML',
+        missing: 'listwise',
+        B,
+        seed: 2026,
+        equations: [
+          { outcome: '动机', predictors: ['支持'] },
+          { outcome: '投入', predictors: ['动机', '支持'] },
+        ],
+      },
+      s,
+    )
+  for (const fn of [hlm, lmm, omega, cfa, sem]) await cancel(fn)
+  for (const [name, job] of [
+    ['EFA', (s: AbortSignal) => efa(s, 1000)],
+    ['有序 CFA', cfa],
+    ['SEM', (s: AbortSignal) => sem(s, 10000)],
+  ] as const) {
+    const controller = new AbortController()
+    const untrack = trackTask(controller.signal, () => controller.abort())
+    try {
+      await job(controller.signal)
+      throw new Error(name + ' 未在计算中取消')
+    } catch (reason) {
+      if (reason !== controller.signal.reason) throw reason
+    } finally {
+      untrack()
+    }
+    check(!activeWorkers(), name + ' 取消未释放任务')
   }
-  check(!activeWorkers() && !rSessionCounts().active, '取消未释放任务')
-  note('Omega、平行分析、多层与追踪模型取消通过')
+  note('Omega、平行分析、多层与追踪模型、CFA、SEM 取消通过')
   let start = performance.now()
   for (let round = 1; round <= 10; round++) {
     signal.throwIfAborted()
@@ -450,9 +556,23 @@ async function run(signal: AbortSignal) {
     const duration = Math.round(performance.now() - start)
     check(mixed.length === 169 && result.includes('ICC = <i>.573'), 'HLM 数值偏差')
     check((await omega(signal)).includes('<i>.863</i>'), 'Omega 数值偏差')
-    const factors = await efa(signal)
+    const measurement = await cfa(signal)
     check(
-      factors.report.includes('平行分析建议 2 个因子') && factors.chart.series.length === 3,
+      measurement.includes('85.663') &&
+        measurement.includes('潜均值差') &&
+        !measurement.includes('拟合失败'),
+      '有序 CFA 等价性异常',
+    )
+    const paths = await sem(signal)
+    check(
+      paths.includes('有效 100 / 100 次') &&
+        paths.includes('特定间接') &&
+        paths.includes('Boot SE'),
+      'SEM 重抽样异常',
+    )
+    const exploration = await efa(signal)
+    check(
+      exploration.report.includes('平行分析建议 2 个因子') && exploration.chart.series.length === 3,
       'EFA 数值偏差',
     )
     const growth = await lmm(signal)
@@ -482,13 +602,8 @@ async function run(signal: AbortSignal) {
     } finally {
       release()
     }
-    const { active, idle } = rSessionCounts()
     check(
-      !host.querySelector('canvas') &&
-        !getInstanceByDom(host) &&
-        activeWorkers() === 0 &&
-        active === 0 &&
-        idle === 0,
+      !host.querySelector('canvas') && !getInstanceByDom(host) && activeWorkers() === 0,
       '资源未释放',
     )
     const heap =
@@ -498,10 +613,11 @@ async function run(signal: AbortSignal) {
       'usedJSHeapSize' in performance.memory
         ? '，JS 堆约 ' + Math.round(Number(performance.memory.usedJSHeapSize) / 1048576) + ' MiB'
         : ''
-    note(`第 ${round} 轮　HLM ${duration} ms，后台任务 0，图表 0，空闲 R ${idle}${heap}`)
+    note(`第 ${round} 轮　HLM ${duration} ms，后台任务 0，图表 0${heap}`)
     start = performance.now()
   }
-  note('全部通过，空闲会话 0')
+  await checkExamples(signal)
+  note('全部通过，后台任务 0')
 }
 
 const listeners = new AbortController()
@@ -514,7 +630,6 @@ function begin() {
   void run(current.signal)
     .catch((reason) => note(current?.signal.aborted ? '已停止' : String(reason)))
     .finally(() => {
-      closeR()
       current?.abort()
       current = undefined
       button.disabled = false
@@ -524,7 +639,6 @@ function begin() {
 button.addEventListener('click', begin, { signal: listeners.signal })
 function halt() {
   current?.abort()
-  closeR()
 }
 stop.addEventListener('click', halt, { signal: listeners.signal })
 window.addEventListener('pagehide', halt, { signal: listeners.signal })
