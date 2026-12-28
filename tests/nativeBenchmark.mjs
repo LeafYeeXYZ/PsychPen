@@ -15,9 +15,12 @@ const byVersion = {
   3.17: ['model7', 'model14', 'parallel', 'serialGroup'],
   3.18: ['binary', 'binaryFactor'],
   3.19: ['ordinal', 'multinomial'],
+  '3.20': ['homoReliabilityReport', 'efaReport', 'multilevelReport', 'longitudinalReport'],
 }
 const methods = byVersion[target]
+const models = target === '3.20'
 const mediation = target === '3.17'
+const threaded = models || mediation
 const rank = target === '3.15'
 function category(key) {
   return key === 'ordinal' || key === 'multinomial'
@@ -39,7 +42,7 @@ if (
   (!['small', 'large'].includes(mode) && !(rank && mode === 'exact'))
 )
   throw new Error(
-    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18|3.19]，exact 仅用于 3.15',
+    '用法：node tests/nativeBenchmark.mjs 旧版资源目录 [small|large|exact] [3.13|3.14|3.15|3.16|3.17|3.18|3.19|3.20]，exact 仅用于 3.15',
   )
 const { chromium } = createRequire(import.meta.url)('playwright')
 const rounds = 7
@@ -58,7 +61,7 @@ async function serve(root) {
   const entries = {}
   for (const f of readdirSync(join(root, 'build'))) {
     if (
-      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation|logistic)-.*\.js$/.test(
+      !/^(associations|robustAnova|measurement|power|rankReports|generalLinear|factorialReport|conditional|multipleMediation|logistic|efaReport|reliabilityReports|mixed)-.*\.js$/.test(
         f,
       )
     )
@@ -78,7 +81,7 @@ async function serve(root) {
       res.end('<!doctype html><title>PsychPen test</title>')
       return
     }
-    if (!/^\/(build\/|_webr\/|practice\.csv)/.test(url)) {
+    if (!/^\/(build\/|_webr\/|practice\.csv|mixed\.csv)/.test(url)) {
       res.writeHead(404)
       res.end()
       return
@@ -108,7 +111,7 @@ async function serve(root) {
       'Content-Type': type,
       'Content-Encoding': 'gzip',
       'Content-Length': body.length,
-      'Cache-Control': url.startsWith('/build/bootstrap.worker-')
+      'Cache-Control': /^\/build\/\w+\.worker-/.test(url)
         ? 'public, max-age=31536000, immutable'
         : 'no-store',
     })
@@ -178,7 +181,10 @@ async function measure(src, key, version, round) {
     let packageBytes = 0,
       packageRequests = 0
     if (
-      (category(key) || key === 'iccReport' || exportName(key) === 'multipleMediationAnalysis') &&
+      (models ||
+        category(key) ||
+        key === 'iccReport' ||
+        exportName(key) === 'multipleMediationAnalysis') &&
       version === 0
     )
       await ctx.route(/^https:\/\//, async (route) => {
@@ -202,7 +208,7 @@ async function measure(src, key, version, round) {
     const page = await ctx.newPage()
     const failures = []
     const closing = []
-    if (mediation && version === 1)
+    if (threaded && version === 1)
       page.on('worker', (worker) => closing.push(worker.waitForEvent('close')))
     page.on('pageerror', (e) => failures.push(e.message))
     page.on('requestfailed', (r) => failures.push(r.url() + ' ' + r.failure()?.errorText))
@@ -210,7 +216,8 @@ async function measure(src, key, version, round) {
     loads = []
     await page.evaluate(
       async ({ method, entry, url, expand, rankTest, exact, linear }) => {
-        const raw = await (await fetch('/practice.csv')).text()
+        const cluster = ['multilevelReport', 'longitudinalReport'].includes(method)
+        const raw = await (await fetch(cluster ? '/mixed.csv' : '/practice.csv')).text()
         const [names, ...data] = raw
           .trim()
           .split(/\r?\n/)
@@ -220,7 +227,7 @@ async function measure(src, key, version, round) {
             lines.map((x, i) => [names[i], Number.isNaN(Number(x)) ? x : Number(x)]),
           ),
         )
-        if (rows.length !== 240) throw Error('练习数据的行数已改变')
+        if (rows.length !== (cluster ? 169 : 240)) throw Error('练习数据的行数已改变')
         const fn = (await import(url))[entry]
         const boot = { x: '支持', y: '投入', B: expand ? 100 : 1000, seed: 2026 }
         const power = {
@@ -231,7 +238,36 @@ async function measure(src, key, version, round) {
           alternative: 'two',
           effect: 0.5,
         }
+        const items = names.slice(16)
         const opts = {
+          homoReliabilityReport: { variables: items, calculateOmega: true, manualNFactors: 3 },
+          efaReport: {
+            variables: items,
+            ordinal: true,
+            extraction: 'minres',
+            rotation: 'oblimin',
+            factors: 2,
+            compare: [1],
+            iterations: 100,
+            seed: 2026,
+          },
+          multilevelReport: {
+            cluster: '被试',
+            within: ['投入'],
+            between: ['基础'],
+            interaction: '投入',
+            moderator: '基础',
+            y: '表现',
+          },
+          longitudinalReport: {
+            subject: '被试',
+            time: '时间',
+            group: '组别',
+            reference: '对照组',
+            controls: ['投入'],
+            y: '表现',
+            random: 'slope',
+          },
           ordinal: { kind: 'ordinal', y: '效能1', x: ['前测', '动机'] },
           multinomial: { kind: 'multinomial', y: '年级', x: ['前测', '动机'] },
           powerIndependent: { ...power, kind: 'independent' },
@@ -302,6 +338,11 @@ async function measure(src, key, version, round) {
           d = rows.slice(0, 24)
           for (const row of d)
             for (const name of opts.friedman.variables) row[name] = Math.round(row[name] / 5)
+        } else if (expand && cluster) {
+          d = Array.from({ length: rows.length * 30 }, (_, i) => ({
+            ...rows[i % rows.length],
+            被试: rows[i % rows.length].被试 + 36 * Math.floor(i / rows.length),
+          }))
         } else if (expand && (rankTest || linear)) {
           d = Array.from({ length: 12000 }, (_, i) => ({ ...rows[i % rows.length] }))
         } else if (expand) {
@@ -332,16 +373,19 @@ async function measure(src, key, version, round) {
         url: src.entries[key],
         expand: large,
         rankTest: rank,
-        linear: target === '3.16' || mediation || target === '3.18' || target === '3.19',
+        linear: target === '3.16' || threaded || target === '3.18' || target === '3.19',
         exact: mode === 'exact',
       },
     )
-    const modules = summarize(loads.filter((f) => f.url !== '/practice.csv'))
+    const modules = summarize(loads.filter((f) => !f.url.endsWith('.csv')))
     loads = []
     const result = await page.evaluate(
       async ({ warm, repeat }) => {
         const start = performance.now()
-        const first = await window.work()
+        const first = await window.work().catch((error) => {
+          if (error.cause instanceof Error) throw Error(error.message + ' ' + error.cause.message)
+          throw error
+        })
         const cold = performance.now() - start
         const output = typeof first === 'string' ? first : first.report
         const timings = []
@@ -364,15 +408,15 @@ async function measure(src, key, version, round) {
             ? 0
             : target === '3.19' && key.startsWith('power')
               ? 25
-              : mediation || key === 'iccReport'
+              : threaded || key === 'iccReport'
                 ? 1
                 : large
                   ? 2
                   : 5,
-        repeat: !mediation,
+        repeat: !threaded,
       },
     )
-    if (mediation && version === 1) {
+    if (threaded && version === 1) {
       if (closing.length !== (round < 0 ? 1 : 2)) throw Error('Worker 数量异常')
       await Promise.all(closing)
     }
@@ -393,7 +437,7 @@ async function measure(src, key, version, round) {
       throw Error(JSON.stringify(failures))
     const lazy =
       category(key) && loads.length === 1 && loads[0].url.startsWith('/build/categorical-')
-    if (version === 1 && (worker || r.requests || calls.requests !== (mediation || lazy ? 1 : 0)))
+    if (version === 1 && (worker || r.requests || calls.requests !== (threaded || lazy ? 1 : 0)))
       throw Error('原生计算出现异常请求或遗留 Worker ' + JSON.stringify({ worker, loads }))
     if (version === 0 && (!r.requests || !worker)) throw Error('未加载 webR')
     if (exportName(key) === 'factorialReport' && !result.chart) throw Error('缺少交互图')
@@ -411,7 +455,7 @@ async function measure(src, key, version, round) {
       r,
       hash,
       chart: result.chart,
-      report: category(key) ? text : undefined,
+      report: category(key) || models ? text : undefined,
     }
   } finally {
     await ctx.close()
@@ -428,12 +472,54 @@ try {
         // 旧版将每名被试展开成虚拟变量。避免在 webR 中构造 24000 × 12000 的设计矩阵。
         if (large && version === 0 && key === 'iccReport') continue
         const row = await measure(endpoints[version], key, version, round)
+        if (models)
+          console.log('run', round, key, version, row.cold.toFixed(1), row.warm.toFixed(1))
         if (round >= 0) records.push(row)
       }
   }
+  if (models && process.env.BENCH_TABLES)
+    for (const row of records.filter((item) => item.round === 0))
+      console.log(
+        'tables',
+        row.key,
+        row.version,
+        JSON.stringify(row.report.split('\n').filter((line) => line.startsWith('|'))),
+      )
   for (const key of methods) {
     const pair = records.filter((row) => row.key === key)
-    if (category(key)) {
+    if (models) {
+      const tables = [0, 1].map((v) =>
+        pair
+          .find((row) => row.version === v)
+          .report.split('\n')
+          .filter((line) => line.startsWith('|')),
+      )
+      if (!tables[0].length || tables[0].length !== tables[1].length)
+        throw Error('报告表格数量异常 ' + key)
+      for (let i = 0; i < tables[0].length; i++) {
+        const a = tables[0][i],
+          b = tables[1][i]
+        if (a !== b) {
+          const x = [],
+            y = []
+          if (
+            categoryLayout(a, x) !== categoryLayout(b, y) ||
+            !x.length ||
+            x.length !== y.length ||
+            x.some((value, j) => {
+              // MINRES 的停止误差经乘以样本量放大。仅在拟合表的卡方列另核对相对误差。
+              const chi = key === 'efaReport' && (i === 2 || i === 3) && j === 0
+              return (
+                Math.abs(value.number - y[j].number) >
+                0.0010000001 + (chi ? 2e-6 * Math.abs(value.number) : 0)
+              )
+            })
+          )
+            throw Error('表格差异超出显示精度 ' + [key, i, a, b].join(' '))
+          console.log('table diff', key, i, a, b)
+        }
+      }
+    } else if (category(key)) {
       checkCategory(
         key,
         pair.find((row) => row.version === 0).report,

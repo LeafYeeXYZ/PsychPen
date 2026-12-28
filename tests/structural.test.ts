@@ -178,8 +178,8 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 结构方程', () =
       },
       signal,
     )
-    // R: sqrt(uniroot(function(z) pchisq(1.204,1,ncp=z)-.05,c(0,50))$root/300)
-    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .148]')
+    // 用未取整的 scaled χ² 反演 pchisq 的 .05 分位点。上限 .1582923，区别于 fitMeasures 直接返回的 .148。
+    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .158]')
     expect(report).toContain('1.204')
   }, 160000)
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.20.0
+
+- 用 TypeScript 在按需创建的 Worker 中运行探索性因素分析、总 Omega、多层线性模型和线性混合效应模型，46/48 个统计入口可完全脱离 webR。短量表自动减少默认因子数。混合模型按实际随访间距处理 AR(1)，不再为每个被试构造稠密相关矩阵
+- 默认示例换成 300 行模拟数据，去掉博客来源链接。首页移除大图，标题和网站图标共用单色线条笔尖。简单中介示意图复用 Mermaid，统一量表计分、变量核对与追踪设置中的下拉框
+- 240 行有序 EFA 首次报告从 4,757.9 ms 降到 50.3 ms，Omega 从 1,732.6 ms 降到 7.6 ms。169 行 HLM 和 LMM 首次均在 9 ms 内。四项单独使用的本站 gzip 资源减少约 99.89%，首页减少 1,339 B，全部 JS/CSS 增加 13,541 B。详见[性能与体积](docs/performance.md#3200-因子分析信度与混合模型)、[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/verification.md#探索性因素分析总-omega-和-icc)
+
 ## 3.19.0
 
 - 完成第二阶段。三种 Logistic 模型以及检验力与样本量的全部六种设计均使用 TypeScript。移除这两条计算路径的 R 脚本与 MASS、nnet 直接依赖。统计入口中 42/48（87.5%）可完全脱离 webR，另有独立的检验力工具

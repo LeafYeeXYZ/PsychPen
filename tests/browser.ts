@@ -4,19 +4,21 @@ import { chartFor, watchChart } from '../src/hooks/useChart'
 import { useStates } from '../src/hooks/useStates'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
+import { efaReport } from '../src/lib/calculates/efaReport'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 import { logisticReport } from '../src/lib/calculates/logistic'
 import { iccReport } from '../src/lib/calculates/measurement'
-import { multilevelReport } from '../src/lib/calculates/mixed'
+import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { powerReport } from '../src/lib/calculates/power'
 import { closeR, rSessionCounts } from '../src/lib/calculates/r/runtime'
 import { rankReport } from '../src/lib/calculates/rankReports'
+import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { profileReport } from '../src/lib/calculates/runProfiles'
-import { activeWorkers, engineFor } from '../src/lib/calculates/task'
+import { activeWorkers, trackTask } from '../src/lib/calculates/task'
 import { chartPNG } from '../src/lib/downloadImage'
 import { renderMarkdown } from '../src/lib/markdown'
 import { printChart } from '../src/lib/publication/capture'
@@ -381,9 +383,40 @@ async function run(signal: AbortSignal) {
   await checkWebGL()
   await fileRoundTrip(signal)
   await largeFile(signal)
+  const practice = prepareRows((await loadRows(undefined, signal, 'practice')).rows).data
+  const variables = ['动机1', '动机2', '动机3', '动机4', '效能1', '效能2', '效能3', '效能4']
+  const omega = (s: AbortSignal) =>
+    homoReliabilityReport(practice, { variables, calculateOmega: true }, s)
+  const efa = (s: AbortSignal, iterations = 20) =>
+    efaReport(
+      practice,
+      {
+        variables,
+        ordinal: true,
+        extraction: 'minres',
+        rotation: 'oblimin',
+        iterations,
+        seed: 2026,
+      },
+      s,
+    )
   const mixed = prepareRows((await loadRows(undefined, signal, 'mixed')).rows).data
   const profiles = prepareRows((await loadRows(undefined, signal, 'profiles')).rows).data
   const hlm = (s: AbortSignal) => multilevelReport(mixed, { y: '表现', cluster: '被试' }, s)
+  const lmm = (s: AbortSignal) =>
+    longitudinalReport(
+      mixed,
+      {
+        subject: '被试',
+        time: '时间',
+        group: '组别',
+        reference: '对照组',
+        controls: ['投入'],
+        y: '表现',
+        random: 'slope',
+      },
+      s,
+    )
   const lpa = (s: AbortSignal) =>
     profileReport(
       profiles,
@@ -397,15 +430,33 @@ async function run(signal: AbortSignal) {
       },
       s,
     )
-  await cancel(hlm)
-  check(!rSessionCounts().active, '取消未释放会话')
+  for (const fn of [hlm, lmm, omega]) await cancel(fn)
+  const controller = new AbortController()
+  const untrack = trackTask(controller.signal, () => controller.abort())
+  try {
+    await efa(controller.signal, 1000)
+    throw new Error('EFA 未在计算中取消')
+  } catch (reason) {
+    if (reason !== controller.signal.reason) throw reason
+  } finally {
+    untrack()
+  }
+  check(!activeWorkers() && !rSessionCounts().active, '取消未释放任务')
+  note('Omega、平行分析、多层与追踪模型取消通过')
   let start = performance.now()
   for (let round = 1; round <= 10; round++) {
     signal.throwIfAborted()
     const result = await hlm(signal)
     const duration = Math.round(performance.now() - start)
     check(mixed.length === 169 && result.includes('ICC = <i>.573'), 'HLM 数值偏差')
-    if (round === 1) note(engineFor(signal) ?? 'R 版本未知')
+    check((await omega(signal)).includes('<i>.863</i>'), 'Omega 数值偏差')
+    const factors = await efa(signal)
+    check(
+      factors.report.includes('平行分析建议 2 个因子') && factors.chart.series.length === 3,
+      'EFA 数值偏差',
+    )
+    const growth = await lmm(signal)
+    check(growth.report.includes('463.399') && growth.chart.series.length === 2, 'LMM 数值偏差')
     await cancel(lpa)
     const model = await lpa(signal)
     check(
@@ -437,7 +488,7 @@ async function run(signal: AbortSignal) {
         !getInstanceByDom(host) &&
         activeWorkers() === 0 &&
         active === 0 &&
-        idle <= 1,
+        idle === 0,
       '资源未释放',
     )
     const heap =
@@ -450,19 +501,6 @@ async function run(signal: AbortSignal) {
     note(`第 ${round} 轮　HLM ${duration} ms，后台任务 0，图表 0，空闲 R ${idle}${heap}`)
     start = performance.now()
   }
-  note('10 轮通过，等待空闲回收')
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, 62_000)
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer)
-        reject(signal.reason)
-      },
-      { once: true },
-    )
-  })
-  check(rSessionCounts().idle === 0, 'R 未按时回收')
   note('全部通过，空闲会话 0')
 }
 
