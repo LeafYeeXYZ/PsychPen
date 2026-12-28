@@ -25,7 +25,7 @@ export async function reference(out, lang) {
   const other = prefix(sibling(lang)) + 'api/'
   const folder = join(out, path.slice('/docs/'.length))
   const app = await Application.bootstrap({
-    name: 'PsychPen',
+    name: 'PsychPen API',
     includeVersion: true,
     entryPoints: Object.values(pkg.exports).map((e) => resolve(library, e['psychpen-source'])),
     tsconfig: join(library, 'tsconfig.json'),
@@ -103,6 +103,12 @@ export async function reference(out, lang) {
         script = body
         return `<script src="${theme}"></script>`
       })
+      // The toolbar title already points to the API index. Keep the module tree
+      // and TypeDoc's separate narrow-screen navigation intact.
+      .replace(
+        /(<nav class="tsd-navigation">)<a [^>]+>PsychPen API - v[^<]+<\/a>\s*(?=<ul [^>]*id="tsd-nav-container")/,
+        '$1',
+      )
       .replaceAll(`href="${other}"`, `href="${other}${route}"`)
       .replaceAll(/href="(?:\.\.\/)*index\.html"/g, `href="${path}"`)
       .replace(

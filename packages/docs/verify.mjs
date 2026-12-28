@@ -14,6 +14,8 @@ export function verify(out) {
     if (html.match(/<h1\b/g)?.length !== 1) throw new Error('Expected one title in ' + path)
     if (/<script\b(?![^>]*\ssrc=)|\son\w+="/i.test(html))
       throw new Error('Inline script in ' + path)
+    if (html.includes('id="tsd-nav-container"') && /<nav class="tsd-navigation">\s*<a /.test(html))
+      throw new Error('Duplicate API home link in ' + path)
     if (html.includes('<article>') || path === '/docs/' || path === '/docs/en/') {
       const body = html.slice(html.indexOf('<body>'))
       if (/<article>\s*<p[^>]*>\s*<a[^>]*>[^<]*<\/a>\s*·\s*<a/.test(body))
