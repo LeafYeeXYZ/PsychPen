@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import { accumulate, drawTrial, emptySummary, type Population, type Summary } from './sampling'
 
 export interface Demo {
@@ -37,7 +38,12 @@ export function updateDemo(previous: Demo, changes: Changes): Demo {
     const trials = Array.from({ length: samples }, () => drawTrial(population))
     summary = accumulate(summary, trials, population)
     if (![summary.mean, summary.meanSem, summary.squaredDeviation].every(Number.isFinite))
-      throw new Error('抽样结果超出计算范围，请调整总体参数')
+      throw new Error(
+        tx(
+          '抽样结果超出计算范围，请调整总体参数',
+          'Sample values exceed the numeric range. Adjust the population parameters.',
+        ),
+      )
   }
   return {
     population,
@@ -52,21 +58,24 @@ export function samplingRows(summary: Summary, population: Population) {
   const { mean, std, df } = population
   const { count, meanSem, squaredDeviation } = summary
   const rows: [string, number | undefined][] = [
-    [df ? '抽样次数' : '样本量', count],
-    [df ? '样本均值的均值' : '样本均值', count ? summary.mean : undefined],
+    [df ? tx('抽样次数', 'Draws') : tx('样本量', 'Sample size'), count],
     [
-      df ? '样本均值的标准差' : '样本标准差',
+      df ? tx('样本均值的均值', 'Mean of sample means') : tx('样本均值', 'Sample mean'),
+      count ? summary.mean : undefined,
+    ],
+    [
+      df ? tx('样本均值的标准差', 'SD of sample means') : tx('样本标准差', 'Sample SD'),
       count > 1 ? Math.sqrt(squaredDeviation / (count - 1)) : undefined,
     ],
   ]
   if (df)
     rows.push(
-      ['估计标准误均值', count ? meanSem : undefined],
-      ['真实标准误', std / Math.sqrt(df + 1)],
-      ['单个样本量', df + 1],
-      ['自由度', df],
+      [tx('估计标准误均值', 'Mean estimated SE'), count ? meanSem : undefined],
+      [tx('真实标准误', 'True SE'), std / Math.sqrt(df + 1)],
+      [tx('单个样本量', 'Sample size per draw'), df + 1],
+      [tx('自由度', 'Degrees of freedom'), df],
     )
-  rows.push(['总体均值', mean], ['总体标准差', std])
+  rows.push([tx('总体均值', 'Population mean'), mean], [tx('总体标准差', 'Population SD'), std])
   return rows.map(([name, value]) => [
     name,
     value === undefined

@@ -1,5 +1,6 @@
 import { table } from '../calculates/analysisResult'
 import { reportLabel } from '../calculates/reportLabel'
+import { tx } from '../locale'
 import { markS, markP, markCoefficient } from '../utils'
 
 export interface TableStyle {
@@ -55,7 +56,7 @@ export function display(cell: Cell, style: TableStyle, markdown = false): string
   let result: string
   if (cell.kind === 'coefficients')
     result = cell.values
-      .map((v, i) => 'b' + i + ' = ' + number(v, true) + (i ? '' : ' (截距)'))
+      .map((v, i) => 'b' + i + ' = ' + number(v, true) + (i ? '' : tx(' (截距)', ' (intercept)')))
       .join(markdown ? '<br />' : '\n')
   else if (cell.kind === 'interval')
     result =

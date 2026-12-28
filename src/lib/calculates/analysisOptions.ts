@@ -39,7 +39,7 @@ type PostHoc = (typeof postHocKeys)[number]
 export const postHocLabels = (tr: Translate = tx): Record<PostHoc, string> => ({
   Scheffe: tr('Scheffe 事后检验', 'Scheffé'),
   Bonferroni: tr('Bonferroni 事后检验', 'Bonferroni'),
-  Tukey: "Tukey's HSD 事后检验",
+  Tukey: tr("Tukey's HSD 事后检验", 'Tukey’s HSD'),
 })
 
 export const regressionKeys = [

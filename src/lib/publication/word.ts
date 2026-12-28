@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 
+import { tx } from '../locale'
 import { wordBlocks, type Grid, type DocumentInput } from './content'
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -110,7 +111,13 @@ function wordGrid(grid: Grid, width: number, limit: number, hasNote: boolean) {
   let chars = 0
   const blocks: string[] = []
   for (const [part, columns] of pieces.entries()) {
-    if (part) blocks.push(paragraph('续表　' + (part + 1) + ' / ' + pieces.length, 'Heading2'))
+    if (part)
+      blocks.push(
+        paragraph(
+          tx('续表　{0} / {1}', 'Table continued · {0} / {1}', part + 1, pieces.length),
+          'Heading2',
+        ),
+      )
     const sizes = columns.map((c) => `<w:gridCol w:w="${c.size}"/>`).join('')
     const row = (cells: string[], index: number) => {
       const head = index < 0
@@ -135,7 +142,13 @@ function wordGrid(grid: Grid, width: number, limit: number, hasNote: boolean) {
         })
         .join('')
       chars += content.length
-      if (chars > limit) throw new Error('Word 文件过大，请减少表格或分批导出')
+      if (chars > limit)
+        throw new Error(
+          tx(
+            'Word 文件过大，请减少表格或分批导出',
+            'Word document too large. Reduce the number of tables or export in batches.',
+          ),
+        )
       return `<w:tr><w:trPr><w:cantSplit/>${repeat}</w:trPr>${content}</w:tr>`
     }
     const body = grid.rows.map(row).join('')
@@ -167,7 +180,7 @@ function relationships(body: string) {
 }
 export function createWord(input: DocumentInput) {
   const blocks = wordBlocks(input)
-  if (!blocks.length) throw new Error('请先选择要导出的内容')
+  if (!blocks.length) throw new Error(tx('请先选择要导出的内容', 'Select content to export.'))
   const wide = blocks.some((b) => b.kind === 'grid' && b.headers.length > 8)
   const page = wide
     ? '<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>'
@@ -194,7 +207,13 @@ export function createWord(input: DocumentInput) {
         { body: 'Normal', note: 'Note', detail: 'Heading2', heading: 'Heading1' }[b.kind],
       )
     remaining -= text.length
-    if (remaining < 0) throw new Error('Word 文件过大，请减少表格或分批导出')
+    if (remaining < 0)
+      throw new Error(
+        tx(
+          'Word 文件过大，请减少表格或分批导出',
+          'Word document too large. Reduce the number of tables or export in batches.',
+        ),
+      )
     parts.push(text)
   }
   const body =

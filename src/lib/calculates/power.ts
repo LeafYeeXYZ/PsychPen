@@ -41,27 +41,62 @@ export async function powerReport(_rows: DataRow[], v: PowerOptions, signal: Abo
   signal.throwIfAborted()
   const design =
     kind === 'regression'
-      ? `完整模型 ${predictors} 个预测变量，新增 ${tested} 个。f² = ΔR² / (1 − 完整模型 R²)，非中心参数为 N × f²。`
+      ? tx(
+          '完整模型 {0} 个预测变量，新增 {1} 个。f² = ΔR² / (1 − 完整模型 R²)，非中心参数为 N × f²。',
+          'Full model: {0} predictors, including {1} added predictors. f² = ΔR² / (1 − full model R²). Noncentrality = N × f².',
+          predictors,
+          tested,
+        )
       : kind === 'correlation'
-        ? '采用带偏差修正的 Fisher z 近似。'
+        ? tx('采用带偏差修正的 Fisher z 近似。', 'Bias-corrected Fisher z approximation.')
         : kind === 'paired'
-          ? '以配对差值的标准差标准化，每人须完成两次测量。'
+          ? tx(
+              '以配对差值的标准差标准化，每人须完成两次测量。',
+              'Standardized by the SD of paired differences. Each participant completes both measurements.',
+            )
           : kind === 'anova'
-            ? '各组样本量相等，采用非中心 F 分布。'
-            : '采用非中心 t 分布。'
+            ? tx(
+                '各组样本量相等，采用非中心 F 分布。',
+                'Equal group sizes and a noncentral F distribution.',
+              )
+            : tx('采用非中心 t 分布。', 'Noncentral t distribution.')
   return [
-    '## 统计检验力与样本量',
-    `${powerKinds()[kind]} · ${powerModes()[mode]}。α = ${alpha}，${ftest ? 'F 右尾' : twoSided ? '双尾' : '单尾（效应与假设同向）'}。${mode === 'power' ? '' : '目标检验力为 ' + target + '。'}`,
+    tx('## 统计检验力与样本量', '## Power and sample size'),
+    tx(
+      '{0} · {1}。α = {2}，{3}。{4}',
+      '{0} · {1}. α = {2}, {3}.{4}',
+      powerKinds()[kind],
+      powerModes()[mode],
+      alpha,
+      ftest
+        ? tx('F 右尾', 'right-tailed F')
+        : twoSided
+          ? tx('双尾', 'Two-tailed')
+          : tx('单尾（效应与假设同向）', 'one-tailed (prespecified direction)'),
+      mode === 'power' ? '' : tx('目标检验力为 {0}。', ' Target power: {0}.', target),
+    ),
     table(
       [
         reportLabel(effectNames()[kind]),
-        ...(k > 1 ? ['组数', '每组有效 n', '总有效 N'] : ['有效 N']),
-        '设计检验力',
+        ...(k > 1
+          ? [
+              tx('组数', 'Groups'),
+              tx('每组有效 n', 'Valid n per group'),
+              tx('总有效 N', 'Total valid N'),
+            ]
+          : [tx('有效 N', 'Valid N')]),
+        tx('设计检验力', 'Design power'),
       ],
       [[Number(e.toPrecision(6)), ...(k > 1 ? [k, n] : []), n * k, Number(p.toPrecision(6))]],
     ),
     mode === 'size'
-      ? `按 ${loss}% 预计流失率向上取整，建议招募 **${recruit * k} 人**${k > 1 ? '，每组 ' + recruit + ' 人' : ''}。`
+      ? tx(
+          '按 {0}% 预计流失率向上取整，建议招募 **{1} 人**{2}。',
+          'Allowing {0}% attrition, recruit **{1} participants**{2} (rounded up).',
+          loss,
+          recruit * k,
+          k > 1 ? tx('，每组 {0} 人', ', {0} per group', recruit) : '',
+        )
       : '',
     design,
   ]

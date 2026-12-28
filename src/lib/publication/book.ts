@@ -1,6 +1,8 @@
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
 import type { ReportChart } from '../calculates/analysisResult'
 import { reportLabel } from '../calculates/reportLabel'
+import { tx } from '../locale'
+import { menuName } from '../menu'
 import { isCurrent, type Entry } from '../records/archive'
 import { sameRecipe, type Recipe, type Study } from '../records/recipe'
 import { display, tableMarkdown, type Cell, type ResultTable, type TableStyle } from './table'
@@ -24,7 +26,9 @@ export interface BookSettings extends TableStyle {
   provenance: boolean
 }
 export const initialSettings: BookSettings = {
-  title: '统计分析报告',
+  get title() {
+    return tx('统计分析报告', 'Statistical report')
+  },
   note: '',
   digits: 3,
   stars: true,
@@ -48,7 +52,7 @@ export function bookItems(entries: Entry[]) {
         ...base,
         key: source.id + '/original',
         kind: 'original',
-        title: methods[source.method],
+        title: menuName(methods[source.method]),
       })
     }
     if (source.chart)
@@ -93,40 +97,55 @@ export function checks(items: BookItem[], study: Study | null) {
   if (!first) return []
   const result: string[] = []
   const historical = entries.filter((e) => !isCurrent(e, study))
-  if (historical.length) result.push('含 ' + historical.length + ' 条历史记录')
-  if (entries.some((e) => e.app !== first.app)) result.push('软件版本不同')
+  if (historical.length)
+    result.push(tx('含 {0} 条历史记录', 'Historical results: {0}', historical.length))
+  const unchanged = result.length
+  if (entries.some((e) => e.app !== first.app))
+    result.push(tx('软件版本不同', 'Software versions differ'))
   if (
     entries.some(
       (e) => e.study !== first.study || e.recipe.source.digest !== first.recipe.source.digest,
     )
   )
-    result.push('数据来源不同')
+    result.push(tx('数据来源不同', 'Data sources differ'))
   if (entries.some((e) => filterKey(e.recipe) !== filterKey(first.recipe)))
-    result.push('筛选条件或种子不同')
+    result.push(tx('筛选条件或种子不同', 'Filters or seeds differ'))
   for (const [kind, message] of [
-    ['settings', '缺失、插值或变量设置不同'],
-    ['score', '计分规则不同'],
-    ['shape', '宽长转换步骤不同'],
+    [
+      'settings',
+      tx('缺失、插值或变量设置不同', 'Missing data, imputation or variable settings differ'),
+    ],
+    ['score', tx('计分规则不同', 'Scoring rules differ')],
+    ['shape', tx('宽长转换步骤不同', 'Reshaping steps differ')],
   ] as const) {
     const a = treatment(first.recipe, kind)
     if (entries.slice(1).some((e) => !sameRecipe(a, treatment(e.recipe, kind))))
       result.push(message)
   }
   if (entries.some((e) => e.inputRows !== first.inputRows || e.complete !== first.complete))
-    result.push('筛选后行数或所选列完整数不同')
-  if (
-    entries.some((e) => !sameRecipe(e.recipe, first.recipe)) &&
-    !result.some((t) => t.endsWith('不同'))
-  )
-    result.push('数据处理步骤不同')
-  if (active.some((i) => i.kind === 'original')) result.push('整份报告沿用原显示精度和显著性标记')
+    result.push(
+      tx('筛选后行数或所选列完整数不同', 'Filtered row counts or complete-case counts differ'),
+    )
+  if (entries.some((e) => !sameRecipe(e.recipe, first.recipe)) && result.length === unchanged)
+    result.push(tx('数据处理步骤不同', 'Data processing steps differ'))
+  if (active.some((i) => i.kind === 'original'))
+    result.push(
+      tx(
+        '整份报告沿用原显示精度和显著性标记',
+        'Full reports keep their original precision and significance marks',
+      ),
+    )
   if (active.some((i) => i.kind === 'chart' && i.chart.series.some((s) => s.scatter)))
-    result.push('散点图可能包含个体观测，分享前请确认范围')
+    result.push(tx('散点图包含个体观测', 'Scatter plots show individual observations'))
   return result
 }
 export type Section = { item: BookItem; caption: string; notes: string[] }
 export function sections(items: BookItem[], settings: BookSettings, study: Study | null) {
-  const labels = { chart: '图', table: '表', original: '报告' }
+  const labels = {
+    chart: tx('图', 'Figure'),
+    table: tx('表', 'Table'),
+    original: tx('报告', 'Report'),
+  }
   const counts = { chart: 0, table: 0, original: 0 }
   return items
     .filter((i) => i.included)
@@ -137,19 +156,29 @@ export function sections(items: BookItem[], settings: BookSettings, study: Study
         labels[item.kind] +
         ' ' +
         ++counts[item.kind] +
-        '　' +
-        (item.title.trim() || methods[source.method])
+        tx('　', ' · ') +
+        (item.title.trim() || menuName(methods[source.method]))
       if (item.kind === 'table') {
         const t = item.table
-        if (t.n != null) notes.push('N = ' + t.n + '。' + t.sample)
+        if (t.n != null) notes.push(tx('N = {0}。{1}', 'N = {0}. {1}', t.n, t.sample))
         else if (t.sample) notes.push(t.sample)
-        if (t.counts?.length && !t.headers.includes('有效值数'))
-          notes.push('按表中行序，有效数分别为 ' + t.counts.join('、') + '。')
+        if (t.counts?.length && !t.headers.some((h) => h === '有效值数' || h === 'Valid n'))
+          notes.push(
+            tx(
+              '按表中行序，有效数分别为 {0}。',
+              'Valid counts in row order: {0}.',
+              t.counts.join(tx('、', ', ')),
+            ),
+          )
         if (t.correction)
           notes.push(
-            t.correction === '不校正'
-              ? '未进行多重比较校正。'
-              : '多重比较校正采用 ' + t.correction + ' 法。',
+            t.correction === '不校正' || t.correction === 'Unadjusted'
+              ? tx('未进行多重比较校正。', 'Unadjusted p values.')
+              : tx(
+                  '多重比较校正采用 {0} 法。',
+                  'Multiple-comparison adjustment: {0}.',
+                  t.correction,
+                ),
           )
         notes.push(...(t.notes ?? []))
         if (
@@ -162,18 +191,20 @@ export function sections(items: BookItem[], settings: BookSettings, study: Study
             ),
           )
         )
-          notes.push('* p < .05，** p < .01，*** p < .001。')
+          notes.push(
+            tx('* p < .05，** p < .01，*** p < .001。', '* p < .05, ** p < .01, *** p < .001.'),
+          )
       }
       if (settings.provenance) {
-        const status = isCurrent(source, study) ? '' : '历史结果，'
+        const status = isCurrent(source, study) ? '' : tx('历史结果，', 'Historical result, ')
         notes.push(
-          status +
-            methods[source.method] +
-            '，筛选后 ' +
-            source.inputRows +
-            ' 行，PsychPen ' +
-            source.app +
-            '。',
+          tx(
+            '{0}，筛选后 {1} 行，PsychPen {2}。',
+            '{0}, {1} rows after filtering, PsychPen {2}.',
+            status + menuName(methods[source.method]),
+            source.inputRows,
+            source.app,
+          ),
         )
       }
       if (item.note.trim()) notes.push(item.note.trim())
@@ -187,7 +218,7 @@ function sectionMarkdown(section: Section, style: TableStyle, png?: string) {
   else if (item.kind === 'original')
     body = item.source.report.trim().replace(/^(#{1,4}) /gm, '##$1 ')
   else {
-    if (!png) throw new Error('图表尚未生成')
+    if (!png) throw new Error(tx('图表尚未生成', 'The chart is not ready.'))
     body = '![' + reportLabel(item.title) + '](' + png + ')'
   }
   return ['## ' + reportLabel(caption), body, ...notes.map((n) => '> ' + reportLabel(n))].join(
@@ -227,7 +258,7 @@ export function sheetText(t: ResultTable, style: TableStyle, exact = false) {
         if (typeof cell !== 'object') return
         if (cell.kind === 'interval') {
           widths[j] = 2
-          names[j] = ['下限', '上限'].map((s) => t.headers[j] + ' ' + s)
+          names[j] = [tx('下限', 'Lower'), tx('上限', 'Upper')].map((s) => t.headers[j] + ' ' + s)
         }
         if (cell.kind === 'coefficients' && cell.values.length >= widths[j]) {
           widths[j] = cell.values.length

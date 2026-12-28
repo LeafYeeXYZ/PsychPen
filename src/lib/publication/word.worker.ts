@@ -1,4 +1,5 @@
 import type { WorkerReply } from '../calculates/task'
+import { tx } from '../locale'
 import type { DocumentInput } from './content'
 import { createWord } from './word'
 
@@ -10,7 +11,12 @@ globalThis.addEventListener('message', ({ data }: MessageEvent<DocumentInput>) =
     })
     reply = { result: file }
   } catch (e) {
-    reply = { error: e instanceof Error ? e.message : 'Word 文件生成失败' }
+    reply = {
+      error:
+        e instanceof Error
+          ? e.message
+          : tx('Word 文件生成失败', 'Could not create the Word document.'),
+    }
   }
   globalThis.postMessage(reply)
 })

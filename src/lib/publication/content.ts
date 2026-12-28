@@ -1,5 +1,6 @@
 import { Lexer, type Token, type Tokens } from 'marked'
 
+import { tx } from '../locale'
 import type { Section } from './book'
 import { display, type ResultTable, type TableStyle } from './table'
 
@@ -23,7 +24,7 @@ type Block =
 export function sectionData({ caption, notes, item }: Section, png?: Uint8Array): Content {
   if (item.kind === 'table') return { caption, notes, kind: item.kind, table: item.table }
   if (item.kind === 'original') return { caption, notes, kind: item.kind, text: item.source.report }
-  if (!png?.length) throw new Error('报告插图生成失败')
+  if (!png?.length) throw new Error(tx('报告插图生成失败', 'Failed to create the report figure.'))
   return { caption, notes, kind: item.kind, png }
 }
 
@@ -92,7 +93,8 @@ export function wordBlocks(input: DocumentInput) {
         })
       } else blocks.push(...paragraphs(Lexer.lex(section.text)))
     }
-    if (notes.length) blocks.push({ kind: 'note', text: '注　' + notes.join(' ') })
+    if (notes.length)
+      blocks.push({ kind: 'note', text: tx('注　{0}', 'Note. {0}', notes.join(' ')) })
   }
   if (input.note.trim()) blocks.push({ kind: 'body', text: input.note.trim() })
   return blocks

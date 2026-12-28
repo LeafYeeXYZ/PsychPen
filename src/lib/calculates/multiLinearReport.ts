@@ -8,7 +8,7 @@ import {
   LinearRegressionStandard,
   LinearRegressionStepwise,
 } from '../statistics'
-import { formatCoefficient, markS } from '../utils'
+import { formatCoefficient } from '../utils'
 import type { MultiLinearOptions } from './analysisOptions'
 import { numericColumns } from './groups'
 import { robustDiagnostics, parametersTable, residualChart } from './regressionReports'
@@ -42,10 +42,20 @@ function sequenceTable(
 ): pub.ResultTable {
   return {
     id: 'comparison',
-    title: '序列多元线性回归模型',
+    title: tx('序列多元线性回归模型', 'Sequential multiple regression'),
     sample,
     n: fit.model.dfT + 1,
-    headers: ['模型', '参数', '模型 F', '模型 p', 'R²', '调整 R²', 'ΔR²', '增量 F', '增量 p'],
+    headers: [
+      tx('模型', 'Model'),
+      tx('参数', 'Parameter'),
+      tx('模型 F', 'Model F'),
+      tx('模型 p', 'Model p'),
+      'R²',
+      tx('调整 R²', 'Adjusted R²'),
+      'ΔR²',
+      tx('增量 F', 'F change'),
+      tx('增量 p', 'p for change'),
+    ],
     rows: fit.models.map((m, i) => [
       i + 1,
       { kind: 'coefficients', values: [...m.coefficients] },
@@ -58,9 +68,11 @@ function sequenceTable(
       pub.probability(fit.pChanges[i]),
     ]),
     notes: [
-      'b0 为截距，b1 起按 ' +
-        names.join('、') +
-        ' 的顺序进入。每步与上一步比较，第一步与仅含截距的模型比较。',
+      tx(
+        'b0 为截距，b1 起按 {0} 的顺序进入。每步与上一步比较，第一步与仅含截距的模型比较。',
+        'b0 is the intercept. Predictors enter in this order: {0}. Each step is compared with the previous model, starting with the intercept-only model.',
+        names.join(tx('、', ', ')),
+      ),
     ],
   }
 }
@@ -75,20 +87,38 @@ function fitRegression(
     try {
       return new LinearRegressionStandard(predictors, outcome)
     } catch (cause) {
-      throw new Error('标准多元线性回归无法拟合，请检查自变量共线性及有效样本量', { cause })
+      throw new Error(
+        tx(
+          '标准多元线性回归无法拟合，请检查自变量共线性及有效样本量',
+          'Check collinearity and the number of complete cases.',
+        ),
+        { cause },
+      )
     }
   }
   return new LinearRegressionStepwise(predictors, outcome, selection[method].direction)
 }
 
 function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
-  if (!x.length) throw new Error('请选择自变量')
-  if (x.includes(y) || new Set(x).size !== x.length) throw new Error('自变量和因变量有重复')
+  if (!x.length) throw new Error(tx('请选择自变量', 'Choose predictors'))
+  if (x.includes(y) || new Set(x).size !== x.length)
+    throw new Error(tx('自变量和因变量有重复', 'Choose distinct predictors and outcome.'))
   const [outcome, ...samples] = numericColumns(rows, [y, ...x])
   if (outcome.length < x.length + 2)
-    throw new Error(`残差自由度不足，至少需要 ${x.length + 2} 条完整记录`)
+    throw new Error(
+      tx(
+        '残差自由度不足，至少需要 {0} 条完整记录',
+        'At least {0} complete cases are needed for residual degrees of freedom.',
+        x.length + 2,
+      ),
+    )
   if ([outcome, ...samples].some((sample) => sample.every((v) => v === sample[0]))) {
-    throw new Error('变量缺少变异，无法进行多元线性回归')
+    throw new Error(
+      tx(
+        '变量缺少变异，无法进行多元线性回归',
+        'Multiple regression requires variation in each variable.',
+      ),
+    )
   }
   const predictors = outcome.map((_, i) => samples.map((column) => column[i]))
   const fit = fitRegression(method, predictors, outcome)
@@ -96,10 +126,14 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
   const model = sequence ? fit.model : fit
   const title =
     method === 'standard'
-      ? '标准多元线性回归'
+      ? tx('标准多元线性回归', 'Standard multiple regression')
       : method === 'sequence'
-        ? '序列多元线性回归'
-        : `逐步多元线性回归 (${selection[method].label})`
+        ? tx('序列多元线性回归', 'Sequential multiple regression')
+        : tx(
+            '逐步多元线性回归 ({0})',
+            'Stepwise multiple regression ({0})',
+            selection[method].label,
+          )
   const iv = x.map(reportLabel)
   const dv = reportLabel(y)
   const selected =
@@ -107,10 +141,18 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
   const excluded = iv.filter((_, i) => !selected.includes(i))
   const names = selected.map((index, i) => `“${iv[index]}” (x${i + 1})`)
   const included = selected.length
-    ? `以${names.join('、')}预测“${dv}”`
-    : `没有自变量入选，“${dv}”的最终模型仅含截距`
+    ? tx('以{0}预测“{1}”', 'Predicting “{1}” from {0}', names.join(tx('、', ', ')), dv)
+    : tx(
+        '没有自变量入选，“{0}”的最终模型仅含截距',
+        'No predictors were selected. The final model for “{0}” includes only an intercept',
+        dv,
+      )
   const dropped = excluded.length
-    ? `逐步回归剔除了${excluded.map((name) => `“${name}”`).join('、')}。`
+    ? tx(
+        '逐步回归剔除了{0}。',
+        'Stepwise selection excluded {0}.',
+        excluded.map((name) => `“${name}”`).join(tx('、', ', ')),
+      )
     : ''
   // 时间戳等变量的基数过大时，用均值作原点，避免代入时相减损失一半以上的有效数字。
   const centered = selected.some(
@@ -127,28 +169,48 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
       return `${slope < 0 ? '−' : '+'} ${formatCoefficient(Math.abs(slope))} × ${term}`
     }),
   ].join(' ')
-  const warning = model.SSe === 0 ? '\n\n> 模型完全拟合，标准误和检验结果以“—”标示。' : ''
+  const warning =
+    model.SSe === 0
+      ? tx(
+          '\n\n> 模型完全拟合，标准误和检验结果以“—”标示。',
+          '\n\n> Perfect fit. Standard errors and tests are shown as “—”.',
+        )
+      : ''
   const hypothesis = selected.length
     ? `${selected.map((_, i) => `b${i + 1}`).join(' = ')} = 0`
     : '—'
-  const sample =
-    title +
-    '。因变量为“' +
-    y +
-    '”。按所有候选变量的完整记录拟合。' +
-    (excluded.length
-      ? '未入选变量为' + x.filter((_, i) => !selected.includes(i)).join('、') + '。'
-      : '')
+  const sample = tx(
+    '{0}。因变量为“{1}”。按所有候选变量的完整记录拟合。{2}',
+    '{0}. Outcome: “{1}”. Complete cases across all candidate predictors. {2}',
+    title,
+    y,
+    excluded.length
+      ? tx(
+          '未入选变量为{0}。',
+          'Excluded predictors: {0}.',
+          x.filter((_, i) => !selected.includes(i)).join(tx('、', ', ')),
+        )
+      : '',
+  )
   const n = outcome.length
   const parameters: pub.ResultTable = {
     id: 'model',
-    title: '模型参数与检验',
+    title: tx('模型参数与检验', 'Model parameters and tests'),
     sample,
     n,
-    headers: ['参数', 'B', '标准误', 'H₀', 'F 或 t', 'p', 'R²', '调整 R²'],
+    headers: [
+      tx('参数', 'Parameter'),
+      'B',
+      tx('标准误', 'SE'),
+      'H₀',
+      tx('F 或 t', 'F or t'),
+      'p',
+      'R²',
+      tx('调整 R²', 'Adjusted R²'),
+    ],
     rows: [
       [
-        '模型',
+        tx('模型', 'Model'),
         '—',
         '—',
         hypothesis,
@@ -158,7 +220,7 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
         pub.value(model.r2adj),
       ],
       ...model.coefficients.map((value, i) => [
-        'b' + i + ' (' + (i === 0 ? '截距' : x[selected[i - 1]]) + ')',
+        'b' + i + ' (' + (i === 0 ? tx('截距', 'Intercept') : x[selected[i - 1]]) + ')',
         pub.estimate(value),
         model.SSe === 0 ? '—' : pub.estimate(model.standardErrors[i]),
         'b' + i + ' = 0',
@@ -168,19 +230,27 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
         '—',
       ]),
     ],
-    notes: ['模型行报告 F，参数行报告 t。', ...(warning ? [warning.replace(/^\s*> /, '')] : [])],
+    notes: [
+      tx('模型行报告 F，参数行报告 t。', 'F tests the model and t tests each coefficient.'),
+      ...(warning ? [warning.replace(/^\s*> /, '')] : []),
+    ],
   }
   const details = modelDetails(model, sample)
   const summary: pub.ResultTable = {
     id: 'summary',
-    title: '变量描述统计',
+    title: tx('变量描述统计', 'Variable summaries'),
     sample,
     n,
-    headers: ['变量', '均值', '标准差', '与Y相关系数'],
+    headers: [
+      tx('变量', 'Variable'),
+      tx('均值', 'Mean'),
+      tx('标准差', 'Standard deviation'),
+      tx('与Y相关系数', 'Correlation with Y'),
+    ],
     rows: [
       ...x.map((name, i) => {
         const position = selected.indexOf(i)
-        const label = position < 0 ? '已剔除' : 'x' + (position + 1)
+        const label = position < 0 ? tx('已剔除', 'Excluded') : 'x' + (position + 1)
         return [
           name + ' (' + label + ')',
           pub.value(fit.ivMeans[i]),
@@ -193,26 +263,36 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
   }
   const comparison = sequence ? sequenceTable(fit, x, sample) : undefined
   const tables = [...(comparison ? [comparison] : []), parameters, details, summary]
-  const table = sequence ? 2 : 1
-  const report = `
-## 1 ${title}
-
-${outcome.length} 条完整记录，α = 0.05。${included}。${dropped}${warning}
-${comparison ? '\n> 表 1 - 序列多元线性回归模型\n\n' + pub.tableMarkdown(comparison) + '\n\n## 2 最终模型\n' : ''}
-最终模型为 y = ${equation}。${centered ? '为保留预测精度，方程按自变量均值中心化，参数表展示原始截距。' : ''}测定系数 R<sup>2</sup> 为 ${markS(model.r2)}，调整后测定系数 R<sup>2</sup><sub>adj</sub> 为 ${markS(model.r2adj)}。
-
-> 表 ${table} - ${sequence ? '最终' : ''}模型参数
-
-${pub.tableMarkdown(parameters)}
-
-> 表 ${table + 1} - 模型细节
-
-${pub.tableMarkdown(details)}
-
-## ${table + 1} 变量描述统计
-
-${pub.tableMarkdown(summary)}
-`
+  const report =
+    [
+      '## ' + title,
+      tx(
+        '{0} 条完整记录，α = 0.05。{1}。{2}{3}',
+        '{0} complete cases. α = 0.05. {1}. {2}{3}',
+        outcome.length,
+        included,
+        dropped,
+        warning,
+      ),
+      ...(comparison
+        ? [tx('### 逐步比较', '### Model comparisons'), pub.tableMarkdown(comparison)]
+        : []),
+      `y = ${equation}`,
+      ...(centered
+        ? [
+            tx(
+              '方程按自变量均值中心化，参数表展示原始截距。',
+              'Predictors are mean-centered in the equation. The table gives the original intercept.',
+            ),
+          ]
+        : []),
+      '### ' + parameters.title,
+      pub.tableMarkdown(parameters),
+      '### ' + details.title,
+      pub.tableMarkdown(details),
+      '### ' + summary.title,
+      pub.tableMarkdown(summary),
+    ].join('\n\n') + '\n'
   return { report, tables, sample, model, selected, predictors, outcome }
 }
 
@@ -231,8 +311,13 @@ export function multiLinearAnalysis(rows: DataRow[], options: MultiLinearOptions
   const diagnostics = robustDiagnostics(final, names, sample)
   return {
     tables: [...tables, estimates, ...diagnostics.tables],
-    report:
-      report + '\n## 最终模型诊断\n\n' + pub.tableMarkdown(estimates) + '\n\n' + diagnostics.report,
+    report: tx(
+      '{0}\n## 最终模型诊断\n\n{1}\n\n{2}',
+      '{0}\n## Final model diagnostics\n\n{1}\n\n{2}',
+      report,
+      pub.tableMarkdown(estimates),
+      diagnostics.report,
+    ),
     chart: residualChart(final),
   }
 }

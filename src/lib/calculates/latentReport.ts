@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import { interval, probability, stat, table } from './analysisResult'
 
 /** 拟合值次序与 measures 一致。WLSMV 不估计基于似然的信息准则。 */
@@ -26,7 +27,7 @@ export function parameterTable(groups: string[]) {
   return (headers: string[], rows: [number, ...(number | string)[]][]) => {
     const grouped = groups.length > 1
     return table(
-      grouped ? ['组别', ...headers] : headers,
+      grouped ? [tx('组别', 'Group'), ...headers] : headers,
       rows.map(([g, ...cells]) => (grouped ? [groups[g - 1], ...cells] : cells)),
     )
   }

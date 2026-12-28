@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx } from '../locale'
 import { pairedDifference, sphericity } from '../statistics/anova/repeated'
 import { welchAnova } from '../statistics/anova/welch'
 import { adjust } from './adjust'
@@ -41,13 +42,26 @@ export async function repeatedAnalysis(
   adjust(ps, 'holm', 'valid').forEach((p, i) => pairs[i].push(probability(p)))
   const { w, p, corrections } = sphericity(distances, model.n, model.f)
   const corrected = [
-    '## 球形性与校正',
+    tx('## 球形性与校正', '## Sphericity and corrections'),
     Number.isFinite(p)
-      ? `Mauchly W = ${stat(w)}，p = ${probability(p)}。`
-      : '样本量不足或协方差矩阵奇异，无法可靠检验球形性。',
-    'GG 和 HF 校正调整自由度，保留原 F 值。',
+      ? tx('Mauchly W = {0}，p = {1}。', 'Mauchly’s W = {0}, p = {1}.', stat(w), probability(p))
+      : tx(
+          '样本量不足或协方差矩阵奇异，无法可靠检验球形性。',
+          'Small sample size or singular covariance prevents a reliable sphericity test.',
+        ),
+    tx(
+      'GG 和 HF 校正调整自由度，保留原 F 值。',
+      'GG and HF adjustments change the degrees of freedom and retain the original F.',
+    ),
     table(
-      ['方法', 'ε', '分子 df', '分母 df', 'F', '校正 p'],
+      [
+        tx('方法', 'Method'),
+        'ε',
+        tx('分子 df', 'Numerator df'),
+        tx('分母 df', 'Denominator df'),
+        'F',
+        tx('校正 p', 'Adjusted p'),
+      ],
       corrections.map(({ epsilon, df1, df2, p: adjusted }, i) => [
         i ? 'Huynh–Feldt (HF)' : 'Greenhouse–Geisser (GG)',
         stat(epsilon),
@@ -61,9 +75,24 @@ export async function repeatedAnalysis(
   return [
     summary,
     corrected,
-    '## 配对比较 · Holm 校正',
-    `按各对差值的标准差估计标准误，df = ${model.n - 1}。差值无变异时不检验。`,
-    table(['条件 A', '条件 B', '差值', 'SE', 't', '双侧 p', 'Holm p'], pairs),
+    tx('## 配对比较 · Holm 校正', '## Paired comparisons · Holm adjustment'),
+    tx(
+      '按各对差值的标准差估计标准误，df = {0}。差值无变异时不检验。',
+      'SEs use the SD of each pair’s differences, df = {0}. Constant differences are omitted from testing.',
+      model.n - 1,
+    ),
+    table(
+      [
+        tx('条件 A', 'Condition A'),
+        tx('条件 B', 'Condition B'),
+        tx('差值', 'Difference'),
+        'SE',
+        't',
+        tx('双侧 p', 'Two-tailed p'),
+        'Holm p',
+      ],
+      pairs,
+    ),
   ].join('\n\n')
 }
 export async function welchAnalysis(
@@ -98,18 +127,42 @@ export async function welchAnalysis(
   }
   const count = data.reduce((total, values) => total + values.length, 0)
   return [
-    '## Welch 单因素方差分析',
+    tx('## Welch 单因素方差分析', '## Welch’s one-way ANOVA'),
     sampleSize(count, rows.length),
-    `F(${fit.df1}, ${stat(fit.df2)}) = ${stat(fit.f)}，p = ${probability(fit.p)}。不假设各组方差相等。`,
+    tx(
+      'F({0}, {1}) = {2}，p = {3}。不假设各组方差相等。',
+      'F({0}, {1}) = {2}, p = {3}. Group variances are estimated separately.',
+      fit.df1,
+      stat(fit.df2),
+      stat(fit.f),
+      probability(fit.p),
+    ),
     table(
-      ['组别', 'n', '均值', '标准差'],
+      [tx('组别', 'Group'), 'n', tx('均值', 'Mean'), tx('标准差', 'Standard deviation')],
       fit.groups.map(({ n, mean, sd }, i) => [groups[i], n, stat(mean), stat(sd)]),
     ),
-    '### Games–Howell 两两比较',
-    '差值按 A 减 B 计算。p 值和区间使用学生化极差分布校正。' +
-      (omitted
-        ? '有比较的自由度小于 2，超出学生化极差分布的计算范围，已省略该对的 p 值和区间。'
-        : ''),
-    table(['组 A', '组 B', '差值', 'df', 'q', '校正 p', '95% CI'], pairs),
+    tx('### Games–Howell 两两比较', '### Games–Howell pairwise comparisons'),
+    tx(
+      '差值按 A 减 B 计算。p 值和区间使用学生化极差分布校正。{0}',
+      'Differences are A minus B. P values and intervals use the studentized range distribution.{0}',
+      omitted
+        ? tx(
+            '有比较的自由度小于 2，超出学生化极差分布的计算范围，已省略该对的 p 值和区间。',
+            ' For pairs with fewer than 2 degrees of freedom, p values and intervals are unavailable.',
+          )
+        : '',
+    ),
+    table(
+      [
+        tx('组 A', 'Group A'),
+        tx('组 B', 'Group B'),
+        tx('差值', 'Difference'),
+        'df',
+        'q',
+        tx('校正 p', 'Adjusted p'),
+        '95% CI',
+      ],
+      pairs,
+    ),
   ].join('\n\n')
 }

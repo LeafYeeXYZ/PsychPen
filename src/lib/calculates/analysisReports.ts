@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx } from '../locale'
 import * as pub from '../publication/table'
 import {
   max,
@@ -54,50 +55,84 @@ function describeSample(sample: number[], statistic: Metric[]) {
         ? (sorted ??= sample.toSorted((a, b) => a - b))
         : sample
     const value = values.length ? metrics[key](values) : undefined
-    return key === 'count' || key === 'unique' ? (value ?? 0) : pub.value(value, undefined, '(无)')
+    return key === 'count' || key === 'unique'
+      ? (value ?? 0)
+      : pub.value(value, undefined, tx('(无)', '—'))
   })
 }
 
 export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions) {
   const { type, variable, group, variables, statistic } = options
-  if (!statistic.length) throw new Error('请选择描述统计量')
-  if (new Set(statistic).size !== statistic.length) throw new Error('描述统计量有重复')
+  if (!statistic.length) throw new Error(tx('请选择描述统计量', 'Select statistics'))
+  if (new Set(statistic).size !== statistic.length)
+    throw new Error(tx('描述统计量有重复', 'Select each statistic once.'))
   let summary: string
   let labels: string[]
   let samples: number[][]
   if (type === 'peer') {
-    if (!variables?.length) throw new Error('请选择变量')
-    if (new Set(variables).size !== variables.length) throw new Error('变量有重复')
+    if (!variables?.length) throw new Error(tx('请选择变量', 'Select variables'))
+    if (new Set(variables).size !== variables.length)
+      throw new Error(tx('变量有重复', 'Select each variable once.'))
     labels = variables
     samples = labels.map((name) =>
       rows.map((row) => row[name]).filter((v) => typeof v === 'number'),
     )
-    summary = '各变量分别使用自身的有效数值记录。'
+    summary = tx(
+      '各变量分别使用自身的有效数值记录。',
+      'Each variable uses its own valid observations.',
+    )
   } else {
-    if (!variable || !group) throw new Error('请选择数据变量和分组变量')
-    if (variable === group) throw new Error('请选择不同的数据变量和分组变量')
+    if (!variable || !group)
+      throw new Error(
+        tx('请选择数据变量和分组变量', 'Select a numeric variable and a grouping variable.'),
+      )
+    if (variable === group)
+      throw new Error(
+        tx(
+          '请选择不同的数据变量和分组变量',
+          'Choose different columns for the data and grouping variables.',
+        ),
+      )
     const grouped = splitGroups(rows, variable, group)
     labels = grouped.groups
     samples = grouped.data
-    summary = `按“${reportLabel(group)}”分组，对“${reportLabel(variable)}”进行描述统计。`
+    summary = tx(
+      '按“{0}”分组，对“{1}”进行描述统计。',
+      '“{1}” grouped by “{0}”.',
+      reportLabel(group),
+      reportLabel(variable),
+    )
   }
   const notes = statistic.includes('mode')
-    ? ['多个观测均只出现一次时没有众数。并列时显示最小的众数。']
+    ? [
+        tx(
+          '多个观测均只出现一次时没有众数。并列时显示最小的众数。',
+          'If all values are unique, there is no mode. Ties show the smallest mode.',
+        ),
+      ]
     : []
   const result: pub.ResultTable = {
     id: 'summary',
-    title: '描述统计结果',
-    headers: [type === 'peer' ? '变量' : '组别', ...statistic.map((k) => metricLabels()[k])],
+    title: tx('描述统计结果', 'Descriptive statistics'),
+    headers: [
+      type === 'peer' ? tx('变量', 'Variable') : tx('组别', 'Group'),
+      ...statistic.map((k) => metricLabels()[k]),
+    ],
     rows: samples.map((sample, i) => [labels[i], ...describeSample(sample, statistic)]),
     sample:
       type === 'peer'
         ? summary
-        : '按“' + group + '”分组，对“' + variable + '”进行描述统计，要求组别和数值都有效。',
+        : tx(
+            '按“{0}”分组，对“{1}”进行描述统计，要求组别和数值都有效。',
+            '“{1}” grouped by “{0}”. Both values must be present.',
+            group,
+            variable,
+          ),
     counts: samples.map((s) => s.length),
     notes,
   }
   const report = `
-## 描述统计
+## ${tx('描述统计', 'Descriptive statistics')}
 
 ${summary}
 
@@ -113,9 +148,12 @@ export function pearsonAnalysis(
   { variable, alpha, correction = 'none' }: PearsonOptions,
 ) {
   if (variable.length < 2 || new Set(variable).size !== variable.length) {
-    throw new Error('请选择至少两个互不重复的变量')
+    throw new Error(tx('请选择至少两个互不重复的变量', 'Select at least two distinct variables.'))
   }
-  if (!(alpha > 0 && alpha < 1)) throw new Error('显著性水平须大于 0 且小于 1')
+  if (!(alpha > 0 && alpha < 1))
+    throw new Error(
+      tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),
+    )
   checkPairCount(variable.length)
   const samples = numericColumns(rows, variable).map(pearsonSample)
   const names = variable.map(reportLabel)
@@ -133,7 +171,7 @@ export function pearsonAnalysis(
         variable[j],
         matrix[i][j],
         pub.value(r2, p),
-        ci ? pub.bounds(ci[0], ci[1], false) : '需至少四对',
+        ci ? pub.bounds(ci[0], ci[1], false) : tx('需至少四对', 'At least four pairs required'),
         pub.value(t, p),
         pub.probability(p),
         df,
@@ -144,46 +182,60 @@ export function pearsonAnalysis(
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
   const sample = {
     n: samples[0].values.length,
-    sample: '所有所选变量均有效的记录。',
+    sample: tx('所有所选变量均有效的记录。', 'Complete cases across all selected variables.'),
     correction: correlationCorrections()[correction],
   }
   const tables: pub.ResultTable[] = [
     {
       id: 'pairs',
-      title: 'Pearson 相关系数检验结果',
+      title: tx('Pearson 相关系数检验结果', 'Pearson correlation tests'),
       ...sample,
       confidence,
       headers: [
-        '变量A',
-        '变量B',
-        '相关系数(r)',
-        '测定系数(r²)',
-        confidence + '%置信区间',
+        tx('变量A', 'Variable A'),
+        tx('变量B', 'Variable B'),
+        tx('相关系数(r)', 'Pearson r'),
+        tx('测定系数(r²)', 'r²'),
+        tx('{0}%置信区间', '{0}% CI', confidence),
         't',
         'p',
-        '自由度',
+        tx('自由度', 'Degrees of freedom'),
         ...(corrected ? [sample.correction + ' p'] : []),
       ],
       rows: pairs,
-      notes: corrected ? ['最后一列为校正 p，前面各项及区间均未校正。'] : [],
+      notes: corrected
+        ? [
+            tx(
+              '最后一列为校正 p，前面各项及区间均未校正。',
+              'The last column gives adjusted p values. Confidence intervals are unadjusted.',
+            ),
+          ]
+        : [],
     },
     {
       id: 'matrix',
-      title: 'Pearson 相关系数矩阵',
+      title: tx('Pearson 相关系数矩阵', 'Pearson correlation matrix'),
       ...sample,
       headers: ['', ...variable],
       rows: matrix.map((row, i) => [variable[i], ...row]),
-      notes: corrected ? ['矩阵仅列出相关系数，校正 p 见逐对检验。'] : [],
+      notes: corrected
+        ? [
+            tx(
+              '矩阵仅列出相关系数，校正 p 见逐对检验。',
+              'See the pairwise tests for adjusted p values.',
+            ),
+          ]
+        : [],
     },
   ]
   const report = `
-## Pearson 相关检验
+## ${tx('Pearson 相关检验', 'Pearson correlation')}
 
-所有检验共用 ${samples[0].values.length} 条完整记录，α = ${alpha}。${corrected ? '仅最后一列的 p 值经过校正。' : ''}
+${tx('所有检验共用 {0} 条完整记录，α = {1}。{2}', 'All tests use the same {0} complete cases. α = {1}. {2}', samples[0].values.length, alpha, corrected ? tx('仅最后一列的 p 值经过校正。', 'Only the last column gives adjusted p values.') : '')}
 
 ${pub.tableMarkdown(tables[0])}
 
-### 相关系数矩阵
+### ${tx('相关系数矩阵', 'Correlation matrix')}
 
 ${pub.tableMarkdown(tables[1])}
 `
@@ -191,17 +243,34 @@ ${pub.tableMarkdown(tables[1])}
 }
 
 export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: OneWayAnovaOptions) {
-  if (value === group) throw new Error('因变量和分组变量相同，请另选一列')
+  if (value === group)
+    throw new Error(
+      tx('因变量和分组变量相同，请另选一列', 'Choose different outcome and grouping variables'),
+    )
   const { groups, data } = splitGroups(rows, value, group)
-  if (groups.length < 2) throw new Error('分组变量至少需要两个有效水平')
+  if (groups.length < 2)
+    throw new Error(
+      tx('分组变量至少需要两个有效水平', 'The grouping variable needs at least two valid levels.'),
+    )
   checkPairCount(groups.length)
-  if (data.every((sample) => sample.length === 1)) throw new Error('组内自由度不足，请增加有效观测')
+  if (data.every((sample) => sample.length === 1))
+    throw new Error(
+      tx(
+        '组内自由度不足，请增加有效观测',
+        'Add observations to increase the within-group degrees of freedom.',
+      ),
+    )
   // 模型会自行排序。用分组序号建模，确保差值方向与描述统计和 t 检验一致。
   const codes = data.flatMap((sample, i) => sample.map(() => i))
   const model = new OneWayAnova(data.flat(), codes)
   return anovaReport(
     model,
-    `按“${reportLabel(group)}”分组，比较“${reportLabel(value)}”的组间差异`,
+    tx(
+      '按“{0}”分组，比较“{1}”的组间差异',
+      'Compare “{1}” across levels of “{0}”',
+      reportLabel(group),
+      reportLabel(value),
+    ),
     method,
     groups,
   )
@@ -213,14 +282,26 @@ export function peerAnovaReport(rows: DataRow[], options: PeerAnovaOptions) {
 
 export function peerAnovaFit(rows: DataRow[], { value, method }: PeerAnovaOptions) {
   if (value.length < 2 || new Set(value).size !== value.length) {
-    throw new Error('请选择至少两个互不重复的配对变量')
+    throw new Error(
+      tx('请选择至少两个互不重复的配对变量', 'Select at least two distinct paired variables.'),
+    )
   }
   checkPairCount(value.length)
   const samples = numericColumns(rows, value)
-  if (samples[0].length < 2) throw new Error('重复测量方差分析至少需要两名被试的完整记录')
+  if (samples[0].length < 2)
+    throw new Error(
+      tx(
+        '重复测量方差分析至少需要两名被试的完整记录',
+        'Repeated measures ANOVA requires complete data for at least two participants.',
+      ),
+    )
   const model = new PeerAnova(samples, value)
-  const names = value.map((name) => `“${reportLabel(name)}”`).join('、')
-  const report = anovaReport(model, `比较配对变量${names}，仅使用所有变量均有效的完整记录`, method)
+  const names = value.map((name) => `“${reportLabel(name)}”`).join(tx('、', ', '))
+  const report = anovaReport(
+    model,
+    tx('配对变量为{0}，采用完整记录', 'Paired measures: {0}. Complete cases only', names),
+    method,
+  )
   return { model, report }
 }
 
@@ -232,47 +313,81 @@ function anovaReport(
 ) {
   const groupLabel = (key: string | number) => reportLabel(groups ? groups[Number(key)] : key)
   const repeated = m instanceof PeerAnova
-  const title = repeated ? '重复测量方差分析' : '单因素方差分析'
+  const title = repeated
+    ? tx('重复测量方差分析', 'Repeated measures ANOVA')
+    : tx('单因素方差分析', 'One-way ANOVA')
   const error = repeated ? m.MSerror : m.MSw
-  if (!(error > 0) || !Number.isFinite(m.f)) throw new Error('误差均方为零或缺失，请检查组内变异')
+  if (!(error > 0) || !Number.isFinite(m.f))
+    throw new Error(
+      tx(
+        '误差均方为零或缺失，请检查组内变异',
+        'The error mean square is zero or missing. Check within-group variation.',
+      ),
+    )
   const details = [
-    ['总和 (T)', m.dfT, m.SSt, m.MSt],
-    ['组间 (B)', m.dfB, m.SSb, m.MSb],
-    ['组内 (W)', m.dfW, m.SSw, m.MSw],
+    [tx('总和 (T)', 'Total (T)'), m.dfT, m.SSt, m.MSt],
+    [tx('组间 (B)', 'Between groups (B)'), m.dfB, m.SSb, m.MSb],
+    [tx('组内 (W)', 'Within groups (W)'), m.dfW, m.SSw, m.MSw],
   ]
   if (repeated)
     details.push(
-      ['被试间 (Subj)', m.dfSubj, m.SSsubj, m.MSsubj],
-      ['误差 (Error)', m.dfError, m.SSerror, m.MSerror],
+      [tx('被试间 (Subj)', 'Between subjects'), m.dfSubj, m.SSsubj, m.MSsubj],
+      [tx('误差 (Error)', 'Error'), m.dfError, m.SSerror, m.MSerror],
     )
 
   const scheffe = method?.includes('Scheffe') ? m.scheffe() : undefined
   const bonferroni = method?.includes('Bonferroni') ? m.bonferroni() : undefined
   const tukey = method?.includes('Tukey') ? m.tukey() : undefined
   const notes = [
-    `均值差异按组 A 减组 B 计算。Cohen's d 及所选事后检验使用 ${repeated ? '误差均方 MS<sub>error</sub>' : '组内均方 MS<sub>within</sub>'}。`,
+    tx(
+      "均值差异按组 A 减组 B 计算。Cohen's d 及所选事后检验使用 {0}。",
+      'Mean difference = A − B. Cohen’s d and the selected post hoc tests use {0}.',
+      repeated
+        ? tx('误差均方 MS<sub>error</sub>', 'MS<sub>error</sub>')
+        : tx('组内均方 MS<sub>within</sub>', 'MS<sub>within</sub>'),
+    ),
   ]
-  const headers = ['组A', '组B', '均值差异', "Cohen's d"]
+  const headers = [
+    tx('组A', 'Group A'),
+    tx('组B', 'Group B'),
+    tx('均值差异', 'Mean difference'),
+    "Cohen's d",
+  ]
   if (scheffe) {
     headers.push('Scheffe F', 'Scheffe p')
-    notes.push('采用 Scheffe 事后检验。')
   }
   if (bonferroni) {
     headers.push('Bonferroni t', 'Bonferroni p')
     notes.push(
-      `Bonferroni 列报告原始双尾 p 值，校正后的显著性水平为 ${Number(bonferroni[0].sig.toPrecision(5))}（0.05 除以 ${bonferroni.length} 次比较）。`,
+      tx(
+        'Bonferroni 列报告原始双尾 p 值，校正后的显著性水平为 {0}（0.05 除以 {1} 次比较）。',
+        'Bonferroni columns show raw two-tailed p values. Adjusted α = {0} (0.05 over {1} comparisons).',
+        Number(bonferroni[0].sig.toPrecision(5)),
+        bonferroni.length,
+      ),
     )
   }
   const kramer = tukey && m instanceof OneWayAnova && new Set(m.groupsCount).size > 1
   if (tukey) {
     if (tukey.some(({ p, HSD }) => !Number.isFinite(p) || !Number.isFinite(HSD))) {
-      throw new Error('无法计算 Tukey 事后检验，请增加有效样本量或取消此项检验')
+      throw new Error(
+        tx(
+          '无法计算 Tukey 事后检验，请增加有效样本量或取消此项检验',
+          'Tukey’s test needs more observations. Add cases or deselect the test.',
+        ),
+      )
     }
     headers.push('Tukey q', 'Tukey p')
     if (kramer) {
-      notes.push('Tukey–Kramer 按每对组别的实际样本量计算临界差和校正 p。')
-      headers.push('临界差')
-    } else notes.push(`Tukey's HSD 检验的临界差为 ${markS(tukey[0].HSD)}。`)
+      notes.push(
+        tx(
+          'Tukey–Kramer 按每对组别的实际样本量计算临界差和校正 p。',
+          'Tukey–Kramer uses each pair’s sample sizes to compute the critical difference and adjusted p value.',
+        ),
+      )
+      headers.push(tx('临界差', 'Critical difference'))
+    } else
+      notes.push(tx("Tukey's HSD 检验的临界差为 {0}。", 'Tukey’s HSD = {0}.', markS(tukey[0].HSD)))
   }
   // 效应量及所有事后检验均按同一组别顺序遍历上三角，每对只访问一次。
   const differences = m.cohenD.map(({ groupA, groupB, diff, d }, i) => {
@@ -290,27 +405,27 @@ function anovaReport(
   return `
 ## ${title}
 
-${subject}。α = 0.05。
+${tx('{0}。α = 0.05。', '{0}. α = 0.05.', subject)}
 
-| ${repeated ? '被试数' : '样本量'} | 水平数 | 自由度 (组间/${repeated ? '误差' : '组内'}) | F | p | η² |${repeated ? ' η²<sub>p</sub> |' : ''} Cohen's f |
+| ${repeated ? tx('被试数', 'Participants') : tx('样本量', 'Sample size')} | ${tx('水平数', 'Levels')} | ${tx('自由度 (组间/{0})', 'df (between/{0})', repeated ? tx('误差', 'Error') : tx('组内', 'Within'))} | F | p | η² |${repeated ? ' η²<sub>p</sub> |' : ''} Cohen's f |
 | :---: | :---: | :---: | :---: | :---: | :---: |${repeated ? ' :---: |' : ''} :---: |
 | ${m.n} | ${m.k} | ${m.dfB} / ${repeated ? m.dfError : m.dfW} | ${markS(m.f, m.p)} | ${markP(m.p)} | ${markS(m.r2)} |${repeated ? ` ${markS(m.r2adj)} |` : ''} ${markS(m.cohenF)} |
 
-### 方差分解
+### ${tx('方差分解', 'Variance decomposition')}
 
-| 误差项 | 自由度 (df) | 平方和 (SS) | 均方 (MS) |
+| ${tx('误差项', 'Source')} | ${tx('自由度 (df)', 'df')} | ${tx('平方和 (SS)', 'SS')} | ${tx('均方 (MS)', 'MS')} |
 | :---: | :---: | :---: | :---: |
 ${details.map(([label, df, ss, ms]) => `| ${label} | ${df} | ${markS(ss)} | ${markS(ms)} |`).join('\n')}
 
-### 分组描述统计
+### ${tx('分组描述统计', 'Descriptive statistics by group')}
 
-| 组别 | 计数 | 均值 | 标准差 | 总和 |
+| ${tx('组别', 'Group')} | ${tx('计数', 'Count')} | ${tx('均值', 'Mean')} | ${tx('标准差', 'Standard deviation')} | ${tx('总和', 'Sum')} |
 | :---: | :---: | :---: | :---: | :---: |
 ${m.groups.map((name, i) => `| ${groupLabel(name)} | ${m.values[i].length} | ${markS(m.groupsMean[i])} | ${markS(std(m.values[i], true, m.groupsMean[i]))} | ${markS(m.groupsSum[i])} |`).join('\n')}
 
-### 组间差异
+### ${tx('组间差异', 'Group differences')}
 
-${notes.join('')}
+${notes.join(' ')}
 
 | ${headers.join(' | ')} |
 | ${headers.map(() => ':---:').join(' | ')} |

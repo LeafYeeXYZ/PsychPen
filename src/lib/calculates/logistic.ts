@@ -26,17 +26,28 @@ export async function logisticReport(
   signal: AbortSignal,
 ) {
   signal.throwIfAborted()
-  if (!x.length && !factor) throw new Error('请至少选择一个预测变量')
+  if (!x.length && !factor)
+    throw new Error(tx('请至少选择一个预测变量', 'Select at least one predictor.'))
   const valid = completeRows(rows, x, factor ? [y, factor] : [y])
   const binary = kind === 'binary',
     ordered = kind === 'ordinal'
   const { labels, codes } = encodeGroups(valid, y, binary ? 2 : 20)
   if (!binary && labels.length < 3)
-    throw new Error('请选择至少含三个水平的结果，两个水平请用二元模型')
+    throw new Error(
+      tx(
+        '请选择至少含三个水平的结果，两个水平请用二元模型',
+        'Select an outcome with at least three levels. For two levels, use binary logistic regression.',
+      ),
+    )
   if (ordered && !valid.every((row) => typeof row[y] === 'number'))
-    throw new Error('有序结果请用按顺序编码的数值列')
+    throw new Error(
+      tx('有序结果请用按顺序编码的数值列', 'Code the ordinal outcome in increasing numeric order.'),
+    )
   const target = binary ? (event === undefined ? 1 : labels.indexOf(event)) : 0
-  if (target < 0) throw new Error('指定事件未出现在有效记录中')
+  if (target < 0)
+    throw new Error(
+      tx('指定事件未出现在有效记录中', 'The chosen event is absent from the complete cases.'),
+    )
   const names = x.map(reportLabel)
   const columns = [
     binary ? codes.map((v) => Number(v === target)) : codes,
@@ -46,8 +57,16 @@ export async function logisticReport(
   if (factor) {
     const g = encodeGroups(valid, factor, 30)
     const base = reference === undefined ? 0 : g.labels.indexOf(reference)
-    if (base < 0) throw new Error('参照水平未出现在有效记录中')
-    ref = `分类变量 ${reportLabel(factor)} 的参照水平为 ${reportLabel(g.labels[base])}。`
+    if (base < 0)
+      throw new Error(
+        tx('参照水平未出现在有效记录中', 'The reference level is absent from the complete cases.'),
+      )
+    ref = tx(
+      '分类变量 {0} 的参照水平为 {1}。',
+      'Reference for {0}: {1}. ',
+      reportLabel(factor),
+      reportLabel(g.labels[base]),
+    )
     g.labels.forEach((v, j) => {
       if (j !== base) {
         names.push(reportLabel(factor) + ' = ' + reportLabel(v))
@@ -56,7 +75,7 @@ export async function logisticReport(
     })
   }
   if (valid.length <= columns.length || columns.length * labels.length > 500)
-    throw new Error('样本量不足或模型参数过多')
+    throw new Error(tx('样本量不足或模型参数过多', 'Too few cases for the specified model.'))
   const predictors = columns.slice(1)
   const fit = binary
     ? await binaryLogit(columns[0], predictors, x.length, calculationBreaks(signal))
@@ -65,13 +84,22 @@ export async function logisticReport(
       ).categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
   const outcomes = labels.map(reportLabel)
   const [chi, df, aic, bic] = fit.likelihood
-  if (!ordered) names.unshift('截距')
+  if (!ordered) names.unshift(tx('截距', 'Intercept'))
   const params = fit.test.map(([level, b, se, z, p], i) => {
     const cut = ordered && i >= names.length
     const name = cut
-      ? `阈值 ${outcomes[i - names.length]} / ${outcomes[i - names.length + 1]}`
+      ? tx(
+          '阈值 {0} / {1}',
+          'Threshold {0} / {1}',
+          outcomes[i - names.length],
+          outcomes[i - names.length + 1],
+        )
       : names[i % names.length]
-    const comparison = ordered ? '累积' : binary ? outcomes[target] : outcomes[level]
+    const comparison = ordered
+      ? tx('累积', 'Cumulative')
+      : binary
+        ? outcomes[target]
+        : outcomes[level]
     return [
       comparison,
       name,
@@ -84,29 +112,38 @@ export async function logisticReport(
     ]
   })
   const parts = [
-    `## ${logisticKinds()[kind]} 回归`,
+    tx('## {0} 回归', '## {0} regression', logisticKinds()[kind]),
     sampleSize(valid.length, rows.length) +
-      `因变量 ${reportLabel(y)}。` +
+      tx('因变量 {0}。', 'Outcome: {0}. ', reportLabel(y)) +
       (binary
-        ? `事件为 ${outcomes[target]}，对照为 ${outcomes[1 - target]}。`
+        ? tx(
+            '事件为 {0}，对照为 {1}。',
+            'Event: {0}. Control: {1}. ',
+            outcomes[target],
+            outcomes[1 - target],
+          )
         : ordered
-          ? `从低到高为 ${outcomes.join('、')}。比例优势模型中正系数对应更高的等级。`
-          : `以 ${outcomes[0]} 为参照类别。`) +
+          ? tx(
+              '从低到高为 {0}。比例优势模型中正系数对应更高的等级。',
+              'Ascending levels: {0}. Positive coefficients favor higher categories under proportional odds. ',
+              outcomes.join(tx('、', ', ')),
+            )
+          : tx('以 {0} 为参照类别。', 'Reference category: {0}. ', outcomes[0])) +
       ref,
     table(
-      ['似然比 χ²', 'df', 'p', 'AIC', 'BIC'],
+      [tx('似然比 χ²', 'Likelihood-ratio χ²'), 'df', 'p', 'AIC', 'BIC'],
       [[stat(chi), df, probability(c2p(Math.max(0, chi), df)), stat(aic), stat(bic)]],
     ),
     table(
       [
-        '结果',
-        '参数',
+        tx('结果', 'Result'),
+        tx('参数', 'Parameter'),
         'B',
         'SE',
         'z',
         'p',
-        kind === 'multinomial' ? '相对风险比' : 'OR',
-        '指数化 95% CI',
+        kind === 'multinomial' ? tx('相对风险比', 'Relative risk ratio') : 'OR',
+        tx('指数化 95% CI', 'Exponentiated 95% CI'),
       ],
       params,
     ),
@@ -114,13 +151,21 @@ export async function logisticReport(
   if (fit.prediction) {
     const [p, l, h] = fit.prediction.prob
     parts.push(
-      `数值预测变量取样本均值、分类变量取参照水平时，事件预测概率为 ${stat(p)}，95% CI ${interval(l, h)}。`,
-      '### 样本内分类（阈值 0.5）',
+      tx(
+        '数值预测变量取样本均值、分类变量取参照水平时，事件预测概率为 {0}，95% CI {1}。',
+        'At the means of numeric predictors and reference levels of categorical predictors, the predicted event probability is {0}, 95% CI {1}.',
+        stat(p),
+        interval(l, h),
+      ),
+      tx('### 样本内分类（阈值 0.5）', '### In-sample classification (cutoff 0.5)'),
       table(
-        ['实际类别', '预测对照', '预测事件'],
+        [
+          tx('实际类别', 'Observed class'),
+          tx('预测对照', 'Predicted control'),
+          tx('预测事件', 'Predicted event'),
+        ],
         fit.prediction.counts.map((c, i) => [outcomes[i ? target : 1 - target], ...c]),
       ),
-      '样本内分类结果未经过外部验证。',
     )
   }
   return parts.join('\n\n')

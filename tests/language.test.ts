@@ -12,6 +12,8 @@ import { prepareVariableChange } from '../src/lib/calculates/variableActions'
 import { getLanguage, setLanguage, subscribeLanguage, tx, translators } from '../src/lib/locale'
 import { menuName } from '../src/lib/menu'
 import { englishExample } from '../src/lib/sheet/exampleText'
+import { alignPosterior } from '../src/lib/study/posterior'
+import { posteriorHeader } from '../src/lib/study/posteriorHeader'
 
 afterEach(() => setLanguage('zh'))
 
@@ -83,4 +85,26 @@ it('子变量沿用创建时的后缀，跨语言复算后名称和数值保持�
       subVars: { standard: true },
     }),
   ).toThrow('already exists')
+})
+
+it('中英文分类表在两种语言下均按原始 ID 对齐，不混用列名', () => {
+  const data = [{ id: '003' }, { id: '002' }, { id: '001' }]
+  for (const lang of ['en', 'zh'] as const) {
+    setLanguage(lang)
+    for (const tr of Object.values(translators)) {
+      const header = posteriorHeader(2, tr)
+      const results = alignPosterior(header + '\n1,2,0.3,0.7', data, data.slice(1), { name: 'id' })
+      expect(results.rowAt(1)).toMatchObject({
+        id: '002',
+        [header.split(',')[1]]: 2,
+        [header.split(',')[3]]: 0.7,
+      })
+      expect(results.count).toBe(1)
+    }
+    expect(() =>
+      alignPosterior('Filtered row,最可能类别,Class 1 posterior probability\n1,1,1', data, data, {
+        name: 'id',
+      }),
+    ).toThrow()
+  }
 })

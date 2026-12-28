@@ -7,13 +7,16 @@ import { practiceCsv } from '../scripts/practice'
 import { buildMediationReport } from '../src/lib/calculates/mediationReport'
 import { prepareRows, calculate } from '../src/lib/calculates/pipeline'
 import { buildProfileReport, profileInput } from '../src/lib/calculates/profileReport'
+import { setLanguage } from '../src/lib/locale'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
-import { bookItems } from '../src/lib/publication/book'
+import { bookItems, sections, initialSettings, bookMarkdown } from '../src/lib/publication/book'
+import { wordBlocks, sectionData } from '../src/lib/publication/content'
 import { tableMarkdown } from '../src/lib/publication/table'
 import { entryOf } from '../src/lib/records/archive'
 import { validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { parseSheet } from '../src/lib/sheet'
+import { englishExample, exampleText } from '../src/lib/sheet/exampleText'
 import { examples } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 
@@ -29,12 +32,12 @@ vi.mock(import('../src/lib/calculates/runProfiles'), () => ({
   profileReport: (rows, opt) => Promise.resolve(buildProfileReport(profileInput(rows, opt))),
 }))
 
-async function sample(name: keyof typeof examples) {
+async function sample(name: keyof typeof examples, en = false) {
   const sheet = await parseSheet(
     Uint8Array.from(await readFile('public/' + name + '.csv')).buffer,
     'csv',
   )
-  const { cols, data } = prepareRows(sheet.rows)
+  const { cols, data } = prepareRows(en ? englishExample(sheet.rows) : sheet.rows)
   const { dataCols, dataRows } = calculate(cols, data)
   return { cols: dataCols, rows: dataRows, study: await newStudy(data, dataCols) }
 }
@@ -106,6 +109,89 @@ describe('逐项执行手册示例', () => {
           const offset = entry.report.indexOf(tableMarkdown(t), position + 1)
           expect(offset, t.title).toBeGreaterThan(position)
           position = offset
+        }
+      },
+      10000,
+    )
+  }
+})
+
+const english = {
+  practice: await sample('practice', true),
+  mixed: await sample('mixed', true),
+  profiles: await sample('profiles', true),
+}
+
+describe('同一份示例数据切换报告语言', () => {
+  for (const [id, label] of Object.entries(labels)) {
+    it(
+      label,
+      async () => {
+        const m = statistics[label]
+        const input: unknown = JSON.parse(exampleText(JSON.stringify(m.parameters)))
+        const { rows, cols, study } = english[m.sample]
+        const tool = analysisTools.find(
+          (t) => t.method === label && t.schema.safeParse(input).success,
+        )
+        if (!tool) throw new Error(id)
+        const { columns } = tool.resolve(input, cols)
+        const signal = new AbortController().signal
+        const run = async () => {
+          const output = await tool.execute(input, { rows, cols, signal })
+          const entry = entryOf(output, columns, study, rows, 'manual')
+          const content = sections(
+            bookItems([entry]).filter((i) => i.kind !== 'chart'),
+            initialSettings,
+            study,
+          )
+          const blocks = wordBlocks({
+            title: initialSettings.title,
+            note: '',
+            style: initialSettings,
+            sections: content.map((s) => sectionData(s)),
+          })
+          const markdown = bookMarkdown(content, initialSettings, new Map())
+          const printed = JSON.stringify([
+            entry.report,
+            entry.tables,
+            entry.chart,
+            markdown,
+            blocks,
+            await output.attachment?.text(),
+          ])
+          const grids = blocks.flatMap((b) =>
+            b.kind === 'grid'
+              ? [
+                  {
+                    width: b.headers.length,
+                    values: b.rows.map((row) =>
+                      row.filter((v) => /^[−+\-<>=.\d]/u.test(v) && !/\p{Letter}/u.test(v)),
+                    ),
+                  },
+                ]
+              : [],
+          )
+          return {
+            printed,
+            grids,
+            chart: entry.chart?.series.map((s) => s.data),
+            report: entry.report,
+          }
+        }
+        try {
+          const zh = await run()
+          setLanguage('en')
+          const en = await run()
+          expect(en.grids).toEqual(zh.grids)
+          expect(en.chart).toEqual(zh.chart)
+          expect(en.report).not.toEqual(zh.report)
+          expect(en.printed.match(/.{0,30}[\p{Script=Han}，。；：、（）].{0,35}/gu)).toBeNull()
+          for (const { report } of [en, zh])
+            expect(report).not.toMatch(
+              /\b(?:undefined|NaN|TypeScript|webR|Worker|WebAssembly)\b|不能|不代表|仅供参考/i,
+            )
+        } finally {
+          setLanguage('zh')
         }
       },
       10000,

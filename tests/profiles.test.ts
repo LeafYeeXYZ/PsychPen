@@ -87,7 +87,8 @@ describe('潜在剖面分析', () => {
     const binary = rows.map((_, i) => ({ x: i % 2, y: i % 2 }))
     const { report } = buildProfileReport(profileInput(binary, opt))
     expect(report).toContain('解退化')
-    expect(report).toContain('展示 1 类解')
+    expect(report).toContain('BIC 最小的是 1 类模型')
+    expect(report).not.toContain('类别 2 |')
     expect(() => buildProfileReport(profileInput(binary, { ...opt, selected: 2 }))).toThrow(
       '有效解',
     )

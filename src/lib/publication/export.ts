@@ -1,5 +1,6 @@
 import { runWorker } from '../calculates/task'
 import { downloadFile } from '../download'
+import { tx } from '../locale'
 import { getLanguage } from '../locale'
 import { bookMarkdown, initialSettings, type BookSettings, type Section } from './book'
 import { sectionData, type Content, type DocumentInput } from './content'
@@ -12,7 +13,7 @@ export async function generateBook(
   show: (s: string) => void,
 ) {
   signal.throwIfAborted()
-  if (!content.length) throw new Error('请先勾选报告内容')
+  if (!content.length) throw new Error(tx('请先勾选报告内容', 'Select content for the report.'))
   const sections: Content[] = []
   const transfers: ArrayBuffer[] = []
   const images = new Map<string, string>()
@@ -20,13 +21,15 @@ export async function generateBook(
   for (const [index, s] of content.entries()) {
     let png: Uint8Array | undefined
     if (s.item.kind === 'chart') {
-      show('正在绘制插图 ' + (index + 1) + ' / ' + content.length)
+      show(tx('正在绘制插图 {0} / {1}', 'Drawing figure {0} of {1}', index + 1, content.length))
       const { printChart } = await import('./capture')
       signal.throwIfAborted()
       const url = printChart(s.item.chart)
       budget -= url.length
-      if (!url.startsWith('data:image/png;base64,')) throw new Error('插图渲染失败，请重试')
-      if (budget < 0) throw new Error('插图总量过大，请分批导出')
+      if (!url.startsWith('data:image/png;base64,'))
+        throw new Error(tx('插图渲染失败，请重试', 'Could not render the figure. Try again.'))
+      if (budget < 0)
+        throw new Error(tx('插图总量过大，请分批导出', 'Too many figures. Export in batches.'))
       if (kind === 'md') images.set(s.item.key, url)
       else {
         const binary = atob(url.slice(url.indexOf(',') + 1))
@@ -44,7 +47,7 @@ export async function generateBook(
     return new Blob([bookMarkdown(content, settings, images)], {
       type: 'text/markdown;charset=utf-8',
     })
-  show('正在生成 Word 文件')
+  show(tx('正在生成 Word 文件', 'Creating Word document'))
   const input: DocumentInput = {
     title: settings.title.trim() || initialSettings.title,
     note: settings.note,

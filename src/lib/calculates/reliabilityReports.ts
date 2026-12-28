@@ -1,5 +1,6 @@
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
+import { tx } from '../locale'
 import { defaultOmega } from '../statistics/factors/options'
 import { AlphaRealiability, CorrRealiability, HalfRealiability } from '../statistics/reliability'
 import { markS } from '../utils'
@@ -25,9 +26,15 @@ export interface HomoReliabilityOptions {
 
 /** 每项分析按被试整行排除缺失记录，保证各题、两半与 Omega 使用同一批样本。 */
 function samples(rows: DataRow[], variables: string[], group?: string) {
-  if (variables.length < 2) throw new Error('至少选择两个变量')
-  if (new Set(variables).size !== variables.length) throw new Error('信度分析的变量有重复')
-  if (group && variables.includes(group)) throw new Error('请将分组变量从待检验变量中移除')
+  if (variables.length < 2) throw new Error(tx('至少选择两个变量', 'Select at least two variables'))
+  if (new Set(variables).size !== variables.length)
+    throw new Error(
+      tx('信度分析的变量有重复', 'Select distinct variables for reliability analysis.'),
+    )
+  if (group && variables.includes(group))
+    throw new Error(
+      tx('请将分组变量从待检验变量中移除', 'Remove the grouping variable from the test variables.'),
+    )
 
   const groups = new Map<string, number[][]>()
   let numeric = true
@@ -43,40 +50,49 @@ function samples(rows: DataRow[], variables: string[], group?: string) {
     }
     for (const [i, name] of variables.entries()) items[i].push(numericValue(row[name]))
   }
-  if (!groups.size) throw new Error('没有完整的信度分析记录')
+  if (!groups.size)
+    throw new Error(tx('没有完整的信度分析记录', 'No complete cases for reliability analysis.'))
   return sortGroupLabels(groups.keys(), numeric).map((label) => {
     const items = groups.get(label)
     if (!items || items[0].length < 2)
-      throw new Error((group ? '每个分组' : '') + '至少需要两条完整记录')
+      throw new Error(
+        group
+          ? tx('每个分组至少需要两条完整记录', 'Each group needs at least two complete cases.')
+          : tx('至少需要两条完整记录', 'At least two complete cases are required.'),
+      )
     return { label: reportLabel(label), items, n: items[0].length }
   })
 }
 
 function names(variables: string[]) {
-  return variables.map((name) => `“${reportLabel(name)}”`).join('、')
+  return variables.map((name) => `“${reportLabel(name)}”`).join(tx('、', ', '))
 }
 
 function grouping(group?: string) {
-  return group ? `按“${reportLabel(group)}”分组计算。` : ''
+  return group ? tx('按“{0}”分组计算。', ' Grouped by “{0}”.', reportLabel(group)) : ''
 }
 
 export function corrReliabilityReport(
   rows: DataRow[],
   { variables, group }: CorrReliabilityOptions,
 ) {
-  if (variables.length !== 2) throw new Error('重测或复本信度需要两个变量')
+  if (variables.length !== 2)
+    throw new Error(
+      tx(
+        '重测或复本信度需要两个变量',
+        'Test–retest or alternate-form reliability requires two variables.',
+      ),
+    )
   const table = samples(rows, variables, group).map(({ label, items: [a, b], n }) => {
     const model = new CorrRealiability(a, b)
     return `| ${label} | ${n} | ${markS(model.r[0])} | ${markS(model.r2[0])} |`
   })
   return `
-## 1 重测信度/复本信度分析
+## ${tx('重测信度与复本信度', 'Test–retest and alternate-form reliability')}
 
-计算${names(variables)}的 Pearson 相关系数。${grouping(group)}
+${tx('{0} 的 Pearson 相关。{1}', 'Pearson correlation for {0}.{1}', names(variables), grouping(group))}
 
-> 表 1 - 重测信度/复本信度分析结果
-
-| 分组 | 样本量 | 相关系数(r<sub>xx</sub>) | 测定系数(r<sub>xx</sub><sup>2</sup>) |
+| ${tx('分组', 'Group')} | ${tx('样本量', 'Sample size')} | ${tx('相关系数(r<sub>xx</sub>)', 'Correlation (r<sub>xx</sub>)')} | ${tx('测定系数(r<sub>xx</sub><sup>2</sup>)', 'Coefficient of determination (r<sub>xx</sub><sup>2</sup>)')} |
 | :---: | :---: | :---: | :---: |
 ${table.join('\n')}
 `
@@ -87,27 +103,29 @@ export function halfReliabilityReport(
   { variablesA, variablesB, group }: HalfReliabilityOptions,
 ) {
   const k = variablesA.length
-  if (!k || !variablesB.length) throw new Error('前后两半都需要选择变量')
-  if (k !== variablesB.length) throw new Error('分半信度要求前后两半题数相等')
+  if (!k || !variablesB.length)
+    throw new Error(tx('前后两半都需要选择变量', 'Select items for both halves.'))
+  if (k !== variablesB.length)
+    throw new Error(
+      tx('分半信度要求前后两半题数相等', 'Both halves must contain the same number of items.'),
+    )
   const table = samples(rows, [...variablesA, ...variablesB], group).map(({ label, items, n }) => {
     const model = new HalfRealiability(items.slice(0, k), items.slice(k))
     return `| ${label} | ${n} | ${k} | ${variablesB.length} | ${markS(model.r[0])} |`
   })
   return `
-## 1 分半信度分析
+## ${tx('分半信度', 'Split-half reliability')}
 
-前半部分题目包括${names(variablesA)}，后半部分题目包括${names(variablesB)}。对两半得分的相关系数进行 Spearman-Brown 修正。${grouping(group)}
+${tx('前半题目为{0}，后半题目为{1}。采用 Spearman–Brown 修正。{2}', 'First half: {0}. Second half: {1}. Spearman–Brown correction applied.{2}', names(variablesA), names(variablesB), grouping(group))}
 
-> 表 1 - 分半信度分析结果
-
-| 分组 | 样本量 | 前半部分题目数 | 后半部分题目数 | 修正后相关系数(r<sub>xx</sub>) |
+| ${tx('分组', 'Group')} | ${tx('样本量', 'Sample size')} | ${tx('前半部分题目数', 'First-half items')} | ${tx('后半部分题目数', 'Second-half items')} | ${tx('修正后相关系数(r<sub>xx</sub>)', 'Corrected r<sub>xx</sub>')} |
 | :---: | :---: | :---: | :---: | :---: |
 ${table.join('\n')}
 `
 }
 
 const reference = `
-##### 参考文献
+##### References
 
 > Hayes, A. F., & Coutts, J. J. (2020). Use Omega Rather than Cronbach’s Alpha for Estimating Reliability. But…. Communication Methods and Measures, 14(1), 1–24. https://doi.org/10.1080/19312458.2020.1718629
 `
@@ -129,24 +147,43 @@ export async function homoReliabilityReport(
         manualNFactors < 1 ||
         manualNFactors >= variables.length)
     )
-      throw new Error('Omega 因子数须为小于题目数的正整数')
+      throw new Error(
+        tx(
+          'Omega 因子数须为小于题目数的正整数',
+          'For omega, enter a positive integer below the item count.',
+        ),
+      )
     const result = await runOmega(
       groups.map(({ items }) => items.map((item) => Float64Array.from(item))),
       manualNFactors,
       signal,
     )
     result.forEach(({ value, keys, underidentified }, i) => {
-      if (!Number.isFinite(value)) throw new Error('Omega 计算失败，请检查题目变异、样本量和因子数')
+      if (!Number.isFinite(value))
+        throw new Error(
+          tx(
+            'Omega 计算失败，请检查题目变异、样本量和因子数',
+            'Check item variance, sample size and number of factors for omega',
+          ),
+        )
       omega.push(value)
       const reversed = variables.filter((_, j) => keys[j] < 0)
       if (reversed.length)
         notes.push(
-          (group ? groups[i].label + ' 组' : '') +
-            '计算 ω 时按一般因子方向自动反向' +
-            names(reversed) +
-            '，α 仍使用原计分。',
+          tx(
+            '{0}计算 ω 时按一般因子方向自动反向{1}，α 仍使用原计分。',
+            '{0}Items reverse-scored for ω to match the general factor: {1}. α uses the original scores.',
+            group ? tx('{0} 组', 'Group {0}: ', groups[i].label) : '',
+            names(reversed),
+          ),
         )
-      if (i === 0 && underidentified) notes.push('模型自由度为负。请减少因子数或增加题目。')
+      if (i === 0 && underidentified)
+        notes.push(
+          tx(
+            '模型自由度为负。请减少因子数或增加题目。',
+            'Negative model degrees of freedom. Reduce the number of factors or add items.',
+          ),
+        )
     })
   }
   const table = groups.map(
@@ -154,13 +191,11 @@ export async function homoReliabilityReport(
       `| ${label} | ${variables.length} | ${n} | ${markS(alpha[i])} |${calculateOmega ? ` ${markS(omega[i])} |` : ''}`,
   )
   return `
-## 1 同质性信度分析
+## ${tx('同质性信度', 'Internal consistency')}
 
-对量表题目${names(variables)}计算 Cronbach’s α 系数。${grouping(group)}${calculateOmega ? `用最小残差法提取 ${manualNFactors ?? defaultOmega(variables.length)} 个因子，计算标准化总 Omega 系数。` : ''}
+${tx('量表题目为{0}。{1}{2}', 'Items: {0}.{1}{2}', names(variables), grouping(group), calculateOmega ? tx('用最小残差法提取 {0} 个因子，计算标准化总 Omega 系数。', ' Standardized total omega uses minimum residual extraction. Factors: {0}.', manualNFactors ?? defaultOmega(variables.length)) : '')}
 
-> 表 1 - 同质性信度分析结果
-
-| 分组 | 量表题目数 | 样本量 | alpha 系数 |${calculateOmega ? ' omega 系数 |' : ''}
+| ${tx('分组', 'Group')} | ${tx('量表题目数', 'Items')} | ${tx('样本量', 'Sample size')} | Cronbach’s α |${calculateOmega ? ' ω |' : ''}
 | :---: | :---: | :---: | :---: |${calculateOmega ? ' :---: |' : ''}
 ${table.join('\n')}
 ${notes.map((note) => '\n> ' + note + '\n').join('')}${calculateOmega ? reference : ''}`

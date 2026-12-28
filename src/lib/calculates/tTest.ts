@@ -34,21 +34,27 @@ function sample(rows: DataRow[], request: TRequest) {
       return {
         test,
         labels: [request.variable],
-        title: '单样本T检验',
-        subject: `变量“${reportLabel(request.variable)}”`,
+        title: tx('单样本T检验', 'One-sample t test'),
+        subject: tx('变量“{0}”', '“{0}”', reportLabel(request.variable)),
       }
     }
     case 'paired': {
       const { variable1, variable2 } = request
-      if (variable1 === variable2) throw new Error('请选择不同的配对变量')
+      if (variable1 === variable2)
+        throw new Error(tx('请选择不同的配对变量', 'Select two different paired variables.'))
       const labels = [variable1, variable2]
       const [a, b] = numericColumns(rows, labels)
       const test = new PeerSampleTTest(a, b, alternative, expect, alpha)
       return {
         test,
         labels,
-        title: '配对样本T检验',
-        subject: `变量“${reportLabel(variable1)}”与“${reportLabel(variable2)}”`,
+        title: tx('配对样本T检验', 'Paired-samples t test'),
+        subject: tx(
+          '变量“{0}”与“{1}”',
+          '“{0}” and “{1}”',
+          reportLabel(variable1),
+          reportLabel(variable2),
+        ),
       }
     }
     default: {
@@ -63,8 +69,16 @@ function sample(rows: DataRow[], request: TRequest) {
       return {
         test,
         labels: [group1label, group2label],
-        title: kind === 'welch' ? "不等方差T检验 (Welch's T Test)" : '独立样本T检验',
-        subject: `变量“${reportLabel(dataVar)}”（按“${reportLabel(groupVar)}”分组）`,
+        title:
+          kind === 'welch'
+            ? tx('Welch 不等方差 t 检验', 'Welch’s t test')
+            : tx('独立样本T检验', 'Independent-samples t test'),
+        subject: tx(
+          '变量“{0}”（按“{1}”分组）',
+          '“{0}” grouped by “{1}”',
+          reportLabel(dataVar),
+          reportLabel(groupVar),
+        ),
       }
     }
   }
@@ -81,7 +95,7 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
   const { test, labels: names, title, subject } = sample(rows, request)
   const labels = names.map(reportLabel)
   const simple = 'mean' in test
-  const measure = simple ? '均值' : '均值差'
+  const measure = simple ? tx('均值', 'Mean') : tx('均值差', 'Mean difference')
   const estimate = simple ? test.mean : test.meanDiff
   const summary = simple
     ? [[test.mean, test.std, test.df]]
@@ -89,20 +103,22 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
         [test.meanA, test.stdA, 'dfA' in test ? test.dfA : test.df],
         [test.meanB, test.stdB, 'dfB' in test ? test.dfB : test.df],
       ]
-  const order = simple ? '' : `均值差按“${labels[0]}”减“${labels[1]}”计算。`
+  const order = simple
+    ? ''
+    : tx('均值差按“{0}”减“{1}”计算。', 'Mean difference = “{0}” − “{1}”. ', labels[0], labels[1])
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
   return `
 ## ${title}
 
-${subject}，${directionNames()[alternative]}检验，α = ${alpha}。${order}备择假设为${measure} ${hypotheses[alternative]} ${expect}。
+${tx('{0}，{1}检验，α = {2}。{3}备择假设为{4} {5} {6}。', '{0}. {1}, α = {2}. {3}Alternative: {4} {5} {6}.', subject, directionNames()[alternative], alpha, order, measure, hypotheses[alternative], expect)}
 
-| ${simple ? '样本均值' : '均值差异'} | 自由度 | t | p | ${confidence}%置信区间 | 效应量 (Cohen's d) | 测定系数 (R<sup>2</sup>) |
+| ${simple ? tx('样本均值', 'Sample mean') : tx('均值差异', 'Mean difference')} | ${tx('自由度', 'Degrees of freedom')} | t | p | ${tx('{0}%置信区间', '{0}% CI', confidence)} | Cohen's d | R² |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | ${markS(estimate)} | ${Number(test.df.toFixed(3))} | ${markS(test.t, test.p)} | ${markP(test.p)} | ${interval(test.ci)} | ${markS(test.cohenD)} | ${markS(test.r2)} |
 
-### 描述统计
+### ${tx('描述统计', 'Descriptive statistics')}
 
-| ${request.kind === 'one' || request.kind === 'paired' ? '变量' : '组别'} | 均值 | 标准差 | 样本量 | 自由度 |
+| ${request.kind === 'one' || request.kind === 'paired' ? tx('变量', 'Variable') : tx('组别', 'Group')} | ${tx('均值', 'Mean')} | ${tx('标准差', 'Standard deviation')} | ${tx('样本量', 'Sample size')} | ${tx('自由度', 'Degrees of freedom')} |
 | :---: | :---: | :---: | :---: | :---: |
 ${summary.map(([avg, sd, df], i) => `| ${labels[i]} | ${markS(avg)} | ${markS(sd)} | ${df + 1} | ${df} |`).join('\n')}
 `

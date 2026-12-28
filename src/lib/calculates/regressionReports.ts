@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx } from '../locale'
 import * as pub from '../publication/table'
 import { mean, std } from '../statistics/base'
 import { p2t, t2p } from '../statistics/distribution'
@@ -38,7 +39,7 @@ export function parametersTable(
     const partial = i ? t / Math.hypot(t, Math.sqrt(model.dfE)) : NaN
     const vif = i ? model.vif[j] : NaN
     return [
-      i ? names[j] : '截距',
+      i ? names[j] : tx('截距', 'Intercept'),
       pub.estimate(b),
       pub.estimate(se),
       pub.bounds(b - delta, b + delta),
@@ -53,25 +54,35 @@ export function parametersTable(
   })
   return {
     id: 'coef' + (order ?? ''),
-    title: order ? '模型 ' + order + ' 回归系数' : '最终模型回归系数',
+    title: order
+      ? tx('模型 {0} 回归系数', 'Regression coefficients · Model {0}', order)
+      : tx('最终模型回归系数', 'Final model coefficients'),
     sample,
     n: model.dfT + 1,
     confidence: 95,
     headers: [
-      '变量',
+      tx('变量', 'Variable'),
       'B',
       'SE',
-      'B 的 95% CI',
+      tx('B 的 95% CI', '95% CI for B'),
       'β',
       't',
       'p',
-      '偏相关',
-      '半偏相关',
-      '容忍度',
+      tx('偏相关', 'Partial correlation'),
+      tx('半偏相关', 'Semipartial correlation'),
+      tx('容忍度', 'Tolerance'),
       'VIF',
     ],
     rows,
-    notes: model.SSe === 0 ? ['模型完全拟合，无法检验相应系数。'] : [],
+    notes:
+      model.SSe === 0
+        ? [
+            tx(
+              '模型完全拟合，无法检验相应系数。',
+              'Perfect fit. Coefficient tests are unavailable.',
+            ),
+          ]
+        : [],
   }
 }
 
@@ -82,28 +93,42 @@ export function robustDiagnostics(
 ) {
   const data = model.diagnostics()
   if (!data)
-    return { report: '模型完全拟合或杠杆值接近 1，无法计算 HC3 与 Cook 距离。', tables: [] }
+    return {
+      report: tx(
+        '模型完全拟合或杠杆值接近 1，无法计算 HC3 与 Cook 距离。',
+        'Perfect fit or leverage near 1 precludes HC3 estimates and Cook’s distances.',
+      ),
+      tables: [],
+    }
   const crit = p2t(0.05, model.dfE)
   const top = data.observations.toSorted((a, b) => b.cook - a.cook).slice(0, 10)
   const notes = [
-    '系数和拟合值保持不变。稳健标准误采用 HC3，t 近似使用残差自由度 ' + model.dfE + '。',
-    '按 Cook 距离降序列出前 10 条。序号从筛选后的首条完整记录算起。',
+    tx(
+      '采用 HC3 稳健标准误，t 近似使用残差自由度 {0}。',
+      'HC3 robust standard errors. The t approximation uses {0} residual degrees of freedom.',
+      model.dfE,
+    ),
+    tx(
+      '按 Cook 距离降序列出前 {0} 条。序号从筛选后的首条完整记录算起。',
+      'Top {0} cases by Cook’s distance. Indices start at the first complete case after filtering.',
+      top.length,
+    ),
   ]
   const n = model.dfT + 1
   const tables: pub.ResultTable[] = [
     {
       id: 'hc3',
-      title: 'HC3 异方差稳健推断',
+      title: tx('HC3 异方差稳健推断', 'HC3 heteroskedasticity-robust inference'),
       sample,
       n,
       confidence: 95,
       notes: [notes[0]],
-      headers: ['变量', 'B', 'HC3 SE', '95% CI', 't', 'p'],
+      headers: [tx('变量', 'Variable'), 'B', 'HC3 SE', '95% CI', 't', 'p'],
       rows: data.errors.map((se, i) => {
         const b = model.coefficients[i],
           t = se > 0 ? b / se : NaN
         return [
-          i ? names[i - 1] : '截距',
+          i ? names[i - 1] : tx('截距', 'Intercept'),
           pub.estimate(b),
           pub.estimate(se),
           pub.bounds(b - crit * se, b + crit * se),
@@ -114,11 +139,16 @@ export function robustDiagnostics(
     },
     {
       id: 'influence',
-      title: '影响点诊断',
+      title: tx('影响点诊断', 'Influence diagnostics'),
       sample,
       n,
       notes: [notes[1]],
-      headers: ['完整样本序号', '杠杆值', '残差', 'Cook 距离'],
+      headers: [
+        tx('完整样本序号', 'Complete-case index'),
+        tx('杠杆值', 'Leverage'),
+        tx('残差', 'Residual'),
+        tx('Cook 距离', 'Cook’s distance'),
+      ],
       rows: top.map((o) => [o.row, pub.value(o.h), pub.estimate(o.residual), pub.estimate(o.cook)]),
     },
   ]
@@ -134,13 +164,13 @@ export function residualChart(model: LinearRegressionStandard): ReportChart {
     return [fitted, model.dv[i] - fitted]
   })
   return {
-    title: '残差图',
-    x: '拟合值',
-    y: '残差',
+    title: tx('残差图', 'Residual plot'),
+    x: tx('拟合值', 'Fitted value'),
+    y: tx('残差', 'Residual'),
     series: [
-      { name: '残差', data, scatter: true },
+      { name: tx('残差', 'Residual'), data, scatter: true },
       {
-        name: '零线',
+        name: tx('零线', 'Zero line'),
         data: [
           [data.reduce((v, [f]) => Math.min(v, f), Infinity), 0],
           [data.reduce((v, [f]) => Math.max(v, f), -Infinity), 0],
@@ -155,31 +185,42 @@ function blockTable(
   blocks: string[][],
   sample: string,
 ): pub.ResultTable {
-  const notes = ['每步与上一步比较，第一步与仅含截距的模型比较。增量 f² = ΔR² / (1 − 本步 R²)。']
-  if (fit.model.SSe === 0) notes.push('模型完全拟合，无法检验相应系数和增量，相关统计量用“—”标示。')
+  const notes = [
+    tx(
+      '每步与上一步比较，第一步与仅含截距的模型比较。增量 f² = ΔR² / (1 − 本步 R²)。',
+      'Each step compares with the previous model, starting with the intercept-only model. Incremental f² = ΔR² / (1 − current R²).',
+    ),
+  ]
+  if (fit.model.SSe === 0)
+    notes.push(
+      tx(
+        '模型完全拟合，无法检验相应系数和增量，相关统计量用“—”标示。',
+        'Perfect fit. A dash marks unavailable tests of coefficients or increments.',
+      ),
+    )
   return {
     id: 'comparison',
-    title: '模型比较与增量检验',
+    title: tx('模型比较与增量检验', 'Model comparisons and change tests'),
     sample,
     n: fit.model.dfT + 1,
     notes,
     headers: [
-      '模型',
-      '本步加入',
+      tx('模型', 'Model'),
+      tx('本步加入', 'Added predictors'),
       'R²',
-      '调整 R²',
+      tx('调整 R²', 'Adjusted R²'),
       'F',
       'p',
       'ΔR²',
       'Δdf',
-      '残差 df',
-      '增量 F',
-      '增量 p',
-      '增量 f²',
+      tx('残差 df', 'Residual df'),
+      tx('增量 F', 'F change'),
+      tx('增量 p', 'p for change'),
+      tx('增量 f²', 'Incremental f²'),
     ],
     rows: fit.models.map((m, i) => [
       i + 1,
-      blocks[i].join('、'),
+      blocks[i].join(tx('、', ', ')),
       pub.value(m.r2),
       pub.value(m.r2adj),
       pub.value(m.F),
@@ -198,7 +239,8 @@ function blockSummary(summary: pub.ResultTable) {
 }
 
 export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
-  if (!blocks.length || blocks.some((b) => !b?.length)) throw new Error('请为每个区块选择自变量')
+  if (!blocks.length || blocks.some((b) => !b?.length))
+    throw new Error(tx('请为每个区块选择自变量', 'Select predictors for each block.'))
   const names = blocks.flat()
   uniqueVariables([y, ...names])
   const [outcome, ...columns] = numericColumns(rows, [y, ...names])
@@ -207,16 +249,27 @@ export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
     outcome,
     blocks.map((b) => b.length),
   )
-  const sample = '因变量为“' + y + '”。各模型使用所有变量均有效的同一批样本。'
+  const sample = tx(
+    '因变量为“{0}”。各模型使用所有变量均有效的同一批样本。',
+    'Outcome: “{0}”. All models use the same complete cases across variables.',
+    y,
+  )
   const comparison = blockTable(fit, blocks, sample)
   const estimates = fit.models.map((m, i) => parametersTable(m, names, sample, i + 1))
   const diagnostics = robustDiagnostics(fit.model, names, sample)
   const tables = [comparison, ...estimates, ...diagnostics.tables]
   const report = [
-    '## 分块回归',
-    `因变量为“${reportLabel(y)}”。各模型使用同一批样本。${sampleSize(outcome.length, rows.length)}`,
+    tx('## 分块回归', '## Hierarchical regression'),
+    tx(
+      '因变量为“{0}”。各模型使用同一批样本。{1}',
+      'Outcome: “{0}”. All models use the same cases. {1}',
+      reportLabel(y),
+      sampleSize(outcome.length, rows.length),
+    ),
     blockSummary(comparison),
-    ...estimates.map((t, i) => '### 模型 ' + (i + 1) + '\n\n' + pub.tableMarkdown(t)),
+    ...estimates.map((t, i) =>
+      tx('### 模型 {0}\n\n{1}', '### Model {0}\n\n{1}', i + 1, pub.tableMarkdown(t)),
+    ),
     diagnostics.report,
   ].join('\n\n')
   return { report, tables, chart: residualChart(fit.model) }
@@ -248,13 +301,23 @@ export function moderation(
   if (categorical) {
     const { labels, codes } = encodeGroups(valid, w, 30)
     const base = reference === undefined ? 0 : labels.indexOf(reference)
-    if (base < 0) throw new Error('参照组在有效样本中不存在，请重新选择')
+    if (base < 0)
+      throw new Error(
+        tx(
+          '参照组在有效样本中不存在，请重新选择',
+          'Select a reference group present in the valid sample.',
+        ),
+      )
     const levels = labels.map((_, i) => i).filter((i) => i !== base)
     const encode = (i: number) => levels.map((j) => Number(j === i))
     moderator = codes.map(encode)
     probes = labels.map((name, i) => ({ name, values: encode(i) }))
     terms = levels.map((i) => `${w} = ${labels[i]}`)
-    coding = `以“${reportLabel(labels[base])}”为参照组进行虚拟编码。`
+    coding = tx(
+      '以“{0}”为参照组进行虚拟编码。',
+      'Dummy coding uses “{0}” as the reference.',
+      reportLabel(labels[base]),
+    )
   } else {
     const values = others[controls.length]
     const avg = mean(values)
@@ -262,7 +325,12 @@ export function moderation(
     moderator = values.map((v) => [v - avg])
     probes = probePoints(values, points).map(({ name, value }) => ({ name, values: [value - avg] }))
     terms = [w]
-    coding = `W 按均值 ${stat(avg)} 中心化，标准差为 ${stat(sd)}。`
+    coding = tx(
+      'W 按均值 {0} 中心化，标准差为 {1}。',
+      'W is centered at {0} (SD = {1}).',
+      stat(avg),
+      stat(sd),
+    )
   }
   const matrix = xc.map((a, i) =>
     design(
@@ -303,9 +371,9 @@ export function moderation(
     return { name, b, se, t, p, low: b - critical * se, high: b + critical * se, predictions }
   })
   const chart: ReportChart = {
-    title: '交互图',
+    title: tx('交互图', 'Interaction plot'),
     x,
-    y: `预测 ${y}`,
+    y: tx('预测 {0}', 'Predicted {0}', y),
     series: slopes.map(({ name, predictions }) => ({
       name,
       data: predictions.map<[number, number]>((v, i) => [center + (i - 1) * spread, v]),
@@ -316,26 +384,27 @@ export function moderation(
   const region = categorical
     ? undefined
     : johnsonNeyman(model, others[controls.length], controls.length)
-  const sample =
-    '完整记录。X = ' +
-    x +
-    '，W = ' +
-    w +
-    '，Y = ' +
-    y +
-    '。X 按均值中心化。' +
-    (categorical ? '参照组为“' + (reference ?? probes[0].name) + '”。' : 'W 按均值中心化。') +
-    (controls.length ? '控制 ' + controls.join('、') + '。' : '')
+  const sample = tx(
+    '完整记录。X = {0}，W = {1}，Y = {2}。X 按均值中心化。{3}{4}',
+    'Complete cases. X = {0}, W = {1}, Y = {2}. X is mean-centered. {3}{4}',
+    x,
+    w,
+    y,
+    categorical
+      ? tx('参照组为“{0}”。', 'Reference group: “{0}”.', reference ?? probes[0].name)
+      : tx('W 按均值中心化。', 'W is mean-centered.'),
+    controls.length ? tx('控制 {0}。', ' Adjusted for {0}.', controls.join(tx('、', ', '))) : '',
+  )
   const tables: pub.ResultTable[] = [
     blockTable(fit, blocks, sample),
     parametersTable(model, blocks.flat(), sample),
     {
       id: 'slopes',
-      title: '简单斜率',
+      title: tx('简单斜率', 'Simple slopes'),
       sample,
       n: valid.length,
       confidence: 95,
-      headers: ['W 水平', 'B', 'SE', 't', 'p', '95% CI'],
+      headers: [tx('W 水平', 'Level of W'), 'B', 'SE', 't', 'p', '95% CI'],
       rows: slopes.map((s) => [
         s.name,
         pub.estimate(s.b),
@@ -347,33 +416,66 @@ export function moderation(
     },
     {
       id: 'predictions',
-      title: '交互图预测值',
+      title: tx('交互图预测值', 'Predictions for the interaction plot'),
       sample,
       n: valid.length,
       headers: [
-        'W 水平',
+        tx('W 水平', 'Level of W'),
         ...[-spread, 0, spread].map((v) => 'X = ' + Number((center + v).toPrecision(6))),
       ],
       rows: slopes.map((s) => [s.name, ...s.predictions.map((v) => pub.value(v))]),
       notes: [
-        'X 取均值上下一个标准差及均值。' + (controls.length ? '控制变量固定在各自均值。' : ''),
+        tx(
+          'X 取均值上下一个标准差及均值。{0}',
+          'X is evaluated at its mean and ±1 SD.{0}',
+          controls.length
+            ? tx('控制变量固定在各自均值。', ' Covariates are held at their means.')
+            : '',
+        ),
       ],
     },
   ]
   const report = [
-    '## 调节效应分析',
-    `X 为“${reportLabel(x)}”，W 为“${reportLabel(w)}”，Y 为“${reportLabel(y)}”。${sampleSize(valid.length, rows.length)}X 按均值 ${stat(center)} 中心化。${coding}`,
+    tx('## 调节效应分析', '## Moderation analysis'),
+    tx(
+      'X 为“{0}”，W 为“{1}”，Y 为“{2}”。{3}X 按均值 {4} 中心化。{5}',
+      'X = “{0}”, W = “{1}”, Y = “{2}”. {3}X is centered at {4}. {5}',
+      reportLabel(x),
+      reportLabel(w),
+      reportLabel(y),
+      sampleSize(valid.length, rows.length),
+      stat(center),
+      coding,
+    ),
     blockSummary(tables[0]),
-    `交互项的联合检验 F(${terms.length}, ${model.dfE}) = ${stat(fit.fChanges[last])}，p = ${probability(interaction)}。${interaction >= 0.05 ? '调节效应不显著。' : ''}`,
-    '### 最终模型',
+    tx(
+      '交互项的联合检验 F({0}, {1}) = {2}，p = {3}。{4}',
+      'Joint interaction test: F({0}, {1}) = {2}, p = {3}.{4}',
+      terms.length,
+      model.dfE,
+      stat(fit.fChanges[last]),
+      probability(interaction),
+      interaction >= 0.05 ? tx('调节效应不显著。', ' The interaction is nonsignificant.') : '',
+    ),
+    tx('### 最终模型', '### Final model'),
     pub.tableMarkdown(tables[1]),
-    '### 简单斜率',
+    tx('### 简单斜率', '### Simple slopes'),
     pub.tableMarkdown(tables[2]),
     ...(categorical
       ? []
-      : [region?.report ?? '模型完全拟合或协方差不可用，无法估计 Johnson–Neyman 区间。']),
-    '### 交互图预测值',
-    `X 取均值上下一个标准差及均值。${controls.length ? '控制变量固定在各自均值。' : ''}`,
+      : [
+          region?.report ??
+            tx(
+              '模型完全拟合或协方差不可用，无法估计 Johnson–Neyman 区间。',
+              'Perfect fit or missing covariance precludes Johnson–Neyman intervals.',
+            ),
+        ]),
+    tx('### 交互图预测值', '### Predictions for the interaction plot'),
+    tx(
+      'X 取均值上下一个标准差及均值。{0}',
+      'X is evaluated at its mean and ±1 SD.{0}',
+      controls.length ? tx('控制变量固定在各自均值。', ' Covariates are held at their means.') : '',
+    ),
     pub.tableMarkdown(tables[3]),
   ].join('\n\n')
   return { report, tables, chart, fit, slopes, region }

@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx } from '../locale'
 import { vari } from '../statistics/base'
 import { interval, sampleSize, stat, table, type ReportChart } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
@@ -17,7 +18,10 @@ export function rocReport(
   const valid = completeRows(rows, [score], [y])
   const { labels, codes } = encodeGroups(valid, y, 2)
   const target = event === undefined ? 1 : labels.indexOf(event)
-  if (target < 0) throw new Error('指定事件未出现在有效记录中')
+  if (target < 0)
+    throw new Error(
+      tx('指定事件未出现在有效记录中', 'The chosen event is absent from the complete cases.'),
+    )
   const signed = direction === 'high' ? 1 : -1
   const counts = new Map<number, [number, number]>()
   let pos = 0
@@ -30,7 +34,8 @@ export function rocReport(
     counts.set(v, pair)
   })
   const neg = valid.length - pos
-  if (Math.min(pos, neg) < 2) throw new Error('每类至少需要两条记录')
+  if (Math.min(pos, neg) < 2)
+    throw new Error(tx('每类至少需要两条记录', 'Each class needs at least two observations.'))
   const x: number[] = [],
     z: number[] = []
   let tp = 0,
@@ -59,11 +64,24 @@ export function rocReport(
   const chosen =
     typeof cutoff === 'number' ? points.findLast((p) => (p.v - cutoff) * signed >= 0) : null
   const report = [
-    '## ROC 曲线分析',
+    tx('## ROC 曲线分析', '## ROC analysis'),
     sampleSize(valid.length, rows.length) +
-      `事件为 ${reportLabel(y)} = ${reportLabel(labels[target])}。${reportLabel(score)} ${signed > 0 ? '≥' : '≤'} 阈值时判为阳性。`,
+      tx(
+        '事件为 {0} = {1}。{2} {3} 阈值时判为阳性。',
+        'Event: {0} = {1}. Positive when {2} {3} cutoff.',
+        reportLabel(y),
+        reportLabel(labels[target]),
+        reportLabel(score),
+        signed > 0 ? '≥' : '≤',
+      ),
     table(
-      ['阳性', '阴性', 'AUC', 'DeLong SE', '近似 95% CI'],
+      [
+        tx('阳性', 'Positive'),
+        tx('阴性', 'Negative'),
+        'AUC',
+        'DeLong SE',
+        tx('近似 95% CI', 'Approx. 95% CI'),
+      ],
       [
         [
           pos,
@@ -75,24 +93,37 @@ export function rocReport(
       ],
     ),
     table(
-      ['方法', '阈值', '敏感度', '特异度', 'Youden J', 'TP', 'FP', 'TN', 'FN'],
       [
-        ['最大 J', ...metrics(best.v, best.tp, best.fp)],
+        tx('方法', 'Method'),
+        tx('阈值', 'Cutoff'),
+        tx('敏感度', 'Sensitivity'),
+        tx('特异度', 'Specificity'),
+        'Youden J',
+        'TP',
+        'FP',
+        'TN',
+        'FN',
+      ],
+      [
+        [tx('最大 J', 'Maximum J'), ...metrics(best.v, best.tp, best.fp)],
         ...(typeof cutoff === 'number'
-          ? [['指定', ...metrics(cutoff, chosen?.tp ?? 0, chosen?.fp ?? 0)]]
+          ? [[tx('指定', 'Specified'), ...metrics(cutoff, chosen?.tp ?? 0, chosen?.fp ?? 0)]]
           : []),
       ],
     ),
-    '相同得分按半次正确计入 AUC。若多个观测阈值并列，取假阳性较少的一个。样本内优选阈值仍需独立验证。',
+    tx(
+      '相同得分按半次正确计入 AUC。若多个观测阈值并列，取假阳性较少的一个。',
+      'Tied scores receive half credit for AUC. Ties between cutoffs favor fewer false positives.',
+    ),
   ].join('\n\n')
   const chart: ReportChart = {
-    title: 'ROC 曲线',
-    x: '1 − 特异度',
-    y: '敏感度',
+    title: tx('ROC 曲线', 'ROC curve'),
+    x: tx('1 − 特异度', '1 − specificity'),
+    y: tx('敏感度', 'Sensitivity'),
     series: [
       { name: 'ROC', data: curve },
       {
-        name: '机会水平',
+        name: tx('机会水平', 'Chance'),
         data: [
           [0, 0],
           [1, 1],

@@ -1,15 +1,16 @@
 import type { DataRow, Variable } from '../../types'
+import { translators } from '../locale'
 import { missingRule } from './fields'
+import { posteriorHeader } from './posteriorHeader'
 
 export function alignPosterior(text: string, all: DataRow[], filtered: DataRow[], key: Variable) {
   const [header, ...lines] = text.trim().split(/\r?\n/)
   const fields = header.split(',')
   if (
-    fields[0] !== '筛选后行号' ||
-    fields[1] !== '最可能类别' ||
     !lines.length ||
     fields.length < 3 ||
-    fields.slice(2).some((s, i) => s !== '类别 ' + (i + 1) + ' 后验概率')
+    fields.length > 10 ||
+    !Object.values(translators).some((tr) => posteriorHeader(fields.length - 2, tr) === header)
   )
     throw new Error('无法识别本次后验概率表')
   if (!key.name || key.missingMethod || key.derived || key.scored)
