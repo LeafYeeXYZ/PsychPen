@@ -1,6 +1,7 @@
 import { delMany, getMany, set, setMany, update } from 'idb-keyval'
 
 import type { DataRow, Variable } from '../../types'
+import { tx } from '../locale'
 import type { Entry } from './archive'
 import type { Study } from './recipe'
 
@@ -68,7 +69,12 @@ export function storeRecords(records: Entry[]) {
 export function storeFilter(study: Study) {
   return update<Study>('study', (stored) => {
     if (!stored || stored.id !== study.id || stored.revision !== study.revision - 1)
-      throw new Error('本机数据已在其他页面更新，请刷新后重试')
+      throw new Error(
+        tx(
+          '本机数据已在其他页面更新，请刷新后重试',
+          'Data changed in another tab. Refresh and try again',
+        ),
+      )
     return study
   })
 }

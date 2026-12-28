@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, p2f } from '../distribution/f.ts'
 
@@ -6,9 +7,20 @@ export function intraclass(columns: number[][]) {
   const n = columns[0]?.length ?? 0,
     k = columns.length
   if (k < 2 || n < 3 || columns.some((col) => col.length !== n))
-    throw new Error('至少需要三名对象和两列完整评分')
+    throw new Error(
+      tx(
+        '至少需要三名对象和两列完整评分',
+        'At least three subjects and two complete rating columns are required',
+      ),
+    )
   const { subjects, between, error } = pairedSums(columns)
-  if (!(subjects + error > 0)) throw new Error('至少三名对象且评分须有变异')
+  if (!(subjects + error > 0))
+    throw new Error(
+      tx(
+        '至少三名对象且评分须有变异',
+        'At least three subjects and variation in ratings are required',
+      ),
+    )
   const df1 = n - 1,
     df2 = df1 * (k - 1),
     withinDf = n * (k - 1)

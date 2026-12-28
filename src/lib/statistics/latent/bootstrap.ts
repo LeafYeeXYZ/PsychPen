@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { quantile, std } from '../base.ts'
 import { dot, spd, type Matrix } from '../matrix.ts'
 import { rowSampler } from '../mediation/sample.ts'
@@ -55,7 +56,7 @@ export function bootstrap(
   const scale = paths.map(([i, j]) => data.scale[i] / data.scale[j])
   let used = 0
   for (let b = 0; b < B; b++) {
-    if (b % 10 === 0) progress('结构方程重抽样 ' + (b + 1) + ' / ' + B)
+    if (b % 10 === 0) progress(tx('结构方程重抽样 {0} / {1}', 'SEM bootstrap {0} / {1}', b + 1, B))
     for (const ids of indices) draw(ids)
     let coefficients: Matrix
     try {

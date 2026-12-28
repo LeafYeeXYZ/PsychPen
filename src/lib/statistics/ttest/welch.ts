@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { mean, vari } from '../base.ts'
 import { inferT, type Alternative } from './inference'
 
@@ -35,7 +36,10 @@ export class WelchTTest {
     mu = 0,
     alpha = 0.05,
   ) {
-    if (a.length < 2 || b.length < 2) throw new Error('每组至少需要两条有效记录')
+    if (a.length < 2 || b.length < 2)
+      throw new Error(
+        tx('每组至少需要两条有效记录', 'Each group needs at least two valid observations'),
+      )
     this.alpha = alpha
     this.twoside = alternative === 'two.sided'
     this.mu = mu

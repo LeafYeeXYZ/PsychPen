@@ -7,6 +7,8 @@ import {
   STATISTICS_SUB_PAGES_MAP,
   TOOLS_VIEW_SUB_PAGES_LABELS,
 } from '../src/hooks/useNav'
+import { calculate } from '../src/lib/calculates/pipeline'
+import { prepareVariableChange } from '../src/lib/calculates/variableActions'
 import { getLanguage, setLanguage, subscribeLanguage, tx, translators } from '../src/lib/locale'
 import { menuName } from '../src/lib/menu'
 import { englishExample } from '../src/lib/sheet/exampleText'
@@ -51,4 +53,34 @@ it('内置示例用独立的英文副本，保留原表与数值', () => {
   const copy = englishExample(source)
   expect(copy).toEqual([{ Group: 'Control', Motivation1: 4, Time: 0, Q3: '-99' }])
   expect(source[0].组别).toBe('对照')
+})
+
+it('子变量沿用创建时的后缀，跨语言复算后名称和数值保持一致', () => {
+  const rows = [{ x: 1 }, { x: 2 }, { x: 3 }]
+  const source = calculate([{ name: 'x' }], rows)
+  const original = prepareVariableChange(source.dataCols, {
+    kind: 'subVariables',
+    names: ['x'],
+    subVars: { center: true },
+  })
+  const centered = calculate(original.columns, rows)
+  setLanguage('en')
+  const added = prepareVariableChange(centered.dataCols, {
+    kind: 'subVariables',
+    names: ['x'],
+    subVars: { standard: true, discrete: { groups: 2, method: '等宽' } },
+  })
+  const derived = calculate(added.columns, rows)
+  expect(derived.dataRows[0]).toMatchObject({ x: 1, x_z: -1, x_中心化: -1 })
+  expect(derived.dataCols.map((col) => col.name)).toContain('x_equal_width')
+  setLanguage('zh')
+  expect(calculate(added.columns, rows)).toEqual(derived)
+  setLanguage('en')
+  expect(() =>
+    prepareVariableChange([...source.dataCols, { name: 'x_z' }], {
+      kind: 'subVariables',
+      names: ['x'],
+      subVars: { standard: true },
+    }),
+  ).toThrow('already exists')
 })

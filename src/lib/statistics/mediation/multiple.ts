@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { isNegligibleSS } from '../center.ts'
 import { type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
@@ -50,9 +51,20 @@ export function multiple(
         coefficients.push(fit.slopes(k + i, serial || i === y ? k + i : k + 1))
       return edges.map(([from, to]) => coefficients[to - 1][position(from)])
     }
-    if (!fit.fit()) throw new Error('路径回归发生完全共线，请检查重复或线性相关的变量')
+    if (!fit.fit())
+      throw new Error(
+        tx(
+          '路径回归发生完全共线，请检查重复或线性相关的变量',
+          'Perfect collinearity. Check the paths for duplicate or linearly dependent variables',
+        ),
+      )
     if (isNegligibleSS(fit.error(), fit.sums[k + y]))
-      throw new Error('路径模型完全拟合，请检查因变量和预测变量的线性关系')
+      throw new Error(
+        tx(
+          '路径模型完全拟合，请检查因变量和预测变量的线性关系',
+          'Perfect fit. Check for a linear dependence between the outcome and predictors',
+        ),
+      )
     const original = slopes()
     const point = effects(original)
     const standard = effects(
@@ -62,7 +74,12 @@ export function multiple(
       ),
     )
     if (!standard.every(Number.isFinite))
-      throw new Error('路径模型未稳定收敛，请检查变量量纲与共线性')
+      throw new Error(
+        tx(
+          '路径模型未稳定收敛，请检查变量量纲与共线性',
+          'Unstable path estimates. Check variable scales and collinearity',
+        ),
+      )
     const draws = point.map(() => new Float64Array(B))
     const idx = new Uint32Array(columns[0].length)
     let valid = 0
@@ -76,7 +93,13 @@ export function multiple(
       valid++
       progress?.(g * B + valid, groups.length * B)
     }
-    if (valid < B) throw new Error('有效重抽样不足，请检查各组的样本量与变量变异')
+    if (valid < B)
+      throw new Error(
+        tx(
+          '有效重抽样不足，请检查各组的样本量与变量变异',
+          'Too few valid bootstrap samples. Check group sizes and variation',
+        ),
+      )
     estimates.push(point.map((value, j) => [...summary(value, draws[j]), standard[j]]))
     const effectsOnly = draws.slice(edges.length)
     const diff = new Float64Array(B)

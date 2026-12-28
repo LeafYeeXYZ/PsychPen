@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { tx } from '../lib/locale'
 import { useData } from './useData'
 import { type PLOTS_SUB_PAGES_LABELS, useNav } from './useNav'
 
@@ -34,7 +35,7 @@ if (import.meta.hot)
   import.meta.hot.dispose(() => {
     unsubscribePage()
     unsubscribeRows()
-    usePlotRequest.getState().pending?.fail(new Error('绘图页面已更新'))
+    usePlotRequest.getState().pending?.fail(new Error(tx('绘图页面已更新', 'Plot view updated')))
   })
 
 /** 请求只在对应页面首次挂载时消费。须等页面实际生成图表后才向助手返回成功。 */
@@ -45,17 +46,23 @@ export function requestPlot(
 ) {
   return new Promise<void>((resolve, reject) => {
     signal.throwIfAborted()
-    usePlotRequest.getState().pending?.fail(new Error('已切换到新的绘图请求'))
+    usePlotRequest
+      .getState()
+      .pending?.fail(new Error(tx('已切换到新的绘图请求', 'A new plot request has started')))
     const controller = new AbortController()
     const combined = AbortSignal.any([signal, controller.signal])
     const fail = (error: unknown) => controller.abort(error)
-    const timer = setTimeout(() => fail(new Error('绘图超时，请重试')), 120_000)
+    const timer = setTimeout(
+      () => fail(new Error(tx('绘图超时，请重试', 'Plot timed out. Try again'))),
+      120_000,
+    )
     const unsubscribeNav = useNav.subscribe((state) => {
       if (state.activeMainPage !== '绘图' || state.activePlotsViewSubPage !== page)
-        fail(new Error('已离开绘图页面'))
+        fail(new Error(tx('已离开绘图页面', 'Plot view closed')))
     })
     const unsubscribeData = useData.subscribe((next, previous) => {
-      if (next.revision !== previous.revision) fail(new Error('数据已更改，请重新绘图'))
+      if (next.revision !== previous.revision)
+        fail(new Error(tx('数据已更改，请重新绘图', 'Data changed. Redraw the plot')))
     })
     function finish() {
       clearTimeout(timer)

@@ -1,3 +1,4 @@
+import { tx, type Translate } from '../locale.ts'
 // 页面选项和助手的工具参数使用同一组枚举。
 export const metricKeys = [
   'count',
@@ -16,30 +17,30 @@ export const metricKeys = [
   'range',
 ] as const
 export type Metric = (typeof metricKeys)[number]
-export const metricLabels: Record<Metric, string> = {
-  count: '有效值数',
-  unique: '唯一值数',
-  total: '总和',
-  mean: '均值',
-  median: '中位数',
-  std: '标准差',
-  variance: '方差',
-  q1: 'Q1(25%分位数)',
-  q2: 'Q2(50%分位数)',
-  q3: 'Q3(75%分位数)',
-  mode: '众数',
-  min: '最小值',
-  max: '最大值',
-  range: '极差',
-}
+export const metricLabels = (tr: Translate = tx): Record<Metric, string> => ({
+  count: tr('有效值数', 'Valid n'),
+  unique: tr('唯一值数', 'Distinct values'),
+  total: tr('总和', 'Sum'),
+  mean: tr('均值', 'Mean'),
+  median: tr('中位数', 'Median'),
+  std: tr('标准差', 'Standard deviation'),
+  variance: tr('方差', 'Variance'),
+  q1: tr('Q1(25%分位数)', 'Q1 (25th percentile)'),
+  q2: tr('Q2(50%分位数)', 'Q2 (50th percentile)'),
+  q3: tr('Q3(75%分位数)', 'Q3 (75th percentile)'),
+  mode: tr('众数', 'Mode'),
+  min: tr('最小值', 'Minimum'),
+  max: tr('最大值', 'Maximum'),
+  range: tr('极差', 'Range'),
+})
 
 export const postHocKeys = ['Scheffe', 'Bonferroni', 'Tukey'] as const
 type PostHoc = (typeof postHocKeys)[number]
-export const postHocLabels: Record<PostHoc, string> = {
-  Scheffe: 'Scheffe 事后检验',
-  Bonferroni: 'Bonferroni 事后检验',
+export const postHocLabels = (tr: Translate = tx): Record<PostHoc, string> => ({
+  Scheffe: tr('Scheffe 事后检验', 'Scheffé'),
+  Bonferroni: tr('Bonferroni 事后检验', 'Bonferroni'),
   Tukey: "Tukey's HSD 事后检验",
-}
+})
 
 export const regressionKeys = [
   'standard',
@@ -49,13 +50,13 @@ export const regressionKeys = [
   'sequence',
 ] as const
 type RegressionMethod = (typeof regressionKeys)[number]
-export const regressionLabels: Record<RegressionMethod, string> = {
-  standard: '标准回归 (同时进入)',
-  'stepwise-fwd': '逐步回归 (向前选择)',
-  'stepwise-bwd': '逐步回归 (向后剔除)',
-  'stepwise-both': '逐步回归 (双向选择)',
-  sequence: '序列回归 (分层回归)',
-}
+export const regressionLabels = (tr: Translate = tx): Record<RegressionMethod, string> => ({
+  standard: tr('标准回归 (同时进入)', 'Simultaneous entry'),
+  'stepwise-fwd': tr('逐步回归 (向前选择)', 'Forward selection'),
+  'stepwise-bwd': tr('逐步回归 (向后剔除)', 'Backward elimination'),
+  'stepwise-both': tr('逐步回归 (双向选择)', 'Bidirectional stepwise'),
+  sequence: tr('序列回归 (分层回归)', 'Sequential entry'),
+})
 
 export type DescriptionOptions = {
   type: 'peer' | 'independent'
@@ -75,22 +76,26 @@ export type MultiLinearOptions = { x: string[]; y: string; method: RegressionMet
 
 export const adjustments = ['holm', 'bonferroni', 'BH'] as const
 export const adjustmentLabels = { holm: 'Holm', bonferroni: 'Bonferroni', BH: 'Benjamini–Hochberg' }
-export const rankDirections = {
-  'two.sided': '双侧',
-  less: '左侧（第一项偏小）',
-  greater: '右侧（第一项偏大）',
-}
+export const rankDirections = (tr: Translate = tx) => ({
+  'two.sided': tr('双侧', 'Two-sided'),
+  less: tr('左侧（第一项偏小）', 'Left-tailed (first lower)'),
+  greater: tr('右侧（第一项偏大）', 'Right-tailed (first higher)'),
+})
 
 export const extractionKeys = ['minres', 'pa', 'ml'] as const
-export const extractionLabels = { minres: '最小残差法', pa: '主轴法', ml: '极大似然法' }
+export const extractionLabels = (tr: Translate = tx) => ({
+  minres: tr('最小残差法', 'Minimum residual'),
+  pa: tr('主轴法', 'Principal axis'),
+  ml: tr('极大似然法', 'Maximum likelihood'),
+})
 export const rotationKeys = ['geominQ', 'oblimin', 'promax', 'varimax', 'none'] as const
-export const rotationLabels = {
-  geominQ: 'Geomin 斜交旋转',
-  oblimin: 'Oblimin 斜交旋转',
-  promax: 'Promax 斜交旋转',
-  varimax: 'Varimax 正交旋转',
-  none: '不旋转',
-}
+export const rotationLabels = (tr: Translate = tx) => ({
+  geominQ: tr('Geomin 斜交旋转', 'Geomin (oblique)'),
+  oblimin: tr('Oblimin 斜交旋转', 'Oblimin (oblique)'),
+  promax: tr('Promax 斜交旋转', 'Promax (oblique)'),
+  varimax: tr('Varimax 正交旋转', 'Varimax (orthogonal)'),
+  none: tr('不旋转', 'No rotation'),
+})
 
 export const cfaEstimators = ['MLR', 'ML', 'WLSMV'] as const
 export const invarianceLevels = ['configural', 'metric', 'scalar', 'strict'] as const

@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { f2p } from '../distribution/f.ts'
 import { p2t, t2p } from '../distribution/t.ts'
 import { dot, matrix, multiply, quad, spd, transpose, type Matrix } from '../matrix.ts'
@@ -22,7 +23,12 @@ function coefficients({ terms, offset, scale, y, spread, p, n, df, d }: Design, 
       t = v / se,
       half = p2t(0.05, df[i]) * se
     if (!(se > 0 && Number.isFinite(t)))
-      throw new Error('固定效应标准误无法估计，请检查数据与共线性')
+      throw new Error(
+        tx(
+          '固定效应标准误无法估计，请检查数据与共线性',
+          'Fixed-effect standard errors are unavailable. Check the data and collinearity',
+        ),
+      )
     return [v, se, df[i], t, t2p(t, df[i]), v - half, v + half]
   })
   return { fixed, values, vcov }
@@ -50,13 +56,13 @@ export function mixedModel(input: MixedInput, progress?: (message: string) => vo
   const data = prepare(input, groups)
   const { n, p, d, y } = data
   const same = !fixed.length && !time && !slope
-  progress?.('拟合随机截距零模型')
+  progress?.(tx('拟合随机截距零模型', 'Fitting the random-intercept null model'))
   const base = estimate(
     same ? data : prepare({ outcome, ids, method, fixed: [], blocks: [] }, groups),
   )
   const b = base.interceptVar,
     e = base.sigma2
-  progress?.('估计固定效应与方差成分')
+  progress?.(tx('估计固定效应与方差成分', 'Estimating fixed effects and variance components'))
   const model = same ? base : estimate(data, Math.sqrt(b / e))
   const { fit } = model
   const { order, begin, count } = groups

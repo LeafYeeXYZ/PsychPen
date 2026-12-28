@@ -9,7 +9,7 @@ async function cholesky(matrix: Float64Array, d: number, initial: boolean, pause
       let value = matrix[row + j]
       for (let k = 0; k < j; k++) value -= matrix[row + k] * matrix[j * d + k]
       if (i === j) {
-        if (!(value > 1e-14 * matrix[row + i])) throw new Error(initial ? rankError : unstable)
+        if (!(value > 1e-14 * matrix[row + i])) throw new Error(initial ? rankError() : unstable())
         matrix[row + i] = Math.sqrt(value)
       } else matrix[row + j] = value / matrix[j * d + j]
     }
@@ -34,7 +34,7 @@ export function contrast(factor: Float64Array, b: Float64Array, c: Float64Array)
   forward(factor, c)
   for (let i = 0; i < c.length; i++) variance += c[i] * c[i]
   const se = Math.sqrt(variance)
-  if (se > 1e5) throw new Error(unstable)
+  if (se > 1e5) throw new Error(unstable())
   return [value, se] as const
 }
 
@@ -73,7 +73,7 @@ export async function newton(
       max = Math.max(max, Math.abs(delta[i]))
       gain += delta[i] * score[i]
     }
-    if (!Number.isFinite(loss + max + gain)) throw new Error(unstable)
+    if (!Number.isFinite(loss + max + gain)) throw new Error(unstable())
     if (max < 1e-12) return { b, info, deviance: 2 * loss }
     // 沿牛顿方向回溯，拒绝阈值逆序、非有限或未改善似然的步长。
     const next = new Float64Array(d)
@@ -87,9 +87,9 @@ export async function newton(
         break
       }
       scale /= 2
-      if (scale < 1e-10) throw new Error(unstable)
+      if (scale < 1e-10) throw new Error(unstable())
       await pause()
     }
   }
-  throw new Error(unstable)
+  throw new Error(unstable())
 }

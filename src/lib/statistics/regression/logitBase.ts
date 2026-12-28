@@ -1,8 +1,17 @@
+import { tx } from '../../locale.ts'
 import { z2p } from '../distribution/index.ts'
 import type { Checkpoint } from '../qr.ts'
 
-export const unstable = '未收敛或存在极端预测概率，可能发生分离或参数不可识别，请检查稀疏类别和量纲'
-export const rankError = '无法拟合模型，请检查共线性、完全分离、稀疏类别或数值量纲'
+export const unstable = () =>
+  tx(
+    '未收敛或存在极端预测概率，可能发生分离或参数不可识别，请检查稀疏类别和量纲',
+    'Unstable fit or extreme probabilities. Check for separation, sparse categories and scaling',
+  )
+export const rankError = () =>
+  tx(
+    '无法拟合模型，请检查共线性、完全分离、稀疏类别或数值量纲',
+    'Model fit failed. Check collinearity, separation, sparse categories and scaling',
+  )
 
 export function sigmoid(x: number) {
   const t = Math.exp(-Math.abs(x))
@@ -11,7 +20,7 @@ export function sigmoid(x: number) {
 
 export function coefficientTest(level: number, b: number, se: number) {
   const z = b / se
-  if (!(se > 0) || !Number.isFinite(se) || !Number.isFinite(z)) throw new Error(unstable)
+  if (!(se > 0) || !Number.isFinite(se) || !Number.isFinite(z)) throw new Error(unstable())
   return [level, b, se, z, 2 * z2p(-Math.abs(z))]
 }
 
@@ -19,7 +28,7 @@ export function likelihood(counts: number[], deviance: number, parameters: numbe
   const n = counts.reduce((a, b) => a + b, 0)
   const nullDeviance = -2 * counts.reduce((total, k) => total + k * Math.log(k / n), 0)
   const chi = nullDeviance - deviance
-  if (!Number.isFinite(chi) || chi < -1e-9 * (1 + nullDeviance)) throw new Error(unstable)
+  if (!Number.isFinite(chi) || chi < -1e-9 * (1 + nullDeviance)) throw new Error(unstable())
   // 仅截距模型也估计 K−1 个截距或阈值。似然比只检验额外的斜率。
   return [
     Math.max(0, chi),
@@ -50,7 +59,7 @@ export async function design(predictors: number[][], pause: Checkpoint) {
       squares += v[i] * v[i]
     }
     const scale = Math.sqrt(squares / n)
-    if (!(scale > 0) || !Number.isFinite(scale)) throw new Error(rankError)
+    if (!(scale > 0) || !Number.isFinite(scale)) throw new Error(rankError())
     for (let i = 0; i < n; i++) v[i] /= scale
     columns.push(v)
     scales.push(scale)

@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { mean, std } from '../base.ts'
 import { inferT, type Alternative } from './inference'
 
@@ -27,7 +28,8 @@ export class OneSampleTTest {
 	 */
   constructor(data: number[], mu: number, alternative: Alternative = 'two.sided', alpha = 0.05) {
     const n = data.length
-    if (data.length < 2) throw new Error('至少需要两条有效记录')
+    if (data.length < 2)
+      throw new Error(tx('至少需要两条有效记录', 'At least two valid observations are required'))
     this.alpha = alpha
     this.mu = mu
     this.twoside = alternative === 'two.sided'

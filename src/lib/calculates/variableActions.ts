@@ -4,6 +4,9 @@ import {
   ALLOWED_INTERPOLATION_METHODS,
   type Variable,
 } from '../../types'
+import { tx } from '../locale'
+import { getLanguage } from '../locale'
+import { derivedNames } from './derivedNames'
 
 export type VariableChange =
   | { kind: 'missing'; names: string[]; values?: string[] }
@@ -43,7 +46,9 @@ export function variableOptions(cols: Variable[], kind: Selection) {
   if (options.length && allowsAll(cols, kind)) {
     options.unshift({
       label:
-        kind === 'missing' ? `全部变量 (共${options.length}个)` : '全部数值变量 (参考变量除外)',
+        kind === 'missing'
+          ? tx('全部变量 (共{0}个)', 'All variables ({0})', options.length)
+          : tx('全部数值变量 (参考变量除外)', 'All numeric variables except the reference'),
       value: ALL_VARS_IDENTIFIER,
     })
   }
@@ -56,28 +61,44 @@ function validateSubVariables(
   byName: Map<string, Variable>,
 ) {
   const { standard, center, discrete } = subVars
-  if (!standard && !center && !discrete) throw new Error('请至少选择一种子变量')
+  if (!standard && !center && !discrete)
+    throw new Error(tx('请至少选择一种子变量', 'Select at least one transformation'))
   if (standard && (col.std === 0 || (col.valid !== undefined && col.valid < 2)))
-    throw new Error(`变量 ${col.name} 至少需要两个有效值且标准差须大于零`)
+    throw new Error(
+      tx(
+        '变量 {0} 至少需要两个有效值且标准差须大于零',
+        '{0} needs at least two valid values and a positive standard deviation',
+        col.name,
+      ),
+    )
   if (discrete) {
     const { groups, method } = discrete
     if (!Number.isInteger(groups) || groups < 2 || (col.valid !== undefined && groups > col.valid))
-      throw new Error('分组数须为 2 与有效样本数之间的整数')
+      throw new Error(
+        tx(
+          '分组数须为 2 与有效样本数之间的整数',
+          'Enter an integer between 2 and the number of valid cases',
+        ),
+      )
     if (
       method === ALLOWED_DISCRETE_METHODS.CLUSTER &&
       col.unique !== undefined &&
       groups > col.unique
     )
-      throw new Error('聚类分组数上限为不同取值的数量')
+      throw new Error(
+        tx(
+          '聚类分组数上限为不同取值的数量',
+          'The number of clusters must not exceed the number of distinct values',
+        ),
+      )
   }
-  for (const suffix of [
-    standard && '标准化',
-    center && '中心化',
-    discrete && discrete.method + '离散',
-  ]) {
-    if (!suffix) continue
-    const existing = byName.get(col.name + '_' + suffix)
-    if (existing && !existing.derived) throw new Error('子变量与已有变量重名：' + existing.name)
+  for (const name of Object.values(derivedNames(col.name, subVars))) {
+    if (!name) continue
+    const existing = byName.get(name)
+    if (existing && !existing.derived)
+      throw new Error(
+        tx('子变量与已有变量重名：{0}', 'A column named {0} already exists', existing.name),
+      )
   }
 }
 
@@ -85,35 +106,59 @@ function validateSubVariables(
 export function prepareVariableChange(cols: Variable[], change: VariableChange) {
   const { kind, names } = change
   const targets = new Set(names)
-  if (!targets.size) throw new Error('请选择变量')
-  if (targets.size !== names.length) throw new Error('变量名有重复')
+  if (!targets.size) throw new Error(tx('请选择变量', 'Select variables'))
+  if (targets.size !== names.length) throw new Error(tx('变量名有重复', 'Duplicate variable names'))
   const byName = new Map(cols.map((col) => [col.name, col]))
   const reference = kind === 'interpolation' ? change.reference : undefined
   if (kind === 'interpolation') {
     if (needsReference(change.method)) {
-      if (!reference) throw new Error('请选择插值参考变量')
+      if (!reference) throw new Error(tx('请选择插值参考变量', 'Choose an imputation reference'))
       const ref = byName.get(reference)
-      if (!ref || !editable(ref, 'reference')) throw new Error('插值参考变量须为已有数值型源变量')
-    } else if (reference) throw new Error('所选插值方法无需参考变量')
+      if (!ref || !editable(ref, 'reference'))
+        throw new Error(
+          tx(
+            '插值参考变量须为已有数值型源变量',
+            'Select an existing numeric source column as the reference',
+          ),
+        )
+    } else if (reference)
+      throw new Error(
+        tx('所选插值方法无需参考变量', 'Remove the reference variable for this imputation method'),
+      )
   }
   if (kind === 'missing' && change.values?.some((value) => !value.trim()))
-    throw new Error('请输入非空白的缺失编码')
+    throw new Error(tx('请输入非空白的缺失编码', 'Enter a nonblank missing code'))
 
   const all = targets.has(ALL_VARS_IDENTIFIER) && allowsAll(cols, kind)
   if (all) {
-    if (targets.size !== 1) throw new Error('选择全部变量后，请取消单列选择')
+    if (targets.size !== 1)
+      throw new Error(
+        tx('选择全部变量后，请取消单列选择', 'Choose either all variables or individual columns'),
+      )
     targets.clear()
     for (const col of cols) {
       if (editable(col, kind) && col.name !== reference) targets.add(col.name)
     }
-    if (!targets.size) throw new Error('没有可处理的源变量')
+    if (!targets.size) throw new Error(tx('没有可处理的源变量', 'No source columns available'))
   } else {
     for (const name of targets) {
       const col = byName.get(name)
-      if (!col) throw new Error(`变量 ${name} 不存在`)
-      if (col.derived) throw new Error(`${name} 是子变量，请选择对应的源变量`)
-      if (!editable(col, kind)) throw new Error(`请将 ${name} 换为数值变量`)
-      if (name === reference) throw new Error('请选择另一列作为插值参考变量')
+      if (!col) throw new Error(tx('变量 {0} 不存在', 'Variable {0} does not exist', name))
+      if (col.derived)
+        throw new Error(
+          tx('{0} 是子变量，请选择对应的源变量', '{0} is derived. Select its source column', name),
+        )
+      if (!editable(col, kind))
+        throw new Error(
+          tx('请将 {0} 换为数值变量', 'Choose a numeric variable instead of {0}', name),
+        )
+      if (name === reference)
+        throw new Error(
+          tx(
+            '请选择另一列作为插值参考变量',
+            'Select a different column as the imputation reference',
+          ),
+        )
     }
   }
 
@@ -130,11 +175,19 @@ export function prepareVariableChange(cols: Variable[], change: VariableChange) 
         return { ...col, missingMethod: change.method, missingRefer: reference }
       case 'subVariables': {
         if (!change.subVars) return { ...col, subVars: undefined }
-        validateSubVariables(col, change.subVars, byName)
+        const english = [...(col.subVars?.english ?? [])]
+        if (getLanguage() === 'en') {
+          for (const key of ['standard', 'center', 'discrete'] as const) {
+            if (change.subVars[key] && !col.subVars?.[key] && !english.includes(key))
+              english.push(key)
+          }
+        }
+        validateSubVariables(col, { ...change.subVars, english }, byName)
         const { standard, center, discrete } = change.subVars
         return {
           ...col,
           subVars: {
+            ...(english.length ? { english } : {}),
             standard: standard || col.subVars?.standard,
             center: center || col.subVars?.center,
             discrete: discrete ?? col.subVars?.discrete,

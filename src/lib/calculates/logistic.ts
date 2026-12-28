@@ -1,22 +1,23 @@
 import type { DataRow } from '../../types'
+import { tx, type Translate } from '../locale.ts'
 import { c2p } from '../statistics/distribution'
 import { binaryLogit } from '../statistics/regression/binary'
 import { coefficient, stat, table, interval, probability, sampleSize } from './analysisResult'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
 
-export const logisticKinds = {
-  binary: '二元 Logistic',
-  ordinal: '有序 Logistic',
-  multinomial: '多项 Logistic',
-}
+export const logisticKinds = (tr: Translate = tx) => ({
+  binary: tr('二元 Logistic', 'Binary logistic'),
+  ordinal: tr('有序 Logistic', 'Ordinal logistic'),
+  multinomial: tr('多项 Logistic', 'Multinomial logistic'),
+})
 interface LogisticOptions {
   y: string
   x?: string[]
   factor?: string
   reference?: string
   event?: string
-  kind: keyof typeof logisticKinds
+  kind: keyof ReturnType<typeof logisticKinds>
 }
 
 export async function logisticReport(
@@ -83,7 +84,7 @@ export async function logisticReport(
     ]
   })
   const parts = [
-    `## ${logisticKinds[kind]} 回归`,
+    `## ${logisticKinds()[kind]} 回归`,
     sampleSize(valid.length, rows.length) +
       `因变量 ${reportLabel(y)}。` +
       (binary

@@ -1,6 +1,7 @@
 import { Form, InputNumber } from 'antd'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useText } from '../../hooks/useLanguage'
 import {
   powerReport,
   powerModes,
@@ -23,11 +24,21 @@ function Decimal({
   max: number
   step?: number
 }) {
+  const tr = useText()
+
   return (
     <Form.Item
       name={name}
       label={label}
-      rules={[{ required: true, type: 'number', min, max, message: '请填写有效数值' }]}
+      rules={[
+        {
+          required: true,
+          type: 'number',
+          min,
+          max,
+          message: tr('请填写有效数值', 'Enter a valid number.'),
+        },
+      ]}
       preserve={false}
     >
       <InputNumber className="w-full!" min={min} max={max} step={step} />
@@ -35,6 +46,8 @@ function Decimal({
   )
 }
 function Fields() {
+  const tr = useText()
+
   const kind = Form.useWatch<PowerOptions['kind']>('kind') ?? 'independent'
   const mode = Form.useWatch<PowerOptions['mode']>('mode') ?? 'size'
   return (
@@ -42,48 +55,85 @@ function Fields() {
       {kind !== 'regression' && kind !== 'anova' && (
         <Choice
           name="alternative"
-          label="检验方向"
-          options={{ two: '双尾', one: '单尾（按事前方向）' }}
+          label={tr('检验方向', 'Alternative')}
+          options={{
+            two: tr('双尾', 'Two-tailed'),
+            one: tr('单尾（按事前方向）', 'One-tailed (prespecified direction)'),
+          }}
         />
       )}
-      {kind === 'anova' && <IntegerField name="groups" label="组数" min={2} max={100} />}
+      {kind === 'anova' && (
+        <IntegerField name="groups" label={tr('组数', 'Groups')} min={2} max={100} />
+      )}
       {kind === 'regression' && (
         <>
           <IntegerField
             name="predictors"
-            label="完整模型预测变量数（不含截距）"
+            label={tr(
+              '完整模型预测变量数（不含截距）',
+              'Predictors in the full model (excluding the intercept)',
+            )}
             min={1}
             max={500}
           />
-          <IntegerField name="tested" label="新增预测变量数" min={1} max={500} />
+          <IntegerField
+            name="tested"
+            label={tr('新增预测变量数', 'Additional predictors')}
+            min={1}
+            max={500}
+          />
         </>
       )}
-      <Decimal name="alpha" label="显著性水平 α" min={0.000001} max={0.999999} />
+      <Decimal
+        name="alpha"
+        label={tr('显著性水平 α', 'Significance level α')}
+        min={0.000001}
+        max={0.999999}
+      />
       {mode !== 'sensitivity' && (
         <Decimal
           name="effect"
-          label={'效应量 · ' + effectNames[kind]}
+          label={tr('效应量 · {0}', 'Effect size · {0}', effectNames(tr)[kind])}
           max={kind === 'correlation' ? 0.999999 : 100}
           min={0.000001}
           step={0.05}
         />
       )}
       {mode !== 'power' && (
-        <Decimal name="target" label="目标检验力 1 − β" min={0.000001} max={0.999999} step={0.05} />
+        <Decimal
+          name="target"
+          label={tr('目标检验力 1 − β', 'Target power 1 − β')}
+          min={0.000001}
+          max={0.999999}
+          step={0.05}
+        />
       )}
       {mode !== 'size' && (
         <IntegerField
           name="number"
-          label={kind === 'independent' || kind === 'anova' ? '每组有效人数' : '有效样本量'}
+          label={
+            kind === 'independent' || kind === 'anova'
+              ? tr('每组有效人数', 'Valid cases per group')
+              : tr('有效样本量', 'Effective sample size')
+          }
           min={2}
           max={1000000}
         />
       )}
-      {mode === 'size' && <Decimal name="loss" label="预计流失率（%）" max={99.99} step={1} />}
+      {mode === 'size' && (
+        <Decimal
+          name="loss"
+          label={tr('预计流失率（%）', 'Expected attrition (%)')}
+          max={99.99}
+          step={1}
+        />
+      )}
     </>
   )
 }
 export function Power() {
+  const tr = useText()
+
   const version = useAnalysisState((s) => s.version)
   return (
     <AnalysisForm<PowerOptions>
@@ -100,10 +150,13 @@ export function Power() {
         tested: 1,
         loss: 0,
       }}
-      note="无需导入数据。请根据已有研究或研究目标指定效应量"
+      note={tr(
+        '无需导入数据。请根据已有研究或研究目标指定效应量',
+        'Choose an effect size based on prior studies or your research goal.',
+      )}
     >
-      <Choice name="kind" label="研究设计" options={powerKinds} />
-      <Choice name="mode" label="计算目标" options={powerModes} />
+      <Choice name="kind" label={tr('研究设计', 'Study design')} options={powerKinds(tr)} />
+      <Choice name="mode" label={tr('计算目标', 'Solve for')} options={powerModes(tr)} />
       <Fields />
     </AnalysisForm>
   )

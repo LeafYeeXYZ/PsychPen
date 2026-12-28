@@ -72,7 +72,7 @@ export async function partialAnalysis(
   const sample = {
     n: valid.length,
     sample: '排除所选列缺失的记录。共同控制 ' + controls.join('、') + '，df = ' + df + '。',
-    correction: correlationCorrections[correction],
+    correction: correlationCorrections()[correction],
   }
   const tables: pub.ResultTable[] = [
     {
@@ -95,7 +95,7 @@ export async function partialAnalysis(
   const report = [
     '## Pearson 偏相关矩阵',
     sampleSize(valid.length, rows.length) +
-      `共同控制 ${controls.map(reportLabel).join('、')}。df = ${df}，采用 ${correlationCorrections[correction]}。95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。`,
+      `共同控制 ${controls.map(reportLabel).join('、')}。df = ${df}，采用 ${correlationCorrections()[correction]}。95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。`,
     ...tables.map((t) => pub.tableMarkdown(t)),
   ].join('\n\n')
   return { report, tables }

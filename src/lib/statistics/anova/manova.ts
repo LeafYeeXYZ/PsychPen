@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { sp, sum } from '../base.ts'
 import { f2p } from '../distribution/index.ts'
 import { project, type Checkpoint } from '../qr.ts'
@@ -35,7 +36,12 @@ function roots(matrix: Float64Array[], count: number) {
         .toSorted((a, b) => b - a)
         .slice(0, count)
   }
-  throw new Error('多元检验未收敛，请检查因变量相关和残差秩')
+  throw new Error(
+    tx(
+      '多元检验未收敛，请检查因变量相关和残差秩',
+      'Multivariate test failed to converge. Check outcome correlations and residual rank',
+    ),
+  )
 }
 
 function statistic(value: number, f: number, df1: number, df2: number) {
@@ -86,7 +92,10 @@ export async function manova(
     }
     await pause()
   }
-  const singular = '多元方差模型无法估计，请检查因变量相关和残差秩'
+  const singular = tx(
+    '多元方差模型无法估计，请检查因变量相关和残差秩',
+    'Model estimation failed. Check outcome correlations and residual rank',
+  )
   if (
     !(await project(
       corr.map((v) => v.slice()),

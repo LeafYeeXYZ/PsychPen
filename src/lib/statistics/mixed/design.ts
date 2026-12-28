@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { dot } from '../matrix.ts'
 import { reflect, solveUpper } from '../qr.ts'
 
@@ -40,7 +41,12 @@ function standardized(col: Float64Array) {
   const x = col.map((v) => v - col[0] - center)
   const sd = Math.sqrt(dot(x, x) / n)
   if (!(sd > 0 && Number.isFinite(sd)))
-    throw new Error('设计矩阵不满秩，请检查共线性或恒定预测变量')
+    throw new Error(
+      tx(
+        '设计矩阵不满秩，请检查共线性或恒定预测变量',
+        'Rank-deficient design. Check for collinearity or constant predictors',
+      ),
+    )
   for (let i = 0; i < n; i++) x[i] /= sd
   return { x, mean: col[0] + center, sd }
 }
@@ -61,7 +67,13 @@ function denominatorDf(fixed: Float64Array[], { order, begin, count }: Groups) {
     fixed.length ? Math.max(withinDf, betweenDf) : Math.max(count, withinDf),
     ...inside.map((v) => (v ? withinDf : betweenDf)),
   ]
-  if (df.some((d) => d <= 0)) throw new Error('有效自由度不足，请增加 ID 或观测次数，或减少参数')
+  if (df.some((d) => d <= 0))
+    throw new Error(
+      tx(
+        '有效自由度不足，请增加 ID 或观测次数，或减少参数',
+        'Insufficient degrees of freedom. Add IDs or observations, or reduce the number of parameters',
+      ),
+    )
   return df
 }
 
@@ -78,10 +90,21 @@ export function prepare(input: MixedInput, groups: Groups) {
   const qr = [...x.map((col) => col.slice()), y.x.slice()]
   for (let j = 0; j < p; j++)
     if (!reflect(qr, j))
-      throw new Error('设计矩阵不满秩，请检查共线性、恒定预测变量或缺失的组别与时点组合')
+      throw new Error(
+        tx(
+          '设计矩阵不满秩，请检查共线性、恒定预测变量或缺失的组别与时点组合',
+          'Rank-deficient design. Check for collinearity, constant predictors or missing group-by-time cells',
+        ),
+      )
   const residual = qr[p].subarray(p)
   const spread = Math.sqrt(dot(residual, residual) / n)
-  if (!(spread > 1e-10)) throw new Error('固定效应完全预测了因变量，无法估计随机效应')
+  if (!(spread > 1e-10))
+    throw new Error(
+      tx(
+        '固定效应完全预测了因变量，无法估计随机效应',
+        'Fixed effects predict the outcome perfectly, leaving no variance for random effects',
+      ),
+    )
   const offset = solveUpper(qr, qr[p], p)
   for (let j = 0; j < p; j++) for (let i = 0; i < n; i++) y.x[i] -= offset[j] * x[j][i]
   for (let i = 0; i < n; i++) y.x[i] /= spread

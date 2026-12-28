@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx, type Translate } from '../locale.ts'
 import * as pub from '../publication/table'
 import { mean } from '../statistics/base'
 import { stat, sampleSize } from './analysisResult'
@@ -14,10 +15,10 @@ type ConditionalOptions = ModerationOptions & {
   B: number
   seed: number
 }
-export const stageNames = {
-  first: '第一阶段 · X → M（模型 7）',
-  second: '第二阶段 · M → Y（模型 14）',
-}
+export const stageNames = (tr: Translate = tx) => ({
+  first: tr('第一阶段 · X → M（模型 7）', 'First stage · X → M (Model 7)'),
+  second: tr('第二阶段 · M → Y（模型 14）', 'Second stage · M → Y (Model 14)'),
+})
 
 const display = ([b, se, l, h]: number[]) => [pub.estimate(b), pub.estimate(se), pub.bounds(l, h)]
 
@@ -90,7 +91,7 @@ export async function conditionalAnalysis(
       '。指数为第 1 组减第 0 组的间接效应差。'
     : 'W 按均值中心化。'
   const context = { sample, n: valid.length }
-  const model = stageNames[stage] + '。X 与作为预测变量的 M 按均值中心化。' + direction
+  const model = stageNames()[stage] + '。X 与作为预测变量的 M 按均值中心化。' + direction
   const boot = `按整行有放回抽样，固定原样本的探查点。随机种子 ${seed}，有效抽样 ${used} / ${B} 次${used === B ? '' : '，已排除无法估计的样本'}。报告非标准化效应和百分位法 95% Bootstrap 区间。`
   const tables: pub.ResultTable[] = []
   const equations = [
@@ -161,7 +162,7 @@ export async function conditionalAnalysis(
     },
   )
   const report = [
-    '## 有调节的中介 · ' + stageNames[stage],
+    '## 有调节的中介 · ' + stageNames()[stage],
     sampleSize(valid.length, rows.length) +
       ['X', 'M', 'Y', 'W'].map((k, i) => k + ' = ' + reportLabel([x, m, y, w][i])).join('，') +
       '。',

@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { dot, eigen, matrix, spd, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
 
@@ -25,11 +26,23 @@ export function extract(r: Matrix, k: number, method: Extraction, parallel = fal
   if (method === 'pa') {
     for (let t = 0; t < 200; t++) {
       result = loadings(r, k, psi, false)
-      if (result.values[k - 1] <= 0) throw new Error('主轴法得到非正的因子特征值，请减少因子数')
+      if (result.values[k - 1] <= 0)
+        throw new Error(
+          tx(
+            '主轴法得到非正的因子特征值，请减少因子数',
+            'Nonpositive factor eigenvalue in principal axis factoring. Reduce the number of factors',
+          ),
+        )
       const delta = result.h.reduce((s, v, i) => s + (v + psi[i] - 1), 0)
       psi = result.h.map((v) => 1 - v)
       if (Math.abs(delta) < 0.001) break
-      if (t === 199) throw new Error('主轴法未收敛，请减少因子数或更换提取方法')
+      if (t === 199)
+        throw new Error(
+          tx(
+            '主轴法未收敛，请减少因子数或更换提取方法',
+            'Principal axis factoring failed to converge. Extract fewer factors or change methods',
+          ),
+        )
     }
   } else {
     const ml = method === 'ml'
@@ -54,10 +67,16 @@ export function extract(r: Matrix, k: number, method: Extraction, parallel = fal
       const start = psi.map((v, i) => (i === index ? 0.005 : v))
       opt = minimize(start, objective, { ...bounds, iterations: 1000 })
     }
-    if (!opt.converged) throw new Error('因子提取未收敛，请检查样本量和因子数')
+    if (!opt.converged)
+      throw new Error(
+        tx(
+          '因子提取未收敛，请检查样本量和因子数',
+          'Factor extraction failed to converge. Check the sample size and number of factors',
+        ),
+      )
     result = loadings(r, k, opt.x, ml)
   }
-  if (!result) throw new Error('无法估计共同度')
+  if (!result) throw new Error(tx('无法估计共同度', 'Communalities could not be estimated'))
   const { load, h } = result
   for (let j = 0; j < k; j++)
     if (load.reduce((s, row) => s + row[j], 0) < 0) for (const row of load) row[j] *= -1

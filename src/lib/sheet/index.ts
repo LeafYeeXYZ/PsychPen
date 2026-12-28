@@ -1,5 +1,6 @@
 import type { WorkBook, utils as SheetUtils } from '@e965/xlsx'
 
+import { tx } from '../locale'
 import type { Field } from '../study/fields'
 import { ImportTypes, ExportTypes } from './formats'
 export { ImportTypes, ExportTypes } from './formats'
@@ -8,7 +9,7 @@ type Row = Record<string, unknown>
 
 function firstSheet(book: WorkBook, utils: typeof SheetUtils): Row[] {
   const sheet = book.Sheets[book.SheetNames[0]]
-  if (!sheet) throw new Error('未找到可读取的工作表')
+  if (!sheet) throw new Error(tx('未找到可读取的工作表', 'No readable worksheet'))
   return utils.sheet_to_json<Row>(sheet)
 }
 
@@ -34,7 +35,9 @@ async function rowsOnly(file: ArrayBuffer, type: Exclude<ImportTypes, 'sav'>): P
     case ImportTypes.JSON: {
       const rows: unknown = JSON.parse(new TextDecoder().decode(file))
       if (!Array.isArray(rows) || !rows.every(isRow))
-        throw new Error('JSON 应当是由数据行对象组成的数组')
+        throw new Error(
+          tx('JSON 应当是由数据行对象组成的数组', 'JSON must be an array of row objects'),
+        )
       return rows
     }
   }

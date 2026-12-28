@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import { randomNormal } from '../statistics/distribution/z'
 
 export interface Population {
@@ -32,7 +33,10 @@ export function drawTrial({ mean, std, df }: Population, draw = randomNormal): T
     sum += delta * (z - average)
   }
   const sem = Math.sqrt(sum / df / n)
-  if (!sem) throw new Error('样本标准误为零，请重新抽样')
+  if (!sem)
+    throw new Error(
+      tx('样本标准误为零，请重新抽样', 'Sample standard error is zero. Draw a new sample'),
+    )
   return { value: mean + std * average, sem: std * sem, t: average / sem }
 }
 
@@ -56,7 +60,11 @@ export function intervals({ center, width }: typeof tAxis) {
     const lo = edge(x - 0.5),
       hi = edge(x + 0.5)
     const range =
-      i === 0 ? '小于 ' + hi : i === 2 * HALF ? '大于等于 ' + lo : '[' + lo + ', ' + hi + ')'
+      i === 0
+        ? tx('小于 {0}', 'Below {0}', hi)
+        : i === 2 * HALF
+          ? tx('大于等于 {0}', 'At least {0}', lo)
+          : '[' + lo + ', ' + hi + ')'
     return { label: edge(x), range }
   })
 }

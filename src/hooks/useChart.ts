@@ -5,6 +5,7 @@ import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import { useId, useEffect } from 'react'
 
+import { tx } from '../lib/locale'
 import { observeSize } from '../lib/observeSize'
 import { useStates } from './useStates'
 
@@ -89,6 +90,6 @@ export function disposeChart(host: HTMLElement) {
 }
 
 export function chartFor(host: HTMLElement | null, dark = useStates.getState().isDarkMode) {
-  if (!host?.isConnected) throw new Error('无法找到图表容器')
+  if (!host?.isConnected) throw new Error(tx('无法找到图表容器', 'Plot area is unavailable'))
   return getInstanceByDom(host) ?? init(host, theme(dark))
 }

@@ -2,6 +2,7 @@ import { version } from '../../../package.json'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
 import type { DataRow } from '../../types'
 import type { AnalysisOutput } from '../calculates/analysisResult'
+import { tx } from '../locale'
 import { shortId } from '../utils'
 import type { Recipe, Study } from './recipe'
 
@@ -9,7 +10,7 @@ export type MethodId = keyof typeof labels
 export type Method = (typeof labels)[MethodId]
 export function methodId(name: Method): MethodId {
   for (const key in labels) if (isMethod(key) && labels[key] === name) return key
-  throw new Error('无法识别统计方法')
+  throw new Error(tx('无法识别统计方法', 'Unknown statistical method'))
 }
 export function isMethod(key: string): key is MethodId {
   return Object.hasOwn(labels, key)
@@ -106,6 +107,12 @@ export function prepend(entries: Entry[], entry: Entry) {
     if (bytes > maxBytes || next.length === maxRecords) break
     next.push(item)
   }
-  if (!next.length) throw new Error('单次报告超出 8 MiB，请直接下载当前结果')
+  if (!next.length)
+    throw new Error(
+      tx(
+        '单次报告超出 8 MiB，请直接下载当前结果',
+        'Report exceeds 8 MiB. Download the current result directly',
+      ),
+    )
   return next
 }

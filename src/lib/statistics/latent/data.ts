@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { symmetric, type Matrix } from '../matrix.ts'
 
 export type Estimator = 'ML' | 'MLR' | 'WLSMV'
@@ -31,7 +32,13 @@ export interface Moments {
 }
 
 export function checkParameters(k: number) {
-  if (k * k > 2_000_000) throw new Error('待估参数过多，请减少组数、指标或路径后重试')
+  if (k * k > 2_000_000)
+    throw new Error(
+      tx(
+        '待估参数过多，请减少组数、指标或路径后重试',
+        'Too many parameters. Reduce the number of groups, indicators or paths',
+      ),
+    )
 }
 
 /** 使用跨组一致的坐标变换，保留等值约束。观测变量和标记题的量纲在输出时一起恢复。 */
@@ -58,7 +65,8 @@ export function standardize({ groups, sizes, estimator }: ModelInput) {
     for (const group of groups)
       for (const x of group[i]) if (Number.isFinite(x)) ss += (x - start - average) ** 2
     const sd = Math.sqrt(ss / count)
-    if (!(sd > 0 && Number.isFinite(sd))) throw new Error('变量缺少变异或有效观测')
+    if (!(sd > 0 && Number.isFinite(sd)))
+      throw new Error(tx('变量缺少变异或有效观测', 'Insufficient variation or valid observations'))
     center[i] = start + average
     scale[i] = sd
   }

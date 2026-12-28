@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { standardize } from '../base.ts'
 import { LinearRegressionOne, LinearRegressionStandard } from '../regression/index.ts'
 import { mediationBootstrap } from './bootstrap.ts'
@@ -31,7 +32,10 @@ export class SimpleMediationModel {
     if (m.length !== n || y.length !== n) {
       throw new TypeError('The length of x, m, and y must be equal')
     }
-    if (n < 4) throw new Error('中介模型至少需要四行有效数据')
+    if (n < 4)
+      throw new Error(
+        tx('中介模型至少需要四行有效数据', 'Mediation requires at least four valid observations'),
+      )
     this.x = x
     this.m = m
     this.y = y

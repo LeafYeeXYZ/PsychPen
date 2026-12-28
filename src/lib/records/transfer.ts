@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { version } from '../../../package.json'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
 import { ALLOWED_DISCRETE_METHODS, ALLOWED_INTERPOLATION_METHODS } from '../../types'
+import { tx } from '../locale'
 import { isMethod, maxRecords, maxBytes, type Plan } from './archive'
 import { parameters } from './parameters'
 import { checkSource, type Source } from './recipe'
@@ -24,6 +25,10 @@ const column = z.strictObject({
     .optional(),
   subVars: z
     .strictObject({
+      english: z
+        .array(z.enum(['standard', 'center', 'discrete']))
+        .max(3)
+        .optional(),
       standard: z.boolean().optional(),
       center: z.boolean().optional(),
       discrete: z
@@ -98,19 +103,29 @@ const schema = z.strictObject({
 })
 
 export function readSteps(text: string, current: Source): Plan[] {
-  if (new TextEncoder().encode(text).length > maxBytes) throw new Error('步骤文件上限为 8 MiB')
+  if (new TextEncoder().encode(text).length > maxBytes)
+    throw new Error(tx('步骤文件上限为 8 MiB', 'The steps file limit is 8 MiB'))
   let json: unknown
   try {
     json = JSON.parse(text)
   } catch {
-    throw new Error('无法读取 JSON 步骤文件')
+    throw new Error(tx('无法读取 JSON 步骤文件', 'Could not read the JSON steps file'))
   }
   const checked = schema.safeParse(json)
-  if (!checked.success) throw new Error('步骤文件格式、版本或变量设置不兼容，请检查后重试')
+  if (!checked.success)
+    throw new Error(
+      tx(
+        '步骤文件格式、版本或变量设置不兼容，请检查后重试',
+        'Check the steps file format, version and variable settings',
+      ),
+    )
   const { source, analyses } = checked.data
   checkSource(source, current)
   return analyses.map(({ method, values, steps, filter, seed }) => {
-    if (!isMethod(method)) throw new Error('当前版本不支持该统计方法')
+    if (!isMethod(method))
+      throw new Error(
+        tx('当前版本不支持该统计方法', 'This version does not support the selected method'),
+      )
     parameters(methods[method], values)
     return { method, values, recipe: { source, steps, filter, seed } }
   })
@@ -118,7 +133,13 @@ export function readSteps(text: string, current: Source): Plan[] {
 
 export function writeSteps(plans: Plan[]) {
   const source = plans[0]?.recipe.source
-  if (!source?.digest) throw new Error('无法核对来源，请在 HTTPS 或本机环境重新导入原表')
+  if (!source?.digest)
+    throw new Error(
+      tx(
+        '无法核对来源，请在 HTTPS 或本机环境重新导入原表',
+        'Reimport the original table via HTTPS or localhost to verify the source',
+      ),
+    )
   for (const p of plans) checkSource(source, p.recipe.source)
   const text = JSON.stringify(
     {

@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import type { WorkerReply } from './task'
 
 export function modelWorker<Input>(
@@ -16,7 +17,13 @@ export function modelWorker<Input>(
       reply = { result: fit(data, progress) }
     } catch (error) {
       reply = {
-        error: error instanceof Error ? error.message : '模型估计失败，请检查数据和模型设定',
+        error:
+          error instanceof Error
+            ? error.message
+            : tx(
+                '模型估计失败，请检查数据和模型设定',
+                'Model fit failed. Check the data and model settings',
+              ),
       }
     }
     globalThis.postMessage(reply)

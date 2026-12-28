@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 // Adapted from mhermher/savvy via PsychSheet. Copyright (c) 2020, mhermher.
 // BSD-2-Clause. See public/licenses/savvy.txt.
 import type { Field } from '../study/fields'
@@ -19,7 +20,9 @@ export function parseSav(file: ArrayBuffer) {
   // 所有顺序读取都先核对长度。数值列复用原文件的视图，避免逐单元格复制字节。
   function take(size: number) {
     if (!Number.isSafeInteger(size) || size < 0 || size > file.byteLength - offset)
-      throw new Error('SAV 文件不完整或记录长度异常')
+      throw new Error(
+        tx('SAV 文件不完整或记录长度异常', 'Incomplete SAV file or invalid record length'),
+      )
     const start = offset
     offset += size
     return start
@@ -29,18 +32,19 @@ export function parseSav(file: ArrayBuffer) {
   }
   function count() {
     const value = int()
-    if (value < 0) throw new Error('SAV 记录数量异常')
+    if (value < 0) throw new Error(tx('SAV 记录数量异常', 'Invalid SAV record count'))
     return value
   }
   function text(start: number, length: number) {
     return decoder.decode(new Uint8Array(file, start, length))
   }
   take(176)
-  if (text(0, 4) !== '$FL2') throw new Error('无法识别 SAV 文件头')
+  if (text(0, 4) !== '$FL2') throw new Error(tx('无法识别 SAV 文件头', 'Unrecognized SAV header'))
   const compression = view.getInt32(72, true)
   const cases = view.getInt32(80, true)
   const bias = view.getFloat64(84, true)
-  if (compression !== 0 && compression !== 1) throw new Error('不支持这种 SPSS 压缩方式')
+  if (compression !== 0 && compression !== 1)
+    throw new Error(tx('不支持这种 SPSS 压缩方式', 'Unsupported SPSS compression'))
 
   // 值标签按文件内 8 字节槽位编号。长文本的续槽不产生新变量。
   const columns: Column[] = []
@@ -54,14 +58,20 @@ export function parseSav(file: ArrayBuffer) {
     const key = text(take(8), 8).trim()
     if (width === -1 && columns.length) continue
     if (width < 0 || width > 255 || missing < -3 || missing === -1 || missing > 3)
-      throw new Error('SAV 变量定义异常')
+      throw new Error(tx('SAV 变量定义异常', 'Invalid SAV variable definition'))
     const column: Column = { key, width: Math.ceil(width / 8) * 8, codes: [] }
     if (labeled) {
       const length = count()
       column.label = text(take(Math.ceil(length / 4) * 4), length).trim() || undefined
     }
     if (missing < 0) {
-      if (width) throw new Error('请为 SAV 文本变量指定离散的缺失值')
+      if (width)
+        throw new Error(
+          tx(
+            '请为 SAV 文本变量指定离散的缺失值',
+            'Use discrete missing values for SAV text variables',
+          ),
+        )
       column.range = [view.getFloat64(take(8), true), view.getFloat64(take(8), true)]
     }
     const codes = missing < 0 ? -missing - 2 : missing
@@ -71,7 +81,8 @@ export function parseSav(file: ArrayBuffer) {
     slots.set(slot, column)
     columns.push(column)
   }
-  if (cases < 0 || !columns.length) throw new Error('无法确定 SPSS 数据行数或字段')
+  if (cases < 0 || !columns.length)
+    throw new Error(tx('无法确定 SPSS 数据行数或字段', 'Unknown SPSS row count or fields'))
 
   function readLevels() {
     const n = count()
@@ -84,7 +95,8 @@ export function parseSav(file: ArrayBuffer) {
       numeric.set(view.getFloat64(start, true), label)
       strings.set(text(start, 8).replace(/[\0 ]+$/g, ''), label)
     }
-    if (int() !== 4) throw new Error('SAV 值标签缺少关联变量')
+    if (int() !== 4)
+      throw new Error(tx('SAV 值标签缺少关联变量', 'SAV value label has no associated variable'))
     const size = count()
     const numbers = [...numeric],
       labels = [...strings]
@@ -106,13 +118,15 @@ export function parseSav(file: ArrayBuffer) {
     const start = take(length)
     // 跳过未使用的扩展记录，保留数值编码、测量尺度和长变量名。
     if (type === 3) {
-      if (length !== 32) throw new Error('SAV 整数编码记录异常')
+      if (length !== 32) throw new Error(tx('SAV 整数编码记录异常', 'Invalid SAV integer encoding'))
       little = view.getInt32(start + 24, true) !== 1
     } else if (type === 4) {
-      if (length !== 24) throw new Error('SAV 浮点编码记录异常')
+      if (length !== 24)
+        throw new Error(tx('SAV 浮点编码记录异常', 'Invalid SAV floating-point encoding'))
       systemMissing = view.getFloat64(start, true)
     } else if (type === 11) {
-      if (size !== 4 || n % 3) throw new Error('SAV 测量尺度记录异常')
+      if (size !== 4 || n % 3)
+        throw new Error(tx('SAV 测量尺度记录异常', 'Invalid SAV measurement level'))
       for (let i = start; i < start + length; i += 12) {
         const value = view.getInt32(i, true)
         scales.push([undefined, '称名', '等级', '标度'][value])
@@ -128,7 +142,7 @@ export function parseSav(file: ArrayBuffer) {
     if (record === 3) readLevels()
     else if (record === 6) take(count() * 80)
     else if (record === 7) extension()
-    else throw new Error('不支持的 SAV 字典记录')
+    else throw new Error(tx('不支持的 SAV 字典记录', 'Unsupported SAV dictionary record'))
   }
   take(4)
   const fields: Field[] = columns.map(({ key, label, values, codes, range }, i) => ({
@@ -139,7 +153,8 @@ export function parseSav(file: ArrayBuffer) {
     codes,
     range,
   }))
-  if (new Set(fields.map((f) => f.name)).size !== fields.length) throw new Error('SAV 变量名重复')
+  if (new Set(fields.map((f) => f.name)).size !== fields.length)
+    throw new Error(tx('SAV 变量名重复', 'Duplicate SAV variable name'))
 
   // 压缩流每 8 条指令组成一个块，指令 253 后另有 8 字节原始值。
   let command = 0,
@@ -159,7 +174,10 @@ export function parseSav(file: ArrayBuffer) {
       const code = nextCode()
       if (code === 255) return null
       if (code < 252) return code - bias
-      if (code !== 253) throw new Error('SAV 数值压缩码异常或记录提前结束')
+      if (code !== 253)
+        throw new Error(
+          tx('SAV 数值压缩码异常或记录提前结束', 'Invalid SAV numeric code or truncated record'),
+        )
     }
     const value = view.getFloat64(take(8), little)
     return value === systemMissing ? null : value
@@ -173,7 +191,7 @@ export function parseSav(file: ArrayBuffer) {
       if (code === 253) scratch.set(new Uint8Array(file, take(8), 8), i)
       else if (code === 254) scratch.fill(32, i, i + 8)
       else if (code === 255) return null
-      else throw new Error('无效的 SPSS 字符串压缩码')
+      else throw new Error(tx('无效的 SPSS 字符串压缩码', 'Invalid SPSS string compression code'))
     }
     return decoder.decode(scratch.subarray(0, width)).trimEnd()
   }

@@ -44,14 +44,14 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
   }
   const headers = ['变量 A', '变量 B', 'ρ', '双侧 p', '检验方法']
   if (correction !== 'none') {
-    headers.push(correlationCorrections[correction] + ' p')
+    headers.push(correlationCorrections()[correction] + ' p')
     adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   }
   const note = '采用平均秩处理并列值。无并列且 n ≤ 9 时枚举秩排列，其余采用双侧 t 近似。'
   const sample = {
     n,
     sample: '所有所选变量均有效的记录。',
-    correction: correlationCorrections[correction],
+    correction: correlationCorrections()[correction],
     notes: [note],
   }
   const tables: pub.ResultTable[] = [

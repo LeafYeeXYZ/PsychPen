@@ -1,3 +1,4 @@
+import { tx } from '../locale.ts'
 /** 按行存储模型的小型矩阵。观测数据另按列存储，不构造 n × n 投影矩阵。 */
 export type Matrix = number[][]
 type Vector = ArrayLike<number>
@@ -77,7 +78,13 @@ export function positive(a: Matrix, tolerance = 1e-14) {
   }
   return { inverse: gram(rows), logdet }
 }
-export function spd(a: Matrix, error = '矩阵非正定，请检查共线、重复变量或异常解') {
+export function spd(
+  a: Matrix,
+  error = tx(
+    '矩阵非正定，请检查共线、重复变量或异常解',
+    'Matrix is not positive definite. Check for collinearity, duplicates or an improper solution',
+  ),
+) {
   const result = positive(a)
   if (!result) throw new Error(error)
   return result
@@ -91,7 +98,13 @@ export function inverse(x: Matrix) {
   for (let i = 0; i < n; i++) {
     let p = i
     for (let j = i + 1; j < n; j++) if (Math.abs(a[j][i]) > Math.abs(a[p][i])) p = j
-    if (!(Math.abs(a[p][i]) > 1e-14)) throw new Error('矩阵奇异，请检查模型识别或减少因子数')
+    if (!(Math.abs(a[p][i]) > 1e-14))
+      throw new Error(
+        tx(
+          '矩阵奇异，请检查模型识别或减少因子数',
+          'Singular matrix. Check identification or extract fewer factors',
+        ),
+      )
     ;[a[i], a[p]] = [a[p], a[i]]
     ;[b[i], b[p]] = [b[p], b[i]]
     const d = a[i][i]
@@ -155,7 +168,12 @@ export function eigen(x: Matrix) {
       }
     }
   }
-  throw new Error('对称矩阵分解未收敛，请检查输入的数值范围')
+  throw new Error(
+    tx(
+      '对称矩阵分解未收敛，请检查输入的数值范围',
+      'Symmetric decomposition failed to converge. Check the range of input values',
+    ),
+  )
 }
 
 export function correlation(columns: Vector[]) {
@@ -166,7 +184,8 @@ export function correlation(columns: Vector[]) {
     const x = new Float64Array(n)
     for (let i = 0; i < n; i++) x[i] = col[i] - col[0] - mean
     const norm = Math.sqrt(dot(x, x))
-    if (!(norm > 0 && Number.isFinite(norm))) throw new Error('题目没有变异或取值异常')
+    if (!(norm > 0 && Number.isFinite(norm)))
+      throw new Error(tx('题目没有变异或取值异常', 'Check for constant items or invalid values'))
     for (let i = 0; i < n; i++) x[i] /= norm
     return x
   })

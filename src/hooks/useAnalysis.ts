@@ -7,6 +7,7 @@ import {
   type AnalysisOutput,
 } from '../lib/calculates/analysisResult'
 import { trackTask } from '../lib/calculates/task'
+import { tx } from '../lib/locale'
 import { checkReverse } from '../lib/study/score'
 import { yieldToPaint } from '../lib/utils'
 import type { DataRow } from '../types'
@@ -106,7 +107,7 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
     const { dataRows, isLargeData } = useData.getState()
     setDisabled(true)
     const start = Date.now()
-    let notice = { startedAt: start, label: '正在计算' }
+    let notice = { startedAt: start, label: tx('正在计算', 'Running analysis') }
     useAnalysisState.setState({
       report: '',
       chart: undefined,
@@ -146,10 +147,10 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
     } catch (error) {
       if (isCurrent()) {
         const message = signal.aborted
-          ? '已取消计算'
+          ? tx('已取消计算', 'Analysis cancelled')
           : error instanceof Error
             ? error.message
-            : '数据处理失败'
+            : tx('数据处理失败', 'Data processing failed')
         useAnalysisState.setState({ notice: message })
       }
     } finally {

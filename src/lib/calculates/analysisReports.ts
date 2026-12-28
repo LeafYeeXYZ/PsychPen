@@ -87,7 +87,7 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
   const result: pub.ResultTable = {
     id: 'summary',
     title: '描述统计结果',
-    headers: [type === 'peer' ? '变量' : '组别', ...statistic.map((k) => metricLabels[k])],
+    headers: [type === 'peer' ? '变量' : '组别', ...statistic.map((k) => metricLabels()[k])],
     rows: samples.map((sample, i) => [labels[i], ...describeSample(sample, statistic)]),
     sample:
       type === 'peer'
@@ -145,7 +145,7 @@ export function pearsonAnalysis(
   const sample = {
     n: samples[0].values.length,
     sample: '所有所选变量均有效的记录。',
-    correction: correlationCorrections[correction],
+    correction: correlationCorrections()[correction],
   }
   const tables: pub.ResultTable[] = [
     {

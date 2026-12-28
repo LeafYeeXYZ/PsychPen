@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { quantile, sum } from '../base.ts'
 import { c2p } from '../distribution/c.ts'
 import { p2z } from '../distribution/z.ts'
@@ -22,14 +23,23 @@ export interface FactorInput {
 function checkMatrix(r: Matrix) {
   const { values } = eigen(r)
   if (!(values[values.length - 1] > 1e-8))
-    throw new Error('相关矩阵非正定，请检查重复题、线性相关或稀疏的有序类别')
+    throw new Error(
+      tx(
+        '相关矩阵非正定，请检查重复题、线性相关或稀疏的有序类别',
+        'The correlation matrix is not positive definite. Check for duplicate items, collinearity or sparse categories',
+      ),
+    )
   return values
 }
 
 export function omega(items: Float64Array[], factors?: number) {
   const k = factors ?? defaultOmega(items.length)
-  if (k < 1 || k >= items.length) throw new Error('Omega 因子数须小于题目数')
-  if (items.length >= items[0].length) throw new Error('Omega 完整样本量须大于题目数')
+  if (k < 1 || k >= items.length)
+    throw new Error(tx('Omega 因子数须小于题目数', 'Omega requires fewer factors than items'))
+  if (items.length >= items[0].length)
+    throw new Error(
+      tx('Omega 完整样本量须大于题目数', 'Omega requires more complete cases than items'),
+    )
   const r = correlation(items)
   checkMatrix(r)
   const { load, h } = extract(r, k, 'minres')
@@ -45,7 +55,12 @@ export function omega(items: Float64Array[], factors?: number) {
   const total = r.reduce((s, row, i) => s + dot(row, keys) * keys[i], 0)
   const value = 1 - (r.length - sum(h)) / total
   if (!Number.isFinite(value) || !(total > 0))
-    throw new Error('Omega 计算失败，请检查题目变异、样本量和因子数')
+    throw new Error(
+      tx(
+        'Omega 计算失败，请检查题目变异、样本量和因子数',
+        'Check item variance, sample size and number of factors for omega',
+      ),
+    )
   return { value, keys, k, underidentified: (items.length - k) ** 2 < items.length + k }
 }
 
@@ -111,7 +126,7 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
     for (const col of sample) for (let i = 0; i < n; i++) col[i] = normal()
     const roots = commonRoots(correlation(sample), true)
     for (let j = 0; j < p; j++) reference[j][b] = roots[j]
-    progress?.('平行分析 ' + (b + 1) + ' / ' + iterations)
+    progress?.(tx('平行分析 {0} / {1}', 'Parallel analysis {0} / {1}', b + 1, iterations))
   }
   const threshold = reference.map((col) => quantile(col, 0.95))
   let suggested = 0

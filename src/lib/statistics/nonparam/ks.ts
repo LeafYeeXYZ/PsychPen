@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { mean, std } from '../base'
 import { z2p } from '../distribution'
 
@@ -55,15 +56,30 @@ export class OneSampleKSTest {
   readonly rejected: boolean
   constructor(data: number[], alpha = 0.05) {
     const n = data.length
-    if (n < 5) throw new Error('正态性检验每个样本至少需要五条有效记录')
-    if (!(alpha > 0 && alpha < 1)) throw new Error('显著性水平须大于 0 且小于 1')
-    if (!data.every(Number.isFinite)) throw new Error('数据包含非有限数值')
+    if (n < 5)
+      throw new Error(
+        tx(
+          '正态性检验每个样本至少需要五条有效记录',
+          'Normality testing requires at least five valid observations per sample',
+        ),
+      )
+    if (!(alpha > 0 && alpha < 1))
+      throw new Error(
+        tx(
+          '显著性水平须大于 0 且小于 1',
+          'The significance level must lie strictly between 0 and 1',
+        ),
+      )
+    if (!data.every(Number.isFinite))
+      throw new Error(tx('数据包含非有限数值', 'Data contain nonfinite values'))
     this.alpha = alpha
     this.count = n
     this.mean = mean(data)
     this.std = std(data, true, this.mean)
     if (!(this.std > 0) || !Number.isFinite(this.std))
-      throw new Error('样本缺少变异，无法检验正态性')
+      throw new Error(
+        tx('样本缺少变异，无法检验正态性', 'Normality testing requires variation in the sample'),
+      )
     let d = 0
     for (const [i, x] of data.toSorted((a, b) => a - b).entries()) {
       const cdf = z2p((x - this.mean) / this.std)

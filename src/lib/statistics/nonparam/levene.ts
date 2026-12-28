@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { centralize, max, mean, median, min, ss, sum } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 import { f2p } from '../distribution/index.ts'
@@ -30,17 +31,27 @@ export class LeveneTest {
 	 */
   constructor(value: number[], group: (string | number)[], center: 'mean' | 'median' = 'mean') {
     const n = value.length
-    if (n !== group.length) throw new Error('数据和分组标签的数量不一致')
+    if (n !== group.length)
+      throw new Error(
+        tx('数据和分组标签的数量不一致', 'The number of values and group labels must match'),
+      )
     const samples = new Map<string | number, number[]>()
     for (let i = 0; i < n; i++) {
-      if (!Number.isFinite(value[i])) throw new Error('数据包含非有限数值')
+      if (!Number.isFinite(value[i]))
+        throw new Error(tx('数据包含非有限数值', 'Data contain nonfinite values'))
       const sample = samples.get(group[i])
       if (sample) sample.push(value[i])
       else samples.set(group[i], [value[i]])
     }
     this.groups = Array.from(samples.keys()).toSorted((a, b) => (a > b ? 1 : -1))
     const k = this.groups.length
-    if (k < 2) throw new Error('Levene 检验至少需要两个变量或两个有效组别')
+    if (k < 2)
+      throw new Error(
+        tx(
+          'Levene 检验至少需要两个变量或两个有效组别',
+          'Levene’s test needs at least two variables or two groups',
+        ),
+      )
     this.center = center
     this.dfT = n - 1
     this.dfB = k - 1
@@ -50,12 +61,21 @@ export class LeveneTest {
     const ranges: number[] = []
     const errors: number[] = []
     for (const raw of this.valuesR) {
-      if (raw.length < 2) throw new Error('每组至少需要两条有效的数值记录')
+      if (raw.length < 2)
+        throw new Error(
+          tx(
+            '每组至少需要两条有效的数值记录',
+            'Each group needs at least two valid numeric observations',
+          ),
+        )
       // 先在组内移原点并缩放。两个观测（或等频的两种取值）变为 0 和 1，
       // 即使原数据带有很大的偏移量，绝对离差也都恰为 0.5。
       const origin = min(raw)
       const range = max(raw) - origin
-      if (!Number.isFinite(range)) throw new Error('组内极差超出可计算范围')
+      if (!Number.isFinite(range))
+        throw new Error(
+          tx('组内极差超出可计算范围', 'The within-group range exceeds numeric limits'),
+        )
       const local = raw.map((v) => (range ? (v - origin) / range : 0))
       const avg = mean(local)
       const mid = median(local)
@@ -74,12 +94,21 @@ export class LeveneTest {
     // 组间比较必须恢复相同的量纲。统一除以最大极差，避免平方时溢出或下溢。
     const scale = max(ranges) || 1
     const within = sum(errors.map((error, i) => error * (ranges[i] / scale) ** 2))
-    if (!(within > 0)) throw new Error('各组内的绝对离差缺少变异，无法计算 Levene 检验')
+    if (!(within > 0))
+      throw new Error(
+        tx(
+          '各组内的绝对离差缺少变异，无法计算 Levene 检验',
+          'Levene’s test requires variation in absolute deviations within groups',
+        ),
+      )
     const means = this.groupsMeanC.map((v) => v / scale)
     const grand = sum(means.map((v, i) => v * this.groupsCount[i])) / n
     const between = sum(means.map((v, i) => this.groupsCount[i] * (v - grand) ** 2))
     this.w = (this.dfW / this.dfB) * (between / within)
-    if (!Number.isFinite(this.w)) throw new Error('Levene 检验统计量超出可计算范围')
+    if (!Number.isFinite(this.w))
+      throw new Error(
+        tx('Levene 检验统计量超出可计算范围', 'Levene’s statistic exceeds numeric limits'),
+      )
     this.p = f2p(this.w, this.dfB, this.dfW)
   }
   /**

@@ -20,7 +20,7 @@ export async function binaryLogit(
     for (let i = 0; i < n; i++) {
       const prob = sigmoid(eta[i])
       const w = Math.sqrt(prob * (1 - prob))
-      if (!(w > 0)) throw new Error(unstable)
+      if (!(w > 0)) throw new Error(unstable())
       matrix[0][i] = w
       response[i] = eta[i] * w + (y[i] - prob) / w
     }
@@ -29,7 +29,7 @@ export async function binaryLogit(
         out = matrix[j]
       for (let i = 0; i < n; i++) out[i] = matrix[0][i] * x[i]
     }
-    if (!(await project(matrix, p, pause))) throw new Error(step ? unstable : rankError)
+    if (!(await project(matrix, p, pause))) throw new Error(step ? unstable() : rankError())
     const b = solveUpper(matrix, response, p)
     response.fill(b[0])
     for (let j = 1; j < p; j++) {
@@ -49,7 +49,7 @@ export async function binaryLogit(
       correction = next - deviance - term
       deviance = next
     }
-    if (!Number.isFinite(deviance)) throw new Error(unstable)
+    if (!Number.isFinite(deviance)) throw new Error(unstable())
     // 准完全分离时，离差可能已稳定，但部分样本的 logit 每轮仍在明显增长。
     if (maxStep > 0.1 || Math.abs(deviance - previous) >= 1e-8 * (0.1 + Math.abs(deviance))) {
       previous = deviance
@@ -60,7 +60,7 @@ export async function binaryLogit(
       [0, 0],
     ]
     for (let i = 0; i < n; i++) {
-      if (sigmoid(-Math.abs(eta[i])) < 1e-10) throw new Error(unstable)
+      if (sigmoid(-Math.abs(eta[i])) < 1e-10) throw new Error(unstable())
       // 数学上恰为 0.5 时按事件计数，避免 QR 的舍入误差使整组翻转。
       counts[y[i]][Number(eta[i] >= -32 * Number.EPSILON)]++
     }
@@ -91,5 +91,5 @@ export async function binaryLogit(
       prediction: { counts, prob: [sigmoid(z), sigmoid(z - half), sigmoid(z + half)] },
     }
   }
-  throw new Error(unstable)
+  throw new Error(unstable())
 }

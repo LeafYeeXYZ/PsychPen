@@ -2,6 +2,7 @@ import { Form } from 'antd'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { trackTask } from '../lib/calculates/task'
+import { tx } from '../lib/locale'
 import { yieldToPaint } from '../lib/utils'
 import { useData } from './useData'
 import { useNav } from './useNav'
@@ -19,7 +20,9 @@ function plotError(error: unknown) {
     const message: unknown = error.errorFields[0]?.errors?.[0]
     if (typeof message === 'string') return new Error(message)
   }
-  return new Error('绘图参数不正确，请检查选择的变量')
+  return new Error(
+    tx('绘图参数不正确，请检查选择的变量', 'Check your plot settings and selected variables'),
+  )
 }
 
 /** 手动提交和助手生成共用表单校验、绘图逻辑与取消处理。 */
@@ -39,7 +42,7 @@ export function usePlot<T extends object>(
 
   const drawing = useRef<AbortController | null>(null)
   const [notice, setNotice] = useState<string>()
-  const [progress, setProgress] = useState('正在生成图表')
+  const [progress, setProgress] = useState(tx('正在生成图表', 'Drawing plot'))
   async function draw(values?: T) {
     const mounted = lifecycle.current
     if (!mounted || drawing.current) return
@@ -53,7 +56,7 @@ export function usePlot<T extends object>(
     ])
     const message = useStates.getState().messageApi
     setNotice(undefined)
-    setProgress('正在生成图表')
+    setProgress(tx('正在生成图表', 'Drawing plot'))
     const untrack = trackTask(signal, setProgress)
     setDisabled(true)
     try {
@@ -71,7 +74,9 @@ export function usePlot<T extends object>(
       task?.complete()
     } catch (error) {
       if (!mounted.signal.aborted) {
-        const reason = signal.aborted ? new Error('已取消绘图') : plotError(error)
+        const reason = signal.aborted
+          ? new Error(tx('已取消绘图', 'Plot cancelled'))
+          : plotError(error)
         setNotice(reason.message)
         if (task && !task.signal.aborted) task.fail(reason)
         else if (rendered && !signal.aborted) message?.error(reason.message)

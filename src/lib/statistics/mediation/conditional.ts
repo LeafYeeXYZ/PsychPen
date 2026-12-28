@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { type Bootstrap, center, type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
 
@@ -19,7 +20,12 @@ export function conditional(
   const a = left.fit() && left.coefficients()
   const b = right.fit() && right.coefficients()
   if (!a || !b || [...a, ...b].some((r) => !r.every(Number.isFinite)))
-    throw new Error('调节中介拟合失败，请检查共线性、组内样本量与变量是否有变异')
+    throw new Error(
+      tx(
+        '调节中介拟合失败，请检查共线性、组内样本量与变量是否有变异',
+        'Moderated mediation failed. Check collinearity, group sizes and variation',
+      ),
+    )
 
   function effects() {
     const u = left.slopes()
@@ -47,7 +53,14 @@ export function conditional(
     progress?.(i + 1, B)
   }
   if (used < 0.9 * B)
-    throw new Error(`仅 ${used} / ${B} 次重抽样可估计，少于 90%。请检查稀疏组别或共线性`)
+    throw new Error(
+      tx(
+        '仅 {0} / {1} 次重抽样可估计，少于 90%。请检查稀疏组别或共线性',
+        'Only {0} of {1} bootstrap samples were valid (below 90%). Check sparse groups and collinearity',
+        used,
+        B,
+      ),
+    )
   const estimates = point.map((value, i) => summary(value, draws[i].subarray(0, used)))
   return { a, b, used, effects: estimates }
 }

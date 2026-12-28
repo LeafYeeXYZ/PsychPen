@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import { parseSheet, exportSheet } from './index'
 import type { SheetJob } from './load'
 
@@ -11,7 +12,12 @@ async function processFile(job: SheetJob) {
       globalThis.postMessage({ result }, { transfer: [result.buffer] })
     }
   } catch (cause) {
-    globalThis.postMessage({ error: cause instanceof Error ? cause.message : '表格处理失败' })
+    globalThis.postMessage({
+      error:
+        cause instanceof Error
+          ? cause.message
+          : tx('表格处理失败', 'Spreadsheet processing failed'),
+    })
   }
 }
 globalThis.addEventListener('message', ({ data }: MessageEvent<SheetJob>) => void processFile(data))

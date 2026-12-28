@@ -1,39 +1,44 @@
 import { Checkbox, Form, Radio, Select } from 'antd'
 
+import { useText } from '../../hooks/useLanguage'
 import { extractionLabels, rotationLabels } from '../../lib/calculates/analysisOptions'
 import { cfaReport } from '../../lib/calculates/cfaReport'
 import { efaReport, possibleFactors } from '../../lib/calculates/efaReport'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 
 function FactorCounts() {
+  const tr = useText()
+
   const items = Form.useWatch<string[]>('variables')
   const options = possibleFactors(items?.length ?? 0).map((value) => ({
     value,
-    label: `${value} 个因子`,
+    label: tr('{0} 个因子', 'Factors: {0}', value),
   }))
   return (
     <>
-      <Form.Item name="factors" label="提取因子数">
+      <Form.Item name="factors" label={tr('提取因子数', 'Factors to extract')}>
         <Select
           options={options}
           allowClear
-          placeholder="由平行分析建议"
-          notFoundContent="请先选择至少三个题目"
+          placeholder={tr('由平行分析建议', 'Use parallel analysis')}
+          notFoundContent={tr('请先选择至少三个题目', 'Select at least three items first')}
         />
       </Form.Item>
-      <Form.Item name="compare" label="同时比较其他因子数">
+      <Form.Item name="compare" label={tr('同时比较其他因子数', 'Compare other factor counts')}>
         <Select
           options={options}
           mode="multiple"
           allowClear
-          placeholder="可选"
-          notFoundContent="请先选择至少三个题目"
+          placeholder={tr('可选', 'Optional')}
+          notFoundContent={tr('请先选择至少三个题目', 'Select at least three items first')}
         />
       </Form.Item>
     </>
   )
 }
 export function EFA() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={efaReport}
@@ -44,27 +49,47 @@ export function EFA() {
         iterations: 100,
         seed: 2026,
       }}
-      note="至少选择三道题。有序题按数值顺序编码，各题最多八级"
+      note={tr(
+        '至少选择三道题。有序题按数值顺序编码，各题最多八级',
+        'Select at least three items. Use ordered numeric codes with up to eight levels per item',
+      )}
     >
-      <VariableField label="题目变量" name="variables" multiple placeholder="选择同一量表的题目" />
-      <Form.Item name="ordinal" label="题目类型">
+      <VariableField
+        label={tr('题目变量', 'Items')}
+        name="variables"
+        multiple
+        placeholder={tr('选择同一量表的题目', 'Select items from the same scale')}
+      />
+      <Form.Item name="ordinal" label={tr('题目类型', 'Item type')}>
         <Radio.Group
           options={[
-            { value: false, label: '连续题' },
-            { value: true, label: '有序题' },
+            { value: false, label: tr('连续题', 'Continuous') },
+            { value: true, label: tr('有序题', 'Ordinal') },
           ]}
         />
       </Form.Item>
       <FactorCounts />
-      <Choice name="extraction" label="提取方法" options={extractionLabels} />
-      <Choice name="rotation" label="旋转方法" options={rotationLabels} />
-      <IntegerField name="iterations" label="平行分析模拟次数" min={10} max={1000} step={10} />
+      <Choice
+        name="extraction"
+        label={tr('提取方法', 'Extraction')}
+        options={extractionLabels(tr)}
+      />
+      <Choice name="rotation" label={tr('旋转方法', 'Rotation')} options={rotationLabels(tr)} />
+      <IntegerField
+        name="iterations"
+        label={tr('平行分析模拟次数', 'Parallel analysis simulations')}
+        min={10}
+        max={1000}
+        step={10}
+      />
       <Seed />
     </AnalysisForm>
   )
 }
 
 function CfaSettings() {
+  const tr = useText()
+
   const estimator = Form.useWatch<string>('estimator')
   const group = Form.useWatch<string>('group')
   const factors = Form.useWatch<unknown[]>('factors')
@@ -73,55 +98,69 @@ function CfaSettings() {
     <>
       {factors?.length > 1 && (
         <Form.Item name="compare" valuePropName="checked">
-          <Checkbox>同时拟合单因子竞争模型</Checkbox>
+          <Checkbox>{tr('同时拟合单因子竞争模型', 'Compare with a one-factor model')}</Checkbox>
         </Form.Item>
       )}
-      <Form.Item name="estimator" label="估计方法">
+      <Form.Item name="estimator" label={tr('估计方法', 'Estimator')}>
         <Select
           onChange={(value) => {
             if (value === 'WLSMV') form.setFieldValue('missing', 'listwise')
           }}
           options={[
-            { value: 'MLR', label: 'MLR · 稳健极大似然' },
-            { value: 'ML', label: 'ML · 极大似然' },
-            { value: 'WLSMV', label: 'WLSMV · 有序题' },
+            { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust maximum likelihood') },
+            { value: 'ML', label: tr('ML · 极大似然', 'ML · Maximum likelihood') },
+            { value: 'WLSMV', label: tr('WLSMV · 有序题', 'WLSMV · Ordinal items') },
           ]}
         />
       </Form.Item>
-      <Form.Item name="missing" label="缺失值处理">
+      <Form.Item name="missing" label={tr('缺失值处理', 'Missing values')}>
         <Select
           options={[
-            { value: 'listwise', label: '整行删除' },
-            { value: 'fiml', label: 'FIML · 全信息极大似然', disabled: estimator === 'WLSMV' },
+            { value: 'listwise', label: tr('整行删除', 'Listwise deletion') },
+            {
+              value: 'fiml',
+              label: tr('FIML · 全信息极大似然', 'FIML · Full information maximum likelihood'),
+              disabled: estimator === 'WLSMV',
+            },
           ]}
         />
       </Form.Item>
       <VariableField
         name="group"
-        label="多组测量等价性"
+        label={tr('多组测量等价性', 'Multigroup invariance')}
         optional
         kind="group"
-        placeholder="选择分组变量（可选）"
+        placeholder={tr('选择分组变量（可选）', 'Select a grouping variable (optional)')}
       />
       {group && (
         <Choice
           name="invariance"
-          label="依次检验至"
+          label={tr('依次检验至', 'Test through')}
           options={{
-            configural: '形态等价',
-            metric: estimator === 'WLSMV' ? '弱等价 · 阈值和载荷' : '弱等价 · 载荷',
-            scalar: '强等价 · 截距',
-            strict: '严格等价 · 残差',
+            configural: tr('形态等价', 'Configural'),
+            metric:
+              estimator === 'WLSMV'
+                ? tr('弱等价 · 阈值和载荷', 'Metric · Thresholds and loadings')
+                : tr('弱等价 · 载荷', 'Metric · Loadings'),
+            scalar: tr('强等价 · 截距', 'Scalar · Intercepts'),
+            strict: tr('严格等价 · 残差', 'Strict · Residuals'),
           }}
         />
       )}
       {group && estimator === 'WLSMV' && (
-        <p className="field-note">含二分类题时请选形态、强或严格等价，阈值、载荷和截距需联合约束</p>
+        <p className="field-note">
+          {tr(
+            '含二分类题时请选形态、强或严格等价，阈值、载荷和截距需联合约束',
+            'For binary items, choose configural, scalar or strict invariance. Thresholds, loadings and intercepts are constrained together',
+          )}
+        </p>
       )}
     </>
   )
 }
 export function CFA() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={cfaReport}
@@ -135,7 +174,7 @@ export function CFA() {
         missing: 'listwise',
         invariance: 'strict',
       }}
-      note="每个题目只归属一个因子"
+      note={tr('每个题目只归属一个因子', 'Assign each item to one factor')}
     >
       <BlockList factors />
       <CfaSettings />

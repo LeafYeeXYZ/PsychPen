@@ -1,6 +1,7 @@
 import { InputNumber } from 'antd'
 import { useEffect, useRef } from 'react'
 
+import { useText } from '../../hooks/useLanguage'
 import { setConversion, useUtility } from '../../hooks/useUtility'
 import {
   conversionField,
@@ -18,6 +19,7 @@ function ConversionRow({
   distribution: Distribution
   inverse: boolean
 }) {
+  const tr = useText()
   const { id, symbol, tail, name, degrees } = distribution
   const initial = inverse ? (id === 'z' ? 0.5 : 0.05) : degrees === 2 || id === 'chi' ? 1 : 0
   const field = conversionField(distribution, inverse)
@@ -48,7 +50,7 @@ function ConversionRow({
     >
       <div className="conversion-heading">
         <h3>
-          {name} · {tail}
+          {tr(name, distribution.nameEn)} · {tr(tail, distribution.tailEn)}
         </h3>
         <output htmlFor={field}>
           {inverse ? symbol : 'p'} = {result}
@@ -95,11 +97,17 @@ function ConversionRow({
 }
 
 export function StatisticToPvalue() {
+  const tr = useText()
+
   return (
     <div className="conversion">
       {[false, true].map((inverse) => (
         <section key={String(inverse)} className="conversion-panel">
-          <h2>{inverse ? 'P 值转统计量' : '统计量转 P 值'}</h2>
+          <h2>
+            {inverse
+              ? tr('P 值转统计量', 'P value to statistic')
+              : tr('统计量转 P 值', 'Statistic to p value')}
+          </h2>
           {distributions.map((distribution) => (
             <ConversionRow key={distribution.id} distribution={distribution} inverse={inverse} />
           ))}

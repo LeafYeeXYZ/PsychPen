@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { betacf, gammaln, positiveQuantile, regularizedGamma } from './utils.ts'
 import { z2p } from './z.ts'
 
@@ -75,7 +76,7 @@ export function noncentralPower(alpha: number, df1: number, df2: number, oneTail
     !(alpha > 0 && alpha < 1 && df1 > 0 && df2 > 0 && Number.isFinite(df1 + df2)) ||
     (oneTailed && df1 !== 1)
   )
-    throw Error('检验水平或自由度无效')
+    throw Error(tx('检验水平或自由度无效', 'Invalid significance level or degrees of freedom'))
   const negative = oneTailed && alpha > 0.5
   const tail = oneTailed ? 2 * Math.min(alpha, 1 - alpha) : alpha
   const a = df1 / 2,
@@ -83,15 +84,23 @@ export function noncentralPower(alpha: number, df1: number, df2: number, oneTail
   // r 为临界 F × df1 / df2，t 设计中 df1=1、F=t²。反演时只比较较小尾概率。
   const ratio = tail === 1 ? 0 : tail > 0.5 ? 1 / quantile(1 - tail, b, a) : quantile(tail, a, b)
   return (lambda: number) => {
-    if (!(lambda >= 0 && Number.isFinite(lambda))) throw Error('非中心参数无效')
+    if (!(lambda >= 0 && Number.isFinite(lambda)))
+      throw Error(tx('非中心参数无效', 'Invalid noncentrality parameter'))
     if (lambda === 0) return alpha
     const delta = Math.sqrt(lambda)
     if (ratio === 0) return z2p(delta)
-    if (!Number.isFinite(ratio)) throw Error('临界值超出可计算范围，请核对显著性水平')
+    if (!Number.isFinite(ratio))
+      throw Error(
+        tx(
+          '临界值超出可计算范围，请核对显著性水平',
+          'Critical value out of range. Check the significance level',
+        ),
+      )
     // 分子至少含 (Z+δ)²。分母卡方平方根超过 √df2+10 的概率至多 exp(-50)。
     if (delta > 10 + Math.sqrt(ratio) * (Math.sqrt(df2) + 10)) return 1
     const u = lambda / 2
-    if (!Number.isSafeInteger(Math.floor(u))) throw Error('非中心参数超出可计算范围')
+    if (!Number.isSafeInteger(Math.floor(u)))
+      throw Error(tx('非中心参数超出可计算范围', 'Noncentrality parameter out of range'))
     const even = mixture(a, b, ratio, u, 0)
     let power = even
     if (oneTailed) {

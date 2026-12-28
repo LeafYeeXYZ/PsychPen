@@ -87,7 +87,7 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
     for (let h = p; h <= d; h++) {
       const hi = h < d ? fit.b[h] - eta : Infinity,
         lo = h > p ? fit.b[h - 1] - eta : -Infinity
-      if (!(sigmoid(hi) * sigmoid(-lo) * -Math.expm1(lo - hi) >= 1e-12)) throw new Error(unstable)
+      if (!(sigmoid(hi) * sigmoid(-lo) * -Math.expm1(lo - hi) >= 1e-12)) throw new Error(unstable())
     }
   }
   return fit
@@ -153,7 +153,7 @@ async function multinomial(
     },
     pause,
   )
-  if (!(minimum >= 1e-12)) throw new Error(unstable)
+  if (!(minimum >= 1e-12)) throw new Error(unstable())
   return fit
 }
 

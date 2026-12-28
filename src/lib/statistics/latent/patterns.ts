@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { dot, matrix, multiply, spd, symmetric, zeros, type Matrix } from '../matrix.ts'
 import { moments, type Columns } from './data.ts'
 
@@ -17,14 +18,20 @@ function collect(cols: Columns, groups: number) {
       if (rows) rows.push(r)
       else {
         if ((flags.size + 1) * cols.length ** 2 * groups > 8_000_000)
-          throw new Error('缺失模式过多，请减少变量、合并组别或改用整行删除')
+          throw new Error(
+            tx(
+              '缺失模式过多，请减少变量、合并组别或改用整行删除',
+              'Too many missing-data patterns. Use fewer variables, combine groups or use listwise deletion',
+            ),
+          )
         flags.set(pattern, [r])
       }
     }
   return Array.from(flags, ([mask, rows]) => {
     const idx = cols.flatMap((_, i) => (mask[i] === '1' ? [i] : []))
     const absent = cols.flatMap((_, i) => (mask[i] === '0' ? [i] : []))
-    if (!idx.length) throw new Error('样本中存在整行缺失的记录')
+    if (!idx.length)
+      throw new Error(tx('样本中存在整行缺失的记录', 'Some rows have no observed values'))
     return { idx, absent, rows, ...moments(cols, idx, rows) }
   })
 }
@@ -44,7 +51,10 @@ function marginal(x: Float64Array) {
   mean /= n
   let sum = 0
   for (const v of x) if (Number.isFinite(v)) sum += (v - mean) ** 2
-  if (!(sum > 0)) throw new Error('变量缺少有效取值或方差为零')
+  if (!(sum > 0))
+    throw new Error(
+      tx('变量缺少有效取值或方差为零', 'A variable has no valid values or zero variance'),
+    )
   return { mean, variance: sum / n, n }
 }
 type Normal = { mean: number[]; cov: Matrix }
@@ -56,7 +66,12 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
   for (const { idx, n: count } of patterns)
     for (const i of idx) for (const j of idx) seen[i][j] += count
   if (seen.some((row) => row.some((v) => v === 0)))
-    throw new Error('部分变量没有共同观测，无法估计 FIML 饱和模型')
+    throw new Error(
+      tx(
+        '部分变量没有共同观测，无法估计 FIML 饱和模型',
+        'Some variables have no joint observations for the saturated FIML model',
+      ),
+    )
   let { mean, cov } = initial
   for (let iter = 0; iter < 2000; iter++) {
     const next = Array<number>(p).fill(0),
@@ -71,7 +86,13 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
         for (const [s, j] of idx.entries()) v[i][j] = group.cov[r][s]
       }
       if (absent.length) {
-        const w = spd(subset(cov, idx), 'FIML 饱和模型非正定，请检查重复或共线的变量').inverse
+        const w = spd(
+          subset(cov, idx),
+          tx(
+            'FIML 饱和模型非正定，请检查重复或共线的变量',
+            'The saturated FIML covariance matrix is not positive definite. Check for duplicates or collinearity',
+          ),
+        ).inverse
         const xy = matrix(absent.length, idx.length, (i, j) => cov[absent[i]][idx[j]])
         const regression = multiply(xy, w),
           pred = multiply(regression, group.cov)
@@ -98,7 +119,12 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
     cov = updated
     if (delta < 1e-9) return { mean, cov }
   }
-  throw new Error('FIML 饱和模型未收敛，请检查缺失比例和缺失模式')
+  throw new Error(
+    tx(
+      'FIML 饱和模型未收敛，请检查缺失比例和缺失模式',
+      'The saturated FIML model failed to converge. Check missingness rates and patterns',
+    ),
+  )
 }
 
 export function normalSample(columns: Columns, groups = 1) {
@@ -112,7 +138,13 @@ export function normalSample(columns: Columns, groups = 1) {
   }
   const missing = patterns.length > 1
   const full = missing ? completeMoments(independent, patterns, n) : patterns[0]
-  spd(full.cov, '样本协方差矩阵非正定，请检查共线性、重复题或缺失情况')
+  spd(
+    full.cov,
+    tx(
+      '样本协方差矩阵非正定，请检查共线性、重复题或缺失情况',
+      'The sample covariance matrix is not positive definite. Check collinearity, duplicate items and missing data',
+    ),
+  )
   return { columns, n, mean: full.mean, cov: full.cov, cuts: [], patterns, independent, missing }
 }
 export type NormalSample = ReturnType<typeof normalSample>

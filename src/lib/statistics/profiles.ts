@@ -1,3 +1,4 @@
+import { tx } from '../locale.ts'
 /** 局部独立的连续高斯混合。数据按列存储，在标准化尺度上优化以便统一检查方差退化。 */
 export interface ProfileInput {
   columns: Float64Array[]
@@ -182,7 +183,9 @@ function standardize(column: Float64Array) {
   const mean = column.reduce((s, x) => s + x, 0) / n
   const sd = Math.sqrt(column.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1))
   if (!Number.isFinite(sd) || sd === 0 || column.every((x) => x === column[0]))
-    throw new Error('各剖面指标必须有变异且量尺有限')
+    throw new Error(
+      tx('各剖面指标必须有变异且量尺有限', 'Each indicator needs variation and a finite scale'),
+    )
   for (let i = 0; i < n; i++) column[i] = (column[i] - mean) / sd
   return { mean, sd }
 }
@@ -203,7 +206,15 @@ export function estimateProfiles(input: ProfileInput, progress?: (message: strin
     let best: Fit | undefined
     const likelihoods: number[] = []
     for (let start = 0; start < attempts; start++) {
-      progress?.(`正在拟合 ${k} 类模型 · 起点 ${start + 1} / ${attempts}`)
+      progress?.(
+        tx(
+          '正在拟合 {0} 类模型 · 起点 {1} / {2}',
+          'Fitting {0} classes · start {1} of {2}',
+          k,
+          start + 1,
+          attempts,
+        ),
+      )
       const result = fit(columns, k, varying, random)
       if (!result) continue
       likelihoods.push(result.ll)
@@ -232,6 +243,12 @@ export function estimateProfiles(input: ProfileInput, progress?: (message: strin
       bestK = k
     }
   }
-  if (!chosen) throw new Error('指定类别数没有得到有效解，请减少类别数、增加起点或改用等方差模型')
+  if (!chosen)
+    throw new Error(
+      tx(
+        '指定类别数没有得到有效解，请减少类别数、增加起点或改用等方差模型',
+        'No valid solution for this class count. Use fewer classes, more starts or equal variances',
+      ),
+    )
   return { chosen, scales, candidates, bestK, ...classify(chosen) }
 }

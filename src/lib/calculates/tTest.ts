@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx, type Translate } from '../locale.ts'
 import {
   type Alternative,
   OneSampleTTest,
@@ -17,7 +18,11 @@ type TRequest = TOptions &
     | { kind: 'paired'; variable1: string; variable2: string }
     | { kind: 'independent' | 'welch'; dataVar: string; groupVar: string }
   )
-const directionNames = { 'two.sided': '双尾', less: '左尾', greater: '右尾' }
+const directionNames = (tr: Translate = tx) => ({
+  'two.sided': tr('双尾', 'Two-tailed'),
+  less: tr('左尾', 'Left tail'),
+  greater: tr('右尾', 'Right tail'),
+})
 const hypotheses = { 'two.sided': '≠', less: '＜', greater: '＞' }
 
 function sample(rows: DataRow[], request: TRequest) {
@@ -89,7 +94,7 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
   return `
 ## ${title}
 
-${subject}，${directionNames[alternative]}检验，α = ${alpha}。${order}备择假设为${measure} ${hypotheses[alternative]} ${expect}。
+${subject}，${directionNames()[alternative]}检验，α = ${alpha}。${order}备择假设为${measure} ${hypotheses[alternative]} ${expect}。
 
 | ${simple ? '样本均值' : '均值差异'} | 自由度 | t | p | ${confidence}%置信区间 | 效应量 (Cohen's d) | 测定系数 (R<sup>2</sup>) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

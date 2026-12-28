@@ -1,3 +1,4 @@
+import { tx } from './locale'
 // 仅用于数据表及表达式预览，避免显示浮点尾差或将很小的非零数显示为 0。
 export function displayValue(value: unknown, missing = '') {
   if (typeof value === 'number' && !Number.isInteger(value))
@@ -60,10 +61,10 @@ export function markCoefficient(value: number, p?: number, hideZero = true, digi
  */
 export function markS(statistic: unknown, p?: unknown, hideZero = true, digits = 3): string {
   if (typeof statistic !== 'number') {
-    return '(无)'
+    return tx('(无)', '—')
   }
   if (Number.isNaN(statistic)) {
-    return '(无)'
+    return tx('(无)', '—')
   }
   if (!Number.isFinite(statistic)) return statistic > 0 ? '+∞' : '−∞'
   // 先舍入再省略前导零，避免 .9999 被格式化成 .000。
@@ -95,7 +96,7 @@ function significant(formattedStat: string, p: unknown) {
  * @returns p 值
  */
 export function markP(p: unknown, hideZero = true, digits = 3, stars = true): string {
-  if (typeof p !== 'number' || Number.isNaN(p)) return '(无)'
+  if (typeof p !== 'number' || Number.isNaN(p)) return tx('(无)', '—')
   const places = Math.max(3, digits)
   if (p >= 1 || +p.toFixed(places) === 1) return '<i>1</i>'
   const bound = 10 ** -places
@@ -114,7 +115,7 @@ export function markP(p: unknown, hideZero = true, digits = 3, stars = true): st
  * @returns p 值
  */
 export function markBonferroniP(p: unknown, sig: number, hideZero = true): string {
-  if (typeof p !== 'number' || !Number.isFinite(p)) return '(无)'
+  if (typeof p !== 'number' || !Number.isFinite(p)) return tx('(无)', '—')
   const rounded = p.toFixed(4)
   // 先判断舍入后的整数位，避免将接近 1 的 p 值截成 .0000。
   let formattedP = +rounded >= 1 ? '1' : rounded

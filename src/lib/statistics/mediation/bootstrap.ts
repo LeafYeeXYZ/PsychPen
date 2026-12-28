@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { mean, quantile, sp, ss } from '../base.ts'
 
 function interval(values: Float64Array, alpha: number): [number, number] {
@@ -17,9 +18,13 @@ export function mediationBootstrap(
 ) {
   const n = x.length
   if (n < 4 || m.length !== n || y.length !== n)
-    throw new Error('中介模型至少需要四行完整的配对数据')
+    throw new Error(
+      tx('中介模型至少需要四行完整的配对数据', 'Mediation requires at least four complete cases'),
+    )
   if (!Number.isInteger(times) || times < 1 || !(alpha > 0 && alpha < 1))
-    throw new Error('无效的抽样次数或显著性水平')
+    throw new Error(
+      tx('无效的抽样次数或显著性水平', 'Invalid number of draws or significance level'),
+    )
   const a = new Float64Array(times),
     b = new Float64Array(times),
     c = new Float64Array(times),
@@ -31,7 +36,13 @@ export function mediationBootstrap(
   let count = 0
   for (let attempt = 0; count < times; attempt++) {
     // 常数列或完全共线的重抽样没有唯一解，仅对这类样本重新抽取。
-    if (attempt >= times * 3) throw new Error('可估计的重抽样不足，请检查变量变异和共线性')
+    if (attempt >= times * 3)
+      throw new Error(
+        tx(
+          '可估计的重抽样不足，请检查变量变异和共线性',
+          'Too few valid bootstrap samples. Check variation and collinearity',
+        ),
+      )
     for (let i = 0; i < n; i++) {
       const index = Math.floor(random() * n)
       xs[i] = x[index]

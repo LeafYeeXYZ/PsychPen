@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { c2p } from '../distribution/c.ts'
 import { z2p } from '../distribution/z.ts'
 import type { Alternative } from '../ttest/inference.ts'
@@ -6,7 +7,8 @@ import { ranks } from './rank.ts'
 /** 配对差沿用原报告的 signif(a - b, 12)，半单位取最近的偶数。 */
 function difference(d: number) {
   const x = Math.abs(d)
-  if (!Number.isFinite(x)) throw new Error('配对差值超出可计算范围')
+  if (!Number.isFinite(x))
+    throw new Error(tx('配对差值超出可计算范围', 'Paired differences exceed numeric limits'))
   if (x === 0 || (Number.isInteger(x) && x < 1e12)) return d
   const exponent = 11 - Math.floor(Math.log10(x))
   const scale = 10 ** Math.abs(exponent)

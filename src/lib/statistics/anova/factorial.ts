@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { mean, sum } from '../base.ts'
 import { centerGroups, isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
@@ -57,7 +58,10 @@ async function interactionSS(means: number[][], counts: number[][], pause: Check
       if (j) columns[a + j - 1][row] = weight
       y[row] = weight * means[i][j]
     }
-  if (!(await project(columns, a + b - 1, pause))) throw new Error('无法估计两因素的交互效应')
+  if (!(await project(columns, a + b - 1, pause)))
+    throw new Error(
+      tx('无法估计两因素的交互效应', 'The interaction between the two factors is not estimable'),
+    )
   let ss = 0
   for (let i = a + b - 1; i < y.length; i++) ss += y[i] ** 2
   return ss

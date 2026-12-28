@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { sp, ssDiff } from '../base.ts'
 import { isNegligibleSS, RELATIVE_TOLERANCE } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
@@ -22,7 +23,10 @@ function inverseGram(columns: number[][]) {
       if (Math.abs(rows[j][i]) > Math.abs(rows[pivot][i])) pivot = j
     }
     const divisor = rows[pivot][i]
-    if (Math.abs(divisor) < 1e-10) throw new Error('无法求逆，请检查自变量共线性')
+    if (Math.abs(divisor) < 1e-10)
+      throw new Error(
+        tx('无法求逆，请检查自变量共线性', 'Singular matrix. Check for collinear predictors'),
+      )
     if (pivot !== i) [rows[i], rows[pivot]] = [rows[pivot], rows[i]]
     const current = rows[i]
     for (let k = 0; k < current.length; k++) current[k] /= divisor
@@ -41,7 +45,13 @@ function explained(before: number, after: number) {
   const difference = before - after
   const tolerance = RELATIVE_TOLERANCE * Math.max(before, after)
   if (Math.abs(difference) <= tolerance) return 0
-  if (difference < 0) throw new Error('回归计算精度不足，请检查自变量共线性')
+  if (difference < 0)
+    throw new Error(
+      tx(
+        '回归计算精度不足，请检查自变量共线性',
+        'Insufficient numerical precision. Check for collinear predictors',
+      ),
+    )
   return difference
 }
 
@@ -71,10 +81,25 @@ abstract class RegressionData {
   constructor(iv: number[][], dv: number[]) {
     this.n = dv.length
     this.k = iv[0]?.length ?? 0
-    if (iv.length !== this.n) throw new TypeError('自变量与因变量的样本量须相同')
-    if (!this.k) throw new TypeError('至少需要一个自变量')
-    if (iv.some((row) => row.length !== this.k)) throw new TypeError('每行的自变量数须相同')
-    if (this.n <= this.k + 1) throw new TypeError('有效样本量不足，回归模型没有残差自由度')
+    if (iv.length !== this.n)
+      throw new TypeError(
+        tx(
+          '自变量与因变量的样本量须相同',
+          'Predictors and outcome need the same number of observations',
+        ),
+      )
+    if (!this.k) throw new TypeError(tx('至少需要一个自变量', 'Choose at least one predictor'))
+    if (iv.some((row) => row.length !== this.k))
+      throw new TypeError(
+        tx('每行的自变量数须相同', 'Every row must contain the same number of predictors'),
+      )
+    if (this.n <= this.k + 1)
+      throw new TypeError(
+        tx(
+          '有效样本量不足，回归模型没有残差自由度',
+          'Too few complete cases for residual degrees of freedom',
+        ),
+      )
     this.#iv = iv
     this.#dv = dv
     const outcome = columnStats(dv)
@@ -102,7 +127,13 @@ abstract class RegressionData {
   }
 
   protected predictCentered(x: number[], coefficients: number[], selected?: number[]) {
-    if (x.length !== this.k) throw new TypeError('预测时的自变量数须与建模时相同')
+    if (x.length !== this.k)
+      throw new TypeError(
+        tx(
+          '预测时的自变量数须与建模时相同',
+          'Use the same number of predictors as in the fitted model',
+        ),
+      )
     let prediction = 0
     for (let i = 1; i < coefficients.length; i++) {
       const j = selected ? selected[i - 1] : i - 1
@@ -145,7 +176,12 @@ export class LinearRegressionSequential extends RegressionData {
       sizes.some((n) => !Number.isInteger(n) || n < 1) ||
       sizes.reduce((a, b) => a + b, 0) !== this.k
     )
-      throw new Error('每个区块至少含一个变量，区块总长度应与自变量数一致')
+      throw new Error(
+        tx(
+          '每个区块至少含一个变量，区块总长度应与自变量数一致',
+          'Each block needs a predictor. Assign each predictor to one block',
+        ),
+      )
     this.#performSequentialRegression(sizes)
   }
 
@@ -222,7 +258,11 @@ export class LinearRegressionSequential extends RegressionData {
         this.pChanges.push(model.SSe === 0 ? Number.NaN : f2p(fChange, size, model.dfE))
       } catch (cause) {
         throw new Error(
-          `序列回归第 ${this.models.length + 1} 步无法拟合，请检查自变量共线性及有效样本量`,
+          tx(
+            '序列回归第 {0} 步无法拟合，请检查自变量共线性及有效样本量',
+            'Step {0} failed. Check predictor collinearity and sample size',
+            this.models.length + 1,
+          ),
           { cause },
         )
       }
@@ -514,7 +554,13 @@ export class LinearRegressionStepwise extends RegressionData {
           this.dv,
         )
       } catch (cause) {
-        throw new Error('向后剔除无法拟合当前模型，请检查自变量共线性及有效样本量', { cause })
+        throw new Error(
+          tx(
+            '向后剔除无法拟合当前模型，请检查自变量共线性及有效样本量',
+            'Backward elimination failed. Check predictor collinearity and sample size',
+          ),
+          { cause },
+        )
       }
       if (currentModel.SSe === 0) return this.#prunePerfectFit()
 
@@ -799,7 +845,9 @@ export class LinearRegressionStandard extends RegressionData {
    */
   #fitRegression(): void {
     if (!this.dvStd || this.ivStds.some((s) => !s))
-      throw new Error('变量缺少变异，无法拟合回归模型')
+      throw new Error(
+        tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
+      )
     // 标准化自变量 Z 和中心化因变量 y，避免原始设计矩阵的截距列与大数值列近乎共线。
     const columns = this.ivStds.map((scale, i) =>
       this.iv.map((row) => this.centeredPredictor(row[i], i) / scale),
@@ -894,11 +942,26 @@ export class LinearRegressionOne {
 	 * ```
 	 */
   constructor(x: number[], y: number[]) {
-    if (x.length !== y.length) throw new TypeError('自变量与因变量的样本量须相同')
-    if (x.length < 3) throw new TypeError('有效样本量不足，回归模型没有残差自由度')
+    if (x.length !== y.length)
+      throw new TypeError(
+        tx(
+          '自变量与因变量的样本量须相同',
+          'Predictors and outcome need the same number of observations',
+        ),
+      )
+    if (x.length < 3)
+      throw new TypeError(
+        tx(
+          '有效样本量不足，回归模型没有残差自由度',
+          'Too few complete cases for residual degrees of freedom',
+        ),
+      )
     const predictor = columnStats(x)
     const outcome = columnStats(y)
-    if (!predictor.std || !outcome.std) throw new Error('变量缺少变异，无法拟合回归模型')
+    if (!predictor.std || !outcome.std)
+      throw new Error(
+        tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
+      )
     this.#xOrigin = x[0]
     this.#xOffset = predictor.offset
     this.xMean = predictor.mean

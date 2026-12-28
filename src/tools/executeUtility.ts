@@ -2,6 +2,7 @@ import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { setConversion, useUtility } from '../hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../lib/calculates/distributionDemo'
+import { tx } from '../lib/locale'
 import { Funcs } from './enum'
 import { convertStatistic, showDistribution } from './utilities'
 
@@ -13,7 +14,9 @@ function convert(raw: unknown) {
   const { distribution: id, from, value, df1, df2 } = convertStatistic.schema.parse(raw)
   const distribution = distributions.find((item) => item.id === id)
   if (!distribution) throw new Error('未找到指定分布')
-  const { degrees, name, tail, symbol } = distribution
+  const { degrees, symbol } = distribution
+  const name = tx(distribution.name, distribution.nameEn),
+    tail = tx(distribution.tail, distribution.tailEn)
   if (degrees === 0 && (df1 !== undefined || df2 !== undefined))
     throw new Error('标准正态分布无须自由度')
   if (degrees === 1 && (df1 === undefined || df2 !== undefined)) throw new Error('此分布仅需要 df1')

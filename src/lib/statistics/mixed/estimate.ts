@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { positive, symmetric } from '../matrix.ts'
 import { bounded, minimize } from '../optimize.ts'
 import type { Design } from './design.ts'
@@ -56,11 +57,23 @@ export function estimate(data: Design, initial?: number) {
       const fit = minimize(init, (v) => gradient(profile, v), { iterations: 180, tolerance: 5e-8 })
       if (fit.converged && (!best || fit.value < best.value - 1e-12)) best = fit
     }
-    if (!best) throw new Error('混合模型未收敛，请检查量尺或简化随机效应与残差结构')
+    if (!best)
+      throw new Error(
+        tx(
+          '混合模型未收敛，请检查量尺或简化随机效应与残差结构',
+          'Mixed model failed to converge. Check scales or simplify the random effects and residual structure',
+        ),
+      )
     x = best.x
   }
   const fit = profile(x, true)
-  if (!fit) throw new Error('无法估计混合模型，请检查共线性或组内变异')
+  if (!fit)
+    throw new Error(
+      tx(
+        '无法估计混合模型，请检查共线性或组内变异',
+        'Mixed model estimation failed. Check collinearity and within-group variation',
+      ),
+    )
   const unreliable =
     Math.abs(x[0]) < 1e-5 || !!(random && Math.abs(x[2]) < 1e-5) || !curvature(profile, x)
   const sigma2 = fit.sigma2 * data.scale ** 2

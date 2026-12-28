@@ -2,6 +2,7 @@ import { Form } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { twoGroups } from '../../lib/calculates/groups'
 import { tTestReport, type TOptions } from '../../lib/calculates/tTest'
 import { FormPanel } from '../widgets/FormPanel'
@@ -19,6 +20,8 @@ type Values = TOptions & {
 }
 
 function GroupOrder() {
+  const tr = useText()
+
   const rows = useData((s) => s.dataRows)
   const dataVar: unknown = Form.useWatch('dataVar')
   const groupVar: unknown = Form.useWatch('groupVar')
@@ -26,9 +29,14 @@ function GroupOrder() {
   let hint: string
   try {
     const { group1label, group2label } = twoGroups(rows, dataVar, groupVar)
-    hint = `均值差按“${group1label}”减“${group2label}”计算`
+    hint = tr(
+      '均值差按“{0}”减“{1}”计算',
+      'Mean difference = “{0}” − “{1}”',
+      group1label,
+      group2label,
+    )
   } catch (error) {
-    hint = error instanceof Error ? error.message : '无法分组'
+    hint = error instanceof Error ? error.message : tr('无法分组', 'No valid groups')
   }
   return (
     <p className="mb-4 text-sm break-all text-[var(--muted)]" role="status">
@@ -38,6 +46,8 @@ function GroupOrder() {
 }
 
 export function TTest({ kind }: { kind: Kind }) {
+  const tr = useText()
+
   const { disabled, onFinish, initialValues, cancel } = useAnalysis<Values>((rows, values) =>
     tTestReport(rows, { ...values, kind }),
   )
@@ -55,44 +65,64 @@ export function TTest({ kind }: { kind: Kind }) {
         >
           {kind === 'one' ? (
             <Form.Item
-              label="选择变量"
+              label={tr('选择变量', 'Select a variable')}
               name="variable"
-              rules={[{ required: true, message: '请选择变量' }]}
+              rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
             >
-              <VariableSelect placeholder="请选择变量" kind="numeric" />
+              <VariableSelect placeholder={tr('请选择变量', 'Select variables')} kind="numeric" />
             </Form.Item>
           ) : kind === 'paired' ? (
             <>
               <Form.Item
-                label="配对变量 A"
+                label={tr('配对变量 A', 'Paired variable A')}
                 name="variable1"
-                rules={[{ required: true, message: '请选择配对变量 A' }]}
+                rules={[
+                  { required: true, message: tr('请选择配对变量 A', 'Select paired variable A') },
+                ]}
               >
-                <VariableSelect placeholder="请选择配对变量" kind="numeric" />
+                <VariableSelect
+                  placeholder={tr('请选择配对变量', 'Select paired variables')}
+                  kind="numeric"
+                />
               </Form.Item>
               <Form.Item
-                label="配对变量 B（检验 A − B）"
+                label={tr('配对变量 B（检验 A − B）', 'Paired variable B (test A − B)')}
                 name="variable2"
-                rules={[{ required: true, message: '请选择配对变量 B' }]}
+                rules={[
+                  { required: true, message: tr('请选择配对变量 B', 'Select paired variable B') },
+                ]}
               >
-                <VariableSelect placeholder="请选择配对变量" kind="numeric" />
+                <VariableSelect
+                  placeholder={tr('请选择配对变量', 'Select paired variables')}
+                  kind="numeric"
+                />
               </Form.Item>
             </>
           ) : (
             <>
               <Form.Item
-                label="选择数据变量"
+                label={tr('选择数据变量', 'Data variable')}
                 name="dataVar"
-                rules={[{ required: true, message: '请选择数据变量' }]}
+                rules={[
+                  { required: true, message: tr('请选择数据变量', 'Select a data variable') },
+                ]}
               >
-                <VariableSelect placeholder="请选择数据变量" kind="numeric" />
+                <VariableSelect
+                  placeholder={tr('请选择数据变量', 'Select a data variable')}
+                  kind="numeric"
+                />
               </Form.Item>
               <Form.Item
-                label="选择分组变量"
+                label={tr('选择分组变量', 'Select a grouping variable')}
                 name="groupVar"
-                rules={[{ required: true, message: '请选择分组变量' }]}
+                rules={[
+                  { required: true, message: tr('请选择分组变量', 'Select a grouping variable') },
+                ]}
               >
-                <VariableSelect placeholder="请选择分组变量" kind="group" />
+                <VariableSelect
+                  placeholder={tr('请选择分组变量', 'Select a grouping variable')}
+                  kind="group"
+                />
               </Form.Item>
               <GroupOrder />
             </>

@@ -113,7 +113,7 @@ export async function rankReport(
     )
   }
   parts.push(
-    `${paired ? '配对 Wilcoxon 符号秩检验按 A − B 计算，差值保留 12 位有效数字，去除零差后按绝对值取秩。V 为正秩和。' : 'Mann–Whitney U 按第一组 A 计算。'}${rankDirections[direction]}检验。并列值取平均秩，表中列出参与并列的观测数。秩二列相关 r 为正表示 A 倾向于较大。`,
+    `${paired ? '配对 Wilcoxon 符号秩检验按 A − B 计算，差值保留 12 位有效数字，去除零差后按绝对值取秩。V 为正秩和。' : 'Mann–Whitney U 按第一组 A 计算。'}${rankDirections()[direction]}检验。并列值取平均秩，表中列出参与并列的观测数。秩二列相关 r 为正表示 A 倾向于较大。`,
     table(
       [
         'A',

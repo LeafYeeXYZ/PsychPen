@@ -1,6 +1,8 @@
 import type { DataRow, Variable } from '../../types'
 import { calculate, computeColumn } from '../calculates/pipeline'
+import { tx } from '../locale'
 import type { Field } from '../study/fields'
+import { fieldText } from '../study/labels'
 import { addScale, describeRule, reverseFormula, type ScaleRule } from '../study/score'
 import { reshape, describeShape, type Shape, type LongStep } from '../study/waves'
 import { shortId } from '../utils'
@@ -102,10 +104,26 @@ export function configure(recipe: Recipe, cols: Variable[]): Recipe {
 
 export function checkSource(a: Source, b: Source) {
   if (a.names.length !== b.names.length || a.names.some((name, i) => name !== b.names[i]))
-    throw new Error('原始列名或顺序不同，请选择相同的原始文件')
-  if (!a.digest || !b.digest) throw new Error('无法在此环境中核对原始数据，请使用 HTTPS 或本机环境')
+    throw new Error(
+      tx(
+        '原始列名或顺序不同，请选择相同的原始文件',
+        'Column names or order differ. Select the original file',
+      ),
+    )
+  if (!a.digest || !b.digest)
+    throw new Error(
+      tx(
+        '无法在此环境中核对原始数据，请使用 HTTPS 或本机环境',
+        'Open via HTTPS or localhost to verify the original data',
+      ),
+    )
   if (a.rows !== b.rows || a.digest !== b.digest)
-    throw new Error('原始记录数、行序、类型或数值不一致，已停止复算')
+    throw new Error(
+      tx(
+        '原始记录数、行序、类型或数值不一致，已停止复算',
+        'Rerun stopped. The row count, order, types or values differ from the original data',
+      ),
+    )
 }
 
 function canonical(value: unknown) {
@@ -145,7 +163,12 @@ export function replaySteps(source: DataRow[], recipe: Recipe) {
       const names = new Set(columns.map((c) => c.name))
       const applied = new Map(step.columns.map((c) => [c.name, c]))
       if (applied.size !== step.columns.length || step.columns.some((c) => !names.has(c.name)))
-        throw new Error('变量设置重复或引用了不存在的列')
+        throw new Error(
+          tx(
+            '变量设置重复或引用了不存在的列',
+            'Duplicate settings or references to missing columns',
+          ),
+        )
       columns = columns.map(({ name, scored, reversed }) => ({
         name,
         scored,
@@ -188,42 +211,52 @@ export function materialize(source: DataRow[], recipe: Recipe) {
 export function describeSteps(recipe: Recipe) {
   const lines = recipe.steps.map((step) => {
     if (step.kind === 'wide' || step.kind === 'long') return describeShape(step)
-    if (step.kind === 'score') return '计分 ' + describeRule(step.rule, true)
+    if (step.kind === 'score') return tx('计分 {0}', 'Score {0}', describeRule(step.rule, true))
     if (step.kind === 'compute')
-      return (
-        '生成 ' +
-        step.name +
-        ' = ' +
-        step.expression +
-        (step.expression.includes('random') ? '，种子 ' + step.seed : '')
+      return tx(
+        '生成 {0} = {1}{2}',
+        'Compute {0} = {1}{2}',
+        step.name,
+        step.expression,
+        step.expression.includes('random') ? tx('，种子 {0}', ', seed {0}', step.seed) : '',
       )
-    if (!step.columns.length) return '清除变量设置'
+    if (!step.columns.length) return tx('清除变量设置', 'Clear variable settings')
     return step.columns
       .map((c) => {
         const d = c.subVars?.discrete
-        return (
-          c.name +
-          '（' +
+        return tx(
+          '{0}（{1}）',
+          '{0} ({1})',
+          c.name,
           [
-            c.missingRange ? '缺失区间 ' + c.missingRange.join(' 至 ') : '',
-            c.missingValues?.length ? '缺失编码 ' + c.missingValues.join('、') : '',
-            c.missingMethod
-              ? c.missingMethod + (c.missingRefer ? '，参考 ' + c.missingRefer : '')
+            c.missingRange
+              ? tx('缺失区间 {0}', 'Missing range {0}', c.missingRange.join(tx(' 至 ', ' to ')))
               : '',
-            c.subVars?.standard ? '标准化' : '',
-            c.subVars?.center ? '中心化' : '',
-            d ? d.method + ' ' + d.groups + ' 组' : '',
+            c.missingValues?.length
+              ? tx('缺失编码 {0}', 'Missing codes {0}', c.missingValues.join(tx('、', ', ')))
+              : '',
+            c.missingMethod
+              ? fieldText(c.missingMethod) +
+                (c.missingRefer ? tx('，参考 {0}', ', reference {0}', c.missingRefer) : '')
+              : '',
+            c.subVars?.standard ? tx('标准化', 'Standardize') : '',
+            c.subVars?.center ? tx('中心化', 'Center') : '',
+            d ? tx('{0} {1} 组', '{0} ({1} groups)', fieldText(d.method), d.groups) : '',
           ]
             .filter(Boolean)
-            .join('，') +
-          '）'
+            .join(tx('，', ', ')),
         )
       })
-      .join('、')
+      .join(tx('、', ', '))
   })
   if (recipe.filter)
     lines.push(
-      '筛选 ' + recipe.filter + (recipe.filter.includes('random') ? '，种子 ' + recipe.seed : ''),
+      tx(
+        '筛选 {0}{1}',
+        'Filter {0}{1}',
+        recipe.filter,
+        recipe.filter.includes('random') ? tx('，种子 {0}', ', seed {0}', recipe.seed) : '',
+      ),
     )
   return lines
 }

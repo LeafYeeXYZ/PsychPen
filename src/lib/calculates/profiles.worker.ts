@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import { buildProfileReport, type ProfileJob } from './profileReport'
 import type { WorkerReply } from './task'
 
@@ -14,7 +15,12 @@ globalThis.addEventListener('message', ({ data }: MessageEvent<ProfileJob>) => {
       }),
     }
   } catch (error) {
-    reply = { error: error instanceof Error ? error.message : '潜在剖面分析失败' }
+    reply = {
+      error:
+        error instanceof Error
+          ? error.message
+          : tx('潜在剖面分析失败', 'Latent profile analysis failed'),
+    }
   }
   globalThis.postMessage(reply)
 })

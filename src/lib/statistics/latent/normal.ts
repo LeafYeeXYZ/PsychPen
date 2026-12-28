@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { dot, identity, multiply, positive, quad, spd, zeros, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
 import type { Data, LatentInput } from './data.ts'
@@ -38,7 +39,13 @@ function likelihood({ idx, mean, cov }: Pattern, fit: MomentPair) {
 
 function evaluated(pattern: Pattern, fit: MomentPair) {
   const result = likelihood(pattern, fit)
-  if (!result) throw new Error('模型隐含协方差非正定，请检查共线性或模型设定')
+  if (!result)
+    throw new Error(
+      tx(
+        '模型隐含协方差非正定，请检查共线性或模型设定',
+        'The implied covariance matrix is not positive definite. Check collinearity and model specification',
+      ),
+    )
   return result
 }
 
@@ -160,7 +167,13 @@ function accumulate(
 }
 
 function sandwich(bread: Matrix, meat: Matrix) {
-  const inv = spd(bread, '观测信息矩阵非正定，模型可能未识别或存在共线性').inverse
+  const inv = spd(
+    bread,
+    tx(
+      '观测信息矩阵非正定，模型可能未识别或存在共线性',
+      'The observed information matrix is not positive definite. Check identification and collinearity',
+    ),
+  ).inverse
   let trace = 0
   for (let i = 0; i < meat.length; i++)
     for (let j = 0; j <= i; j++) {
@@ -237,7 +250,12 @@ export function normalContext(data: Data, robust: boolean) {
     (p * (p + 3)) / 2 > 1800 &&
     data.data.some((cols) => cols.some((col) => !col.every(Number.isFinite)))
   )
-    throw new Error('缺失模式的饱和模型过大，请减少观测变量或采用整行删除')
+    throw new Error(
+      tx(
+        '缺失模式的饱和模型过大，请减少观测变量或采用整行删除',
+        'The saturated model is too large. Use fewer observed variables or listwise deletion',
+      ),
+    )
   const samples = data.data.map((cols) => normalSample(cols, data.data.length))
   let saturated = 0,
     independent = 0,
@@ -266,7 +284,13 @@ export function normalContext(data: Data, robust: boolean) {
 }
 
 export function checkDf(df: number) {
-  if (df < 0) throw new Error('模型自由度为负，无法识别，请核查指标数与残差相关')
+  if (df < 0)
+    throw new Error(
+      tx(
+        '模型自由度为负，无法识别，请核查指标数与残差相关',
+        'Negative degrees of freedom. Check the number of indicators and residual correlations',
+      ),
+    )
 }
 export function estimateNormal(
   model: Model,
@@ -284,7 +308,12 @@ export function estimateNormal(
   }
   const opt = minimize(initial, evaluate, { metric, tolerance: 2e-9, iterations: 500 })
   if (!opt.converged || !opt.gradient.every(Number.isFinite))
-    throw new Error('模型未收敛，请检查模型识别、变量相关和样本量')
+    throw new Error(
+      tx(
+        '模型未收敛，请检查模型识别、变量相关和样本量',
+        'Model failed to converge. Check identification, correlations and sample size',
+      ),
+    )
   const fits = model.groups.map((group) => implied(group, opt.x))
   const proper = fits.every((f, g) => admissible(model.groups[g], f))
   return { x: opt.x, fits, proper, loss: opt.value * n }
@@ -305,7 +334,16 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
     accumulate(samples[g], group, fit.fits[g], h, observed, j)
   const { vcov, trace } = j
     ? sandwich(h, j)
-    : { vcov: spd(h, '参数协方差异常，模型可能未识别，请核查指标与残差相关').inverse, trace: 0 }
+    : {
+        vcov: spd(
+          h,
+          tx(
+            '参数协方差异常，模型可能未识别，请核查指标与残差相关',
+            'Invalid parameter covariance. Check identification, indicators and residual correlations',
+          ),
+        ).inverse,
+        trace: 0,
+      }
   const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
   const test = statistic(raw, df, robust ? ctx.trace - trace : df)
   const srmr = residualIndex(

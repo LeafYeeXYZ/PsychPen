@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { sum } from '../base.ts'
 import {
   dot,
@@ -17,7 +18,10 @@ export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin'
 function polar(a: Matrix) {
   const { values, vectors } = eigen(gram(transpose(a)))
   const scale = values.map(Math.sqrt)
-  if (!(scale[scale.length - 1] > 1e-12 * scale[0])) throw new Error('旋转矩阵奇异，请减少因子数')
+  if (!(scale[scale.length - 1] > 1e-12 * scale[0]))
+    throw new Error(
+      tx('旋转矩阵奇异，请减少因子数', 'Singular rotation matrix. Reduce the number of factors'),
+    )
   const u = multiply(a, vectors).map((row) => row.map((v, j) => v / scale[j]))
   return { basis: multiply(u, transpose(vectors)), size: sum(scale) }
 }
@@ -34,7 +38,7 @@ function varimax(a: Matrix) {
     if (size < previous * 1.00001) return load
     previous = size
   }
-  throw new Error('Varimax 旋转未收敛')
+  throw new Error(tx('Varimax 旋转未收敛', 'Varimax rotation failed to converge'))
 }
 
 type Criterion = 'varimax' | 'oblimin' | 'geominQ'
@@ -127,7 +131,12 @@ function projected(a: Matrix, method: Criterion, start?: Matrix) {
     }
     if (t === previous) break
   }
-  throw new Error('旋转未收敛，请检查因子相关或更换旋转方法')
+  throw new Error(
+    tx(
+      '旋转未收敛，请检查因子相关或更换旋转方法',
+      'Rotation failed to converge. Check factor correlations or try another rotation',
+    ),
+  )
 }
 
 function bestStart(a: Matrix, method: 'oblimin' | 'geominQ', normal: () => number) {
@@ -165,7 +174,13 @@ function bestStart(a: Matrix, method: 'oblimin' | 'geominQ', normal: () => numbe
       complexity = score
     }
   }
-  if (!best) throw new Error('没有收敛的斜交旋转，请减少因子数或改用正交旋转')
+  if (!best)
+    throw new Error(
+      tx(
+        '没有收敛的斜交旋转，请减少因子数或改用正交旋转',
+        'Oblique rotation failed to converge. Extract fewer factors or use an orthogonal rotation',
+      ),
+    )
   return best
 }
 

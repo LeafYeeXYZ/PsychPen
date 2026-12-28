@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { sortedCopy } from '../base.ts'
 import { p2z, z2p } from '../distribution/z.ts'
 
@@ -49,12 +50,21 @@ export function shapiroWilk() {
   let a: Float64Array
   return (sample: number[]) => {
     const n = sample.length
-    if (n < 3 || n > 5000) throw new Error('每组或每列须有 3 至 5000 个有效值')
+    if (n < 3 || n > 5000)
+      throw new Error(
+        tx(
+          '每组或每列须有 3 至 5000 个有效值',
+          'Each group or variable needs 3–5,000 valid values',
+        ),
+      )
     const x = sortedCopy(sample)
     const low = x[0],
       high = x[n - 1],
       span = high - low
-    if (!(span > 0)) throw new Error('每组或每列须存在变异')
+    if (!(span > 0))
+      throw new Error(
+        tx('每组或每列须存在变异', 'Each group or variable needs at least two distinct values'),
+      )
     let sum = 0
     for (let i = 0; i < n; i++) {
       x[i] = Number.isFinite(span)

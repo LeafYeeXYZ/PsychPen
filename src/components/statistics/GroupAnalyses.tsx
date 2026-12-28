@@ -2,6 +2,7 @@ import { Form, Input, InputNumber } from 'antd'
 import { X } from 'lucide-react'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { rankDirections } from '../../lib/calculates/analysisOptions'
 import {
@@ -20,23 +21,43 @@ import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function Spearman() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={spearmanAnalysis}
       defaults={{ correction: 'none' }}
-      note="至少选两列。等级请按顺序编码为数值，并列值使用平均秩"
+      note={tr(
+        '至少选两列。等级请按顺序编码为数值，并列值使用平均秩',
+        'Select at least two columns. Use numeric codes in rank order. Ties receive average ranks',
+      )}
     >
-      <VariableField name="variables" label="变量" multiple />
-      <Choice name="correction" label="多重比较校正" options={correlationCorrections} />
+      <VariableField name="variables" label={tr('变量', 'Variable')} multiple />
+      <Choice
+        name="correction"
+        label={tr('多重比较校正', 'Multiple comparisons')}
+        options={correlationCorrections(tr)}
+      />
     </AnalysisForm>
   )
 }
 
 function Counts() {
-  return <VariableField name="count" label="频数列" placeholder="每行一条记录时留空" optional />
+  const tr = useText()
+
+  return (
+    <VariableField
+      name="count"
+      label={tr('频数列', 'Count column')}
+      placeholder={tr('每行一条记录时留空', 'Leave blank for one observation per row')}
+      optional
+    />
+  )
 }
 
 function Expectations() {
+  const tr = useText()
+
   const form = Form.useFormInstance()
   const variable = Form.useWatch<string>('variable')
   const kind = Form.useWatch<string>('kind')
@@ -49,7 +70,17 @@ function Expectations() {
       observed.every((v) => typeof v === 'number'),
     )
     if (categories.length > 200) {
-      form.setFields([{ name: 'variable', errors: ['批量填入最多支持 200 类，请检查变量'] }])
+      form.setFields([
+        {
+          name: 'variable',
+          errors: [
+            tr(
+              '批量填入最多支持 200 类，请检查变量',
+              'Automatic entry supports up to 200 categories. Check the variable',
+            ),
+          ],
+        },
+      ])
       return
     }
     form.setFieldValue(
@@ -61,36 +92,47 @@ function Expectations() {
     <Form.List name="expected">
       {(fields, { add, remove }) => (
         <div className="mb-4 flex flex-col gap-2">
-          <p className="field-note">按类别填写正权重，如 1、2、1。可补充样本中未出现的类别</p>
+          <p className="field-note">
+            {tr(
+              '按类别填写正权重，如 1、2、1。可补充样本中未出现的类别',
+              'Enter a positive weight per category, e.g. 1, 2, 1. Include unobserved categories as needed',
+            )}
+          </p>
           {fields.map(({ key, name }) => (
             <div className="flex gap-1" key={key}>
               <Form.Item
                 className="mb-0! min-w-0 flex-1"
                 name={[name, 'category']}
-                rules={[{ required: true, message: '请填类别' }]}
+                rules={[{ required: true, message: tr('请填类别', 'Enter a category') }]}
               >
-                <Input placeholder="类别" aria-label={`第 ${name + 1} 类名称`} />
+                <Input
+                  placeholder={tr('类别', 'Category')}
+                  aria-label={tr('第 {0} 类名称', 'Category {0} name', name + 1)}
+                />
               </Form.Item>
               <Form.Item
                 className="mb-0!"
                 name={[name, 'weight']}
-                rules={[{ required: true, message: '请填权重' }]}
+                rules={[{ required: true, message: tr('请填权重', 'Enter a weight') }]}
               >
-                <InputNumber placeholder="权重" aria-label={`第 ${name + 1} 类权重`} />
+                <InputNumber
+                  placeholder={tr('权重', 'Weight')}
+                  aria-label={tr('第 {0} 类权重', 'Category {0} weight', name + 1)}
+                />
               </Form.Item>
               <FieldAction
                 icon={<X size={15} />}
-                aria-label={`删除第 ${name + 1} 类`}
+                aria-label={tr('删除第 {0} 类', 'Remove category {0}', name + 1)}
                 onClick={() => remove(name)}
               />
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
             <FieldAction onClick={fill} disabled={!variable}>
-              按观测类别填入
+              {tr('按观测类别填入', 'Fill from observed categories')}
             </FieldAction>
             <FieldAction add onClick={() => add({ weight: 1 })}>
-              添加类别
+              {tr('添加类别', 'Add category')}
             </FieldAction>
           </div>
         </div>
@@ -100,17 +142,19 @@ function Expectations() {
 }
 
 export function Frequency() {
+  const tr = useText()
+
   return (
     <AnalysisForm calculate={frequencyReport} defaults={{ kind: 'frequency' }}>
-      <VariableField name="variable" label="分类变量" kind="group" />
+      <VariableField name="variable" label={tr('分类变量', 'Categorical variable')} kind="group" />
       <Counts />
       <Choice
         name="kind"
-        label="分析方式"
+        label={tr('分析方式', 'Analysis')}
         options={{
-          frequency: '频数与百分比',
-          uniform: 'χ² 拟合优度 · 等比例',
-          custom: 'χ² 拟合优度 · 自定义比例',
+          frequency: tr('频数与百分比', 'Counts and percentages'),
+          uniform: tr('χ² 拟合优度 · 等比例', 'χ² goodness of fit · Equal proportions'),
+          custom: tr('χ² 拟合优度 · 自定义比例', 'χ² goodness of fit · Custom proportions'),
         }}
       />
       <Expectations />
@@ -119,80 +163,130 @@ export function Frequency() {
 }
 
 export function CrossTab() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={crossReport}
-      note="显示行列百分比与期望频数。2 × 2 表自动附双侧 Fisher 精确检验、优势比和 φ 系数"
+      note={tr(
+        '显示行列百分比与期望频数。2 × 2 表自动附双侧 Fisher 精确检验、优势比和 φ 系数',
+        'Includes row and column percentages and expected counts. A 2 × 2 table adds Fisher’s two-sided test, the odds ratio and φ',
+      )}
     >
-      <VariableField name="row" label="行变量" kind="group" />
-      <VariableField name="column" label="列变量" kind="group" />
+      <VariableField name="row" label={tr('行变量', 'Row variable')} kind="group" />
+      <VariableField name="column" label={tr('列变量', 'Column variable')} kind="group" />
       <Counts />
     </AnalysisForm>
   )
 }
 
 export function RankTest({ kind }: { kind: RankKind }) {
+  const tr = useText()
+
   const paired = kind === 'wilcoxon' || kind === 'friedman'
   const multi = kind === 'kruskal' || kind === 'friedman'
   return (
     <AnalysisForm<RankOptions>
       calculate={(rows, values, signal) => rankReport(rows, values, kind, signal)}
       defaults={{ alternative: 'two.sided', correction: 'holm' }}
-      note={paired ? '同一行代表同一名被试，按选择顺序比较' : '数值组按升序、文本组按中文顺序比较'}
+      note={
+        paired
+          ? tr(
+              '同一行代表同一名被试，按选择顺序比较',
+              'One row per participant. Columns are compared in selection order',
+            )
+          : tr(
+              '数值组按升序、文本组按中文顺序比较',
+              'Numeric groups are compared in ascending order. Text groups use Chinese collation',
+            )
+      }
     >
       {paired ? (
         <VariableField
           name="variables"
-          label={multi ? '配对测量（至少三列）' : '配对测量（第一项、第二项）'}
+          label={
+            multi
+              ? tr('配对测量（至少三列）', 'Paired measurements (at least three)')
+              : tr('配对测量（第一项、第二项）', 'Paired measurements (first, second)')
+          }
           multiple
           limit={multi ? undefined : 2}
         />
       ) : (
         <>
-          <VariableField name="value" label="数据变量" />
+          <VariableField name="value" label={tr('数据变量', 'Data variable')} />
           <VariableField
             name="group"
             kind="group"
-            label={multi ? '分组变量（至少三组）' : '分组变量（两组）'}
+            label={
+              multi
+                ? tr('分组变量（至少三组）', 'Grouping variable (at least three groups)')
+                : tr('分组变量（两组）', 'Grouping variable (two groups)')
+            }
           />
         </>
       )}
       {multi ? (
         <Correction />
       ) : (
-        <Choice name="alternative" label="检验方向" options={rankDirections} />
+        <Choice
+          name="alternative"
+          label={tr('检验方向', 'Alternative')}
+          options={rankDirections(tr)}
+        />
       )}
     </AnalysisForm>
   )
 }
 
 export function TwoWayAnova() {
+  const tr = useText()
+
   return (
     <AnalysisForm<FactorialOptions>
       calculate={factorialReport}
       defaults={{ correction: 'holm' }}
-      note="每行一名被试。各组合都需要有观测。采用 III 型平方和，同时输出简单效应和交互图"
+      note={tr(
+        '每行一名被试。各组合都需要有观测。采用 III 型平方和，同时输出简单效应和交互图',
+        'Use one row per participant and include every factor combination. Results use type III sums of squares',
+      )}
     >
-      <VariableField name="value" label="因变量" />
-      <VariableField name="factorA" kind="group" label="组间因素 A" />
-      <VariableField name="factorB" kind="group" label="组间因素 B" />
+      <VariableField name="value" label={tr('因变量', 'Outcome')} />
+      <VariableField
+        name="factorA"
+        kind="group"
+        label={tr('组间因素 A', 'Between-subjects factor A')}
+      />
+      <VariableField
+        name="factorB"
+        kind="group"
+        label={tr('组间因素 B', 'Between-subjects factor B')}
+      />
       <Correction />
     </AnalysisForm>
   )
 }
 export function MixedAnova() {
+  const tr = useText()
+
   return (
     <AnalysisForm<MixedOptions>
       calculate={factorialReport}
       defaults={{ correction: 'holm' }}
-      note="每行一名被试，每次测量一列。仅使用所有测量都有值的被试"
+      note={tr(
+        '每行一名被试，每次测量一列。仅使用所有测量都有值的被试',
+        'One row per participant and one column per occasion. Only complete cases are included',
+      )}
     >
-      <VariableField name="group" kind="group" label="组间因素" />
+      <VariableField name="group" kind="group" label={tr('组间因素', 'Between-subjects factor')} />
       <VariableField
         name="variables"
-        label="组内测量"
+        label={tr('组内测量', 'Within-subject measures')}
         multiple
-        placeholder="按时间顺序选择至少两列"
+        placeholder={tr(
+          '按时间顺序选择至少两列',
+          'Choose at least two columns in chronological order',
+        )}
       />
       <Correction />
     </AnalysisForm>

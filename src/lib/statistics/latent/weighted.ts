@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { c2p } from '../distribution/c.ts'
 import {
   dot,
@@ -136,7 +137,13 @@ function inference(samples: OrdinalSample[], deltas: Matrix[], n: number, k: num
     const wg = weightRows(s.gamma, s.weights)
     tr2 += traceProduct(wg, wg)
   }
-  const inv = spd(h, '有序模型信息矩阵非正定，请检查指标与模型识别').inverse
+  const inv = spd(
+    h,
+    tx(
+      '有序模型信息矩阵非正定，请检查指标与模型识别',
+      'The ordinal information matrix is not positive definite. Check indicators and identification',
+    ),
+  ).inverse
   const prod = multiply(inv, j)
 
   const trace = tr - traceProduct(inv, j),
@@ -174,12 +181,18 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
     iterations: 800,
     tolerance: 2e-9,
   })
-  if (!result.converged) throw new Error('有序模型未收敛，请检查类别频数、题目相关与定标')
+  if (!result.converged)
+    throw new Error(
+      tx(
+        '有序模型未收敛，请检查类别频数、题目相关与定标',
+        'The ordinal model failed to converge. Check category counts, item correlations and scaling',
+      ),
+    )
   const x = result.x,
     fits = groups.map((group) => implied(group, x))
   const estimates = groups.map((group, g) => {
     const pred = predicted(samples[g], group, fits[g], k)
-    if (!pred) throw new Error('有序模型的潜在反应方差异常')
+    if (!pred) throw new Error(tx('有序模型的潜在反应方差异常', 'Invalid latent response variance'))
     return pred
   })
   const deltas = estimates.map((e) => e.delta)
@@ -320,6 +333,12 @@ function robustCovariance(
     sumProduct(h, pred.delta, weightRows(pred.delta, s.weights), f)
     curvature(h, model.groups[g], s, fits[g], pred, f)
   }
-  const inv = spd(h, '有序模型的观测信息矩阵非正定，请检查模型识别与稀疏类别').inverse
+  const inv = spd(
+    h,
+    tx(
+      '有序模型的观测信息矩阵非正定，请检查模型识别与稀疏类别',
+      'The observed information matrix is not positive definite. Check identification and sparse categories',
+    ),
+  ).inverse
   return multiply(multiply(inv, meat), inv).map((row) => row.map((v) => v / (n - samples.length)))
 }

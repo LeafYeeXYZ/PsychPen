@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 import type { ResultTable } from '../publication/table'
 import { markCoefficient, markP, markS } from '../utils'
 
@@ -44,5 +45,10 @@ export function interval(low: number, high: number) {
 }
 
 export function sampleSize(n: number, total: number) {
-  return `纳入 ${n} 条完整记录${n === total ? '' : `，因缺失排除 ${total - n} 条`}。`
+  return tx(
+    '纳入 {0} 条完整记录{1}。',
+    'Complete cases: {0}{1}. ',
+    n,
+    n === total ? '' : tx('，因缺失排除 {0} 条', ', excluded for missing data: {0}', total - n),
+  )
 }

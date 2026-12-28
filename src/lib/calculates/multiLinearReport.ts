@@ -1,4 +1,5 @@
 import type { DataRow } from '../../types'
+import { tx } from '../locale'
 import { modelDetails } from '../publication/linear'
 import * as pub from '../publication/table'
 import {
@@ -14,9 +15,24 @@ import { robustDiagnostics, parametersTable, residualChart } from './regressionR
 import { reportLabel } from './reportLabel'
 
 const selection = {
-  'stepwise-fwd': { direction: 'forward', label: '向前选择' },
-  'stepwise-bwd': { direction: 'backward', label: '向后剔除' },
-  'stepwise-both': { direction: 'both', label: '双向选择' },
+  'stepwise-fwd': {
+    direction: 'forward',
+    get label() {
+      return tx('向前选择', 'Forward selection')
+    },
+  },
+  'stepwise-bwd': {
+    direction: 'backward',
+    get label() {
+      return tx('向后剔除', 'Backward elimination')
+    },
+  },
+  'stepwise-both': {
+    direction: 'both',
+    get label() {
+      return tx('双向选择', 'Bidirectional stepwise')
+    },
+  },
 } as const
 
 function sequenceTable(

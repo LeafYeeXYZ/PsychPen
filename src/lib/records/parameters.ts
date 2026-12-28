@@ -1,6 +1,8 @@
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
 import { analysisTools } from '../../tools/funcs/statistics'
 import type { Variable } from '../../types'
+import { tx } from '../locale'
+import { menuName } from '../menu'
 import type { Method } from './archive'
 
 /** 早期工具参数与界面字段不同。复算先还原工具参数，再经过同一份 Zod 和列检查。 */
@@ -19,7 +21,8 @@ export function parameters(method: Method, form: object) {
   } else if (method === methods.ONE_LINEAR_REGRESSION) {
     raw = { independent_var: v.x, dependent_var: v.y }
   } else if (candidates.length > 1) {
-    if (v.type !== 'independent' && v.type !== 'paired') throw new Error('请选择数据排列方式')
+    if (v.type !== 'independent' && v.type !== 'paired')
+      throw new Error(tx('请选择数据排列方式', 'Select the data layout'))
     raw =
       v.type === 'independent'
         ? { dataVar: v.variable, groupVar: v.group }
@@ -27,7 +30,14 @@ export function parameters(method: Method, form: object) {
     if (method === methods.LEVENE_TEST) raw.center = v.center
   }
   const tool = candidates.find((t) => t.schema.safeParse(raw).success)
-  if (!tool) throw new Error(method + ' 的参数不完整或当前版本不支持，请恢复参数后检查')
+  if (!tool)
+    throw new Error(
+      tx(
+        '{0} 的参数不完整或当前版本不支持，请恢复参数后检查',
+        'Restore and check the settings for {0}',
+        menuName(method),
+      ),
+    )
   return { tool, raw }
 }
 

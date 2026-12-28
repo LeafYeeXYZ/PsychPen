@@ -1,3 +1,4 @@
+import { tx } from '../locale'
 let workers = 0
 export function activeWorkers() {
   return workers
@@ -34,7 +35,7 @@ export async function runWorker<T>(
     if (typeof window !== 'undefined')
       window.addEventListener(
         'pagehide',
-        () => reject(new DOMException('已离开页面', 'AbortError')),
+        () => reject(new DOMException(tx('已离开页面', 'Page closed'), 'AbortError')),
         options,
       )
     worker.addEventListener(
@@ -45,7 +46,7 @@ export async function runWorker<T>(
           typeof data !== 'object' ||
           (!('error' in data) && !('progress' in data) && !('result' in data))
         ) {
-          reject(new Error('计算模块返回了无法识别的结果'))
+          reject(new Error(tx('计算模块返回了无法识别的结果', 'Unexpected analysis result')))
           return
         }
         if ('error' in data) reject(new Error(data.error))
@@ -56,10 +57,15 @@ export async function runWorker<T>(
     )
     worker.addEventListener(
       'error',
-      (event) => reject(new Error(event.message || '计算模块加载失败')),
+      (event) =>
+        reject(new Error(event.message || tx('计算模块加载失败', 'Could not load the analysis'))),
       options,
     )
-    worker.addEventListener('messageerror', () => reject(new Error('计算结果传输失败')), options)
+    worker.addEventListener(
+      'messageerror',
+      () => reject(new Error(tx('计算结果传输失败', 'Could not transfer the result'))),
+      options,
+    )
     worker.postMessage(input, transfer)
     return await promise
   } finally {

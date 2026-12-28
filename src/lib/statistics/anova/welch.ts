@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { sum } from '../base.ts'
 import { centerGroups } from '../center.ts'
 import { f2p, p2t, t2p } from '../distribution/index.ts'
@@ -5,7 +6,7 @@ import { studentizedRange } from '../distribution/range.ts'
 
 export function welchAnova(samples: number[][]) {
   const k = samples.length
-  if (k < 2) throw new Error('至少需要两个有效组别')
+  if (k < 2) throw new Error(tx('至少需要两个有效组别', 'At least two valid groups are required'))
   const { means, local, shifted } = centerGroups(samples)
   const groups = samples.map((sample, i) => {
     const n = sample.length
@@ -13,7 +14,12 @@ export function welchAnova(samples: number[][]) {
     for (const x of sample) squares += (x - sample[0] - local[i]) ** 2
     const variance = squares / (n - 1)
     if (!(variance > 0) || !Number.isFinite(variance))
-      throw new Error('各组至少需要两条记录且组内有变异')
+      throw new Error(
+        tx(
+          '各组至少需要两条记录且组内有变异',
+          'Each group needs at least two observations with different values',
+        ),
+      )
     return { n, mean: means[i], sd: Math.sqrt(variance), v: variance / n }
   })
   const weights = groups.map(({ v }) => 1 / v)
@@ -27,7 +33,10 @@ export function welchAnova(samples: number[][]) {
     sum(shifted.map((m, i) => weights[i] * (m - center) ** 2)) /
     (df1 * (1 + 2 * (k - 2) * correction))
   const p = f2p(f, df1, df2)
-  if (!Number.isFinite(p)) throw new Error('无法估计 Welch 统计量，请检查组内方差')
+  if (!Number.isFinite(p))
+    throw new Error(
+      tx('无法估计 Welch 统计量，请检查组内方差', 'Check within-group variances for Welch’s test'),
+    )
 
   // 每对的自由度可能不同，只在本次分析内复用相同的临界值。
   const critical = new Map<number, number>()

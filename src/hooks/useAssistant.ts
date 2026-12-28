@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 import type { Connection } from '../agent/completion'
 import { isLocalOllama, localOllama } from '../agent/providers'
+import { tx } from '../lib/locale'
 
 interface Settings extends Connection {
   enabled: boolean
@@ -58,7 +59,10 @@ export const useAssistant = create<AssistantState>()((set) => ({
     const ai = connect(settings)
     if (settings.enabled && !ai)
       throw new Error(
-        '请填写模型名称和有效的接口地址。远程接口须使用 HTTPS，除本机 Ollama 外均需填写密钥',
+        tx(
+          '请填写模型名称和有效的接口地址。远程接口须使用 HTTPS，除本机 Ollama 外均需填写密钥',
+          'Enter a model and endpoint. Use HTTPS for remote endpoints and supply an API key except for local Ollama',
+        ),
       )
     try {
       // 先移除旧密钥，避免存储被中断时把旧凭据与新地址组合
@@ -69,7 +73,14 @@ export const useAssistant = create<AssistantState>()((set) => ({
       if (settings.remember && settings.apiKey)
         localStorage.setItem('openaiApiKey', settings.apiKey)
     } catch (cause) {
-      if (settings.remember) throw new Error('浏览器无法保存密钥，请取消勾选记住密钥', { cause })
+      if (settings.remember)
+        throw new Error(
+          tx(
+            '浏览器无法保存密钥，请取消勾选记住密钥',
+            'Key storage is unavailable. Clear “Remember key”',
+          ),
+          { cause },
+        )
     }
     set((previous) => {
       const same =

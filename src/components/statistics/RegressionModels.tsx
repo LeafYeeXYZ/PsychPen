@@ -1,25 +1,33 @@
 import { Form, Input, Select } from 'antd'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { multipleMediationAnalysis } from '../../lib/calculates/multipleMediation'
 import { blockReport, moderationReport } from '../../lib/calculates/regressionReports'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
 
 export function BlockRegression() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={blockReport}
       defaults={{ blocks: [[], []] }}
-      note="每步保留此前的自变量。所有模型使用相同的完整记录"
+      note={tr(
+        '每步保留此前的自变量。所有模型使用相同的完整记录',
+        'Each step retains previous predictors. All steps use the same complete cases',
+      )}
     >
-      <VariableField name="y" label="因变量 Y" />
+      <VariableField name="y" label={tr('因变量 Y', 'Outcome (Y)')} />
       <BlockList />
     </AnalysisForm>
   )
 }
 
 export function ModeratorFields() {
+  const tr = useText()
+
   const kind = Form.useWatch<string>('kind')
   const w = Form.useWatch<string>('w')
   const rows = useData((s) => s.dataRows)
@@ -31,18 +39,32 @@ export function ModeratorFields() {
   )
   return (
     <>
-      <VariableField name="w" label="调节变量 W" kind={categorical ? 'group' : 'numeric'} />
+      <VariableField
+        name="w"
+        label={tr('调节变量 W', 'Moderator (W)')}
+        kind={categorical ? 'group' : 'numeric'}
+      />
       {!categorical && (
-        <Form.Item name="points" label="W 探查点（可选，原始量尺）" preserve={false}>
-          <Input placeholder="用逗号分隔，如 1, 3, 5" allowClear />
+        <Form.Item
+          name="points"
+          label={tr(
+            'W 探查点（可选，原始量尺）',
+            'Values of W to probe (optional, original units)',
+          )}
+          preserve={false}
+        >
+          <Input
+            placeholder={tr('用逗号分隔，如 1, 3, 5', 'Separate with commas, e.g. 1, 3, 5')}
+            allowClear
+          />
         </Form.Item>
       )}
       {categorical && (
-        <Form.Item name="reference" label="参照组" preserve={false}>
+        <Form.Item name="reference" label={tr('参照组', 'Reference group')} preserve={false}>
           <Select
             allowClear
             showSearch
-            placeholder="默认使用首个有效组"
+            placeholder={tr('默认使用首个有效组', 'First valid group by default')}
             options={levels.map((v) => ({ value: v, label: v }))}
           />
         </Form.Item>
@@ -52,48 +74,75 @@ export function ModeratorFields() {
 }
 
 export function Moderation() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={moderationReport}
       defaults={{ kind: 'continuous' }}
-      note="自动中心化连续的 X、W，生成交互项。连续 W 报告 Johnson–Neyman 区间，默认取均值及上下一个标准差，分类 W 按组报告简单斜率"
+      note={tr(
+        '自动中心化连续的 X、W，生成交互项。连续 W 报告 Johnson–Neyman 区间，默认取均值及上下一个标准差，分类 W 按组报告简单斜率',
+        'Continuous X and W are centered. For continuous W, probe the mean and ±1 SD or enter values. Categorical W gives a slope per group',
+      )}
     >
-      <VariableField name="x" label="自变量 X" />
-      <VariableField name="y" label="因变量 Y" />
+      <VariableField name="x" label={tr('自变量 X', 'Predictor (X)')} />
+      <VariableField name="y" label={tr('因变量 Y', 'Outcome (Y)')} />
       <Choice
         name="kind"
-        label="调节变量类型"
-        options={{ continuous: '连续变量', categorical: '分类变量' }}
+        label={tr('调节变量类型', 'Moderator type')}
+        options={{
+          continuous: tr('连续变量', 'Continuous'),
+          categorical: tr('分类变量', 'Categorical variable'),
+        }}
       />
       <ModeratorFields />
-      <VariableField name="controls" label="控制变量" multiple optional />
+      <VariableField name="controls" label={tr('控制变量', 'Controls')} multiple optional />
     </AnalysisForm>
   )
 }
 
 export function MultipleMediation() {
+  const tr = useText()
+
   return (
     <AnalysisForm
       calculate={multipleMediationAnalysis}
       defaults={{ model: 'parallel', B: 5000, seed: 2026 }}
-      note="单个中介也可加入控制变量。分组时在各组内重抽样，并比较组间效应差异"
+      note={tr(
+        '单个中介也可加入控制变量。分组时在各组内重抽样，并比较组间效应差异',
+        'Controls are optional. Grouped analyses resample within groups and compare effects across groups',
+      )}
     >
-      <VariableField name="x" label="自变量 X" />
-      <VariableField name="y" label="因变量 Y" />
+      <VariableField name="x" label={tr('自变量 X', 'Predictor (X)')} />
+      <VariableField name="y" label={tr('因变量 Y', 'Outcome (Y)')} />
       <Choice
         name="model"
-        label="中介模型"
-        options={{ parallel: '并行中介', serial: '链式中介（按选择顺序）' }}
+        label={tr('中介模型', 'Mediation model')}
+        options={{
+          parallel: tr('并行中介', 'Parallel'),
+          serial: tr('链式中介（按选择顺序）', 'Serial (in selection order)'),
+        }}
       />
       <VariableField
         name="mediators"
-        label="中介变量 M"
+        label={tr('中介变量 M', 'Mediator (M)')}
         multiple
-        placeholder="按路径先后顺序选择"
+        placeholder={tr('按路径先后顺序选择', 'Select in path order')}
       />
-      <VariableField name="controls" label="控制变量" multiple optional />
-      <VariableField name="group" label="分组变量" kind="group" optional />
-      <IntegerField name="B" label="Bootstrap 抽样次数" min={100} max={100000} step={100} />
+      <VariableField name="controls" label={tr('控制变量', 'Controls')} multiple optional />
+      <VariableField
+        name="group"
+        label={tr('分组变量', 'Grouping variable')}
+        kind="group"
+        optional
+      />
+      <IntegerField
+        name="B"
+        label={tr('Bootstrap 抽样次数', 'Bootstrap samples')}
+        min={100}
+        max={100000}
+        step={100}
+      />
       <Seed />
     </AnalysisForm>
   )

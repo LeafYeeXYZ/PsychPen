@@ -1,11 +1,16 @@
+import { tx } from '../../locale.ts'
 import { corr } from '../base.ts'
 
 function pairedCorrelation(a: number[], b: number[]) {
-  if (a.length < 2) throw new Error('每组至少需要两对完整记录')
+  if (a.length < 2)
+    throw new Error(tx('每组至少需要两对完整记录', 'Each group needs at least two complete pairs'))
   if (a.every((v) => v === a[0]) || b.every((v) => v === b[0]))
-    throw new Error('变量缺少变异，无法计算信度')
+    throw new Error(
+      tx('变量缺少变异，无法计算信度', 'Reliability requires variation in the variables'),
+    )
   const value = corr(a, b)
-  if (!Number.isFinite(value)) throw new Error('无法计算有效的相关系数')
+  if (!Number.isFinite(value))
+    throw new Error(tx('无法计算有效的相关系数', 'No valid correlation estimate'))
   return Math.max(-1, Math.min(1, value))
 }
 
@@ -37,7 +42,7 @@ export class CorrRealiability {
       throw new Error('x1, x2 and group must have the same length')
     }
     if (group) {
-      if (!group.length) throw new Error('没有有效的分组记录')
+      if (!group.length) throw new Error(tx('没有有效的分组记录', 'No valid grouped observations'))
       this.group = Array.from(new Set(group)).toSorted((a, b) => Number(a) - Number(b))
       for (const g of this.group) {
         const _x1 = x1.filter((_, i) => group[i] === g)

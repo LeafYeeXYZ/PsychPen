@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { mean, sp, ss } from '../base.ts'
 import { p2z, t2p } from '../distribution/index.ts'
 
@@ -41,12 +42,24 @@ export class PearsonCorrTest {
     const a = Array.isArray(x) ? pearsonSample(x) : x
     const b = Array.isArray(y) ? pearsonSample(y) : y
     const n = a.values.length
-    if (n !== b.values.length) throw new Error('两个变量的有效记录数须相同')
-    if (n < 3) throw new Error('相关检验至少需要三对完整记录')
+    if (n !== b.values.length)
+      throw new Error(
+        tx(
+          '两个变量的有效记录数须相同',
+          'Both variables need the same number of valid observations',
+        ),
+      )
+    if (n < 3)
+      throw new Error(
+        tx('相关检验至少需要三对完整记录', 'At least three complete pairs are required'),
+      )
     this.alpha = alpha
     this.df = n - 2
     const r = sp(a.values, b.values, [a.center, b.center]) / Math.sqrt(a.squares * b.squares)
-    if (!Number.isFinite(r)) throw new Error('变量缺少变异，无法计算相关系数')
+    if (!Number.isFinite(r))
+      throw new Error(
+        tx('变量缺少变异，无法计算相关系数', 'Correlation requires variation in both variables'),
+      )
     this.r = Math.min(1, Math.max(-1, r))
     this.r2 = this.r ** 2
     this.t = this.r * Math.sqrt(this.df / (1 - this.r2))

@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { dot, positive, symmetric, zeros } from '../matrix.ts'
 import type { Design } from './design.ts'
 
@@ -113,7 +114,7 @@ export type Profile = ReturnType<typeof profiler>
 export type Fit = NonNullable<ReturnType<Profile>>
 
 export function residuals(data: Design, { best, beta, sigma2, rho }: Fit) {
-  if (!best) throw new Error('缺少条件残差')
+  if (!best) throw new Error(tx('缺少条件残差', 'Conditional residuals are missing'))
   const {
     groups: { order, begin, count },
     p,

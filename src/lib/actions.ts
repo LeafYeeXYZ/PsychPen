@@ -1,7 +1,9 @@
 import { flushSync } from 'react-dom'
 
+import { tx } from './locale'
+
 function action(task: () => Promise<void>) {
-  void task().catch((error) => console.error('操作失败', error))
+  void task().catch((error) => console.error(tx('操作失败', 'Action failed'), error))
 }
 
 export function submit<T>(

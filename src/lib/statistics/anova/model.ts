@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { ss, sum } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 import { f2p } from '../distribution/index.ts'
@@ -68,7 +69,13 @@ export async function groupModel(
 ) {
   const c = controls.length
   const df = codes.length - k - c
-  if (df < outcomes.length) throw new Error('模型残差自由度不足，请增加完整样本或减少变量')
+  if (df < outcomes.length)
+    throw new Error(
+      tx(
+        '模型残差自由度不足，请增加完整样本或减少变量',
+        'Too few residual degrees of freedom. Add complete cases or remove predictors',
+      ),
+    )
   const groups = Array.from({ length: k }, () => Array<number>())
   for (let i = 0; i < codes.length; i++) groups[codes[i]].push(i)
   const sizes = groups.map((g) => g.length)
@@ -80,7 +87,10 @@ export async function groupModel(
   const columns = data.map((v) => v.column)
   const separate =
     outcomes.length === 1 ? await separateFits(columns, sizes, data[c].total, pause) : undefined
-  const singular = '协变量与组别或其他协变量共线，无法估计模型'
+  const singular = tx(
+    '协变量与组别或其他协变量共线，无法估计模型',
+    'A covariate is collinear with the group or another covariate',
+  )
   if (!(await project(columns, c, pause))) throw new Error(singular)
   for (let j = 0; j < c; j++)
     if (columns[j][j] ** 2 <= 1e-14 * data[j].total) throw new Error(singular)
@@ -96,7 +106,12 @@ export async function groupModel(
     const effect = reduced[c + j].subarray(c)
     const error = ss(residual, 0)
     if (!Number.isFinite(error) || isNegligibleSS(error, total))
-      throw new Error('因变量残差缺少变异，无法估计模型，请检查共线性和组内变异')
+      throw new Error(
+        tx(
+          '因变量残差缺少变异，无法估计模型，请检查共线性和组内变异',
+          'No residual variation. Check collinearity and within-group variation',
+        ),
+      )
     const test = modelTest(ss(effect, 0), k - 1, error, df)
     return { residual, effect, error, test }
   })

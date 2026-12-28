@@ -1,6 +1,7 @@
 import { Form, Radio } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
+import { useText } from '../../hooks/useLanguage'
 import {
   ksReport,
   kurtosisReport,
@@ -14,6 +15,8 @@ import { VariableSelect } from '../widgets/VariableSelect'
 const reports = { ks: ksReport, kurtosis: kurtosisReport, levene: leveneReport }
 
 export function SampleTest({ kind }: { kind: keyof typeof reports }) {
+  const tr = useText()
+
   const { disabled, onFinish, initialValues, cancel } = useAnalysis<SampleOptions>(reports[kind])
   const levene = kind === 'levene'
   return (
@@ -30,46 +33,71 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
         >
           <Form.Item
             name="type"
-            label="待检验变量类型"
-            rules={[{ required: true, message: '请选择待检验变量类型' }]}
+            label={tr('待检验变量类型', 'Variable type')}
+            rules={[
+              { required: true, message: tr('请选择待检验变量类型', 'Select a variable type') },
+            ]}
           >
             <Radio.Group className="w-full" block optionType="button" buttonStyle="solid">
-              <Radio value="paired">被试内变量</Radio>
-              <Radio value="independent">被试间变量</Radio>
+              <Radio value="paired">{tr('被试内变量', 'By variable')}</Radio>
+              <Radio value="independent">{tr('被试间变量', 'By group')}</Radio>
             </Radio.Group>
           </Form.Item>
           <Form.Item noStyle dependencies={['type']}>
             {({ getFieldValue }) =>
               getFieldValue('type') === 'paired' ? (
                 <Form.Item
-                  label={levene ? '选择变量(至少两个)' : '变量(可多选)'}
+                  label={
+                    levene
+                      ? tr('选择变量(至少两个)', 'Select at least two variables')
+                      : tr('变量(可多选)', 'Variables')
+                  }
                   name="variables"
                   rules={[
-                    { required: true, message: '请选择变量' },
+                    { required: true, message: tr('请选择变量', 'Select variables') },
                     {
                       type: 'array',
                       min: levene ? 2 : 1,
-                      message: levene ? '至少选择两个变量' : '请选择变量',
+                      message: levene
+                        ? tr('至少选择两个变量', 'Select at least two variables')
+                        : tr('请选择变量', 'Select variables'),
                     },
                   ]}
                 >
-                  <VariableSelect placeholder="请选择变量" mode="multiple" kind="numeric" />
+                  <VariableSelect
+                    placeholder={tr('请选择变量', 'Select variables')}
+                    mode="multiple"
+                    kind="numeric"
+                  />
                 </Form.Item>
               ) : (
                 <>
                   <Form.Item
-                    label="数据变量"
+                    label={tr('数据变量', 'Data variable')}
                     name="variable"
-                    rules={[{ required: true, message: '请选择数据变量' }]}
+                    rules={[
+                      { required: true, message: tr('请选择数据变量', 'Select a data variable') },
+                    ]}
                   >
-                    <VariableSelect placeholder="请选择数据变量" kind="numeric" />
+                    <VariableSelect
+                      placeholder={tr('请选择数据变量', 'Select a data variable')}
+                      kind="numeric"
+                    />
                   </Form.Item>
                   <Form.Item
-                    label="分组变量"
+                    label={tr('分组变量', 'Grouping variable')}
                     name="group"
-                    rules={[{ required: true, message: '请选择分组变量' }]}
+                    rules={[
+                      {
+                        required: true,
+                        message: tr('请选择分组变量', 'Select a grouping variable'),
+                      },
+                    ]}
                   >
-                    <VariableSelect placeholder="请选择分组变量" kind="group" />
+                    <VariableSelect
+                      placeholder={tr('请选择分组变量', 'Select a grouping variable')}
+                      kind="group"
+                    />
                   </Form.Item>
                 </>
               )
@@ -78,12 +106,14 @@ export function SampleTest({ kind }: { kind: keyof typeof reports }) {
           {levene && (
             <Form.Item
               name="center"
-              label="中心化方法"
-              rules={[{ required: true, message: '请选择中心化方法' }]}
+              label={tr('中心化方法', 'Centering method')}
+              rules={[
+                { required: true, message: tr('请选择中心化方法', 'Choose a centering method') },
+              ]}
             >
               <Radio.Group className="w-full" block optionType="button" buttonStyle="solid">
-                <Radio value="mean">均值</Radio>
-                <Radio value="median">中位数</Radio>
+                <Radio value="mean">{tr('均值', 'Mean')}</Radio>
+                <Radio value="median">{tr('中位数', 'Median')}</Radio>
               </Radio.Group>
             </Form.Item>
           )}

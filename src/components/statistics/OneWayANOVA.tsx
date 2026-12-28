@@ -1,6 +1,7 @@
 import { Form, Select } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
+import { useText } from '../../hooks/useLanguage'
 import {
   postHocKeys,
   postHocLabels,
@@ -12,6 +13,8 @@ import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function OneWayANOVA() {
+  const tr = useText()
+
   const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(oneWayAnovaReport)
   return (
     <div className="component-main">
@@ -26,45 +29,61 @@ export function OneWayANOVA() {
           disabled={disabled}
         >
           <Form.Item
-            label="因变量"
+            label={tr('因变量', 'Outcome')}
             name="value"
             rules={[
-              { required: true, message: '请选择因变量' },
+              { required: true, message: tr('请选择因变量', 'Choose an outcome') },
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('group')) {
-                    return Promise.reject('因变量和分组变量相同，请另选一列')
+                    return Promise.reject(
+                      tr(
+                        '因变量和分组变量相同，请另选一列',
+                        'Choose different outcome and grouping variables',
+                      ),
+                    )
                   }
                   return Promise.resolve()
                 },
               }),
             ]}
           >
-            <VariableSelect placeholder="请选择因变量" kind="numeric" />
+            <VariableSelect placeholder={tr('请选择因变量', 'Choose an outcome')} kind="numeric" />
           </Form.Item>
           <Form.Item
-            label="分组变量"
+            label={tr('分组变量', 'Grouping variable')}
             name="group"
             rules={[
-              { required: true, message: '请选择分组变量' },
+              { required: true, message: tr('请选择分组变量', 'Select a grouping variable') },
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('value')) {
-                    return Promise.reject('因变量和分组变量相同，请另选一列')
+                    return Promise.reject(
+                      tr(
+                        '因变量和分组变量相同，请另选一列',
+                        'Choose different outcome and grouping variables',
+                      ),
+                    )
                   }
                   return Promise.resolve()
                 },
               }),
             ]}
           >
-            <VariableSelect placeholder="请选择分组变量" kind="group" />
+            <VariableSelect
+              placeholder={tr('请选择分组变量', 'Select a grouping variable')}
+              kind="group"
+            />
           </Form.Item>
-          <Form.Item label="事后检验（可多选或留空）" name="method">
+          <Form.Item
+            label={tr('事后检验（可多选或留空）', 'Post hoc tests (optional)')}
+            name="method"
+          >
             <Select
               className="w-full"
-              placeholder="请选择事后检验方法"
+              placeholder={tr('请选择事后检验方法', 'Choose a post hoc test')}
               mode="multiple"
-              options={postHocKeys.map((value) => ({ value, label: postHocLabels[value] }))}
+              options={postHocKeys.map((value) => ({ value, label: postHocLabels(tr)[value] }))}
             />
           </Form.Item>
           <ReportActions onCancel={disabled ? cancel : undefined} />

@@ -3,6 +3,7 @@ import { Pause, Play, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 
 import { chartFor, useChartId } from '../../hooks/useChart'
+import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import { useUtility } from '../../hooks/useUtility'
 import { initialDemo, samplingRows, updateDemo } from '../../lib/calculates/distributionDemo'
@@ -23,9 +24,15 @@ function Histogram({
   population: Population
   scores: boolean
 }) {
+  const tr = useText()
+
   const id = useChartId()
   const dark = useStates((s) => s.isDarkMode)
-  const label = scores ? 't 值' : population.df ? '样本均值' : '观测值'
+  const label = scores
+    ? tr('t 值', 't statistic')
+    : population.df
+      ? tr('样本均值', 'Sample mean')
+      : tr('观测值', 'Observation')
   useEffect(() => {
     const chart = chartFor(document.getElementById(id))
     const ranges = intervals(scores ? tAxis : valueAxis(population))
@@ -53,7 +60,7 @@ function Histogram({
       yAxis: {
         ...axis,
         type: 'value',
-        name: '频数',
+        name: tr('频数', 'Frequency'),
         minInterval: 1,
         splitLine: { lineStyle: { color: dark ? '#334155' : '#dbeafe' } },
       },
@@ -72,13 +79,13 @@ function Histogram({
           data: counts.map((value, i) => ({
             value,
             tooltip: {
-              formatter:
-                ranges[i].range +
-                '\n' +
-                value +
-                ' 次 · ' +
-                ((100 * value) / Math.max(summary.count, 1)).toFixed(2) +
-                '%',
+              formatter: tr(
+                '{0}\n{1} 次 · {2}%',
+                '{0}\nCount: {1} · {2}%',
+                ranges[i].range,
+                value,
+                ((100 * value) / Math.max(summary.count, 1)).toFixed(2),
+              ),
             },
           })),
         },
@@ -92,21 +99,30 @@ function Histogram({
         },
       ],
     })
-  }, [id, summary, dark, population, scores, label])
+  }, [id, summary, dark, population, scores, label, tr])
   return (
     <div className="distribution-chart">
       <div
         id={id}
         className="h-full w-full"
         role="img"
-        aria-label={label + '频数分布，共 ' + summary.count + ' 次抽样'}
+        aria-label={tr(
+          '{0}频数分布，共 {1} 次抽样',
+          'Frequency of {0} over {1} draws',
+          label,
+          summary.count,
+        )}
       />
-      {!summary.count && <p>点击手动抽样或开始动态演示</p>}
+      {!summary.count && (
+        <p>{tr('点击手动抽样或开始动态演示', 'Draw a sample or start the simulation.')}</p>
+      )}
     </div>
   )
 }
 
 function SamplingTable({ summary, population }: { summary: Summary; population: Population }) {
+  const tr = useText()
+
   const { df } = population
   const rows = samplingRows(summary, population)
   return (
@@ -114,8 +130,8 @@ function SamplingTable({ summary, population }: { summary: Summary; population: 
       <table className="three-line-table">
         <thead>
           <tr>
-            <th scope="col">统计量</th>
-            <th scope="col">数值</th>
+            <th scope="col">{tr('统计量', 'Statistic')}</th>
+            <th scope="col">{tr('数值', 'Value')}</th>
           </tr>
         </thead>
         <tbody>
@@ -129,7 +145,7 @@ function SamplingTable({ summary, population }: { summary: Summary; population: 
       </table>
       {df > 0 && (
         <p>
-          每次抽取 {df + 1} 个观测，计算
+          {tr('每次抽取 {0} 个观测，计算', 'Draw {0} observations and compute', df + 1)}
           <br />
           <strong>t = (x̄ − μ) / (s / √n)</strong>
         </p>
@@ -139,6 +155,8 @@ function SamplingTable({ summary, population }: { summary: Summary; population: 
 }
 
 function Distribution({ student }: { student: boolean }) {
+  const tr = useText()
+
   const [initial] = useState(() => initialDemo(student))
   const demo = useUtility((s) => s.demo) ?? initial
   const { population, summary, running, speed, scores } = demo
@@ -150,7 +168,7 @@ function Distribution({ student }: { student: boolean }) {
       useUtility.setState({ demo: updateDemo(demo, changes) })
     } catch (error) {
       useUtility.setState({ demo: { ...demo, running: false } })
-      message?.error(error instanceof Error ? error.message : '抽样失败')
+      message?.error(error instanceof Error ? error.message : tr('抽样失败', 'Sampling failed'))
     }
   }
   const tick = useEffectEvent(() => {
@@ -166,20 +184,20 @@ function Distribution({ student }: { student: boolean }) {
     <div className="distribution">
       <div className="distribution-controls">
         <label htmlFor="distribution-mean">
-          总体均值 μ
+          {tr('总体均值 μ', 'Population mean μ')}
           <InputNumber
             id="distribution-mean"
-            aria-label="总体均值"
+            aria-label={tr('总体均值', 'Population mean')}
             value={population.mean}
             step={0.1}
             onChange={(v) => update({ mean: v ?? 0 })}
           />
         </label>
         <label htmlFor="distribution-std">
-          总体标准差 σ
+          {tr('总体标准差 σ', 'Population SD σ')}
           <InputNumber
             id="distribution-std"
-            aria-label="总体标准差"
+            aria-label={tr('总体标准差', 'Population SD')}
             value={population.std}
             step={0.1}
             min={0.0001}
@@ -189,10 +207,10 @@ function Distribution({ student }: { student: boolean }) {
         {student && (
           <>
             <label htmlFor="distribution-df">
-              自由度 df
+              {tr('自由度 df', 'Degrees of freedom (df)')}
               <InputNumber
                 id="distribution-df"
-                aria-label="自由度"
+                aria-label={tr('自由度', 'Degrees of freedom')}
                 value={population.df}
                 min={1}
                 max={10000}
@@ -204,10 +222,10 @@ function Distribution({ student }: { student: boolean }) {
               buttonStyle="solid"
               value={scores}
               onChange={(event) => update({ display: event.target.value === true ? 't' : 'mean' })}
-              aria-label="展示统计量"
+              aria-label={tr('展示统计量', 'Statistic to display')}
             >
-              <Radio.Button value={true}>t 值</Radio.Button>
-              <Radio.Button value={false}>样本均值</Radio.Button>
+              <Radio.Button value={true}>{tr('t 值', 't statistic')}</Radio.Button>
+              <Radio.Button value={false}>{tr('样本均值', 'Sample mean')}</Radio.Button>
             </Radio.Group>
           </>
         )}
@@ -217,12 +235,15 @@ function Distribution({ student }: { student: boolean }) {
         <Histogram summary={summary} population={population} scores={scores} />
       </div>
       <p className="sampling-note">
-        横轴刻度为区间中心，组距为 {Number(axis.width.toPrecision(4))}
-        。首尾两组包含超出范围的观测，指向柱形查看区间和占比
+        {tr(
+          '横轴刻度为区间中心，组距为 {0}。首尾两组包含超出范围的观测，指向柱形查看区间和占比',
+          'Ticks mark bin centers. Each bin spans {0}. End bins include values beyond the axis. Hover for intervals and percentages.',
+          Number(axis.width.toPrecision(4)),
+        )}
       </p>
       <div className="distribution-controls sampling-actions">
         <div>
-          <span>手动抽样</span>
+          <span>{tr('手动抽样', 'Draw')}</span>
           {[1, 10, 100, 1000].map((times) => (
             <button
               type="button"
@@ -230,23 +251,23 @@ function Distribution({ student }: { student: boolean }) {
               key={times}
               onClick={() => update({ samples: times })}
             >
-              {times} 次
+              {times} {times === 1 ? tr('次', 'draw') : tr('次', 'draws')}
             </button>
           ))}
         </div>
         <div>
           <label htmlFor="distribution-speed">
-            每半秒
+            {tr('每半秒', 'Draws')}
             <InputNumber
               id="distribution-speed"
-              aria-label="每半秒抽样次数"
+              aria-label={tr('每半秒抽样次数', 'Draws per half second')}
               value={speed}
               min={1}
               max={100}
               precision={0}
               onChange={(v) => update({ speed: v ?? 1 })}
             />
-            次
+            {tr('次', 'per 0.5 s')}
           </label>
           <button
             type="button"
@@ -254,7 +275,7 @@ function Distribution({ student }: { student: boolean }) {
             onClick={() => update({ running: !running })}
           >
             {running ? <Pause size={15} aria-hidden /> : <Play size={15} aria-hidden />}
-            {running ? '暂停' : '开始'}
+            {running ? tr('暂停', 'Pause') : tr('开始', 'Start')}
           </button>
           <button
             type="button"
@@ -263,7 +284,7 @@ function Distribution({ student }: { student: boolean }) {
             onClick={() => update({ reset: true })}
           >
             <Trash2 size={15} aria-hidden />
-            清空数据
+            {tr('清空数据', 'Clear data')}
           </button>
         </div>
       </div>

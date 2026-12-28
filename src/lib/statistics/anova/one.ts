@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { centerGroups, isNegligibleSS } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
@@ -57,7 +58,12 @@ export class OneWayAnova {
     }
     this.SSt = this.SSb + this.SSw
     if (isNegligibleSS(this.SSw, this.SSt))
-      throw new Error('组内误差均方为零或仅含舍入误差，无法进行单因素方差分析')
+      throw new Error(
+        tx(
+          '组内误差均方为零或仅含舍入误差，无法进行单因素方差分析',
+          'Within-group mean square is zero to working precision',
+        ),
+      )
     this.MSt = this.SSt / this.dfT
     this.MSw = this.SSw / this.dfW
     this.MSb = this.SSb / this.dfB

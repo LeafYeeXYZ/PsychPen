@@ -1,4 +1,5 @@
 import { ALLOWED_INTERPOLATION_METHODS as Method, type DataRow, type Variable } from '../../types'
+import { tx } from '../locale'
 import { mean, median } from '../statistics/base'
 import { missingRule } from '../study/fields'
 
@@ -10,7 +11,10 @@ function points(rows: DataRow[], name: string, refer: string) {
   for (const [index, row] of rows.entries()) {
     const x = row[refer]
     const y = row[name]
-    if (typeof x === 'string') throw new Error('请将插值参考变量 ' + refer + ' 换为数值变量')
+    if (typeof x === 'string')
+      throw new Error(
+        tx('请将插值参考变量 {0} 换为数值变量', 'Select a numeric reference instead of {0}', refer),
+      )
     if (typeof x !== 'number' || typeof y !== 'number') continue
     const point = grouped.get(x)
     if (point) {
@@ -18,7 +22,8 @@ function points(rows: DataRow[], name: string, refer: string) {
       point.value += (y - point.value) / point.count
     } else grouped.set(x, { x, first: index, value: y, count: 1 })
   }
-  if (!grouped.size) throw new Error('没有可用的插值参考点')
+  if (!grouped.size)
+    throw new Error(tx('没有可用的插值参考点', 'No reference points available for imputation'))
   return [...grouped.values()].toSorted((a, b) => a.x - b.x)
 }
 
@@ -64,13 +69,22 @@ function interpolate(
   const values = rows.map((row) => row[name])
   const valid = values.filter((v) => typeof v === 'number')
   if (!valid.length || values.some((v) => typeof v === 'string'))
-    throw new Error('插值需要数值列，请更换 ' + name + ' 列')
+    throw new Error(
+      tx(
+        '插值需要数值列，请更换 {0} 列',
+        'Choose a numeric column instead of {0} for imputation',
+        name,
+      ),
+    )
   if (valid.length === values.length) return values
   if (method === Method.MEAN || method === Method.MEDIAN) {
     const fill = method === Method.MEAN ? mean(valid) : median(valid)
     return values.map((value) => value ?? fill)
   }
-  if (!refer || refer === name) throw new Error('请选择其他数值变量作为插值参考变量')
+  if (!refer || refer === name)
+    throw new Error(
+      tx('请选择其他数值变量作为插值参考变量', 'Choose another numeric variable as the reference'),
+    )
   const samples = points(rows, name, refer)
   return values.map((value, i) => {
     const x = rows[i][refer]

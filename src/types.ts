@@ -77,6 +77,7 @@ export type Variable = {
    * 从源变量生成的子变量设置
    */
   subVars?: {
+    english?: ('standard' | 'center' | 'discrete')[]
     /** 标准化 */
     standard?: boolean
     /** 中心化 */

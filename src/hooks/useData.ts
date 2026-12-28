@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { tx } from '../lib/locale'
 import { prepend, type Entry } from '../lib/records/archive'
 import type { Study, Recipe } from '../lib/records/recipe'
 import {
@@ -69,7 +70,7 @@ export const useData = create<DataState>()((set, get) => {
   }
   function current() {
     const state = get()
-    if (!state.data || !state.study) throw new Error('数据为空')
+    if (!state.data || !state.study) throw new Error(tx('数据为空', 'No data'))
     const { study } = state
     return {
       ...state,
@@ -83,7 +84,12 @@ export const useData = create<DataState>()((set, get) => {
     if (!get().temporary)
       void storeRecords(records).catch(() => {
         if (get().records === records)
-          set({ archiveNotice: '本机存储空间不足或不可用，记录更改仅在本次会话生效，请及时导出' })
+          set({
+            archiveNotice: tx(
+              '本机存储空间不足或不可用，记录更改仅在本次会话生效，请及时导出',
+              'Storage unavailable or full. Export your changes before leaving',
+            ),
+          })
       })
   }
   return {
@@ -126,7 +132,7 @@ export const useData = create<DataState>()((set, get) => {
           index < 0 ||
           !dataCols.some((c) => c.name === rule.name && c.scored?.scale === rule.name)
         )
-          throw new Error('请确认要修订的计分列')
+          throw new Error(tx('请确认要修订的计分列', 'Select the score column to update'))
         const next = revise({ ...recipe, steps: recipe.steps.with(index, step) })
         const result = replaySteps(base ?? sourceRows(data, recipe), next.recipe)
         return save(result.data, result.columns, { ...next, inverse: result.inverse })
@@ -145,7 +151,7 @@ export const useData = create<DataState>()((set, get) => {
       ])
       const { data, dataCols, base, recipe, revise } = current()
       if (recipe.filter !== shape.filter || recipe.seed !== shape.seed)
-        throw new Error('筛选已变化，请刷新预览')
+        throw new Error(tx('筛选已变化，请刷新预览', 'The filter changed. Refresh the preview'))
       const result = reshape(data, dataCols, shape)
       const next = revise({ ...recipe, filter: '', seed: 2026, steps: [...recipe.steps, shape] })
       return save(
@@ -213,10 +219,20 @@ export const useData = create<DataState>()((set, get) => {
         const next = prepend(records, entry)
         saveRecords(
           next,
-          next.length <= records.length ? '已达到本机容量上限，最早的记录已移出' : undefined,
+          next.length <= records.length
+            ? tx(
+                '已达到本机容量上限，最早的记录已移出',
+                'Storage limit reached. The oldest entry was removed',
+              )
+            : undefined,
         )
       } catch (error) {
-        set({ archiveNotice: error instanceof Error ? error.message : '记录保存失败' })
+        set({
+          archiveNotice:
+            error instanceof Error
+              ? error.message
+              : tx('记录保存失败', 'Could not save the analysis'),
+        })
       }
     },
     removeEntries(ids) {

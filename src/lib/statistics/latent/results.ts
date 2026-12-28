@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { z2p } from '../distribution/z.ts'
 import { matrix, quad, type Matrix } from '../matrix.ts'
 import { products } from './bootstrap.ts'
@@ -111,7 +112,12 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
     const beta = terms.map(({ i, j, id }) => fit.x[id] * Math.sqrt(cov[j][j] / cov[i][i]))
     for (const [k, t] of terms.entries()) {
       if (!(v[k][k] > 0 && Number.isFinite(v[k][k])))
-        throw new Error('路径参数协方差异常，请检查模型识别和残差相关')
+        throw new Error(
+          tx(
+            '路径参数协方差异常，请检查模型识别和残差相关',
+            'Invalid path covariance. Check identification and residual correlations',
+          ),
+        )
       paths.push([g + 1, k + 1, ...confidence(b[k], Math.sqrt(v[k][k])), beta[k]])
       if (g) {
         const ref = fit.model.groups[0].paths[k]

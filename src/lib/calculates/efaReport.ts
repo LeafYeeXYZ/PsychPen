@@ -66,7 +66,7 @@ export async function efaReport(
   const oblique = k > 1 && rotation !== 'varimax' && rotation !== 'none'
   const parts = [
     '## 探索性因素分析（EFA）',
-    `${sampleSize(n, rows.length)}共 ${p} 题，使用${ordinal ? '多分相关' : 'Pearson 相关'}矩阵，${extractionLabels[extraction]}，${rotationLabels[k === 1 ? 'none' : rotation]}。`,
+    `${sampleSize(n, rows.length)}共 ${p} 题，使用${ordinal ? '多分相关' : 'Pearson 相关'}矩阵，${extractionLabels()[extraction]}，${rotationLabels()[k === 1 ? 'none' : rotation]}。`,
     `KMO = ${stat(kmo)}。Bartlett 球形检验 χ²(${df}) = ${stat(chi)}，p = ${probability(pValue)}。`,
     ...(ordinal ? ['> 有序题按数值排序。拟合指标与球形检验基于多分相关，未作 WLSMV 校正。'] : []),
     '### 因子数与拟合比较',

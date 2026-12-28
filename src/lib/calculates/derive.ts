@@ -1,7 +1,9 @@
 import { kmeans } from 'ml-kmeans'
 
 import { ALLOWED_DISCRETE_METHODS, type DataRow, type Variable } from '../../types.ts'
+import { tx } from '../locale'
 import { max, min } from '../statistics/base'
+import { derivedNames } from './derivedNames'
 
 /**
  * 生成子变量
@@ -17,18 +19,29 @@ export function derive(
 } {
   const derivedCols: Variable[] = []
   for (const col of dataCols) {
-    if (col.derived) {
-      continue
-    }
-    if (col.subVars?.standard) {
+    if (col.derived || !col.subVars) continue
+    const names = derivedNames(col.name, col.subVars)
+    if (col.subVars.standard && names.standard) {
+      const name = names.standard
       if (col.type === '称名或等级数据') {
-        throw new Error('请选择等距或等比变量进行标准化')
+        throw new Error(
+          tx(
+            '请选择等距或等比变量进行标准化',
+            'Select an interval or ratio variable to standardize',
+          ),
+        )
       }
       if (col.mean === undefined || !col.std) {
-        throw new Error(`变量 ${col.name} 至少需要两个有效值且标准差须大于零`)
+        throw new Error(
+          tx(
+            '变量 {0} 至少需要两个有效值且标准差须大于零',
+            '{0} needs at least two valid values and a positive standard deviation',
+            col.name,
+          ),
+        )
       }
       derivedCols.push({
-        name: `${col.name}_标准化`,
+        name,
         derived: true,
         count: col.count,
         missing: col.missing,
@@ -38,19 +51,27 @@ export function derive(
       })
       for (const row of dataRows) {
         const value = row[col.name]
-        row[`${col.name}_标准化`] =
-          typeof value === 'number' ? (value - col.mean) / col.std : undefined
+        row[name] = typeof value === 'number' ? (value - col.mean) / col.std : undefined
       }
     }
-    if (col.subVars?.center) {
+    if (col.subVars.center && names.center) {
+      const name = names.center
       if (col.type === '称名或等级数据') {
-        throw new Error('请选择等距或等比变量进行中心化')
+        throw new Error(
+          tx('请选择等距或等比变量进行中心化', 'Select an interval or ratio variable to center'),
+        )
       }
       if (col.mean === undefined) {
-        throw new Error(`变量 ${col.name} 没有计算均值, 可能为内部错误`)
+        throw new Error(
+          tx(
+            '变量 {0} 缺少均值，请核对有效值',
+            'Missing mean for {0}. Check the valid values',
+            col.name,
+          ),
+        )
       }
       derivedCols.push({
-        name: `${col.name}_中心化`,
+        name,
         derived: true,
         count: col.count,
         missing: col.missing,
@@ -60,16 +81,19 @@ export function derive(
       })
       for (const row of dataRows) {
         const value = row[col.name]
-        row[`${col.name}_中心化`] = typeof value === 'number' ? value - col.mean : undefined
+        row[name] = typeof value === 'number' ? value - col.mean : undefined
       }
     }
-    if (col.subVars?.discrete) {
+    if (col.subVars.discrete && names.discrete) {
+      const name = names.discrete
       if (col.type === '称名或等级数据') {
-        throw new Error('请选择等距或等比变量进行离散化')
+        throw new Error(
+          tx('请选择等距或等比变量进行离散化', 'Select an interval or ratio variable to bin'),
+        )
       }
       const data = dataRows.map((row) => row[col.name])
       if (data.some((v) => typeof v === 'string')) {
-        throw new Error(`变量 ${col.name} 含有非数值数据, 可能为内部错误`)
+        throw new Error(tx('变量 {0} 含有非数值数据', '{0} contains nonnumeric values', col.name))
       }
       const groups = col.subVars.discrete.groups
       if (
@@ -77,7 +101,12 @@ export function derive(
         groups < 2 ||
         groups > data.filter((v) => v !== undefined).length
       )
-        throw new Error('分组数须在 2 与有效样本数之间')
+        throw new Error(
+          tx(
+            '分组数须在 2 与有效样本数之间',
+            'Choose between 2 and the number of valid observations',
+          ),
+        )
       const method = col.subVars.discrete.method
       const discrete = new Discrete(
         data.filter((v) => typeof v === 'number'),
@@ -88,7 +117,7 @@ export function derive(
         typeof v === 'number' ? discrete.predictor(v) : undefined,
       )
       derivedCols.push({
-        name: `${col.name}_${method}离散`,
+        name,
         derived: true,
         count: col.count,
         missing: col.missing,
@@ -97,7 +126,7 @@ export function derive(
         type: col.type,
       })
       predictedData.forEach((v, i) => {
-        dataRows[i][`${col.name}_${method}离散`] = v
+        dataRows[i][name] = v
       })
     }
   }
@@ -144,7 +173,13 @@ class Discrete {
         break
       }
       case ALLOWED_DISCRETE_METHODS.CLUSTER: {
-        if (new Set(data).size < groups) throw new Error('聚类分组数上限为不同取值的数量')
+        if (new Set(data).size < groups)
+          throw new Error(
+            tx(
+              '聚类分组数上限为不同取值的数量',
+              'The number of clusters must not exceed the number of distinct values',
+            ),
+          )
         const { clusters } = kmeans(
           data.map((v) => [v]),
           groups,

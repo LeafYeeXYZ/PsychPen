@@ -1,6 +1,10 @@
+import { tx, type Translate } from '../locale.ts'
 import { adjustmentLabels } from './analysisOptions.ts'
 export type Correction = keyof typeof adjustmentLabels | 'none'
-export const correlationCorrections = { none: '不校正', ...adjustmentLabels }
+export const correlationCorrections = (tr: Translate = tx) => ({
+  none: tr('不校正', 'Unadjusted'),
+  ...adjustmentLabels,
+})
 export function adjust(
   values: number[],
   method: Correction = 'none',

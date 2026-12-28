@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { z2p } from '../distribution/z.ts'
 import { dot, symmetric, zeros } from '../matrix.ts'
 import { bounded } from '../optimize.ts'
@@ -22,7 +23,12 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: C
   const freq = zeros(x.counts.length, y.counts.length)
   for (let r = 0; r < n; r++) freq[x.codes[r]][y.codes[r]]++
   if (freq.length === 2 && freq[0].length === 2 && freq.flat().filter((z) => !z).length >= 2)
-    throw new Error('二分类指标完全相关，请检查重复题或反向题')
+    throw new Error(
+      tx(
+        '二分类指标完全相关，请检查重复题或反向题',
+        'Binary indicators are perfectly correlated. Check duplicate or reversed items',
+      ),
+    )
   const a = left.map(() => 0),
     b = right.map(() => 0)
   let info = 0
@@ -127,7 +133,12 @@ export function ordinalSample(columns: Columns, count: number, groups: number) {
   const cuts = items.map((x) => x.thresholds)
   const q = cuts.flat().length + 2 * (p - count) + (p * (p - 1)) / 2
   if (q * q > 3_000_000 || groups * q * q > 8_000_000 || q * n > 24_000_000)
-    throw new Error('有序题的权重矩阵过大，请减少指标、组数或样本量')
+    throw new Error(
+      tx(
+        '有序题的权重矩阵过大，请减少指标、组数或样本量',
+        'The weight matrix is too large. Reduce the number of indicators, groups or cases',
+      ),
+    )
   const mean = columns.map((x, i) => (i < count ? 0 : x.reduce((s, v) => s + v, 0) / n))
   const dev = columns.map((x, i) => (i < count ? x : x.map((v) => v - mean[i])))
   const cov = zeros(p)
@@ -158,7 +169,12 @@ export function ordinalSample(columns: Columns, count: number, groups: number) {
   const gamma = symmetric(q, (i, j) => dot(vectors[i], vectors[j]) / n)
   const weights = gamma.map((r, i) => 1 / r[i])
   if (!weights.every((v) => v > 0 && Number.isFinite(v)))
-    throw new Error('有序题的权重不可估，请检查稀疏类别、常数列或重复变量')
+    throw new Error(
+      tx(
+        '有序题的权重不可估，请检查稀疏类别、常数列或重复变量',
+        'Ordinal weights are not estimable. Check for sparse categories, constant columns or duplicates',
+      ),
+    )
   const observed = [
     ...cuts.flat(),
     ...mean.slice(count),

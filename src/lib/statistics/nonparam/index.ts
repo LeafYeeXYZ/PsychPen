@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 export * from './ks.ts'
 export * from './levene.ts'
 
@@ -28,10 +29,21 @@ export class KurtosisTest {
     this.data = data
     const n = data.length
     if (n < 4) {
-      throw new Error('峰度和偏度检验至少需要四条有效记录')
+      throw new Error(
+        tx(
+          '峰度和偏度检验至少需要四条有效记录',
+          'Kurtosis and skewness tests require at least four valid observations',
+        ),
+      )
     }
     this.kurtosis = kurtosis(data)
-    if (!Number.isFinite(this.kurtosis)) throw new Error('样本缺少变异，无法检验峰度或偏度')
+    if (!Number.isFinite(this.kurtosis))
+      throw new Error(
+        tx(
+          '样本缺少变异，无法检验峰度或偏度',
+          'Kurtosis and skewness require variation in the sample',
+        ),
+      )
     this.z = this.kurtosis / Math.sqrt(24 / n)
     this.p = z2p(-Math.abs(this.z)) * 2
   }
@@ -64,10 +76,21 @@ export class SkewnessTest {
     this.data = data
     const n = data.length
     if (n < 4) {
-      throw new Error('峰度和偏度检验至少需要四条有效记录')
+      throw new Error(
+        tx(
+          '峰度和偏度检验至少需要四条有效记录',
+          'Kurtosis and skewness tests require at least four valid observations',
+        ),
+      )
     }
     this.skewness = skewness(data)
-    if (!Number.isFinite(this.skewness)) throw new Error('样本缺少变异，无法检验峰度或偏度')
+    if (!Number.isFinite(this.skewness))
+      throw new Error(
+        tx(
+          '样本缺少变异，无法检验峰度或偏度',
+          'Kurtosis and skewness require variation in the sample',
+        ),
+      )
     this.z = this.skewness / Math.sqrt(6 / n)
     this.p = z2p(-Math.abs(this.z)) * 2
   }

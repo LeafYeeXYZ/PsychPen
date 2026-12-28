@@ -1,3 +1,4 @@
+import { tx } from '../locale.ts'
 import { p2z, z2p } from './distribution/z.ts'
 import { matrix, symmetric } from './matrix.ts'
 import { bounded } from './optimize.ts'
@@ -10,7 +11,10 @@ export function normalQuantile(p: number) {
 
 export function ordinalColumn(values: ArrayLike<number>) {
   const levels = [...new Set(Array.from(values))].toSorted((a, b) => a - b)
-  if (levels.length < 2 || levels.length > 8) throw new Error('有序题应有 2 至 8 个有效类别')
+  if (levels.length < 2 || levels.length > 8)
+    throw new Error(
+      tx('有序题应有 2 至 8 个有效类别', 'Ordinal items need 2–8 observed categories'),
+    )
   const counts = levels.map(() => 0)
   const codes = Uint8Array.from(values, (v) => {
     const i = levels.indexOf(v)
@@ -26,7 +30,12 @@ function thresholds(counts: number[], n: number) {
   return counts.slice(0, -1).map((v) => {
     total += v
     if (!(total > 0 && total < n))
-      throw new Error('有序类别过于稀疏，校正后的边际概率无效，请合并类别或增加样本')
+      throw new Error(
+        tx(
+          '有序类别过于稀疏，校正后的边际概率无效，请合并类别或增加样本',
+          'Sparse categories give invalid adjusted marginal probabilities. Combine categories or add observations',
+        ),
+      )
     return normalQuantile(total / n)
   })
 }

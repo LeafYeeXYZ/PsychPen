@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { sp, sum } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 
@@ -21,7 +22,12 @@ export function unitResidual(x: Float64Array, basis: Float64Array[], control: bo
     !Number.isFinite(residual) ||
     (control ? residual <= 1e-7 ** 2 * total : isNegligibleSS(residual, total))
   )
-    throw new Error('控制变量共线，或控制后的残差无变异')
+    throw new Error(
+      tx(
+        '控制变量共线，或控制后的残差无变异',
+        'Check for collinear controls or constant residuals',
+      ),
+    )
   const length = Math.sqrt(residual)
   for (let i = 0; i < x.length; i++) x[i] /= length
 }

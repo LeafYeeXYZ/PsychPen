@@ -1,6 +1,7 @@
 import { Form } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
+import { useText } from '../../hooks/useLanguage'
 import {
   corrReliabilityReport,
   type CorrReliabilityOptions as Option,
@@ -10,6 +11,8 @@ import { Report, ReportActions } from '../widgets/Report'
 import { VariableSelect } from '../widgets/VariableSelect'
 
 export function CorrReliability() {
+  const tr = useText()
+
   const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(corrReliabilityReport)
 
   return (
@@ -25,17 +28,30 @@ export function CorrReliability() {
           initialValues={initialValues}
         >
           <Form.Item
-            label="待检验变量(两个)"
+            label={tr('待检验变量(两个)', 'Test scores (two columns)')}
             name="variables"
             rules={[
-              { required: true, message: '请选择变量' },
-              { type: 'array', min: 2, max: 2, message: '请选择两个变量' },
+              { required: true, message: tr('请选择变量', 'Select variables') },
+              {
+                type: 'array',
+                min: 2,
+                max: 2,
+                message: tr('请选择两个变量', 'Choose two variables'),
+              },
             ]}
           >
-            <VariableSelect placeholder="请选择变量" mode="multiple" kind="numeric" />
+            <VariableSelect
+              placeholder={tr('请选择变量', 'Select variables')}
+              mode="multiple"
+              kind="numeric"
+            />
           </Form.Item>
-          <Form.Item label="分组变量（可选）" name="group">
-            <VariableSelect kind="group" placeholder="请选择变量" allowClear />
+          <Form.Item label={tr('分组变量（可选）', 'Grouping variable (optional)')} name="group">
+            <VariableSelect
+              kind="group"
+              placeholder={tr('请选择变量', 'Select variables')}
+              allowClear
+            />
           </Form.Item>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

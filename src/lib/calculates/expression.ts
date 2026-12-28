@@ -1,6 +1,7 @@
 import jsep from 'jsep'
 
 import type { DataRow, Variable } from '../../types'
+import { tx } from '../locale'
 
 type Value = string | number | boolean | undefined | null
 type Evaluate = (row: DataRow) => Value
@@ -92,7 +93,7 @@ function binary(op: string, left: Evaluate, right: Evaluate): Evaluate {
       case '<=':
         return strings ? a <= b : x <= y
       default:
-        throw new Error('不支持的运算符 ' + op)
+        throw new Error(tx('不支持的运算符 {0}', 'Unsupported operator {0}', op))
     }
   }
 }
@@ -131,14 +132,14 @@ export function compileExpression(expression: string, variables: Variable[], ran
     (match: string, name?: string) => {
       if (!name) return match
       const col = variables.find((v) => v.name === name)
-      if (!col) throw new Error('变量 ' + name + ' 不存在')
+      if (!col) throw new Error(tx('变量 {0} 不存在', 'Variable {0} does not exist', name))
       const id = '$column' + refs.size
       refs.set(id, col)
       return id
     },
   )
   const build = (node: jsep.Expression): Evaluate => {
-    if (!isNode(node)) throw new Error('不支持的表达式')
+    if (!isNode(node)) throw new Error(tx('不支持的表达式', 'Unsupported expression'))
     switch (node.type) {
       case 'Literal': {
         const value = node.value
@@ -191,18 +192,35 @@ export function compileExpression(expression: string, variables: Variable[], ran
           const col = refs.get(param.name)
           const value = col?.[key]
           if (value === undefined || !Number.isFinite(value))
-            throw new Error('变量没有可用的 ' + key + ' 统计量')
+            throw new Error(
+              tx(
+                '变量没有可用的 {0} 统计量',
+                'Statistic {0} is unavailable for this variable',
+                key,
+              ),
+            )
           return () => value
         }
       }
     }
-    throw new Error('表达式仅支持变量、常量、运算符、统计量和 Math 数学函数')
+    throw new Error(
+      tx(
+        '表达式仅支持变量、常量、运算符、统计量和 Math 数学函数',
+        'Use variables, constants, operators, statistics or Math functions',
+      ),
+    )
   }
   let parsed: jsep.Expression
   try {
     parsed = jsep(source)
   } catch (cause) {
-    throw new Error('表达式语法有误，请检查变量名、运算符和括号', { cause })
+    throw new Error(
+      tx(
+        '表达式语法有误，请检查变量名、运算符和括号',
+        'Check variable names, operators and parentheses',
+      ),
+      { cause },
+    )
   }
   const run = build(parsed)
   const columns = [...new Set(refs.values())]

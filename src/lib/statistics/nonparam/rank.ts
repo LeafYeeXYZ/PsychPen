@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { corr, sortedCopy } from '../base.ts'
 import { t2p } from '../distribution/t.ts'
 
@@ -44,9 +45,18 @@ function rankDistribution(n: number) {
 
 export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks>) {
   const n = a.values.length
-  if (n < 3 || b.values.length !== n) throw new Error('Spearman 相关至少需要三对完整记录')
+  if (n < 3 || b.values.length !== n)
+    throw new Error(
+      tx(
+        'Spearman 相关至少需要三对完整记录',
+        'Spearman correlation requires at least three complete pairs',
+      ),
+    )
   const rho = Math.min(1, Math.max(-1, corr(a.values, b.values)))
-  if (!Number.isFinite(rho)) throw new Error('常数列无法计算 Spearman 相关')
+  if (!Number.isFinite(rho))
+    throw new Error(
+      tx('常数列无法计算 Spearman 相关', 'Spearman correlation requires nonconstant columns'),
+    )
   const exact = n <= 9 && !a.tied && !b.tied
   if (exact) {
     const distance = a.values.reduce((s, v, i) => s + (v - b.values[i]) ** 2, 0)

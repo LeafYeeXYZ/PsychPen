@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 /** 边和编号均按列顺序。链式中介列举保持给定先后顺序的每条非空子路径。 */
 export function mediationPaths(nM: number, nControls: number, serial: boolean) {
   const edges: [number, number][] = []
@@ -17,7 +18,8 @@ export function mediationPaths(nM: number, nControls: number, serial: boolean) {
   const pathIndex = routes.map((path) =>
     path.slice(1).map((to, i) => {
       const index = indices.get(path[i] * (y + 1) + to)
-      if (index === undefined) throw new Error('缺少中介路径')
+      if (index === undefined)
+        throw new Error(tx('缺少中介路径', 'Specify at least one mediation path'))
       return index
     }),
   )

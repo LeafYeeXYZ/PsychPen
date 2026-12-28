@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import {
   dot,
   identity,
@@ -50,7 +51,13 @@ function topology(parents: number[][]) {
         order.push(i)
         seen.add(i)
       }
-    if (prev === order.length) throw new Error('路径中存在循环或自我预测，请指定无环结构')
+    if (prev === order.length)
+      throw new Error(
+        tx(
+          '路径中存在循环或自我预测，请指定无环结构',
+          'Remove cycles and self-prediction from the path model',
+        ),
+      )
   }
   return order
 }

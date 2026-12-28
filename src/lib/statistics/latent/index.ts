@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { bootstrap } from './bootstrap.ts'
 import { standardize, type CfaInput, type SemInput, type LatentInput } from './data.ts'
 import { likelihoodDifference } from './measures.ts'
@@ -51,14 +52,21 @@ function cfa(input: CfaInput, progress: Progress) {
   const steps: { level: number; fit: number[]; diff: number[] }[] = []
   let single: number[] | undefined
   if (input.compare && input.sizes.length > 1) {
-    progress('拟合单因子竞争模型')
+    progress(tx('拟合单因子竞争模型', 'Fitting the one-factor alternative'))
     single = row(optional(() => fit({ ...input, sizes: [data.p] })))
   }
   let previous = target,
     means: number[][] = [],
     unstable = false
   for (const level of input.steps) {
-    progress('检验测量等价性 ' + level + ' / ' + input.steps.at(-1))
+    progress(
+      tx(
+        '检验测量等价性 {0} / {1}',
+        'Testing measurement invariance {0} / {1}',
+        level,
+        input.steps.at(-1),
+      ),
+    )
     const next = optional(() => fit(input, level))
     const diff = next ? optional(() => comparison(previous, next)) : undefined
     steps.push({ level, fit: row(next), diff: diff ?? [NaN, NaN, NaN] })
@@ -86,12 +94,18 @@ function cfa(input: CfaInput, progress: Progress) {
 function sem(input: SemInput, progress: Progress) {
   const { data, samples, fit } = prepare(input)
   const target = fit(input)
-  if (!target.proper) throw new Error('结构模型出现不恰当解，请检查负方差、强相关和模型设定')
+  if (!target.proper)
+    throw new Error(
+      tx(
+        '结构模型出现不恰当解，请检查负方差、强相关和模型设定',
+        'Improper solution. Check for negative variances, high correlations or model misspecification',
+      ),
+    )
   const result = pathResults(input, target, data)
   const measurement = coefficients(target, data, false)
   let lrt: number[] | undefined
   if (samples.length > 1) {
-    progress('检验组间路径差异')
+    progress(tx('检验组间路径差异', 'Testing path differences across groups'))
     const equal = optional(() => fit(input, 1))
     if (equal?.proper) lrt = optional(() => comparison(target, equal))
   }
@@ -109,6 +123,10 @@ function sem(input: SemInput, progress: Progress) {
 export type CfaResult = ReturnType<typeof cfa>
 export type SemResult = ReturnType<typeof sem>
 export function latentModel(input: LatentInput, progress: Progress = () => {}) {
-  progress(input.estimator === 'WLSMV' ? '估计阈值与有序题相关' : '估计模型与样本矩')
+  progress(
+    input.estimator === 'WLSMV'
+      ? tx('估计阈值与有序题相关', 'Estimating thresholds and ordinal correlations')
+      : tx('估计模型与样本矩', 'Estimating the model and sample moments'),
+  )
   return input.kind === 'cfa' ? cfa(input, progress) : sem(input, progress)
 }

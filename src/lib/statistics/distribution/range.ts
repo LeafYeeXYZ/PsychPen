@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { gammaln } from './utils.ts'
 import { z2p } from './z.ts'
 
@@ -130,7 +131,9 @@ export function studentizedRange(k: number, df: number) {
       fx = fy
       y = next
     }
-    throw new Error('学生化极差分布未收敛')
+    throw new Error(
+      tx('学生化极差分布未收敛', 'The studentized range calculation did not converge'),
+    )
   }
   return { p, critical95 }
 }

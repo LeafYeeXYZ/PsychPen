@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
@@ -56,7 +57,12 @@ export class PeerAnova {
     this.SSw = this.SSsubj + this.SSerror
     this.SSt = this.SSb + this.SSw
     if (isNegligibleSS(this.SSerror, this.SSt))
-      throw new Error('误差均方为零或仅含舍入误差，无法进行重复测量方差分析')
+      throw new Error(
+        tx(
+          '误差均方为零或仅含舍入误差，无法进行重复测量方差分析',
+          'Error mean square is zero to working precision',
+        ),
+      )
     this.dfSubj = n - 1
     this.dfError = this.dfW - this.dfSubj
     this.MSt = this.SSt / this.dfT

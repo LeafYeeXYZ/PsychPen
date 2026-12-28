@@ -1,3 +1,4 @@
+import { tx } from '../locale.ts'
 import { dot, identity, type Matrix } from './matrix.ts'
 
 interface Objective {
@@ -22,7 +23,13 @@ export function minimize(
     Math.min(upper?.[i] ?? Infinity, Math.max(lower?.[i] ?? -Infinity, x))
   let x = initial.map(clip)
   const start = evaluate(x)
-  if (!start || !Number.isFinite(start.value)) throw new Error('初始参数无效，请检查模型设定')
+  if (!start || !Number.isFinite(start.value))
+    throw new Error(
+      tx(
+        '初始参数无效，请检查模型设定',
+        'Invalid starting parameters. Check the model specification',
+      ),
+    )
   let { value, gradient } = start
   const n = x.length
   let h = metric?.map((row) => row.slice()) ?? identity(n)

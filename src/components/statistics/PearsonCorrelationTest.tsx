@@ -1,6 +1,7 @@
 import { Form } from 'antd'
 
 import { useAnalysis } from '../../hooks/useAnalysis'
+import { useText } from '../../hooks/useLanguage'
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { type PearsonOptions as Option } from '../../lib/calculates/analysisOptions'
 import { pearsonAnalysis } from '../../lib/calculates/analysisReports'
@@ -11,6 +12,8 @@ import { VariableSelect } from '../widgets/VariableSelect'
 import { Choice } from './AnalysisForm'
 
 export function PearsonCorrelationTest() {
+  const tr = useText()
+
   const { disabled, onFinish, initialValues, cancel } = useAnalysis<Option>(pearsonAnalysis)
   return (
     <div className="component-main">
@@ -29,19 +32,31 @@ export function PearsonCorrelationTest() {
           disabled={disabled}
         >
           <Form.Item
-            label="选择变量（至少两个）"
+            label={tr('选择变量（至少两个）', 'Variables (at least two)')}
             name="variable"
             rules={[
-              { required: true, message: '请选择变量' },
-              { type: 'array', min: 2, message: '至少选择两个变量' },
+              { required: true, message: tr('请选择变量', 'Select variables') },
+              {
+                type: 'array',
+                min: 2,
+                message: tr('至少选择两个变量', 'Select at least two variables'),
+              },
             ]}
           >
-            <VariableSelect placeholder="请选择变量" mode="multiple" kind="numeric" />
+            <VariableSelect
+              placeholder={tr('请选择变量', 'Select variables')}
+              mode="multiple"
+              kind="numeric"
+            />
           </Form.Item>
-          <Form.Item label="显著性水平（α）" htmlFor="alpha">
+          <Form.Item label={tr('显著性水平（α）', 'Significance level (α)')} htmlFor="alpha">
             <SignificanceInput />
           </Form.Item>
-          <Choice name="correction" label="多重比较校正" options={correlationCorrections} />
+          <Choice
+            name="correction"
+            label={tr('多重比较校正', 'Multiple comparisons')}
+            options={correlationCorrections(tr)}
+          />
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>

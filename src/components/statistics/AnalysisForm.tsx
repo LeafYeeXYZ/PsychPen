@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useAnalysis, type Calculate } from '../../hooks/useAnalysis'
+import { useText } from '../../hooks/useLanguage'
 import { adjustmentLabels } from '../../lib/calculates/analysisOptions'
 import { FieldAction } from '../widgets/FieldAction'
 import { FormPanel } from '../widgets/FormPanel'
@@ -60,18 +61,20 @@ export function VariableField({
   placeholder?: string
   limit?: number
 }) {
+  const tr = useText()
+
   return (
     <Form.Item
       name={name}
       label={label}
-      rules={optional ? [] : [{ required: true, message: '请选择' + label }]}
+      rules={optional ? [] : [{ required: true, message: tr('请选择{0}', 'Choose {0}', label) }]}
     >
       <VariableSelect
         kind={kind}
         allowClear
         mode={multiple ? 'multiple' : undefined}
         maxCount={limit}
-        placeholder={placeholder ?? (optional ? '可选' : '请选择')}
+        placeholder={placeholder ?? (optional ? tr('可选', 'Optional') : tr('请选择', 'Select'))}
       />
     </Form.Item>
   )
@@ -86,15 +89,29 @@ export function Choice({
   label: string
   options: Record<string, string>
 }) {
+  const tr = useText()
+
   return (
-    <Form.Item name={name} label={label} rules={[{ required: true, message: '请选择' + label }]}>
+    <Form.Item
+      name={name}
+      label={label}
+      rules={[{ required: true, message: tr('请选择{0}', 'Choose {0}', label) }]}
+    >
       <Select options={Object.entries(options).map(([value, text]) => ({ value, label: text }))} />
     </Form.Item>
   )
 }
 
 export function Correction() {
-  return <Choice name="correction" label="多重比较校正" options={adjustmentLabels} />
+  const tr = useText()
+
+  return (
+    <Choice
+      name="correction"
+      label={tr('多重比较校正', 'Multiple comparisons')}
+      options={adjustmentLabels}
+    />
+  )
 }
 export function IntegerField({
   name,
@@ -109,12 +126,20 @@ export function IntegerField({
   max: number
   step?: number
 }) {
+  const tr = useText()
+
   return (
     <Form.Item
       name={name}
       label={label}
       rules={[
-        { required: true, type: 'integer', min, max, message: `请输入 ${min} 至 ${max} 的整数` },
+        {
+          required: true,
+          type: 'integer',
+          min,
+          max,
+          message: tr('请输入 {0} 至 {1} 的整数', 'Enter an integer from {0} to {1}', min, max),
+        },
       ]}
     >
       <InputNumber className="w-full!" min={min} max={max} step={step} precision={0} />
@@ -122,7 +147,9 @@ export function IntegerField({
   )
 }
 export function Seed() {
-  return <IntegerField name="seed" label="随机种子" min={0} max={2147483647} />
+  const tr = useText()
+
+  return <IntegerField name="seed" label={tr('随机种子', 'Random seed')} min={0} max={2147483647} />
 }
 
 export function BlockList({
@@ -132,7 +159,9 @@ export function BlockList({
   factors?: boolean
   optional?: boolean
 }) {
-  const noun = factors ? '因子' : '区块'
+  const tr = useText()
+
+  const noun = factors ? tr('因子', 'Factor') : tr('区块', 'Block')
   const form = Form.useFormInstance<{ factors: { name?: string }[] }>()
   function newFactor() {
     const names = new Set((form.getFieldsValue().factors ?? []).map((f) => f.name?.trim()))
@@ -152,21 +181,21 @@ export function BlockList({
                 </strong>
                 {i > 0 && (
                   <FieldAction
-                    aria-label={`上移${noun} ${i + 1}`}
+                    aria-label={tr('上移{0} {1}', 'Move {0} {1} up', noun, i + 1)}
                     icon={<ArrowUp size={15} />}
                     onClick={() => move(i, i - 1)}
                   />
                 )}
                 {i < fields.length - 1 && (
                   <FieldAction
-                    aria-label={`下移${noun} ${i + 1}`}
+                    aria-label={tr('下移{0} {1}', 'Move {0} {1} down', noun, i + 1)}
                     icon={<ArrowDown size={15} />}
                     onClick={() => move(i, i + 1)}
                   />
                 )}
                 {(optional || fields.length > 1) && (
                   <FieldAction
-                    aria-label={`删除${noun} ${i + 1}`}
+                    aria-label={tr('删除{0} {1}', 'Remove {0} {1}', noun, i + 1)}
                     icon={<X size={15} />}
                     onClick={() => remove(i)}
                   />
@@ -176,30 +205,52 @@ export function BlockList({
                 <Form.Item
                   className="mb-2!"
                   name={[name, 'name']}
-                  rules={[{ required: true, whitespace: true, message: '请填写因子名称' }]}
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: tr('请填写因子名称', 'Enter a factor name'),
+                    },
+                  ]}
                 >
-                  <Input placeholder="因子名称" aria-label={`因子 ${i + 1} 的名称`} />
+                  <Input
+                    placeholder={tr('因子名称', 'Factor name')}
+                    aria-label={tr('因子 {0} 的名称', 'Name of factor {0}', i + 1)}
+                  />
                 </Form.Item>
               )}
               <Form.Item
                 name={factors ? [name, 'items'] : name}
                 className="mb-1!"
                 rules={[
-                  { required: true, type: 'array', min: 1, message: `请为该${noun}选择变量` },
+                  {
+                    required: true,
+                    type: 'array',
+                    min: 1,
+                    message: tr('请为该{0}选择变量', 'Choose variables for this {0}', noun),
+                  },
                 ]}
               >
                 <VariableSelect
                   kind="numeric"
                   mode="multiple"
                   allowClear
-                  aria-label={`${noun} ${i + 1} 的变量`}
-                  placeholder={factors ? '选择所属题目' : '选择本步加入的变量'}
+                  aria-label={tr('{0} {1} 的变量', 'Variables for {0} {1}', noun, i + 1)}
+                  placeholder={
+                    factors
+                      ? tr('选择所属题目', 'Choose items for this factor')
+                      : tr('选择本步加入的变量', 'Add predictors for this step')
+                  }
                 />
               </Form.Item>
             </div>
           ))}
           <FieldAction add onClick={() => add(factors ? newFactor() : [])}>
-            添加{optional && factors ? '潜变量' : noun}
+            {factors
+              ? optional
+                ? tr('添加潜变量', 'Add latent variable')
+                : tr('添加因子', 'Add factor')
+              : tr('添加区块', 'Add block')}
           </FieldAction>
         </div>
       )}

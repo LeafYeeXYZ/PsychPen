@@ -1,3 +1,4 @@
+import { tx } from '../../locale.ts'
 import { quantile, sortedCopy, ss, std } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 import { t2p } from '../distribution/index.ts'
@@ -82,6 +83,12 @@ export function regressions(columns: Float64Array[]) {
 export function summary(point: number, draws: Float64Array) {
   const sorted = sortedCopy(draws)
   const row = [point, std(draws), quantile(sorted, 0.025, true), quantile(sorted, 0.975, true)]
-  if (!row.every(Number.isFinite)) throw new Error('重抽样存在无效估计，请检查数据量纲')
+  if (!row.every(Number.isFinite))
+    throw new Error(
+      tx(
+        '重抽样存在无效估计，请检查数据量纲',
+        'Invalid bootstrap estimates. Check variable scales',
+      ),
+    )
   return row
 }
