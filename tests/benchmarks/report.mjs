@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 import { cfaSummary } from './cfa.mjs'
 import { bars, dots } from './charts.mjs'
-import { cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
+import { agreement, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
 
 const check = process.argv[2] === '--check'
 const rows = results('docs')
@@ -12,11 +12,12 @@ const extended = cfaSummary(rows)
 const all = Array.from(rows.values())
 const values = all.flatMap((row) => [...row.values.values()]).filter((v) => v.dr !== null)
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
-const chiGap = Math.max(...cfaRows(rows).map(({ chi }) => chi.dr))
+const { ranked } = agreement(rows)
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const fields = values.length
-const close = values.filter((v) => v.dr <= 1e-9).length
+const within = fields - ranked.length
+const close = values.filter((v) => v.dr <= 1e-8).length
 const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR)).length
 function speedup(engine) {
   const ratios = all.map(({ time }) => time[engine] / time.psychpen).toSorted((a, b) => a - b)
@@ -69,9 +70,10 @@ for (const lang of [0, 1]) {
       samples,
       rows.size,
       fields,
-      difference(chiGap),
-      difference(loadGap),
+      within,
+      ((100 * within) / fields).toFixed(2) + '%',
       close,
+      ((100 * close) / fields).toFixed(2) + '%',
       wins,
     ]) {
       assert(readme.includes(String(value)), 'README missing ' + value)
@@ -92,5 +94,5 @@ for (const phase of ['time', 'first']) {
     if (faster.length) console.log(phase, engine, 'faster in', faster.length, 'cases')
   }
 }
-console.log('Fields within 1e-9 of R', close, 'Largest CFA loading difference', difference(loadGap))
+console.log('Fields within 1e-8 of R', close, 'Largest CFA loading difference', difference(loadGap))
 console.log('Extended CFA', extended.models, 'models,', extended.loadings, 'loadings')

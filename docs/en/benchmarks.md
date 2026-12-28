@@ -4,7 +4,7 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
 
-Of 454 results, **353 were within 10⁻⁹ of R**. In the four confirmatory factor analyses shown below, standardized loadings differed by at most **3.44 × 10⁻⁷** and χ² by at most **2.91 × 10⁻⁵**.
+Of 454 results, **372 (81.94%) were within 10⁻⁸ of R** and **437 (96.26%) were within 10⁻⁶**. The five largest differences came from the random-slope model fitted to sleepstudy.
 
 [Timings](../package-benchmarks.csv) · [R comparison](../package-accuracy.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -16,13 +16,15 @@ The chart shows the eight analyses that took PsychPen the longest after warm-up.
 
 ## Numerical agreement
 
-Each dot shows how far a PsychPen result is from its R counterpart. Closer matches are farther left. Labels identify the largest difference for each statistic in the row.
+Of the 17 differences above 10⁻⁶, six came from the random-slope model, six from ordinal logistic regression, three from confirmatory factor analysis and two from multinomial logistic regression.
 
-[![Absolute differences between PsychPen and R by statistic](../../readme/en/agreement.svg)](../../readme/en/agreement.svg)
+The chart ranks absolute differences before rounding and uses a logarithmic axis. Each difference retains the units of its statistic. Its size alone cannot tell us which estimate is more accurate.
+
+[![The 17 results that differ from R by more than 10⁻⁶, largest difference first](../../readme/en/agreement.svg)](../../readme/en/agreement.svg)
 
 ### Confirmatory factor analysis
 
-Standardized loadings describe how strongly each item relates to its factor. The χ² statistic measures model misfit. For each model, the blue dot shows the largest difference in standardized loadings across items. The orange dot shows the difference in χ².
+Standardized loadings describe how strongly each item relates to its factor. The χ² statistic measures model misfit. The table gives the largest absolute difference in standardized loadings across items for each model.
 
 | CFA · dataset    |     N | PsychPen χ² |       R χ² |          Δχ² |    ΔLoading |         ΔSE |
 | ---------------- | ----: | ----------: | ---------: | -----------: | ----------: | ----------: |

@@ -21,38 +21,33 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
   }
 })
 
-it('单项用主题蓝，CFA 行内分色并和图例一一对应', () => {
+it('按未舍入的绝对差降序展示所有超过 10⁻⁶ 的可比结果', () => {
+  const values = readFileSync('docs/package-accuracy.csv', 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split(','))
+    .filter((cells) => cells[6] !== '')
+  const ranked = values
+    .filter((cells) => Number(cells[6]) > 1e-6)
+    .toSorted((a, b) => Number(b[6]) - Number(a[6]))
+  expect(ranked).toHaveLength(17)
   for (const dir of ['readme/', 'readme/en/']) {
     const chart = readFileSync(dir + 'agreement.svg', 'utf8')
-    expect(chart).not.toMatch(/webR|最大绝对差|原生 R|native R/i)
-    const ticks = chart.match(/<text [^>]+y="31"[^>]*>[^<]+<\/text>/g)
-    expect(ticks?.[0]).toMatch(/(?:PsychPen 与 R 的绝对差|Absolute difference vs R)/)
-    expect(ticks?.[1]).toContain('>0</text>')
-    for (const tick of ticks ?? [])
-      expect(tick).toContain('fill="#475569" font-size="15" font-weight="500"')
-    const circles = [...chart.matchAll(/<circle [^>]*fill="(#[\da-f]+)"><title>([^<]+)<\/title>/g)]
-    const legend = circles.filter(([, , label]) => !label.startsWith('R · '))
-    const marks = circles.filter(([, , label]) => label.startsWith('R · '))
-    const colors = new Set(legend.map(([, color]) => color))
-    expect(legend).toHaveLength(8)
-    expect(colors.size).toBe(2)
-    expect(new Set(marks.map(([, color]) => color))).toEqual(colors)
-    for (const [i, [, color, label]] of legend.entries()) {
-      if (i % 2) {
-        expect(label).toBe('χ²')
-        expect(color).toBe(legend[1][1])
-      } else {
-        expect(label).toMatch(/^(?:标准化载荷|Standardized loading)$/)
-        expect(color).toBe('#1e40af')
-      }
+    expect(chart).not.toMatch(/webR|原生 R|native R/i)
+    expect(chart).toContain('17 / 454 (3.74%)')
+    const marks = [...chart.matchAll(/<circle cx="([\d.]+)"[^>]*><title>([^<]+)<\/title>/g)]
+    expect(marks).toHaveLength(ranked.length)
+    for (const [i, [, x, label]] of marks.entries()) {
+      const [, sample, , , psychpen, r, gap] = ranked[i]
+      expect(label).toContain(sample + ' · ')
+      expect(label).toContain('PsychPen ' + psychpen + ' · R ' + r + ' · Δ ' + gap)
+      if (i > 0) expect(Number(x)).toBeLessThanOrEqual(Number(marks[i - 1][1]))
     }
-    for (const [, color, name] of marks) {
-      expect(color).toBe(name.includes(' · chiSquare · ') ? legend[1][1] : legend[0][1])
-    }
-    for (const pattern of [/ · std\./, / · chiSquare · /]) {
-      const points = marks.filter(([, , name]) => pattern.test(name))
-      expect(points).toHaveLength(4)
-    }
+    expect(chart).toMatch(/随机截距方差|Random intercept variance/)
+    expect(chart).toMatch(/校正 χ²|Scaled χ²/)
+    expect(chart).toMatch(/阈值 5|Threshold 5/)
+    expect(chart).toMatch(/精神分裂症组截距|Schizophrenia intercept/)
   }
 })
 

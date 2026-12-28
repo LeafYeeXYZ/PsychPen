@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { labels } from './methods.mjs'
-import { cfaRows, difference, number, ratio, superscript } from './results.mjs'
+import { agreement, difference, gapExponent, number, ratio, superscript } from './results.mjs'
 
 const fonts = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8')
-const blue = '#1e40af',
-  amber = '#b45309'
+const agreementFonts = readFileSync(new URL('./agreement-fonts.css', import.meta.url), 'utf8')
+const blue = '#1e40af'
 const ink = '#172554',
   muted = '#475569',
   grid = '#e2e8f0'
@@ -20,16 +20,13 @@ function text(x, y, value, anchor = 'start', fill = ink, weight = 500, size = 17
 function line(x, y, end, bottom, color = grid) {
   return `<path d="M${x} ${y}L${end} ${bottom}" stroke="${color}"/>`
 }
-function leader(path, color) {
-  return `<path d="${path}" stroke="${color}" stroke-width="1.25" fill="none" stroke-linejoin="round"/>`
-}
 function rect(x, y, width, height, color) {
   return `<rect x="${x}" y="${y}" width="${px(width)}" height="${height}" rx="2" fill="${color}"/>`
 }
 function dot(x, y, color, label) {
   return `<circle cx="${px(x)}" cy="${y}" r="5" fill="${color}"><title>${xml(label)}</title></circle>`
 }
-function svg(lang, title, desc, height, body) {
+function svg(lang, title, desc, height, body, extraFonts = '') {
   const family = lang
     ? "system-ui, -apple-system, 'Segoe UI', sans-serif"
     : 'Bench, system-ui, sans-serif'
@@ -37,7 +34,7 @@ function svg(lang, title, desc, height, body) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="${height}" viewBox="0 0 960 ${height}" role="img" aria-labelledby="title desc">`,
     '<title id="title">' + xml(title) + '</title><desc id="desc">' + xml(desc) + '</desc>',
     `<rect width="960" height="${height}" rx="12" fill="white"/>`,
-    ...(lang ? [] : ['<style>' + fonts + '</style>']),
+    ...(lang ? [] : ['<style>' + fonts + extraFonts + '</style>']),
     '<g font-family="' + family + '" style="font-variant-numeric:tabular-nums">',
     ...body,
     '</g>',
@@ -97,144 +94,87 @@ export function bars(rows, lang) {
   )
 }
 
-// Move overlapping marks vertically. Preserve every horizontal coordinate.
-function pack(points) {
-  const placed = []
-  for (const mark of points.toSorted((a, b) => b.value - a.value)) {
-    let level = 0
-    while (placed.some((p) => p.level === level && Math.abs(mark.x - p.x) < 12)) {
-      level = level <= 0 ? 1 - level : -level
-    }
-    placed.push({ ...mark, level })
-  }
-  return placed
-}
+const statistics = new Map([
+  ['interceptVar', ['随机截距方差', 'Random intercept variance']],
+  ['covariance', ['截距与斜率协方差', 'Intercept–slope covariance']],
+  ['residualVar', ['残差方差', 'Residual variance']],
+  ['slopeVar', ['随机斜率方差', 'Random slope variance']],
+  ['interceptSE', ['截距标准误', 'Intercept SE']],
+  ['daysSE', ['天数系数标准误', 'Days coefficient SE']],
+  ['chiSquare', ['校正 χ²', 'Scaled χ²']],
+  ['intercept2', ['精神分裂症组截距', 'Schizophrenia intercept']],
+  ['intercept3', ['分裂情感性障碍组截距', 'Schizoaffective intercept']],
+])
 
-const zero = 232,
-  small = 294,
-  start = 366,
-  end = 800
-const exponents = [-16, -13, -10, -7, -4, -1]
-function coordinate(value) {
-  const lower = exponents[0],
-    upper = exponents.at(-1)
-  assert(
-    Number.isFinite(value) && value >= 0 && value <= 10 ** upper,
-    'Absolute difference exceeds the chart range',
-  )
-  return value === 0
-    ? zero
-    : value < 10 ** lower
-      ? small
-      : start + ((Math.log10(value) - lower) * (end - start)) / (upper - lower)
-}
-function peakLabel(mark, y, color) {
-  const x = px(mark.x)
-  const label = difference(mark.value)
-  return [
-    leader(`M${px(x + 6)} ${y}l12 -8h8`, color),
-    text(x + 32, y - 2, label, 'start', color, 650, 16),
-  ]
+function statistic(field, lang) {
+  if (/^cut\d+$/.test(field)) return (lang ? 'Threshold ' : '阈值 ') + field.slice(3)
+  if (/^N\d+$/.test(field)) return field + (lang ? ' coefficient' : ' 回归系数')
+  assert(statistics.has(field), 'Missing statistic label for ' + field)
+  return statistics.get(field)[lang]
 }
 
 export function dots(rows, lang) {
+  const { ranked, count } = agreement(rows)
+  const cutoff = '10' + superscript(gapExponent)
+  const title = lang
+    ? 'Absolute differences above ' + cutoff
+    : '与 R 的绝对差超过 ' + cutoff + ' 的结果'
+  const share = ((100 * ranked.length) / count).toFixed(2) + '%'
+  const summary = ranked.length + ' / ' + count + ' (' + share + ')'
+  const top = 88,
+    step = 50
+  const x0 = 554,
+    x1 = 792
+  const upper = Math.max(-2, Math.log10(ranked[0]?.dr ?? 0))
+  const coordinate = (value) =>
+    x0 + ((Math.log10(value) - gapExponent) * (x1 - x0)) / (upper - gapExponent)
   const body = [
-    text(
-      22,
-      31,
-      lang ? 'Absolute difference vs R' : 'PsychPen 与 R 的绝对差',
-      'start',
-      muted,
-      500,
-      15,
-    ),
+    text(22, 34, title, 'start', ink, 700, 21),
+    text(938, 34, summary, 'end', blue, 650, 19),
+    rect(12, 50, 936, 38, '#f1f5f9'),
+    text(22, 75, lang ? 'Statistic' : '统计量', 'start', muted, 600, 16),
+    text(371, 75, 'PsychPen', 'end', muted, 600, 16),
+    text(504, 75, 'R', 'end', muted, 600, 16),
+    text(938, 75, lang ? 'Absolute gap' : '绝对差', 'end', muted, 600, 16),
   ]
-  const ticks = [zero, small, ...exponents.map((i) => coordinate(10 ** i))]
-  const axis = ['0', '<10⁻¹⁶', ...exponents.map((i) => '10' + superscript(i))]
-  let top = 46
-  function row(name, height, metric) {
-    const y = top + height / 2
-    body.push(line(22, top, 938, top), text(22, y - 3, name, 'start', ink, 600, 16))
-    if (metric) body.push(text(22, y + 17, metric, 'start', muted, 400, 14))
-    else {
-      const x = lang ? 144 : 122
-      body.push(
-        dot(27, y + 12, blue, lang ? 'Standardized loading' : '标准化载荷'),
-        text(39, y + 17, lang ? 'Std. loading' : '标准化载荷', 'start', muted, 400, 14),
-        dot(x, y + 12, amber, 'χ²'),
-        text(x + 12, y + 17, 'χ²', 'start', muted, 400, 14),
-      )
-    }
-    for (const x of ticks) body.push(line(x, top + 1, x, top + height, '#edf2f7'))
+  for (let i = gapExponent; i <= upper; i++) {
+    const x = px(coordinate(10 ** i))
+    body.push(
+      text(x, 75, '10' + superscript(i), 'middle', muted, 500, 15),
+      line(x, top, x, top + step * ranked.length, grid),
+    )
   }
-  for (const [i, x] of ticks.entries()) body.push(text(x, 31, axis[i], 'middle', muted, 500, 15))
-  // Count bfi alpha once. The item analysis and the standalone call use identical scores.
-  for (const [name, zh, en, fields, include] of [
-    [
-      ['内部一致性', 'Internal consistency'],
-      'Cronbach’s α',
-      'Cronbach’s α',
-      /^alpha$/,
-      (id) => id !== 'Items',
-    ],
-    [['组合信度', 'Composite reliability'], 'McDonald’s ω', 'McDonald’s ω', /^omega$/],
-    [['组内相关', 'Intraclass correlation'], 'ICC', 'ICC', /^ICC/],
-    [
-      ['Pearson 相关', 'Pearson correlation'],
-      '相关系数 r',
-      'Coefficient r',
-      /^r$/,
-      (id) => id.startsWith('Pearson'),
-    ],
-    [['均值与相关检验', 'Mean & correlation tests'], 't 值', 't statistic', /^t$/],
-    [['方差分析', 'Analysis of variance'], 'F 值', 'F statistic', /F$/, (id) => id !== 'Levene'],
-    [['混合模型', 'Mixed models'], '随机截距方差', 'Intercept variance', /^interceptVar$/],
-    [['探索性因子分析', 'EFA'], '因子载荷', 'Loadings', /^loading\d+$/],
-  ]) {
-    const marks = []
-    for (const [id, { sample, values }] of rows)
-      for (const [field, { dr }] of values) {
-        if (!fields.test(field) || (include && !include(id))) continue
-        marks.push({
-          value: dr,
-          x: coordinate(dr),
-          label: ['R', labels.get(id)[lang], sample, field, difference(dr)].join(' · '),
-        })
-      }
-    assert(marks.length > 0, name[lang])
-    const points = pack(marks)
-    const levels = points.map((p) => p.level)
-    const above = Math.max(30, 13 - 12 * Math.min(...levels)),
-      below = Math.max(28, 13 + 12 * Math.max(...levels))
-    row(name[lang], above + below, lang ? en : zh)
-    for (const point of points)
-      body.push(dot(point.x, top + above + point.level * 12, blue, point.label))
-    body.push(...peakLabel(points[0], top + above, blue))
-    top += above + below
-  }
-  for (const { id, name, item, loading, chi } of cfaRows(rows)) {
-    row(lang ? 'CFA' : '验证性因子分析', 58)
-    const variant = id === 'FIML' ? 'FIML' : name.split(' · ')[0]
-    body.push(text(lang ? 64 : 145, top + 26, variant, 'start', muted, 400, 14))
-    for (const [key, value, color, dy] of [
-      [item, loading.dr, blue, 20],
-      ['chiSquare', chi.dr, amber, 42],
-    ]) {
-      const x = coordinate(value)
-      body.push(
-        dot(x, top + dy, color, ['R', name, key, difference(value)].join(' · ')),
-        ...peakLabel({ value, x }, top + dy, color),
-      )
-    }
-    top += 58
+  for (const [i, { id, sample, field, psychpen, r, dr }] of ranked.entries()) {
+    const name = statistic(field, lang)
+    const method =
+      { FIML: 'CFA · MLR + FIML', CFA: 'CFA · MLR', WLSMV: 'CFA · WLSMV' }[id] ??
+      labels.get(id)[lang]
+    const detail = method + ' · ' + sample
+    const y = top + i * step + step / 2
+    const x = px(coordinate(dr))
+    const label = [detail, name, 'PsychPen ' + psychpen, 'R ' + r, 'Δ ' + dr].join(' · ')
+    body.push(
+      '<g>',
+      line(22, y + step / 2, 938, y + step / 2, grid),
+      text(22, y - 2, name, 'start', ink, 600, 17),
+      text(22, y + 17, detail, 'start', muted, 400, 14),
+      text(371, y + 6, psychpen.toFixed(7), 'end', ink, 500, 17),
+      text(504, y + 6, r.toFixed(7), 'end', ink, 500, 17),
+      line(x0, y, x, y, '#93b4eb'),
+      dot(x, y, blue, label),
+      text(938, y + 6, difference(dr), 'end', blue, 650, 17),
+      '</g>',
+    )
   }
   return svg(
     lang,
-    lang ? 'Agreement with R' : '与 R 的数值一致性',
-    lang
-      ? 'Absolute differences by statistic. For CFA, blue shows the largest standardized loading difference and orange shows the chi-square difference.'
-      : '各项统计量与 R 的绝对差。CFA 的蓝点表示标准化载荷中相差最多的一题，橙点表示 χ² 的差值。',
-    top + 3,
+    title,
+    summary +
+      (lang
+        ? '. PsychPen and R values, sorted by decreasing absolute difference on a logarithmic scale.'
+        : '。各项按 PsychPen 与 R 的绝对差从大到小排列，横轴为对数刻度。'),
+    top + step * ranked.length + 8,
     body,
+    agreementFonts,
   )
 }

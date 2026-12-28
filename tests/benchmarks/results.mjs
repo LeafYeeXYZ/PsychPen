@@ -165,3 +165,17 @@ export function cfaTable(rows, lang) {
   }
   return lines.join('\n')
 }
+
+// Rank individual statistics across models, keeping differences in their original units.
+export const gapExponent = -6
+export function agreement(rows) {
+  const ranked = []
+  let count = 0
+  for (const [id, { sample, values }] of rows)
+    for (const [field, value] of values) {
+      if (value.dr === null) continue
+      count++
+      if (value.dr > 10 ** gapExponent) ranked.push({ id, sample, field, ...value })
+    }
+  return { count, ranked: ranked.toSorted((a, b) => b.dr - a.dr) }
+}

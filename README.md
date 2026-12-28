@@ -81,9 +81,9 @@ After warm-up on an Apple M3, PsychPen was **fastest in all 72 tests** across 21
 
 ## Numerical agreement
 
-Of 454 results, **353 were within 10⁻⁹ of R**. In the four confirmatory factor analyses shown below, standardized loadings differed by at most **3.44 × 10⁻⁷** and χ² by at most **2.91 × 10⁻⁵**.
+Of 454 results, **372 (81.94%) were within 10⁻⁸ of R** and **437 (96.26%) were within 10⁻⁶**. The five largest differences came from the random-slope model fitted to sleepstudy.
 
-![Absolute differences between PsychPen and R by statistic](readme/en/agreement.svg)
+![The 17 results that differ from R by more than 10⁻⁶, largest difference first](readme/en/agreement.svg)
 
 [Results and data sources](docs/en/benchmarks.md) · [Timings](docs/package-benchmarks.csv) · [R comparison](docs/package-accuracy.csv)
 

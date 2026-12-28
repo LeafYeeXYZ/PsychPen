@@ -81,9 +81,9 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## 数值一致性
 
-与 R 对照的 454 项结果中，**353 项相差不超过 10⁻⁹**。图中 4 组验证性因子分析的标准化载荷最多相差 **3.44 × 10⁻⁷**，χ² 最多相差 **2.91 × 10⁻⁵**。
+与 R 对照的 454 项结果中，**372 项（81.94%）相差不超过 10⁻⁸**，**437 项（96.26%）相差不超过 10⁻⁶**。相差最多的 5 项均来自 sleepstudy 的随机斜率模型。
 
-![PsychPen 与 R 各项统计量的绝对差](readme/agreement.svg)
+![PsychPen 与 R 绝对差超过 10⁻⁶ 的 17 项结果，按差值降序排列](readme/agreement.svg)
 
 [全部结果与数据来源](docs/benchmarks.md) · [逐轮耗时](docs/package-benchmarks.csv) · [R 对照](docs/package-accuracy.csv)
 
