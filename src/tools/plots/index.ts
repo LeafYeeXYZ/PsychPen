@@ -21,7 +21,7 @@ const samples = {
   dataVar: name.optional(),
   ...axes,
 }
-const statistic = z.enum(Object.keys(statistics)).optional()
+const statistic = z.enum(Object.keys(statistics())).optional()
 const line = {
   ...samples,
   statistic,
@@ -31,7 +31,7 @@ const line = {
   maxY: z.number().optional(),
 }
 const bars = {
-  label: z.enum(Object.keys(barLabels)).optional(),
+  label: z.enum(Object.keys(barLabels())).optional(),
   error: z.literal(errorMultipliers).optional(),
   maxY: z.number().optional(),
 }
@@ -77,7 +77,7 @@ export const plotSchemas = [
   z.strictObject({
     page: z.literal(P.BASIC_SCATTER_PLOT),
     ...points,
-    regression: z.enum(Object.keys(regressionLabels)).optional(),
+    regression: z.enum(Object.keys(regressionLabels())).optional(),
     formula: z.boolean().describe('显示回归方程，须指定回归类型').optional(),
   }),
   z.strictObject({
@@ -103,7 +103,7 @@ export const plotSchemas = [
   z.strictObject({
     page: z.literal(P.BASIC_PIE_PLOT),
     variable: name,
-    label: z.enum(Object.keys(pieLabels)).optional(),
+    label: z.enum(Object.keys(pieLabels())).optional(),
     labels,
   }),
 ] as const

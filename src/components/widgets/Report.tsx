@@ -14,10 +14,12 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
 import { useResultView } from '../../hooks/useResultView'
 import { useStates } from '../../hooks/useStates'
 import { downloadReport } from '../../lib/download'
+import { menuName } from '../../lib/menu'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
 import { Result } from './Result'
@@ -27,6 +29,8 @@ const RecordBook = lazy(() => import('./Records').then((m) => ({ default: m.Reco
 const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
 
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
+  const tr = useText()
+
   const report = useAnalysisState((s) => s.report)
   const message = useStates((s) => s.messageApi)
   const method = useNav((s) =>
@@ -35,9 +39,14 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(report)
-      message?.success('已复制结果到剪贴板')
+      message?.success(tr('已复制结果到剪贴板', 'Results copied'))
     } catch {
-      message?.error('无法访问剪贴板，请允许复制或下载 Markdown 文件')
+      message?.error(
+        tr(
+          '无法访问剪贴板，请允许复制或下载 Markdown 文件',
+          'Allow clipboard access or download Markdown.',
+        ),
+      )
     }
   }
   return (
@@ -52,18 +61,21 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
           }}
         >
           <Square size={15} aria-hidden />
-          取消计算
+          {tr('取消计算', 'Cancel analysis')}
         </button>
       ) : (
         <button className="action-button primary" type="submit">
           <Calculator size={16} aria-hidden />
-          计算
+          {tr('计算', 'Calculate')}
         </button>
       )}
       <Popover
         content={
           <div className="max-w-60 text-sm">
-            复制或下载 Markdown。统计结果可通过「编排报告」导出 Word 或复制到电子表格
+            {tr(
+              '复制或下载 Markdown。统计结果可通过「编排报告」导出 Word 或复制到电子表格',
+              'Copy or download Markdown. Use Build report to export Word or copy tables to a spreadsheet.',
+            )}
           </div>
         }
         trigger={['hover', 'focus']}
@@ -75,16 +87,16 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
           onClick={() => void copy()}
         >
           <Copy size={16} aria-hidden />
-          复制结果
+          {tr('复制结果', 'Copy results')}
         </button>
       </Popover>
       <button
         type="button"
         className="action-button icon-only"
-        aria-label="下载 Markdown 结果"
-        title="下载 Markdown 结果"
+        aria-label={tr('下载 Markdown 结果', 'Download Markdown')}
+        title={tr('下载 Markdown 结果', 'Download Markdown')}
         disabled={!report}
-        onClick={() => downloadReport(method, report)}
+        onClick={() => downloadReport(menuName(method), report)}
       >
         <Download size={16} aria-hidden />
       </button>
@@ -93,6 +105,8 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
 }
 
 function Elapsed({ startedAt, label }: { startedAt: number; label: string }) {
+  const tr = useText()
+
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const interval = setInterval(
@@ -103,7 +117,7 @@ function Elapsed({ startedAt, label }: { startedAt: number; label: string }) {
   }, [startedAt])
   return (
     <Activity label={label}>
-      <span role="timer" aria-label="已用时间">
+      <span role="timer" aria-label={tr('已用时间', 'Elapsed time')}>
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </span>
     </Activity>
@@ -111,6 +125,8 @@ function Elapsed({ startedAt, label }: { startedAt: number; label: string }) {
 }
 
 export function Report() {
+  const tr = useText()
+
   const report = useAnalysisState((s) => s.report)
   const chart = useAnalysisState((s) => s.chart)
   const attachment = useAnalysisState((s) => s.attachment)
@@ -143,14 +159,18 @@ export function Report() {
           {!chart && (
             <h2>
               <FileText size={17} aria-hidden />
-              {statistics ? '统计结果' : '计算结果'}
+              {statistics ? tr('统计结果', 'Results') : tr('计算结果', 'Result')}
             </h2>
           )}
           {chart && (
-            <div className="panel-options" role="group" aria-label="切换结果">
+            <div
+              className="panel-options"
+              role="group"
+              aria-label={tr('切换结果', 'Switch results')}
+            >
               <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>
                 <FileText size={15} aria-hidden />
-                统计报告
+                {tr('统计报告', 'Report')}
               </button>
               <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>
                 <ChartSpline size={15} aria-hidden />
@@ -164,25 +184,25 @@ export function Report() {
                 type="button"
                 className="action-button"
                 aria-haspopup="dialog"
-                title="下载后验概率"
-                aria-label="下载后验概率"
+                title={tr('下载后验概率', 'Download posterior probabilities')}
+                aria-label={tr('下载后验概率', 'Download posterior probabilities')}
                 onClick={() => setAlign(true)}
               >
                 <FileSpreadsheet size={16} aria-hidden />
-                <span>下载后验概率</span>
+                <span>{tr('下载后验概率', 'Download posterior probabilities')}</span>
               </button>
             )}
             {statistics && current && (
               <button
                 type="button"
                 className="action-button compose-current"
-                title="编排报告"
-                aria-label="编排报告"
+                title={tr('编排报告', 'Build report')}
+                aria-label={tr('编排报告', 'Build report')}
                 aria-haspopup="dialog"
                 onClick={() => setOpen('compose')}
               >
                 <FilePenLine size={16} aria-hidden />
-                <span>编排报告</span>
+                <span>{tr('编排报告', 'Build report')}</span>
               </button>
             )}
             {statistics && (
@@ -194,7 +214,7 @@ export function Report() {
                 aria-haspopup="dialog"
               >
                 <History size={16} aria-hidden />
-                分析记录 {count > 0 && <span>{count}</span>}
+                {tr('分析记录', 'Analysis history')} {count > 0 && <span>{count}</span>}
               </button>
             )}
             {report && <ExpandResult expanded={expanded} toggle={toggle} />}
@@ -207,12 +227,16 @@ export function Report() {
         </p>
       )}
       {attachment && align && (
-        <Suspense fallback={<Activity label="正在准备后验表" />}>
+        <Suspense
+          fallback={<Activity label={tr('正在准备后验表', 'Preparing posterior probabilities')} />}
+        >
           <Posterior file={attachment} close={() => setAlign(false)} />
         </Suspense>
       )}
       {statistics && open && (
-        <Suspense fallback={<Activity label="正在读取分析记录" />}>
+        <Suspense
+          fallback={<Activity label={tr('正在读取分析记录', 'Loading analysis history')} />}
+        >
           <RecordBook
             initial={open === 'compose' ? current : undefined}
             close={() => setOpen(undefined)}
@@ -221,7 +245,7 @@ export function Report() {
       )}
       <div className="report-body" data-output={Boolean(report || chart)}>
         {chart && showChart ? (
-          <Suspense fallback={<Activity label="正在加载图表" />}>
+          <Suspense fallback={<Activity label={tr('正在加载图表', 'Loading chart')} />}>
             <ChartPanel chart={chart} />
           </Suspense>
         ) : report ? (

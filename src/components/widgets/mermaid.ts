@@ -1,5 +1,7 @@
 import DOMPurify from 'dompurify'
 
+import { tx } from '../../lib/locale'
+
 let sequence = 0
 
 // 只保留 Pele 的绘图元素及主题样式，禁止链接、外部资源和动画。
@@ -17,7 +19,7 @@ function diagram(document: Document, svg: string, prefix: string) {
   template.innerHTML = svg
   const root = template.content.firstElementChild
   if (root?.namespaceURI !== 'http://www.w3.org/2000/svg' || root.localName !== 'svg')
-    throw new Error('未生成有效的 SVG 图表')
+    throw new Error(tx('未生成有效的 SVG 图表', 'No valid diagram was generated.'))
   DOMPurify.sanitize(root, {
     IN_PLACE: true,
     ALLOWED_TAGS: tags,
@@ -66,7 +68,11 @@ export async function renderMermaid(block: HTMLElement, source: string, signal: 
     if (signal.aborted) return
     const notice = block.ownerDocument.createElement('p')
     notice.className = 'px-4 font-mono text-xs whitespace-pre-wrap text-red-600 dark:text-red-400'
-    notice.textContent = `Mermaid 图表渲染失败，已保留源码。\n${error instanceof Error ? error.message : String(error)}`
+    notice.textContent = tx(
+      'Mermaid 图表渲染失败，已保留源码。\n{0}',
+      'Diagram unavailable. Source:\n{0}',
+      error instanceof Error ? error.message : String(error),
+    )
     block.prepend(notice)
   }
 }

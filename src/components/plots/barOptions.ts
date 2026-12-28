@@ -3,6 +3,7 @@ import { CustomChart } from 'echarts/charts'
 import { use as registerCharts } from 'echarts/core'
 
 import { useStates } from '../../hooks/useStates'
+import { tx } from '../../lib/locale'
 import {
   barData,
   formatPlotValue,
@@ -28,9 +29,14 @@ export function barOptions(
       show: label !== 'none',
       formatter: ({ dataIndex }) => {
         const bar = bars[dataIndex]
-        if (label === 'mean') return `均值: ${formatPlotValue(bar.mean)}`
-        if (label === 'std') return `标准差: ${formatPlotValue(bar.sd)}`
-        return `均值: ${formatPlotValue(bar.mean)}\n标准差: ${formatPlotValue(bar.sd)}`
+        if (label === 'mean') return tx('均值: {0}', 'Mean: {0}', formatPlotValue(bar.mean))
+        if (label === 'std') return tx('标准差: {0}', 'SD: {0}', formatPlotValue(bar.sd))
+        return tx(
+          '均值: {0}\n标准差: {1}',
+          'Mean: {0}\nSD: {1}',
+          formatPlotValue(bar.mean),
+          formatPlotValue(bar.sd),
+        )
       },
       ...(grouped && {
         rotate: 90,

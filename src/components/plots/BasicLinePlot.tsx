@@ -3,6 +3,7 @@ import type { LabelLayoutOptionCallbackParams, DefaultLabelFormatterCallbackPara
 
 import { chartFor, useChartId } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { statisticOptions } from '../../lib/plots/options'
 import { lineData, formatPlotValue, type LineOptions } from '../../lib/plots/seriesData'
@@ -11,6 +12,8 @@ import { Plot, PlotActions } from '../widgets/Plot'
 import { SampleFields } from './SampleFields'
 
 export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
+  const tr = useText()
+
   const rows = useData((s) => s.dataRows)
   const plotId = useChartId()
   const { plot, formProps } = usePlot<LineOptions>(plotId, generate, {
@@ -81,34 +84,56 @@ export function BasicLinePlot({ stacked = false }: { stacked?: boolean }) {
       <FormPanel>
         <Form<LineOptions> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <SampleFields stacked={stacked} />
-          <Form.Item label="折线统计量和图形设置">
+          <Form.Item label={tr('折线统计量和图形设置', 'Line statistic and appearance')}>
             <Space.Compact className="w-full">
               <Form.Item noStyle name="statistic">
-                <Select aria-label="统计量" className="w-full" options={statisticOptions} />
+                <Select
+                  aria-label={tr('统计量', 'Statistic')}
+                  className="w-full"
+                  options={statisticOptions(tr)}
+                />
               </Form.Item>
               <Form.Item noStyle name="smooth">
-                <Select aria-label="曲线平滑" className="w-full" placeholder="曲线平滑">
-                  <Select.Option value={true}>启用曲线平滑</Select.Option>
-                  <Select.Option value={false}>关闭曲线平滑</Select.Option>
+                <Select
+                  aria-label={tr('曲线平滑', 'Line smoothing')}
+                  className="w-full"
+                  placeholder={tr('曲线平滑', 'Line smoothing')}
+                >
+                  <Select.Option value={true}>{tr('启用曲线平滑', 'Smooth lines')}</Select.Option>
+                  <Select.Option value={false}>
+                    {tr('关闭曲线平滑', 'Straight lines')}
+                  </Select.Option>
                 </Select>
               </Form.Item>
               <Form.Item noStyle name="label">
-                <Select aria-label="数据标签" className="w-full" placeholder="数据标签">
-                  <Select.Option value={true}>显示数据标签</Select.Option>
-                  <Select.Option value={false}>隐藏数据标签</Select.Option>
+                <Select
+                  aria-label={tr('数据标签', 'Data labels')}
+                  className="w-full"
+                  placeholder={tr('数据标签', 'Data labels')}
+                >
+                  <Select.Option value={true}>{tr('显示数据标签', 'Show labels')}</Select.Option>
+                  <Select.Option value={false}>{tr('隐藏数据标签', 'Hide labels')}</Select.Option>
                 </Select>
               </Form.Item>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="Y 轴数值范围">
+          <Form.Item label={tr('Y 轴数值范围', 'Y-axis range')}>
             <Space.Compact className="w-full">
-              <Space.Addon className="text-nowrap">最小值</Space.Addon>
+              <Space.Addon className="text-nowrap">{tr('最小值', 'Minimum')}</Space.Addon>
               <Form.Item noStyle name="minY">
-                <InputNumber aria-label="Y 轴最小值" className="w-full!" placeholder="默认自动" />
+                <InputNumber
+                  aria-label={tr('Y 轴最小值', 'Y-axis minimum')}
+                  className="w-full!"
+                  placeholder={tr('默认自动', 'Automatic')}
+                />
               </Form.Item>
-              <Space.Addon className="text-nowrap">最大值</Space.Addon>
+              <Space.Addon className="text-nowrap">{tr('最大值', 'Maximum')}</Space.Addon>
               <Form.Item noStyle name="maxY">
-                <InputNumber aria-label="Y 轴最大值" className="w-full!" placeholder="默认自动" />
+                <InputNumber
+                  aria-label={tr('Y 轴最大值', 'Y-axis maximum')}
+                  className="w-full!"
+                  placeholder={tr('默认自动', 'Automatic')}
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

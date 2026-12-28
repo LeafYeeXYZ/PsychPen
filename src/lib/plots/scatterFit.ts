@@ -1,6 +1,7 @@
 import ecStat from 'echarts-stat'
 
 import type { DataRow } from '../../types'
+import { tx } from '../locale'
 import { formatCoefficient } from '../utils'
 import type { regressionLabels } from './options'
 
@@ -8,7 +9,7 @@ export function scatterPoints(
   rows: DataRow[],
   x: string,
   y: string,
-  regression: keyof typeof regressionLabels,
+  regression: keyof ReturnType<typeof regressionLabels>,
 ) {
   const points: number[][] = []
   const required = regression === 'none' ? 0 : regression === 'polynomial' ? 3 : 2
@@ -17,17 +18,31 @@ export function scatterPoints(
     const a = row[x],
       b = row[y]
     if (typeof a !== 'number' || typeof b !== 'number') continue
-    if (regression === 'logarithmic' && a <= 0) throw new Error('对数回归要求所有有效 X 值为正数')
-    if (regression === 'exponential' && b <= 0) throw new Error('指数回归要求所有有效 Y 值为正数')
+    if (regression === 'logarithmic' && a <= 0)
+      throw new Error(
+        tx('对数回归要求所有有效 X 值为正数', 'Logarithmic regression requires positive X values.'),
+      )
+    if (regression === 'exponential' && b <= 0)
+      throw new Error(
+        tx('指数回归要求所有有效 Y 值为正数', 'Exponential regression requires positive Y values.'),
+      )
     if (levels.size < required) levels.add(a)
     points.push([a, b])
   }
-  if (!points.length) throw new Error('没有可绘制的完整数值记录')
-  if (levels.size < required) throw new Error(`绘制该回归线至少需要 ${required} 个不同的 X 值`)
+  if (!points.length)
+    throw new Error(tx('没有可绘制的完整数值记录', 'No complete numeric cases to plot.'))
+  if (levels.size < required)
+    throw new Error(
+      tx(
+        '绘制该回归线至少需要 {0} 个不同的 X 值',
+        'This fit requires at least {0} distinct X values.',
+        required,
+      ),
+    )
   return points
 }
 
-type Fit = Exclude<keyof typeof regressionLabels, 'none'>
+type Fit = Exclude<keyof ReturnType<typeof regressionLabels>, 'none'>
 
 function origin(points: number[][], dimension: number) {
   let min = Infinity,
@@ -85,7 +100,7 @@ function equation(method: Fit, parameter: unknown, x0: number) {
       return `${formatCoefficient(parameter.gradient)}${term}${signed(parameter.intercept)}`
     }
   }
-  throw new Error('无法读取回归系数')
+  throw new Error(tx('无法读取回归系数', 'Could not read the regression coefficients.'))
 }
 
 /** 为时间戳等大基数变量平移坐标。回归类型、权重和原图使用的单位保持不变。 */
@@ -109,7 +124,9 @@ export function fitScatter(points: number[][], method: Fit) {
     fitted.length !== points.length ||
     !fitted.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
   )
-    throw new Error('无法拟合回归线，请检查数据和回归类型')
+    throw new Error(
+      tx('无法拟合回归线，请检查数据和回归类型', 'Check the data and regression type.'),
+    )
   return {
     points: fitted,
     expression: `${shifted('y', y0)} = ${equation(method, fit.parameter, x0)}`,

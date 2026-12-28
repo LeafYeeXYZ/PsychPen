@@ -11,7 +11,9 @@ import {
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useText, useLanguage } from '../../hooks/useLanguage'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
+import { menuName } from '../../lib/menu'
 import {
   bookItems,
   checks,
@@ -34,16 +36,29 @@ import { useNarrowSheet } from '../widgets/SheetDialog'
 const ChartPanel = lazy(() =>
   import('../widgets/ReportChart').then((m) => ({ default: m.ChartPanel })),
 )
-const kinds = { table: '表格', chart: '插图', original: '整份报告' }
 
 function TablePreview({ table, settings }: { table: ResultTable; settings: BookSettings }) {
+  const tr = useText()
+
   const [status, tell] = useState('')
   async function copy(exact: boolean) {
     try {
       await navigator.clipboard.writeText(sheetText(table, settings, exact))
-      tell(exact ? '已复制未取整数值，区间上下限分列' : '已按预览格式复制，可粘贴到电子表格')
+      tell(
+        exact
+          ? tr(
+              '已复制未取整数值，区间上下限分列',
+              'Copied full precision values with separate interval bounds.',
+            )
+          : tr(
+              '已按预览格式复制，可粘贴到电子表格',
+              'Copied the formatted table for pasting into a spreadsheet.',
+            ),
+      )
     } catch {
-      tell('无法访问剪贴板，请允许复制或下载文件')
+      tell(
+        tr('无法访问剪贴板，请允许复制或下载文件', 'Allow clipboard access or download the file.'),
+      )
     }
   }
   return (
@@ -55,10 +70,10 @@ function TablePreview({ table, settings }: { table: ResultTable; settings: BookS
       />
       <div className="sheet-actions book-copy">
         <button type="button" className="action-button" onClick={() => void copy(false)}>
-          <ClipboardCopy size={14} /> 复制表格
+          <ClipboardCopy size={14} /> {tr('复制表格', 'Copy table')}
         </button>
         <button type="button" className="action-button" onClick={() => void copy(true)}>
-          <Table2 size={14} /> 复制未取整数值
+          <Table2 size={14} /> {tr('复制未取整数值', 'Copy full precision')}
         </button>
         <span role="status">{status}</span>
       </div>
@@ -67,12 +82,25 @@ function TablePreview({ table, settings }: { table: ResultTable; settings: BookS
 }
 
 export default function Builder({ entries, back }: { entries: Entry[]; back: () => void }) {
+  const tr = useText()
+  const language = useLanguage()
+  const kinds = {
+    table: tr('表格', 'Table'),
+    chart: tr('插图', 'Figure'),
+    original: tr('整份报告', 'Full report'),
+  }
+  const tabs = {
+    图表: tr('图表', 'Contents'),
+    编辑: tr('编辑', 'Edit'),
+    预览: tr('预览', 'Preview'),
+  }
+
   const narrow = useNarrowSheet()
   const [mode, setMode] = useState<'图表' | '编辑' | '预览'>('预览')
   const study = useData((s) => s.study)
   const [items, setItems] = useState(() => bookItems(entries))
   const [key, select] = useState(items[0].key)
-  const [settings, set] = useState(initialSettings)
+  const [settings, set] = useState({ ...initialSettings, title: '' })
   const [progress, update] = useState('')
   const [message, tell] = useState('')
   const operation = useRef<AbortController | null>(null)
@@ -114,13 +142,15 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
     const controller = new AbortController()
     operation.current = controller
     tell('')
-    update('正在整理报告')
+    update(tr('正在整理报告', 'Preparing report'))
     try {
       const result = await generateBook(content, settings, kind, controller.signal, update)
       controller.signal.throwIfAborted()
       saveBook(result, settings.title, kind)
     } catch (e) {
-      tell(controller.signal.aborted ? '已取消导出' : uiText(errorMessage(e)))
+      tell(
+        controller.signal.aborted ? tr('已取消导出', 'Export canceled') : uiText(errorMessage(e)),
+      )
     } finally {
       controller.abort()
       operation.current = null
@@ -133,16 +163,22 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
         <button
           type="button"
           className="action-button"
-          aria-label="返回记录"
-          title="返回记录"
+          aria-label={tr('返回记录', 'Back to history')}
+          title={tr('返回记录', 'Back to history')}
           disabled={busy}
           onClick={back}
         >
-          <ArrowLeft size={16} /> {!narrow && '返回记录'}
+          <ArrowLeft size={16} /> {!narrow && tr('返回记录', 'Back to history')}
         </button>
         {!narrow && (
           <span>
-            {entries.length} 条记录 · 已选 {content.length} / {items.length} 项
+            {tr(
+              '{0} 条记录 · 已选 {1} / {2} 项',
+              'Records: {0} · Selected: {1} of {2}',
+              entries.length,
+              content.length,
+              items.length,
+            )}
           </span>
         )}
         {busy ? (
@@ -153,7 +189,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               className="action-button"
               onClick={() => operation.current?.abort()}
             >
-              <Square size={14} /> 取消导出
+              <Square size={14} /> {tr('取消导出', 'Cancel export')}
             </button>
           </>
         ) : (
@@ -172,7 +208,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               disabled={!content.length}
               onClick={() => void download('docx')}
             >
-              <Download size={15} /> 导出 Word
+              <Download size={15} /> {tr('导出 Word', 'Export Word')}
             </button>
           </>
         )}
@@ -183,7 +219,11 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
         </p>
       )}
       {narrow && (
-        <div role="group" aria-label="编排视图" className="panel-options book-tabs">
+        <div
+          role="group"
+          aria-label={tr('编排视图', 'Report view')}
+          className="panel-options book-tabs"
+        >
           {(['图表', '编辑', '预览'] as const).map((tab) => (
             <button
               type="button"
@@ -191,7 +231,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               aria-pressed={mode === tab}
               onClick={() => changeMode(tab)}
             >
-              {tab}
+              {tabs[tab]}
               {tab === '图表' && ` ${content.length}/${items.length}`}
             </button>
           ))}
@@ -209,13 +249,13 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               checked={content.length === items.length}
               onChange={(e) => setItems(items.map((v) => ({ ...v, included: e.target.checked })))}
             />
-            全选 · 图表顺序
+            {tr('全选 · 图表顺序', 'Select all · Output order')}
           </label>
           {items.map((v, i) => (
             <div key={v.key} className="record-item" data-active={key === v.key} id={prefix + i}>
               <input
                 type="checkbox"
-                aria-label={'纳入第 ' + (i + 1) + ' 项 ' + v.title}
+                aria-label={tr('纳入第 {0} 项 {1}', 'Include item {0} · {1}', i + 1, v.title)}
                 checked={v.included}
                 onChange={(e) => edit(v, { included: e.target.checked })}
               />
@@ -228,12 +268,16 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 }}
               >
                 <strong>
-                  {i + 1}　{v.title.trim() || methods[v.source.method]}
+                  {i + 1}　{v.title.trim() || menuName(methods[v.source.method], language)}
                 </strong>
-                <span>{v.source.columns.join('、') || methods[v.source.method]}</span>
+                <span>
+                  {v.source.columns.join(tr('、', ', ')) ||
+                    menuName(methods[v.source.method], language)}
+                </span>
                 <small>
-                  {kinds[v.kind]} · {isCurrent(v.source, study) ? '当前' : '历史'} ·{' '}
-                  {v.source.inputRows} 行
+                  {kinds[v.kind]} ·{' '}
+                  {isCurrent(v.source, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}
+                  {v.source.inputRows} {tr('行', 'rows')}
                 </small>
               </button>
             </div>
@@ -242,20 +286,20 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
         <div ref={editor} className="book-editor">
           <div className="book-form">
             <label>
-              报告标题
+              {tr('报告标题', 'Report title')}
               <input
                 maxLength={160}
                 value={settings.title}
-                placeholder={initialSettings.title}
+                placeholder={tr('统计分析报告', 'Statistical report')}
                 onChange={(e) => set({ ...settings, title: e.target.value })}
               />
             </label>
             <StudySelect<number>
-              title="小数位"
+              title={tr('小数位', 'Decimal places')}
               value={settings.digits}
               disabled={busy}
               set={(digits) => set({ ...settings, digits })}
-              choices={[2, 3, 4, 5, 6].map((n) => [n, n + ' 位'])}
+              choices={[2, 3, 4, 5, 6].map((n) => [n, tr('{0} 位', '{0} places', n)])}
             />
           </div>
           <div className="book-options">
@@ -265,7 +309,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 checked={settings.stars}
                 onChange={(e) => set({ ...settings, stars: e.target.checked })}
               />
-              显著性星号
+              {tr('显著性星号', 'Significance stars')}
             </label>
             <label>
               <input
@@ -273,12 +317,15 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 checked={settings.provenance}
                 onChange={(e) => set({ ...settings, provenance: e.target.checked })}
               />
-              标注分析来源
+              {tr('标注分析来源', 'Show analysis details')}
             </label>
             <details>
-              <summary>文末说明{settings.note.trim() && ' · 已填写'}</summary>
+              <summary>
+                {tr('文末说明', 'End note')}
+                {settings.note.trim() && tr(' · 已填写', ' · Added')}
+              </summary>
               <textarea
-                aria-label="文末说明"
+                aria-label={tr('文末说明', 'End note')}
                 rows={2}
                 maxLength={2500}
                 value={settings.note}
@@ -288,12 +335,12 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
           </div>
           {warnings.length > 0 && (
             <p role="status" className="book-review">
-              请核对　{warnings.join(' · ')}
+              {tr('请核对', 'Review')}　{warnings.join(' · ')}
             </p>
           )}
           <div className="sheet-actions book-order">
             <strong>
-              第 {position + 1} 项 · {kinds[item.kind]}
+              {tr('第 {0} 项 · {1}', 'Item {0} · {1}', position + 1, kinds[item.kind])}
             </strong>
             <button
               type="button"
@@ -301,7 +348,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               disabled={!position}
               onClick={() => shift(-1)}
             >
-              <ArrowUp size={14} /> 上移
+              <ArrowUp size={14} /> {tr('上移', 'Move up')}
             </button>
             <button
               type="button"
@@ -309,56 +356,73 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
               disabled={position === items.length - 1}
               onClick={() => shift(1)}
             >
-              <ArrowDown size={14} /> 下移
+              <ArrowDown size={14} /> {tr('下移', 'Move down')}
             </button>
           </div>
           <p className="book-info">
-            {methods[source.method]} · {new Date(source.created).toLocaleString('zh-CN')} ·{' '}
-            {source.recipe.filter ? '筛选 ' + source.recipe.filter : '未筛选'} · {source.inputRows}{' '}
-            行
+            {menuName(methods[source.method], language)} ·{' '}
+            {new Date(source.created).toLocaleString(language)} ·{' '}
+            {source.recipe.filter
+              ? tr('筛选 {0}', 'Filter: {0}', source.recipe.filter)
+              : tr('未筛选', 'Unfiltered')}{' '}
+            · {source.inputRows} {tr('行', 'rows')}
           </p>
           <label>
-            本项标题
+            {tr('本项标题', 'Item title')}
             <input
               maxLength={160}
-              placeholder={methods[source.method]}
+              placeholder={menuName(methods[source.method], language)}
               value={item.title}
               onChange={(e) => edit(item, { title: e.target.value })}
             />
           </label>
           <label>
-            本项注释
+            {tr('本项注释', 'Item note')}
             <input
               maxLength={1500}
               value={item.note}
-              placeholder="可补充筛选条件、计分或样本差异"
+              placeholder={tr(
+                '可补充筛选条件、计分或样本差异',
+                'Add filters, scoring rules or sample differences',
+              )}
               onChange={(e) => edit(item, { note: e.target.value })}
             />
           </label>
           {(!narrow || mode === '预览') && (
             <>
-              <h3>{active?.caption ?? '本项未勾选，导出时将跳过'}</h3>
+              <h3>
+                {active?.caption ??
+                  tr('本项未勾选，导出时将跳过', 'This item is excluded from the export.')}
+              </h3>
               {item.kind === 'table' ? (
                 <TablePreview key={key} table={item.table} settings={settings} />
               ) : item.kind === 'chart' ? (
                 <div className="book-chart">
-                  <Suspense fallback={<Activity label="正在生成图表预览" />}>
+                  <Suspense
+                    fallback={<Activity label={tr('正在生成图表预览', 'Creating chart preview')} />}
+                  >
                     <ChartPanel chart={item.chart} />
                   </Suspense>
                 </div>
               ) : (
                 <div className="book-original">
-                  <Result result={source.report} title="原始报告" />
+                  <Result result={source.report} title={tr('原始报告', 'Original report')} />
                 </div>
               )}
-              {!!active?.notes.length && <p className="book-notes">注　{active.notes.join(' ')}</p>}
+              {!!active?.notes.length && (
+                <p className="book-notes">
+                  {tr('注', 'Note.')}　{active.notes.join(' ')}
+                </p>
+              )}
             </>
           )}
         </div>
       </fieldset>
       <p className="sheet-foot">
-        勾选要导出的内容，选中标题可调整顺序和注释。p 值至少保留三位，星号按未取整的 p
-        值判定。离开编排后不保留编辑
+        {tr(
+          '勾选要导出的内容，选中标题可调整顺序和注释。p 值至少保留三位，星号按未取整的 p 值判定。离开编排后不保留编辑',
+          'Select items for export. Select a title to reorder it or add notes. P values show at least three decimals. Stars use full precision. Edits last until you close the builder.',
+        )}
       </p>
     </>
   )

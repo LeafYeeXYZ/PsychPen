@@ -1,6 +1,8 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
 
+import { useText } from '../../hooks/useLanguage'
+
 const narrow = () => matchMedia('(max-width: 46rem)')
 function subscribe(listener: () => void) {
   const query = narrow()
@@ -22,6 +24,8 @@ export function SheetDialog({
   close: () => void
   compact?: boolean
 }) {
+  const tr = useText()
+
   const id = useId()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -51,7 +55,12 @@ export function SheetDialog({
     >
       <div className="sheet-title">
         <h2 id={id}>{title}</h2>
-        <button type="button" className="action-button" aria-label="关闭" onClick={close}>
+        <button
+          type="button"
+          className="action-button"
+          aria-label={tr('关闭', 'Close')}
+          onClick={close}
+        >
           <X size={17} aria-hidden />
         </button>
       </div>

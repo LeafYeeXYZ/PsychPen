@@ -1,7 +1,11 @@
 import { Maximize2, Minimize2 } from 'lucide-react'
 
+import { useText } from '../../hooks/useLanguage'
+
 export function ExpandResult({ expanded, toggle }: { expanded: boolean; toggle: () => void }) {
-  const label = expanded ? '返回设置' : '展开结果'
+  const tr = useText()
+
+  const label = expanded ? tr('返回设置', 'Back to settings') : tr('展开结果', 'Expand results')
   const Icon = expanded ? Minimize2 : Maximize2
   return (
     <button
@@ -10,10 +14,10 @@ export function ExpandResult({ expanded, toggle }: { expanded: boolean; toggle: 
       onClick={toggle}
       aria-pressed={expanded}
       aria-label={label}
-      title={expanded ? '返回设置 (Esc)' : label}
+      title={expanded ? tr('返回设置 (Esc)', 'Back to settings (Esc)') : label}
     >
       <Icon size={16} aria-hidden />
-      {expanded && <span>返回设置</span>}
+      {expanded && <span>{tr('返回设置', 'Back to settings')}</span>}
     </button>
   )
 }

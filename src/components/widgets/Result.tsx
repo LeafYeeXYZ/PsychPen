@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 
+import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
 import { renderMarkdown } from '../../lib/markdown'
 
@@ -9,25 +10,27 @@ export function Result({
   result,
   fitHeight,
   focus,
-  title = '统计结果',
+  title,
 }: {
   result: string
   fitHeight?: boolean
   focus?: { table?: number; row?: number }
   title?: string
 }) {
+  const tr = useText()
+
   // srcdoc 不继承站点样式，手动主题也可能与系统偏好不同。
   const scheme = useStates((s) => (s.isDarkMode ? 'dark' : 'light'))
   const body = useMemo(() => renderMarkdown(result), [result])
   const observer = useRef<ResizeObserver | null>(null)
   useEffect(() => () => observer.current?.disconnect(), [])
-  const html = `<!doctype html><html lang="zh-CN" class="${scheme}${fitHeight ? ' chat' : ''}">
+  const html = `<!doctype html><html lang="${/\p{Script=Han}/u.test(result.trimStart().split('\n', 1)[0]) ? 'zh-CN' : 'en'}" class="${scheme}${fitHeight ? ' chat' : ''}">
  <head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; base-uri 'none'">
  <style>${themeCss}</style></head>
  <body>${body}</body></html>`
   return (
     <iframe
-      title={title}
+      title={title ?? tr('统计结果', 'Results')}
       className="size-full"
       style={{ colorScheme: scheme }}
       sandbox="allow-same-origin"
@@ -45,7 +48,10 @@ export function Result({
                 if (node.scrollWidth > node.clientWidth) {
                   node.tabIndex = 0
                   node.setAttribute('role', 'region')
-                  node.setAttribute('aria-label', `表 ${i + 1}，可横向滚动`)
+                  node.setAttribute(
+                    'aria-label',
+                    tr('表 {0}，可横向滚动', 'Table {0}, scroll horizontally', i + 1),
+                  )
                 } else {
                   node.removeAttribute('tabindex')
                   node.removeAttribute('role')

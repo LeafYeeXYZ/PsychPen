@@ -2,6 +2,7 @@ import { Form } from 'antd'
 
 import { useChartId } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
+import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { FormPanel } from '../widgets/FormPanel'
 import { Plot, PlotActions } from '../widgets/Plot'
@@ -11,6 +12,8 @@ import { prepare3DPlot } from './webgl'
 type Option = ScatterOptions & { zVar: string; zLabel?: string }
 
 export function ThreeDScatterPlot() {
+  const tr = useText()
+
   const dataRows = useData((state) => state.dataRows)
   const plotId = useChartId()
   function generate(values: Option) {
@@ -23,7 +26,8 @@ export function ThreeDScatterPlot() {
           typeof row[zVar] === 'number',
       )
       .map((row) => [row[xVar], row[yVar], row[zVar]])
-    if (!points.length) throw new Error('没有可绘制的完整数值记录')
+    if (!points.length)
+      throw new Error(tr('没有可绘制的完整数值记录', 'No complete numeric cases to plot.'))
     const { axisStyle, viewControl, render } = prepare3DPlot(plotId, 220)
     render({
       xAxis3D: {

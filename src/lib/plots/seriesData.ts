@@ -1,6 +1,7 @@
 import type { DataRow } from '../../types'
 import { sortGroupLabels } from '../calculates/groups'
 import { numericValue } from '../checkers'
+import { tx } from '../locale'
 import { max, mean, median, min, std, sum } from '../statistics'
 import { barGroups } from './columns'
 import {
@@ -11,7 +12,7 @@ import {
   type statistics,
 } from './options'
 
-export type Statistic = keyof typeof statistics
+export type Statistic = keyof ReturnType<typeof statistics>
 export interface Samples {
   type: 'peer' | 'independent'
   variables?: string[]
@@ -31,7 +32,7 @@ export interface LineOptions extends Samples {
 interface BarSettings {
   xLabel?: string
   yLabel?: string
-  label: keyof typeof barLabels
+  label: keyof ReturnType<typeof barLabels>
   error: (typeof errorMultipliers)[number]
   maxY?: number
 }
@@ -59,10 +60,13 @@ export function summarize(values: number[], statistic: Statistic) {
 
 export function selectedColumns(values: Samples) {
   if (values.type === 'peer') {
-    if (!values.variables?.length) throw new Error('请选择配对变量')
+    if (!values.variables?.length) throw new Error(tx('请选择配对变量', 'Select paired variables'))
     return { variables: values.variables, group: undefined }
   }
-  if (!values.dataVar || !values.groupVar) throw new Error('请选择数据变量和分组变量')
+  if (!values.dataVar || !values.groupVar)
+    throw new Error(
+      tx('请选择数据变量和分组变量', 'Select a numeric variable and a grouping variable.'),
+    )
   return { variables: [values.dataVar], group: values.groupVar }
 }
 
@@ -95,10 +99,15 @@ export function lineData(rows: DataRow[], values: LineOptions) {
     }
     if (buckets.size) lines.set(name, buckets)
   }
-  if (!lines.size) throw new Error('没有可用于绘图的记录')
+  if (!lines.size) throw new Error(tx('没有可用于绘图的记录', 'No observations to plot.'))
   const x = group ? sortGroupLabels(categories, numericGroup) : variables
   if (lines.size * x.length > 1_000_000)
-    throw new Error('折线和横轴类别组合过多，请减少分组或先筛选数据')
+    throw new Error(
+      tx(
+        '折线和横轴类别组合过多，请减少分组或先筛选数据',
+        'Too many combinations of lines and X-axis categories. Reduce groups or filter the data.',
+      ),
+    )
   const series = sortGroupLabels(lines.keys(), numericStack).map((name) => {
     const buckets = lines.get(name)
     return { name, data: x.map((key) => summarize(buckets?.get(key) ?? [], statistic)) }
@@ -112,7 +121,8 @@ export function lineData(rows: DataRow[], values: LineOptions) {
 }
 
 function barSummary(sample: number[]) {
-  if (!sample.length) throw new Error('没有可绘制的完整数值记录')
+  if (!sample.length)
+    throw new Error(tx('没有可绘制的完整数值记录', 'No complete numeric cases to plot.'))
   return { mean: mean(sample), sd: sample.length > 1 ? std(sample) : undefined }
 }
 
@@ -123,7 +133,8 @@ export function barData(rows: DataRow[], values: BasicBarOptions | GroupedBarOpt
   if (grouped) checkRange(values.minY, values.maxY)
   checkDistinct([...variables, ...(group ? [group] : [])])
   const { groups, keys } = barGroups(rows, group, variables, grouped ? values : undefined)
-  if (!keys.length) throw new Error('没有可绘制的完整数值记录')
+  if (!keys.length)
+    throw new Error(tx('没有可绘制的完整数值记录', 'No complete numeric cases to plot.'))
   const samples = keys.map((key) => {
     const records = groups.get(key) ?? []
     return variables.map((name) => barSummary(records.map((row) => numericValue(row[name]))))
@@ -168,7 +179,7 @@ export function spatialBarData(
     columns.set(String(x), column)
     groups.add(String(y))
   }
-  if (!columns.size) throw new Error('没有可绘制的完整记录')
+  if (!columns.size) throw new Error(tx('没有可绘制的完整记录', 'No complete cases to plot.'))
   const x = sortGroupLabels(columns.keys(), xNumeric)
   const y = sortGroupLabels(groups, yNumeric)
   const yIndex = new Map(y.map((name, i) => [name, i]))

@@ -3,6 +3,7 @@ import { STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
 import type { DataRow } from '../../types'
 import type { AnalysisOutput } from '../calculates/analysisResult'
 import { tx } from '../locale'
+import { menuName } from '../menu'
 import { shortId } from '../utils'
 import type { Recipe, Study } from './recipe'
 
@@ -82,7 +83,9 @@ export function filterEntries<T extends Pick<Entry, 'method' | 'columns'>>(
   const terms = query.normalize('NFKC').trim().toLowerCase().split(/\s+/)
   if (!terms[0]) return list
   return list.filter((x) => {
-    const words = [labels[x.method], ...x.columns].map((v) => v.normalize('NFKC').toLowerCase())
+    const words = [labels[x.method], menuName(labels[x.method], 'en'), ...x.columns].map((v) =>
+      v.normalize('NFKC').toLowerCase(),
+    )
     return terms.every((q) => words.some((w) => w.includes(q)))
   })
 }

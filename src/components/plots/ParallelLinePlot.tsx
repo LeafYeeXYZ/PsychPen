@@ -6,6 +6,7 @@ import { use as registerCharts } from 'echarts/core'
 
 import { useChartId, chartFor } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
+import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { numericValue } from '../../lib/checkers'
 import { FormPanel } from '../widgets/FormPanel'
@@ -26,6 +27,8 @@ type Option = {
 }
 
 export function ParallelLinePlot() {
+  const tr = useText()
+
   const dataCols = useData((state) => state.dataCols)
   const dataRows = useData((state) => state.dataRows)
   const plotId = useChartId()
@@ -34,7 +37,8 @@ export function ParallelLinePlot() {
     const filteredRows = dataRows.filter((row) =>
       variables.every((variable) => typeof row[variable] !== 'undefined'),
     )
-    if (!filteredRows.length) throw new Error('没有可绘制的完整记录')
+    if (!filteredRows.length)
+      throw new Error(tr('没有可绘制的完整记录', 'No complete cases to plot.'))
     const numeric = variables.map(
       (variable) => dataCols.find((col) => col.name === variable)?.type === '等距或等比数据',
     )
@@ -79,14 +83,25 @@ export function ParallelLinePlot() {
       <FormPanel>
         <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <Form.Item
-            label="变量（按 X 轴顺序多选）"
+            label={tr('变量（按 X 轴顺序多选）', 'Variables in X-axis order')}
             name="variables"
-            rules={[{ required: true, type: 'array', min: 2, message: '请至少选择两个变量' }]}
+            rules={[
+              {
+                required: true,
+                type: 'array',
+                min: 2,
+                message: tr('请至少选择两个变量', 'Select at least two variables.'),
+              },
+            ]}
           >
-            <VariableSelect placeholder="请选择变量" mode="multiple" kind="all" />
+            <VariableSelect
+              placeholder={tr('请选择变量', 'Select variables')}
+              mode="multiple"
+              kind="all"
+            />
           </Form.Item>
           <Form.Item
-            label="变量标签（默认使用变量名）"
+            label={tr('变量标签（默认使用变量名）', 'Labels (default to variable names)')}
             name="labels"
             rules={[
               ({ getFieldValue }) => ({
@@ -95,20 +110,26 @@ export function ParallelLinePlot() {
                     return Promise.resolve()
                   }
                   if (value.length !== getFieldValue('variables')?.length) {
-                    return Promise.reject(new Error('标签数量必须与变量数量相同'))
+                    return Promise.reject(
+                      new Error(tr('标签数量必须与变量数量相同', 'Enter one label per variable.')),
+                    )
                   }
                   return Promise.resolve()
                 },
               }),
             ]}
           >
-            <Select className="w-full" placeholder="请输入变量标签" mode="tags" />
+            <Select
+              className="w-full"
+              placeholder={tr('请输入变量标签', 'Enter variable labels')}
+              mode="tags"
+            />
           </Form.Item>
-          <Form.Item label="线宽度和颜色">
+          <Form.Item label={tr('线宽度和颜色', 'Line width and color')}>
             <Space.Compact block>
               <Form.Item name="lineWidth" noStyle>
                 <InputNumber
-                  aria-label="线宽"
+                  aria-label={tr('线宽', 'Line width')}
                   mode="spinner"
                   className="w-full!"
                   min={1}
@@ -118,7 +139,12 @@ export function ParallelLinePlot() {
               </Form.Item>
               <Space.Addon className="text-nowrap">px</Space.Addon>
               <Form.Item name="lineColor" noStyle>
-                <ColorPicker aria-label="线条颜色" className="w-full" showText format="hex" />
+                <ColorPicker
+                  aria-label={tr('线条颜色', 'Line color')}
+                  className="w-full"
+                  showText
+                  format="hex"
+                />
               </Form.Item>
             </Space.Compact>
           </Form.Item>

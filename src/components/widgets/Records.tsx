@@ -23,9 +23,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { rerun } from '../../hooks/records'
 import { showAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
+import { useText, useLanguage } from '../../hooks/useLanguage'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
 import { trackTask } from '../../lib/calculates/task'
 import { downloadFile, downloadReport } from '../../lib/download'
+import { tx } from '../../lib/locale'
+import { menuName } from '../../lib/menu'
 import {
   archiveSize,
   filterEntries,
@@ -42,24 +45,37 @@ import { Result } from './Result'
 import { SheetDialog, useNarrowSheet } from './SheetDialog'
 
 const Builder = lazy(() => import('../publication/Builder'))
-const origins = { manual: '手动计算', assistant: '助手计算', replay: '复算' }
 function reason(error: unknown) {
-  return error instanceof Error ? error.message : '操作失败，请重试'
+  return error instanceof Error ? error.message : tx('操作失败，请重试', 'Try again.')
 }
 type Job = { plan: Plan; previous?: Entry; original: boolean }
 type Preview = { text: string; incoming?: Plan[] }
 type Failure = { job: Job; message: string }
 
 function Summary({ item }: { item: Entry }) {
+  const tr = useText()
+
   const steps = describeSteps(item.recipe)
   return (
     <details className="record-info">
-      <summary>数据与参数 · PsychPen {item.app}</summary>
+      <summary>
+        {tr('数据与参数 · PsychPen', 'Data and settings · PsychPen')} {item.app}
+      </summary>
       <p>
-        数据集 {item.study.slice(0, 8)} · {item.revision ? '修订 ' + item.revision : '独立步骤'} ·
-        原表 {item.recipe.source.rows} 行
+        {tr('数据集', 'Dataset')} {item.study.slice(0, 8)} ·{' '}
+        {item.revision
+          ? tr('修订 {0}', 'Revision {0}', item.revision)
+          : tr('独立步骤', 'Imported steps')}{' '}
+        {tr('· 原表', '· Original')} {item.recipe.source.rows} {tr('行', 'rows')}
       </p>
-      {item.recipe.source.legacy && <p>从旧版保存的原表开始，早期计算列无法追溯</p>}
+      {item.recipe.source.legacy && (
+        <p>
+          {tr(
+            '从旧版保存的原表开始，早期计算列无法追溯',
+            'This table was saved in an earlier version. Older computed columns lack a history.',
+          )}
+        </p>
+      )}
       {steps.length ? (
         <ol>
           {steps.map((s, i) => (
@@ -67,7 +83,7 @@ function Summary({ item }: { item: Entry }) {
           ))}
         </ol>
       ) : (
-        <p>未配置数据预处理或筛选</p>
+        <p>{tr('未配置数据预处理或筛选', 'No preprocessing or filtering')}</p>
       )}
       <pre>{JSON.stringify(item.values, null, 2)}</pre>
     </details>
@@ -75,24 +91,37 @@ function Summary({ item }: { item: Entry }) {
 }
 
 function Comparison({ items }: { items: Entry[] }) {
+  const tr = useText()
+  const language = useLanguage()
+
   const steps = items.map((item) => describeSteps(item.recipe))
   return (
-    <div className="comparison" aria-label="两条分析对照">
+    <div className="comparison" aria-label={tr('两条分析对照', 'Compare two analyses')}>
       {items.map((item, i) => {
         const changes = steps[i].filter((s, k) => steps[1 - i][k] !== s)
         return (
-          <section key={item.id} className="record-reader" aria-label={i ? '较新记录' : '较早记录'}>
+          <section
+            key={item.id}
+            className="record-reader"
+            aria-label={i ? tr('较新记录', 'Newer result') : tr('较早记录', 'Earlier result')}
+          >
             <div className="record-heading">
               <h3>
-                {i ? '较新' : '较早'} · {methods[item.method]}
+                {i ? tr('较新', 'Newer') : tr('较早', 'Earlier')} ·{' '}
+                {menuName(methods[item.method], language)}
               </h3>
               <p>
-                {new Date(item.created).toLocaleString('zh-CN')} ·{' '}
-                {item.columns.join('、') || '见报告'}
+                {new Date(item.created).toLocaleString(language)} ·{' '}
+                {item.columns.join(tr('、', ', ')) || tr('见报告', 'See report')}
               </p>
               <p>
-                筛选后 {item.inputRows} 行
-                {item.complete != null && ' · 所选列完整 ' + item.complete + ' 行'}
+                {tr('筛选后', 'After filtering')} {item.inputRows} {tr('行', 'rows')}
+                {item.complete != null &&
+                  tr(
+                    ' · 所选列完整 {0} 行',
+                    ' · Complete across selected columns: {0}',
+                    item.complete,
+                  )}
               </p>
               {changes.length ? (
                 changes.map((s, k) => (
@@ -101,12 +130,21 @@ function Comparison({ items }: { items: Entry[] }) {
                   </p>
                 ))
               ) : (
-                <p>{steps[i].length === steps[1 - i].length ? '处理步骤相同' : '无其他处理步骤'}</p>
+                <p>
+                  {steps[i].length === steps[1 - i].length
+                    ? tr('处理步骤相同', 'Identical processing steps')
+                    : tr('无其他处理步骤', 'No other steps')}
+                </p>
               )}
               <Summary item={item} />
             </div>
             <div className="record-result">
-              <Result title={i ? '较新统计结果' : '较早统计结果'} result={item.report} />
+              <Result
+                title={
+                  i ? tr('较新统计结果', 'Newer analysis') : tr('较早统计结果', 'Earlier analysis')
+                }
+                result={item.report}
+              />
             </div>
           </section>
         )
@@ -116,6 +154,14 @@ function Comparison({ items }: { items: Entry[] }) {
 }
 
 export function RecordBook({ close, initial }: { close: () => void; initial?: Entry }) {
+  const tr = useText()
+  const language = useLanguage()
+  const origins = {
+    manual: tr('手动计算', 'Manual'),
+    assistant: tr('助手计算', 'Assistant'),
+    replay: tr('复算', 'Rerun'),
+  }
+
   const narrow = useNarrowSheet()
   const list = useData((s) => s.records)
   const study = useData((s) => s.study)
@@ -152,10 +198,15 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
   const selection = visible.filter((x) => set.has(x.id)).toReversed()
   const busy = !!progress
   const label = query.trim()
-    ? `已选 ${selection.length} / ${visible.length} 条匹配记录`
+    ? tr(
+        '已选 {0} / {1} 条匹配记录',
+        'Selected {0} of {1} matching records',
+        selection.length,
+        visible.length,
+      )
     : selection.length
-      ? '已选 ' + selection.length + ' 项'
-      : '选择记录'
+      ? tr('已选 {0} 项', 'Selected: {0}', selection.length)
+      : tr('选择记录', 'Select records')
   function showList() {
     showDetail(false)
     read(false)
@@ -179,10 +230,10 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
     try {
       for (const [i, job] of jobs.entries()) {
         if (signal.aborted || revision !== useData.getState().revision) break
-        const name = methods[job.plan.method]
+        const name = menuName(methods[job.plan.method], language)
         const stage = (stageText: string) =>
           update(`${i + 1} / ${jobs.length}　${name} · ${stageText}`)
-        stage('正在复算')
+        stage(tr('正在复算', 'Rerunning'))
         const untrack = trackTask(signal, stage)
         try {
           const result = await rerun(job.plan, job.original, signal, job.previous)
@@ -190,17 +241,28 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
           done++
         } catch (error) {
           if (signal.aborted) break
-          errors.push({ job, message: `第 ${i + 1} 项　${name} · ${reason(error)}` })
+          errors.push({
+            job,
+            message: tr('第 {0} 项　{1} · {2}', 'Item {0} · {1} · {2}', i + 1, name, reason(error)),
+          })
         } finally {
           untrack()
         }
       }
       const interrupted = signal.aborted
-        ? '已取消。'
+        ? tr('已取消。', 'Canceled. ')
         : revision !== useData.getState().revision
-          ? '数据已变化，已停止。'
+          ? tr('数据已变化，已停止。', 'Stopped because the data changed. ')
           : ''
-      tell(interrupted + `完成 ${done} 项，失败 ${errors.length} 项。已完成的结果保留在列表中`)
+      tell(
+        interrupted +
+          tr(
+            '完成 {0} 项，失败 {1} 项。已完成的结果保留在列表中',
+            'Completed: {0}. Failed: {1}. Completed results are in the list.',
+            done,
+            errors.length,
+          ),
+      )
       fail(retry ? [...failures.filter((x) => !jobs.includes(x.job)), ...errors] : errors)
       check([])
     } finally {
@@ -212,19 +274,20 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text)
-      tell('已复制报告')
+      tell(tr('已复制报告', 'Report copied'))
     } catch {
-      tell('无法复制，请下载 Markdown')
+      tell(tr('无法复制，请下载 Markdown', 'Download Markdown or allow clipboard access.'))
     }
   }
   async function upload(file: File) {
     if (!study || operation.current) return
     const controller = new AbortController()
     operation.current = controller
-    update('正在核对原始数据与分析步骤')
+    update(tr('正在核对原始数据与分析步骤', 'Checking source data and steps'))
     tell('')
     try {
-      if (file.size > maxBytes) throw new Error('步骤文件上限为 8 MiB')
+      if (file.size > maxBytes)
+        throw new Error(tr('步骤文件上限为 8 MiB', 'The steps file limit is 8 MiB'))
       const text = await file.text()
       if (controller.signal.aborted) return
       const incoming = readSteps(text, study.recipe.source)
@@ -255,11 +318,13 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
         title={
           <>
             <FilePenLine size={19} aria-hidden />
-            编排报告
+            {tr('编排报告', 'Build report')}
           </>
         }
       >
-        <Suspense fallback={<Activity label="正在准备报告编排" />}>
+        <Suspense
+          fallback={<Activity label={tr('正在准备报告编排', 'Preparing report builder')} />}
+        >
           <Builder entries={book} back={() => compose(undefined)} />
         </Suspense>
       </SheetDialog>
@@ -269,14 +334,14 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
       title={
         <>
           <History size={19} aria-hidden />
-          分析记录
+          {tr('分析记录', 'Analysis history')}
         </>
       }
       close={close}
     >
       <div className="record-tools" data-more={more}>
         <span>
-          {list.length} / {maxRecords} 条 · {used} / 8 MiB
+          {list.length} / {maxRecords} {tr('条 ·', 'records ·')} {used} / 8 MiB
         </span>
         <input
           ref={input}
@@ -298,7 +363,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
               onClick={() => operation.current?.abort()}
             >
               <Square size={14} />
-              取消复算
+              {tr('取消复算', 'Cancel rerun')}
             </button>
           </>
         ) : preview || remove || comparing ? (
@@ -311,7 +376,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
               confirm(false)
             }}
           >
-            返回记录
+            {tr('返回记录', 'Back to history')}
           </button>
         ) : (
           <>
@@ -321,19 +386,19 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
               disabled={!selection.length}
               onClick={() => compose(selection)}
             >
-              <FilePenLine size={14} /> 编排报告
+              <FilePenLine size={14} /> {tr('编排报告', 'Build report')}
             </button>
             {selection.length === 2 && (
               <button type="button" className="action-button" onClick={() => compare(true)}>
-                <Columns2 size={14} /> 对照两条
+                <Columns2 size={14} /> {tr('对照两条', 'Compare two')}
               </button>
             )}
             <button
               type="button"
               className="action-button record-more"
               aria-expanded={more}
-              aria-label="更多操作"
-              title="更多操作"
+              aria-label={tr('更多操作', 'More actions')}
+              title={tr('更多操作', 'More actions')}
               onClick={() => showMore(!more)}
             >
               <Ellipsis size={17} aria-hidden />
@@ -346,7 +411,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                 onClick={() => input.current?.click()}
               >
                 <Upload size={14} />
-                导入步骤
+                {tr('导入步骤', 'Import steps')}
               </button>
               <button
                 type="button"
@@ -362,7 +427,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                 }}
               >
                 <Download size={14} />
-                导出步骤
+                {tr('导出步骤', 'Export steps')}
               </button>
               <button
                 type="button"
@@ -373,7 +438,8 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                 }
               >
                 <Play size={14} />
-                按当前数据复算{selection.length ? ` · ${selection.length}` : ''}
+                {tr('按当前数据复算', 'Rerun on current data')}
+                {selection.length ? ` · ${selection.length}` : ''}
               </button>
               <button
                 type="button"
@@ -382,7 +448,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                 onClick={() => confirm(true)}
               >
                 <Trash2 size={14} />
-                删除
+                {tr('删除', 'Delete')}
               </button>
             </div>
           </>
@@ -405,7 +471,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                 disabled={busy}
                 onClick={() => void run([job], true)}
               >
-                单独重试
+                {tr('单独重试', 'Retry')}
               </button>
             </p>
           ))}
@@ -415,7 +481,13 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
         <Comparison items={selection} />
       ) : remove ? (
         <div className="sheet-body">
-          <p>确认删除所选的 {selection.length} 条本机记录？原始数据与当前报告会保留</p>
+          <p>
+            {tr(
+              '删除所选的 {0} 条本机记录？原始数据与当前报告会保留',
+              'Delete selected records ({0}) from this device? Your data and current report will be kept.',
+              selection.length,
+            )}
+          </p>
           <button
             type="button"
             className="action-button"
@@ -426,10 +498,10 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
               check([])
               confirm(false)
               fail([])
-              tell('已删除所选记录')
+              tell(tr('已删除所选记录', 'Selected records deleted'))
             }}
           >
-            确认删除
+            {tr('确认删除', 'Confirm deletion')}
           </button>
         </div>
       ) : preview ? (
@@ -437,7 +509,10 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
           {preview.incoming ? (
             <>
               <p>
-                原表匹配。将按文件内的设置和筛选独立复算，保留工作区当前设置。请先核对公式、随机种子与参数
+                {tr(
+                  '原表匹配。将按文件内的设置和筛选独立复算，保留工作区当前设置。请先核对公式、随机种子与参数',
+                  'Source table matched. Rerun with the imported settings and filters while preserving the workspace. Review formulas, random seeds and parameters first.',
+                )}
               </p>
               <button
                 type="button"
@@ -446,13 +521,16 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                   void run((preview.incoming ?? []).map((plan) => ({ plan, original: true })))
                 }
               >
-                按导入步骤复算 {preview.incoming.length} 项
+                {tr('按导入步骤复算 {0} 项', 'Rerun imported steps ({0})', preview.incoming.length)}
               </button>
             </>
           ) : (
             <>
               <p>
-                文件不含原始数据、报告、逐行概率、对话或接口密钥。列名、数据摘要、公式和筛选值可能敏感，请先检查下方内容
+                {tr(
+                  '文件不含原始数据、报告、逐行概率、对话或接口密钥。列名、数据摘要、公式和筛选值可能敏感，请先检查下方内容',
+                  'Review column names, summaries, formulas and filters before sharing. Raw data, reports, row probabilities, chats and keys are excluded.',
+                )}
               </p>
               <button
                 type="button"
@@ -460,11 +538,11 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                 onClick={() =>
                   downloadFile(
                     new Blob([preview.text], { type: 'application/json' }),
-                    'PsychPen-分析步骤.json',
+                    tr('PsychPen-分析步骤.json', 'PsychPen-analysis-steps.json'),
                   )
                 }
               >
-                下载 JSON
+                {tr('下载 JSON', 'Download JSON')}
               </button>
             </>
           )}
@@ -472,9 +550,12 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
         </div>
       ) : !list.length ? (
         <div className="sheet-body">
-          <h3>还没有分析记录</h3>
+          <h3>{tr('还没有分析记录', 'No analyses yet')}</h3>
           <p>
-            在统计页或通过助手完成计算后，就能在这里查看报告、恢复参数和批量复算。也可以导入与原表匹配的步骤
+            {tr(
+              '在统计页或通过助手完成计算后，就能在这里查看报告、恢复参数和批量复算。也可以导入与原表匹配的步骤',
+              'Run an analysis here or with the assistant to review reports and reuse settings. You can also import steps for the same source table.',
+            )}
           </p>
         </div>
       ) : (
@@ -487,8 +568,8 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                   type="search"
                   value={query}
                   disabled={busy}
-                  placeholder="搜索方法或变量"
-                  aria-label="搜索方法或变量"
+                  placeholder={tr('搜索方法或变量', 'Search methods or variables')}
+                  aria-label={tr('搜索方法或变量', 'Search methods or variables')}
                   onChange={(e) => {
                     search(e.target.value)
                     showDetail(false)
@@ -509,21 +590,27 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                     check([...next])
                   }}
                 />
-                全选 · {label}
+                {tr('全选 ·', 'Select all ·')} {label}
               </label>
             </div>
             {!visible.length && (
               <p className="empty-choice" role="status">
-                没有匹配记录，试试其他方法或变量名
+                {tr(
+                  '没有匹配记录，试试其他方法或变量名',
+                  'No matches. Try another method or variable.',
+                )}
               </p>
             )}
             {visible.map((x) => (
               <div key={x.id} className="record-item" data-active={x.id === item.id}>
                 <input
                   type="checkbox"
-                  aria-label={
-                    '选择第 ' + (list.length - list.indexOf(x)) + ' 条 ' + methods[x.method]
-                  }
+                  aria-label={tr(
+                    '选择第 {0} 条 {1}',
+                    'Select record {0} · {1}',
+                    list.length - list.indexOf(x),
+                    menuName(methods[x.method], language),
+                  )}
                   disabled={busy}
                   checked={set.has(x.id)}
                   onChange={(e) =>
@@ -542,11 +629,16 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                     if (narrow) queueMicrotask(() => back.current?.focus({ preventScroll: true }))
                   }}
                 >
-                  <strong title={methods[x.method]}>{methods[x.method]}</strong>
-                  <span title={x.columns.join('、')}>{x.columns.join('、') || '见报告'}</span>
+                  <strong title={menuName(methods[x.method], language)}>
+                    {menuName(methods[x.method], language)}
+                  </strong>
+                  <span title={x.columns.join(tr('、', ', '))}>
+                    {x.columns.join(tr('、', ', ')) || tr('见报告', 'See report')}
+                  </span>
                   <small>
-                    {isCurrent(x, study) ? '当前' : '历史'} · {x.inputRows} 行 ·{' '}
-                    {new Date(x.created).toLocaleTimeString('zh-CN')}
+                    {isCurrent(x, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}
+                    {x.inputRows} {tr('行 ·', 'rows ·')}{' '}
+                    {new Date(x.created).toLocaleTimeString(language)}
                   </small>
                 </button>
               </div>
@@ -561,7 +653,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                   className="action-button record-back"
                   onClick={showList}
                 >
-                  <ArrowLeft size={15} aria-hidden /> 返回列表
+                  <ArrowLeft size={15} aria-hidden /> {tr('返回列表', 'Back to list')}
                 </button>
                 <button
                   type="button"
@@ -575,42 +667,58 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                   {narrow ? (
                     reading ? (
                       <>
-                        <SlidersHorizontal size={14} /> 参数与操作
+                        <SlidersHorizontal size={14} /> {tr('参数与操作', 'Settings and actions')}
                       </>
                     ) : (
                       <>
-                        <FileText size={14} /> 查看报告
+                        <FileText size={14} /> {tr('查看报告', 'View report')}
                       </>
                     )
                   ) : reading ? (
                     <>
                       <Minimize2 size={14} />
-                      收起报告
+                      {tr('收起报告', 'Collapse report')}
                     </>
                   ) : (
                     <>
                       <Maximize2 size={14} />
-                      展开报告
+                      {tr('展开报告', 'Expand report')}
                     </>
                   )}
                 </button>
-                <h3>{methods[item.method]}</h3>
+                <h3>{menuName(methods[item.method], language)}</h3>
                 <p>
-                  {origins[item.origin]} · {new Date(item.created).toLocaleString('zh-CN')} ·{' '}
-                  {current ? '当前版本' : '历史结果，恢复参数后请重新计算'}
+                  {origins[item.origin]} · {new Date(item.created).toLocaleString(language)} ·{' '}
+                  {current
+                    ? tr('当前版本', 'Current version')
+                    : tr(
+                        '历史结果，恢复参数后请重新计算',
+                        'Historical result · Restore settings to recalculate',
+                      )}
                 </p>
                 <p>
-                  筛选后 {item.inputRows} 行
-                  {item.complete != null && '，所选列完整 ' + item.complete + ' 行'}
-                  。各模型实际样本量见报告
+                  {tr('筛选后', 'After filtering')} {item.inputRows} {tr('行', 'rows')}
+                  {item.complete != null &&
+                    tr(
+                      '，所选列完整 {0} 行',
+                      ', complete cases across selected columns: {0}',
+                      item.complete,
+                    )}
+                  {tr('。各模型实际样本量见报告', '. See the report for each model’s sample size.')}
                 </p>
                 {item.previous && (
                   <p>
-                    上次筛选后 {item.previous.inputRows} 行
-                    {item.previous.complete != null && '，完整 ' + item.previous.complete + ' 行'}
+                    {tr('上次筛选后', 'Previously filtered')} {item.previous.inputRows}{' '}
+                    {tr('行', 'rows')}
+                    {item.previous.complete != null &&
+                      tr('，完整 {0} 行', ', complete: {0}', item.previous.complete)}
                   </p>
                 )}
-                {item.recipe.filter && <p>筛选　{item.recipe.filter}</p>}
+                {item.recipe.filter && (
+                  <p>
+                    {tr('筛选', 'Filter')}　{item.recipe.filter}
+                  </p>
+                )}
                 <Summary key={item.id} item={item} />
                 <div className="sheet-actions">
                   <button
@@ -619,7 +727,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                     disabled={busy}
                     onClick={() => compose([item])}
                   >
-                    <FilePenLine size={14} /> 编排本条
+                    <FilePenLine size={14} /> {tr('编排本条', 'Build from this result')}
                   </button>
                   <button
                     type="button"
@@ -628,7 +736,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                     onClick={() => restore(item)}
                   >
                     <Check size={14} />
-                    恢复参数
+                    {tr('恢复参数', 'Restore settings')}
                   </button>
                   <button
                     type="button"
@@ -637,7 +745,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                     onClick={() => void run([{ plan: item, previous: item, original: false }])}
                   >
                     <RotateCcw size={14} />
-                    当前复算
+                    {tr('当前复算', 'Rerun now')}
                   </button>
                   {!current && (
                     <button
@@ -646,7 +754,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                       disabled={busy}
                       onClick={() => void run([{ plan: item, previous: item, original: true }])}
                     >
-                      按原步骤复算
+                      {tr('按原步骤复算', 'Rerun original steps')}
                     </button>
                   )}
                   <button
@@ -655,12 +763,14 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
                     onClick={() => void copy(item.report)}
                   >
                     <Copy size={14} />
-                    复制
+                    {tr('复制', 'Copy')}
                   </button>
                   <button
                     type="button"
                     className="action-button"
-                    onClick={() => downloadReport(methods[item.method], item.report)}
+                    onClick={() =>
+                      downloadReport(menuName(methods[item.method], language), item.report)
+                    }
                   >
                     <Download size={14} />
                     Markdown
@@ -676,13 +786,22 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
       )}
       <p className="sheet-foot record-foot">
         <span>
-          {list.length} / {maxRecords} 条 · {used} / 8 MiB
+          {list.length} / {maxRecords} {tr('条 ·', 'records ·')} {used} / 8 MiB
         </span>
         {comparing
-          ? '突出显示不同的数据处理步骤。完整行数供核对，各模型实际样本量见报告'
+          ? tr(
+              '突出显示不同的数据处理步骤。完整行数供核对，各模型实际样本量见报告',
+              'Different processing steps are highlighted. See the reports for model sample sizes.',
+            )
           : query.trim()
-            ? '全选、编排、对照、复算和删除仅限匹配记录。清空搜索可查看全部勾选'
-            : '勾选记录可编排报告，勾选两条可对照。记录保存在本机，超限移出最早记录，清除或替换数据时一并清除'}
+            ? tr(
+                '全选、编排、对照、复算和删除仅限匹配记录。清空搜索可查看全部勾选',
+                'Actions apply to matching records. Clear the search to see all selections.',
+              )
+            : tr(
+                '勾选记录可编排报告，勾选两条可对照。记录保存在本机，超限移出最早记录，清除或替换数据时一并清除',
+                'Select records to build a report or two to compare. History is stored locally. Older records expire at the limit. Clearing or replacing data clears history.',
+              )}
       </p>
     </SheetDialog>
   )

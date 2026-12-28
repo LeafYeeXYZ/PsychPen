@@ -5,6 +5,7 @@ import { use as registerCharts } from 'echarts/core'
 
 import { useChartId, chartFor } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
+import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { pieSlices } from '../../lib/plots/columns'
 import { pieLabels } from '../../lib/plots/options'
@@ -20,17 +21,19 @@ type Option = {
   /** 自定义标签 */
   labels?: string[]
   /** 自定义图例 */
-  label: keyof typeof pieLabels
+  label: keyof ReturnType<typeof pieLabels>
 }
 
 export function BasicPiePlot() {
+  const tr = useText()
+
   const dataRows = useData((state) => state.dataRows)
   const plotId = useChartId()
   function generate(values: Option) {
     const { variable, labels, label } = values
     const chart = chartFor(document.getElementById(plotId))
     const compact = chart.getWidth() < 520
-    const formatter = pieLabels[label].formatter
+    const formatter = pieLabels(tr)[label].formatter
     const option: EChartsOption = {
       legend: {
         orient: compact ? 'horizontal' : 'vertical',
@@ -76,23 +79,37 @@ export function BasicPiePlot() {
         <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <Form.Item
             name="variable"
-            label="变量"
-            rules={[{ required: true, message: '请选择变量' }]}
+            label={tr('变量', 'Variable')}
+            rules={[{ required: true, message: tr('请选择变量', 'Select variables') }]}
           >
-            <VariableSelect placeholder="请选择变量" kind="group" />
+            <VariableSelect placeholder={tr('请选择变量', 'Select variables')} kind="group" />
           </Form.Item>
-          <Form.Item name="label" label="图例" rules={[{ required: true, message: '请选择图例' }]}>
+          <Form.Item
+            name="label"
+            label={tr('图例', 'Legend')}
+            rules={[{ required: true, message: tr('请选择图例', 'Select a legend') }]}
+          >
             <Select
               className="w-full"
-              placeholder="请选择图例"
-              options={Object.entries(pieLabels).map(([value, { label }]) => ({
+              placeholder={tr('请选择图例', 'Select a legend')}
+              options={Object.entries(pieLabels(tr)).map(([value, { label }]) => ({
                 label,
                 value,
               }))}
             />
           </Form.Item>
-          <Form.Item name="labels" label="自定义标签（数值升序，文本按中文自然顺序）">
-            <Select className="w-full" mode="tags" placeholder="默认为属性值" />
+          <Form.Item
+            name="labels"
+            label={tr(
+              '自定义标签（数值升序，文本按中文自然顺序）',
+              'Custom labels (ascending numeric or Chinese natural order)',
+            )}
+          >
+            <Select
+              className="w-full"
+              mode="tags"
+              placeholder={tr('默认为属性值', 'Defaults to category values')}
+            />
           </Form.Item>
           <PlotActions {...plot} />
         </Form>

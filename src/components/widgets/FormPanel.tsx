@@ -2,9 +2,12 @@ import { ChartScatter, SlidersHorizontal, Calculator, TableProperties } from 'lu
 import type { ReactNode } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
 
 export function FormPanel({ children }: { children: ReactNode }) {
+  const tr = useText()
+
   const page = useNav((s) => s.activeMainPage)
   const rows = useData((s) => s.dataRows.length)
   const all = useData((s) => s.data?.length ?? 0)
@@ -22,10 +25,23 @@ export function FormPanel({ children }: { children: ReactNode }) {
       <div className="panel-heading">
         <h1>
           <Icon size={17} aria-hidden />
-          {variable ? '变量处理' : tools ? '规划参数' : page === '绘图' ? '绘图设置' : '分析设置'}
+          {variable
+            ? tr('变量处理', 'Variable settings')
+            : tools
+              ? tr('规划参数', 'Planning parameters')
+              : page === '绘图'
+                ? tr('绘图设置', 'Plot settings')
+                : tr('分析设置', 'Analysis settings')}
         </h1>
         {!tools && (
-          <span>{variable ? '全部 ' + all : rows < all ? '筛选后 ' + rows : rows} 行</span>
+          <span>
+            {variable
+              ? tr('全部 {0}', 'All {0}', all)
+              : rows < all
+                ? tr('筛选后 {0}', 'Filtered: {0}', rows)
+                : rows}{' '}
+            {tr('行', 'rows')}
+          </span>
         )}
       </div>
       {children}

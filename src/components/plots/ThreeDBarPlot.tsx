@@ -2,6 +2,7 @@ import { Form, InputNumber, Select, Space } from 'antd'
 
 import { useChartId } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
+import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { statisticOptions } from '../../lib/plots/options'
 import { spatialBarData, formatPlotValue, type Statistic } from '../../lib/plots/seriesData'
@@ -31,6 +32,8 @@ type Option = {
 }
 
 export function ThreeDBarPlot() {
+  const tr = useText()
+
   const dataRows = useData((state) => state.dataRows)
   const plotId = useChartId()
   const { plot, formProps } = usePlot<Option>(plotId, generate, {
@@ -132,28 +135,36 @@ export function ThreeDBarPlot() {
       <FormPanel>
         <Form<Option> className="w-full" layout="vertical" autoComplete="off" {...formProps}>
           <AxisFields kind="bar3D" />
-          <Form.Item label="柱状图统计量和透明度">
+          <Form.Item label={tr('柱状图统计量和透明度', 'Bar statistic and opacity')}>
             <Space.Compact block>
               <Form.Item
                 noStyle
                 name="statistic"
-                rules={[{ required: true, message: '请选择柱状图统计量' }]}
+                rules={[
+                  { required: true, message: tr('请选择柱状图统计量', 'Choose a bar statistic') },
+                ]}
               >
-                <Select aria-label="统计量" className="w-full" options={statisticOptions} />
+                <Select
+                  aria-label={tr('统计量', 'Statistic')}
+                  className="w-full"
+                  options={statisticOptions(tr)}
+                />
               </Form.Item>
-              <Space.Addon className="text-nowrap">透明度</Space.Addon>
+              <Space.Addon className="text-nowrap">{tr('透明度', 'Opacity')}</Space.Addon>
               <Form.Item
                 noStyle
                 name="opacity"
-                rules={[{ required: true, message: '请选择柱状图透明度' }]}
+                rules={[
+                  { required: true, message: tr('请选择柱状图透明度', 'Enter the bar opacity') },
+                ]}
               >
                 <InputNumber
-                  aria-label="透明度"
+                  aria-label={tr('透明度', 'Opacity')}
                   className="w-full!"
                   min={0}
                   max={1}
                   step={0.1}
-                  placeholder="柱状图透明度"
+                  placeholder={tr('柱状图透明度', 'Bar opacity')}
                 />
               </Form.Item>
             </Space.Compact>

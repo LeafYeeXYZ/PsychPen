@@ -3,6 +3,7 @@ import type { EChartsOption, SeriesOption } from 'echarts'
 
 import { useChartId, chartFor } from '../../hooks/useChart'
 import { useData } from '../../hooks/useData.ts'
+import { useText } from '../../hooks/useLanguage'
 import { usePlot } from '../../hooks/usePlot'
 import { regressionLabels } from '../../lib/plots/options'
 import { fitScatter, scatterPoints } from '../../lib/plots/scatterFit'
@@ -12,12 +13,14 @@ import { ScatterFields, dotSizes, type ScatterOptions } from './ScatterFields'
 
 type Option = ScatterOptions & {
   /** 回归类型 */
-  regression: keyof typeof regressionLabels
+  regression: keyof ReturnType<typeof regressionLabels>
   /** 是否显示回归公式 */
   formula: boolean
 }
 
 export function BasicScatterPlot() {
+  const tr = useText()
+
   const dataRows = useData((state) => state.dataRows)
   const plotId = useChartId()
   function generate(values: Option) {
@@ -88,16 +91,18 @@ export function BasicScatterPlot() {
       <FormPanel>
         <Form<Option> {...formProps} className="w-full" layout="vertical" autoComplete="off">
           <ScatterFields kind="scatter" />
-          <Form.Item label="回归线类型与通项公式">
+          <Form.Item label={tr('回归线类型与通项公式', 'Trend line and equation')}>
             <Space.Compact block>
               <Form.Item
                 name="regression"
                 noStyle
-                rules={[{ required: true, message: '请选择回归类型' }]}
+                rules={[
+                  { required: true, message: tr('请选择回归类型', 'Select a regression type') },
+                ]}
               >
                 <Select
-                  aria-label="回归线类型"
-                  options={Object.entries(regressionLabels).map(([value, label]) => ({
+                  aria-label={tr('回归线类型', 'Trend line type')}
+                  options={Object.entries(regressionLabels(tr)).map(([value, label]) => ({
                     value,
                     label,
                   }))}
@@ -107,20 +112,28 @@ export function BasicScatterPlot() {
                 name="formula"
                 noStyle
                 rules={[
-                  { required: true, message: '请选择是否显示公式' },
+                  {
+                    required: true,
+                    message: tr('请选择是否显示公式', 'Choose whether to display the equation'),
+                  },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (getFieldValue('regression') === 'none' && value) {
-                        return Promise.reject('如果要显示公式，请选择回归线类型')
+                        return Promise.reject(
+                          tr(
+                            '如果要显示公式，请选择回归线类型',
+                            'Select a trend line to show its equation',
+                          ),
+                        )
                       }
                       return Promise.resolve()
                     },
                   }),
                 ]}
               >
-                <Select aria-label="显示回归公式">
-                  <Select.Option value={true}>显示公式</Select.Option>
-                  <Select.Option value={false}>不显示公式</Select.Option>
+                <Select aria-label={tr('显示回归公式', 'Show regression equation')}>
+                  <Select.Option value={true}>{tr('显示公式', 'Show equation')}</Select.Option>
+                  <Select.Option value={false}>{tr('不显示公式', 'Hide equation')}</Select.Option>
                 </Select>
               </Form.Item>
             </Space.Compact>

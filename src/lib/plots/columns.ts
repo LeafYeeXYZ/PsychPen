@@ -1,6 +1,7 @@
 import type { DataRow, Variable } from '../../types'
 import { sortGroupLabels } from '../calculates/groups'
 import { checkColumns } from '../checkers'
+import { tx } from '../locale'
 import { checkDistinct, normalAxis, maxQQDots } from './options'
 
 export function validateColumns(
@@ -15,11 +16,13 @@ export function validateColumns(
   const usable = (row: DataRow) => groups.every((key) => row[key] !== undefined)
   if (paired) {
     if (!rows.some((row) => usable(row) && numeric.every((key) => typeof row[key] === 'number')))
-      throw new Error('没有可用于绘图的完整记录')
+      throw new Error(tx('没有可用于绘图的完整记录', 'No complete cases to plot.'))
   } else {
     for (const key of numeric)
       if (!rows.some((row) => usable(row) && typeof row[key] === 'number'))
-        throw new Error(`变量 ${key} 没有可用于绘图的数值`)
+        throw new Error(
+          tx('变量 {0} 没有可用于绘图的数值', '{0} has no numeric values to plot.', key),
+        )
   }
 }
 
@@ -42,11 +45,18 @@ export function barGroups(
     groups.set(key, records)
   }
   if (labels?.gLabel?.length && labels.gLabel.length !== groups.size)
-    throw new Error(`分组标签数量须与有效组数（${groups.size}）一致`)
+    throw new Error(
+      tx(
+        '分组标签数量须与有效组数（{0}）一致',
+        'Enter one label for each of the {0} valid groups.',
+        groups.size,
+      ),
+    )
   if (labels?.iLabel?.length && labels.iLabel.length !== variables.length)
-    throw new Error('变量标签数量须与变量数量一致')
+    throw new Error(tx('变量标签数量须与变量数量一致', 'Enter one label per variable.'))
   for (const list of [labels?.gLabel, labels?.iLabel])
-    if (list && new Set(list).size !== list.length) throw new Error('同一组有重复的自定义标签')
+    if (list && new Set(list).size !== list.length)
+      throw new Error(tx('同一组有重复的自定义标签', 'Use distinct labels within each group.'))
   return { groups, keys: sortGroupLabels(groups.keys(), numeric) }
 }
 
@@ -71,10 +81,17 @@ export function pieSlices(rows: DataRow[], variable: string, labels?: string[]) 
     const key = String(value)
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
-  if (!counts.size) throw new Error('该变量没有可绘制的有效记录')
+  if (!counts.size) throw new Error(tx('该变量没有可绘制的有效记录', 'No valid values to plot.'))
   if (labels?.length && labels.length !== counts.size)
-    throw new Error(`自定义标签应与有效类别数量（${counts.size}）相同`)
-  if (labels && new Set(labels).size !== labels.length) throw new Error('饼图类别标签有重复')
+    throw new Error(
+      tx(
+        '自定义标签应与有效类别数量（{0}）相同',
+        'Enter one label for each of the {0} valid categories.',
+        counts.size,
+      ),
+    )
+  if (labels && new Set(labels).size !== labels.length)
+    throw new Error(tx('饼图类别标签有重复', 'Use distinct labels for pie slices.'))
   return sortGroupLabels(counts.keys(), numeric).map((name, i) => ({
     name: labels?.[i] ?? name,
     value: counts.get(name) ?? 0,

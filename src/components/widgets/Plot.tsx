@@ -1,7 +1,9 @@
 import { ChartNoAxesCombined, Square } from 'lucide-react'
 
+import { useText, useLanguage } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
 import { useResultView } from '../../hooks/useResultView'
+import { menuName } from '../../lib/menu'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
 import { SaveImage } from './SaveImage'
@@ -15,6 +17,8 @@ interface PlotProps {
   cancel: () => void
 }
 export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
+  const tr = useText()
+
   return (
     <div className="form-actions">
       {busy ? (
@@ -27,12 +31,12 @@ export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
           }}
         >
           <Square size={15} aria-hidden />
-          取消绘图
+          {tr('取消绘图', 'Cancel plot')}
         </button>
       ) : (
         <button type="submit" className="action-button primary">
           <ChartNoAxesCombined size={16} aria-hidden />
-          生成
+          {tr('生成', 'Plot')}
         </button>
       )}
       <SaveImage plotId={plotId} disabled={!rendered || busy} />
@@ -41,6 +45,7 @@ export function PlotActions({ plotId, rendered, busy, cancel }: PlotProps) {
 }
 
 export function Plot({ plotId, rendered, busy, progress, notice }: PlotProps) {
+  const language = useLanguage()
   const title = useNav((s) => s.activePlotsViewSubPage)
   const { ref, expanded, toggle } = useResultView(busy, Boolean(rendered || notice))
   return (
@@ -54,7 +59,7 @@ export function Plot({ plotId, rendered, busy, progress, notice }: PlotProps) {
         <div className="report-bar">
           <h2>
             <ChartNoAxesCombined size={17} aria-hidden />
-            {title}
+            {menuName(title, language)}
           </h2>
           <div className="report-actions">
             {expanded && <SaveImage plotId={plotId} />}
