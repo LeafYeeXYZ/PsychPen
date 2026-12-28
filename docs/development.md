@@ -22,7 +22,7 @@
 
 Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[浏览器计算耗时与加载量](performance.md)。
 
-`pnpm-workspace.yaml` 中的补丁分别处理 Numbers 负数写入和 3D 图表合成器的动态代码执行。升级上游库时请核对补丁及相应功能。`public/fonts` 包含 Maple Mono 和基于 Chill Round Gothic 制作的 PsychPen Round 子集及其 OFL 许可。
+`pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
 
 ## 开发说明
 
@@ -77,6 +77,12 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 `tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
 
 `pnpm test` 最多并行执行三个测试文件，包含 48 个入口的示例、报告、助手参数和数值回归测试。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
+
+### 静态绘图
+
+分箱、密度、区间和趋势拟合属于统计包。网页在 `src/lib/plots` 校验选列，生成图形和表格，预览和导出共用坐标与文字。保留图外表单和可读表格，图上不绑定交互。历史报告通过 `src/lib/publication/chart.ts` 使用同一绘图逻辑。
+
+运行 `node tests/plotReference.ts` 与本机 R 对照。在两个浏览器引擎中运行 `/tests/browser.html`，核对中文、英文、旧图保护、嵌入字体、PNG 尺寸、报告导出和切页后的资源释放。
 
 ## 部署到 Cloudflare Workers
 

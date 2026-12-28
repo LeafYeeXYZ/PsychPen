@@ -73,6 +73,35 @@ console.log(model.calc([6]))
 | `power`         | `await power(options)`                                        | 求样本量、检验力或灵敏度。独立样本和方差分析的 n 为每组人数。                                                                  |
 | `distributions` | `adjustPValues(p, method)`                                    | 可选 bonferroni、holm、BH 或 none。                                                                                            |
 
+## 绘图统计量
+
+统计包返回未舍入的数值，可在 Node.js 或浏览器使用。网页中的示例见[静态统计图](plots.md)。
+
+```ts
+import { histogram, meanSummary, meanError } from 'psychpen/descriptive'
+import { fitTrend } from 'psychpen/regression'
+
+const x = [1, 2, 3, 4, 5]
+const y = [1, 3, 2, 5, 4]
+const { n, mean, sd } = meanSummary(y)
+const half = meanError(n, sd, 'ci')
+const counts = histogram(y, { bins: 2 }).map((bin) => bin.count) // [2, 3]
+const fit = fitTrend(x, y)
+const predicted = fit.predict(3) // 3
+const interval = fit.interval(3)
+```
+
+| 入口                                                  | 返回值与用法                                                                                                                                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meanSummary(x)`、`meanError(n, sd, kind)`            | 样本量、均值、样本标准差和误差棒半宽。`'ci'` 用双侧 95% t 区间，`'se'` 用一个标准误，正数表示标准差倍数。指定 0、样本少于 2 人或无标准差时半宽为 `undefined`。                                                             |
+| `boxSummary(x)`                                       | `box` 依次为下须、Q1、中位数、Q3、上须，`outliers` 为须外的值。                                                                                                                                                            |
+| `histogram(x, options?)`                              | 返回各箱的 `lower`、`upper`、`count`、`density`。自动分箱用 Freedman–Diaconis 规则，四分位距为零时用 Sturges，常数列只给一箱。手动设置 `bins` 或 `width`，最多 200 箱。                                                    |
+| `densityCurve(x, bandwidth?)`                         | 高斯核密度，返回带宽和坐标。默认带宽用样本标准差与四分位距估计。常数列须指定正带宽。                                                                                                                                       |
+| `quantilePairs(x, y, count, scale)`                   | 返回 4 至 1,000 对分位点和四分位参考线。一个样本可设为 `null` 代表标准正态。`scale` 指定是否按样本标准差标准化。                                                                                                           |
+| `likertSummary(x, first?, levels?)`                   | 各等级的得分、频数、比例和居中后的左右端点。默认 1 至 5 分，支持 2 至 9 个连续整数等级。                                                                                                                                   |
+| `fitTrend(x, y, method?)`                             | 可选 `linear`（默认）、`logarithmic`、`exponential`、`polynomial`（二次）。返回系数、数值原点 `x0` 和 `y0` 及预测函数。指数曲线以 Y 加权拟合 log Y。仅线性拟合且 n > 2 时，`interval(x)` 给出均值响应的逐点 95% 置信区间。 |
+| `new LinearRegressionOne(x, y).slopeInterval(alpha?)` | 从 `psychpen/regression` 导入。返回斜率的双侧 t 区间，默认 α = .05。完全拟合时为 `undefined`。                                                                                                                             |
+
 ## 模型与样本量
 
 下面的 `rows` 为记录数组，含 M1 至 M3、E1 至 E3 和 x、m、y。CFA 每个因子的首题用于定标。SEM 的 `equations` 表示 x 预测 m，x 和 m 共同预测 y。

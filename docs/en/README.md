@@ -50,7 +50,7 @@ In **Statistics** or **Plots**, open the method selector. Type a name or abbrevi
 - **Correlation.** With the reading example, select `ReadingInterest` and `AutonomySupport` for Spearman rank correlation. **Calculate** gives ρ = .436, two-tailed p < .001. Ties use average ranks. Untied samples of nine or fewer use exact permutations. Other samples use a t approximation.
 - **Repeated measurements.** Use the multilevel example. Select `Subject` as the level-2 ID and `Performance` as the outcome for a multilevel linear model. The null model gives ICC = .573. To model change over time, switch to a linear mixed model and add `Time`.
 - **Factor analysis.** In Statistics practice, assign Motivation1–4 and Efficacy1–4 to separate factors. Choose an estimator and check the loadings, fit and factor correlations. With standardized loadings λ, CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)] and AVE is the mean of λ². HTMT compares the mean absolute cross-factor item correlation with the geometric mean of the two within-factor means.
-- **Plots.** Choose a line, bar, scatter, box, pie, parallel coordinates or Q–Q plot. For a scatter plot of the reading example, use `AutonomySupport` for X and `ReadingInterest` for Y. Select **Plot**, then **Save image** to download a PNG.
+- **Plots.** Choose from [18 static plot types](plots.md). In the reading example, use `AutonomySupport` for X and `ReadingInterest` for Y. Choose a linear fit and its confidence band. Select **Plot**, then save SVG or PNG at 300 or 600 dpi.
 
 ![Scatter plot of reading interest against autonomy support](../../readme/en/scatter.png)
 
@@ -60,7 +60,7 @@ Open **Analysis history** from Statistics. Search by method or column name. Choo
 
 - **Rerun now** uses the current data settings and filter. **Rerun original steps** reapplies the recorded steps to the source data. Each run creates a new entry.
 - **Export steps** saves the recipe. To use it elsewhere, import the same source file with the same column names, row order and values, then choose **Import steps**.
-- **Build report** assembles saved results. Select tables and figures, reorder them, add notes and export Word or Markdown. Word tables are editable. For structured tables, use **Copy full precision** to transfer numeric values to a spreadsheet.
+- **Build report** assembles saved results. In Plots, choose **Add to report** to include a standalone figure for the current data version. Export before refreshing or changing the data. Select tables and figures, reorder them, add notes and export Word or Markdown. Word tables are editable. For structured tables, use **Copy full precision** to transfer numeric values to a spreadsheet.
 
 History holds up to 60 records or 8 MiB per dataset. The oldest entries leave first. Download reports you want to keep before clearing data.
 
@@ -68,12 +68,12 @@ History holds up to 60 records or 8 MiB per dataset. The oldest entries leave fi
 
 Use **Power and sample size** before importing data. For a two-tailed Pearson test with |ρ| = .30, α = .05 and target power .80, plan for 85 complete pairs. With 10% attrition, recruit 95 participants.
 
-**Statistics and p-values** converts test statistics and probabilities in either direction. For a two-tailed t test with 30 degrees of freedom, p = .05 gives critical values ±2.042272. The normal and t demos let you draw samples or pause a simulation to inspect its distribution.
+**Statistics and p-values** converts test statistics and probabilities in either direction. For a two-tailed t test with 30 degrees of freedom, p = .05 gives critical values ±2.042272. The normal and t demos let you draw samples or pause a simulation to inspect its distribution. Select **View figure data** for the intervals, counts and percentages.
 
 ## AI assistant
 
 Open the AI icon to configure a provider and model. Review the request preview before sending. The browser sends the selected service your messages, shared variable summaries, settings and tool results. Limiting shared context disables tools for that turn. Data changes and downloads require confirmation.
 
-Ask the assistant to run an analysis or explain the current report. A reference such as `R1.2.3` links to the third data row of the second table in the first report of the turn.
+Ask the assistant to run an analysis, explain the current report or draw a figure. After changing a plot, regenerate it or undo changes before asking the assistant to download it. A reference such as `R1.2.3` links to the third data row of the second table in the first report of the turn.
 
 [Software citation](../../README.md#citation) · [References](../README.md#references) · [Source code](https://github.com/LeafYeeXYZ/PsychPen)

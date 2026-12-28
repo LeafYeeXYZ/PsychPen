@@ -73,6 +73,35 @@ console.log(model.calc([6]))
 | `power`         | `await power(options)`                                        | Solve for size, power or sensitivity. Independent tests and ANOVA return n per group.                                                          |
 | `distributions` | `adjustPValues(p, method)`                                    | Choose bonferroni, holm, BH or none.                                                                                                           |
 
+## Figure statistics
+
+Use the unrounded results in Node.js or a browser. The [plot guide](plots.md) shows the same quantities in the app.
+
+```ts
+import { histogram, meanSummary, meanError } from 'psychpen/descriptive'
+import { fitTrend } from 'psychpen/regression'
+
+const x = [1, 2, 3, 4, 5]
+const y = [1, 3, 2, 5, 4]
+const { n, mean, sd } = meanSummary(y)
+const half = meanError(n, sd, 'ci')
+const counts = histogram(y, { bins: 2 }).map((bin) => bin.count) // [2, 3]
+const fit = fitTrend(x, y)
+const predicted = fit.predict(3) // 3
+const interval = fit.interval(3)
+```
+
+| Function                                              | Result                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meanSummary(x)`, `meanError(n, sd, kind)`            | Sample size, mean, sample SD and error bar half-width. Use `'ci'` for a two-sided 95% t interval, `'se'` for one SE or a positive SD multiplier. A zero multiplier, n < 2 or an absent SD gives `undefined`.                                                                                                            |
+| `boxSummary(x)`                                       | The `box` array holds lower whisker, Q1, median, Q3 and upper whisker. Values beyond the whiskers appear in `outliers`.                                                                                                                                                                                                 |
+| `histogram(x, options?)`                              | Returns `lower`, `upper`, `count` and `density` per bin. Automatic bins use Freedman–Diaconis, Sturges when the IQR is zero and a single bin for a constant sample. Supply either `bins` or `width`, up to 200 bins.                                                                                                    |
+| `densityCurve(x, bandwidth?)`                         | Returns a Gaussian kernel bandwidth and coordinates. The default bandwidth uses the sample SD and IQR. A constant sample requires a positive bandwidth.                                                                                                                                                                 |
+| `quantilePairs(x, y, count, scale)`                   | Returns 4–1,000 pairs and quartile reference points. Use `null` for a standard normal axis. Set `scale` to standardize the samples.                                                                                                                                                                                     |
+| `likertSummary(x, first?, levels?)`                   | Scores, counts, proportions and centered segment limits. The default is 1–5. Choose 2–9 consecutive integer levels.                                                                                                                                                                                                     |
+| `fitTrend(x, y, method?)`                             | Choose `linear` (default), `logarithmic`, `exponential` or `polynomial` (quadratic). Returns coefficients, numeric origins `x0` and `y0`, and a predictor. Exponential fits use Y weights for log Y. Only a linear fit with n > 2 supplies a pointwise 95% confidence interval for the mean response via `interval(x)`. |
+| `new LinearRegressionOne(x, y).slopeInterval(alpha?)` | Import from `psychpen/regression`. Returns a two-sided t interval for the slope at α = .05 by default, or `undefined` for a perfect fit.                                                                                                                                                                                |
+
 ## Models and sample size
 
 Here, each record in `rows` contains M1–M3, E1–E3, x, m and y. The first item sets the scale of each CFA factor. The path model regresses m on x and y on both x and m.
