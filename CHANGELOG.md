@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## 3.21.0
+
+- 完成验证性因素分析和结构方程模型迁移，覆盖 ML、MLR、FIML、有序指标 WLSMV、多组测量等价性与路径重抽样。48 个统计入口和检验力工具均在浏览器内完成计算，移除 webR 与运行时下载的 R 包
+- 报告保留估计方法、样本、缺失处理、结果与必要提示，移除实现语言和引擎说明。CFA 与 SEM 报告省去单组中重复的组别列和 WLSMV 中不适用的信息准则。已归档的报告保留原文。统一报告编排的下拉框和退出键行为，使用模拟数据更新手册配图
+- 240 行连续 CFA 首次报告从 1,746.3 ms 降至 10.3 ms，两组有序 CFA 从 14,907.9 ms 降至 74.3 ms，潜变量 SEM 从 1,965.8 ms 降至 12.6 ms。独立使用 CFA 或 SEM 时，本站 gzip 资源均减少 99.82%。第三阶段累计减少静态文件 48.61 MB（87.72%），首页 JS/CSS gzip 减少 3,471 B，全部 JS/CSS gzip 增加 4,708 B。详见[第三阶段小结](docs/performance.md#第三阶段小结)、[本版实测](docs/performance.md#3210-验证性因素分析与结构方程)、[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/verification.md#验证性因素分析与结构方程)
+
 ## 3.20.0
 
 - 用 TypeScript 在按需创建的 Worker 中运行探索性因素分析、总 Omega、多层线性模型和线性混合效应模型，46/48 个统计入口可完全脱离 webR。短量表自动减少默认因子数。混合模型按实际随访间距处理 AR(1)，不再为每个被试构造稠密相关矩阵

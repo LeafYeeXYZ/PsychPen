@@ -4,19 +4,19 @@
 
 ## 项目结构
 
-| 路径                                      | 用途                                              |
-| ----------------------------------------- | ------------------------------------------------- |
-| `src/components`、`src/styles`            | React 工作区、数据表格、图表和报告                |
-| `src/hooks`                               | 页面导航、浏览器存储、主题、AI 配置与 webR 会话   |
-| `src/lib/statistics`                      | 统计分布、检验、回归、信度与中介模型              |
-| `src/lib/study`、`src/lib/records`        | 变量说明、计分与追踪核查、处理步骤、历史与复算    |
-| `src/lib/plots`                           | 绘图选项、有效样本、分类汇总、散点拟合            |
-| `src/lib/sheet`                           | 九种格式的导入与四种格式的导出                    |
-| `src/lib/calculates`                      | 数据清洗、表达式、统计报告、换算和中介分析 Worker |
-| `src/agent`、`src/tools`                  | 流式对话、工具校验执行、逐项确认与自定义导出沙箱  |
-| `worker/index.ts`、`cloudflare.config.ts` | Cloudflare Worker 入口与静态资源配置              |
-| `scripts`、`public/_headers`              | 构建插件、运行时资源及响应头                      |
-| `tests`                                   | 数据处理、文件格式、统计结果及 AI 协议测试        |
+| 路径                                      | 用途                                             |
+| ----------------------------------------- | ------------------------------------------------ |
+| `src/components`、`src/styles`            | React 工作区、数据表格、图表和报告               |
+| `src/hooks`                               | 页面导航、浏览器存储、主题和 AI 配置             |
+| `src/lib/statistics`                      | 统计分布、检验、回归、因素分析、混合与结构模型   |
+| `src/lib/study`、`src/lib/records`        | 变量说明、计分与追踪核查、处理步骤、历史与复算   |
+| `src/lib/plots`                           | 绘图选项、有效样本、分类汇总、散点拟合           |
+| `src/lib/sheet`                           | 九种格式的导入与四种格式的导出                   |
+| `src/lib/calculates`                      | 数据清洗、表达式、统计报告、换算和计算 Worker    |
+| `src/agent`、`src/tools`                  | 流式对话、工具校验执行、逐项确认与自定义导出沙箱 |
+| `worker/index.ts`、`cloudflare.config.ts` | Cloudflare Worker 入口与静态资源配置             |
+| `scripts`、`public/_headers`              | 构建插件、示例生成、体积统计及响应头             |
+| `tests`                                   | 数据处理、文件格式、统计结果及 AI 协议测试       |
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
@@ -49,13 +49,15 @@ pnpm run dev
 
 见[发布前检查](verification.md)和[性能对照](performance.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
 
-[统计方法一览](statistics.md)列出了各入口使用的引擎。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态、计算依赖与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具，执行 `pnpm run methods` 更新[练习索引](methods.md)。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
+[统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具，执行 `pnpm run methods` 更新[练习索引](methods.md)。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
-`src/lib/calculates/r` 中的脚本随应用打包，`runtime.ts` 将数据作为数值矩阵传入 webR，分类编码、变量名和报告标签由 TypeScript 处理。运行中的任务独占会话，取消会关闭对应的 Worker。最多保留一个空闲实例，闲置 60 秒、切换数据集、离开页面或卸载时回收。简单中介、多重中介、有调节的中介、潜在剖面、Omega、EFA、HLM 和 LMM 通过 `runWorker` 在完成、失败、取消或页面离开时终止对应实例。潜在剖面传输所选数值列和行号，返回的 CSV 仅在当前统计结果中持有。
+48 个统计入口和检验力工具均在浏览器中使用 TypeScript。简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
+
+CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`src/lib/statistics/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
 
 `tests/mixed.test.ts` 对照原生 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
 
-`pnpm test` 按测试文件串行执行，避免多个 webR 实例同时初始化。测试包含 TypeScript 数值对照、助手参数和基础 webR 测试。设置 `TEST_WEBR_PACKAGES=1` 可追加真实 `lavaan`、`semTools` 等扩展包测试，需要连接 webR 包仓库。在项目根目录运行 `TEST_WEBR_PACKAGES=1 pnpm run ci` 可连同类型、格式和构建一起检查。
+`pnpm test` 最多并行执行三个测试文件，包含 48 个入口的示例、报告、助手参数和数值回归测试。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
 
 ## 部署到 Cloudflare Workers
 
@@ -87,4 +89,4 @@ pnpm run deploy
 
 首次连接仓库或轮换凭据时，在 Worker 的「设置 → 构建 → API 令牌」中选择有效的[用户 API 令牌](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)。Workers Builds 目前不支持账户所有的令牌。若构建在安装依赖前提示令牌失效，更新令牌后可在构建记录中重试原提交。无需将密钥写入仓库或 GitHub Actions。
 
-部署后可在首页打开示例数据，并检查 `/build/missing.js` 返回 404。`/_webr/` 运行时和 AI 导出沙箱均由构建插件生成，请保留对应的静态文件与内容安全策略。
+部署后检查首页示例数据和 `/build/missing.js` 的 404 响应。执行 `node scripts/size.ts` 核对入口体积及旧运行时目录是否残留。AI 导出沙箱由构建插件生成，保留对应的静态文件与内容安全策略。
