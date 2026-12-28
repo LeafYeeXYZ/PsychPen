@@ -1,8 +1,8 @@
 {
   "name": "psych-pen",
-  "version": "3.21.0",
+  "version": "3.22.0",
   "private": true,
-  "description": "AI powered web statistic app for Psychology and Education",
+  "description": "High-performance statistical software for your browser",
   "homepage": "https://github.com/LeafYeeXYZ/PsychPen#readme",
   "bugs": {
     "url": "https://github.com/LeafYeeXYZ/PsychPen/issues"

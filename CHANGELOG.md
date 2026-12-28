@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
+## 3.22.0
+
+- Switch between English and Chinese beside the theme button. Analyses, plots, tools and exports use the selected language. Saved reports and source data retain their original text.
+- Compact navigation keeps the active label visible. Disabled tabs have a distinct background. Reports focus on the current analysis.
+- [User guide](docs/en/README.md) · [48 worked examples](docs/en/methods.md) · [Timing data](docs/language-benchmarks.csv)
+
+中英文切换覆盖界面、统计报告、绘图、工具和导出。原始数据和历史报告保留原文。窄屏仅显示当前页文字，禁用项用底色区分。精简报告和手册，统一英文引用。
+
+[中文手册](docs/README.md) · [性能与体积](docs/performance.md#3220-语言切换与首页) · [验证记录](docs/verification.md#3220-双语界面与报告)
 
 ## 3.21.0
 
