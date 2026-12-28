@@ -132,6 +132,8 @@ function linkCalls(out, base, html) {
 // Derive the labels from the same table headings in both languages.
 function benchmarkTable(table) {
   const columns = [...table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(([, name]) => name)
+  // The three-column intercept comparison has no sample-size column.
+  if (columns.length === 3) return table.replaceAll('<th ', '<th scope="col" ')
   if (![5, 7].includes(columns.length)) throw new Error('Unexpected benchmark columns')
   return table
     .replace('<table ', '<table class="benchmarks" ')
