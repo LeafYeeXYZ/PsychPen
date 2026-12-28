@@ -3,6 +3,20 @@ import { describe, expect, it } from 'vite-plus/test'
 import worker from './index'
 
 describe('静态资源未命中时的 Worker 响应', () => {
+  it.each([
+    ['performance/', '/docs/benchmarks/'],
+    ['verification', '/docs/benchmarks/'],
+    ['en/performance/index.html', '/docs/en/benchmarks/'],
+    ['en/development/', 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/en/development.md'],
+  ])('旧文档地址 %s 只指向对应的公开入口', (path, destination) => {
+    const base = 'https://psychpen.leaf.place'
+    for (const method of ['GET', 'HEAD']) {
+      const response = worker.fetch(new Request(base + '/docs/' + path + '?unused=1', { method }))
+      expect(response.status).toBe(301)
+      expect(response.headers.get('location')).toBe(new URL(destination, base).href)
+    }
+  })
+
   it('失效的脚本地址不会返回首页，也不会被长期缓存', async () => {
     const response = worker.fetch(
       new Request('https://psychpen.leaf.place/build/missing.js', {

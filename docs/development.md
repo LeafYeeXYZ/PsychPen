@@ -20,7 +20,7 @@
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
-Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[浏览器计算耗时与加载量](performance.md)。
+Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[原生 R 结果](verification.md)和[统计性能对照](benchmarks.md)。
 
 `pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
 
@@ -66,7 +66,7 @@ pnpm run dev
 
 ### 统计实现与验证
 
-见[发布前检查](verification.md)和[性能对照](performance.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
+见[发布前检查](verification.md)和[性能对照](benchmarks.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
 
 [统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
@@ -86,9 +86,9 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 ## 文档
 
-编辑 `docs/` 和 `docs/en/` 下的 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/)和[英文文档](https://psychpen.leaf.place/docs/en/)。[API 参考](https://psychpen.leaf.place/docs/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[调用示例](api.md)。
+在 `packages/docs/guides.mjs` 登记手册章节，编辑 `docs/` 和 `docs/en/` 下的 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/)和[英文文档](https://psychpen.leaf.place/docs/en/)。[API 参考](https://psychpen.leaf.place/docs/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[调用示例](api.md)。
 
-`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
+开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
 
 ## 部署到 Cloudflare Workers
 

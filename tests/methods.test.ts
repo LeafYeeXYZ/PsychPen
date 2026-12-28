@@ -52,9 +52,14 @@ const data = {
   profiles: await sample('profiles'),
 }
 it('目录、稳定编号、操作说明、示例数据和工具入口同步', async () => {
-  expect(await readFile('docs/methods.md', 'utf8')).toBe(methodIndex())
+  const zh = await readFile('docs/methods.md', 'utf8')
+  expect(zh).toBe(methodIndex())
   const guide = await readFile('docs/en/methods.md', 'utf8')
   expect(guide).toBe(methodIndex('en'))
+  for (const article of [zh, guide]) {
+    expect(article.match(/^### /gm)).toHaveLength(Object.keys(labels).length)
+    expect(article).not.toMatch(/`\{"|`[A-Z]+_[A-Z_]+`/)
+  }
   expect(guide.replace('[中文]', '')).not.toMatch(/\p{Script=Han}/u)
   expect(await readFile('public/practice.csv', 'utf8')).toBe(practiceCsv())
   expect(Object.values(labels)).toHaveLength(48)

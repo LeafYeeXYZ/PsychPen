@@ -86,7 +86,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 | 路径分析 · ML      |    240 |   0.2932 | 20.404 | 74.000 |
 | 三元线性回归       | 12,000 |   0.6445 | 1.2053 | 4.5000 |
 
-[全部 13 个用例、首次调用和复测方法](docs/benchmarks.md) · [逐轮数据](docs/package-benchmarks.csv)
+[全部 13 个用例、首次调用和测试条件](docs/benchmarks.md) · [逐轮数据](docs/package-benchmarks.csv)
 
 ## 数值一致性
 

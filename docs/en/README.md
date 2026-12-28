@@ -1,6 +1,6 @@
 # PsychPen user guide
 
-[Open PsychPen](https://psychpen.leaf.place) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library examples](api.md) · [API reference](https://psychpen.leaf.place/docs/en/api/) · [Development](development.md)
+[Open PsychPen](https://psychpen.leaf.place) · [中文手册](../README.md) · [48 statistical methods and examples](methods.md) · [Library examples](api.md) · [API reference](https://psychpen.leaf.place/docs/en/api/) · [Benchmarks](benchmarks.md)
 
 ## Start with an example
 
@@ -19,6 +19,14 @@ Select **Open example** for the reading dataset. Use the arrow beside it for the
 Choose English before opening an example to get English column names. Switching languages later preserves the data, formulas and saved reports. New analyses and reruns use the selected language.
 
 [Home](../../readme/en/home.png) · [Mobile](../../readme/en/mobile.png) · [Dark theme](../../readme/en/dark.png)
+
+## Find a task
+
+- [Import or export a dataset](data.md) and [prepare variables](variables.md).
+- [Score questionnaire items and check visits](study.md).
+- [Choose a statistical method](statistics.md), [follow a worked example](methods.md) or [make a plot](plots.md).
+- [Rerun an analysis](records.md) or [build a report](publication.md).
+- [Plan sample size and explore distributions](tools.md) or [use the assistant](assistant.md).
 
 ## Data and privacy
 
@@ -80,4 +88,4 @@ Open the AI icon to configure a provider and model. Review the request preview b
 
 Ask the assistant to run an analysis, explain the current report or draw a figure. After changing a plot, regenerate it or undo changes before asking the assistant to download it. A reference such as `R1.2.3` links to the third data row of the second table in the first report of the turn.
 
-[Software citation](../../README.md#citation) · [References](../README.md#references) · [Source code](https://github.com/LeafYeeXYZ/PsychPen)
+[Software citation](../../README.md#citation)

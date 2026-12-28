@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { STATISTICS_SUB_PAGES_LABELS } from '../src/lib/catalog.ts'
+
 const project = fileURLToPath(new URL('../', import.meta.url))
 const pkg = join(project, 'packages/psychpen')
 const read = (file) => readFileSync(join(project, file), 'utf8')
@@ -88,10 +90,7 @@ try {
   `,
     ]),
   )
-  const methods = Array.from(
-    read('docs/en/methods.md').matchAll(/\x60([A-Z0-9_]+)\x60/g),
-    (m) => m[1],
-  )
+  const methods = Object.keys(STATISTICS_SUB_PAGES_LABELS)
   assert.equal(methods.length, 48)
   assert.deepEqual(new Set(Object.keys(output.values)), new Set([...methods, 'POWER']))
   for (const [name, value] of Object.entries(output.values)) assert(Number.isFinite(value), name)

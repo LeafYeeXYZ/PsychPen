@@ -1,6 +1,18 @@
 // 静态资源优先。只有没有对应文件的请求才会到达这里，避免把构建目录的长期缓存应用到 404。
 export default {
   fetch(request: Request) {
+    const url = new URL(request.url)
+    const old = /^\/docs\/(en\/)?(performance|verification|development)(?:\/index\.html|\/)?$/.exec(
+      url.pathname,
+    )
+    if (old && (request.method === 'GET' || request.method === 'HEAD')) {
+      const language = old[1] ?? ''
+      const destination =
+        old[2] === 'development'
+          ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/' + language + 'development.md'
+          : new URL('/docs/' + language + 'benchmarks/', url).href
+      return Response.redirect(destination, 301)
+    }
     const html = request.method === 'GET' && request.headers.get('Sec-Fetch-Mode') === 'navigate'
     const zh = /^zh(?:-|,|;|$)/i.test(request.headers.get('Accept-Language') ?? '')
     const message = zh ? '页面不存在' : 'Page not found'

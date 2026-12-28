@@ -6,6 +6,7 @@ import { root, site } from './paths.mjs'
 export function verify(out) {
   const ids = new Map()
   const links = []
+  const chapters = new Map()
   for (const name of readdirSync(out, { recursive: true })) {
     if (!name.endsWith('.html')) continue
     const path = '/docs/' + name.replaceAll('\\', '/').replace(/index\.html$/, '')
@@ -13,6 +14,15 @@ export function verify(out) {
     if (html.match(/<h1\b/g)?.length !== 1) throw new Error('Expected one title in ' + path)
     if (/<script\b(?![^>]*\ssrc=)|\son\w+="/i.test(html))
       throw new Error('Inline script in ' + path)
+    if (html.includes('<article>') || path === '/docs/' || path === '/docs/en/') {
+      const body = html.slice(html.indexOf('<body>'))
+      if (/<article>\s*<p[^>]*>\s*<a[^>]*>[^<]*<\/a>\s*·\s*<a/.test(body))
+        throw new Error('Repeated source navigation in ' + path)
+      const targets = [...body.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(
+        (m) => new URL(m[1], site + path).pathname,
+      )
+      chapters.set(path, targets)
+    }
     const anchors = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
     if (new Set(anchors).size !== anchors.length) throw new Error('Duplicate anchor in ' + path)
     ids.set(path, new Set(anchors))
@@ -29,6 +39,17 @@ export function verify(out) {
     }
   }
   const errors = []
+  for (const base of ['/docs/', '/docs/en/']) {
+    const reached = new Set([base])
+    for (const path of reached) {
+      for (const to of chapters.get(path) ?? []) {
+        if (chapters.has(to) && to.startsWith('/docs/en/') === base.endsWith('en/')) reached.add(to)
+      }
+    }
+    for (const page of chapters.keys())
+      if (page.startsWith('/docs/en/') === base.endsWith('en/') && !reached.has(page))
+        errors.push('Unreachable chapter: ' + page)
+  }
   for (const [from, path, hash] of links) {
     const anchors = ids.get(path)
     const valid = anchors

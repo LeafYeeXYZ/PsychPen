@@ -24,4 +24,4 @@ Observations are paired by position. Here `r` is 0.8 and the two-sided `p` value
 - [Reliability](modules/reliability/) · [Factor analysis](modules/factors/) · [Structural equations](modules/sem/)
 - [Power and sample size](functions/power.power/)
 
-[Library examples](/docs/en/library/) · [48 statistical methods](/docs/en/methods/)
+[48 statistical methods](/docs/en/methods/)

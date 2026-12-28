@@ -86,7 +86,7 @@ Median milliseconds per call across seven warm batches on an Apple M3. PsychPen 
 | Path model · ML    |    240 |   0.2932 | 20.404 | 74.000 |
 | OLS · 3 predictors | 12,000 |   0.6445 | 1.2053 | 4.5000 |
 
-[All 13 cases, first calls and reproduction steps](docs/en/benchmarks.md) · [Raw timings](docs/package-benchmarks.csv)
+[All 13 cases, first calls and test conditions](docs/en/benchmarks.md) · [Raw timings](docs/package-benchmarks.csv)
 
 ## Numerical accuracy
 

@@ -23,7 +23,7 @@ const out = mkdtempSync(join(dist, 'site-'))
 try {
   const assets = join(out, 'assets')
   mkdirSync(assets)
-  copyFileSync(join(tools, 'site.css'), join(assets, 'site.css'))
+  for (const name of ['site.css', 'outline.js']) copyFileSync(join(tools, name), join(assets, name))
   const fonts = ['fonts', 'chill'].map((name) =>
     readFileSync(join(root, 'src/styles', name + '.css'), 'utf8'),
   )

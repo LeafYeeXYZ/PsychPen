@@ -29,7 +29,7 @@ pnpm run dev
 
 Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 48 analyses, including Markdown and Word exports.
 
-[Package benchmarks](benchmarks.md) · [Statistical validation](../verification.md) · [Performance measurements](../performance.md) · [Analysis timings](../native-benchmarks.csv) · [Language and startup timings](../language-benchmarks.csv)
+[Package benchmarks](benchmarks.md) · [Statistical validation](../verification.md) · [Analysis timings](../native-benchmarks.csv) · [Language and startup timings](../language-benchmarks.csv)
 
 ## Localization
 
@@ -53,9 +53,9 @@ Run `node tests/plotReference.ts` with local R to compare the unrounded values b
 
 ## Documentation
 
-Edit the Markdown in `docs/` and `docs/en/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/en/) and [Chinese](https://psychpen.leaf.place/docs/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/en/api/) from public entry points and JSDoc in `packages/psychpen`. Keep [library examples](api.md) in sync with the API.
+Register handbook chapters in `packages/docs/guides.mjs`. Edit the Markdown in `docs/` and `docs/en/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/en/) and [Chinese](https://psychpen.leaf.place/docs/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/en/api/) from public entry points and JSDoc in `packages/psychpen`. Keep [library examples](api.md) in sync with the API.
 
-`pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
+Development and release checks stay in the repository. `pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
 
 ## Deployment
 

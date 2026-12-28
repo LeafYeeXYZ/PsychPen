@@ -1,12 +1,14 @@
 [Home](../../README.md) · [API](api.md) · [简体中文](../benchmarks.md)
 
-# PsychPen 3.23.0, R and webR
+# Statistical benchmarks
 
-[Timing data](../package-benchmarks.csv) · [Unrounded results](../package-accuracy.csv) · [JavaScript](../../tests/packageBenchmark.mjs) · [R](../../tests/packageBenchmark.R)
+After warm-up, PsychPen 3.23.0 took less time than R and webR in all 13 cases on the same simulated data. **R was faster on the first call in four cases**, including regression with three predictors and 12,000 rows. Across 95 numerical checks, the largest absolute difference was about 0.000000803 for the scaled CFA χ².
 
-## Warm calls
+## Repeated analyses
 
-Median milliseconds per call over seven batches. Ratios divide R or webR time by PsychPen time. A ratio of 2× means the reference took twice as long.
+Fitting a two-factor CFA for 240 participants took 1.70 ms in PsychPen, 113.75 ms in R and 373.00 ms in webR. With 12,000 rows, Spearman correlation took 1.39, 2.34 and 5.00 ms respectively.
+
+Times are median milliseconds per call across seven batches. We divided each batch time by the number of calls. A ratio of 2× means the reference took twice as long as PsychPen. Times cover model fitting and extracting results, excluding file reads, package loading and report generation.
 
 | Method             |      N | PsychPen |      R |   webR | R / PsychPen | webR / PsychPen |
 | ------------------ | -----: | -------: | -----: | -----: | -----------: | --------------: |
@@ -25,6 +27,28 @@ Median milliseconds per call over seven batches. Ratios divide R or webR time by
 | OLS · 3 predictors | 12,000 |   0.6445 | 1.2053 | 4.5000 |         1.9× |            7.0× |
 
 The 12,000-row cases repeat the 240-row simulation 50 times to measure scaling. Those repetitions preserve the original correlations and coefficients. For the 169-row mixed model, 36 participants contribute repeated observations.
+
+## First calls
+
+On the first regression with three predictors and 12,000 rows, R took 1.38 ms and PsychPen took 3.97 ms. After warm-up the times were 1.21 and 0.64 ms respectively. R was also faster on the first Spearman correlation, Welch t test and Cronbach’s α with 240 participants.
+
+First call per case in the listed order, in milliseconds. Earlier cases may initialize shared functions. The webR clock has millisecond resolution, so use the warm batches for short calls.
+
+| Method             |      N | PsychPen |      R |   webR |
+| ------------------ | -----: | -------: | -----: | -----: |
+| Pearson            |    240 |   0.3496 | 2.1389 | 3.0000 |
+| Spearman           |    240 |   0.2682 | 0.1750 | 1.0000 |
+| Welch t-test       |    240 |   0.5992 | 0.4082 | 1.0000 |
+| One-way ANOVA      |    240 |   0.4662 | 1.4712 | 3.0000 |
+| Cronbach’s α       |    240 |   0.3177 | 0.0791 | 1.0000 |
+| OLS · 3 predictors |    240 |   0.8360 | 3.7439 | 8.0002 |
+| Binary logistic    |    240 |   1.4290 | 1.8340 | 6.0000 |
+| Mixed model · REML |    169 |   5.5215 | 23.842 | 69.000 |
+| CFA · MLR          |    240 |   7.4103 | 167.13 | 468.00 |
+| Path model · ML    |    240 |   1.2120 | 25.269 | 77.000 |
+| Pearson            | 12,000 |   0.1243 | 0.2200 | 3.0000 |
+| Spearman           | 12,000 |   1.8334 | 2.3274 | 5.0000 |
+| OLS · 3 predictors | 12,000 |   3.9688 | 1.3831 | 5.0000 |
 
 ## Numerical agreement
 
@@ -46,31 +70,9 @@ The table reports the largest absolute difference in each case before rounding. 
 | Spearman           | 12,000 |      2 |        5.55e-17 |           5.55e-17 |
 | OLS · 3 predictors | 12,000 |     10 |        1.63e-12 |           1.72e-12 |
 
-The [broader R comparisons](../verification.md) cover different samples and statistics. For example, the earlier tests found absolute differences below 5.50 × 10⁻¹² for Shapiro–Wilk W and p, 3.62 × 10⁻¹⁴ for rank-test p-values and 1.36 × 10⁻¹¹ for general linear model p-values. The [CFA and SEM checks](../verification.md#验证性因素分析与结构方程) used 6,826 values across 27 models and 26 invariance steps. With errors divided by the larger of 1 and the absolute reference value, maxima were 2.81 × 10⁻⁷ for primary model fit and status, and 2.72 × 10⁻⁴ for latent mean comparisons using the default optimizer.
+## Data and reproducibility
 
-## First calls and setup
-
-First call per case in the listed order, in milliseconds. Earlier cases may initialize shared functions. The webR clock has millisecond resolution, so use the warm batches for short calls.
-
-| Method             |      N | PsychPen |      R |   webR |
-| ------------------ | -----: | -------: | -----: | -----: |
-| Pearson            |    240 |   0.3496 | 2.1389 | 3.0000 |
-| Spearman           |    240 |   0.2682 | 0.1750 | 1.0000 |
-| Welch t-test       |    240 |   0.5992 | 0.4082 | 1.0000 |
-| One-way ANOVA      |    240 |   0.4662 | 1.4712 | 3.0000 |
-| Cronbach’s α       |    240 |   0.3177 | 0.0791 | 1.0000 |
-| OLS · 3 predictors |    240 |   0.8360 | 3.7439 | 8.0002 |
-| Binary logistic    |    240 |   1.4290 | 1.8340 | 6.0000 |
-| Mixed model · REML |    169 |   5.5215 | 23.842 | 69.000 |
-| CFA · MLR          |    240 |   7.4103 | 167.13 | 468.00 |
-| Path model · ML    |    240 |   1.2120 | 25.269 | 77.000 |
-| Pearson            | 12,000 |   0.1243 | 0.2200 | 3.0000 |
-| Spearman           | 12,000 |   1.8334 | 2.3274 | 5.0000 |
-| OLS · 3 predictors | 12,000 |   3.9688 | 1.3831 | 5.0000 |
-
-Setup measurements come from this run. The compiled PsychPen entry took 19.6 ms to import in a running Node process. Native R took about 120 ms from process launch to the start of the script and 90 ms to load nlme and lavaan. WebR initialized in 454 ms, downloaded and installed the two packages and their dependencies in 6.57 s, then loaded them in 198 ms. Network and caches affect the installation time.
-
-## Data and model settings
+Download the [batch timings](../package-benchmarks.csv) and [unrounded results](../package-accuracy.csv). The [tested release](https://github.com/LeafYeeXYZ/PsychPen/tree/v3.23.0) includes the [JavaScript](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.23.0/tests/packageBenchmark.mjs) and [R](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.23.0/tests/packageBenchmark.R) scripts.
 
 - Apple M3, macOS arm64, Node.js 26.15.1. PsychPen used the compiled ESM entry. Native R 4.6.2 used nlme 3.1-171 and lavaan 0.7-4. WebR 0.6.1 ran R 4.6.0 in Node with nlme 3.1-171 and lavaan 0.7-3.
 - [Practice data](../../public/practice.csv) provide support, motivation, efficacy and engagement. Both correlation tests use support and engagement. Spearman uses average ranks and the asymptotic p-value. Welch compares posttest scores by training group. One-way ANOVA compares posttest scores by grade. Alpha uses all eight items and the raw variance formula.
@@ -78,39 +80,3 @@ Setup measurements come from this run. The compiled PsychPen entry took 19.6 ms 
 - [Longitudinal data](../../public/mixed.csv) provide performance, time and engagement. REML fits a null random-intercept model and a second model with time and engagement, a random intercept and a correlated random time slope.
 - CFA uses two correlated factors with four indicators each, first loadings fixed at one, mean structure, MLR and scaled fit measures. The path model uses ML for support → motivation → engagement with the direct path, freely estimated exogenous variance and no bootstrap.
 - Each engine fits the models and extracts the same fields. The timed region excludes file access, package setup, transfer to webR and report rendering. Both R runs execute the same script. Each case has a first call, a discarded batch and seven measured batches with the same batch size across engines.
-
-## Download and web app size
-
-| Artifact                                                           |   Bytes |         Gzip bytes |
-| ------------------------------------------------------------------ | ------: | -----------------: |
-| npm tarball including TypeScript source, declarations and licenses | 293,572 | Already compressed |
-| Minified Spearman import from psychpen                             |   3,663 |              1,869 |
-| Minified linearRegression import                                   |   8,077 |              3,476 |
-| Minified cfa import from psychpen/sem                              |  45,514 |             18,955 |
-| All public root exports                                            | 169,748 |             64,644 |
-
-Rolldown 1.5.1, ES modules, gzip level 6. The unpacked npm payload totals 1,020,738 bytes. The web app builds directly from the workspace source. From 3.22.0 to 3.23.0 the initial JS and CSS grew by 16 gzip bytes, from 117,500 to 117,516. Median first layout stayed at 37.1 ms in [11 alternating runs](../package-landing.csv).
-
-### Earlier browser migration
-
-In the [3.20.0 → 3.21.0 browser measurements](../performance.md#3210-验证性因素分析与结构方程), the first complete report for 240 rows took 1,746.3 → 10.3 ms for continuous CFA, 2,297.2 → 17.3 ms with FIML, 14,907.9 → 74.3 ms for two-group ordinal CFA, 1,965.8 → 12.6 ms for latent SEM and 7,372.2 → 9.8 ms for 100 path bootstrap draws. Those measurements include browser report preparation.
-
-## Reproduce
-
-Use the repository’s Node and pnpm versions and an R installation with nlme and lavaan. WebR installs the R packages into its own temporary filesystem.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm run test:package
-node scripts/package-size.mjs
-(
-  set -e
-  tools=$(mktemp -d)
-  trap 'rm -rf "$tools"' EXIT
-  npm install --prefix "$tools" --no-audit --no-fund webr@0.6.1 ws@8.23.3
-  NODE_PATH="$tools/node_modules" VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 \
-    node tests/packageBenchmark.mjs
-)
-```
-
-The script writes both CSV files to `docs/`. Supply an existing output directory as its first argument to keep the published measurements.

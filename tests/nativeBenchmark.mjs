@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { resolve, extname, join, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-// 可选的浏览器生产构建对照，运行环境和复测说明见 docs/performance.md。
+// 浏览器生产构建对照，参数依次为基线目录、样本规模和目标版本。
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
 // Two post-migration builds should return the same report without any runtime downloads.
 const nativeBaseline = process.env.NATIVE_BASELINE === '1'
