@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.26.0
+
+- On an Apple M3, PsychPen was fastest after warm-up in all 72 tests across 21 public datasets. Median speedups were **19.2× over R** and **110× over webR**.
+- Of 454 results, 347 were within 10⁻⁹ of R. Across 35 confirmatory factor models, standardized loadings differed from lavaan by at most 1.04 × 10⁻⁵.
+- Item analysis now splits ties proportionally at group cutoffs. Changing the order of responses no longer changes item discrimination. The library also handles extreme probabilities and changes of scale more accurately.
+
+[Benchmarks and numerical agreement](https://psychpen.leaf.place/docs/en/benchmarks/) · [npm](https://www.npmjs.com/package/psychpen/v/3.26.0)
+
+在 Apple M3 上预热后，PsychPen 在 21 个公开数据集的 72 组测试中全部用时最短。相对 R 和 webR，中位加速倍数分别为 **19.2 倍**和 **110 倍**。
+
+与 R 对照的 454 项结果中，347 项相差不超过 10⁻⁹。35 组验证性因子分析中，标准化载荷与 lavaan 最多相差 1.04 × 10⁻⁵。
+
+项目分析按比例分配分组切点上的并列分数，调整答卷顺序不再影响区分度。极小概率和量尺变换下的计算更准确。
+
+[性能与数值一致性](https://psychpen.leaf.place/docs/benchmarks/) · [逐项对照](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.0/docs/package-accuracy.csv)
+
 ## 3.25.0
 
 - Use `kmeans1d(values, k)` from `psychpen` or `psychpen/descriptive` to split one variable into groups with the smallest within-group sum of squares. The web app labels groups from 0 in ascending order. Recomputing an older K-means variable can change its groups or labels.
