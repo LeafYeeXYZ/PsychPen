@@ -31,7 +31,7 @@ export async function cfaReport(
   )
     throw new Error(`请填写因子名称，并为每个因子分配至少 ${minimum} 道题`)
   const labels = factors.map((f) => f.name.trim())
-  if (new Set(labels).size !== labels.length) throw new Error('因子名称不能重复')
+  if (new Set(labels).size !== labels.length) throw new Error('因子名称有重复')
   const items = factors.flatMap((f) => f.items)
   uniqueVariables(group ? [...items, group] : items)
   const {
@@ -118,10 +118,8 @@ export async function cfaReport(
     table(['模型', '状态', ...metrics.headers], fits),
   ]
   if (fits.some((v) => v[1] !== '收敛'))
-    parts.push(
-      '> 部分模型未能拟合或存在不恰当解。请检查负方差、因子相关和模型识别，避免依据异常模型做出结论。',
-    )
-  if (fit[2] === 0) parts.push('> 指定模型恰好识别，自由度为零，不能用整体拟合指标评价结构。')
+    parts.push('> 部分模型拟合异常，请检查负方差、因子相关和模型识别。')
+  if (fit[2] === 0) parts.push('> 指定模型恰好识别（df = 0）。')
   if (differences.length)
     parts.push(
       '### 测量等价性',

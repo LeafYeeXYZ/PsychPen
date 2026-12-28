@@ -161,7 +161,6 @@ export async function shapiroReport(
       ? `按 ${reportLabel(group)} 比较 ${reportLabel(variables[0])}。`
       : '按列分别去除缺失记录。',
     table([group ? '组别' : '变量', 'n', 'W', 'p'], results),
-    '未拒绝正态性假设时，仍请结合 Q-Q 图判断。',
   ].join('\n\n')
 }
 

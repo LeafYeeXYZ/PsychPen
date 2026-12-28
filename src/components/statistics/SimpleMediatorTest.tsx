@@ -44,7 +44,7 @@ export function SimpleMediatorTest() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('m') || value === getFieldValue('y')) {
-                    return Promise.reject('自变量、中介变量、因变量不能相同')
+                    return Promise.reject('有相同的变量，请为 X、M、Y 选择不同的列')
                   }
                   return Promise.resolve()
                 },
@@ -61,7 +61,7 @@ export function SimpleMediatorTest() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('x') || value === getFieldValue('y')) {
-                    return Promise.reject('自变量、中介变量、因变量不能相同')
+                    return Promise.reject('有相同的变量，请为 X、M、Y 选择不同的列')
                   }
                   return Promise.resolve()
                 },
@@ -78,7 +78,7 @@ export function SimpleMediatorTest() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('x') || value === getFieldValue('m')) {
-                    return Promise.reject('自变量、中介变量、因变量不能相同')
+                    return Promise.reject('有相同的变量，请为 X、M、Y 选择不同的列')
                   }
                   return Promise.resolve()
                 },

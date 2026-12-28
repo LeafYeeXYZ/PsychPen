@@ -22,7 +22,7 @@ export function derive(
     }
     if (col.subVars?.standard) {
       if (col.type === '称名或等级数据') {
-        throw new Error('称名或等级数据不能进行标准化')
+        throw new Error('请选择等距或等比变量进行标准化')
       }
       if (col.mean === undefined || !col.std) {
         throw new Error(`变量 ${col.name} 至少需要两个有效值且标准差须大于零`)
@@ -44,7 +44,7 @@ export function derive(
     }
     if (col.subVars?.center) {
       if (col.type === '称名或等级数据') {
-        throw new Error('称名或等级数据不能进行中心化')
+        throw new Error('请选择等距或等比变量进行中心化')
       }
       if (col.mean === undefined) {
         throw new Error(`变量 ${col.name} 没有计算均值, 可能为内部错误`)
@@ -65,7 +65,7 @@ export function derive(
     }
     if (col.subVars?.discrete) {
       if (col.type === '称名或等级数据') {
-        throw new Error('称名或等级数据不能进行离散化')
+        throw new Error('请选择等距或等比变量进行离散化')
       }
       const data = dataRows.map((row) => row[col.name])
       if (data.some((v) => typeof v === 'string')) {
@@ -144,7 +144,7 @@ class Discrete {
         break
       }
       case ALLOWED_DISCRETE_METHODS.CLUSTER: {
-        if (new Set(data).size < groups) throw new Error('聚类分组数不能超过不同取值的数量')
+        if (new Set(data).size < groups) throw new Error('聚类分组数上限为不同取值的数量')
         const { clusters } = kmeans(
           data.map((v) => [v]),
           groups,

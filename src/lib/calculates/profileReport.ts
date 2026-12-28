@@ -71,7 +71,7 @@ export function buildProfileReport(input: ProfileJob, progress?: (message: strin
     '## 潜在剖面分析（LPA）',
     sampleSize(n, rows) +
       `连续高斯混合模型，类内各指标的协方差固定为 0，${varying ? '同一指标的方差可随类别改变' : '同一指标的方差在各类间相等'}。似然与拟合指标基于${standardized ? '样本标准化后的指标' : '原始量尺'}。`,
-    `EM 算法，随机种子 ${seed}，每个起点最多 500 次迭代。重复命中表示与该模型最佳对数似然相差不超过 0.0001 的起点数。单类模型只需一个起点。`,
+    `EM 算法，随机种子 ${seed}，每个起点最多 500 次迭代。重复命中表示与该模型最佳对数似然相差不超过 0.0001 的起点数。`,
     '### 候选模型',
     table(
       [
@@ -99,7 +99,7 @@ export function buildProfileReport(input: ProfileJob, progress?: (message: strin
         c.repeated,
       ]),
     ),
-    `有效候选中 BIC 最小的是 ${bestK} 类模型。${input.selected ? '按指定类别数展示' : '按最小 BIC 展示'} ${k} 类解，最佳起点迭代 ${chosen.iterations} 次。比较时还需检查类别规模、稳定性和理论解释。相对熵仅适用于多类解。`,
+    `有效候选中 BIC 最小的是 ${bestK} 类模型。${input.selected ? '按指定类别数展示' : '按最小 BIC 展示'} ${k} 类解，最佳起点迭代 ${chosen.iterations} 次。`,
   ]
   if (candidates.some((c) => c.converged < c.attempts))
     lines.push(
@@ -125,7 +125,7 @@ export function buildProfileReport(input: ProfileJob, progress?: (message: strin
         stat(average[i]),
       ]),
     ),
-    '按第一个指标的估计均值从低到高编号。平均归属概率为该类已分配个体对本类的后验概率均值。分配结果存在不确定性，不能直接视为真实分组。',
+    '类别按首个指标的估计均值升序编号。平均归属概率为分入该类的个体对本类的平均后验概率。',
     '### 各类的指标分布',
     table(
       ['指标', '类别', '原始均值', '原始标准差', '标准化均值'],
@@ -139,7 +139,7 @@ export function buildProfileReport(input: ProfileJob, progress?: (message: strin
         ]),
       ),
     ),
-    '逐行后验概率仅供本次计算后在统计页下载，重新查看历史报告时需再次计算。行号从 1 开始，对应筛选后的数据顺序，已排除的记录不参与分类。',
+    '逐行文件的行号对应筛选后的数据，从 1 开始。',
   )
   const chart: ReportChart = {
     title: '剖面图',

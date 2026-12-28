@@ -269,7 +269,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     aliases: '正态性 Kolmogorov Smirnov',
     shape: '按列或按组，至少五个有效数值',
     guide:
-      '选择一个或多个数值列，或按分组变量检验一个数值列，点击「计算」。每列或每组至少需要五个有效值且不能全相同。结果采用 Lilliefors 校正。',
+      '选择数值列，或按组检验一列。每列或每组至少需 5 个有效值且有变异。结果采用 Lilliefors 校正。',
     sample: 'practice',
     parameters: pair,
   },
@@ -279,7 +279,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     aliases: '正态性 skewness kurtosis',
     shape: '按列或按组，至少四个有效数值',
     guide:
-      '选择一个或多个数值列，或指定数据列和分组列。每列或每组至少需要四个有效值且不能全相同。点击「计算」查看超额峰度、偏度及各自的 z 值和 p 值。',
+      '选择数值列，或按组检验一列。每列或每组至少需 4 个有效值且有变异。结果包括超额峰度、偏度及对应的 z 值和 p 值。',
     sample: 'practice',
     parameters: pair,
   },
@@ -486,8 +486,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     summary: '比较两半题目的得分',
     aliases: 'split half reliability',
     shape: '同一量表等长且不重叠的两组题目',
-    guide:
-      '分别选择前后两半的题目列，两半题数须相等且题目不能重复。可选分组变量，点击「计算」查看修正后的分半信度。',
+    guide: '两半各选相同数量的题目，题目互不重复。可按组估计修正后的分半信度。',
     sample: 'practice',
     parameters: { variablesA: ['动机1', '动机3'], variablesB: ['动机2', '动机4'] },
   },

@@ -32,7 +32,7 @@ export function prepareRows(raw: Record<string, unknown>[]) {
     return Object.fromEntries(
       Object.entries(row).map(([original, value]) => {
         const name = original.trim()
-        if (!name) throw new Error('列名不能为空')
+        if (!name) throw new Error('请填写空白列的列名')
         const known = columns.get(name)
         if (known === undefined) columns.set(name, original)
         else if (known !== original) throw new Error('列名重复：' + name)
@@ -84,7 +84,7 @@ export function computeColumn(
   rows: DataRow[],
   seed = 2026,
 ) {
-  if (!name) throw new Error('变量名不能为空')
+  if (!name) throw new Error('请填写变量名')
   if (cols.some((c) => c.name === name)) throw new Error('变量名 ' + name + ' 已存在')
   const compute = compileExpression(expression, cols, generator(seed))
   const complete = rows.length === data.length ? rows : calculate(cols, data).dataRows

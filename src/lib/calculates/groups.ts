@@ -31,7 +31,7 @@ export function checkPairCount(size: number) {
 
 export function uniqueVariables(names: string[]) {
   if (names.some((name) => !name) || new Set(names).size !== names.length)
-    throw new Error('请完整选择变量，各变量不能重复')
+    throw new Error('请选择互不重复的变量')
 }
 
 /** 在同一批记录中确定类别顺序，分组标签留在前端，模型只使用从 0 起的整数。 */

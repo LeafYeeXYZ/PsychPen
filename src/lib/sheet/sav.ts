@@ -61,7 +61,7 @@ export function parseSav(file: ArrayBuffer) {
       column.label = text(take(Math.ceil(length / 4) * 4), length).trim() || undefined
     }
     if (missing < 0) {
-      if (width) throw new Error('SAV 文本变量不能设置数值缺失区间')
+      if (width) throw new Error('请为 SAV 文本变量指定离散的缺失值')
       column.range = [view.getFloat64(take(8), true), view.getFloat64(take(8), true)]
     }
     const codes = missing < 0 ? -missing - 2 : missing

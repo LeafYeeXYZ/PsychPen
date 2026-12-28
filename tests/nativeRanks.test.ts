@@ -190,7 +190,7 @@ describe('总体检验与多重校正', () => {
     ).rejects.toThrow('所有数值相同')
     await expect(
       rankReport(data, { variables: ['a', 'b', 'a'] }, 'friedman', signal),
-    ).rejects.toThrow('不能重复')
+    ).rejects.toThrow('互不重复')
     await expect(rankReport(data.slice(0, 1), { variables }, 'friedman', signal)).rejects.toThrow(
       '两对',
     )

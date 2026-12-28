@@ -244,7 +244,7 @@ export const additionalTools = [
   analysis(
     Funcs.CFA,
     methods.CFA,
-    '按题目归属拟合测量模型，报告 CR、AVE 和 HTMT，强等价模型比较潜均值。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时不能单独检验 metric。',
+    '按题目归属拟合测量模型，报告 CR、AVE 和 HTMT，强等价模型比较潜均值。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时联合检验载荷和阈值等价。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).min(1),
       estimator: z.enum(cfaEstimators).default('MLR'),

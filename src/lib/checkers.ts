@@ -7,7 +7,7 @@ export function checkColumns(cols: Variable[], numeric: string[], groups: string
   }
   for (const name of numeric) {
     if (byName.get(name)?.type !== '等距或等比数据')
-      throw new Error(`变量 ${name} 不是等距或等比数据`)
+      throw new Error(`请将 ${name} 换为等距或等比变量`)
   }
 }
 

@@ -220,11 +220,11 @@ describe('Pearson 检验力 · R qt、pnorm 与 uniroot', () => {
   it('单尾和双尾取满足目标的最小样本，招募人数向上取整', async () => {
     const v = { ...opts, mode: 'size' as const, loss: 10 }
     const report = await powerReport([], v, signal)
-    expect(report).toContain('| \\|ρ\\| | 组数 |')
-    expect(report).toContain('85 | 85 | 0.804396')
+    expect(report).toContain('| \\|ρ\\| | 有效 N | 设计检验力 |')
+    expect(report).toContain('| 0.3 | 85 | 0.804396')
     expect(report).toContain('95 人')
     expect(await powerReport([], { ...v, alternative: 'one' }, signal)).toContain(
-      '67 | 67 | 0.802389',
+      '| 0.3 | 67 | 0.802389',
     )
     expect(await powerReport([], { ...opts, mode: 'power', number: 84 }, signal)).toContain(
       '0.799647',

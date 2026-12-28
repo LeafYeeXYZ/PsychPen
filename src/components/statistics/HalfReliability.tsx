@@ -43,7 +43,7 @@ export function HalfReliability() {
                   const first: string[] | undefined = getFieldValue('variablesA')
                   if (!first?.length || !value?.length) return Promise.resolve()
                   if (value.some((name) => first.includes(name)))
-                    return Promise.reject('前后两半变量不能重复')
+                    return Promise.reject('前后两半变量有重复')
                   if (value.length !== first.length) return Promise.reject('前后两半题数须相等')
                   return Promise.resolve()
                 },

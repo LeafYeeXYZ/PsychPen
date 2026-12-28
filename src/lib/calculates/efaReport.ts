@@ -68,16 +68,10 @@ export async function efaReport(
     '## 探索性因素分析（EFA）',
     `${sampleSize(n, rows.length)}共 ${p} 题，使用${ordinal ? '多分相关' : 'Pearson 相关'}矩阵，${extractionLabels[extraction]}，${rotationLabels[k === 1 ? 'none' : rotation]}。`,
     `KMO = ${stat(kmo)}。Bartlett 球形检验 χ²(${df}) = ${stat(chi)}，p = ${probability(pValue)}。`,
-    ...(ordinal
-      ? [
-          '> 有序题按数值顺序编码。基于多分相关的拟合指标与球形检验仅供参考，此处未采用 WLSMV 校正。',
-        ]
-      : []),
+    ...(ordinal ? ['> 有序题按数值排序。拟合指标与球形检验基于多分相关，未作 WLSMV 校正。'] : []),
     '### 因子数与拟合比较',
     `平行分析建议 ${suggested} 个因子，特征值大于 1 的成分有 ${spectrum.filter(([v]) => v > 1).length} 个。${requested ? '按指定值' : '按平行分析和模型自由度'}提取 ${k} 个因子。`,
-    ...(!requested && suggested !== k
-      ? ['> 建议数超出可拟合范围。当前载荷仅供探索，请结合理论重新指定因子数。']
-      : []),
+    ...(!requested && suggested !== k ? ['> 建议因子数超出可拟合范围，请减少因子数。'] : []),
     table(
       ['因子数', 'χ²', 'df', 'p', 'RMSEA', 'CFI', 'TLI', 'RMSR'],
       fit.map(([count, x, d, pv, ...indices]) => [
@@ -125,9 +119,7 @@ export async function efaReport(
       ['因子', '方差贡献', '比例', '累计比例'],
       variance.map((v, i) => [labels[i], ...v.map(stat)]),
     ),
-    ...(oblique
-      ? ['斜交旋转允许因子相关。贡献按模式载荷与结构载荷的乘积求和，不能解释为各因子独立的贡献。']
-      : []),
+    ...(oblique ? ['斜交旋转允许因子相关，贡献为模式载荷与结构载荷的乘积之和。'] : []),
     '### 碎石图与平行分析',
     `随机种子 ${seed}。按相同样本量与题目数模拟 ${iterations} 次独立正态数据。将最小残差法的公因子特征值与模拟第 95 百分位比较，保留从第一项起连续超过阈值的因子。`,
     table(

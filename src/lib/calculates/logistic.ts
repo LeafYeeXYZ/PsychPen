@@ -89,7 +89,7 @@ export async function logisticReport(
       (binary
         ? `事件为 ${outcomes[target]}，对照为 ${outcomes[1 - target]}。`
         : ordered
-          ? `从低到高为 ${outcomes.join('、')}。比例优势模型中正系数表示更倾向于高等级，请核查比例优势假设。`
+          ? `从低到高为 ${outcomes.join('、')}。比例优势模型中正系数对应更高的等级。`
           : `以 ${outcomes[0]} 为参照类别。`) +
       ref,
     table(

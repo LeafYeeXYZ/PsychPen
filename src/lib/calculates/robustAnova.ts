@@ -45,7 +45,7 @@ export async function repeatedAnalysis(
     Number.isFinite(p)
       ? `Mauchly W = ${stat(w)}，p = ${probability(p)}。`
       : '样本量不足或协方差矩阵奇异，无法可靠检验球形性。',
-    '表 1 为未校正结果。球形性不成立时可参考 GG 校正。校正保留 F 值，调整自由度。HF 无法估计时显示“—”。',
+    'GG 和 HF 校正调整自由度，保留原 F 值。',
     table(
       ['方法', 'ε', '分子 df', '分母 df', 'F', '校正 p'],
       corrections.map(({ epsilon, df1, df2, p: adjusted }, i) => [
@@ -59,7 +59,8 @@ export async function repeatedAnalysis(
     ),
   ].join('\n\n')
   return [
-    summary.replace('> 表 2 - 分析细节', corrected + '\n\n> 表 2 - 分析细节'),
+    summary,
+    corrected,
     '## 配对比较 · Holm 校正',
     `按各对差值的标准差估计标准误，df = ${model.n - 1}。差值无变异时不检验。`,
     table(['条件 A', '条件 B', '差值', 'SE', 't', '双侧 p', 'Holm p'], pairs),

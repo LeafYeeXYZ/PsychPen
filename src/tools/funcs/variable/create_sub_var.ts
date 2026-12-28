@@ -5,7 +5,7 @@ import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
 
 const clear_sub_var_type = z.strictObject({
-  variable_names: z.array(z.string().min(1)).min(1).describe('数值型源变量名，不能传入子变量名'),
+  variable_names: z.array(z.string().min(1)).min(1).describe('数值型源变量名'),
 })
 
 const create_sub_var_type = clear_sub_var_type.extend({

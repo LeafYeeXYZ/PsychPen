@@ -54,7 +54,7 @@ describe('原始数据、变量和筛选', () => {
       { 组别: 'B', 分数: 0, 备注: '{"值":"甲"}', 序号: '9007199254740993' },
     ])
     expect(() => prepareRows([{ ' a ': 1 }, { a: 2 }])).toThrow('重复')
-    expect(() => prepareRows([{ ' ': 1 }])).toThrow('不能为空')
+    expect(() => prepareRows([{ ' ': 1 }])).toThrow('请填写空白列的列名')
     expect(() => prepareRows([])).toThrow('数据行')
   })
   it('混合类型、列名和连续不同有效数逐列独立，重复众数取最小', () => {

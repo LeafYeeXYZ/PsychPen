@@ -61,13 +61,13 @@ function describeSample(sample: number[], statistic: Metric[]) {
 export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions) {
   const { type, variable, group, variables, statistic } = options
   if (!statistic.length) throw new Error('请选择描述统计量')
-  if (new Set(statistic).size !== statistic.length) throw new Error('描述统计量不能重复')
+  if (new Set(statistic).size !== statistic.length) throw new Error('描述统计量有重复')
   let summary: string
   let labels: string[]
   let samples: number[][]
   if (type === 'peer') {
     if (!variables?.length) throw new Error('请选择变量')
-    if (new Set(variables).size !== variables.length) throw new Error('变量不能重复')
+    if (new Set(variables).size !== variables.length) throw new Error('变量有重复')
     labels = variables
     samples = labels.map((name) =>
       rows.map((row) => row[name]).filter((v) => typeof v === 'number'),
@@ -97,11 +97,9 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
     notes,
   }
   const report = `
-## 1 描述统计
+## 描述统计
 
 ${summary}
-
-> 表 1 - 描述统计结果
 
 ${pub.tableMarkdown(result)}
 
@@ -179,17 +177,13 @@ export function pearsonAnalysis(
     },
   ]
   const report = `
-## 1 Pearson 相关系数检验
+## Pearson 相关检验
 
-对变量${names.map((name) => `“${name}”`).join('、')}进行 Pearson 相关系数检验。所有检验均基于所选变量全部有效的 ${samples[0].values.length} 条记录。原假设为两个变量的总体相关系数等于零，显著性水平 α = ${alpha}。
-
-> 表 1 - Pearson 相关系数检验结果${corrected ? '（最后一列为校正 p，前面各项及区间均未校正）' : ''}
+所有检验共用 ${samples[0].values.length} 条完整记录，α = ${alpha}。${corrected ? '仅最后一列的 p 值经过校正。' : ''}
 
 ${pub.tableMarkdown(tables[0])}
 
-## 2 相关系数矩阵
-
-> 表 2 - 相关系数矩阵
+### 相关系数矩阵
 
 ${pub.tableMarkdown(tables[1])}
 `
@@ -197,7 +191,7 @@ ${pub.tableMarkdown(tables[1])}
 }
 
 export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: OneWayAnovaOptions) {
-  if (value === group) throw new Error('因变量和分组变量不能相同')
+  if (value === group) throw new Error('因变量和分组变量相同，请另选一列')
   const { groups, data } = splitGroups(rows, value, group)
   if (groups.length < 2) throw new Error('分组变量至少需要两个有效水平')
   checkPairCount(groups.length)
@@ -240,8 +234,7 @@ function anovaReport(
   const repeated = m instanceof PeerAnova
   const title = repeated ? '重复测量方差分析' : '单因素方差分析'
   const error = repeated ? m.MSerror : m.MSw
-  if (!(error > 0) || !Number.isFinite(m.f))
-    throw new Error('误差均方为零或无法计算，无法进行方差分析')
+  if (!(error > 0) || !Number.isFinite(m.f)) throw new Error('误差均方为零或缺失，请检查组内变异')
   const details = [
     ['总和 (T)', m.dfT, m.SSt, m.MSt],
     ['组间 (B)', m.dfB, m.SSb, m.MSb],
@@ -295,35 +288,29 @@ function anovaReport(
   })
 
   return `
-## 1 ${title}
+## ${title}
 
-${subject}。原假设为各水平的总体均值相等，显著性水平 α = 0.05。
-
-> 表 1 - ${title}结果
+${subject}。α = 0.05。
 
 | ${repeated ? '被试数' : '样本量'} | 水平数 | 自由度 (组间/${repeated ? '误差' : '组内'}) | F | p | η² |${repeated ? ' η²<sub>p</sub> |' : ''} Cohen's f |
 | :---: | :---: | :---: | :---: | :---: | :---: |${repeated ? ' :---: |' : ''} :---: |
 | ${m.n} | ${m.k} | ${m.dfB} / ${repeated ? m.dfError : m.dfW} | ${markS(m.f, m.p)} | ${markP(m.p)} | ${markS(m.r2)} |${repeated ? ` ${markS(m.r2adj)} |` : ''} ${markS(m.cohenF)} |
 
-> 表 2 - 分析细节
+### 方差分解
 
 | 误差项 | 自由度 (df) | 平方和 (SS) | 均方 (MS) |
 | :---: | :---: | :---: | :---: |
 ${details.map(([label, df, ss, ms]) => `| ${label} | ${df} | ${markS(ss)} | ${markS(ms)} |`).join('\n')}
 
-## 2 描述统计
-
-> 表 3 - 分组描述统计
+### 分组描述统计
 
 | 组别 | 计数 | 均值 | 标准差 | 总和 |
 | :---: | :---: | :---: | :---: | :---: |
 ${m.groups.map((name, i) => `| ${groupLabel(name)} | ${m.values[i].length} | ${markS(m.groupsMean[i])} | ${markS(std(m.values[i], true, m.groupsMean[i]))} | ${markS(m.groupsSum[i])} |`).join('\n')}
 
-## 3 组间差异
+### 组间差异
 
 ${notes.join('')}
-
-> 表 4 - 组间差异
 
 | ${headers.join(' | ')} |
 | ${headers.map(() => ':---:').join(' | ')} |

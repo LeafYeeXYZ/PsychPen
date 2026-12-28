@@ -36,8 +36,7 @@ export function structuralModel({
   const nodes = [...new Set(edges.flatMap((edge) => [edge.from, edge.to]))]
   if (latent.some((v) => !nodes.includes(v)))
     throw new Error('每个潜变量都需参与结构方程，请检查因子名')
-  if (nodes.some((v) => items.includes(v)))
-    throw new Error('测量指标不能同时作为结构方程变量，请改用对应潜变量')
+  if (nodes.some((v) => items.includes(v))) throw new Error('结构方程中请用对应潜变量替换测量指标')
   const observed = [...items, ...nodes.filter((v) => !latent.includes(v))]
   const names = [...observed, ...latent]
   uniqueVariables(group ? [...names, group] : names)

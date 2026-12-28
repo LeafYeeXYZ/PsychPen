@@ -48,7 +48,7 @@ export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, string> = new M
   ],
   [
     PLOTS_SUB_PAGES_LABELS.THREE_D_BAR_PLOT,
-    'X、Y 轴分别选择分类列，Z 轴选择数值列，三列不能重复。选择统计量和透明度，每根柱对应一个有数据的类别组合。' +
+    'X、Y 轴分别选择分类列，Z 轴选择数值列，三列互不重复。选择统计量和透明度，每根柱对应一个有数据的类别组合。' +
       plotActions,
   ],
   [

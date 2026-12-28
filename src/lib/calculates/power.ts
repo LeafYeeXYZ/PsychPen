@@ -51,18 +51,15 @@ export async function powerReport(_rows: DataRow[], v: PowerOptions, signal: Abo
     table(
       [
         reportLabel(effectNames[kind]),
-        '组数',
-        k > 1 ? '每组有效 n' : '有效 n',
-        '总有效 N',
+        ...(k > 1 ? ['组数', '每组有效 n', '总有效 N'] : ['有效 N']),
         '设计检验力',
       ],
-      [[Number(e.toPrecision(6)), k, n, n * k, Number(p.toPrecision(6))]],
+      [[Number(e.toPrecision(6)), ...(k > 1 ? [k, n] : []), n * k, Number(p.toPrecision(6))]],
     ),
     mode === 'size'
       ? `按 ${loss}% 预计流失率向上取整，建议招募 **${recruit * k} 人**${k > 1 ? '，每组 ' + recruit + ' 人' : ''}。`
       : '',
-    design +
-      ' 效应量应根据先验研究或最小有意义差异确定。设计检验力不能替代本次数据的估计值与置信区间。',
+    design,
   ]
     .filter(Boolean)
     .join('\n\n')

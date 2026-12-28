@@ -10,7 +10,7 @@ function points(rows: DataRow[], name: string, refer: string) {
   for (const [index, row] of rows.entries()) {
     const x = row[refer]
     const y = row[name]
-    if (typeof x === 'string') throw new Error('插值参考变量 ' + refer + ' 不是等距或等比数据')
+    if (typeof x === 'string') throw new Error('请将插值参考变量 ' + refer + ' 换为数值变量')
     if (typeof x !== 'number' || typeof y !== 'number') continue
     const point = grouped.get(x)
     if (point) {
@@ -64,7 +64,7 @@ function interpolate(
   const values = rows.map((row) => row[name])
   const valid = values.filter((v) => typeof v === 'number')
   if (!valid.length || values.some((v) => typeof v === 'string'))
-    throw new Error('变量 ' + name + ' 不是等距或等比数据，无法进行插值处理')
+    throw new Error('插值需要数值列，请更换 ' + name + ' 列')
   if (valid.length === values.length) return values
   if (method === Method.MEAN || method === Method.MEDIAN) {
     const fill = method === Method.MEAN ? mean(valid) : median(valid)

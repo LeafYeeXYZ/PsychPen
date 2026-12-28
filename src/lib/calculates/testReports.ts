@@ -28,7 +28,7 @@ export type MediationOptions = Pick<MediationInput, 'x' | 'm' | 'y' | 'B' | 'see
 function samples(rows: DataRow[], { type, variable, group, variables }: SampleOptions) {
   if (type === 'paired') {
     if (!variables?.length) throw new Error('请选择变量')
-    if (new Set(variables).size !== variables.length) throw new Error('待检验变量不能重复')
+    if (new Set(variables).size !== variables.length) throw new Error('待检验变量有重复')
     return {
       labels: variables.map(reportLabel),
       data: variables.map((name) => numericColumns(rows, [name])[0]),
@@ -56,17 +56,13 @@ export function ksReport(rows: DataRow[], values: SampleOptions) {
     return `| ${labels[i]} | ${m.count} | ${markS(m.d)} | ${markS(m.decide)} | ${markP(m.p)} | ${m.rejected ? '拒绝' : '未拒绝'}正态性假设 |`
   })
   return `
-## 1 单样本 Kolmogorov-Smirnov 检验
+## 单样本 Kolmogorov–Smirnov 检验
 
-${scope}分别对${subject}进行正态性检验。正态分布的均值和标准差由样本估计，采用 Lilliefors 校正，显著性水平 α = 0.05。
-
-> 表 1 - 正态性检验结果
+${scope}${subject}的均值和标准差由样本估计。Lilliefors 校正，α = 0.05。
 
 | ${labelTitle} | 样本量 | D | D 临界值 | 近似 p | 结论 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 ${table.join('\n')}
-
-未拒绝原假设表示当前证据不足。请结合样本量、直方图和 Q-Q 图判断偏离程度。
 `
 }
 
@@ -78,17 +74,13 @@ export function kurtosisReport(rows: DataRow[], values: SampleOptions) {
     return `| ${labels[i]} | ${sample.length} | ${markS(k.kurtosis)} | ${markS(k.z, k.p)} | ${markP(k.p)} | ${markS(s.skewness)} | ${markS(s.z, s.p)} | ${markP(s.p)} |`
   })
   return `
-## 1 峰度和偏度检验
+## 峰度和偏度检验
 
-${scope}分别对${subject}进行峰度和偏度检验。原假设分别为超额峰度等于零、偏度等于零。显著性水平 α = 0.05。
-
-> 表 1 - 峰度和偏度检验结果
+${scope}检验${subject}的超额峰度和偏度是否为零。p 值采用大样本正态近似。
 
 | ${labelTitle} | 样本量 | 超额峰度 | z | p | 偏度 | z | p |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 ${table.join('\n')}
-
-p 值采用大样本正态近似。偏度描述分布的不对称性，超额峰度反映相对于正态分布的尾部特征。请结合样本量与分布图解读。
 `
 }
 
@@ -99,21 +91,17 @@ export function leveneReport(rows: DataRow[], values: SampleOptions) {
   const groups = data.flatMap((sample, i) => sample.map(() => i))
   const m = new LeveneTest(data.flat(), groups, center)
   return `
-## 1 Levene 检验
+## Levene 方差齐性检验
 
-${scope}比较${subject}的方差。原假设（H<sub>0</sub>）为各${labelTitle}的方差相等。
-
-> 表 1 - Levene 检验结果
+${scope}比较${subject}的方差。
 
 | 自由度 | F (w) | p |
 | :---: | :---: | :---: |
 | ${m.dfB}, ${m.dfW} | ${markS(m.w, m.p)} | ${markP(m.p)} |
 
-## 2 描述统计
+### 描述统计
 
 中心化数值为各观测值与本组${center === 'mean' ? '均值' : '中位数'}之差的绝对值。
-
-> 表 2 - 描述统计结果
 
 | ${labelTitle} | 样本量 | 原始均值 | 原始中位数 | 中心化均值 | 中心化中位数 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -126,7 +114,7 @@ function isConstant(column: number[]) {
 }
 
 export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
-  if (values.x === values.y) throw new Error('自变量和因变量不能相同')
+  if (values.x === values.y) throw new Error('自变量和因变量相同，请另选一列')
   const [xData, yData] = numericColumns(rows, [values.x, values.y])
   if (xData.length < 3) throw new Error('一元线性回归至少需要三条完整记录')
   if (isConstant(xData) || isConstant(yData))
@@ -153,7 +141,7 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
           pub.value(m.r2),
         ],
       ],
-      notes: m.SSe === 0 ? ['模型完全拟合，残差方差为零，无法进行 t 检验和 F 检验。'] : [],
+      notes: m.SSe === 0 ? ['模型完全拟合，残差方差为零，省略 t 检验和 F 检验。'] : [],
     },
     modelDetails(m, sample),
     {
@@ -169,21 +157,17 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
     },
   ]
   const report = `
-## 1 一元线性回归
+## 一元线性回归
 
-对自变量（x）“${x}”和因变量（y）“${y}”进行一元线性回归分析，共 ${xData.length} 条完整记录。原假设（H<sub>0</sub>）为斜率等于 0，显著性水平 α = 0.05。最终模型为 y = ${formatCoefficient(m.b0)} ${m.b1 < 0 ? '−' : '+'} ${formatCoefficient(Math.abs(m.b1))} × x。${m.SSe === 0 ? '模型完全拟合，残差方差为零，无法进行 t 检验和 F 检验。' : ''}
-
-> 表 1 - 一元线性回归模型
+x = “${x}”，y = “${y}”。${xData.length} 条完整记录， y = ${formatCoefficient(m.b0)} ${m.b1 < 0 ? '−' : '+'} ${formatCoefficient(Math.abs(m.b1))} × x。${m.SSe === 0 ? '模型完全拟合，残差方差为零，省略 t 检验和 F 检验。' : ''}
 
 ${pub.tableMarkdown(tables[0])}
 
-> 表 2 - 模型细节
+### 方差分解
 
 ${pub.tableMarkdown(tables[1])}
 
-## 2 描述统计
-
-> 表 3 - 描述统计
+### 描述统计
 
 ${pub.tableMarkdown(tables[2])}
 `
@@ -193,7 +177,7 @@ ${pub.tableMarkdown(tables[2])}
 export function mediationAnalysis(rows: DataRow[], values: MediationOptions, signal: AbortSignal) {
   signal.throwIfAborted()
   const { x, m, y, B } = values
-  if (new Set([x, m, y]).size !== 3) throw new Error('自变量、中介变量、因变量不能相同')
+  if (new Set([x, m, y]).size !== 3) throw new Error('有相同的变量，请为 X、M、Y 选择不同的列')
   if (!Number.isInteger(B) || B < 100 || B > 100000)
     throw new Error('Bootstrap 抽样次数须为 100 到 100000 之间的整数')
   const [xData, mData, yData] = numericColumns(rows, [x, m, y])

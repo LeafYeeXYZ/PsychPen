@@ -76,12 +76,10 @@ export async function structuralReport(
       residuals +
       (latent ? '每个因子首个载荷固定为 1。' : '') +
       (ordinal ? '因子指标按有序题估计，其余观测变量按连续变量处理。' : ''),
-    group && latent
-      ? '多组结构模型约束载荷跨组相等，截距与路径自由估计。解释路径差异前，请在 CFA 中检验至少弱等价。'
-      : '',
+    group && latent ? '各组载荷设为相等，截距与路径自由估计。' : '',
     '### 拟合指标',
     table(metrics.headers, [metrics.values(result.fit)]),
-    result.fit[1] === 0 ? '> 模型恰好识别，整体拟合指标不能验证结构是否合理。' : '',
+    result.fit[1] === 0 ? '> 模型恰好识别（df = 0）。' : '',
     '### 直接路径',
     parameters(
       ['路径', ...headers, '标准化 β'],
@@ -113,7 +111,7 @@ export async function structuralReport(
               interval(l, h),
             ]),
           )
-        : '可用重抽样少于 90%，已省略区间。请检查模型稳定性。',
+        : '有效重抽样不足 90%，已省略区间。',
     )
   }
   if (group) {
@@ -164,7 +162,6 @@ export async function structuralReport(
       ['变量', 'R²'],
       result.r2.map(([g, i, v]) => [g, vars[i - 1], stat(v)]),
     ),
-    '模型拟合结果本身无法确定因果方向。',
   )
   return parts.filter(Boolean).join('\n\n')
 }

@@ -2,7 +2,7 @@ import { mean } from '../base.ts'
 import { CorrRealiability } from './corr.ts'
 
 function halfScores(input: number[] | number[][]) {
-  if (!input.length) throw new Error('分半数据不能为空')
+  if (!input.length) throw new Error('请为每半选择题目')
   if (input.every((item) => typeof item === 'number')) return input
   if (!input.every(Array.isArray)) throw new Error('题目数据格式不一致')
   const n = input[0].length

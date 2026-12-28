@@ -33,7 +33,7 @@ export function OneWayANOVA() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('group')) {
-                    return Promise.reject('因变量和分组变量不能相同')
+                    return Promise.reject('因变量和分组变量相同，请另选一列')
                   }
                   return Promise.resolve()
                 },
@@ -50,7 +50,7 @@ export function OneWayANOVA() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('value')) {
-                    return Promise.reject('因变量和分组变量不能相同')
+                    return Promise.reject('因变量和分组变量相同，请另选一列')
                   }
                   return Promise.resolve()
                 },

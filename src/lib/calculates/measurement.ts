@@ -70,12 +70,13 @@ export function itemReport(
   })
   return [
     '## 量表项目分析',
-    sampleSize(n, rows.length) + `每题范围 ${lower} 至 ${upper}，指定题目已在本次计算内反向计分。`,
+    sampleSize(n, rows.length) +
+      `每题范围 ${lower} 至 ${upper}。${reverse.length ? `反向计分 ${reverse.length} 题。` : ''}`,
     table(
       ['题数', '总分均值', '总分 SD', '题均分', 'Cronbach’s α'],
       [[k, stat(mean(total)), stat(std(total)), stat(mean(total) / k), stat(alpha)]],
     ),
-    '难度 P 为平均得分在量程中的相对位置，0/1 题对应通过率。区分度 D 为总分最高和最低约 27% 的题均差除以量程，分界同分者按比例加权。CITC 为本题与其余题目合计的相关。请结合题意决定是否删题。',
+    '难度 P 为平均得分在量程中的相对位置，0/1 题对应通过率。区分度 D 为总分最高和最低约 27% 的题均差除以量程，分界同分者按比例加权。CITC 为本题与其余题目合计的相关。',
     table(['题目', '方向', '均值', 'SD', 'P', 'D', 'CITC', '删除后 α'], details),
     '### 计分后得分分布（每题至多 50 个不同值）',
     frequencies.length
@@ -135,7 +136,7 @@ export function kappaReport(
         ],
       ],
     ),
-    '区间使用大样本 delta 法，稀疏表请谨慎解释。',
+    '区间采用大样本 delta 法。',
   ].join('\n\n')
 }
 
@@ -171,6 +172,6 @@ export function iccReport(
         probability(p),
       ]),
     ),
-    '每名对象由不同的随机评分者评定时可选单向。所有对象由同一批评分者评定时选双向，需推广到其他评分者并关注分值相等时看 ICC(2)，仅关注固定评分者的相对一致时看 ICC(3)。依据实际使用单人或平均分选行。',
+    'ICC(1) 为单向随机模型，ICC(2) 衡量双向随机模型的绝对一致性，ICC(3) 衡量固定评分者的相对一致性。',
   ].join('\n\n')
 }

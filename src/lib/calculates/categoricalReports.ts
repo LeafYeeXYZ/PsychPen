@@ -96,7 +96,7 @@ function observations(rows: DataRow[], groups: string[], count?: string) {
 function sparseNote(expected: number[]) {
   const below5 = expected.filter((n) => n < 5).length
   if (!below5) return ''
-  return `> 有 ${below5} 个单元格的期望频数小于 5，最小期望频数为 ${stat(Math.min(...expected))}。请谨慎解释渐近 p 值。`
+  return `> 有 ${below5} 个单元格的期望频数小于 5，最小期望频数为 ${stat(Math.min(...expected))}。`
 }
 const percent = (fraction: number) => (fraction * 100).toFixed(2) + '%'
 

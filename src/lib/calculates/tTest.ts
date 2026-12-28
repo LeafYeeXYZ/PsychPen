@@ -87,19 +87,15 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
   const order = simple ? '' : `均值差按“${labels[0]}”减“${labels[1]}”计算。`
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
   return `
-## 1 ${title}
+## ${title}
 
-对${subject}进行${directionNames[alternative]}${title}。${order}备择假设为${measure} ${hypotheses[alternative]} ${expect}，显著性水平 α = ${alpha}。
-
-> 表 1 - ${title}结果
+${subject}，${directionNames[alternative]}检验，α = ${alpha}。${order}备择假设为${measure} ${hypotheses[alternative]} ${expect}。
 
 | ${simple ? '样本均值' : '均值差异'} | 自由度 | t | p | ${confidence}%置信区间 | 效应量 (Cohen's d) | 测定系数 (R<sup>2</sup>) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | ${markS(estimate)} | ${Number(test.df.toFixed(3))} | ${markS(test.t, test.p)} | ${markP(test.p)} | ${interval(test.ci)} | ${markS(test.cohenD)} | ${markS(test.r2)} |
 
-## 2 描述统计
-
-> 表 2 - 描述统计结果
+### 描述统计
 
 | ${request.kind === 'one' || request.kind === 'paired' ? '变量' : '组别'} | 均值 | 标准差 | 样本量 | 自由度 |
 | :---: | :---: | :---: | :---: | :---: |

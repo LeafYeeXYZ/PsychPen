@@ -36,7 +36,7 @@ export function MultiLinearRegression() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value?.some((variable: string) => variable === getFieldValue('y'))) {
-                    return Promise.reject('自变量和因变量不能相同')
+                    return Promise.reject('自变量和因变量相同，请另选一列')
                   }
                   return Promise.resolve()
                 },
@@ -53,7 +53,7 @@ export function MultiLinearRegression() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (getFieldValue('x')?.some((variable: string) => variable === value)) {
-                    return Promise.reject('自变量和因变量不能相同')
+                    return Promise.reject('自变量和因变量相同，请另选一列')
                   }
                   return Promise.resolve()
                 },

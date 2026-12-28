@@ -224,7 +224,7 @@ export function RecordBook({ close, initial }: { close: () => void; initial?: En
     update('正在核对原始数据与分析步骤')
     tell('')
     try {
-      if (file.size > maxBytes) throw new Error('步骤文件不能超过 8 MiB')
+      if (file.size > maxBytes) throw new Error('步骤文件上限为 8 MiB')
       const text = await file.text()
       if (controller.signal.aborted) return
       const incoming = readSteps(text, study.recipe.source)

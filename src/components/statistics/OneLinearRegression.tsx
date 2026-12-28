@@ -29,7 +29,7 @@ export function OneLinearRegression() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('y')) {
-                    return Promise.reject('自变量和因变量不能相同')
+                    return Promise.reject('自变量和因变量相同，请另选一列')
                   }
                   return Promise.resolve()
                 },
@@ -46,7 +46,7 @@ export function OneLinearRegression() {
               ({ getFieldValue }) => ({
                 validator: (_, value) => {
                   if (value === getFieldValue('x')) {
-                    return Promise.reject('自变量和因变量不能相同')
+                    return Promise.reject('自变量和因变量相同，请另选一列')
                   }
                   return Promise.resolve()
                 },

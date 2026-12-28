@@ -86,8 +86,6 @@ export async function multipleMediationAnalysis(
     ' 次，随机种子 ' +
     seed +
     '。'
-  const caution =
-    '直接与间接效应方向相反，或总效应区间包含零。请报告效应及区间，避免将间接效应与总效应之比解释为中介百分比。'
   const parts = [
     `## ${nM === 1 ? '含协变量或分组的简单' : serial ? '链式' : '并行'}中介分析`,
     `${sampleSize(valid.length, rows.length)}自变量为“${reportLabel(x)}”，因变量为“${reportLabel(y)}”。${controls.length ? `各方程均控制 ${controls.map(reportLabel).join('、')}。` : ''}${group ? `按“${reportLabel(group)}”分组。` : ''}`,
@@ -104,9 +102,12 @@ export async function multipleMediationAnalysis(
       pub.value(std),
     ])
     const [indirect, direct, total] = data.slice(-3)
-    const uncertain = direct[0] * indirect[0] < 0 || (total[2] <= 0 && total[3] >= 0)
-    const skip = `剔除 ${attempts[i] - B} 次无法估计的重抽样。`
-    const base = { sample, n: counts[i], confidence: 95, notes: [method, skip] }
+    const caution = [
+      direct[0] * indirect[0] < 0 ? '直接与总间接效应方向相反。' : '',
+      total[2] <= 0 && total[3] >= 0 ? '总效应区间包含零。' : '',
+    ].join('')
+    const skip = attempts[i] > B ? `剔除 ${attempts[i] - B} 次估计失败的重抽样。` : ''
+    const base = { sample, n: counts[i], confidence: 95, notes: [method, skip].filter(Boolean) }
     const groupTables: pub.ResultTable[] = [
       {
         ...base,
@@ -121,7 +122,7 @@ export async function multipleMediationAnalysis(
         title: labels[i] + '的中介效应',
         headers: ['效应', ...headers.slice(1)],
         rows: effects.map((p, j) => [p, ...values[paths.length + j]]),
-        notes: uncertain ? [...base.notes, caution] : base.notes,
+        notes: caution ? [...base.notes, caution] : base.notes,
       },
     ]
     tables.push(...groupTables)
@@ -130,7 +131,7 @@ export async function multipleMediationAnalysis(
       skip,
       ...groupTables.map((t) => pub.tableMarkdown(t)),
     )
-    if (uncertain) parts.push('> ' + caution)
+    if (caution) parts.push('> ' + caution)
   }
   if (group) {
     parts.push(

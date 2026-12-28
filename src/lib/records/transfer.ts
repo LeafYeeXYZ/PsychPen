@@ -98,7 +98,7 @@ const schema = z.strictObject({
 })
 
 export function readSteps(text: string, current: Source): Plan[] {
-  if (new TextEncoder().encode(text).length > maxBytes) throw new Error('步骤文件不能超过 8 MiB')
+  if (new TextEncoder().encode(text).length > maxBytes) throw new Error('步骤文件上限为 8 MiB')
   let json: unknown
   try {
     json = JSON.parse(text)

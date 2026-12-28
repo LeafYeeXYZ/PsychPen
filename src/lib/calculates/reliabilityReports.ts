@@ -26,8 +26,8 @@ export interface HomoReliabilityOptions {
 /** 每项分析按被试整行排除缺失记录，保证各题、两半与 Omega 使用同一批样本。 */
 function samples(rows: DataRow[], variables: string[], group?: string) {
   if (variables.length < 2) throw new Error('至少选择两个变量')
-  if (new Set(variables).size !== variables.length) throw new Error('信度分析的变量不能重复')
-  if (group && variables.includes(group)) throw new Error('分组变量不能同时用作待检验变量')
+  if (new Set(variables).size !== variables.length) throw new Error('信度分析的变量有重复')
+  if (group && variables.includes(group)) throw new Error('请将分组变量从待检验变量中移除')
 
   const groups = new Map<string, number[][]>()
   let numeric = true
@@ -146,8 +146,7 @@ export async function homoReliabilityReport(
             names(reversed) +
             '，α 仍使用原计分。',
         )
-      if (i === 0 && underidentified)
-        notes.push('模型自由度为负，ω 仅供探索。请结合量表结构减少因子数或增加题目。')
+      if (i === 0 && underidentified) notes.push('模型自由度为负。请减少因子数或增加题目。')
     })
   }
   const table = groups.map(

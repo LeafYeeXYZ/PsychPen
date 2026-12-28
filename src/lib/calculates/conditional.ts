@@ -124,7 +124,7 @@ export async function conditionalAnalysis(
 
   const indirect = effects.slice(2 + probes.length)
   const sign = effects[0][2] > 0 || effects[0][3] < 0
-  const inference = `指数 = ${first ? 'X × W 的系数乘以 M → Y 的系数' : 'X → M 的系数乘以 M × W 的系数'}。其区间${sign ? '不含 0，支持间接效应随 W 线性变化' : '包含 0，证据不足以认定间接效应随 W 线性变化'}。各水平分别显著与否不能检验差异。横断面数据无法据此确认因果顺序。`
+  const inference = `指数 = ${first ? 'X × W 的系数乘以 M → Y 的系数' : 'X → M 的系数乘以 M × W 的系数'}。其区间${sign ? '不含 0，支持间接效应随 W 线性变化' : '包含 0，线性调节效应不显著'}。`
   tables.push(
     {
       ...context,

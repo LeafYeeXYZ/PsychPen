@@ -58,7 +58,7 @@ export function checkReverse(names: string[], cols: Variable[]) {
   if (new Set(names).size !== names.length) throw new Error('反向题重复，请只勾选一次')
   const set = new Set(names)
   const found = cols.find((c) => set.has(c.name) && (c.scored?.reversed || c.reversed))
-  if (found) throw new Error(found.name + ' 已反向计分，不能重复反向')
+  if (found) throw new Error(found.name + ' 已反向计分，请取消重复反向')
 }
 export function reverseFormula(expression: string) {
   return /^\s*[+-]?(?:\d+(?:\.\d+)?\s*\+\s*)?\d+(?:\.\d+)?\s*-\s*:::[\s\S]+:::\s*$/.test(expression)
@@ -73,7 +73,7 @@ export function captureRule(rule: ScaleRule, cols: Variable[]): ScaleRule {
 }
 export function scorer(cols: Variable[], rule: ScaleRule) {
   const { items, reverse, minimum, lower, upper, missing, name, duration, minTime, maxTime } = rule
-  if (!name.trim() || name.trim() !== name) throw new Error('请填写计分列名，首尾不能留空格')
+  if (!name.trim() || name.trim() !== name) throw new Error('请填写计分列名并去除首尾空格')
   if (!items.length || new Set(items).size !== items.length) throw new Error('请选择不重复的题目')
   if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower >= upper)
     throw new Error('请核对量程上下界')

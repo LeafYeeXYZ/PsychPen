@@ -58,7 +58,7 @@ async function mixedReport(
   const heading = long ? '线性混合效应模型（LMM）' : '多层线性模型（HLM）'
   const messages = [
     `## ${heading}`,
-    `因变量为 ${reportLabel(y)}，按 ${id} 识别${long ? '被试' : '二层单元'}。${sampleSize(data.length, rows.length)}共 ${counts.length} 个 ID，每个 ID 有 ${size[0]} 至 ${size[size.length - 1]} 条观测，其中 ${singles} 个只有一次观测。`,
+    `因变量为 ${reportLabel(y)}，按 ${id} 识别${long ? '被试' : '二层单元'}。${sampleSize(data.length, rows.length)}共 ${counts.length} 个 ID，每个 ID 有 ${size[0]} 至 ${size[size.length - 1]} 条观测。${singles ? `其中 ${singles} 个只有一次观测。` : ''}`,
     `采用 ${method} 估计。随机截距${random ? '与随机斜率（' + random.name + '）允许相关' : ''}，${ar1 ? '组内残差采用 AR(1)，按实际整数时间差计算相关' : '给定随机效应后，残差独立同方差'}。${base.description}${base.note}`,
     '### 零模型与方差成分',
     `在同一份有效样本上拟合独立残差的随机截距零模型。组间方差为 ${coefficient(b0)}，组内方差为 ${coefficient(e0)}，ICC = ${stat(icc)}。`,
@@ -106,7 +106,7 @@ async function mixedReport(
           probability(p),
         ]),
       ),
-      '联合检验同一项的全部系数是否为零。存在交互时，主效应对应其他交互变量的参照水平或零点。',
+      '联合检验同一项的全部系数是否为零。',
     )
   }
   const warnings = []
@@ -121,7 +121,7 @@ async function mixedReport(
     warnings.push('方差或相关接近边界，请检查量尺并尝试简化随机结构')
   messages.push(
     '### 拟合与诊断',
-    `${method === 'REML' ? '限制对数似然' : '对数似然'} = ${stat(ll)}，AIC = ${stat(aic)}，BIC = ${stat(bic)}。在相同记录上比较不同固定效应时请使用 ML。`,
+    `${method === 'REML' ? '限制对数似然' : '对数似然'} = ${stat(ll)}，AIC = ${stat(aic)}，BIC = ${stat(bic)}。`,
     `规范化条件残差的绝对值最大为 ${stat(maximum)}，超过 3 的有 ${extreme} 条。`,
   )
   if (warnings.length) messages.push('> ' + warnings.join('。') + '。')

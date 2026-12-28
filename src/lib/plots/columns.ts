@@ -46,7 +46,7 @@ export function barGroups(
   if (labels?.iLabel?.length && labels.iLabel.length !== variables.length)
     throw new Error('变量标签数量须与变量数量一致')
   for (const list of [labels?.gLabel, labels?.iLabel])
-    if (list && new Set(list).size !== list.length) throw new Error('同一组自定义标签不能重复')
+    if (list && new Set(list).size !== list.length) throw new Error('同一组有重复的自定义标签')
   return { groups, keys: sortGroupLabels(groups.keys(), numeric) }
 }
 
@@ -74,8 +74,7 @@ export function pieSlices(rows: DataRow[], variable: string, labels?: string[]) 
   if (!counts.size) throw new Error('该变量没有可绘制的有效记录')
   if (labels?.length && labels.length !== counts.size)
     throw new Error(`自定义标签应与有效类别数量（${counts.size}）相同`)
-  if (labels && new Set(labels).size !== labels.length)
-    throw new Error('饼图类别的自定义标签不能重复')
+  if (labels && new Set(labels).size !== labels.length) throw new Error('饼图类别标签有重复')
   return sortGroupLabels(counts.keys(), numeric).map((name, i) => ({
     name: labels?.[i] ?? name,
     value: counts.get(name) ?? 0,

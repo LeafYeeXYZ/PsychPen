@@ -138,7 +138,7 @@ export function Scale() {
   async function read(source: File) {
     load(true)
     try {
-      if (source.size > 1024 * 1024) throw new Error('计分模板不能超过 1 MiB')
+      if (source.size > 1024 * 1024) throw new Error('计分模板上限为 1 MiB')
       const parsed: unknown = JSON.parse(await source.text())
       const result = scaleSchema.safeParse(parsed)
       if (!result.success) throw new Error('计分模板格式或版本不兼容')

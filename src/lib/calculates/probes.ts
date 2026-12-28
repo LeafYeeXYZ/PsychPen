@@ -88,7 +88,7 @@ export function johnsonNeyman(model: LinearRegressionStandard, data: number[], i
         s.significant ? (s.slope > 0 ? '显著为正' : '显著为负') : '未达显著',
       ]),
     ),
-    '仅展示观测范围内的区间。区间划分描述各点的简单斜率，调节效应仍以交互项检验为准。',
+    '区间限于调节变量的观测范围。',
   ].join('\n\n')
   return { borders, sections, report }
 }

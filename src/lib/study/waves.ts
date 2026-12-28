@@ -38,7 +38,8 @@ export function wavesReport(
   policy: Policy = 'ask',
 ) {
   if (!id || !time || id === time) throw new Error('请分别选择被试 ID 和时点')
-  if (group && (group === id || group === time)) throw new Error('组别不能与被试 ID、时点相同')
+  if (group && (group === id || group === time))
+    throw new Error('请为组别、被试 ID 和时点选择不同的列')
   const byID = new Map<Key, Map<Key, Observation[]>>()
   const missing: number[] = [],
     duplicates: { person: Key; wave: Key; indices: number[] }[] = []
@@ -190,7 +191,7 @@ export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
   if (!id || !time || id === time || !waves.length || (!series.length && !markers))
     throw new Error('请选择 ID，并设置时点和测量列')
   if (new Set(waves.map(String)).size !== waves.length || waves.some((w) => !String(w).trim()))
-    throw new Error('时点不能重复或留空')
+    throw new Error('请填写互不重复的时点')
   const lookup = new Map(cols.map((c) => [c.name, c]))
   const mapped = [...series.flatMap((s) => s.columns), ...(markers ?? [])]
   if (!lookup.has(id) || mapped.some((n) => !lookup.has(n)))

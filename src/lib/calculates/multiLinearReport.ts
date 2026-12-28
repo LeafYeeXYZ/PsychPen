@@ -67,7 +67,7 @@ function fitRegression(
 
 function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
   if (!x.length) throw new Error('请选择自变量')
-  if (x.includes(y) || new Set(x).size !== x.length) throw new Error('自变量和因变量不能重复')
+  if (x.includes(y) || new Set(x).size !== x.length) throw new Error('自变量和因变量有重复')
   const [outcome, ...samples] = numericColumns(rows, [y, ...x])
   if (outcome.length < x.length + 2)
     throw new Error(`残差自由度不足，至少需要 ${x.length + 2} 条完整记录`)
@@ -111,10 +111,7 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
       return `${slope < 0 ? '−' : '+'} ${formatCoefficient(Math.abs(slope))} × ${term}`
     }),
   ].join(' ')
-  const warning =
-    model.SSe === 0
-      ? '\n\n> 模型已完全拟合，残差为零或仅含舍入误差。此时无法可靠估计标准误或进行 t 检验和 F 检验，相应结果用“—”标示。'
-      : ''
+  const warning = model.SSe === 0 ? '\n\n> 模型完全拟合，标准误和检验结果以“—”标示。' : ''
   const hypothesis = selected.length
     ? `${selected.map((_, i) => `b${i + 1}`).join(' = ')} = 0`
     : '—'
@@ -184,7 +181,7 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
   const report = `
 ## 1 ${title}
 
-分析使用 ${outcome.length} 条完整记录，显著性水平 α = 0.05。${included}。${dropped}${warning}
+${outcome.length} 条完整记录，α = 0.05。${included}。${dropped}${warning}
 ${comparison ? '\n> 表 1 - 序列多元线性回归模型\n\n' + pub.tableMarkdown(comparison) + '\n\n## 2 最终模型\n' : ''}
 最终模型为 y = ${equation}。${centered ? '为保留预测精度，方程按自变量均值中心化，参数表展示原始截距。' : ''}测定系数 R<sup>2</sup> 为 ${markS(model.r2)}，调整后测定系数 R<sup>2</sup><sub>adj</sub> 为 ${markS(model.r2adj)}。
 
@@ -196,9 +193,7 @@ ${pub.tableMarkdown(parameters)}
 
 ${pub.tableMarkdown(details)}
 
-## ${table + 1} 描述统计
-
-> 表 ${table + 2} - 变量描述统计
+## ${table + 1} 变量描述统计
 
 ${pub.tableMarkdown(summary)}
 `

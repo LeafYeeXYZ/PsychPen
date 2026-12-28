@@ -68,7 +68,7 @@ function validateSubVariables(
       col.unique !== undefined &&
       groups > col.unique
     )
-      throw new Error('聚类分组数不能超过不同取值的数量')
+      throw new Error('聚类分组数上限为不同取值的数量')
   }
   for (const suffix of [
     standard && '标准化',
@@ -86,7 +86,7 @@ export function prepareVariableChange(cols: Variable[], change: VariableChange) 
   const { kind, names } = change
   const targets = new Set(names)
   if (!targets.size) throw new Error('请选择变量')
-  if (targets.size !== names.length) throw new Error('变量名不能重复')
+  if (targets.size !== names.length) throw new Error('变量名有重复')
   const byName = new Map(cols.map((col) => [col.name, col]))
   const reference = kind === 'interpolation' ? change.reference : undefined
   if (kind === 'interpolation') {
@@ -97,11 +97,11 @@ export function prepareVariableChange(cols: Variable[], change: VariableChange) 
     } else if (reference) throw new Error('所选插值方法无需参考变量')
   }
   if (kind === 'missing' && change.values?.some((value) => !value.trim()))
-    throw new Error('不能将空白字符设为缺失值')
+    throw new Error('请输入非空白的缺失编码')
 
   const all = targets.has(ALL_VARS_IDENTIFIER) && allowsAll(cols, kind)
   if (all) {
-    if (targets.size !== 1) throw new Error('全部变量不能与其他变量同时选择')
+    if (targets.size !== 1) throw new Error('选择全部变量后，请取消单列选择')
     targets.clear()
     for (const col of cols) {
       if (editable(col, kind) && col.name !== reference) targets.add(col.name)
@@ -112,8 +112,8 @@ export function prepareVariableChange(cols: Variable[], change: VariableChange) 
       const col = byName.get(name)
       if (!col) throw new Error(`变量 ${name} 不存在`)
       if (col.derived) throw new Error(`${name} 是子变量，请选择对应的源变量`)
-      if (!editable(col, kind)) throw new Error(`变量 ${name} 不是数值变量`)
-      if (name === reference) throw new Error('插值参考变量不能与待插值变量相同')
+      if (!editable(col, kind)) throw new Error(`请将 ${name} 换为数值变量`)
+      if (name === reference) throw new Error('请选择另一列作为插值参考变量')
     }
   }
 

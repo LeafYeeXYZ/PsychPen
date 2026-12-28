@@ -87,7 +87,7 @@ export function robustDiagnostics(
   const top = data.observations.toSorted((a, b) => b.cook - a.cook).slice(0, 10)
   const notes = [
     '系数和拟合值保持不变。稳健标准误采用 HC3，t 近似使用残差自由度 ' + model.dfE + '。',
-    '按 Cook 距离从大到小显示至多 10 条。序号为筛选后完整样本中的顺序，从 1 开始。请核查记录与模型设定，避免仅凭排名剔除被试。',
+    '按 Cook 距离降序列出前 10 条。序号从筛选后的首条完整记录算起。',
   ]
   const n = model.dfT + 1
   const tables: pub.ResultTable[] = [
@@ -218,7 +218,6 @@ export function blockReport(rows: DataRow[], { blocks, y }: BlockOptions) {
     blockSummary(comparison),
     ...estimates.map((t, i) => '### 模型 ' + (i + 1) + '\n\n' + pub.tableMarkdown(t)),
     diagnostics.report,
-    '残差图展示最终模型的拟合值和原始残差。若散点呈弯曲或漏斗状，请检查线性与方差齐性假设。',
   ].join('\n\n')
   return { report, tables, chart: residualChart(fit.model) }
 }
@@ -365,7 +364,7 @@ export function moderation(
     '## 调节效应分析',
     `X 为“${reportLabel(x)}”，W 为“${reportLabel(w)}”，Y 为“${reportLabel(y)}”。${sampleSize(valid.length, rows.length)}X 按均值 ${stat(center)} 中心化。${coding}`,
     blockSummary(tables[0]),
-    `交互项的联合检验 F(${terms.length}, ${model.dfE}) = ${stat(fit.fChanges[last])}，p = ${probability(interaction)}。${interaction >= 0.05 ? '未发现显著调节效应。各组斜率是否单独显著不能用于判定组间差异。' : ''}`,
+    `交互项的联合检验 F(${terms.length}, ${model.dfE}) = ${stat(fit.fChanges[last])}，p = ${probability(interaction)}。${interaction >= 0.05 ? '调节效应不显著。' : ''}`,
     '### 最终模型',
     pub.tableMarkdown(tables[1]),
     '### 简单斜率',
