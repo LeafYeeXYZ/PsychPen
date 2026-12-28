@@ -1,19 +1,10 @@
 import { AgGridReact } from 'ag-grid-react'
 
 import { useData } from '../../hooks/useData'
+import { useText, useLanguage } from '../../hooks/useLanguage'
+import { fieldText } from '../../lib/study/labels'
 import type { Variable } from '../../types'
 import { gridTheme } from '../data/grid'
-
-const statisticColumns = [
-  { headerName: '最小值', field: 'min', minWidth: 130, flex: 1 },
-  { headerName: '最大值', field: 'max', minWidth: 130, flex: 1 },
-  { headerName: '均值', field: 'mean', minWidth: 130, flex: 1 },
-  { headerName: '25%分位数', field: 'q1', minWidth: 130, flex: 1 },
-  { headerName: '50%分位数', field: 'q2', minWidth: 130, flex: 1 },
-  { headerName: '75%分位数', field: 'q3', minWidth: 130, flex: 1 },
-  { headerName: '标准差', field: 'std', minWidth: 130, flex: 1 },
-  { headerName: '众数', field: 'mode', minWidth: 150, flex: 1 },
-] as const
 
 function summary(col: Variable) {
   return {
@@ -31,6 +22,20 @@ function summary(col: Variable) {
 }
 
 export function VariableTable() {
+  const tr = useText()
+
+  const language = useLanguage()
+  const statisticColumns = [
+    { headerName: tr('最小值', 'Minimum'), field: 'min', minWidth: 130, flex: 1 },
+    { headerName: tr('最大值', 'Maximum'), field: 'max', minWidth: 130, flex: 1 },
+    { headerName: tr('均值', 'Mean'), field: 'mean', minWidth: 130, flex: 1 },
+    { headerName: tr('25%分位数', '25th percentile'), field: 'q1', minWidth: 130, flex: 1 },
+    { headerName: tr('50%分位数', 'Median'), field: 'q2', minWidth: 130, flex: 1 },
+    { headerName: tr('75%分位数', '75th percentile'), field: 'q3', minWidth: 130, flex: 1 },
+    { headerName: tr('标准差', 'Standard deviation'), field: 'std', minWidth: 130, flex: 1 },
+    { headerName: tr('众数', 'Mode'), field: 'mode', minWidth: 150, flex: 1 },
+  ] as const
+
   const dataCols = useData((state) => state.dataCols)
   const derived = dataCols.filter((col) => col.derived)
   return (
@@ -41,26 +46,35 @@ export function VariableTable() {
           .filter((col) => !col.derived)
           .map((col) => ({
             ...summary(col),
-            type: col.type,
+            type: col.type ? fieldText(col.type, language) : undefined,
             count: col.count,
             valid: col.valid,
             missing: col.missing,
-            missingValues: [col.missingValues?.join(', '), col.missingRange?.join(' 至 ')]
+            missingValues: [
+              col.missingValues?.join(', '),
+              col.missingRange?.join(tr(' 至 ', ' to ')),
+            ]
               .filter(Boolean)
-              .join('、'),
-            missingMethod: col.missingMethod ?? '删除法',
+              .join(tr('、', ', ')),
+            missingMethod: col.missingMethod
+              ? fieldText(col.missingMethod, language)
+              : tr('删除法', 'Deletion'),
             missingRefer: col.missingRefer,
           }))}
         columnDefs={[
-          { headerName: '变量名', field: 'name', pinned: 'left', width: 150 },
-          { headerName: '数据类型', field: 'type', width: 160 },
-          { headerName: '样本量', field: 'count', width: 100 },
-          { headerName: '有效值数(含插值)', field: 'valid', width: 150 },
-          { headerName: '缺失值数(未插值)', field: 'missing', width: 150 },
-          { headerName: '唯一值数', field: 'unique', width: 100 },
-          { headerName: '缺失值定义', field: 'missingValues', width: 130 },
-          { headerName: '缺失值插值方法', field: 'missingMethod', width: 130 },
-          { headerName: '插值的参考变量', field: 'missingRefer', width: 130 },
+          { headerName: tr('变量名', 'Variable'), field: 'name', pinned: 'left', width: 185 },
+          { headerName: tr('数据类型', 'Type'), field: 'type', width: 160 },
+          { headerName: tr('样本量', 'Sample size'), field: 'count', width: 130 },
+          { headerName: tr('有效值数(含插值)', 'Valid incl. imputed'), field: 'valid', width: 185 },
+          {
+            headerName: tr('缺失值数(未插值)', 'Missing before imputation'),
+            field: 'missing',
+            width: 185,
+          },
+          { headerName: tr('唯一值数', 'Distinct values'), field: 'unique', width: 130 },
+          { headerName: tr('缺失值定义', 'Missing codes'), field: 'missingValues', width: 180 },
+          { headerName: tr('缺失值插值方法', 'Imputation'), field: 'missingMethod', width: 180 },
+          { headerName: tr('插值的参考变量', 'Reference'), field: 'missingRefer', width: 180 },
           ...statisticColumns,
         ]}
       />
@@ -69,8 +83,13 @@ export function VariableTable() {
           theme={gridTheme}
           rowData={derived.map(summary)}
           columnDefs={[
-            { headerName: '子变量', field: 'name', pinned: 'left', width: 200 },
-            { headerName: '唯一值数', field: 'unique', width: 100 },
+            {
+              headerName: tr('子变量', 'Derived variable'),
+              field: 'name',
+              pinned: 'left',
+              width: 200,
+            },
+            { headerName: tr('唯一值数', 'Distinct values'), field: 'unique', width: 130 },
             ...statisticColumns,
           ]}
         />

@@ -3,7 +3,9 @@ import { ChevronLeft, ChevronRight, Check, Undo2 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
+import { tx } from '../../lib/locale'
 import { yieldToPaint } from '../../lib/utils'
 import type { Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
@@ -19,7 +21,9 @@ export function words(value: string) {
     .filter(Boolean)
 }
 export function errorMessage(e: unknown) {
-  return e instanceof Error ? e.message : '操作失败，请核对设置'
+  return e instanceof Error
+    ? e.message
+    : tx('操作失败，请核对设置', 'Check the settings and try again.')
 }
 export function ResultGrid({
   head,
@@ -32,6 +36,8 @@ export function ResultGrid({
   row: (index: number) => ReactNode[]
   per?: number
 }) {
+  const tr = useText()
+
   const [page, go] = useState(0)
   const last = Math.max(0, Math.ceil(total / per) - 1)
   const pos = Math.min(page, last),
@@ -45,7 +51,7 @@ export function ResultGrid({
             className="action-button"
             disabled={!pos}
             onClick={() => go(pos - 1)}
-            aria-label="上一页"
+            aria-label={tr('上一页', 'Previous page')}
           >
             <ChevronLeft size={15} />
           </button>
@@ -57,7 +63,7 @@ export function ResultGrid({
             className="action-button"
             disabled={pos === last}
             onClick={() => go(pos + 1)}
-            aria-label="下一页"
+            aria-label={tr('下一页', 'Next page')}
           >
             <ChevronRight size={15} />
           </button>
@@ -84,7 +90,7 @@ export function ResultGrid({
             ))}
           </tbody>
         </table>
-        {!total && <p>暂无符合条件的记录</p>}
+        {!total && <p>{tr('暂无符合条件的记录', 'No matching records')}</p>}
       </div>
     </>
   )
@@ -92,6 +98,8 @@ export function ResultGrid({
 
 type Request = { label: string; body: ReactNode; action: () => Promise<void>; revision?: number }
 export function useConfirmChange() {
+  const tr = useText()
+
   const disabled = useStates((s) => s.disabled)
   const [request, set] = useState<Request>()
   const [busy, working] = useState(false)
@@ -106,10 +114,16 @@ export function useConfirmChange() {
     warn('')
     try {
       await yieldToPaint()
-      if (useData.getState().revision !== next.revision) throw new Error('数据已变更，请重新预览')
+      if (useData.getState().revision !== next.revision)
+        throw new Error(tr('数据已变更，请重新预览', 'The data changed. Refresh the preview.'))
       await next.action()
       set(undefined)
-      messageApi?.success('已更新数据，旧报告保留在分析记录中')
+      messageApi?.success(
+        tr(
+          '已更新数据，旧报告保留在分析记录中',
+          'Data updated. Previous reports remain in the analysis history.',
+        ),
+      )
     } catch (e) {
       warn(errorMessage(e))
     } finally {
@@ -148,7 +162,7 @@ export function useConfirmChange() {
             disabled={busy}
             onClick={() => set(undefined)}
           >
-            取消
+            {tr('取消', 'Cancel')}
           </button>
           <button
             type="button"
@@ -157,11 +171,11 @@ export function useConfirmChange() {
             onClick={() => void run(request)}
           >
             {busy ? (
-              <Activity variant="inline" label="正在更新" />
+              <Activity variant="inline" label={tr('正在更新', 'Updating')} />
             ) : (
               <>
                 <Check size={15} />
-                确认{request.label}
+                {tr('确认', 'Confirm')}
               </>
             )}
           </button>
@@ -173,10 +187,13 @@ export function useConfirmChange() {
 
 function resetRequest(): Request {
   return {
-    label: '恢复原表',
+    label: tx('恢复原表', 'Restore original data'),
     body: (
       <p>
-        保留原始行、变量说明和历史报告。移除已应用的缺失规则、插值、生成列、筛选和宽长转换，当前报告将变为历史。需要保留的处理步骤请先通过分析记录导出
+        {tx(
+          '保留原始行、变量说明和历史报告。移除缺失规则、插值、生成列、筛选和宽长转换。可先从分析记录导出处理步骤',
+          'Keep original rows, variable labels and report history. Remove missing rules, imputation, generated columns, filters and reshaping. Export steps from the analysis history to keep a copy.',
+        )}
       </p>
     ),
     action: useData.getState().restoreSource,
@@ -184,11 +201,13 @@ function resetRequest(): Request {
 }
 
 export function ResetButton({ ask }: { ask: (request: Request) => void }) {
+  const tr = useText()
+
   const study = useData((s) => s.study)
   return study?.recipe.steps.length || study?.recipe.filter ? (
     <button type="button" className="action-button" onClick={() => ask(resetRequest())}>
       <Undo2 size={14} />
-      恢复原表
+      {tr('恢复原表', 'Restore original data')}
     </button>
   ) : null
 }
@@ -241,6 +260,8 @@ export function Choose({
   cols: Variable[]
   optional?: boolean
 }) {
+  const tr = useText()
+
   return (
     <StudySelect
       title={title}
@@ -248,7 +269,7 @@ export function Choose({
       set={set}
       search
       choices={[
-        ['', optional ? '不指定' : '请选择'],
+        ['', optional ? tr('不指定', 'None') : tr('请选择', 'Select')],
         ...cols.map((c): [string, string] => [c.name, c.name]),
       ]}
     />

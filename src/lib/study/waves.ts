@@ -1,11 +1,12 @@
 import type { DataRow, Variable } from '../../types'
 import { compileExpression } from '../calculates/expression'
 import { calculate } from '../calculates/pipeline'
+import { tx } from '../locale'
 import { generator } from '../random'
 
 type Key = number | string
 export type Policy = 'ask' | 'hold' | 'first' | 'last'
-type Basis = { id: string; time: string; filter: string; seed: number }
+type Basis = { english?: boolean; id: string; time: string; filter: string; seed: number }
 export type WideStep = Basis & { kind: 'wide'; policy: Policy }
 type Series = { name: string; columns: string[] }
 export type LongStep = Basis & { kind: 'long'; waves: Key[]; series: Series[]; markers?: string[] }
@@ -21,7 +22,8 @@ export function observations(data: DataRow[], cols: Variable[], filter = '', see
   dataRows.forEach((row, i) => {
     if (!pass || pass(row)) rows.push({ row, index: i + 1 })
   })
-  if (!rows.length) throw new Error('筛选后没有可用记录')
+  if (!rows.length)
+    throw new Error(tx('筛选后没有可用记录', 'No observations remain after filtering.'))
   return { rows, cols: dataCols }
 }
 
@@ -37,9 +39,15 @@ export function wavesReport(
   score = '',
   policy: Policy = 'ask',
 ) {
-  if (!id || !time || id === time) throw new Error('请分别选择被试 ID 和时点')
+  if (!id || !time || id === time)
+    throw new Error(tx('请分别选择被试 ID 和时点', 'Choose both subject ID and time.'))
   if (group && (group === id || group === time))
-    throw new Error('请为组别、被试 ID 和时点选择不同的列')
+    throw new Error(
+      tx(
+        '请为组别、被试 ID 和时点选择不同的列',
+        'Use distinct group, subject ID and time columns.',
+      ),
+    )
   const byID = new Map<Key, Map<Key, Observation[]>>()
   const missing: number[] = [],
     duplicates: { person: Key; wave: Key; indices: number[] }[] = []
@@ -126,12 +134,22 @@ export function wavesReport(
 }
 function ensureNames(names: string[]) {
   if (names.some((n) => !n.trim()) || new Set(names).size !== names.length)
-    throw new Error('转换后的列名为空或重复，请修改变量名和时点')
+    throw new Error(
+      tx(
+        '转换后的列名为空或重复，请修改变量名和时点',
+        'Output names are empty or duplicated. Check the names and time points.',
+      ),
+    )
 }
 function guardSize(rows: number, columns: number) {
-  if (!rows) throw new Error('没有可转换的观测')
+  if (!rows) throw new Error(tx('没有可转换的观测', 'No observations to reshape.'))
   if (columns > 16384 || rows * columns > 5000000)
-    throw new Error('展开后会超过 16384 列或 500 万个单元格，请减少时点或变量')
+    throw new Error(
+      tx(
+        '展开后会超过 16384 列或 500 万个单元格，请减少时点或变量',
+        'The output would exceed 16,384 columns or five million cells. Reduce time points or variables.',
+      ),
+    )
 }
 function uniqueName(used: Set<string>, name: string) {
   let next = name
@@ -149,13 +167,15 @@ function outputColumn(name: string, source?: Variable): Variable {
 function toWide(rows: Observation[], cols: Variable[], step: WideStep) {
   const { id, time, policy } = step
   if (![id, time].every((key) => cols.some((c) => c.name === key)))
-    throw new Error('找不到被试 ID 或时点列')
+    throw new Error(tx('找不到被试 ID 或时点列', 'Missing subject ID or time column.'))
   const { kept, duplicates, missing, waves } = wavesReport(rows, id, time, '', '', policy)
   if ((duplicates.length || missing.length) && policy === 'ask')
-    throw new Error('存在重复或缺失的键，请先明确处理方式')
+    throw new Error(
+      tx('存在重复或缺失的键，请先明确处理方式', 'Choose how to handle duplicate or missing keys.'),
+    )
   const values = cols.filter((c) => c.name !== id && c.name !== time)
   guardSize(kept.size, 1 + (values.length + 1) * waves.length)
-  const source = uniqueName(new Set(cols.map((c) => c.name)), '源行号')
+  const source = uniqueName(new Set(cols.map((c) => c.name)), step.english ? 'SourceRow' : '源行号')
   const markers = waves.map((t) => source + '@' + t)
   const series = values.map((c) => ({ name: c.name, columns: waves.map((t) => c.name + '@' + t) }))
   const columns: Variable[] = [
@@ -174,6 +194,7 @@ function toWide(rows: Observation[], cols: Variable[], step: WideStep) {
     return row
   })
   const inverse: LongStep = {
+    ...(step.english ? { english: true } : {}),
     kind: 'long',
     id,
     time,
@@ -189,25 +210,40 @@ function toWide(rows: Observation[], cols: Variable[], step: WideStep) {
 export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
   const { id, time, waves, series, markers } = step
   if (!id || !time || id === time || !waves.length || (!series.length && !markers))
-    throw new Error('请选择 ID，并设置时点和测量列')
+    throw new Error(
+      tx(
+        '请选择 ID，并设置时点和测量列',
+        'Choose an ID and specify time points and measurement columns.',
+      ),
+    )
   if (new Set(waves.map(String)).size !== waves.length || waves.some((w) => !String(w).trim()))
-    throw new Error('请填写互不重复的时点')
+    throw new Error(tx('请填写互不重复的时点', 'Enter distinct time points.'))
   const lookup = new Map(cols.map((c) => [c.name, c]))
   const mapped = [...series.flatMap((s) => s.columns), ...(markers ?? [])]
   if (!lookup.has(id) || mapped.some((n) => !lookup.has(n)))
-    throw new Error('变量不存在，请核对映射')
+    throw new Error(tx('变量不存在，请核对映射', 'Column not found. Check the mapping.'))
   if (mapped.includes(id) || new Set(mapped).size !== mapped.length)
-    throw new Error('测量列不得重复或使用被试 ID')
+    throw new Error(
+      tx(
+        '测量列不得重复或使用被试 ID',
+        'Choose distinct measurement columns separate from the subject ID.',
+      ),
+    )
   if (
     series.some((s) => s.columns.length !== waves.length) ||
     (markers && markers.length !== waves.length)
   )
-    throw new Error('每组测量列数必须与时点数相同')
+    throw new Error(
+      tx(
+        '每组测量列数必须与时点数相同',
+        'Match each measurement series to the number of time points.',
+      ),
+    )
   const used = new Set([id, ...mapped])
   const carry = cols.filter((c) => !used.has(c.name))
   const source = uniqueName(
     new Set([id, time, ...carry.map((c) => c.name), ...series.map((s) => s.name)]),
-    '源行号',
+    step.english ? 'SourceRow' : '源行号',
   )
   const columns = [
     { name: id },
@@ -224,13 +260,26 @@ export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
   for (const { row, index } of rows) {
     const person = column(row, id)
     if (person === undefined || seen.has(person))
-      throw new Error('宽表被试 ID 必须唯一且非空，请核对第 ' + index + ' 行')
+      throw new Error(
+        tx(
+          '宽表被试 ID 必须唯一且非空，请核对第 {0} 行',
+          'The wide table needs unique, nonempty IDs. Check row {0}.',
+          index,
+        ),
+      )
     seen.add(person)
     waves.forEach((t, i) => {
       const marker = markers ? column(row, markers[i]) : index
       if (marker === undefined) {
         if (series.some((s) => column(row, s.columns[i]) !== undefined))
-          throw new Error('测量值缺少对应源行号，请核对第 ' + index + ' 行的时点 ' + t)
+          throw new Error(
+            tx(
+              '测量值缺少对应源行号，请核对第 {0} 行的时点 {1}',
+              'Missing source row for row {0} at time {1}.',
+              index,
+              t,
+            ),
+          )
         return
       }
       if (
@@ -239,7 +288,9 @@ export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
         marker < 1 ||
         (markers && origins.has(marker))
       )
-        throw new Error('宽表源行号无效或重复')
+        throw new Error(
+          tx('宽表源行号无效或重复', 'Invalid or duplicate source row in the wide table.'),
+        )
       origins.add(marker)
       const output: DataRow = Object.create(null)
       output[id] = person
@@ -250,7 +301,7 @@ export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
       data.push(output)
     })
   }
-  if (!data.length) throw new Error('没有可还原的记录')
+  if (!data.length) throw new Error(tx('没有可还原的记录', 'No records to restore.'))
   if (markers) data.sort((a, b) => Number(a[source]) - Number(b[source]))
   return { data, columns, inverse: undefined }
 }
@@ -263,23 +314,32 @@ export function reshape(data: DataRow[], cols: Variable[], step: Shape) {
 export function describeShape(step: Shape) {
   const details =
     step.kind === 'wide'
-      ? '长转宽 · ' +
-        {
-          ask: '要求键唯一',
-          hold: '暂缓全部重复键',
-          first: '重复键保留首条',
-          last: '重复键保留末条',
-        }[step.policy]
-      : '宽转长 · ' +
-        step.waves.join('、') +
-        ' · ' +
-        step.series.map((s) => s.name + ' ← ' + s.columns.join('、')).join('，')
+      ? tx(
+          '长转宽 · {0}',
+          'Long to wide · {0}',
+          {
+            ask: tx('要求键唯一', 'Require unique keys'),
+            hold: tx('暂缓全部重复键', 'Set aside all duplicate keys'),
+            first: tx('重复键保留首条', 'Keep the first occurrence'),
+            last: tx('重复键保留末条', 'Keep the last occurrence'),
+          }[step.policy],
+        )
+      : tx(
+          '宽转长 · {0} · {1}',
+          'Wide to long · {0} · {1}',
+          step.waves.join(tx('、', ', ')),
+          step.series
+            .map((s) => s.name + ' ← ' + s.columns.join(tx('、', ', ')))
+            .join(tx('，', ', ')),
+        )
   return (
     details +
     ' · ' +
     step.id +
     ' × ' +
     step.time +
-    (step.filter ? ' · 筛选 ' + step.filter + ' · 种子 ' + step.seed : '')
+    (step.filter
+      ? tx(' · 筛选 {0} · 种子 {1}', ' · Filter: {0} · Seed: {1}', step.filter, step.seed)
+      : '')
   )
 }

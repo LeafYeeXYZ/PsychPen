@@ -41,6 +41,7 @@ const column = z.strictObject({
     .optional(),
 })
 export const scaleSchema = z.strictObject({
+  english: z.boolean().optional(),
   name,
   items: z.array(name).min(1).max(5000),
   reverse: z.array(name).max(5000),
@@ -57,7 +58,13 @@ export const scaleSchema = z.strictObject({
   minTime: z.number().min(0).optional(),
   maxTime: z.number().min(0).optional(),
 })
-const basis = { id: name, time: name, filter: expression, seed: seedSchema }
+const basis = {
+  english: z.boolean().optional(),
+  id: name,
+  time: name,
+  filter: expression,
+  seed: seedSchema,
+}
 const step = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('wide'),

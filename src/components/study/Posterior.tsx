@@ -2,6 +2,7 @@ import { Download, FileSpreadsheet } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { downloadFile } from '../../lib/download'
 import { downloadSheet } from '../../lib/sheet/load'
 import { alignPosterior } from '../../lib/study/posterior'
@@ -10,6 +11,8 @@ import { SheetDialog } from '../widgets/SheetDialog'
 import { Choose, errorMessage, ResultGrid } from './shared'
 
 export function Posterior({ file, close }: { file: Blob; close: () => void }) {
+  const tr = useText()
+
   const cols = useData((s) => s.dataCols)
   const data = useData((s) => s.data)
   const rows = useData((s) => s.dataRows)
@@ -24,7 +27,7 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
     if (!data || !col || active.current) return
     const task = new AbortController()
     active.current = task
-    stage(exporting ? '正在导出' : '正在核对标识')
+    stage(exporting ? tr('正在导出', 'Exporting') : tr('正在核对标识', 'Checking IDs'))
     tell('')
     try {
       if (exporting && joined) {
@@ -32,7 +35,7 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
         await downloadSheet(
           data.map((_, i) => joined.rowAt(i)),
           'xlsx',
-          'PsychPen-按标识对齐的剖面概率',
+          tr('PsychPen-按标识对齐的剖面概率', 'PsychPen-profile-probabilities-by-ID'),
           task.signal,
         )
         close()
@@ -55,27 +58,34 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
       title={
         <>
           <FileSpreadsheet size={18} />
-          后验概率
+          {tr('后验概率', 'Posterior probabilities')}
         </>
       }
       close={close}
     >
       <div className="sheet-body">
         <p>
-          默认 CSV
-          仅含筛选后的行号、类别和概率。需要与原表匹配时，请选择在当前整张表中唯一且非空的记录标识
+          {tr(
+            '默认 CSV 仅含筛选后的行号、类别和概率。需要与原表匹配时，请选择在当前整张表中唯一且非空的记录标识',
+            'The CSV includes filtered row numbers, classes and probabilities. To match the source table, choose a unique, nonempty record ID.',
+          )}
         </p>
         <button
           type="button"
           className="action-button"
-          onClick={() => downloadFile(file, 'PsychPen - 剖面归属概率.csv')}
+          onClick={() =>
+            downloadFile(
+              file,
+              tr('PsychPen - 剖面归属概率.csv', 'PsychPen-profile-probabilities.csv'),
+            )
+          }
         >
           <Download size={15} />
-          下载不含标识的 CSV
+          {tr('下载不含标识的 CSV', 'Download CSV without IDs')}
         </button>
         <fieldset disabled={!!progress}>
           <Choose
-            title="唯一标识"
+            title={tr('唯一标识', 'Unique ID')}
             value={key}
             set={(v) => {
               choose(v)
@@ -86,8 +96,10 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
           />
         </fieldset>
         <p>
-          只在本机核对。按 ID
-          下载的表格含所选标识，按筛选前的数据顺序排列，筛掉或未参与估计的行留空。请妥善保管
+          {tr(
+            '按 ID 导出时包含所选标识，并按原表顺序排列。筛掉或未参与估计的行留空。',
+            'The export includes the selected ID in original row order. Excluded cases are blank.',
+          )}
         </p>
         {message && (
           <p className="sheet-warning" role="alert">
@@ -97,7 +109,12 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
         {joined && (
           <>
             <p>
-              已匹配 {joined.count} / {data?.length} 行 · 前 5 行预览
+              {tr(
+                '匹配 {0} / {1} 行 · 前 5 行预览',
+                'Matched {0} of {1} rows · First 5 rows',
+                joined.count,
+                data?.length,
+              )}
             </p>
             <ResultGrid
               head={joined.header}
@@ -123,9 +140,9 @@ export function Posterior({ file, close }: { file: Blob; close: () => void }) {
           {progress ? (
             <Activity variant="inline" label={progress} />
           ) : joined ? (
-            '确认下载含标识的 Excel'
+            tr('确认下载含标识的 Excel', 'Download Excel with IDs')
           ) : (
-            '按 ID 对齐并预览'
+            tr('按 ID 对齐并预览', 'Match by ID and preview')
           )}
         </button>
       </div>

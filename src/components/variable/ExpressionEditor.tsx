@@ -3,11 +3,13 @@ import { Check, Filter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
+import { useText } from '../../hooks/useLanguage'
 import { showProcessing, useProcessing } from '../../hooks/useProcessing'
 import { useStates } from '../../hooks/useStates'
 import { submit } from '../../lib/actions'
 import { compileExpression } from '../../lib/calculates/expression'
 import { calculate, columnValue } from '../../lib/calculates/pipeline'
+import type { Translate } from '../../lib/locale'
 import { generator } from '../../lib/random'
 import { displayValue, yieldToPaint } from '../../lib/utils'
 import type { DataRow, Variable } from '../../types'
@@ -21,21 +23,30 @@ function previewFormula(
   rows: DataRow[],
   compute: boolean,
   seed: number,
+  tr: Translate,
 ) {
   if (!expression) return null
   try {
     const evaluate = compileExpression(expression, cols, generator(seed))
     const results = rows.map((row, index) => {
       const value = evaluate(row)
-      return compute ? columnValue(value, index) : value ? '保留' : '排除'
+      return compute
+        ? columnValue(value, index)
+        : value
+          ? tr('保留', 'Keep')
+          : tr('排除', 'Exclude')
     })
     return { columns: evaluate.columns, results }
   } catch (error) {
-    return { error: error instanceof Error ? error.message : '无法解析表达式' }
+    return {
+      error: error instanceof Error ? error.message : tr('无法解析表达式', 'Invalid expression'),
+    }
   }
 }
 
 function ExpressionEditor({ compute }: { compute: boolean }) {
+  const tr = useText()
+
   const {
     data,
     dataCols,
@@ -74,8 +85,8 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     return rows.slice(0, 5)
   }, [data, dataCols, dataRows, unfiltered])
   const preview = useMemo(
-    () => previewFormula(expression, dataCols, sample, compute, chosenSeed),
-    [expression, dataCols, sample, compute, chosenSeed],
+    () => previewFormula(expression, dataCols, sample, compute, chosenSeed, tr),
+    [expression, dataCols, sample, compute, chosenSeed, tr],
   )
   const invalid =
     disabled ||
@@ -90,7 +101,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
       ? column + ' - mean(' + column + ')'
       : column + ' >= mean(' + column + ')'
     : compute
-      ? column + ' + "组"'
+      ? tr('{0} + "组"', '{0} + " group"', column)
       : column + ' !== ""'
 
   function insert(value: string) {
@@ -114,14 +125,18 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
       if (isLargeData) await yieldToPaint()
       if (compute) {
         await addNewVar(name, formula, chosenSeed)
-        message?.success('已生成变量「' + name.trim() + '」')
+        message?.success(tr('已生成变量「{0}」', 'Created “{0}”', name.trim()))
         setName('')
       } else {
         await setFilterExpression(formula, formula ? chosenSeed : 2026)
-        message?.success(formula ? '已更新筛选条件' : '已清除筛选条件')
+        message?.success(
+          formula ? tr('已更新筛选条件', 'Filter updated') : tr('已清除筛选条件', 'Filter cleared'),
+        )
       }
     } catch (error) {
-      message?.error(error instanceof Error ? error.message : '数据处理失败')
+      message?.error(
+        error instanceof Error ? error.message : tr('数据处理失败', 'Data processing failed'),
+      )
     } finally {
       loading()
     }
@@ -140,33 +155,45 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
         >
           {compute ? (
             <div>
-              <label htmlFor="column-name">新变量名</label>
+              <label htmlFor="column-name">{tr('新变量名', 'New variable name')}</label>
               <Input
                 id="column-name"
                 disabled={disabled}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="请输入新变量名"
+                placeholder={tr('请输入新变量名', 'Enter a variable name')}
                 status={conflict ? 'error' : undefined}
               />
-              {conflict && <p role="alert">该变量已存在，请换一个名称</p>}
+              {conflict && (
+                <p role="alert">
+                  {tr(
+                    '该变量已存在，请换一个名称',
+                    'This variable already exists. Choose a new name.',
+                  )}
+                </p>
+              )}
             </div>
           ) : (
             <div>
-              <h2>当前筛选</h2>
+              <h2>{tr('当前筛选', 'Current filter')}</h2>
               <p>
-                {dataRows.length} 行保留，{(data?.length ?? 0) - dataRows.length} 行排除
+                {tr(
+                  '保留 {0} 行，排除 {1} 行',
+                  'Kept: {0} · Excluded: {1}',
+                  dataRows.length,
+                  (data?.length ?? 0) - dataRows.length,
+                )}
               </p>
               {filterExpression && <Expression value={filterExpression} />}
             </div>
           )}
           <div>
-            <label htmlFor="variable-picker">插入变量</label>
+            <label htmlFor="variable-picker">{tr('插入变量', 'Insert variable')}</label>
             <Select
               id="variable-picker"
               className="w-full"
               disabled={disabled}
-              placeholder="搜索变量，插入到光标处"
+              placeholder={tr('搜索变量，插入到光标处', 'Search and insert at the cursor')}
               value={null}
               showSearch={{ optionFilterProp: 'value' }}
               onChange={insert}
@@ -174,7 +201,11 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
             />
           </div>
           <div>
-            <label htmlFor="formula">{compute ? '计算' : '过滤'}表达式</label>
+            <label htmlFor="formula">
+              {compute
+                ? tr('计算表达式', 'Calculation expression')
+                : tr('筛选表达式', 'Filter expression')}
+            </label>
             <textarea
               id="formula"
               rows={4}
@@ -183,13 +214,20 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
               spellCheck={false}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder={compute ? '请输入计算表达式' : '请输入过滤表达式(留空则不过滤)'}
+              placeholder={
+                compute
+                  ? tr('请输入计算表达式', 'Enter a formula')
+                  : tr(
+                      '请输入过滤表达式(留空则不过滤)',
+                      'Enter a condition or leave blank to clear',
+                    )
+              }
             />
             {preview?.error && <p role="alert">{preview.error}</p>}
           </div>
           {random && (
             <div>
-              <label htmlFor="formula-seed">随机种子</label>
+              <label htmlFor="formula-seed">{tr('随机种子', 'Random seed')}</label>
               <InputNumber
                 id="formula-seed"
                 className="w-full"
@@ -205,20 +243,23 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
           <div className="form-actions">
             {compute ? (
               <Popconfirm
-                title="生成新变量"
-                description="将结果写入全部数据行，后续修改原变量不会同步更新"
-                okText="生成"
-                cancelText="取消"
+                title={tr('生成新变量', 'Create variable')}
+                description={tr(
+                  '将结果写入全部数据行，后续修改原变量不会同步更新',
+                  'Store the result for every row. Later edits to source columns leave these values unchanged.',
+                )}
+                okText={tr('生成', 'Create')}
+                cancelText={tr('取消', 'Cancel')}
                 onConfirm={() => submit(setDisabled, apply, expression)}
                 disabled={invalid}
               >
                 <button type="button" className="action-button primary" disabled={invalid}>
                   {busy ? (
-                    <Activity label="正在生成" variant="inline" />
+                    <Activity label={tr('正在生成', 'Creating')} variant="inline" />
                   ) : (
                     <>
                       <Check size={16} aria-hidden />
-                      生成变量
+                      {tr('生成变量', 'Create variable')}
                     </>
                   )}
                 </button>
@@ -227,11 +268,11 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
               <>
                 <button type="submit" className="action-button primary" disabled={invalid}>
                   {busy ? (
-                    <Activity label="正在筛选" variant="inline" />
+                    <Activity label={tr('正在筛选', 'Filtering')} variant="inline" />
                   ) : (
                     <>
                       <Filter size={16} aria-hidden />
-                      应用筛选
+                      {tr('应用筛选', 'Apply filter')}
                     </>
                   )}
                 </button>
@@ -243,7 +284,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
                     onClick={() => submit(setDisabled, apply, '')}
                   >
                     <X size={16} aria-hidden />
-                    清除筛选
+                    {tr('清除筛选', 'Clear filter')}
                   </button>
                 )}
               </>
@@ -253,22 +294,32 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
       </FormPanel>
       <div className="component-result variable-view">
         <section className="formula-guide">
-          <h2>表达式预览</h2>
+          <h2>{tr('表达式预览', 'Expression preview')}</h2>
           {expression ? (
             <Expression value={expression} />
           ) : (
-            <p>输入表达式后，在这里核对前 {sample.length} 行的结果</p>
+            <p>
+              {tr(
+                '输入表达式后可预览前 {0} 行',
+                'Enter an expression to preview up to {0} rows.',
+                sample.length,
+              )}
+            </p>
           )}
           {preview?.results && (
             <div className="overflow-auto">
               <table>
                 <thead>
                   <tr>
-                    <th>行</th>
+                    <th>{tr('行', 'rows')}</th>
                     {preview.columns.map((c) => (
                       <th key={c.name}>{c.name}</th>
                     ))}
-                    <th>{compute ? name.trim() || '计算结果' : '筛选结果'}</th>
+                    <th>
+                      {compute
+                        ? name.trim() || tr('计算结果', 'Result')
+                        : tr('筛选结果', 'Filter result')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,29 +327,43 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
                     <tr key={index}>
                       <td>{index + 1}</td>
                       {preview.columns.map((c) => (
-                        <td key={c.name}>{displayValue(row[c.name], '缺失')}</td>
+                        <td key={c.name}>{displayValue(row[c.name], tr('缺失', 'Missing'))}</td>
                       ))}
-                      <td>{displayValue(preview.results[index], '缺失')}</td>
+                      <td>{displayValue(preview.results[index], tr('缺失', 'Missing'))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          <h2>{compute ? '如何计算' : '如何筛选'}</h2>
+          <h2>
+            {compute ? tr('如何计算', 'Calculate a variable') : tr('如何筛选', 'Filter rows')}
+          </h2>
           <p>
             {compute
-              ? '返回数值或文本。引用的变量有缺失时，新值也为缺失。'
-              : '结果为真时保留该行。引用的变量有缺失时，该行会被排除。'}
-            计算和预览均基于筛选前的完整数据
+              ? tr(
+                  '返回数值或文本。引用的变量有缺失时，新值也为缺失。',
+                  'Return a number or text. Missing inputs produce a missing result. ',
+                )
+              : tr(
+                  '结果为真时保留该行。引用的变量有缺失时，该行会被排除。',
+                  'Keep rows where the expression is true. Missing inputs exclude the row. ',
+                )}
+            {tr(
+              '计算和预览均基于筛选前的数据',
+              'Calculations and previews use the data before filtering.',
+            )}
           </p>
           <p>
-            用 <code>:::变量名:::</code> 引用一列。支持四则运算、比较、逻辑运算、三元条件和{' '}
-            <code>Math</code> 数学函数
+            {tr('用', 'Use')} <code>{tr(':::变量名:::', ':::column name:::')}</code>{' '}
+            {tr(
+              '引用一列。支持四则运算、比较、逻辑运算、三元条件和',
+              'to reference a column. Use arithmetic, comparison, logical and ternary operators or',
+            )}{' '}
+            <code>Math</code> {tr('数学函数', 'functions.')}
           </p>
           <p>
-            可用的列统计量有 <code>min</code>、<code>max</code>、<code>mean</code>、<code>std</code>
-            、<code>mode</code> 和 <code>q1</code> 至 <code>q3</code>
+            {tr('列统计量', 'Column statistics')} <code>min, max, mean, std, mode, q1, q2, q3</code>
           </p>
           <button
             type="button"
@@ -309,7 +374,9 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
               input.current?.focus()
             }}
           >
-            <span>{text ? '替换为示例' : '填入示例'}</span>
+            <span>
+              {text ? tr('替换为示例', 'Replace with example') : tr('填入示例', 'Insert example')}
+            </span>
             <code>{example}</code>
           </button>
         </section>

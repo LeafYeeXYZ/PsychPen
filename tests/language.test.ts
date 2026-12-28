@@ -11,9 +11,12 @@ import { calculate } from '../src/lib/calculates/pipeline'
 import { prepareVariableChange } from '../src/lib/calculates/variableActions'
 import { getLanguage, setLanguage, subscribeLanguage, tx, translators } from '../src/lib/locale'
 import { menuName } from '../src/lib/menu'
+import { scaleSchema } from '../src/lib/records/transfer'
 import { englishExample } from '../src/lib/sheet/exampleText'
 import { alignPosterior } from '../src/lib/study/posterior'
 import { posteriorHeader } from '../src/lib/study/posteriorHeader'
+import { addScale, scorer, type ScaleRule } from '../src/lib/study/score'
+import { reshape, type WideStep } from '../src/lib/study/waves'
 
 afterEach(() => setLanguage('zh'))
 
@@ -106,5 +109,40 @@ it('中英文分类表在两种语言下均按原始 ID 对齐，不混用列名
         name: 'id',
       }),
     ).toThrow()
+  }
+})
+
+it('计分和转换固定输出列与核查记录，预览使用当前语言', () => {
+  const cols = ['id', 't', 'A', 'B', 'C'].map((name) => ({ name }))
+  const rows = [
+    { id: 1, t: 0, A: 2, B: 2, C: 2 },
+    { id: 1, t: 1, A: 4, B: 3, C: 2 },
+    { id: 2, t: 1, A: 5, B: 1, C: 2 },
+  ]
+  const rule: ScaleRule = {
+    name: 'Score',
+    items: ['A', 'B', 'C'],
+    minimum: 3,
+    aggregate: 'mean',
+    reverse: [],
+    lower: 1,
+    upper: 5,
+    missing: [],
+  }
+  const wide: WideStep = { kind: 'wide', id: 'id', time: 't', seed: 123, filter: '', policy: 'ask' }
+  for (const english of [true, undefined]) {
+    const fixed = scaleSchema.parse({ ...rule, english })
+    const reference = addScale(rows, cols, fixed)
+    const pivot = reshape(rows, cols, { ...wide, english })
+    const old = english ? 'Score_check' : 'Score_核查'
+    expect(reference.data[0][old]).toBe(english ? 'Possible straightlining' : '可能直线作答')
+    expect(pivot.columns.some((c) => c.name === (english ? 'SourceRow@1' : '源行号@1'))).toBe(true)
+    setLanguage(english ? 'zh' : 'en')
+    expect(addScale(rows, cols, fixed)).toEqual(reference)
+    expect(reshape(rows, cols, { ...wide, english })).toEqual(pivot)
+    expect(scorer(cols, fixed)(rows[0])).toMatchObject({
+      flagged: true,
+      notes: [english ? '可能直线作答' : 'Possible straightlining'],
+    })
   }
 })

@@ -39,7 +39,7 @@ function allowsAll(cols: Variable[], kind: Selection) {
   )
 }
 
-export function variableOptions(cols: Variable[], kind: Selection) {
+export function variableOptions(cols: Variable[], kind: Selection, tr = tx) {
   const options = cols
     .filter((col) => editable(col, kind))
     .map(({ name }) => ({ label: name, value: name }))
@@ -47,8 +47,8 @@ export function variableOptions(cols: Variable[], kind: Selection) {
     options.unshift({
       label:
         kind === 'missing'
-          ? tx('全部变量 (共{0}个)', 'All variables ({0})', options.length)
-          : tx('全部数值变量 (参考变量除外)', 'All numeric variables except the reference'),
+          ? tr('全部变量 (共{0}个)', 'All variables ({0})', options.length)
+          : tr('全部数值变量 (参考变量除外)', 'All numeric variables except the reference'),
       value: ALL_VARS_IDENTIFIER,
     })
   }

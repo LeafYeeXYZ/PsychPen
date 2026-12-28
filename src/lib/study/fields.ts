@@ -1,4 +1,5 @@
 import type { Variable } from '../../types'
+import { tx } from '../locale'
 
 export const roles = [
   '未指定',
@@ -48,7 +49,13 @@ export function validateFields(fields: Field[]) {
         !Number.isFinite(upper) ||
         lower >= upper
       )
-        throw new Error(name + ' 的量程必须同时填写上下界，且下界小于上界')
+        throw new Error(
+          tx(
+            '{0} 的量程必须同时填写上下界，且下界小于上界',
+            'Enter both bounds for {0}, with the lower bound below the upper.',
+            name,
+          ),
+        )
     }
   }
 }

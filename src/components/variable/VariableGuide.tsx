@@ -1,34 +1,49 @@
 import { Check, ListChecks } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { useText, useLanguage } from '../../hooks/useLanguage'
 import { useProcessing } from '../../hooks/useProcessing'
 import { variableOptions, type VariableChange } from '../../lib/calculates/variableActions'
+import { tx } from '../../lib/locale'
+import { fieldText } from '../../lib/study/labels'
 import { ALL_VARS_IDENTIFIER, type Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
 
-function setting(col: Variable, kind: VariableChange['kind']) {
+function setting(
+  col: Variable,
+  kind: VariableChange['kind'],
+  language: ReturnType<typeof useLanguage>,
+) {
   if (kind === 'missing')
     return (
-      [col.missingValues?.map(String).join('、'), col.missingRange?.join(' 至 ')]
+      [
+        col.missingValues?.map(String).join(tx('、', ', ')),
+        col.missingRange?.join(tx(' 至 ', ' to ')),
+      ]
         .filter(Boolean)
-        .join('、') || '未定义'
+        .join(tx('、', ', ')) || tx('未定义', 'None')
     )
   if (kind === 'interpolation')
     return col.missingMethod
-      ? col.missingMethod + (col.missingRefer ? ' · ' + col.missingRefer : '')
-      : '未插值'
+      ? fieldText(col.missingMethod, language) + (col.missingRefer ? ' · ' + col.missingRefer : '')
+      : tx('未插值', 'None')
   const child = col.subVars
   return (
     [
-      child?.standard && '标准化',
-      child?.center && '中心化',
-      child?.discrete && `${child.discrete.method} · ${child.discrete.groups} 组`,
+      child?.standard && tx('标准化', 'Standardize'),
+      child?.center && tx('中心化', 'Center'),
+      child?.discrete &&
+        tx(
+          '{0} · {1} 组',
+          '{0} · {1} groups',
+          fieldText(child.discrete.method, language),
+          child.discrete.groups,
+        ),
     ]
       .filter(Boolean)
-      .join('、') || '未生成'
+      .join(tx('、', ', ')) || tx('未生成', 'None')
   )
 }
-const headings = { missing: '缺失编码', interpolation: '插值方式', subVariables: '已有子变量' }
 
 export function VariableGuide({
   kind,
@@ -43,6 +58,14 @@ export function VariableGuide({
   reference?: string
   children: ReactNode
 }) {
+  const tr = useText()
+
+  const language = useLanguage()
+  const headings = {
+    missing: tr('缺失编码', 'Missing codes'),
+    interpolation: tr('插值方式', 'Imputation'),
+    subVariables: tr('已有子变量', 'Derived columns'),
+  }
   const all =
     targets.includes(ALL_VARS_IDENTIFIER) && !cols.some((col) => col.name === ALL_VARS_IDENTIFIER)
   const names = new Set(
@@ -59,17 +82,19 @@ export function VariableGuide({
       <section className="formula-guide">
         <h2 className="guide-title">
           <ListChecks size={18} aria-hidden />
-          当前设置
+          {tr('当前设置', 'Current settings')}
         </h2>
         {list.length ? (
           <>
             <div className="overflow-auto">
-              <table aria-label="所选变量的当前设置">
+              <table
+                aria-label={tr('所选变量的当前设置', 'Current settings for selected variables')}
+              >
                 <thead>
                   <tr>
-                    <th>变量</th>
-                    <th>有效</th>
-                    <th>缺失</th>
+                    <th>{tr('变量', 'Variable')}</th>
+                    <th>{tr('有效', 'Valid')}</th>
+                    <th>{tr('缺失', 'Missing')}</th>
                     <th>{headings[kind]}</th>
                   </tr>
                 </thead>
@@ -79,19 +104,29 @@ export function VariableGuide({
                       <th scope="row">{col.name}</th>
                       <td>{col.valid ?? '—'}</td>
                       <td>{col.missing ?? '—'}</td>
-                      <td>{setting(col, kind)}</td>
+                      <td>{setting(col, kind, language)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="field-note">
-              共选择 {selected.length} 列{selected.length > 10 ? '，仅显示前 10 列' : ''}
-              。有效值包含已插值的记录，统计基于筛选前的数据
+              {tr('共选择 {0} 列', 'Columns selected: {0}', selected.length)}
+              {selected.length > 10 ? tr('，仅显示前 10 列', ', showing the first 10') : ''}
+              {tr(
+                '。有效值包含已插值的记录，统计基于筛选前的数据',
+                '. Counts use unfiltered data and include imputed values.',
+              )}
             </p>
           </>
         ) : (
-          <p>选择变量后，可在这里核对有效记录数、缺失数和{headings[kind]}</p>
+          <p>
+            {tr(
+              '选择变量后可查看有效记录数、缺失数和{0}',
+              'Select variables to see valid and missing counts · {0}',
+              headings[kind],
+            )}
+          </p>
         )}
         {children}
       </section>
@@ -100,12 +135,14 @@ export function VariableGuide({
 }
 
 export function VariableAction({ disabled, children }: { disabled: boolean; children: ReactNode }) {
+  const tr = useText()
+
   const busy = useProcessing()
   return (
     <div className="form-actions">
       <button type="submit" disabled={disabled} className="action-button primary">
         {busy ? (
-          <Activity variant="inline" label="正在处理数据" />
+          <Activity variant="inline" label={tr('正在处理数据', 'Processing data')} />
         ) : (
           <>
             <Check size={16} aria-hidden />

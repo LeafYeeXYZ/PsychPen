@@ -3,6 +3,7 @@ import { showProcessing } from '../../hooks/useProcessing'
 import { useStates } from '../../hooks/useStates'
 import { submit } from '../../lib/actions'
 import { prepareVariableChange, type VariableChange } from '../../lib/calculates/variableActions'
+import { tx } from '../../lib/locale'
 import { yieldToPaint } from '../../lib/utils'
 
 export function useVariableUpdate() {
@@ -16,13 +17,17 @@ export function useVariableUpdate() {
     try {
       const data = useData.getState()
       if (data.isLargeData) await yieldToPaint()
-      if (useData.getState().dataCols !== dataCols) throw new Error('数据已变更，请核对变量后重试')
-      const timestamp = Date.now()
+      if (useData.getState().dataCols !== dataCols)
+        throw new Error(
+          tx('数据已变更，请核对变量后重试', 'Data changed. Check the variables and try again.'),
+        )
       const { columns } = prepareVariableChange(dataCols, change)
       await data.updateData(columns)
-      message?.success(`数据处理完成，用时 ${Date.now() - timestamp} 毫秒`, 1)
+      message?.success(tx('数据已更新', 'Data updated'), 1)
     } catch (error) {
-      message?.error(error instanceof Error ? error.message : '数据处理失败')
+      message?.error(
+        error instanceof Error ? error.message : tx('数据处理失败', 'Data processing failed'),
+      )
     } finally {
       loading()
     }
