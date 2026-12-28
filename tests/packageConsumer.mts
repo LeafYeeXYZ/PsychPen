@@ -4,6 +4,7 @@ import {
   boxSummary,
   densityCurve,
   histogram,
+  kmeans1d,
   likertSummary,
   meanError,
   meanSummary,
@@ -16,7 +17,8 @@ export function quickStart(x: number[], y: number[]) {
   const { r } = pearson(x, y)
   const { rho } = spearman(x, y)
   const { coefficients, r2 } = linearRegression(x, y)
-  return { r, rho, coefficients, r2 } satisfies {
+  return { r, rho, coefficients, r2, clusters: kmeans1d(x, 2) } satisfies {
+    clusters: number[]
     r: number
     rho: number
     coefficients: number[]

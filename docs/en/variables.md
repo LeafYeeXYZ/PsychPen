@@ -16,6 +16,8 @@ Check that the predictor and outcome are paired correctly. Interpolation uses th
 
 Centering subtracts the mean. Standardizing also divides by the sample standard deviation, so a constant column cannot be standardized. For bins choose equal width, equal frequency or K-means. Tied values stay together, so equal-frequency bins can differ in size.
 
+K-means assigns labels from 0 in ascending order and leaves missing cells blank. Choose at most as many groups as there are distinct values. For that number of groups, K-means minimizes the within-group sum of squares.
+
 ## Filter rows
 
 With the reading example open, enter `:::ReadingInterest::: >= mean(:::ReadingInterest:::)`. Inspect the first five records, then apply the filter. It retains 149 rows. A missing value in a referenced column excludes that row. The filter affects analyses, plots and exports.

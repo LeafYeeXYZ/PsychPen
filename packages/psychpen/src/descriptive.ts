@@ -1,6 +1,7 @@
 export * from './core/base.ts'
 
 export * from './core/groups.ts'
+export { kmeans1d } from './core/kmeans.ts'
 
 import { sum, mean, median, quantile, mode, vari, std } from './core/base.ts'
 import { vector } from './validation.ts'

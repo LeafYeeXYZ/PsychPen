@@ -12,6 +12,7 @@ export { frequencies, goodnessOfFit, chiSquare, mcnemar } from './categorical.ts
 export { pearson, spearman, partialCorrelation, compareCorrelations } from './correlation.ts'
 export {
   describe,
+  kmeans1d,
   meanSummary,
   meanError,
   type ErrorSize,

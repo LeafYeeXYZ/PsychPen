@@ -173,7 +173,22 @@ describe('原始数据、变量和筛选', () => {
     const cols: Variable[] = [
       { name: 'x', subVars: { discrete: { groups: 2, method: '聚类分析' } } },
     ]
-    expect(calculate(cols, data)).toEqual(calculate(cols, data))
+    expect(calculate(cols, data).dataRows.map((row) => row.x_聚类分析离散)).toEqual([
+      0, 0, 0, 1, 1, 1,
+    ])
+    const mixed = [12, undefined, 3, 10, 1, 3, undefined, 2].map((x) => ({ x }))
+    const first = calculate(cols, mixed)
+    expect(first.dataRows.map((row) => row.x_聚类分析离散)).toEqual([
+      1,
+      undefined,
+      0,
+      1,
+      0,
+      0,
+      undefined,
+      0,
+    ])
+    expect(calculate(cols, mixed)).toEqual(first)
   })
   it('描述统计和计算新列基于筛选前的完整数据，引用缺失值时跳过该行', () => {
     const data = [{ x: 1 }, { x: 2 }, { x: 3 }, { x: undefined }]

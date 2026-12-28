@@ -1,5 +1,4 @@
-import { kmeans } from 'ml-kmeans'
-import { max, min } from 'psychpen/descriptive'
+import { kmeans1d, max, min } from 'psychpen/descriptive'
 
 import { ALLOWED_DISCRETE_METHODS, type DataRow, type Variable } from '../../types.ts'
 import { tx } from '../locale'
@@ -95,27 +94,16 @@ export function derive(
       if (data.some((v) => typeof v === 'string')) {
         throw new Error(tx('变量 {0} 含有非数值数据', '{0} contains nonnumeric values', col.name))
       }
-      const groups = col.subVars.discrete.groups
-      if (
-        !Number.isInteger(groups) ||
-        groups < 2 ||
-        groups > data.filter((v) => v !== undefined).length
-      )
+      const valid = data.filter((v) => typeof v === 'number')
+      const { groups, method } = col.subVars.discrete
+      if (!Number.isInteger(groups) || groups < 2 || groups > valid.length)
         throw new Error(
           tx(
             '分组数须在 2 与有效样本数之间',
             'Choose between 2 and the number of valid observations',
           ),
         )
-      const method = col.subVars.discrete.method
-      const discrete = new Discrete(
-        data.filter((v) => typeof v === 'number'),
-        groups,
-        method,
-      )
-      const predictedData = data.map((v) =>
-        typeof v === 'number' ? discrete.predictor(v) : undefined,
-      )
+      const labels = discretize(valid, groups, method)
       derivedCols.push({
         name,
         derived: true,
@@ -125,9 +113,10 @@ export function derive(
         unique: groups,
         type: col.type,
       })
-      predictedData.forEach((v, i) => {
-        dataRows[i][name] = v
-      })
+      let index = 0
+      for (const row of dataRows) {
+        row[name] = typeof row[col.name] === 'number' ? labels[index++] : undefined
+      }
     }
   }
   const updatedCols = [...derivedCols, ...dataCols]
@@ -135,88 +124,25 @@ export function derive(
   return { updatedCols, updatedRows }
 }
 
-/** 变量离散化 */
-class Discrete {
-  /**
-   * 变量离散化
-   * @param data 原始数据
-   * @param groups 分组数
-   * @param methed 离散化方法
-   */
-  constructor(data: number[], groups: number, methed: ALLOWED_DISCRETE_METHODS) {
-    this.method = methed
-    this.groups = groups
-    this.#data = data.toSorted((a, b) => a - b)
-    this.#min = min(data)
-    this.#max = max(data)
-    switch (methed) {
-      case ALLOWED_DISCRETE_METHODS.EQUAL_WIDTH: {
-        this.predictor = (sample: number | undefined) => {
-          if (sample === undefined || sample === null) {
-            return undefined
-          }
-          return this.#range === 0
-            ? 0
-            : Math.min(
-                this.groups - 1,
-                Math.floor((sample - this.#min) / (this.#range / this.groups)),
-              )
-        }
-        break
-      }
-      case ALLOWED_DISCRETE_METHODS.EQUAL_FREQUENCY: {
-        const ranks = new Map<number, number>()
-        this.#data.forEach((value, i) => {
-          if (!ranks.has(value)) ranks.set(value, Math.floor((i * this.groups) / this.#count))
-        })
-        this.predictor = (sample) => (sample === undefined ? undefined : ranks.get(sample))
-        break
-      }
-      case ALLOWED_DISCRETE_METHODS.CLUSTER: {
-        if (new Set(data).size < groups)
-          throw new Error(
-            tx(
-              '聚类分组数上限为不同取值的数量',
-              'The number of clusters must not exceed the number of distinct values',
-            ),
-          )
-        const { clusters } = kmeans(
-          data.map((v) => [v]),
-          groups,
-          { seed: 42 },
-        )
-        this.#kmeans = new Map(clusters.map((v, i) => [data[i], v]))
-        this.predictor = (index: number | undefined) => {
-          if (typeof index === 'undefined') {
-            return undefined
-          }
-          return this.#kmeans?.get(index)
-        }
-        break
-      }
+function discretize(data: number[], groups: number, method: ALLOWED_DISCRETE_METHODS) {
+  switch (method) {
+    case ALLOWED_DISCRETE_METHODS.EQUAL_WIDTH: {
+      const low = min(data)
+      const width = (max(data) - low) / groups
+      return data.map((value) =>
+        width === 0 ? 0 : Math.min(groups - 1, Math.floor((value - low) / width)),
+      )
     }
+    case ALLOWED_DISCRETE_METHODS.EQUAL_FREQUENCY: {
+      const ranks = new Map<number, number>()
+      data
+        .toSorted((a, b) => a - b)
+        .forEach((value, i) => {
+          if (!ranks.has(value)) ranks.set(value, Math.floor((i * groups) / data.length))
+        })
+      return data.map((value) => ranks.get(value))
+    }
+    case ALLOWED_DISCRETE_METHODS.CLUSTER:
+      return kmeans1d(data, groups)
   }
-
-  /** 分组器 */
-  predictor: (data: number | undefined) => number | undefined
-  /** 分组方法 */
-  method: ALLOWED_DISCRETE_METHODS
-  /** 分组数 */
-  groups: number
-  /** 排序后数据 */
-  #data: number[]
-  /** 数据最小值 */
-  #min: number
-  /** 数据最大值 */
-  #max: number
-  /** 数据全距 */
-  get #range() {
-    return this.#max - this.#min
-  }
-  /** 数据量 */
-  get #count() {
-    return this.#data.length
-  }
-  /** 聚类分析的分析结果 (原始数据 => 分组) */
-  #kmeans?: Map<number, number>
 }

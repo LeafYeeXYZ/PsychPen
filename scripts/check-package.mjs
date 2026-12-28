@@ -105,6 +105,7 @@ try {
   assert.equal(figures.fitted, 3)
   assert(figures.interval[0] < 3 && figures.interval[1] > 3)
   assert(figures.slope[0] < 0.8 && figures.slope[1] > 0.8)
+  assert.deepEqual(output.demo.clusters, [0, 0, 0, 1, 1])
   assert.equal(output.sampleSize, 85)
   assert(Math.abs(output.demo.rho - 0.8) < 1e-14)
   assert(
