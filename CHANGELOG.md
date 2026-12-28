@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.26.2
+
+- Ordinal and multinomial logistic regression now refine the final Newton step when it improves precision. Across 98 test models, the largest absolute coefficient or threshold difference from independently refined estimates fell from 1.62 × 10⁻¹² to 4.26 × 10⁻¹⁴.
+- The agreement chart highlights the 17 results that differ from R by more than 10⁻⁶. Hatching marks the 14 where PsychPen was closer to an independent reference.
+
+[Benchmarks](https://psychpen.leaf.place/docs/en/benchmarks/) · [npm](https://www.npmjs.com/package/psychpen/v/3.26.2)
+
+有序和多项 Logistic 回归在收敛时按需补做一次牛顿迭代。在 98 组测试模型中，系数和阈值与独立精修结果的最大绝对差从 1.62 × 10⁻¹² 降至 4.26 × 10⁻¹⁴。
+
+一致性图列出与 R 默认结果相差超过 10⁻⁶ 的 17 项结果，其中 14 项的 PsychPen 估计值更接近独立参考解，图中以浅灰斜纹标出。
+
+[性能与数值一致性](https://psychpen.leaf.place/docs/benchmarks/) · [逐项对照](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/docs/package-accuracy.csv)
+
 ## 3.26.1
 
 - Mixed models estimate random intercept and slope variances more precisely, including models with AR(1) residuals and unevenly spaced visits.

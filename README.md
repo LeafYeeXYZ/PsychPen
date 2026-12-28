@@ -103,4 +103,4 @@ Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed b
 
 ## Citation
 
-Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.26.1) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.26.1
+Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.26.2) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.26.2

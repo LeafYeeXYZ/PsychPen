@@ -4,7 +4,7 @@ A pure TypeScript statistics library for Node.js and browsers. Run hypothesis te
 
 **Zero runtime dependencies · 48 statistical methods · Fully typed**
 
-[API reference](https://psychpen.leaf.place/docs/en/api/) · [Library guide for v3.26.1](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/docs/en/api.md) · [Examples for every method](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/tests/packageExamples.mjs) · [Benchmarks against R and webR](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/docs/en/benchmarks.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/docs/api.md)
+[API reference](https://psychpen.leaf.place/docs/en/api/) · [Library guide for v3.26.2](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/docs/en/api.md) · [Examples for every method](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/tests/packageExamples.mjs) · [Benchmarks against R and webR](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/docs/en/benchmarks.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/docs/api.md)
 
 ## Install
 
@@ -60,7 +60,7 @@ const predicted = fit.predict(3) // 3
 const interval = fit.interval(3)
 ```
 
-`half` is the half-width of a 95% t interval around `mean`. The linear trend returns a pointwise 95% confidence interval for the mean response. See [figure statistics](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/docs/en/api.md#figure-statistics) for quantiles, densities and other fits.
+`half` is the half-width of a 95% t interval around `mean`. The linear trend returns a pointwise 95% confidence interval for the mean response. See [figure statistics](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/docs/en/api.md#figure-statistics) for quantiles, densities and other fits.
 
 ## Confirmatory factor analysis
 
@@ -83,4 +83,4 @@ Pass one record per participant. The first item of each factor fixes its scale. 
 
 ## License
 
-[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.1/packages/psychpen/licenses/jstat.txt)
+[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.26.2/packages/psychpen/licenses/jstat.txt)
