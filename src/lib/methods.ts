@@ -55,8 +55,7 @@ export type STATISTICS_SUB_PAGES_LABELS =
 export const engines = {
   native: 'TypeScript',
   worker: 'TypeScript · Worker',
-  omega: 'TypeScript，ω 另用 webR · psych',
-  psych: 'webR · psych',
+  omega: 'TypeScript，ω 使用 Worker',
   lavaan: 'webR · lavaan',
   cfa: 'webR · lavaan，多组有序题另用 semTools',
   nlme: 'webR · nlme',
@@ -551,7 +550,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     shape: '同一分量表，每题一列',
     engine: 'omega',
     guide:
-      '选择至少两道题的得分列，可按组分析。默认只计算 Alpha。如需 Omega，先在「Omega 系数」中选「计算」，按需指定因子数，再点击表单下方的「计算」。首次计算 Omega 需联网加载 R 包。',
+      '选择至少两道题的得分列，可按组分析。默认只计算 Alpha。如需 Omega，先在「Omega 系数」中选「计算」，按需指定因子数，再点击表单下方的「计算」。单维量表可指定 1 个因子。',
     sample: 'practice',
     parameters: { variables: motivation },
   },
@@ -560,7 +559,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     summary: 'KMO、平行分析、旋转与载荷',
     aliases: '探索性因子分析 Bartlett 碎石图 共同度 效度',
     shape: '同一批对象的至少三列题项',
-    engine: 'psych',
+    engine: 'worker',
     guide:
       '选择同一量表的数值题目、题目类型、提取方法和旋转方法。因子数留空使用平行分析，可增加候选模型。',
     sample: 'practice',

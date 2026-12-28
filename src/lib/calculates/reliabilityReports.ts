@@ -1,11 +1,11 @@
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
+import { defaultOmega } from '../statistics/factors/options'
 import { AlphaRealiability, CorrRealiability, HalfRealiability } from '../statistics/reliability'
 import { markS } from '../utils'
 import { sortGroupLabels } from './groups'
-import omegaScript from './r/omega.R?raw'
-import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
+import { runOmega } from './runFactors'
 
 export interface CorrReliabilityOptions {
   variables: [string, string]
@@ -121,31 +121,34 @@ export async function homoReliabilityReport(
   const groups = samples(rows, variables, group)
   const alpha = groups.map(({ items }) => new AlphaRealiability(items).alpha[0])
   const omega: number[] = []
+  const notes: string[] = []
   if (calculateOmega) {
     if (
       manualNFactors != null &&
       (!Number.isSafeInteger(manualNFactors) ||
         manualNFactors < 1 ||
-        manualNFactors > variables.length)
+        manualNFactors >= variables.length)
     )
-      throw new Error('Omega 因子数须为不超过题目数的正整数')
-    const failure = 'Omega 计算失败，请检查题目变异、样本量和因子数'
-    for (const { items } of groups) {
-      signal.throwIfAborted()
-      const result = await runR(
-        {
-          script: omegaScript,
-          dependency: 'psych',
-          columns: items,
-          params: { factors: manualNFactors ?? 0 },
-          failure,
-        },
-        signal,
-      )
-      const [value] = result.row('omega')
-      if (!Number.isFinite(value)) throw new Error(failure)
+      throw new Error('Omega 因子数须为小于题目数的正整数')
+    const result = await runOmega(
+      groups.map(({ items }) => items.map((item) => Float64Array.from(item))),
+      manualNFactors,
+      signal,
+    )
+    result.forEach(({ value, keys, underidentified }, i) => {
+      if (!Number.isFinite(value)) throw new Error('Omega 计算失败，请检查题目变异、样本量和因子数')
       omega.push(value)
-    }
+      const reversed = variables.filter((_, j) => keys[j] < 0)
+      if (reversed.length)
+        notes.push(
+          (group ? groups[i].label + ' 组' : '') +
+            '计算 ω 时按一般因子方向自动反向' +
+            names(reversed) +
+            '，α 仍使用原计分。',
+        )
+      if (i === 0 && underidentified)
+        notes.push('模型自由度为负，ω 仅供探索。请结合量表结构减少因子数或增加题目。')
+    })
   }
   const table = groups.map(
     ({ label, n }, i) =>
@@ -154,12 +157,12 @@ export async function homoReliabilityReport(
   return `
 ## 1 同质性信度分析
 
-对量表题目${names(variables)}计算 Cronbach’s α 系数。${grouping(group)}${calculateOmega ? `使用 psych::omega 计算总 Omega 系数（${manualNFactors == null ? '默认因子数' : `提取 ${manualNFactors} 个因子`}）。` : ''}
+对量表题目${names(variables)}计算 Cronbach’s α 系数。${grouping(group)}${calculateOmega ? `用最小残差法提取 ${manualNFactors ?? defaultOmega(variables.length)} 个因子，计算标准化总 Omega 系数。` : ''}
 
 > 表 1 - 同质性信度分析结果
 
 | 分组 | 量表题目数 | 样本量 | alpha 系数 |${calculateOmega ? ' omega 系数 |' : ''}
 | :---: | :---: | :---: | :---: |${calculateOmega ? ' :---: |' : ''}
 ${table.join('\n')}
-${calculateOmega ? reference : ''}`
+${notes.map((note) => '\n> ' + note + '\n').join('')}${calculateOmega ? reference : ''}`
 }

@@ -223,7 +223,7 @@ export const analysisTools = [
   analysis(
     Funcs.HOMO_RELIABILITY,
     methods.HOMO_RELIABILITY,
-    '默认只计算 Alpha。用户要求 Omega 时才开启，首次需联网加载 webR 依赖。manualNFactors 为指定的因子数。',
+    '默认只计算 Alpha。用户要求 Omega 时才开启。manualNFactors 须小于题目数，单维量表可指定 1。',
     z.strictObject({
       variables: z.array(column).min(2),
       group: column.optional(),

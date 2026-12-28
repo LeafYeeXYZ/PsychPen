@@ -1,0 +1,149 @@
+import { quantile, sum } from '../base.ts'
+import { c2p } from '../distribution/c.ts'
+import { p2z } from '../distribution/z.ts'
+import { correlation, dot, eigen, gram, multiply, positive, spd, type Matrix } from '../matrix.ts'
+import { uniformSampler } from '../mediation/sample.ts'
+import { polyMatrix } from '../ordinal.ts'
+import { commonRoots, extract, type Extraction } from './extract.ts'
+import { defaultOmega, possibleFactors } from './options.ts'
+import { rotate, type Rotation } from './rotate.ts'
+
+export interface FactorInput {
+  columns: Float64Array[]
+  ordinal: boolean
+  requested: number
+  compare: number[]
+  extraction: Extraction
+  rotation: Rotation
+  iterations: number
+  seed: number
+}
+
+function checkMatrix(r: Matrix) {
+  const { values } = eigen(r)
+  if (!(values[values.length - 1] > 1e-8))
+    throw new Error('相关矩阵非正定，请检查重复题、线性相关或稀疏的有序类别')
+  return values
+}
+
+export function omega(items: Float64Array[], factors?: number) {
+  const k = factors ?? defaultOmega(items.length)
+  if (k < 1 || k >= items.length) throw new Error('Omega 因子数须小于题目数')
+  if (items.length >= items[0].length) throw new Error('Omega 完整样本量须大于题目数')
+  const r = correlation(items)
+  checkMatrix(r)
+  const { load, h } = extract(r, k, 'minres')
+  // Schmid–Leiman 的共同度在旋转前后不变。高阶载荷只用于确定总分的题目方向。
+  const orthogonal = rotate(load, 'varimax').load
+  const { load: pattern, phi } = rotate(orthogonal, 'oblimin')
+  let general = [1]
+  if (k === 2) {
+    const g = Math.sqrt(Math.abs(phi[0][1]))
+    general = [g, g * Math.sign(phi[0][1])]
+  } else if (k > 2) general = extract(phi, 1, 'minres').load.map((row) => row[0])
+  const keys = pattern.map((row) => (dot(row, general) < 0 ? -1 : 1))
+  const total = r.reduce((s, row, i) => s + dot(row, keys) * keys[i], 0)
+  const value = 1 - (r.length - sum(h)) / total
+  if (!Number.isFinite(value) || !(total > 0))
+    throw new Error('Omega 计算失败，请检查题目变异、样本量和因子数')
+  return { value, keys, k, underidentified: (items.length - k) ** 2 < items.length + k }
+}
+
+const ratio = (v: number, w: number) => (v + w > 1e-24 ? v / (v + w) : NaN)
+
+function adequacy(r: Matrix) {
+  const { inverse, logdet } = spd(r)
+  const off = r.map((row, i) => dot(row, row) - row[i] ** 2)
+  const partial = inverse.map((row, i) =>
+    row.reduce((s, v, j) => (i === j ? s : s + (v * v) / (row[i] * inverse[j][j])), 0),
+  )
+  return {
+    kmo: ratio(sum(off), sum(partial)),
+    msa: off.map((v, i) => ratio(v, partial[i])),
+    nullFit: -logdet,
+  }
+}
+
+function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number) {
+  const p = r.length,
+    k = load[0].length,
+    model = gram(load)
+  let ss = 0
+  for (let i = 0; i < p; i++) {
+    model[i][i] = 1
+    for (let j = 0; j < i; j++) ss += (model[i][j] - r[i][j]) ** 2
+  }
+  const rms = Math.sqrt(ss / (p * (p - 1)))
+  const df0 = (p * (p - 1)) / 2,
+    df = df0 - p * k + (k * (k - 1)) / 2
+  const fit = positive(model)
+  if (!fit) return [k, NaN, df, NaN, NaN, NaN, NaN, rms]
+  const objective = Math.max(
+    0,
+    fit.inverse.reduce((s, row, i) => s + dot(row, r[i]), 0) + fit.logdet + nullFit - p,
+  )
+  const adj = n - 1 - (2 * p + 5) / 6,
+    weight = adj - (2 * k) / 3
+  const chi = Math.max(0, objective * weight)
+  const nullExcess = Math.max(0, nullFit * adj - df0)
+  const cfi = nullExcess > 0 ? 1 - Math.max(chi - df, 0) / nullExcess : NaN
+  const tli = df > 0 ? (nullFit / df0 - objective / df) / (nullFit / df0 - 1 / weight) : NaN
+  const rmsea = df > 0 ? Math.sqrt(Math.max(chi / (df * n) - 1 / (n - 1), 0)) : NaN
+  return [k, chi, df, df > 0 ? c2p(chi, df) : NaN, rmsea, cfi, tli, rms]
+}
+
+export function exploratory(input: FactorInput, progress?: (message: string) => void) {
+  const { columns, ordinal, iterations, seed, extraction, rotation, compare, requested } = input
+  const p = columns.length,
+    n = columns[0].length
+  const r = ordinal ? polyMatrix(columns) : correlation(columns)
+  const pc = checkMatrix(r)
+  const { kmo, msa, nullFit } = adequacy(r)
+  const chi = nullFit * (n - 1 - (2 * p + 5) / 6),
+    df = (p * (p - 1)) / 2
+  const observed = commonRoots(r)
+  const uniform = uniformSampler(seed)
+  // 对齐 R 的 Inversion 正态抽样。每个分位点由两次均匀抽样合成。
+  const normal = () => p2z((Math.floor(134217728 * uniform()) + uniform()) / 134217728)
+  const reference = columns.map(() => new Float64Array(iterations))
+  const sample = columns.map(() => new Float64Array(n))
+  for (let b = 0; b < iterations; b++) {
+    for (const col of sample) for (let i = 0; i < n; i++) col[i] = normal()
+    const roots = commonRoots(correlation(sample), true)
+    for (let j = 0; j < p; j++) reference[j][b] = roots[j]
+    progress?.('平行分析 ' + (b + 1) + ' / ' + iterations)
+  }
+  const threshold = reference.map((col) => quantile(col, 0.95))
+  let suggested = 0
+  while (suggested < p && observed[suggested] > threshold[suggested]) suggested++
+  const allowed = possibleFactors(p)
+  const k = requested || Math.min(allowed[allowed.length - 1], Math.max(1, suggested))
+  const base = extract(r, k, extraction)
+  const { load, phi, variance } = rotate(base.load, rotation, normal)
+  const structure = multiply(load, phi)
+  const items = load.map((row, i) => [msa[i], base.h[i], 1 - base.h[i], ...row])
+  const counts = [...new Set([k, ...compare])].toSorted((a, b) => a - b)
+  const fit = counts.map((count) => {
+    if (count === k) return fitRow(r, n, base.load, nullFit)
+    try {
+      return fitRow(r, n, extract(r, count, extraction).load, nullFit)
+    } catch {
+      return [count, NaN, NaN, NaN, NaN, NaN, NaN, NaN]
+    }
+  })
+  let cumulative = 0
+  return {
+    kmo,
+    chi,
+    df,
+    pValue: c2p(chi, df),
+    suggested,
+    k,
+    fit,
+    items,
+    phi,
+    structure,
+    spectrum: pc.map((v, j) => [v, observed[j], threshold[j]]),
+    variance: variance.map((v) => [v, v / p, (cumulative += v / p)]),
+  }
+}

@@ -1,0 +1,170 @@
+import { readFileSync } from 'node:fs'
+
+import { describe, expect, it, vi } from 'vite-plus/test'
+
+import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
+import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
+import { exploratory, omega, type FactorInput } from '../src/lib/statistics/factors'
+import { dot } from '../src/lib/statistics/matrix'
+import { bivariate, cells, polyMatrix } from '../src/lib/statistics/ordinal'
+import { rankData } from './fixtures/rankData'
+
+vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/factors'))
+const signal = new AbortController().signal
+
+describe('原生因子分析与 Omega', () => {
+  it('限制 EFA 的自由度，防止空类别和重复题', async () => {
+    expect(possibleFactors(3)).toEqual([1])
+    expect(possibleFactors(6)).toEqual([1, 2, 3])
+    const options = {
+      variables: ['a', 'b', 'c'],
+      extraction: 'ml' as const,
+      rotation: 'none' as const,
+      seed: 1,
+      iterations: 10,
+      ordinal: false,
+    }
+    await expect(efaReport(rankData, { ...options, factors: 2 }, signal)).rejects.toThrow('自由度')
+    await expect(
+      efaReport(rankData, { ...options, variables: ['a', 'a', 'c'] }, signal),
+    ).rejects.toThrow('重复')
+  })
+  it('Omega 按整行输入题目矩阵', async () => {
+    const items = Array.from({ length: 150 }, (_, i) => {
+      const f = Math.sin(i * 0.37)
+      return {
+        a: f + Math.cos(i * 0.57),
+        b: f + Math.sin(i * 0.67),
+        c: f + Math.cos(i * 0.83),
+        d: f + Math.sin(i * 0.91),
+      }
+    })
+    const result = await homoReliabilityReport(
+      items,
+      { variables: ['a', 'b', 'c', 'd'], calculateOmega: true, manualNFactors: 1 },
+      signal,
+    )
+    expect(result).toMatch(/150 \| <i>\.\d+<\/i> \| <i>\.(79|80|81)\d<\/i>/)
+  })
+  const variables = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
+  let state = 21
+  function noise() {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return state / 4294967296 - 0.5
+  }
+  const sample = Array.from({ length: 480 }, (_, i) => {
+    const x = noise(),
+      z = noise(),
+      a = 0.85 * x + 0.25 * z + noise(),
+      b = 0.5 * a + 0.45 * x + noise(),
+      y = 0.6 * b + 0.5 * a - 0.3 * x + noise()
+    const items = Object.fromEntries(variables.map((v, j) => [v, (j < 3 ? a : b) + noise()]))
+    return { x, y, z, a, b, g: i % 2, ...items }
+  })
+  it('EFA 提取、旋转、模型比较与多分相关均可运行', async () => {
+    const options = {
+      variables,
+      ordinal: false,
+      extraction: 'ml' as const,
+      rotation: 'geominQ' as const,
+      factors: 2,
+      compare: [1],
+      iterations: 25,
+      seed: 42,
+    }
+    const first = await efaReport(sample, options, signal)
+    expect(first.chart.series[0].data).toHaveLength(6)
+    expect(first.report).toContain('结构矩阵')
+    expect(first.report).toContain('因子相关')
+    expect(first.report).not.toMatch(/NaN|undefined/)
+    const ordered = sample.map((row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([k, v]) => [
+          k,
+          Number(v > -0.25) + Number(v > 0) + Number(v > 0.25),
+        ]),
+      ),
+    )
+    const fit = await efaReport(
+      ordered,
+      { ...options, ordinal: true, extraction: 'minres' },
+      signal,
+    )
+    expect(fit.report).toContain('多分相关')
+    expect(fit.chart.series[1].data).toHaveLength(6)
+  })
+})
+
+const rows = readFileSync('public/practice.csv', 'utf8')
+  .trim()
+  .split(/\r?\n/)
+  .slice(1)
+  .map((line) => line.split(',').slice(16).map(Number))
+const columns = rows[0].map((_, j) => Float64Array.from(rows, (r) => r[j]))
+const options: FactorInput = {
+  columns,
+  ordinal: false,
+  requested: 0,
+  compare: [1, 2, 2],
+  extraction: 'minres',
+  rotation: 'oblimin',
+  iterations: 40,
+  seed: 2026,
+}
+
+it('固定种子复现公因子平行分析与模型比较，原始数据不变', () => {
+  const original = columns.map((x) => x.slice())
+  const a = exploratory(options),
+    b = exploratory({ ...options, rotation: 'promax' })
+  expect(a.suggested).toBe(2)
+  expect(a.spectrum).toEqual(b.spectrum)
+  expect(a.fit).toEqual(b.fit)
+  expect(a.fit.map((row) => row[0])).toEqual([1, 2])
+  expect(columns).toEqual(original)
+  expect(omega(columns).value).toBeCloseTo(0.8628471, 5)
+  expect(omega(columns.slice(0, 5)).k).toBe(2)
+  expect(omega(columns.slice(0, 4)).k).toBe(1)
+  const reversed = columns.map((x, i) => (i === 2 ? x.map((v) => 6 - v) : x))
+  const score = omega(reversed, 2)
+  expect(score.value).toBeCloseTo(0.8424956, 5)
+  expect(score.keys).toEqual([1, 1, -1, 1, 1, 1, 1, 1])
+})
+it.each(['pa', 'ml', 'minres'] as const)('有序题等价重编码及斜交共同度 %s', (extraction) => {
+  const a = exploratory({
+    ...options,
+    extraction,
+    ordinal: true,
+    rotation: 'geominQ',
+    iterations: 10,
+  })
+  const b = exploratory({
+    ...options,
+    extraction,
+    ordinal: true,
+    rotation: 'varimax',
+    iterations: 10,
+    columns: columns.map((col) => col.map((x) => x * x + 23)),
+  })
+  expect(a.chi).toBeCloseTo(710.5655344, 5)
+  expect(a.fit).toEqual(b.fit)
+  a.items.forEach((item, i) => expect(dot(item.slice(3), a.structure[i])).toBeCloseTo(item[1], 10))
+  expect(a.variance.reduce((s, v) => s + v[0], 0)).toBeCloseTo(
+    a.items.reduce((s, v) => s + v[1], 0),
+    10,
+  )
+})
+it('多分相关处置极端相关和稀疏类别，概率与导数满足边际和约束', () => {
+  for (const rho of [-0.999999, -0.42, 0, 0.73, 0.999999]) {
+    expect(bivariate(0, 0, rho)).toBeCloseTo(0.25 + Math.asin(rho) / (2 * Math.PI), 12)
+    const { table, derivative } = cells([-0.8, 1.3], [0, 2], rho)
+    expect(table.flat().reduce((s, v) => s + v, 0)).toBeCloseTo(1, 12)
+    for (const row of derivative) expect(row.reduce((s, v) => s + v, 0)).toBeCloseTo(0, 12)
+  }
+  expect(() =>
+    polyMatrix([
+      [1, 2, 3, 4, 5],
+      [1, 1, 1, 1, 2],
+    ]),
+  ).toThrow('稀疏')
+  expect(() => exploratory({ ...options, columns: [...columns, columns[0]] })).toThrow('非正定')
+})

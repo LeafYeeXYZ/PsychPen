@@ -44,7 +44,7 @@ export function EFA() {
         iterations: 100,
         seed: 2026,
       }}
-      note="至少选择三道题。有序题按数值顺序编码，各题最多八级。首次使用需联网加载 psych，数据在本地计算"
+      note="至少选择三道题。有序题按数值顺序编码，各题最多八级。平行分析在本地运行，可随时取消"
     >
       <VariableField label="题目变量" name="variables" multiple placeholder="选择同一量表的题目" />
       <Form.Item name="ordinal" label="题目类型">

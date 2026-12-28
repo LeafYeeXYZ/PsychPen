@@ -1,0 +1,174 @@
+/** 按行存储模型的小型矩阵。观测数据另按列存储，不构造 n × n 投影矩阵。 */
+export type Matrix = number[][]
+type Vector = ArrayLike<number>
+
+export function dot(x: Vector, y: Vector) {
+  let s = 0
+  for (let i = 0; i < x.length; i++) s += x[i] * y[i]
+  return s
+}
+export function zeros(rows: number, cols = rows): Matrix {
+  return Array.from({ length: rows }, () => Array<number>(cols).fill(0))
+}
+export function matrix(rows: number, cols: number, at: (i: number, j: number) => number) {
+  const a = zeros(rows, cols)
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) a[i][j] = at(i, j)
+  return a
+}
+export function symmetric(n: number, at: (i: number, j: number) => number) {
+  const a = zeros(n)
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) a[i][j] = a[j][i] = at(i, j)
+  return a
+}
+export function identity(n: number) {
+  const a = zeros(n)
+  for (let i = 0; i < n; i++) a[i][i] = 1
+  return a
+}
+export function transpose(a: Matrix) {
+  return matrix(a[0].length, a.length, (i, j) => a[j][i])
+}
+export function multiply(a: Matrix, b: Matrix) {
+  const cols = b[0].length,
+    c = zeros(a.length, cols)
+  for (let i = 0; i < a.length; i++) {
+    const row = c[i]
+    for (let k = 0; k < b.length; k++) {
+      const v = a[i][k],
+        source = b[k]
+      if (v !== 0) for (let j = 0; j < cols; j++) row[j] += v * source[j]
+    }
+  }
+  return c
+}
+export function gram(a: Matrix) {
+  return symmetric(a.length, (i, j) => dot(a[i], a[j]))
+}
+export function quad(x: Vector, a: Matrix) {
+  let q = 0
+  for (let i = 0; i < a.length; i++) q += x[i] * dot(a[i], x)
+  return q
+}
+
+/** Cholesky 分解后用逆三角阵的交叉积求逆。非正定时让优化器退回上一步。 */
+export function positive(a: Matrix, tolerance = 1e-14) {
+  const n = a.length,
+    l = zeros(n)
+  let logdet = 0
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let v = a[i][j]
+      for (let k = 0; k < j; k++) v -= l[i][k] * l[j][k]
+      if (i === j) {
+        if (!(v > tolerance * a[i][i]) || !Number.isFinite(v)) return
+        l[i][i] = Math.sqrt(v)
+        logdet += Math.log(v)
+      } else l[i][j] = v / l[j][j]
+    }
+  }
+  const rows = zeros(n)
+  for (let j = 0; j < n; j++) {
+    rows[j][j] = 1 / l[j][j]
+    for (let i = j + 1; i < n; i++) {
+      let v = 0
+      for (let k = j; k < i; k++) v -= l[i][k] * rows[j][k]
+      rows[j][i] = v / l[i][i]
+    }
+  }
+  return { inverse: gram(rows), logdet }
+}
+export function spd(a: Matrix, error = '矩阵非正定，请检查共线、重复变量或异常解') {
+  const result = positive(a)
+  if (!result) throw new Error(error)
+  return result
+}
+
+/** 带列主元的消元，用于不要求对称正定的旋转变换。 */
+export function inverse(x: Matrix) {
+  const n = x.length,
+    a = x.map((r) => r.slice()),
+    b = identity(n)
+  for (let i = 0; i < n; i++) {
+    let p = i
+    for (let j = i + 1; j < n; j++) if (Math.abs(a[j][i]) > Math.abs(a[p][i])) p = j
+    if (!(Math.abs(a[p][i]) > 1e-14)) throw new Error('矩阵奇异，请检查模型识别或减少因子数')
+    ;[a[i], a[p]] = [a[p], a[i]]
+    ;[b[i], b[p]] = [b[p], b[i]]
+    const d = a[i][i]
+    for (let k = 0; k < n; k++) {
+      a[i][k] /= d
+      b[i][k] /= d
+    }
+    for (let j = 0; j < n; j++)
+      if (i !== j) {
+        const v = a[j][i]
+        if (v === 0) continue
+        for (let k = 0; k < n; k++) {
+          a[j][k] -= v * a[i][k]
+          b[j][k] -= v * b[i][k]
+        }
+      }
+  }
+  return b
+}
+
+/** 循环 Jacobi 法。对称矩阵特征值按降序返回，特征向量按列对应。 */
+export function eigen(x: Matrix) {
+  const n = x.length,
+    a = x.map((r) => r.slice()),
+    vectors = identity(n)
+  let max = 0
+  for (const row of a) for (const v of row) max = Math.max(max, Math.abs(v))
+  const tol = Number.EPSILON * max
+  for (let sweep = 0; sweep < 60; sweep++) {
+    let changed = false
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const cross = a[i][j]
+        if (Math.abs(cross) <= tol) continue
+        changed = true
+        const half = (a[j][j] - a[i][i]) / (2 * cross)
+        const t = (half < 0 ? -1 : 1) / (Math.abs(half) + Math.sqrt(1 + half * half))
+        const c = 1 / Math.sqrt(1 + t * t),
+          s = c * t
+        a[i][i] -= t * cross
+        a[j][j] += t * cross
+        a[i][j] = a[j][i] = 0
+        for (let k = 0; k < n; k++) {
+          const row = vectors[k],
+            u = row[i],
+            v = row[j]
+          row[i] = c * u - s * v
+          row[j] = s * u + c * v
+          if (k === i || k === j) continue
+          const y = a[k][i],
+            z = a[k][j]
+          a[i][k] = a[k][i] = c * y - s * z
+          a[j][k] = a[k][j] = s * y + c * z
+        }
+      }
+    if (!changed) {
+      const order = a.map((_, i) => i).toSorted((i, j) => a[j][j] - a[i][i])
+      return {
+        values: order.map((i) => a[i][i]),
+        vectors: vectors.map((row) => order.map((i) => row[i])),
+      }
+    }
+  }
+  throw new Error('对称矩阵分解未收敛，请检查输入的数值范围')
+}
+
+export function correlation(columns: Vector[]) {
+  const n = columns[0].length
+  const centered = columns.map((col) => {
+    let mean = 0
+    for (let i = 0; i < n; i++) mean += (col[i] - col[0]) / n
+    const x = new Float64Array(n)
+    for (let i = 0; i < n; i++) x[i] = col[i] - col[0] - mean
+    const norm = Math.sqrt(dot(x, x))
+    if (!(norm > 0 && Number.isFinite(norm))) throw new Error('题目没有变异或取值异常')
+    for (let i = 0; i < n; i++) x[i] /= norm
+    return x
+  })
+  return symmetric(columns.length, (i, j) => (i === j ? 1 : dot(centered[i], centered[j])))
+}

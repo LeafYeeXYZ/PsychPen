@@ -55,7 +55,7 @@ export function HomoReliability() {
                     <Space.Addon className="text-nowrap">提取</Space.Addon>
                     <Form.Item name="manualNFactors" noStyle>
                       <InputNumber
-                        placeholder="留空使用 psych 默认值"
+                        placeholder="留空自动设置"
                         min={1}
                         step={1}
                         precision={0}
@@ -68,7 +68,9 @@ export function HomoReliability() {
               )
             }
           </Form.Item>
-          <p className="field-note">首次计算 Omega 系数时需联网加载 R 的 psych 扩展包</p>
+          <p className="field-note">
+            默认取 3 个因子，5 题取 2 个，4 题及以下取 1 个。单维量表可指定 1 个因子。
+          </p>
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>

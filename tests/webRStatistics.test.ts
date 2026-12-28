@@ -1,10 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
-import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
 import { closeIdleR, runR } from '../src/lib/calculates/r/runtime'
-import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
-import { intraclass } from '../src/lib/statistics/reliability/icc'
 import { rankData } from './fixtures/rankData'
 
 // 与常规浏览器一样使用 PostMessage，防止 Node 默认的共享内存通道掩盖二进制传输问题。
@@ -38,22 +35,6 @@ describe('webR 内置 stats', () => {
 })
 
 describe('模型输入检查', () => {
-  it('限制 EFA 的自由度，防止空类别和重复题', async () => {
-    expect(possibleFactors(3)).toEqual([1])
-    expect(possibleFactors(6)).toEqual([1, 2, 3])
-    const options = {
-      variables: ['a', 'b', 'c'],
-      extraction: 'ml' as const,
-      rotation: 'none' as const,
-      seed: 1,
-      iterations: 10,
-      ordinal: false,
-    }
-    await expect(efaReport(rankData, { ...options, factors: 2 }, signal)).rejects.toThrow('自由度')
-    await expect(
-      efaReport(rankData, { ...options, variables: ['a', 'a', 'c'] }, signal),
-    ).rejects.toThrow('重复')
-  })
   it('CFA 区分估计方法和缺失模式，拒绝未识别的单因子模型', async () => {
     const options = {
       factors: [{ name: 'a', items: ['a', 'b'] }],
@@ -68,56 +49,7 @@ describe('模型输入检查', () => {
 })
 
 // 常规 CI 离线运行。设置 TEST_WEBR_PACKAGES=1 时在临时 WASM 文件系统安装真实 R 包。
-describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaan 集成', () => {
-  it('六类 ICC 的估计、F 检验和置信限与 psych::ICC 的方差分析法一致', async () => {
-    let max = 0
-    for (const k of [2, 3, 4, 6])
-      for (const n of [6, 9, 18, 40, 80]) {
-        const columns = Array.from({ length: k }, (_, j) =>
-          Array.from(
-            { length: n },
-            (_row, i) => Math.sin(i * (j + 1) + n) + Math.cos(i * 0.37) * (n % 3) + j * 0.31,
-          ),
-        )
-        const result = await runR(
-          {
-            columns,
-            params: {},
-            dependency: 'psych',
-            script:
-              'res <- psych::ICC(dat, lmer=FALSE, check.keys=FALSE)$results; output <- list(test=as.matrix(res[,2:8]))',
-            failure: 'psych::ICC 对照失败',
-          },
-          signal,
-        )
-        const reference = result.matrix('test')
-        intraclass(columns).forEach(({ icc, f, df1, df2, p, low, high }, i) => {
-          const values = [icc, f, df1, df2, p, low, high]
-          values.forEach((v, j) => {
-            const expected = reference[i][j]
-            max = Math.max(max, Math.abs(v - expected) / Math.max(1, Math.abs(expected)))
-          })
-        })
-      }
-    expect(max).toBeLessThan(1e-8)
-  }, 120000)
-  it('Omega 复用可取消的会话，按整行输入题目矩阵', async () => {
-    const items = Array.from({ length: 150 }, (_, i) => {
-      const f = Math.sin(i * 0.37)
-      return {
-        a: f + Math.cos(i * 0.57),
-        b: f + Math.sin(i * 0.67),
-        c: f + Math.cos(i * 0.83),
-        d: f + Math.sin(i * 0.91),
-      }
-    })
-    const result = await homoReliabilityReport(
-      items,
-      { variables: ['a', 'b', 'c', 'd'], calculateOmega: true, manualNFactors: 1 },
-      signal,
-    )
-    expect(result).toMatch(/150 \| <i>\.\d+<\/i> \| <i>\.(79|80|81)\d<\/i>/)
-  }, 120000)
+describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 lavaan 集成', () => {
   const variables = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
   let state = 21
   function noise() {
@@ -137,38 +69,6 @@ describe.runIf(process.env.TEST_WEBR_PACKAGES === '1')('webR 的 psych 与 lavaa
     { name: 'A', items: variables.slice(0, 3) },
     { name: 'B', items: variables.slice(3) },
   ]
-  it('EFA 提取、旋转、模型比较与多分相关均可运行', async () => {
-    const options = {
-      variables,
-      ordinal: false,
-      extraction: 'ml' as const,
-      rotation: 'geominQ' as const,
-      factors: 2,
-      compare: [1],
-      iterations: 25,
-      seed: 42,
-    }
-    const first = await efaReport(sample, options, signal)
-    expect(first.chart.series[0].data).toHaveLength(6)
-    expect(first.report).toContain('结构矩阵')
-    expect(first.report).toContain('因子相关')
-    expect(first.report).not.toMatch(/NaN|undefined/)
-    const ordered = sample.map((row) =>
-      Object.fromEntries(
-        Object.entries(row).map(([k, v]) => [
-          k,
-          Number(v > -0.25) + Number(v > 0) + Number(v > 0.25),
-        ]),
-      ),
-    )
-    const fit = await efaReport(
-      ordered,
-      { ...options, ordinal: true, extraction: 'minres' },
-      signal,
-    )
-    expect(fit.report).toContain('多分相关')
-    expect(fit.chart.series[1].data).toHaveLength(6)
-  }, 140000)
   it('等载荷构造数据的 CR、AVE、HTMT 与潜均值差符合解析值', async () => {
     const fixture = Array.from({ length: 512 }, (_, i) => {
       const bit = (j: number) => (i & (1 << j) ? 1 : -1)

@@ -1,10 +1,11 @@
 import type { DataRow } from '../../types'
+import { possibleFactors } from '../statistics/factors/options'
 import { extractionKeys, extractionLabels, rotationKeys, rotationLabels } from './analysisOptions'
 import { probability, sampleSize, stat, table, type ReportChart } from './analysisResult'
 import { numericColumns, uniqueVariables } from './groups'
-import script from './r/efa.R?raw'
-import { runR } from './r/runtime'
 import { reportLabel } from './reportLabel'
+import { runExploratory } from './runFactors'
+export { possibleFactors }
 
 type EfaOptions = {
   variables: string[]
@@ -17,16 +18,12 @@ type EfaOptions = {
   seed: number
 }
 
-export function possibleFactors(p: number) {
-  // 公因素模型的自由度为 ((p−k)²−p−k)/2。
-  return Array.from({ length: p }, (_, i) => i + 1).filter((k) => (p - k) ** 2 >= p + k)
-}
-
 export async function efaReport(
   rows: DataRow[],
   { variables, ordinal, factors, compare = [], extraction, rotation, iterations, seed }: EfaOptions,
   signal: AbortSignal,
 ) {
+  signal.throwIfAborted()
   const p = variables.length
   uniqueVariables(variables)
   if (p < 3) throw new Error('探索性因素分析至少需要三个题目')
@@ -50,36 +47,26 @@ export async function efaReport(
     if (ordinal && levels > 8)
       throw new Error(`有序题 ${variables[i]} 超过 8 个水平，请检查题目或选择连续模式`)
   })
-  const result = await runR(
-    {
-      dependency: 'psych',
-      script,
-      columns,
-      params: {
+  const { kmo, chi, df, pValue, suggested, k, spectrum, items, structure, phi, fit, variance } =
+    await runExploratory(
+      {
+        columns: columns.map((col) => Float64Array.from(col)),
         ordinal,
         requested,
-        compare: compare.length ? compare : [0],
+        compare,
         extraction,
         rotation,
         iterations,
         seed,
       },
-      failure: 'EFA 拟合失败，请检查相关矩阵、各题频数、样本量和提取的因子数',
-    },
-    signal,
-  )
-  if (result.has('error')) throw new Error('相关矩阵非正定，请检查重复题、线性相关或稀疏的有序类别')
-  const [kmo, chi, df, pValue, suggested, k] = result.row('summary')
+      signal,
+    )
   const names = variables.map(reportLabel)
   const labels = Array.from({ length: k }, (_, i) => 'F' + (i + 1))
-  const spectrum = result.matrix('spectrum')
-  const items = result.matrix('items')
-  const structure = result.matrix('structure')
-  const phi = result.matrix('phi')
   const oblique = k > 1 && rotation !== 'varimax' && rotation !== 'none'
   const parts = [
     '## 探索性因素分析（EFA）',
-    `${sampleSize(n, rows.length)}共 ${p} 题，使用 webR · psych，${ordinal ? '多分相关' : 'Pearson 相关'}矩阵，${extractionLabels[extraction]}，${rotationLabels[k === 1 ? 'none' : rotation]}。`,
+    `${sampleSize(n, rows.length)}共 ${p} 题，使用${ordinal ? '多分相关' : 'Pearson 相关'}矩阵，${extractionLabels[extraction]}，${rotationLabels[k === 1 ? 'none' : rotation]}。`,
     `KMO = ${stat(kmo)}。Bartlett 球形检验 χ²(${df}) = ${stat(chi)}，p = ${probability(pValue)}。`,
     ...(ordinal
       ? [
@@ -93,15 +80,13 @@ export async function efaReport(
       : []),
     table(
       ['因子数', 'χ²', 'df', 'p', 'RMSEA', 'CFI', 'TLI', 'RMSR'],
-      result
-        .matrix('fit')
-        .map(([count, x, d, pv, ...fit]) => [
-          count,
-          stat(x),
-          Number.isFinite(d) ? d : '—',
-          probability(pv),
-          ...fit.map(stat),
-        ]),
+      fit.map(([count, x, d, pv, ...indices]) => [
+        count,
+        stat(x),
+        Number.isFinite(d) ? d : '—',
+        probability(pv),
+        ...indices.map(stat),
+      ]),
     ),
     '### 模式矩阵与共同度',
     'MSA 为逐题取样适切性，h² 为共同度，u² 为独特性。粗体标出绝对值 ≥ .40 的载荷。',
@@ -138,7 +123,7 @@ export async function efaReport(
     '### 解释方差',
     table(
       ['因子', '方差贡献', '比例', '累计比例'],
-      result.matrix('variance').map((v, i) => [labels[i], ...v.map(stat)]),
+      variance.map((v, i) => [labels[i], ...v.map(stat)]),
     ),
     ...(oblique
       ? ['斜交旋转允许因子相关。贡献按模式载荷与结构载荷的乘积求和，不能解释为各因子独立的贡献。']

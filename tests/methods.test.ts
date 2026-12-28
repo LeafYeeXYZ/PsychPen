@@ -20,6 +20,7 @@ import { examples } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 
 // Node 没有浏览器 Worker，直接执行相同的计算函数。
+vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/factors'))
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 vi.mock(import('../src/lib/calculates/runMediation'), () => ({
   runMediation: (input) => Promise.resolve(buildMediationReport(input)),
@@ -79,7 +80,7 @@ const structured = new Set<string>([
 describe('逐项执行手册示例', () => {
   for (const [id, label] of Object.entries(labels)) {
     const m = statistics[label]
-    const online = ['psych', 'cfa', 'nlme', 'lavaan'].includes(m.engine)
+    const online = ['cfa', 'nlme', 'lavaan'].includes(m.engine)
     it.runIf(!online || process.env.TEST_WEBR_PACKAGES === '1')(
       label,
       async () => {

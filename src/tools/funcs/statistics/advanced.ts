@@ -226,7 +226,7 @@ export const additionalTools = [
   analysis(
     Funcs.EFA,
     methods.EFA,
-    '量表探索结构。ordinal 指有序题，factors 省略时按平行分析决定，compare 另列候选因子数。首次联网加载 psych。',
+    '量表探索结构。ordinal 指有序题，factors 省略时按平行分析决定，compare 另列候选因子数。',
     z.strictObject({
       variables: z.array(column).min(3),
       ordinal: z.boolean().default(false),

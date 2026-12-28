@@ -290,7 +290,7 @@ AUC、敏感度、特异度与阈值。二分类结果与连续分数。TypeScri
 
 ### 同质性信度
 
-内部一致性，α 与 ω 系数。同一分量表，每题一列。TypeScript，ω 另用 webR · psych。
+内部一致性，α 与 ω 系数。同一分量表，每题一列。TypeScript，ω 使用 Worker。
 
 `HOMO_RELIABILITY` · [统计练习](../public/practice.csv) · `{"variables":["动机1","动机2","动机3","动机4"]}`
 
@@ -298,7 +298,7 @@ AUC、敏感度、特异度与阈值。二分类结果与连续分数。TypeScri
 
 ### 探索性因素分析 (EFA)
 
-KMO、平行分析、旋转与载荷。同一批对象的至少三列题项。webR · psych。
+KMO、平行分析、旋转与载荷。同一批对象的至少三列题项。TypeScript · Worker。
 
 `EFA` · [统计练习](../public/practice.csv) · `{"variables":["动机1","动机2","动机3","动机4","效能1","效能2","效能3","效能4"],"factors":2,"seed":2026}`
 
