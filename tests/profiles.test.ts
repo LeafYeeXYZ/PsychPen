@@ -20,8 +20,13 @@ const opt = {
   scale: 'raw' as const,
 }
 describe('潜在剖面分析', () => {
-  it.each(['equal', 'varying'] as const)('%s 三类解的后验概率能重现拟合参数', (variance) => {
-    const input = profileInput(rows, { ...opt, variance, maxClasses: 3, selected: 3 })
+  it.each([
+    ['equal', 2],
+    ['varying', 2],
+    ['equal', 3],
+    ['varying', 3],
+  ] as const)('%s %i 类解的后验概率能重现拟合参数', (variance, selected) => {
+    const input = profileInput(rows, { ...opt, variance, maxClasses: selected, selected })
     const { chosen } = estimateProfiles(input)
     const { k, posterior, prior, means, variances } = chosen
     const p = input.columns.length
@@ -29,17 +34,17 @@ describe('潜在剖面分析', () => {
     for (let c = 0; c < k; c++) {
       const weights = rows.map((_, i) => posterior[i * k + c])
       const count = weights.reduce((a, b) => a + b, 0)
-      expect(count / rows.length).toBeCloseTo(prior[c], 11)
+      expect(count / rows.length).toBeCloseTo(prior[c], 12)
       input.columns.forEach((column, j) => {
         const index = c * p + j
         const mean = column.reduce((s, x, i) => s + weights[i] * x, 0) / count
         const ss = column.reduce((s, x, i) => s + weights[i] * (x - mean) ** 2, 0)
-        expect(mean).toBeCloseTo(means[index], 11)
-        if (variance === 'varying') expect(ss / count).toBeCloseTo(variances[index], 11)
+        expect(mean).toBeCloseTo(means[index], 12)
+        if (variance === 'varying') expect(ss / count).toBeCloseTo(variances[index], 12)
         pooled[j] += ss / rows.length
       })
     }
-    if (variance === 'equal') variances.forEach((v, i) => expect(v).toBeCloseTo(pooled[i % p], 11))
+    if (variance === 'equal') variances.forEach((v, i) => expect(v).toBeCloseTo(pooled[i % p], 12))
   })
 
   it.each([

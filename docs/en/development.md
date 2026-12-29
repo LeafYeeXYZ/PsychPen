@@ -35,17 +35,16 @@ Open `/tests/browser.html` on the development server. Run the ten-round check in
 
 Use one error limit per result on well-conditioned, ordinary inputs. For an estimate x and an independent reference r, check `|x − r| / max(1, |r|)` before rounding. The [public benchmarks](benchmarks.md#numerical-accuracy-and-comparison-with-r) check PsychPen and R at their defaults against the same references and limits. Report absolute differences between the two programs separately.
 
-| Statistic or method                                                                                                                                                                                                                                                  | Error limit |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------: |
-| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices                                                                                                                                                                                  |           0 |
-| Descriptive statistics, covariances, correlations, t tests, ANOVA, linear and logistic regression, distribution functions, quantiles, power, single-factor EFA, multifactor EFA, single-factor ω, mixed models and other continuous statistics not listed separately |       10⁻¹² |
-| CFA, SEM and latent profile analysis                                                                                                                                                                                                                                 |        10⁻⁸ |
+| Statistic or method                                                                 | Error limit |
+| ----------------------------------------------------------------------------------- | ----------: |
+| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices |           0 |
+| All continuous statistics                                                           |       10⁻¹² |
 
 ### Checking accuracy
 
 - Match the inputs, sample and estimator. Prefer direct calculations using formulas or finite enumeration. Otherwise use independent high-precision numerical solutions. Compute both types of reference at 100 decimal digits and repeat at 150. Require a relative difference of at most 10⁻³⁰ for nonzero results and an exact match for zeros. For iterative methods, check convergence, feasibility and the nature of the solution. Inspect absolute residuals near zero. Mark results without a reliable reference as unverified.
 - Divide log likelihood, AIC and BIC by sample size first. For tiny probabilities, check relative errors or log tails to distinguish premature underflow from values outside the floating-point range. Align factor signs, class labels and scales. Fix resampling indices. Report ill-conditioned problems, boundary solutions, approximations and simulation errors separately.
-- Record each result above its limit and check definitions, conditioning and implementation. Once a method meets its limit, prioritize speed and stability. Tighten the limit only if the worst error on each of several representative datasets meets the stricter limit and relaxing precision gives no reproducible, material speedup. Reduce the limit by a factor of 100 each time, down to 10⁻¹² for continuous statistics. Discrete results still require exact agreement.
+- Record each result above its limit and check definitions, conditioning and implementation. Once a method meets its limit, prioritize speed and stability.
 
 ### Weighing runtime costs
 

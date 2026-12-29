@@ -205,6 +205,27 @@ profiles <- function(dat, returnFit = FALSE) {
   c(ll, 2*k - 2*ll, k*log(n) - 2*ll, model(best$par, 3))
 }
 
+# Fit the same joint ML model in both engines, including exogenous variances.
+structural <- function(data, syntax, terms, grouped = FALSE) {
+  fit <- sem(syntax, data = data, estimator = "ML", fixed.x = FALSE,
+             meanstructure = TRUE, group = if (grouped) "g" else NULL)
+  stopifnot(lavInspect(fit, "converged"), lavInspect(fit, "post.check"))
+  tab <- parameterEstimates(fit, standardized = TRUE)
+  tab <- tab[match(terms, tab$label), ]
+  values <- c(t(as.matrix(tab[c("est", "se", "z", "std.all")])))
+  if (!grouped) return(c(values, fitMeasures(fit, c("chisq", "df"))))
+  equal <- sem("x1 ~ x0\nx2 ~ x0 + x1", data = data, estimator = "ML", fixed.x = FALSE,
+               meanstructure = TRUE, group = "g", group.equal = "regressions")
+  stopifnot(lavInspect(equal, "converged"), lavInspect(equal, "post.check"))
+  # The two groups are independent. Contrast the three slopes in group order.
+  slopes <- tab[1:3, ]
+  other <- tab[6:8, ]
+  delta <- other$est - slopes$est
+  se <- sqrt(other$se^2 + slopes$se^2)
+  c(values, c(rbind(delta, se, delta / se)), fitMeasures(equal, c("chisq","df")) -
+    fitMeasures(fit, c("chisq","df")))
+}
+
 models <- function() {
   d <- readSample("NeuroCog")
   x <- d$Speed
@@ -259,6 +280,32 @@ models <- function() {
   halves <- cbind(items[,1] + items[,3], items[,2] + items[,4])
   hs <- readSample("HS1939")
   paths <- data.frame(x,m,y)
+  measurement <- "A =~ x1 + x2 + x3
+                  B =~ x4 + x5 + x6
+                  C =~ x7 + x8 + x9"
+  mediation <- "ind := a*b
+                tot := direct + a*b"
+  abc <- paste(measurement, "B ~ a*A; C ~ b*B + direct*A", mediation, sep = "\n")
+  acb <- paste(measurement, "C ~ a*A; B ~ b*C + direct*A", mediation, sep = "\n")
+  latentTerms <- c("a","b","direct","ind","tot")
+  serial <- "x1 ~ a*x0
+             x2 ~ b*x1
+             x3 ~ cc*x2 + direct*x0
+             ab := a*b
+             bc := b*cc
+             abc := a*b*cc
+             tot := direct+a*b*cc"
+  serialTerms <- c("a","b","cc","direct","ab","bc","abc","tot")
+  cognitive <- data.frame(x0=x,x1=m,x2=y,x3=w)
+  grades <- setNames(as.data.frame(growth), paste0("x",0:3))
+  bySex <- data.frame(x0=x,x1=m,x2=y,g=d$male)
+  grouped <- "x1 ~ c(a0,a1)*x0
+              x2 ~ c(d0,d1)*x0 + c(b0,b1)*x1
+              ind0 := a0*b0
+              tot0 := d0+a0*b0
+              ind1 := a1*b1
+              tot1 := d1+a1*b1"
+  groupTerms <- c("a0","d0","b0","ind0","tot0","a1","d1","b1","ind1","tot1")
   tTest <- function(t) c(t$statistic, t$parameter, t$p.value, t$conf.int)
   fTest <- function(t) c(t$statistic, t$parameter, t$p.value)
   rankTest <- function(t) c(t$statistic, t$p.value)
@@ -479,6 +526,11 @@ models <- function() {
       b <- tab$est[tab$op == "~"]
       c(b, tab$se[tab$op == "~"], b[1] * b[3], b[2] + b[1] * b[3])
     },
+    SEMABC = function() structural(hs, abc, latentTerms),
+    SEMACB = function() structural(hs, acb, latentTerms),
+    SEMSerial = function() structural(cognitive, serial, serialTerms),
+    SEMGrowth = function() structural(grades, serial, serialTerms),
+    SEMGroups = function() structural(bySex, grouped, groupTerms, TRUE),
     LPA = function() profiles(cbind(x,m,y,w)),
     Power = function() {
       d <- abs(mean(g9 - g8)) / sd(g9 - g8)

@@ -9,7 +9,6 @@ import {
   design,
   implied,
   residualIndex,
-  sequence,
   type Design,
   type Direction,
   type Implied,
@@ -54,8 +53,8 @@ function normalObjective(model: Model, samples: NormalSample[], n: number) {
     let value = 0
     const gradient = Array<number>(x.length).fill(0)
     for (const [g, group] of model.groups.entries()) {
-      const fit = implied(group, x),
-        dirs = derivatives(group, fit)
+      const fit = implied(group, x)
+      const { h, cov, mean } = fit
       for (const pattern of samples[g].patterns) {
         const lp = likelihood(pattern, fit)
         if (!lp || !Number.isFinite(lp.loss)) return
@@ -63,16 +62,31 @@ function normalObjective(model: Model, samples: NormalSample[], n: number) {
           idx = pattern.idx,
           f = pattern.n / n
         value += f * lp.loss
-        for (const { term, u, v, c } of dirs) {
+        // 直接读取 H 的列，避免每次线搜索都转置 H 并分配各参数的导数向量。
+        for (const { kind, i, j, id } of group.parameters) {
+          if (id < 0) continue
           let s = 0
-          for (let i = 0; i < idx.length; i++)
-            if (u[idx[i]]) {
-              let a = c * b[i]
-              if (term.kind !== 'mean')
-                for (let j = 0; j < idx.length; j++) a += (w[i][j] - m[i][j]) * v[idx[j]]
-              s += u[idx[i]] * a
+          for (let a = 0; a < idx.length; a++) {
+            const u = h[idx[a]][i]
+            if (!u) continue
+            if (kind === 'mean') {
+              s += u * b[a]
+              continue
             }
-          gradient[term.id] += s * f
+            let t = 0
+            const row = w[a],
+              product = m[a]
+            if (kind === 'path') {
+              t = mean[j] * b[a]
+              const v = cov[j]
+              for (let k = 0; k < idx.length; k++) t += (row[k] - product[k]) * v[idx[k]]
+            } else {
+              for (let k = 0; k < idx.length; k++) t += (row[k] - product[k]) * h[idx[k]][j]
+              if (i === j) t *= 0.5
+            }
+            s += u * t
+          }
+          gradient[id] += s * f
         }
       }
     }
@@ -233,7 +247,8 @@ function saturatedTrace(sample: NormalSample) {
   const group: Design = {
     parameters,
     p,
-    order: sequence(p),
+    dimension: p,
+    orderedPaths: [],
     paths: [],
     loadings: [],
     covariances: [],
@@ -328,11 +343,9 @@ export function estimateNormal(
   {
     initial = model.initial,
     metric,
-    tolerance = 2e-9,
   }: {
     initial?: number[]
     metric?: Matrix
-    tolerance?: number
   } = {},
 ) {
   const evaluate = normalObjective(model, samples, n)
@@ -342,7 +355,8 @@ export function estimateNormal(
       accumulate(samples[g], group, implied(group, initial), h, false)
     metric = positive(h)?.inverse.map((row) => row.map((v) => v * n))
   }
-  const opt = minimize(initial, evaluate, { metric, tolerance, iterations: 500 })
+  // 路径和载荷的误差会传递到标准误、z 值及间接效应。
+  const opt = minimize(initial, evaluate, { metric, tolerance: 1e-14, iterations: 500 })
   if (!opt.converged || !opt.gradient.every(Number.isFinite))
     throw new Error(
       tx(
@@ -362,8 +376,7 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
     { groups, k, meanStructure } = model
   const df = (groups.length * p * (p + (meanStructure ? 3 : 1))) / 2 - k
   checkDf(df)
-  // MLR 的缩放因子还取决于估计点上的得分和观测信息。
-  const fit = estimateNormal(model, samples, n, { tolerance: robust ? 1e-12 : 2e-9 })
+  const fit = estimateNormal(model, samples, n)
   const observed = robust || input.fiml
   const h = zeros(k),
     j = robust ? zeros(k) : undefined

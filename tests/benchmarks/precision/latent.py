@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 
 from common import chi, cross, matrix, mean, newton, record, sample
 from mpmath import mp
+from structural import latent
 
 
 def indices(x, df, base, df0, n):
@@ -185,7 +186,13 @@ def continuous(missing):
             return gradient(W * (mp.matrix(params[:p]) - mp.matrix(mu)), W * (V - S) * W, L, P)
 
         fisher = mp.jacobian(expected, z) * n
-        record("CFAml", indices(raw, df, base, df0, n) + fit + loadings(fisher**-1), "all")
+        V = fisher**-1
+        record("CFAml", indices(raw, df, base, df0, n) + fit + loadings(V), "all")
+        start = p + len(free)
+        block = slice(start, start + len(phi))
+        for order in ("ABC", "ACB"):
+            values = latent(order, P, V[block, block], raw)
+            record("SEM" + order, values, values.keys() - {"df"})
 
     return P, raw, trace - tr
 

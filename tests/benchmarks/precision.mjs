@@ -6,6 +6,9 @@ import { labels } from './methods.mjs'
 import { difference } from './results.mjs'
 
 const names = {
+  path: ['路径系数', 'Path coefficient'],
+  contrast: ['组间差值', 'Group difference'],
+  stdEffect: ['标准化系数与效应', 'Standardized coefficients and effects'],
   mean: ['均值', 'Mean'],
   sd: ['标准差', 'SD'],
   median: ['中位数', 'Median'],
@@ -84,6 +87,13 @@ const names = {
 }
 
 function quantity(method, f) {
+  if (method.startsWith('SEM') && f.includes('.')) {
+    const field = f.split('.').at(-1)
+    if (field === 'standardized') return 'stdEffect'
+    if (field === 'estimate')
+      return f.startsWith('difference.') ? 'contrast' : f.replace(/^[01]\./, '').split('.')[0]
+    return field
+  }
   if (method === 'Box' && ['lo', 'hi'].includes(f)) return f === 'lo' ? 'whiskerLo' : 'whiskerHi'
   if (method === 'QQ') return f.startsWith('z') ? 'theory' : 'sample'
   if (method === 'KMeans') return f.startsWith('n') ? 'size' : 'center'
@@ -191,8 +201,7 @@ export function boundFor(method, field, ref, sampleSize) {
     assert(Number.isSafeInteger(Number(ref)), method + '.' + field)
     return 0
   }
-  const limit = ['CFA', 'CFAml', 'WLSMV', 'FIML', 'SEM', 'LPA'].includes(method) ? 1e-8 : 1e-12
-  return limit * scaleFor(field, ref, sampleSize)
+  return 1e-12 * scaleFor(field, ref, sampleSize)
 }
 
 export function precisionResults(rows) {

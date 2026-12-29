@@ -1,3 +1,5 @@
+import { structural } from './precision/structural.mjs'
+
 function table(a, b) {
   return [...new Set(a)]
     .toSorted((x, y) => x - y)
@@ -423,6 +425,7 @@ export function cases(p, data) {
       ...v.effects.map((a) => a.estimate),
     ]
   })
+  structural(add, p.sem, data)
   add('LPA', 'NeuroCog', 'logLik AIC BIC entropy', () => {
     const v = p.latentProfiles([x, m, y, w], { selected: 2, maxClasses: 2, starts: 5, seed: 2026 })
     const fit = v.candidates[1]

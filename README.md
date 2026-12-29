@@ -73,7 +73,7 @@ Choose from [18 plot types](docs/en/plots.md) and export plots as SVG or as PNG 
 
 ## Performance
 
-After warm-up on an Apple M3, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **21.1×** over R and **110×** over webR.
+After warm-up on an Apple M3, PsychPen was **fastest in all 77 tests** across 21 public datasets. Median speedups were **22.3×** over R and **126×** over webR.
 
 The chart compares time per call after warm-up for PsychPen, R and webR across eight representative statistical analyses in psychology.
 
@@ -83,22 +83,18 @@ The chart compares time per call after warm-up for PsychPen, R and webR across e
 
 ## Numerical accuracy
 
-PsychPen sets an error limit for each type of statistic.
+PsychPen sets an **error limit of 10⁻¹²** for all continuous statistics.
 
-| Statistic or method                                                                                   | Limit |
-| ----------------------------------------------------------------------------------------------------- | ----: |
-| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices                   |     0 |
-| Continuous statistics not listed separately, including correlations, regression, EFA and mixed models | 10⁻¹² |
-| CFA, SEM and latent profile analysis                                                                  |  10⁻⁸ |
+The 77 tests across 21 public datasets yielded 1,940 statistical results. **Every PsychPen result met its error limit** when compared with **independent reference values**. We computed these values using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits.
 
-Across 72 tests on 21 public datasets, **all 1,777 PsychPen results met their error limits**. We computed **independent reference values** using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits. The table compares pass rates for PsychPen and R using the same limits.
+The table below compares pass rates for PsychPen and R using the same limits.
 
-| 72 tests           | PsychPen | R (default) | R (adjusted) |
+| 77 tests           | PsychPen | R (default) | R (adjusted) |
 | ------------------ | -------: | ----------: | -----------: |
-| All results passed |  100.00% |      81.94% |       83.33% |
-| Mean pass rate     |  100.00% |      89.64% |       91.23% |
+| All results passed |  100.00% |      79.22% |       80.52% |
+| Mean pass rate     |  100.00% |      85.94% |       87.43% |
 
-> With default settings, **99.32%** of the absolute differences between PsychPen and R were at most **0.00005**. All 12 larger differences (8 in the random-slope model, 2 in binary logistic regression and 2 in ordinal logistic regression) resulted from insufficient precision under R’s default fitting settings. After adjustment, all absolute differences were below 0.00005.
+> With default settings, **99.38%** of the absolute differences between PsychPen and R were at most **0.00005**. All 12 larger differences (8 in the random-slope model, 2 in binary logistic regression and 2 in ordinal logistic regression) resulted from insufficient precision under R’s default fitting settings. After adjustment, all absolute differences were below 0.00005.
 
 [Results by test](docs/package-pass-rates.csv) · [Methods and references](docs/en/benchmarks.md#numerical-accuracy-and-comparison-with-r) · [Adjusted R settings](docs/en/benchmarks.md#adjusted-r-settings)
 

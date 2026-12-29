@@ -56,7 +56,7 @@ export function summarize(rows, detail) {
     }
     record(group, f, { errors, bound, scale: scaleFor(f, ref, rows.get(m).n) })
   }
-  assert.equal(keys.size, 1777)
+  assert.equal(keys.size, 1940)
   const groups = [...byMethod.values()]
   const failures = groups.flatMap((g) => g.failed[0].map((f) => g.method + '.' + f))
   const headerNames = ['Passed', 'MaxError', 'Failed'].flatMap((suffix) =>

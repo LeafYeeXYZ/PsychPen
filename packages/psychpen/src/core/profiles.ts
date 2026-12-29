@@ -102,17 +102,19 @@ function fit(
     weights.fill(0)
     for (let i = 0; i < n; i++) {
       const offset = i * k
-      let peak = -Infinity
-      for (let c = 0; c < k; c++) {
-        let log = normalizer[c]
-        for (let j = 0; j < p; j++) log -= (x[j][i] - means[c * p + j]) ** 2 * precision[c * p + j]
-        posterior[offset + c] = log
-        peak = Math.max(peak, log)
-      }
+      let peak: number
       if (k === 2) {
+        let left = normalizer[0],
+          right = normalizer[1]
+        for (let j = 0; j < p; j++) {
+          const value = x[j][i]
+          left -= (value - means[j]) ** 2 * precision[j]
+          right -= (value - means[j + p]) ** 2 * precision[j + p]
+        }
+        peak = Math.max(left, right)
         // 只计算较小一项的相对概率。两端分别归一化，保留极小的后验概率。
-        const first = posterior[offset] >= posterior[offset + 1]
-        const ratio = Math.exp(-Math.abs(posterior[offset] - posterior[offset + 1]))
+        const first = left >= right
+        const ratio = Math.exp(-Math.abs(left - right))
         const high = 1 / (1 + ratio),
           low = ratio * high
         posterior[offset] = first ? high : low
@@ -121,6 +123,14 @@ function fit(
         weights[1] += posterior[offset + 1]
         peak += Math.log1p(ratio)
       } else {
+        peak = -Infinity
+        for (let c = 0; c < k; c++) {
+          let log = normalizer[c]
+          for (let j = 0; j < p; j++)
+            log -= (x[j][i] - means[c * p + j]) ** 2 * precision[c * p + j]
+          posterior[offset + c] = log
+          peak = Math.max(peak, log)
+        }
         let sum = 0
         for (let c = 0; c < k; c++) {
           const prob = Math.exp(posterior[offset + c] - peak)
@@ -142,7 +152,7 @@ function fit(
     if (!Number.isFinite(ll) || ll < previous - 1e-7) return
     // 似然稳定后，类别比例和后验概率仍可能变化。只对胜出的起点继续求精。
     const stable = Math.abs(ll - previous) <= tolerance * (1 + Math.abs(ll))
-    if (stable && (!refine || change <= 1e-12 || step === limit)) {
+    if (stable && (!refine || change <= 1e-14 || step === limit)) {
       if (weights.some((v) => v < 2 - 1e-8)) return
       return {
         k,

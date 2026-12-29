@@ -119,6 +119,11 @@ export const groups = [
       ['FIML', '缺失数据 CFA（FIML）', 'CFA (FIML)'],
       ['WLSMV', '有序题 CFA（WLSMV）', 'CFA (WLSMV)'],
       ['SEM', '路径分析', 'Path analysis'],
+      ['SEMABC', '潜变量中介 A→B→C', 'Latent mediation A→B→C'],
+      ['SEMACB', '潜变量中介 A→C→B', 'Latent mediation A→C→B'],
+      ['SEMSerial', '认知测验串联中介', 'Serial mediation (cognition)'],
+      ['SEMGrowth', '词汇测验串联中介', 'Serial mediation (vocabulary)'],
+      ['SEMGroups', '多组路径分析', 'Multigroup paths'],
       ['LPA', '潜在剖面分析', 'Latent profiles'],
     ],
   ],
@@ -134,6 +139,7 @@ export function tolerance(method, key) {
   if (['CFA', 'CFAml', 'FIML', 'WLSMV'].includes(method)) return key === 'chiSquare' ? 5e-5 : 2e-6
   if (['Ordinal', 'Multinomial'].includes(method) && !['AIC', 'BIC'].includes(key)) return 2e-6
   if (['HLM', 'LMM'].includes(method)) return /Var|covariance/.test(key) ? 0.0001 : 1e-6
+  if (['SEMABC', 'SEMACB'].includes(method)) return key.endsWith('.z') ? 5e-6 : 2e-6
   if (method === 'LPA') return 1e-5
   if (method === 'EFA' && key.startsWith('loading')) return 1e-6
   return 1e-9

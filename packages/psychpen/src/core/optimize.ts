@@ -21,7 +21,8 @@ export function minimize(
 ) {
   const clip = (x: number, i: number) =>
     Math.min(upper?.[i] ?? Infinity, Math.max(lower?.[i] ?? -Infinity, x))
-  let x = initial.map(clip)
+  const hasBounds = !!(lower || upper)
+  let x = hasBounds ? initial.map(clip) : initial.slice()
   const start = evaluate(x)
   if (!start || !Number.isFinite(start.value))
     throw new Error(
@@ -34,12 +35,12 @@ export function minimize(
   const n = x.length
   let h = metric?.map((row) => row.slice()) ?? identity(n)
   for (let iter = 0; iter < iterations; iter++) {
-    const active = gradient.map(
-      (v, i) => (v > 0 && x[i] === lower?.[i]) || (v < 0 && x[i] === upper?.[i]),
-    )
-    const g = gradient.map((v, i) => (active[i] ? 0 : v))
+    const active =
+      hasBounds &&
+      gradient.map((v, i) => (v > 0 && x[i] === lower?.[i]) || (v < 0 && x[i] === upper?.[i]))
+    const g = active ? gradient.map((v, i) => (active[i] ? 0 : v)) : gradient
     if (g.every((v) => Math.abs(v) <= tolerance)) return { x, value, gradient, converged: true }
-    const direction = h.map((row, i) => (active[i] ? 0 : -dot(row, g)))
+    const direction = h.map((row, i) => (active && active[i] ? 0 : -dot(row, g)))
     let trial: Objective | undefined
     let next = x,
       s = x
@@ -47,7 +48,7 @@ export function minimize(
       if (reset) h = identity(n)
       const d = reset ? g.map((v) => -v) : direction
       for (let t = 1; t > 1e-14; t *= 0.5) {
-        next = x.map((v, i) => clip(v + t * d[i], i))
+        next = hasBounds ? x.map((v, i) => clip(v + t * d[i], i)) : x.map((v, i) => v + t * d[i])
         s = next.map((v, i) => v - x[i])
         const slope = dot(gradient, s)
         if (!(slope < 0)) continue

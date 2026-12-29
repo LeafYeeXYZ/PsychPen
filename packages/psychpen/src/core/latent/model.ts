@@ -21,7 +21,8 @@ export interface Parameter {
 }
 export type Design = {
   p: number
-  order: number[]
+  dimension: number
+  orderedPaths: Parameter[]
   parameters: Parameter[]
   paths: Parameter[]
   loadings: Parameter[]
@@ -153,6 +154,8 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   for (const [i, j] of edges) parents[i].push(j)
   for (const [f, block] of items.entries()) for (const i of block) parents[i].push(p + f)
   const order = topology(parents)
+  const rank = Array<number>(order.length).fill(0)
+  order.forEach((node, i) => (rank[node] = i))
   const shared = new Map<string, number>(),
     initial: number[] = [],
     counts: number[] = []
@@ -206,7 +209,8 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
     )
     return {
       p,
-      order,
+      dimension: order.length,
+      orderedPaths: [...paths, ...loadings].toSorted((a, b) => rank[a.i] - rank[b.i] || a.j - b.j),
       parameters,
       paths,
       loadings,
@@ -238,9 +242,8 @@ export const estimate = (term: Parameter, x: number[]) => (term.id < 0 ? term.va
 
 /** 无环路径按拓扑顺序求 H = (I − A)⁻¹，返回所有节点的均值和协方差。 */
 export function implied(group: Design, x: number[]) {
-  const d = group.order.length
+  const d = group.dimension
   const h = identity(d),
-    a = zeros(d),
     residual = zeros(d),
     mean = Array<number>(d).fill(0)
   const cuts = group.cuts.map((row) => row.slice())
@@ -248,9 +251,6 @@ export function implied(group: Design, x: number[]) {
     const { i, j } = t,
       val = estimate(t, x)
     switch (t.kind) {
-      case 'path':
-        a[i][j] = val
-        break
       case 'residual':
         residual[i][j] = residual[j][i] = val
         break
@@ -262,12 +262,11 @@ export function implied(group: Design, x: number[]) {
         break
     }
   }
-  for (const i of group.order) {
-    for (let j = 0; j < d; j++)
-      if (a[i][j] !== 0) {
-        mean[i] += a[i][j] * mean[j]
-        for (let k = 0; k < d; k++) h[i][k] += a[i][j] * h[j][k]
-      }
+  for (const path of group.orderedPaths) {
+    const { i, j } = path,
+      b = estimate(path, x)
+    mean[i] += b * mean[j]
+    for (let k = 0; k < d; k++) h[i][k] += b * h[j][k]
   }
   const tmp = multiply(h, residual),
     cov = symmetric(d, (i, j) => dot(tmp[i], h[j]))

@@ -2,15 +2,16 @@ import { c2p } from '../distribution/c.ts'
 import { gammaln, regularizedGamma } from '../distribution/utils.ts'
 
 /** 非中心 χ² 左尾。以 Poisson 众数为起点，两侧递推 Gamma 累积概率。 */
-export function chiProbability(x: number, df: number, ncp: number) {
-  if (!(x > 0)) return 0
+function chiProbability(x: number, df: number, ncp: number) {
+  if (!(x > 0)) return { probability: 0, slope: 0 }
   const rate = ncp / 2,
     mid = Math.floor(rate),
     t = x / 2,
     a = mid + df / 2
   const origin = regularizedGamma(a, t, 'lower')
-  if (!rate) return origin
   const first = Math.exp(a * Math.log(t) - t - gammaln(a + 1))
+  if (!rate) return { probability: origin, slope: -0.5 * first }
+  let derivative = first
   let mass = 1,
     probability = origin,
     term = first,
@@ -20,6 +21,7 @@ export function chiProbability(x: number, df: number, ncp: number) {
     weight *= (mid - j + 1) / rate
     if (weight < 1e-16) break
     term *= (a - j + 1) / t
+    derivative += weight * term
     p = Math.min(1, p + term)
     probability += p * weight
     mass += weight
@@ -32,24 +34,34 @@ export function chiProbability(x: number, df: number, ncp: number) {
     if (weight < 1e-16) break
     p = Math.max(0, p - term)
     term *= t / (a + j)
+    derivative += weight * term
     probability += p * weight
     mass += weight
   }
-  return probability / mass
+  return { probability: probability / mass, slope: (-0.5 * derivative) / mass }
 }
 
 function interval(x: number, df: number, groups: number, n: number, point: number) {
   if (!(df > 0 && x >= 0 && Number.isFinite(x))) return [NaN, NaN]
   if (df < 1) return point === 0 ? [0, 0] : [NaN, NaN]
-  const atZero = chiProbability(x, df, 0)
+  const atZero = chiProbability(x, df, 0).probability
   const limit = (target: number) => {
     if (atZero <= target) return 0
     let low = 0,
       high = Math.max(10, x - df + 12 * Math.sqrt(2 * (df + 2 * x)))
-    for (let i = 0; i < 48; i++) {
-      const lambda = (low + high) / 2
-      if (chiProbability(x, df, lambda) > target) low = lambda
+    // dF/dλ 由相邻 Gamma 累积概率之差给出，复用同一轮 Poisson 递推。
+    // 牛顿步超出括区间时退回二分。
+    let lambda = Math.max(x - df, 1)
+    for (let i = 0; i < 64; i++) {
+      const { probability, slope } = chiProbability(x, df, lambda)
+      const gap = probability - target
+      if (gap > 0) low = lambda
       else high = lambda
+      const next = lambda - gap / slope
+      if (Math.abs(next - lambda) <= 4 * Number.EPSILON * lambda)
+        return Math.sqrt((lambda * groups) / (n * df))
+      if (high - low <= 4 * Number.EPSILON * high) break
+      lambda = i < 14 && next > low && next < high ? next : (low + high) / 2
     }
     return Math.sqrt((((low + high) / 2) * groups) / (n * df))
   }

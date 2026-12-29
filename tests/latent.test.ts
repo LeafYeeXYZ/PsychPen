@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-import { latentColumns } from 'psychpen/sem'
+import { latentColumns, sem } from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
 
 import { latentModel, type CfaInput } from '../packages/psychpen/src/core/latent'
@@ -40,6 +40,28 @@ function split(cols: Float64Array[], start = 0) {
     cols.map((col) => col.filter((_, i) => i >= start && rows[i][2] === label)),
   )
 }
+it('串联中介的 ML 路径、标准误和效应符合独立参考值', () => {
+  // 由 tests/benchmarks/precision/structural.py 的 serial 以 100 和 150 位精度计算。
+  const records = rows.map((row) => ({ a: +row[16], b: +row[17], c: +row[18], d: +row[19] }))
+  const { fit, paths, effects } = sem(records, {
+    estimator: 'ML',
+    equations: { b: ['a'], c: ['b'], d: ['c', 'a'] },
+  })
+  expect(fit.df).toBe(2)
+  const via = effects.find((e) => e.nodes.join('') === 'abcd')
+  const total = effects.find((e) => e.kind === 'total')
+  for (const [actual, ref] of [
+    [fit.chiSquare, 69.94511312895118],
+    [paths.find((p) => p.from === 'c')?.estimate, 0.37285856744740964],
+    [paths.find((p) => p.from === 'a' && p.to === 'd')?.se, 0.05391980856581268],
+    [via?.estimate, 0.08599709376563151],
+    [via?.se, 0.019075837058596046],
+    [total?.standardized, 0.3972199398173358],
+  ] as const) {
+    expect(Math.abs(Number(actual) - ref) / Math.max(1, Math.abs(ref))).toBeLessThanOrEqual(1e-12)
+  }
+})
+
 it('单组有序 CFA 用 Delta 定标，复核 WLSMV 的缩放统计量、RMSEA、区间、载荷与标准误', () => {
   const result = cfa({ estimator: 'WLSMV' })
   close(

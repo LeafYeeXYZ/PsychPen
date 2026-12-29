@@ -11,6 +11,7 @@ import mixed
 import models
 import ordinal
 import reliability
+import structural
 from common import bench, folder, results
 from mpmath import mp
 
@@ -74,6 +75,7 @@ if __name__ == "__main__":
         models.factors,
         models.parallel,
         models.profiles,
+        structural.observed,
         latent.complete,
         latent.incomplete,
         ordinal.tests,
