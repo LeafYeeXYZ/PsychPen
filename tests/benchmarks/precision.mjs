@@ -199,7 +199,7 @@ export function precisionResults(rows) {
     const [m, f, x, kind, ref, gap, adjusted] = cells
     const k = m + '.' + f
     const original = rows.get(m)?.values.get(f)
-    assert(cells.length === 7 && original && original.dr !== null && !detail.has(k), k)
+    assert(cells.length === 7 && original && !detail.has(k), k)
     assert(x && Number(x) === original.psychpen && ref && gap, k)
     assert(['direct', 'numeric'].includes(kind), k)
     const e = error(original.psychpen, ref)
@@ -249,7 +249,6 @@ function aggregate(rows, detail) {
   const groups = new Map()
   for (const [id, label] of labels) {
     for (const [field, v] of rows.get(id).values) {
-      if (v.dr === null) continue
       const d = detail.get(id + '.' + field)
       assert(d, id + '.' + field)
       const stat = quantity(id, field)

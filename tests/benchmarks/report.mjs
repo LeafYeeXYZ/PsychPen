@@ -21,13 +21,12 @@ const {
   numeric,
 } = precisionResults(rows)
 const all = Array.from(rows.values())
-const values = all.flatMap((row) => [...row.values.values()]).filter((v) => v.dr !== null)
+const values = all.flatMap((row) => [...row.values.values()])
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
 const fields = values.length
 const passed = fields - exceptions.length
 const adjustedPassed = rPassed - adjustedR.before + adjustedR.after
 const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
-const excluded = all.reduce((n, row) => n + row.values.size, 0) - fields
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
@@ -92,7 +91,7 @@ for (const lang of [0, 1]) {
       .split(lang ? '## Performance' : '## 性能')[1]
       .split(lang ? '## Documentation' : '## 文档')[0]
     const accuracy = readme.split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
-    for (const count of [direct, numeric, excluded])
+    for (const count of [direct, numeric])
       assert(accuracy.includes(String(count)), home + ' missing precision count ' + count)
     const heading = lang ? 'Adjusted R settings' : 'R 的调整设置'
     const anchor = '#' + heading.toLowerCase().replaceAll(' ', '-')

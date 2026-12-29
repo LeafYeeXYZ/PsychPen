@@ -10,6 +10,7 @@ export type CfaPreparationOptions = {
   estimator: Estimator
   missing: 'listwise' | 'fiml'
   compare?: boolean
+  meanStructure?: boolean
   group?: string
   invariance?: (typeof invarianceLevels)[number]
 }
@@ -21,6 +22,7 @@ export function prepareCfa(
     estimator,
     missing,
     compare = false,
+    meanStructure,
     group,
     invariance = 'strict',
   }: CfaPreparationOptions,
@@ -77,6 +79,7 @@ export function prepareCfa(
     estimator,
     fiml: missing === 'fiml',
     compare,
+    meanStructure,
     sizes: factors.map((f) => f.items.length),
     steps,
   }

@@ -28,6 +28,11 @@ interface ModelOptions {
 export interface CFAOptions extends ModelOptions {
   factors: Factors
   compare?: boolean
+  /**
+   * Estimate item intercepts. Defaults to false for single-group, listwise ML/MLR.
+   * Multigroup ML/MLR and FIML require a mean structure. Omit for WLSMV.
+   */
+  meanStructure?: boolean
   invariance?: CfaPreparationOptions['invariance']
 }
 export interface SEMOptions extends ModelOptions {
@@ -92,6 +97,7 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
     missing,
     group,
     compare,
+    meanStructure: options.meanStructure,
     invariance,
     factors: factorList(factors),
   })

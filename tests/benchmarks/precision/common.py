@@ -11,13 +11,11 @@ from mpmath import mp
 folder = Path(sys.argv[1])
 bench = {}
 for row in csv.DictReader(Path("docs/package-accuracy.csv").read_text().splitlines()):
-    if row["absDiffR"]:
-        bench.setdefault(row["method"], {})[row["field"]] = float(row["psychpen"])
+    bench.setdefault(row["method"], {})[row["field"]] = float(row["psychpen"])
 results = {}
 
 
 def record(method, values, numeric=()):
-    # Only compare like definitions. Fields not covered by this check stay empty.
     keys = bench[method]
     if not isinstance(values, dict):
         assert len(keys) == len(values), (method, keys, len(values))

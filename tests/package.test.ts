@@ -144,6 +144,43 @@ describe('public statistics API', () => {
     }
     expect(result.loadings[0][0]).toBeCloseTo(0.643845, 5)
   })
+  it.each(['ML', 'MLR'] as const)(
+    'matches lavaan %s with and without item intercepts',
+    (estimator) => {
+      const options = { factors, estimator, compare: true }
+      const plain = cfa(rows, options)
+      const means = cfa(rows, { ...options, meanStructure: true })
+      expect(plain.fit).toEqual(cfa(rows, { ...options, meanStructure: false }).fit)
+      // lavaan 0.7-4, public/practice.csv, two correlated factors with four indicators each.
+      expect(plain.fit.df).toBe(19)
+      expect(plain.fit.srmr).toBeCloseTo(0.038948707, 6)
+      expect(plain.fit.aic).toBeCloseTo(5118.583065, 5)
+      expect(plain.fit.bic).toBeCloseTo(5177.753927, 5)
+      expect(plain.fit.chiSquare).toBeCloseTo(estimator === 'ML' ? 18.07823044 : 18.23660661, 4)
+      expect(means.fit.srmr).toBeCloseTo(0.035230431, 6)
+      expect(means.fit.aic).toBeCloseTo(5134.583065, 5)
+      expect(means.fit.bic).toBeCloseTo(5221.599038, 5)
+      expect(means.fit.df).toBe(plain.fit.df)
+      expect(means.fit.chiSquare).toBeCloseTo(plain.fit.chiSquare, 7)
+      if (!means.singleFactor || !plain.singleFactor) throw new Error('Missing one-factor fit')
+      expect(means.singleFactor.aic - plain.singleFactor.aic).toBeCloseTo(16, 7)
+      for (const [i, loading] of means.loadings.entries()) {
+        expect(loading.estimate).toBeCloseTo(plain.loadings[i].estimate, 7)
+        expect(loading.se).toBeCloseTo(plain.loadings[i].se, 7)
+      }
+    },
+  )
+  it('keeps item intercepts for FIML and multigroup CFA and thresholds for WLSMV', () => {
+    for (const options of [
+      { missing: 'fiml' },
+      { group: 'g', invariance: 'configural' },
+    ] as const) {
+      const auto = cfa(rows, { factors, ...options })
+      expect(auto.fit).toEqual(cfa(rows, { factors, ...options, meanStructure: true }).fit)
+      expect(() => cfa(rows, { factors, ...options, meanStructure: false })).toThrow()
+    }
+    expect(() => cfa(rows, { factors, estimator: 'WLSMV', meanStructure: true })).toThrow()
+  })
   it('matches marker labels and preserves missing data for FIML', () => {
     const c = cfa(rows, { factors, estimator: 'MLR' })
     expect(c.n).toBe(240)

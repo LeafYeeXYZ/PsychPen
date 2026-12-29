@@ -132,6 +132,8 @@ const plan = await power({
 console.log(measurement.fit.cfi, paths.effects, plan.n) // n = 85
 ```
 
+Single-group CFA with ML or MLR and listwise deletion fits covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and FIML require a mean structure. WLSMV uses thresholds, so omit this option.
+
 CFA and SEM default to MLR. Use WLSMV for ordinal indicators. SEM bootstrapping uses ML with 100–10,000 draws or 0 to turn it off. Read regression paths in `paths` and indirect and total effects in `effects`. Bootstrap intervals identify each path or effect by `kind` and `nodes`.
 
 ## Run the full example suite

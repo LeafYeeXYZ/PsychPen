@@ -132,6 +132,8 @@ const plan = await power({
 console.log(measurement.fit.cfi, paths.effects, plan.n) // n = 85
 ```
 
+单组 CFA 使用 ML 或 MLR 并整行剔除缺失值时，默认只拟合协方差。设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的 CFA 均保留均值结构。WLSMV 使用阈值，请省略该选项。
+
 CFA 和 SEM 默认使用 MLR。WLSMV 用于有序指标。SEM 路径重抽样使用 ML，次数为 100 至 10,000，设为 0 关闭。结果中 `paths` 对应回归路径，`effects` 包含间接和总效应。Bootstrap 区间按 `kind` 和 `nodes` 标识对应的路径或效应。
 
 ## 运行完整示例

@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path'
 import { cases } from './benchmarks/cases.mjs'
 import { cfaFile, publicCfa } from './benchmarks/cfa.mjs'
 import { counts, prepare } from './benchmarks/data.mjs'
-import { agrees, checkFit, comparable, labels, tolerance } from './benchmarks/methods.mjs'
+import { agrees, checkFit, labels, tolerance } from './benchmarks/methods.mjs'
 import { accuracyHeader, results as readResults } from './benchmarks/results.mjs'
 
 const require = createRequire(import.meta.url)
@@ -142,27 +142,25 @@ function report(tests, engines, cfaResults) {
     for (const [i, key] of fields.entries()) {
       const ts = engines.psychpen[name].values[i],
         native = engines.R[name].values[i]
-      const dr = comparable(name, key) ? Math.abs(ts - native) : null
-      if (dr !== null) {
-        max = Math.max(max, dr)
-        if (
-          !checkFit(
-            name,
-            key,
-            ts,
-            native,
-            base[2],
-            (field) => engines.R[name].values[fields.indexOf(field)],
-          )
+      const dr = Math.abs(ts - native)
+      max = Math.max(max, dr)
+      if (
+        !checkFit(
+          name,
+          key,
+          ts,
+          native,
+          base[2],
+          (field) => engines.R[name].values[fields.indexOf(field)],
         )
-          failures.push({ name, key, ts, native, dr })
-      }
+      )
+        failures.push({ name, key, ts, native, dr })
       if (row) {
         const prior = row.values.get(key)
         if (
           !agrees(name, key, ts, prior.psychpen) ||
           !agrees(name, key, native, prior.r) ||
-          (dr !== null && dr > prior.dr + tolerance(name, key))
+          dr > prior.dr + tolerance(name, key)
         )
           failures.push({ name, key, ts, native, prior })
       }

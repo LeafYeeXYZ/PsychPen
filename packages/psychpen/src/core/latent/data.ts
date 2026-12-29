@@ -14,6 +14,7 @@ export interface ModelInput {
 }
 export interface CfaInput extends ModelInput {
   kind: 'cfa'
+  meanStructure?: boolean
   compare: boolean
   steps: number[]
 }

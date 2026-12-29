@@ -138,6 +138,8 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   const itemCount = items.flat().length
   const cfa = input.kind === 'cfa',
     ordered = input.estimator === 'WLSMV'
+  const meanStructure =
+    !cfa || ordered || input.fiml || samples.length > 1 || input.meanStructure === true
   // 单组有序模型用 Delta 和首题定标。多组 CFA 用 Theta 和单位因子方差起步，逐层施加等价约束。
   const groupedOrdinal = cfa && ordered && samples.length > 1
   const metric = !cfa || step >= (ordered ? 2 : 1),
@@ -194,7 +196,8 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       } else {
         const fixed = groupedOrdinal && i >= p && (!metric || !g)
         param('residual', i, i, fixed ? 1 : psi[i], i < itemCount && strict, fixed)
-        if (i < p) param('mean', i, 0, mu[i], scalar)
+        // 仅拟合协方差时，按样本均值中心化，不把题目截距计入自由参数。
+        if (i < p) param('mean', i, 0, mu[i], scalar, !meanStructure)
       }
     }
     const means = scalar && g ? items.map((_, f) => param('mean', p + f, 0, 0)) : []
@@ -228,7 +231,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   ) {
     for (const group of groups) for (const v of group.covariances) initial[v.id] = 0
   }
-  return { groups, initial, k }
+  return { groups, initial, k, meanStructure }
 }
 export type Model = ReturnType<typeof design>
 export const estimate = (term: Parameter, x: number[]) => (term.id < 0 ? term.value : x[term.id])
@@ -309,7 +312,7 @@ export function derivatives(group: Design, fit: Implied) {
 export type Direction = ReturnType<typeof derivatives>[number]
 
 // 连续指标的均值和协方差残差统一用样本标准差缩放，平移量尺不改变 SRMR。
-export function residualIndex(samples: Moments[], fits: Implied[]) {
+export function residualIndex(samples: Moments[], fits: Implied[], meanStructure = true) {
   let n = 0,
     rms = 0
   for (const [g, s] of samples.entries()) {
@@ -319,7 +322,7 @@ export function residualIndex(samples: Moments[], fits: Implied[]) {
     let ss = 0
     for (let i = 0; i < p; i++) {
       const v = s.cov[i][i]
-      if (!ordered) ss += (s.mean[i] - mean[i]) ** 2 / v
+      if (!ordered && meanStructure) ss += (s.mean[i] - mean[i]) ** 2 / v
       for (let j = 0; j < (ordered ? i : i + 1); j++) {
         const sd = Math.sqrt(v * s.cov[j][j])
         if (!ordered) {
@@ -332,7 +335,7 @@ export function residualIndex(samples: Moments[], fits: Implied[]) {
         ss += (s.cov[i][j] / sd - cov[i][j] / denominator) ** 2
       }
     }
-    rms += s.n * Math.sqrt((2 * ss) / (p * (p + (ordered ? 1 : 3))))
+    rms += s.n * Math.sqrt((2 * ss) / (p * (p + (ordered || !meanStructure ? 1 : 3))))
     n += s.n
   }
   return rms / n

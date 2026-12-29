@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { counts, totalBfi } from './data.mjs'
-import { checkFit, comparable, labels } from './methods.mjs'
+import { checkFit, labels } from './methods.mjs'
 
 const engines = ['psychpen', 'R', 'webR']
 export const accuracyHeader = 'method,dataset,n,field,psychpen,R,absDiffR'
@@ -17,11 +17,7 @@ function csv(dir, file, columns, callback) {
     assert(labels.has(method), method)
     assert(Object.hasOwn(counts, sample), sample)
     assert.equal(Number(n), method === 'FIML' ? totalBfi : counts[sample], line)
-    const values = raw.map((x, i) => {
-      if (columns === accuracyHeader && i === 2 && !comparable(method, key)) {
-        assert.equal(x, '', line)
-        return null
-      }
+    const values = raw.map((x) => {
       assert(x !== '' && Number.isFinite(Number(x)), line)
       return Number(x)
     })
@@ -59,7 +55,6 @@ export function results(dir) {
       assert(row && row.n === n && row.sample === sample, method)
       assert(field && !row.values.has(field), method + ' ' + field)
       row.values.set(field, { psychpen, r, dr })
-      if (dr === null) return
       assert.equal(dr, Math.abs(psychpen - r), method + ' ' + field)
       if (dr > row.maxR) row.field = field
       row.maxR = Math.max(row.maxR, dr)
@@ -73,12 +68,11 @@ export function results(dir) {
   for (const [method, row] of rows) {
     assert.equal(Object.keys(row.time).length, 3, method)
     assert(row.values.size > 0, method)
-    for (const [field, { psychpen, r, dr }] of row.values)
-      if (dr !== null)
-        assert(
-          checkFit(method, field, psychpen, r, row.n, (key) => row.values.get(key).r),
-          method + ' ' + field + ' R',
-        )
+    for (const [field, { psychpen, r }] of row.values)
+      assert(
+        checkFit(method, field, psychpen, r, row.n, (key) => row.values.get(key).r),
+        method + ' ' + field + ' R',
+      )
   }
   return rows
 }
@@ -129,7 +123,7 @@ export function cfaRows(rows) {
     const loadings = [...values].filter(([field]) => field.startsWith('std.'))
     assert.equal(loadings.length, sample === 'HS1939' ? 9 : 5, id)
     const [item, loading] = loadings.toSorted((a, b) => b[1].dr - a[1].dr)[0]
-    const se = [...values].filter(([field, { dr }]) => field.endsWith('SE') && dr !== null)
+    const se = [...values].filter(([field]) => field.endsWith('SE'))
     const chi = values.get('chiSquare')
     assert.equal(values.get('df').dr, 0, id)
     return {

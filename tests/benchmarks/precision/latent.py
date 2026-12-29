@@ -167,19 +167,16 @@ def continuous(missing):
     def loadings(V):
         return [*std, *z[p : p + len(free)], *[mp.sqrt(V[p + i, p + i]) for i in range(len(free))]]
 
+    residual = sum((S0[i, j] - S[i, j]) ** 2 / (S0[i, i] * S0[j, j]) for i, j in pairs)
+    k = len(z) - p
+    moments = len(pairs)
     if missing:
-        residual = sum((mu0[i] - z[i]) ** 2 / S0[i, i] for i in I) + sum(
-            (S0[i, j] - S[i, j]) ** 2 / (S0[i, i] * S0[j, j]) for i, j in pairs
-        )
-        record(
-            "FIML",
-            stats
-            + [mp.sqrt(2 * residual / (p * (p + 3))), loss + 2 * len(z), loss + mp.log(n) * len(z)]
-            + loadings(robust),
-            "all",
-        )
-    else:
-        record("CFA", stats + loadings(robust), "all")
+        residual += sum((mu0[i] - z[i]) ** 2 / S0[i, i] for i in I)
+        k += p
+        moments += p
+    fit = [mp.sqrt(residual / moments), loss + 2 * k, loss + mp.log(n) * k]
+    record("FIML" if missing else "CFA", stats + fit + loadings(robust), "all")
+    if not missing:
         # Expected Fisher information for the conventional ML standard errors.
         W = S**-1
 
@@ -188,7 +185,7 @@ def continuous(missing):
             return gradient(W * (mp.matrix(params[:p]) - mp.matrix(mu)), W * (V - S) * W, L, P)
 
         fisher = mp.jacobian(expected, z) * n
-        record("CFAml", indices(raw, df, base, df0, n) + loadings(fisher**-1), "all")
+        record("CFAml", indices(raw, df, base, df0, n) + fit + loadings(fisher**-1), "all")
 
 
 def complete():

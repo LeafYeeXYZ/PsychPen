@@ -46,6 +46,19 @@ function row(fit?: ModelFit) {
 }
 
 function cfa(input: CfaInput, progress: Progress) {
+  if (input.meanStructure !== undefined) {
+    if (typeof input.meanStructure !== 'boolean' || input.estimator === 'WLSMV')
+      throw new RangeError(
+        tx(
+          '均值结构仅适用于 ML 或 MLR，请指定布尔值',
+          'Use a boolean meanStructure only with ML or MLR.',
+        ),
+      )
+    if (!input.meanStructure && (input.fiml || input.groups.length > 1))
+      throw new RangeError(
+        tx('多组 CFA 和 FIML 需要均值结构', 'Multigroup CFA and FIML require a mean structure.'),
+      )
+  }
   const { data, samples, fit } = prepare(input)
   const target = fit(input)
   const { loadings, covariances } = coefficients(target, data, true)

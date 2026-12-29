@@ -128,13 +128,6 @@ export const labels = new Map(
   groups.flatMap(([, , group]) => group.map(([id, zh, en]) => [id, [zh, en]])),
 )
 
-// Keep both default outputs in the CSV even when the statistics have different definitions.
-// Complete-data CFA includes item means in PsychPen. The default lavaan fit omits them.
-export function comparable(method, field) {
-  if (method === 'CFA' || method === 'CFAml') return !['SRMR', 'AIC', 'BIC'].includes(field)
-  return true
-}
-
 // Absolute limits for reproducing the recorded outputs of each implementation.
 export function tolerance(method, key) {
   if (method === 'Logistic') return 1e-12

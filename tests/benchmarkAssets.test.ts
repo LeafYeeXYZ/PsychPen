@@ -7,14 +7,14 @@ it('公开基准的数值、双语精度表和性能图与 CSV 一致', () => {
   const output = execFileSync(process.execPath, ['tests/benchmarks/report.mjs', '--check'], {
     encoding: 'utf8',
   })
-  expect(output).toContain('21 datasets, 72 cases, 462 values')
+  expect(output).toContain('21 datasets, 72 cases, 468 values')
   expect(output).toContain(
     '18 differences above 1e-6, 18 closer to the independent reference in PsychPen',
   )
-  expect(output).toContain('Within limits: PsychPen 462 100.00% R 364 78.79% adjusted R 377 81.60%')
+  expect(output).toContain('Within limits: PsychPen 468 100.00% R 370 79.06% adjusted R 383 81.84%')
   expect(output).toContain('Extended CFA 35 models, 260 loadings')
-  expect(output).toContain('224 direct, 238 numeric, 292 rows, 0 above limits')
-  expect(output).toContain('Refitted 50 results: 15 to 28 within limits, 412 unchanged')
+  expect(output).toContain('224 direct, 244 numeric, 298 rows, 0 above limits')
+  expect(output).toContain('Refitted 50 results: 15 to 28 within limits, 418 unchanged')
 })
 
 it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
@@ -28,33 +28,18 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
 })
 
 const lines = readFileSync('docs/package-accuracy.csv', 'utf8').trim().split('\n').slice(1)
-const raw = lines.map((line) => line.split(',')).filter((cells) => cells.at(-1) === '')
 
-it('CFA 保留两边的默认输出，数值定义或量尺不同的字段不计算绝对差', () => {
-  expect(raw).toHaveLength(6)
-  for (const [method, , , field, psychpen, r] of raw) {
-    expect(psychpen).not.toBe('')
-    expect(r).not.toBe('')
-    expect(['CFA', 'CFAml']).toContain(method)
-    expect(['AIC', 'BIC', 'SRMR']).toContain(field)
-  }
+it('CFA 的 SRMR、AIC、BIC 和有序题载荷均按默认输出计算绝对差', () => {
+  const continuous = lines.filter((line) => /^CFA(ml)?,HS1939,301,(SRMR|AIC|BIC),/.test(line))
+  expect(continuous).toHaveLength(6)
   const ordinal = lines.filter((line) => /^WLSMV,bfi,2694,N[2-5](SE)?,/.test(line))
   expect(ordinal).toHaveLength(8)
-  for (const line of ordinal) {
+  for (const line of [...continuous, ...ordinal]) {
     const [, , , , x, r, diff] = line.split(',')
     expect(diff).not.toBe('')
     expect(Number(diff)).toBe(Math.abs(Number(x) - Number(r)))
   }
   expect(lines.filter((line) => line.includes(',std.'))).toHaveLength(28)
-})
-
-it('两份 README 说明未计入达标率的 HS1939 结果', () => {
-  for (const file of ['README.zh-CN.md', 'README.md']) {
-    const text = readFileSync(file, 'utf8')
-    const note = text.split('\n').find((line) => line.startsWith('_') && line.includes('HS1939'))
-    expect(note).toContain(String(raw.length))
-    expect(note).toMatch(/ML.+MLR.*SRMR.*AIC.*BIC/)
-  }
 })
 
 it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设置', () => {
@@ -64,7 +49,7 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
       .split('\n')
       .filter((line) => line.startsWith('| ') && line.split('|').length === 8)
       .slice(2)
-    expect(rows).toHaveLength(292)
+    expect(rows).toHaveLength(298)
     const cells = rows.map((line) =>
       line
         .split('|')

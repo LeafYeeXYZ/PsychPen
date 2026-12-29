@@ -359,8 +359,8 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
   const { samples, robust, data } = ctx,
     { p, n } = data
   const model = design(input, samples, step),
-    { groups, k } = model
-  const df = (groups.length * p * (p + 3)) / 2 - k
+    { groups, k, meanStructure } = model
+  const df = (groups.length * p * (p + (meanStructure ? 3 : 1))) / 2 - k
   checkDf(df)
   // MLR 的缩放因子还取决于估计点上的得分和观测信息。
   const fit = estimateNormal(model, samples, n, { tolerance: robust ? 1e-12 : 2e-9 })
@@ -383,8 +383,10 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
       }
   const vcov = j ? multiply(multiply(inv, j), inv) : inv
   const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
-  const test = statistic(raw, df, robust ? ctx.trace - trace : df)
-  const srmr = residualIndex(samples, fit.fits)
+  // 完整数据中，均值部分对饱和模型的稳健校正迹贡献 p，独立模型与饱和模型做差时已抵消。
+  const fullTrace = meanStructure ? ctx.trace : ctx.trace - p
+  const test = statistic(raw, df, robust ? fullTrace - trace : df)
+  const srmr = residualIndex(samples, fit.fits, meanStructure)
   const stats = measures(test, ctx.baseline, n, groups.length, srmr, -fit.loss - ctx.constant, k)
   return { ...fit, model, vcov, test, stats }
 }

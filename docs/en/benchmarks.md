@@ -4,7 +4,7 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **21.1×** over R and **110×** over webR.
 
-**PsychPen met the accuracy targets for all 462 comparable results**. R met them for **364 (78.79%)** with default settings and **377 (81.60%)** after [adjusting the optimizer settings for selected models](#adjusted-r-settings).
+**PsychPen met the accuracy targets for all 468 comparable results**. R met them for **370 (79.06%)** with default settings and **383 (81.84%)** after [adjusting the optimizer settings for selected models](#adjusted-r-settings).
 
 [Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [References and errors](../package-precision.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -16,11 +16,11 @@ The chart compares time per call after warm-up for PsychPen, R and webR across e
 
 ## Numerical accuracy and comparison with R
 
-**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 224 results and high-precision numerical solutions for 238.
+**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 224 results and high-precision numerical solutions for 244.
 
-**Agreement with R** measures the absolute difference between the two default outputs. For 370 results (80.09%), the difference was at most 10⁻⁸. In all 18 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
+**Agreement with R** measures the absolute difference between the two default outputs. For 376 results (80.34%), the difference was at most 10⁻⁸. In all 18 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
-The table groups 462 results into 292 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
+The table groups 468 results into 298 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
 
 [Default outputs](../package-accuracy.csv) · [How we calculated the references](#independent-references)
 
@@ -272,6 +272,9 @@ The table groups 462 results into 292 rows by method and statistic. The first tw
 | CFA (ML)                        | CFI                          |                      – |                5.27 × 10⁻¹⁶ |    2.02 × 10⁻¹³ |                        – |
 | CFA (ML)                        | TLI                          |                      – |                7.91 × 10⁻¹⁶ |    3.04 × 10⁻¹³ |                        – |
 | CFA (ML)                        | RMSEA                        |                      – |                3.41 × 10⁻¹⁶ |    1.34 × 10⁻¹³ |                        – |
+| CFA (ML)                        | SRMR                         |                      – |                2.42 × 10⁻¹² |    9.75 × 10⁻¹⁰ |                        – |
+| CFA (ML)                        | AIC                          |                      – |                 3.6 × 10⁻¹³ |    1.78 × 10⁻¹⁰ |                        – |
+| CFA (ML)                        | BIC                          |                      – |                5.85 × 10⁻¹³ |    1.78 × 10⁻¹⁰ |                        – |
 | CFA (ML)                        | Standardized loading         |                      – |                6.78 × 10⁻¹⁰ |     3.44 × 10⁻⁷ |                        – |
 | CFA (ML)                        | Unstandardized loading       |                      – |                6.48 × 10⁻¹⁰ |     6.29 × 10⁻⁷ |                        – |
 | CFA (ML)                        | Loading SE                   |                      – |                1.41 × 10⁻¹⁰ |      1.3 × 10⁻⁷ |                        – |
@@ -281,6 +284,9 @@ The table groups 462 results into 292 rows by method and statistic. The first tw
 | CFA (MLR)                       | CFI                          |                      – |                1.08 × 10⁻¹⁵ |     1.13 × 10⁻⁸ |                        – |
 | CFA (MLR)                       | TLI                          |                      – |                1.63 × 10⁻¹⁵ |     1.69 × 10⁻⁸ |                        – |
 | CFA (MLR)                       | RMSEA                        |                      – |                6.19 × 10⁻¹⁶ |     7.05 × 10⁻⁹ |                        – |
+| CFA (MLR)                       | SRMR                         |                      – |                1.73 × 10⁻¹⁵ |    9.73 × 10⁻¹⁰ |                        – |
+| CFA (MLR)                       | AIC                          |                      – |                 5.5 × 10⁻¹³ |    1.77 × 10⁻¹⁰ |                        – |
+| CFA (MLR)                       | BIC                          |                      – |                3.24 × 10⁻¹³ |    1.77 × 10⁻¹⁰ |                        – |
 | CFA (MLR)                       | Standardized loading         |                      – |                4.07 × 10⁻¹⁴ |     3.44 × 10⁻⁷ |                        – |
 | CFA (MLR)                       | Unstandardized loading       |                      – |                 6.6 × 10⁻¹⁴ |     6.29 × 10⁻⁷ |                        – |
 | CFA (MLR)                       | Loading SE                   |                      – |                2.55 × 10⁻¹⁴ |     2.59 × 10⁻⁷ |                        – |
@@ -321,7 +327,7 @@ The table groups 462 results into 292 rows by method and statistic. The first tw
 
 ### Adjusted R settings
 
-We refitted seven models in R with the [settings below](../../tests/benchmarks/precision/adjusted.R). Of the 50 results from these fits, 28 met the targets, up from 15 with default settings. Keeping the default values for the other 412 results brought the total to 377 (81.60%).
+We refitted seven models in R with the [settings below](../../tests/benchmarks/precision/adjusted.R). Of the 50 results from these fits, 28 met the targets, up from 15 with default settings. Keeping the default values for the other 418 results brought the total to 383 (81.84%).
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
@@ -344,8 +350,6 @@ Standardized loadings describe how strongly each item relates to its factor. The
 | WLSMV · bfi      | 2,694 |  547.768009 | 547.768013 |  3.83 × 10⁻⁶ | 2.06 × 10⁻⁹ | 4.02 × 10⁻¹¹ |
 
 For the WLSMV model on bfi, both PsychPen and lavaan fix the total variance of each underlying response at 1 (Delta parameterization). The largest absolute differences for N2–N5 were 2.26 × 10⁻⁹ for unstandardized loadings and 4.02 × 10⁻¹¹ for their standard errors.
-
-For the ML and MLR models on HS1939, PsychPen estimates item intercepts and lavaan omits the [mean structure](https://lavaan.ugent.be/tutorial/means.html) by default. We report [both programs’ values](../package-accuracy.csv) for SRMR, AIC and BIC in each model and exclude these 6 results from the pass rates.
 
 The [extended comparison](../package-cfa.csv) covers 35 models, including the four above. The largest differences were **1.04 × 10⁻⁵** across 260 standardized loadings and **0.00119** for χ². Both occurred in the 15-item, three-factor bfi model. Sample sizes and degrees of freedom matched in all models.
 

@@ -21,7 +21,6 @@ analyze <- function() {
         control = if(refine) list(reltol=1e-14,maxit=10000) else list(), return.fit = TRUE))
     }
     lavaan::cfa(syntax, data = dat, estimator = estimator, missing = missingMethod,
-      meanstructure = TRUE,
       ordered = if (ordinal) items else NULL,
       # lavaan 默认按首个观测出现的顺序分组，这里显式采用前端编码的顺序。
       group = if (grouped) "Grp" else NULL,
