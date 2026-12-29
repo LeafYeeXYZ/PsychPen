@@ -85,12 +85,12 @@ The chart compares time per call after warm-up for PsychPen, R and webR across e
 
 For ordinary, well-conditioned data, PsychPen sets one error limit per type of statistic.
 
-| Statistic or method                                                                                                                            | Limit |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices                                                            |     0 |
-| Continuous statistics not listed separately, including descriptive statistics, correlations, regression, single-factor EFA and single-factor ω | 10⁻¹² |
-| Multifactor EFA and mixed models                                                                                                               | 10⁻¹⁰ |
-| CFA, SEM and latent profile analysis                                                                                                           |  10⁻⁸ |
+| Statistic or method                                                                                                              | Limit |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----: |
+| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices                                              |     0 |
+| Continuous statistics not listed separately, including descriptive statistics, correlations, regression, EFA and single-factor ω | 10⁻¹² |
+| Mixed models                                                                                                                     | 10⁻¹⁰ |
+| CFA, SEM and latent profile analysis                                                                                             |  10⁻⁸ |
 
 The 21 public datasets yielded 468 comparable results. We computed independent references at 100 decimal digits of working precision, using direct calculations (formulas or finite enumeration) for 224 results and high-precision numerical solutions for 244.
 

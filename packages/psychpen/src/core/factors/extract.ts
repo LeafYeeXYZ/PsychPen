@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { dot, eigenInPlace, matrix, spd, type Matrix } from '../matrix.ts'
+import { cholesky, dot, eigenInPlace, matrix, spd, zeros, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
 import { reflect, solveUpper } from '../qr.ts'
 
@@ -21,7 +21,7 @@ function loadings(r: Matrix, k: number, psi: number[], ml: boolean) {
   const roots = values.slice(0, k).map((v) => Math.sqrt(Math.max(0, v - (ml ? 1 : 0))))
   const load = matrix(p, k, (i, j) => vectors[i][j] * roots[j] * (scale ? scale[i] : 1))
   const h = load.map((row) => dot(row, row))
-  return { load, h, values }
+  return { load, h, values, vectors }
 }
 
 // 单因子内点解满足 ψᵢ = 1 − λᵢ²。消去 ψ 后，两种提取法都满足
@@ -46,14 +46,19 @@ function equations(r: Matrix, l: number[], ml: boolean, jacobian?: Float64Array[
   return g
 }
 
-function maxAbs(x: Float64Array) {
+function maxAbs(x: number[] | Float64Array) {
   let max = 0
   for (const v of x) max = Math.max(max, Math.abs(v))
   return max
 }
 
 // 仅对已收敛的内点解做一步 Newton 校正。按列存放非对称的 ML 雅可比矩阵。
-function refine(r: Matrix, ml: boolean, psi: number[], { load, h }: ReturnType<typeof loadings>) {
+function refineSingle(
+  r: Matrix,
+  ml: boolean,
+  psi: number[],
+  { load, h }: ReturnType<typeof loadings>,
+) {
   const p = r.length
   if (p < 3 || psi.some((v) => v <= minPsi || v >= 1) || h.some((v) => 1 - v <= minPsi)) return
   const l = load.map((row) => row[0])
@@ -71,6 +76,66 @@ function refine(r: Matrix, ml: boolean, psi: number[], { load, h }: ReturnType<t
   for (let i = 0; i < p; i++) {
     load[i][0] = next[i]
     h[i] = next[i] ** 2
+  }
+}
+
+// 对角残差 h + ψ − 1 的 Newton 步。用保留子空间的投影 P 求导，
+// 只需保留根与舍弃根之间的间隔，同一子空间内重根不影响校正。
+// ML 对残差除以 ψ，求相对步长 Δψ / ψ，使线性系统保持对称。
+function refineFactors(
+  r: Matrix,
+  k: number,
+  ml: boolean,
+  psi: number[],
+  fit: ReturnType<typeof loadings>,
+) {
+  const p = r.length
+  if (psi.some((v) => v <= minPsi || v >= 1)) return
+  let previous = Infinity
+  for (let t = 0; t <= 6; t++) {
+    const { values, vectors, h } = fit
+    if (!(values[k - 1] > (ml ? 1 : 0) && values[k - 1] - values[k] > 1e-10 * values[0])) return
+    const g = h.map((v, i) => (v - (1 - psi[i])) / (ml ? psi[i] : 1))
+    const norm = maxAbs(g)
+    if (norm < 8e-15) return fit
+    if (!(norm < previous) || t === 6) return norm < 5e-14 ? fit : undefined
+    previous = norm
+    // Cholesky 分解只读取下三角。先写 I − P ∘ P，再减去跨子空间的外积。
+    const jac = zeros(p)
+    for (let i = 0; i < p; i++) {
+      for (let j = 0; j <= i; j++) {
+        let projection = 0
+        for (let a = 0; a < k; a++) projection += vectors[i][a] * vectors[j][a]
+        jac[i][j] = (i === j ? 1 : 0) - projection * projection
+      }
+    }
+    const cross = new Float64Array(p)
+    for (let a = 0; a < k; a++) {
+      for (let b = k; b < p; b++) {
+        const weight =
+          (2 * (ml ? (values[a] - 1) * values[b] : values[a])) / (values[a] - values[b])
+        for (let i = 0; i < p; i++) {
+          cross[i] = vectors[i][a] * vectors[i][b]
+          const scaled = weight * cross[i]
+          for (let j = 0; j <= i; j++) jac[i][j] -= scaled * cross[j]
+        }
+      }
+    }
+    const factor = cholesky(jac)
+    if (!factor) return
+    const { lower } = factor
+    for (let i = 0; i < p; i++) {
+      for (let j = 0; j < i; j++) g[i] -= lower[i][j] * g[j]
+      g[i] /= lower[i][i]
+    }
+    for (let i = p - 1; i >= 0; i--) {
+      for (let j = i + 1; j < p; j++) g[i] -= lower[j][i] * g[j]
+      g[i] /= lower[i][i]
+    }
+    const next = psi.map((v, i) => v - g[i] * (ml ? v : 1))
+    if (next.some((v, i) => !(v > minPsi && v < 1 && Math.abs(v - psi[i]) < 0.1))) return
+    psi = next
+    fit = loadings(r, k, psi, ml)
   }
 }
 
@@ -95,9 +160,16 @@ export function extract(
             'Nonpositive factor eigenvalue in principal axis factoring. Reduce the number of factors',
           ),
         )
-      const delta = result.h.reduce((s, v, i) => s + (v + psi[i] - 1), 0)
+      const delta = maxAbs(result.h.map((v, i) => v - (1 - psi[i])))
+      if (delta < 8e-15) break
+      if (delta < 0.05 && t % 4 === 1) {
+        const refined = refineFactors(r, k, false, psi, result)
+        if (refined) {
+          result = refined
+          break
+        }
+      }
       psi = result.h.map((v) => 1 - v)
-      if (Math.abs(delta) < 0.001) break
       if (t === 199)
         throw new Error(
           tx(
@@ -125,23 +197,34 @@ export function extract(
       upper: r.map(() => 1),
       tolerance: mode === 'simulation' ? 1e-6 : 2e-8,
     }
-    let opt = minimize(psi, objective, bounds)
-    // 三题或独立噪声偶尔出现很平的边界解。从最高复相关题的独特性下界重新估计。
-    if (!opt.converged) {
-      const index = psi.indexOf(Math.min(...psi))
-      const start = psi.map((v, i) => (i === index ? minPsi : v))
-      opt = minimize(start, objective, { ...bounds, iterations: 1000 })
+    // 越过初始的平坦区后改用 Newton 步。边界解和不稳定的校正仍走完整的有界优化。
+    if (k > 1 && mode === 'fit') {
+      const start = minimize(psi, objective, { ...bounds, tolerance: 1e-3 })
+      if (start.converged && last?.point === start.x)
+        result = refineFactors(r, k, ml, start.x, last.fit)
     }
-    if (!opt.converged)
-      throw new Error(
-        tx(
-          '因子提取未收敛，请检查样本量和因子数',
-          'Factor extraction failed to converge. Check the sample size and number of factors',
-        ),
-      )
-    // 线搜索可能拒绝最后一次试探，只复用恰好被接受的分解。
-    result = last?.point === opt.x ? last.fit : loadings(r, k, opt.x, ml)
-    if (k === 1 && mode === 'fit') refine(r, ml, opt.x, result)
+    if (!result) {
+      let opt = minimize(psi, objective, bounds)
+      // 三题或独立噪声偶尔出现很平的边界解。从最高复相关题的独特性下界重新估计。
+      if (!opt.converged) {
+        const index = psi.indexOf(Math.min(...psi))
+        const start = psi.map((v, i) => (i === index ? minPsi : v))
+        opt = minimize(start, objective, { ...bounds, iterations: 1000 })
+      }
+      if (!opt.converged)
+        throw new Error(
+          tx(
+            '因子提取未收敛，请检查样本量和因子数',
+            'Factor extraction failed to converge. Check the sample size and number of factors',
+          ),
+        )
+      // 线搜索可能拒绝最后一次试探，只复用恰好被接受的分解。
+      result = last?.point === opt.x ? last.fit : loadings(r, k, opt.x, ml)
+      if (mode === 'fit') {
+        if (k === 1) refineSingle(r, ml, opt.x, result)
+        else result = refineFactors(r, k, ml, opt.x, result) ?? result
+      }
+    }
   }
   if (!result) throw new Error(tx('无法估计共同度', 'Communalities could not be estimated'))
   const { load, h } = result
@@ -151,6 +234,6 @@ export function extract(
 }
 
 export function commonRoots(r: Matrix, parallel = false) {
-  const { h } = extract(r, 1, 'minres', parallel ? 'simulation' : 'auxiliary')
+  const { h } = extract(r, 1, 'minres', parallel ? 'simulation' : 'fit')
   return eigenInPlace(r.map((row, i) => row.map((v, j) => (i === j ? h[i] : v)))).values
 }

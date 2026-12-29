@@ -1,7 +1,6 @@
 import { tx } from '../locale.ts'
 import { p2z, z2p } from './distribution/z.ts'
 import { matrix, symmetric } from './matrix.ts'
-import { bounded } from './optimize.ts'
 
 export const density = (x: number) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)
 export const normalQuantile = p2z
@@ -140,22 +139,6 @@ export function polychoric(
     counts[1][1] += offset
     counts[0][1] -= offset
     counts[1][0] -= offset
-  }
-  if (correction !== 'binary') {
-    // 对齐 psych::polychoric 所用 optimize() 的停止阈值，保留原版结果精度。
-    return bounded(
-      (rho) => {
-        const { table } = cells(a, b, rho)
-        let loss = 0
-        for (let i = 0; i < counts.length; i++)
-          for (let j = 0; j < counts[i].length; j++)
-            if (counts[i][j]) loss -= counts[i][j] * Math.log(Math.max(table[i][j], 1e-100))
-        return loss
-      },
-      -1,
-      1,
-      Number.EPSILON ** 0.25,
-    )
   }
   function score(rho: number) {
     const { table, derivative } = cells(a, b, rho)

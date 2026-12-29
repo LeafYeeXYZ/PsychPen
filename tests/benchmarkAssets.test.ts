@@ -45,10 +45,10 @@ it('CFA 的 SRMR、AIC、BIC 和有序题载荷均按默认输出计算绝对差
 it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设置', () => {
   for (const file of ['docs/benchmarks.md', 'docs/en/benchmarks.md']) {
     const text = readFileSync(file, 'utf8')
-    const rows = text
-      .split('\n')
-      .filter((line) => line.startsWith('| ') && line.split('|').length === 8)
-      .slice(2)
+    const table = text
+      .split('\n\n')
+      .find((block) => /^\| (?:Method +\| Statistic|统计方法 +\| 统计量)/.test(block))
+    const rows = table?.split('\n').slice(2) ?? []
     expect(rows).toHaveLength(298)
     const cells = rows.map((line) =>
       line

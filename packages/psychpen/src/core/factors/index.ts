@@ -1,7 +1,8 @@
 import { tx } from '../../locale.ts'
 import { quantile, sum } from '../base.ts'
 import { c2p } from '../distribution/c.ts'
-import { correlation, dot, eigen, gram, multiply, positive, spd, type Matrix } from '../matrix.ts'
+import { deviance } from '../distribution/utils.ts'
+import { cholesky, correlation, dot, eigen, gram, multiply, spd, type Matrix } from '../matrix.ts'
 import { polyMatrix } from '../ordinal.ts'
 import { normalSampler } from '../random.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
@@ -74,7 +75,7 @@ function scoringKeys(load: Matrix, k: number) {
 const ratio = (v: number, w: number) => (v + w > 1e-24 ? v / (v + w) : NaN)
 
 function adequacy(r: Matrix) {
-  const { inverse, logdet } = spd(r)
+  const { inverse, logdet, lower } = spd(r)
   const off = r.map((row, i) => dot(row, row) - row[i] ** 2)
   const partial = inverse.map((row, i) =>
     row.reduce((s, v, j) => (i === j ? s : s + (v * v) / (row[i] * inverse[j][j])), 0),
@@ -83,10 +84,28 @@ function adequacy(r: Matrix) {
     kmo: ratio(sum(off), sum(partial)),
     msa: off.map((v, i) => ratio(v, partial[i])),
     nullFit: -logdet,
+    lower,
   }
 }
 
-function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number) {
+// A、B 分别为样本与模型的 Cholesky 因子。令 X = B⁻¹(A − B)，
+// 拟合函数为 X 的非对角平方和加上各对角项 d − log(1 + d)，d = (1 + x)² − 1。
+// 逐列解三角方程，避免拟合良好时迹与对数行列式相消。
+function discrepancy(a: Matrix, b: Matrix) {
+  const x = new Float64Array(a.length)
+  let value = 0
+  for (let j = 0; j < a.length; j++) {
+    for (let i = j; i < a.length; i++) {
+      let v = a[i][j] - b[i][j]
+      for (let h = j; h < i; h++) v -= b[i][h] * x[h]
+      x[i] = v / b[i][i]
+      value += i === j ? deviance(x[i] * (2 + x[i])) : x[i] ** 2
+    }
+  }
+  return value
+}
+
+function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number, lower: Matrix) {
   const p = r.length,
     k = load[0].length,
     model = gram(load)
@@ -98,12 +117,9 @@ function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number) {
   const rms = Math.sqrt(ss / (p * (p - 1)))
   const df0 = (p * (p - 1)) / 2,
     df = df0 - p * k + (k * (k - 1)) / 2
-  const fit = positive(model)
+  const fit = cholesky(model)
   if (!fit) return [k, NaN, df, NaN, NaN, NaN, NaN, rms]
-  const objective = Math.max(
-    0,
-    fit.inverse.reduce((s, row, i) => s + dot(row, r[i]), 0) + fit.logdet + nullFit - p,
-  )
+  const objective = discrepancy(lower, fit.lower)
   const adj = n - 1 - (2 * p + 5) / 6,
     weight = adj - (2 * k) / 3
   const chi = Math.max(0, objective * weight)
@@ -120,7 +136,7 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
     n = columns[0].length
   const r = ordinal ? polyMatrix(columns) : correlation(columns)
   const pc = checkMatrix(r)
-  const { kmo, msa, nullFit } = adequacy(r)
+  const { kmo, msa, nullFit, lower } = adequacy(r)
   const chi = nullFit * (n - 1 - (2 * p + 5) / 6),
     df = (p * (p - 1)) / 2
   const observed = commonRoots(r)
@@ -144,9 +160,9 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
   const items = load.map((row, i) => [msa[i], base.h[i], 1 - base.h[i], ...row])
   const counts = [...new Set([k, ...compare])].toSorted((a, b) => a - b)
   const fit = counts.map((count) => {
-    if (count === k) return fitRow(r, n, base.load, nullFit)
+    if (count === k) return fitRow(r, n, base.load, nullFit, lower)
     try {
-      return fitRow(r, n, extract(r, count, extraction).load, nullFit)
+      return fitRow(r, n, extract(r, count, extraction).load, nullFit, lower)
     } catch {
       return [count, NaN, NaN, NaN, NaN, NaN, NaN, NaN]
     }

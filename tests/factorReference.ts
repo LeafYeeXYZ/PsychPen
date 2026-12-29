@@ -22,6 +22,7 @@ const {
   icc: iccCases,
 }: {
   cases: {
+    adjusted: boolean
     k: number
     r: Matrix
     ordinal: boolean
@@ -34,10 +35,19 @@ const {
   icc: { result: Matrix; columns: Matrix }[]
 } = JSON.parse(reference('factorReference'))
 const { check, report } = comparisons()
-for (const { k, r, ordinal, columns, summary, spectrum, solutions } of cases) {
+const defaults = comparisons()
+for (const { adjusted, k, r, ordinal, columns, summary, spectrum, solutions } of cases) {
+  const compare = adjusted ? check : defaults.check
+  const defaultOrdinal = ordinal && !adjusted
   const data = columns.map((col) => Float64Array.from(col))
   const id = (ordinal ? 'ordinal' : 'pearson') + ' ' + k
-  check('r', (ordinal ? polyMatrix(data) : correlation(data)).flat(), r.flat(), 1e-8, id)
+  compare(
+    'r',
+    (ordinal ? polyMatrix(data) : correlation(data)).flat(),
+    r.flat(),
+    defaultOrdinal ? 3e-5 : 1e-8,
+    id,
+  )
   for (const expected of solutions) {
     const { rotation, extraction } = expected
     const actual = exploratory({
@@ -52,21 +62,21 @@ for (const { k, r, ordinal, columns, summary, spectrum, solutions } of cases) {
     })
     const context = [id, extraction, rotation].join(' ')
     if (expected === solutions[0]) {
-      check(
+      compare(
         'summary',
         [actual.kmo, actual.chi, actual.df, actual.pValue, actual.suggested],
         summary,
-        0.000005,
+        defaultOrdinal ? 4e-5 : 5e-6,
         context,
       )
-      check(
+      compare(
         'eigen',
         actual.spectrum.flatMap((row) => row.slice(0, 2)),
         spectrum.flatMap((row) => row.slice(0, 2)),
-        0.000005,
+        defaultOrdinal ? 4e-5 : 5e-6,
         context,
       )
-      check(
+      compare(
         'parallel',
         actual.spectrum.map((row) => row[2]),
         spectrum.map((row) => row[2]),
@@ -74,8 +84,15 @@ for (const { k, r, ordinal, columns, summary, spectrum, solutions } of cases) {
         context,
       )
     }
+    // R 的默认停止条件会改变共同度和旋转角。调整后仍按原容差逐项核对。
+    let tolerance = 5e-5
+    if (!adjusted) {
+      if (extraction === 'pa') tolerance = 0.015
+      else if (rotation === 'varimax') tolerance = 0.005
+      else if (ordinal) tolerance = 5e-4
+    }
     for (const key of ['items', 'structure', 'phi', 'variance', 'fit'] as const)
-      check(key, actual[key].flat(), expected[key].flat(), 0.00005, context)
+      compare(key, actual[key].flat(), expected[key].flat(), tolerance, context)
   }
 }
 reliability.forEach(({ value, k, columns }, i) => {
@@ -102,4 +119,7 @@ iccCases.forEach(({ columns, result }, i) => {
     String(i),
   )
 })
+console.log('R defaults')
+defaults.report()
+console.log('Adjusted EFA and other checks')
 report()

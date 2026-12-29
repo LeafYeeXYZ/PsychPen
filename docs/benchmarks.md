@@ -393,6 +393,22 @@ sleepstudy 的随机斜率模型中，随机截距方差的估计值相差最大
 
 R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算法拟合 MINRES 模型。[收紧收敛容差](#r-的调整设置)后，R 的 5 个载荷和 ω 仍未达到 10⁻¹² 的精度目标。
 
+### 多因子 EFA
+
+4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于主表的 468 项结果。
+
+| 数据            | 完整记录 | 题数 | 因子数 | Pearson 最大误差 | 多分相关最大误差 |
+| --------------- | -------: | ---: | -----: | ---------------: | ---------------: |
+| NeuroCog        |      242 |    7 |      2 |     1.75 × 10⁻¹³ |                – |
+| HS1939          |      301 |    9 |      3 |     1.72 × 10⁻¹⁴ |                – |
+| small.msq       |      194 |   12 |      2 |     4.48 × 10⁻¹⁵ |     3.75 × 10⁻¹³ |
+| bfi（E 和 N）   |    2,617 |   10 |      2 |     2.84 × 10⁻¹⁵ |     1.49 × 10⁻¹³ |
+| bfi（全部题目） |    2,436 |   25 |      5 |     6.00 × 10⁻¹⁴ |                – |
+
+7 个相关矩阵各用 MINRES、主轴法和 ML 提取因子，分别检查不旋转、Varimax、Promax、Oblimin 和 Geomin Q。固定因子数后，核对 KMO、Bartlett 检验、观测特征值、载荷、共同度、独特性、结构矩阵、因子相关、解释方差和拟合指标。误差按 `|估计值 − 参考值| / max(1, |参考值|)` 计算。平行分析的模拟分位数不计入上表。
+
+[独立复核](../tests/benchmarks/precision/multifactor.py)用 100 位和 150 位十进制精度重算相关矩阵并求解局部最优条件。内点解处，主轴法的共同度不再变化，满足 MINRES 的驻点方程。运行 `node tests/benchmarks/precision/multifactor.mjs` 可复算上表。
+
 ## 全部结果
 
 N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 是每组中 PsychPen 与 R 默认结果的最大绝对差。0 表示所有可比结果均相同。
@@ -529,7 +545,7 @@ Apple M3，macOS 27.3.1，arm64。PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 �
 
 ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。混合模型与 R 的 nlme 对照。[独立复核](../tests/benchmarks/reliability.mjs)使用 psych 和 lme4，另查 ICC 的置信区间。
 
-探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。
+主表的探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。
 
 ### 独立参考值
 
@@ -581,6 +597,10 @@ vp fmt docs/benchmarks.md docs/en/benchmarks.md
 ```
 
 ### 边界测试
+
+[多因子 EFA 测试](../tests/nativeFactors.test.ts)用正交列构造 20 题、5 因子的完全拟合模型，检验样本量为 2,048 时 χ² 与零的差值。另用独特性触及下界的模型核对约束解。
+
+[因子提取压力测试](../tests/benchmarks/precision/factorStress.mjs)用 100 组模拟数据分别拟合 MINRES、ML 和主轴法，因子数为 2、3、5、8 或 12。296 个内点解的驻点方程残差均小于 10⁻¹³。另有 3 组解的最小独特性不超过 0.005，1 组主轴法未收敛。方程残差与上表的独立参考值误差分开报告。
 
 [学生化极差测试](../tests/nativeStatistics.test.ts)覆盖 2 至 141 组、小数自由度、大样本和极小尾概率。运行 `python3 tests/benchmarks/precision/studentized_range.py` 可复算[独立参考值](../tests/benchmarks/precision/studentized_range.py)。运行 `node tests/rangeReference.ts` 可另行比较 R 的默认结果。
 

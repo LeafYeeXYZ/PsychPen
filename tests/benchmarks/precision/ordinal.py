@@ -9,17 +9,19 @@ from mpmath import mp
 
 
 def thresholds(col):
-    levels = range(1, 6)
+    levels = sorted(set(col))[:-1]
     return [
         mp.sqrt(2) * mp.erfinv(2 * mp.mpf(sum(v <= j for v in col)) / len(col) - 1) for j in levels
     ]
 
 
-def pair(x, y, a, b, rule):
+def pair(x, y, a, b, rule, *, start=".55", influence=True):
     # Integrate the bivariate density in rho from independence to the trial value.
     count = Counter(zip(x, y))
     n = len(x)
-    I = range(6)
+    last = len(a)
+    assert last == len(b)
+    I = range(last + 1)
 
     def cells(r):
         def density(u, v, t):
@@ -37,8 +39,8 @@ def pair(x, y, a, b, rule):
                 deriv[i, j] = density(u, v, r)
                 second[i, j] = mp.diff(lambda z: density(u, v, z), r)
         for i in I:
-            cdf[i, 5] = mp.ncdf(a[i]) if i < 5 else 1
-            cdf[5, i] = mp.ncdf(b[i]) if i < 5 else 1
+            cdf[i, last] = mp.ncdf(a[i]) if i < last else 1
+            cdf[last, i] = mp.ncdf(b[i]) if i < last else 1
 
         def rectangles(values):
             return {
@@ -52,7 +54,7 @@ def pair(x, y, a, b, rule):
 
         return rectangles(cdf), rectangles(deriv), rectangles(second)
 
-    r = mp.mpf(".55")
+    r = mp.mpf(start)
     for _ in range(20):
         P, D, H = cells(r)
         assert min(P.values()) > 0
@@ -63,6 +65,9 @@ def pair(x, y, a, b, rule):
             break
         r += max(-mp.mpf(".12"), min(mp.mpf(".12"), score / info))
     assert abs(score) < mp.mpf("1e-60") and info > 0 and abs(r) < 1
+
+    if not influence:
+        return r
 
     # Correct the empirical score for both sets of estimated marginal thresholds.
     def correction(left, right, reverse):

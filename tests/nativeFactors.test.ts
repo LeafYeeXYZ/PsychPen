@@ -181,12 +181,139 @@ it.each(['ml', 'minres'] as const)('单因子 %s 的独特性触及下界时保�
   expect(extract(r, 1, method)).toEqual(extract(r, 1, method, 'auxiliary'))
 })
 
+// 100 位十进制参考值，另以 150 位复算。内点处的主轴法与 MINRES 解相同。
+const twoFactorH = [
+  0.4535994141582763, 0.536345870301942, 0.5153766016555765, 0.5649859612378964, 0.5249105044976446,
+  0.5183541024271544, 0.5124622017763659, 0.44294431917002663,
+]
+function checkEstimates(actual: number[], reference: number[]) {
+  expect(actual).toHaveLength(reference.length)
+  reference.forEach((v, i) =>
+    expect(Math.abs(actual[i] - v) / Math.max(1, Math.abs(v))).toBeLessThanOrEqual(1e-12),
+  )
+}
+it.each([
+  ['none', 0.5939533472722165, -0.3175198189442765, 0, 2.639618517889381],
+  ['varimax', 0.6512080223788171, 0.1718357522395914, 0, 2.0785926694799395],
+  ['promax', 0.647448900803726, 0.07415237094771088, 0.30109184059013117, 2.0805970690286766],
+  ['oblimin', 0.6438439609047768, 0.08733327433899718, 0.27954673432170773, 2.0697387358957005],
+  ['geominQ', 0.644481238041594, 0.08911052285869703, 0.26382231392962424, 2.075867841172388],
+] as const)('双因子 %s 的载荷、因子相关和解释方差符合高精度解', (rotation, x, y, rho, v) => {
+  for (const extraction of ['minres', 'pa'] as const) {
+    const fit = exploratory({
+      ...options,
+      extraction,
+      rotation,
+      requested: 2,
+      iterations: 10,
+      compare: [],
+    })
+    checkEstimates(
+      fit.items.map((row) => row[1]),
+      twoFactorH,
+    )
+    checkEstimates(fit.items[0].slice(3), [x, y])
+    checkEstimates(fit.structure[0], [x + y * rho, y + x * rho])
+    checkEstimates([fit.phi[0][1], fit.variance[0][0]], [rho, v])
+    checkEstimates(
+      fit.fit[0],
+      [2, 7.703753875131524, 13, 0.8623502706013632, 0, 1, 1.0204016911522884, 0.01156421524419602],
+    )
+  }
+})
+it('三因子 ML 和 Geomin Q 在斜交旋转后保留共同度', () => {
+  const demo = readFileSync('public/demo.csv', 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.split(',').slice(9, 18).map(Number))
+  const fit = exploratory({
+    ...options,
+    columns: demo[0].map((_, j) => Float64Array.from(demo, (row) => row[j])),
+    extraction: 'ml',
+    rotation: 'geominQ',
+    requested: 3,
+    iterations: 10,
+    compare: [],
+  })
+  checkEstimates(
+    fit.items.map((row) => row[1]),
+    [
+      0.5668550311785825, 0.43254508303046074, 0.5127779353071951, 0.5335289308956624,
+      0.460589489619692, 0.47927488035048393, 0.4841304987160612, 0.5503893294725712,
+      0.48979921090261247,
+    ],
+  )
+  checkEstimates(
+    fit.items[0].slice(3),
+    [0.010417482675930349, -0.16064419116450412, 0.8002445902366069],
+  )
+  checkEstimates(
+    [fit.phi[0][1], fit.phi[0][2], fit.phi[1][2]],
+    [0.4321816759795587, 0.23486692498488185, 0.39641074972507],
+  )
+  checkEstimates(
+    fit.fit[0],
+    [
+      3, 12.222133685734557, 12, 0.4280088173511093, 0.0071102411755928074, 0.9996659854289492,
+      0.9989907475785453, 0.01188690466973432,
+    ],
+  )
+})
+function walsh(i: number, j: number) {
+  let v = 1
+  for (let bits = i & j; bits; bits &= bits - 1) v = -v
+  return v
+}
+it('五因子模型完全拟合时，样本量不会放大 χ² 的舍入误差', () => {
+  // 互相正交的 Walsh 列分别作为五个因子和二十项独立误差。
+  const exact = Array.from({ length: 20 }, (_, j) =>
+    Float64Array.from(
+      { length: 2048 },
+      (_row, i) => (j + 3) * walsh(i, 1 + Math.floor(j / 4)) + 7 * walsh(i, j + 6),
+    ),
+  )
+  const fit = exploratory({
+    ...options,
+    columns: exact,
+    requested: 5,
+    rotation: 'varimax',
+    iterations: 10,
+    compare: [],
+  })
+  const [, chi, df, p] = fit.fit[0]
+  expect(df).toBe(100)
+  expect(p).toBe(1)
+  expect(chi).toBeGreaterThanOrEqual(0)
+  expect(chi).toBeLessThanOrEqual(1e-12)
+  checkEstimates(
+    fit.items.map((row) => row[1]),
+    exact.map((_, j) => (j + 3) ** 2 / ((j + 3) ** 2 + 49)),
+  )
+})
+
+it.each(['ml', 'minres'] as const)('多因子 %s 在独特性下界保留约束解', (method) => {
+  const r = [
+    [1, 0.7, 0.7, 0, 0, 0],
+    [0.7, 1, 0.45, 0, 0, 0],
+    [0.7, 0.45, 1, 0, 0, 0],
+    [0, 0, 0, 1, 0.4, 0.4],
+    [0, 0, 0, 0.4, 1, 0.4],
+    [0, 0, 0, 0.4, 0.4, 1],
+  ]
+  expect(extract(r, 2, method)).toEqual(extract(r, 2, method, 'auxiliary'))
+})
+
 it('固定种子复现公因子平行分析与模型比较，原始数据不变', () => {
   const original = columns.map((x) => x.slice())
   const a = exploratory(options),
     b = exploratory({ ...options, rotation: 'promax' })
   expect(a.suggested).toBe(2)
   expect(a.spectrum).toEqual(b.spectrum)
+  checkEstimates(
+    a.spectrum.slice(0, 3).map((row) => row[1]),
+    [2.4425278992142374, 1.213113003963735, -0.10370126590203162],
+  )
   expect(a.fit).toEqual(b.fit)
   expect(a.fit.map((row) => row[0])).toEqual([1, 2])
   expect(columns).toEqual(original)
@@ -214,7 +341,14 @@ it.each(['pa', 'ml', 'minres'] as const)('有序题等价重编码及斜交共�
     iterations: 10,
     columns: columns.map((col) => col.map((x) => x * x + 23)),
   })
-  expect(a.chi).toBeCloseTo(710.5655344, 5)
+  checkEstimates([a.chi], [710.5742469904727])
+  if (extraction === 'ml') {
+    checkEstimates(
+      a.items[0].slice(1),
+      [0.48179246861882224, 0.5182075313811778, 0.6635657481728107, 0.09426826156124384],
+    )
+    checkEstimates([a.phi[0][1]], [0.2604700222898693])
+  }
   expect(a.fit).toEqual(b.fit)
   a.items.forEach((item, i) => expect(dot(item.slice(3), a.structure[i])).toBeCloseTo(item[1], 10))
   expect(a.variance.reduce((s, v) => s + v[0], 0)).toBeCloseTo(

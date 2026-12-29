@@ -57,8 +57,8 @@ export function quad(x: Vector, a: Matrix) {
   return q
 }
 
-/** Cholesky 分解后用逆三角阵的交叉积求逆。非正定时让优化器退回上一步。 */
-export function positive(a: Matrix, tolerance = 1e-14) {
+/** 非正定时让优化器退回上一步。 */
+export function cholesky(a: Matrix, tolerance = 1e-14) {
   const n = a.length,
     l = zeros(n)
   let logdet = 0
@@ -73,6 +73,15 @@ export function positive(a: Matrix, tolerance = 1e-14) {
       } else l[i][j] = v / l[j][j]
     }
   }
+  return { lower: l, logdet }
+}
+
+/** 用逆三角阵的交叉积求逆。 */
+export function positive(a: Matrix, tolerance = 1e-14) {
+  const factor = cholesky(a, tolerance)
+  if (!factor) return
+  const { lower: l, logdet } = factor
+  const n = a.length
   const rows = zeros(n)
   for (let j = 0; j < n; j++) {
     rows[j][j] = 1 / l[j][j]
@@ -82,7 +91,7 @@ export function positive(a: Matrix, tolerance = 1e-14) {
       rows[j][i] = v / l[i][i]
     }
   }
-  return { inverse: gram(rows), logdet }
+  return { inverse: gram(rows), logdet, lower: l }
 }
 export function spd(
   a: Matrix,

@@ -30,7 +30,7 @@ export function upperRegGamma(shape: number, x: number) {
 }
 
 // x − log(1+x)。用 atanh 级数直接保留二阶项。
-function deviance(x: number) {
+export function deviance(x: number) {
   if (Math.abs(x) > 0.1) return x - Math.log1p(x)
   const s = x / (2 + x),
     z = s * s

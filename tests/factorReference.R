@@ -4,13 +4,32 @@ suppressPackageStartupMessages(library(psych))
 suppressPackageStartupMessages(library(GPArotation))
 sets <- list(read.csv("public/practice.csv")[17:24], read.csv("public/demo.csv")[10:18])
 cases <- reliability <- icc <- list()
+# Keep the defaults for the agreement report. Separately compare converged
+# solutions using the same marginal thresholds and psych cell probabilities.
+refineRho <- function(dat, r) {
+  cuts <- lapply(dat, function(x) qnorm(head(cumsum(table(x)) / length(x), -1)))
+  for (i in seq_len(ncol(dat))) for (j in seq_len(i - 1)) {
+    a <- cuts[[i]]
+    b <- cuts[[j]]
+    freq <- table(dat[[i]], dat[[j]])
+    score <- function(rho) {
+      density <- outer(a, b, function(x, y) dnorm(x) * dnorm(y, rho*x, sqrt(1-rho^2)))
+      derivative <- diff(rbind(0, density, 0))
+      derivative <- t(diff(t(cbind(0, derivative, 0))))
+      sum(freq * derivative / psych:::polyBinBvn(rho, a, b))
+    }
+    r[i,j] <- r[j,i] <- uniroot(score, r[i,j] + c(-.001,.001), tol = 1e-14)$root
+  }
+  r
+}
 for (dat in sets) {
   n <- nrow(dat)
   p <- ncol(dat)
   k <- p - 6L
-  for (ordinal in c(FALSE, TRUE)) {
+  for (ordinal in c(FALSE, TRUE)) for (adjusted in c(FALSE, TRUE)) {
     set.seed(2026)
     r <- if (ordinal) polychoric(dat, progress = FALSE, smooth = FALSE)$rho else cor(dat)
+    if (adjusted && ordinal) r <- refineRho(dat, r)
     kmo <- KMO(r)
     bart <- cortest.bartlett(r, n)
     invisible(capture.output(pa <- fa.parallel(r, n.obs = n, fa = "fa", fm = "minres",
@@ -20,8 +39,15 @@ for (dat in sets) {
     solutions <- list()
     for (method in c("minres", "ml", "pa")) for (rotation in c("none", "varimax", "promax", "geominQ", "oblimin")) {
       .Random.seed <- nextSeed
-      model <- fa(r, nfactors = k, n.obs = n, rotate = rotation, fm = method, scores = "none", max.iter = 200)
+      refineVarimax <- adjusted && rotation == "varimax"
+      model <- fa(r, nfactors = k, n.obs = n, rotate = if (refineVarimax) "none" else rotation,
+                  fm = method, scores = "none", min.err = if (adjusted) 1e-13 else .001,
+                  max.iter = if (adjusted) 200L else 50L)
       L <- unclass(model$loadings)
+      if (refineVarimax) {
+        L <- unclass(stats::varimax(L, eps = 1e-14)$loadings)
+        L <- sweep(L, 2, sign(colSums(L)), "*")[, order(colSums(L^2), decreasing = TRUE)]
+      }
       P <- if (is.null(model$Phi)) diag(k) else model$Phi
       S <- L %*% P
       h <- rowSums(L * S)
@@ -30,7 +56,7 @@ for (dat in sets) {
         items = cbind(kmo$MSAi, h, 1-h, L), phi = P, structure = S, variance = cbind(v, v/p, cumsum(v)/p),
         fit = c(k, model$STATISTIC, model$dof, model$PVAL, model$RMSEA[1], model$CFI, model$TLI, model$rms))
     }
-    cases[[length(cases)+1]] <- list(columns = t(dat), ordinal = ordinal, k = k, r = r,
+    cases[[length(cases)+1]] <- list(adjusted = adjusted, columns = t(dat), ordinal = ordinal, k = k, r = r,
       summary = c(kmo$MSA, bart$chisq, bart$df, bart$p.value, sum(cumprod(pa$fa.values > threshold))),
       spectrum = cbind(pa$pc.values, pa$fa.values, threshold), solutions = solutions)
   }

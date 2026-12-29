@@ -2,7 +2,6 @@ import { tx } from '../../locale.ts'
 import { sum } from '../base.ts'
 import {
   dot,
-  eigen,
   gram,
   identity,
   inverse,
@@ -10,43 +9,55 @@ import {
   multiply,
   spd,
   transpose,
+  zeros,
   type Matrix,
 } from '../matrix.ts'
 
 /** @inline */
 export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin'
 
-function polar(a: Matrix) {
-  const { values, vectors } = eigen(gram(transpose(a)))
-  const scale = values.map(Math.sqrt)
-  if (!(scale[scale.length - 1] > 1e-12 * scale[0]))
-    throw new Error(
-      tx('旋转矩阵奇异，请减少因子数', 'Singular rotation matrix. Reduce the number of factors'),
-    )
-  const u = multiply(a, vectors).map((row) => row.map((v, j) => v / scale[j]))
-  return { basis: multiply(u, transpose(vectors)), size: sum(scale) }
-}
-
+// 每次精确求使一对列的 Varimax 准则最大的角度。a 是 Kaiser 归一化的工作矩阵。
 function varimax(a: Matrix) {
-  const p = a.length
-  let load = a,
-    previous = 0
-  for (let i = 0; i < 1000; i++) {
-    const means = transpose(load).map((col) => dot(col, col) / p)
-    const gradient = load.map((row) => row.map((v, j) => v * (v * v - means[j])))
-    const { basis, size } = polar(multiply(transpose(a), gradient))
-    load = multiply(a, basis)
-    if (size < previous * 1.00001) return load
-    previous = size
+  const p = a.length,
+    k = a[0].length
+  for (let sweep = 0; sweep < 1000; sweep++) {
+    let largest = 0
+    for (let i = 0; i < k; i++) {
+      for (let j = i + 1; j < k; j++) {
+        let u = 0,
+          v = 0,
+          diff = 0,
+          cross = 0
+        for (const row of a) {
+          const x = row[i] ** 2 - row[j] ** 2,
+            y = 2 * row[i] * row[j]
+          u += x
+          v += y
+          diff += x * x - y * y
+          cross += x * y
+        }
+        const angle = Math.atan2(2 * (cross - (u * v) / p), diff - (u * u - v * v) / p) / 4
+        largest = Math.max(largest, Math.abs(angle))
+        if (Math.abs(angle) < 2e-15) continue
+        const c = Math.cos(angle),
+          s = Math.sin(angle)
+        for (const row of a) {
+          const x = row[i],
+            y = row[j]
+          row[i] = x * c + y * s
+          row[j] = y * c - x * s
+        }
+      }
+    }
+    if (k === 2 || largest < 2e-15) return a
   }
   throw new Error(tx('Varimax 旋转未收敛', 'Varimax rotation failed to converge'))
 }
 
-type Criterion = 'varimax' | 'oblimin' | 'geominQ'
+type Criterion = 'oblimin' | 'geominQ'
 
 function criterion(load: Matrix, method: Criterion) {
   const k = load[0].length
-  const means = method === 'varimax' ? transpose(load).map((col) => dot(col, col) / col.length) : []
   let value = 0
   const gradient = load.map((row) => {
     if (method === 'geominQ') {
@@ -55,12 +66,7 @@ function criterion(load: Matrix, method: Criterion) {
       return row.map((v) => (2 * geo * v) / (k * (v * v + 0.01)))
     }
     const len = dot(row, row)
-    return row.map((v, j) => {
-      if (method === 'varimax') {
-        const centered = v * v - means[j]
-        value -= 0.25 * centered * centered
-        return -v * centered
-      }
+    return row.map((v) => {
       const other = len - v * v
       value += (v * v * other) / 4
       return v * other
@@ -69,33 +75,39 @@ function criterion(load: Matrix, method: Criterion) {
   return { value, gradient }
 }
 
-// 在正交群或单位列向量曲面上投影梯度，以 Barzilai–Borwein 步长和非单调线搜索选步。
-function projected(a: Matrix, method: Criterion, start?: Matrix) {
-  const k = a[0].length,
-    orthogonal = method === 'varimax'
+// 在单位列向量曲面上投影梯度，以 Barzilai–Borwein 步长和非单调线搜索选步。
+function projected(a: Matrix, method: Criterion, start: Matrix, refine = false) {
+  const k = a[0].length
   const recent: number[] = []
-  let t = start ?? identity(k),
+  let t = start,
     previous: Matrix | undefined,
     last: Matrix | undefined
   function state(b: Matrix) {
-    const inv = orthogonal ? undefined : inverse(b)
-    const load = multiply(a, inv ? transpose(inv) : b)
+    const inv = inverse(b)
+    const load = multiply(a, transpose(inv))
     return { load, inv, ...criterion(load, method) }
   }
   let current = state(t)
   for (let iter = 0; iter < 2000; iter++) {
     const { gradient, load, value, inv } = current
-    const g = inv
-      ? transpose(multiply(multiply(transpose(load), gradient), inv)).map((r) => r.map((v) => -v))
-      : multiply(transpose(a), gradient)
-    const m = multiply(transpose(t), g)
-    const normal = matrix(k, k, (i, j) =>
-      i === j ? m[i][i] : orthogonal ? (m[i][j] + m[j][i]) / 2 : 0,
-    )
-    const component = multiply(t, normal)
-    const tangent = matrix(k, k, (i, j) => g[i][j] - component[i][j])
-    const norm = tangent.reduce((s, row) => s + dot(row, row), 0)
-    if (norm < 1e-10) return { load, phi: gram(transpose(t)) }
+    const cross = zeros(k)
+    for (let row = 0; row < load.length; row++) {
+      for (let i = 0; i < k; i++) {
+        for (let j = 0; j < k; j++) cross[i][j] += load[row][i] * gradient[row][j]
+      }
+    }
+    const g = multiply(cross, inv)
+    const tangent = zeros(k)
+    let norm = 0
+    for (let j = 0; j < k; j++) {
+      let normal = 0
+      for (let i = 0; i < k; i++) normal += t[i][j] * g[j][i]
+      for (let i = 0; i < k; i++) {
+        tangent[i][j] = normal * t[i][j] - g[j][i]
+        norm += tangent[i][j] ** 2
+      }
+    }
+    if (norm < (refine ? 1e-28 : 1e-10)) return { load, t }
     let step = 2
     if (previous && last) {
       let ss = 0,
@@ -115,17 +127,16 @@ function projected(a: Matrix, method: Criterion, start?: Matrix) {
     last = tangent
     for (let attempt = 0; attempt < 25; attempt++, step /= 2) {
       const next = matrix(k, k, (i, j) => t[i][j] - step * tangent[i][j])
-      const unit = orthogonal
-        ? polar(next).basis
-        : transpose(
-            transpose(next).map((col) => {
-              const length = Math.sqrt(dot(col, col))
-              return col.map((v) => v / length)
-            }),
-          )
-      const candidate = state(unit)
-      if (candidate.value <= target - 0.5 * step * norm) {
-        t = unit
+      for (let j = 0; j < k; j++) {
+        let len = 0
+        for (let i = 0; i < k; i++) len += next[i][j] ** 2
+        const length = Math.sqrt(len)
+        for (let i = 0; i < k; i++) next[i][j] /= length
+      }
+      const candidate = state(next)
+      const slack = refine ? 8 * Number.EPSILON * (1 + Math.abs(target)) : 0
+      if (candidate.value <= target - 0.5 * step * norm + slack) {
+        t = next
         current = candidate
         break
       }
@@ -140,7 +151,7 @@ function projected(a: Matrix, method: Criterion, start?: Matrix) {
   )
 }
 
-function bestStart(a: Matrix, method: 'oblimin' | 'geominQ', normal: () => number) {
+function bestStart(a: Matrix, method: Criterion, normal: () => number) {
   const k = a[0].length
   let best: ReturnType<typeof projected> | undefined
   let count = -1,
@@ -182,17 +193,21 @@ function bestStart(a: Matrix, method: 'oblimin' | 'geominQ', normal: () => numbe
         'Oblique rotation failed to converge. Extract fewer factors or use an orthogonal rotation',
       ),
     )
-  return best
+  return best.t
 }
 
 function transform(a: Matrix, rotation: Rotation, normal?: () => number) {
   const k = a[0].length
   if (k === 1 || rotation === 'none') return { load: a, phi: identity(k) }
-  if (rotation === 'oblimin' || rotation === 'geominQ')
-    return normal ? bestStart(a, rotation, normal) : projected(a, rotation)
+  if (rotation === 'oblimin' || rotation === 'geominQ') {
+    // 仅对选中的起点继续迭代，避免给所有候选旋转增加相同的开销。
+    const start = normal ? bestStart(a, rotation, normal) : identity(k)
+    const { load, t } = projected(a, rotation, start, true)
+    return { load, phi: gram(transpose(t)) }
+  }
   const lengths = a.map((row) => Math.sqrt(dot(row, row)) || 1)
   const weighted = a.map((row, i) => row.map((v) => v / lengths[i]))
-  const scaled = rotation === 'varimax' ? varimax(weighted) : projected(weighted, 'varimax').load
+  const scaled = varimax(weighted)
   if (rotation === 'varimax')
     return { load: scaled.map((row, i) => row.map((v) => v * lengths[i])), phi: identity(k) }
   // Kaiser 归一化的 Promax。以四次幂目标做斜交 Procrustes 变换，再恢复原题尺度。

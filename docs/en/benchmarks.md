@@ -393,6 +393,22 @@ For 2,694 complete responses to bfi items N1–N5, all five PsychPen loadings an
 
 R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES. Even with [tighter convergence tolerances](#adjusted-r-settings), the absolute errors in R exceeded 10⁻¹² for all five loadings and ω.
 
+### Multifactor EFA
+
+All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 468 results in the main comparison.
+
+| Dataset         | Complete cases | Items | Factors | Maximum error, Pearson | Maximum error, polychoric |
+| --------------- | -------------: | ----: | ------: | ---------------------: | ------------------------: |
+| NeuroCog        |            242 |     7 |       2 |           1.75 × 10⁻¹³ |                         – |
+| HS1939          |            301 |     9 |       3 |           1.72 × 10⁻¹⁴ |                         – |
+| small.msq       |            194 |    12 |       2 |           4.48 × 10⁻¹⁵ |              3.75 × 10⁻¹³ |
+| bfi (E and N)   |          2,617 |    10 |       2 |           2.84 × 10⁻¹⁵ |              1.49 × 10⁻¹³ |
+| bfi (all items) |          2,436 |    25 |       5 |           6.00 × 10⁻¹⁴ |                         – |
+
+Each of the seven correlation matrices used three extraction methods (MINRES, principal axis and ML) with no rotation, Varimax, Promax, Oblimin and Geomin Q. With the factor count fixed, we checked KMO, Bartlett’s test, observed eigenvalues, loadings, communalities, uniquenesses, structure matrices, factor correlations, explained variance and fit statistics. Error is `|estimate − reference| / max(1, |reference|)`. The check excludes simulated parallel analysis quantiles.
+
+The [independent calculation](../../tests/benchmarks/precision/multifactor.py) recomputes correlations and solves for local optima at 100 and 150 decimal digits. At an interior solution, the principal-axis fixed point satisfies the MINRES score equations. Run `node tests/benchmarks/precision/multifactor.mjs` to reproduce the table.
+
 ## All results
 
 N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test. Zero means all comparable values matched.
@@ -529,7 +545,7 @@ Tests are two-sided where applicable, with 95% intervals. Power for the paired t
 
 The benchmark uses ANOVA estimates for ICC and a one-factor minimum residual model for McDonald’s ω. Mixed models use nlme in R. A [separate check](../../tests/benchmarks/reliability.mjs) uses psych and lme4 and also covers ICC confidence intervals.
 
-Exploratory factor analysis fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026. For CFA, both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly.
+The main EFA comparison fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026. For CFA, both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly.
 
 ### Independent references
 
@@ -581,6 +597,10 @@ To refresh timings and default outputs, run the following commands first, then r
 ```
 
 ### Edge cases
+
+The [multifactor EFA tests](../../tests/nativeFactors.test.ts) use orthogonal columns to construct a five-factor model with 20 items and exact fit. They check χ² against zero at a sample size of 2,048 and separately check constrained estimates when a uniqueness reaches its lower bound.
+
+The [extraction stress test](../../tests/benchmarks/precision/factorStress.mjs) fits MINRES, ML and principal axis models to 100 simulated datasets with 2, 3, 5, 8 or 12 factors. All 296 interior solutions had stationarity residuals below 10⁻¹³. Three other fits had a minimum uniqueness at or below 0.005, and one principal axis fit did not converge. We report these residuals separately from errors against the independent references.
 
 The [studentized range tests](../../tests/nativeStatistics.test.ts) cover 2 to 141 groups, fractional degrees of freedom, large samples and very small tail probabilities. Run `python3 tests/benchmarks/precision/studentized_range.py` to reproduce the [independent references](../../tests/benchmarks/precision/studentized_range.py) used to assess accuracy. Run `node tests/rangeReference.ts` for a separate comparison with R’s default results.
 
