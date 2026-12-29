@@ -4,11 +4,11 @@
 
 ## 公开数据复核
 
-[统计性能与数值精度](benchmarks.md)列出 21 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
+[统计性能与数值精度](benchmarks.md)列出 22 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
-- **核对计算精度**。对 1,940 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算计时脚本中的 631 项，运行 `node tests/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。
-- **核对通过率**。运行 `node tests/benchmarks/report.mjs --check`，核对 [77 组结果](package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
-- **核对默认结果**。构建统计库后运行 `node tests/packageBenchmark.mjs --check`。脚本分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的 4 组。
+- **核对计算精度**。对 2,130 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 631 项，运行 `node tests/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)分别核对 CPU 和 GPU 的 190 项结果，每项计一次。
+- **核对通过率**。运行 `node tests/benchmarks/report.mjs --check`，核对 [79 组结果](package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
+- **核对默认结果**。构建统计库后运行 `node tests/packageBenchmark.mjs --check`。前 77 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
 
 安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node tests/benchmarks/reliability.mjs`。这组[独立对照](../tests/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
 

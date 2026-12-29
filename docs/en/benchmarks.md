@@ -2,41 +2,51 @@
 
 # Performance and numerical accuracy
 
-After warm-up, PsychPen was **fastest in all 77 tests** across 21 public datasets. Median speedups were **22.3×** over R and **126×** over webR.
+After warm-up on an Apple M3, PsychPen on the CPU **outperformed R in all 79 tests** across 22 public datasets, with a median speedup of **21.9×**. It also outperformed webR in all 77 tests that included webR, with a median speedup of **126×**.
 
-PsychPen passed all **1,940 checks in 77 tests**. R passed every check in **61 tests** with default settings and **62** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **85.94%** and **87.43%**, respectively.
+PsychPen passed all **2,130 checks in 79 tests**. R passed every check in **61 tests** with default settings and **62** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **84.36%** and **85.97%**, respectively.
 
-[Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
+[First 77 timings](../package-benchmarks.csv) · [BIG5 timings](../gpu-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
 ## Speed
 
-The chart compares time per call after warm-up for PsychPen, R and webR across eight representative statistical analyses in psychology. Each group has its own scale. Shorter bars indicate faster computation. Labels give the median time per call and its ratio to PsychPen’s time in the same test.
+The chart compares median times per call after warm-up for eight analyses. PsychPen on the CPU is the 1× baseline in every row, followed by R. The third bar shows webR in the first six rows and PsychPen (GPU) in the last two. Each row has its own scale. Shorter bars indicate faster computation.
 
-[![Times and ratios for PsychPen, R and webR](../../readme/en/performance.svg)](../../readme/en/performance.svg)
+[![Times per call for eight analyses, with ratios relative to PsychPen on the CPU](../../readme/en/performance.svg)](../../readme/en/performance.svg)
+
+### WebGPU on large samples
+
+For the last two rows, we timed PsychPen in Chrome 159 and R 4.6.2 separately on the same Apple M3. WebGPU reduced median time from **2,052.3 to 577.5 ms** for ordinal CFA (3.55×) and from **1,649.3 to 783.8 ms** for latent profiles (2.10×). Median times in R were 8,258.2 and 4,986.7 ms, respectively (4.02× and 3.02× the PsychPen CPU times). The median paired changes from CPU to GPU were −71.88% and −52.57%, with median absolute deviations of 0.20 percentage points for both. Both tests contribute to the R comparison. We did not time webR on BIG5.
+
+We kept 19,718 records with valid responses to all 50 items from the [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/). The WLSMV model has three correlated factors with ten indicators each (E, N and A). The profile model uses five standardized scale totals after reverse scoring, equal variances, and one or two classes. Both programs use 20 starts for the two-class model. PsychPen uses seed 1234. R uses lavaan 0.7-4 for WLSMV and the benchmark’s BFGS routine for latent profiles, with symmetric initial class means at 20 equally spaced magnitudes from 0.2 to 1.
+
+The [timings](../gpu-benchmarks.csv) exclude loading, device initialization and reporting. The chart shows medians over seven runs after a warm-up in round 0. CPU and GPU runs alternate their order. Each pair checks the GPU output against the CPU output, including classification. The separate R runs check convergence and consistency across rounds. Both CPU and GPU passed [all 159 WLSMV and 31 latent profile checks](../big5-precision.csv) against independent references. For both, the maximum scaled errors were 2.75 × 10⁻¹³ for WLSMV and 4.04 × 10⁻¹⁴ for latent profiles. The summary counts each result once using the CPU value.
+
+To reproduce, install Chrome, R and the R packages used by the [benchmark script](../../tests/packageBenchmark.R). Make Playwright available to Node. Put [BIG5.zip](https://openpsychometrics.org/_rawdata/BIG5.zip), [bfi.csv](https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/psych/bfi.csv) and [NeuroCog.csv](https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/heplots/NeuroCog.csv) in one directory and set `PSYCHPEN_DATA` to its path. Run `node tests/benchmarks/gpu.mjs` from the repository root, then `node tests/benchmarks/report.mjs`. The [script](../../tests/benchmarks/gpu.mjs) checks the input hashes and requires a hardware WebGPU adapter.
 
 ## Numerical accuracy and comparison with R
 
-All 1,940 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the [same limits](development.md#numerical-accuracy-and-performance) in that program. For the mean, divide the number of passes by the number of results in each test, then average the 77 fractions without rounding. Each test has equal weight.
+All 2,130 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the [same limits](development.md#numerical-accuracy-and-performance) in that program. For the mean, divide the number of passes by the number of results in each test, then average the 79 fractions without rounding. Each test has equal weight.
 
 Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match exactly. The error limit for all continuous statistics is 10⁻¹².
 
-The [results by test](../package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 1,940 checks, R passed 1,612 with defaults and 1,648 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
+The [results by test](../package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 2,130 checks, R passed 1,650 with defaults and 1,690 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
 
-The [timed calls](../../tests/benchmarks/cases.mjs) return 631 selected results. We check [1,309 more](../package-expanded.csv) from the same models [outside the timing loop](../../tests/benchmarks/expanded/fields.mjs). These include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
+We checked 726 primary results and 1,404 additional results. The first 77 tests contributed [631 results from timed calls](../../tests/benchmarks/cases.mjs) and [1,309 additional results](../package-expanded.csv). The two [BIG5 tests](../big5-precision.csv) contributed 95 of each, identified by `section`. Additional results include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
 
 In the additional results, `rSource` distinguishes fitted outputs and standard summaries (`output`) from [R calculations](../../tests/benchmarks/expanded/expanded.R) using the data or fitted parameters (`formula`). Blank `adjustedR` cells use the default value. The [reference calculations](../../tests/benchmarks/expanded/reference.py) use the same precision checks as the timed subset.
 
-### Accuracy of the 631 results from timed calls
+### Accuracy of the 726 results from timed calls
 
-PsychPen passed all 631 checks. R passed 455 (72.11%) with default settings and 469 (74.33%) after adjustment. [References and errors](../package-precision.csv) are available for each result.
+PsychPen passed all 726 checks. R passed 457 (62.95%) with default settings and 474 (65.29%) after adjustment. See references and errors for the [first 77 tests](../package-precision.csv) and [both BIG5 tests](../big5-precision.csv).
 
-**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 344 results and high-precision numerical solutions for 287.
+**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 345 results and high-precision numerical solutions for 381.
 
-**Agreement with R** measures the absolute difference between the two default outputs. For 502 results (79.56%), the difference was at most 10⁻⁸. In all 20 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
+**Agreement with R** measures the absolute difference between the two default outputs. For 515 results (70.94%), the difference was at most 10⁻⁸. In all 39 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
-The table groups 631 results into 339 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
+The table groups 726 results into 353 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
 
-[Default outputs](../package-accuracy.csv) · [How we calculated the references](#independent-references)
+[Default outputs for the first 77 tests](../package-accuracy.csv) · [BIG5 results](../big5-precision.csv) · [How we calculated the references](#independent-references)
 
 | Method                          | Statistic                             | vs. direct calculation | vs. high-precision solution | vs. R (default) |         vs. R (adjusted) |
 | ------------------------------- | ------------------------------------- | ---------------------: | --------------------------: | --------------: | -----------------------: |
@@ -379,10 +389,24 @@ The table groups 631 results into 339 rows by method and statistic. The first tw
 | Latent profiles                 | AIC                                   |                      – |                4.75 × 10⁻¹³ |     7.53 × 10⁻⁹ |                        – |
 | Latent profiles                 | BIC                                   |                      – |                7.05 × 10⁻¹³ |     7.53 × 10⁻⁹ |                        – |
 | Latent profiles                 | Entropy                               |                      – |                4.93 × 10⁻¹⁶ |     4.83 × 10⁻⁸ |                        – |
+| CFA (WLSMV) · BIG5              | Scaled χ²                             |                      – |                 7.82 × 10⁻⁹ |         0.00178 |  4.91 × 10⁻⁴<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | df                                    |                      0 |                           – |               0 |            0<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | p                                     |                      – |             3.01 × 10⁻¹⁵⁴¹⁷ |               0 |            0<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | CFI                                   |                      – |                1.74 × 10⁻¹⁴ |     4.89 × 10⁻⁹ | 5.11 × 10⁻¹⁰<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | TLI                                   |                      – |                 1.9 × 10⁻¹⁴ |     5.29 × 10⁻⁹ | 5.53 × 10⁻¹⁰<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | RMSEA                                 |                      – |                5.14 × 10⁻¹⁵ |     1.17 × 10⁻⁹ | 3.23 × 10⁻¹⁰<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | SRMR                                  |                      – |                1.45 × 10⁻¹⁵ |    8.34 × 10⁻¹⁰ | 1.71 × 10⁻¹⁰<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | Standardized loading                  |                      – |                3.73 × 10⁻¹⁴ |        1 × 10⁻⁶ |  1.06 × 10⁻⁸<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | Unstandardized loading                |                      – |                7.69 × 10⁻¹⁴ |     3.92 × 10⁻⁶ |  2.23 × 10⁻⁸<sup>g</sup> |
+| CFA (WLSMV) · BIG5              | Loading SE                            |                      – |                2.62 × 10⁻¹⁵ |      3.9 × 10⁻⁷ | 6.08 × 10⁻¹⁰<sup>g</sup> |
+| Latent profiles · BIG5          | Log likelihood                        |                      – |                7.64 × 10⁻¹⁰ |     5.63 × 10⁻⁷ |  1.66 × 10⁻⁹<sup>h</sup> |
+| Latent profiles · BIG5          | AIC                                   |                      – |                 1.53 × 10⁻⁹ |     1.13 × 10⁻⁶ |  3.32 × 10⁻⁹<sup>h</sup> |
+| Latent profiles · BIG5          | BIC                                   |                      – |                 1.54 × 10⁻⁹ |     1.13 × 10⁻⁶ |  3.32 × 10⁻⁹<sup>h</sup> |
+| Latent profiles · BIG5          | Entropy                               |                      – |                5.35 × 10⁻¹⁵ |     3.62 × 10⁻⁶ |  1.17 × 10⁻⁷<sup>h</sup> |
 
 ### Adjusted R settings
 
-The seven refits supply 177 of the 1,940 results. The other 1,763 retain their default values. The [settings below](../../tests/benchmarks/precision/adjusted.R) apply to 50 results in the timed subset. Of these, 28 met the targets, up from 14 with default settings. Keeping the default values for the other 581 results brought the total to 469 (74.33%).
+We refitted nine models using the settings for the [first 77 tests](../../tests/benchmarks/precision/adjusted.R) and [BIG5](../../tests/benchmarks/precision/big5.R). The adjusted runs supplied 367 of the 2,130 results. The other 1,763 retained their default values. Of the 726 primary results, 145 came from the adjusted runs. Their pass count rose from 16 to 33. The other 581 retained their default values.
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
@@ -390,23 +414,28 @@ The seven refits supply 177 of the 1,940 results. The other 1,763 retain their d
 - <sup>d</sup> Single-factor ML loadings, `stats::factanal` with `control = list(opt = list(factr = 1000))`.
 - <sup>e</sup> Single-factor ω, MINRES with L-BFGS-B in `stats::optim` and `control = list(factr = 1000)`.
 - <sup>f</sup> Mixed models, `nlme::lme` with `lmeControl(niterEM = 100)`.
+- <sup>g</sup> For BIG5 WLSMV, we switched `lavaan::cfa` from nlminb to BFGS with `control = list(reltol = 1e-14, maxit = 2000L)`.
+- <sup>h</sup> For BIG5 latent profiles, we kept all 20 starts and used BFGS in `stats::optim` with `control = list(reltol = 1e-14)`.
 
 The adjusted results exclude the extra Newton steps reported below. All timings use default settings.
+
+With defaults, 40 absolute differences exceeded 0.00005. These included 26 loading z scores, the scaled and shifted χ² and one profile mean on BIG5, eight results from the random-slope model and two each from binary and ordinal logistic regression. After adjustment, only the BIG5 χ² difference remained above this threshold, falling from 0.00178 to 0.000491. Absolute differences measure agreement between programs. Pass rates measure accuracy against independent references.
 
 ### Confirmatory factor analysis
 
 Standardized loadings describe how strongly each item relates to its factor. The χ² statistic measures model misfit. ΔLoading and ΔSE give the largest absolute differences across items in standardized loadings and in the standard errors of unstandardized loadings, respectively.
 
-| CFA · dataset    |     N | PsychPen χ² |       R χ² |          Δχ² |    ΔLoading |          ΔSE |
-| ---------------- | ----: | ----------: | ---------: | -----------: | ----------: | -----------: |
-| ML · HS1939      |   301 |   85.305522 |  85.305522 | 1.78 × 10⁻¹⁰ | 3.44 × 10⁻⁷ |   1.3 × 10⁻⁷ |
-| MLR · HS1939     |   301 |   87.131594 |  87.131603 |  9.52 × 10⁻⁶ | 3.44 × 10⁻⁷ |  2.59 × 10⁻⁷ |
-| MLR + FIML · bfi | 2,800 |  322.671337 | 322.671308 |  2.91 × 10⁻⁵ | 7.13 × 10⁻⁸ |  3.05 × 10⁻⁹ |
-| WLSMV · bfi      | 2,694 |  547.768009 | 547.768013 |  3.83 × 10⁻⁶ | 2.06 × 10⁻⁹ | 4.02 × 10⁻¹¹ |
+| CFA · dataset    |      N |  PsychPen χ² |         R χ² |          Δχ² |    ΔLoading |          ΔSE |
+| ---------------- | -----: | -----------: | -----------: | -----------: | ----------: | -----------: |
+| ML · HS1939      |    301 |    85.305522 |    85.305522 | 1.78 × 10⁻¹⁰ | 3.44 × 10⁻⁷ |   1.3 × 10⁻⁷ |
+| MLR · HS1939     |    301 |    87.131594 |    87.131603 |  9.52 × 10⁻⁶ | 3.44 × 10⁻⁷ |  2.59 × 10⁻⁷ |
+| MLR + FIML · bfi |  2,800 |   322.671337 |   322.671308 |  2.91 × 10⁻⁵ | 7.13 × 10⁻⁸ |  3.05 × 10⁻⁹ |
+| WLSMV · bfi      |  2,694 |   547.768009 |   547.768013 |  3.83 × 10⁻⁶ | 2.06 × 10⁻⁹ | 4.02 × 10⁻¹¹ |
+| WLSMV · BIG5     | 19,718 | 73473.870236 | 73473.868459 |      0.00178 |    1 × 10⁻⁶ |   3.9 × 10⁻⁷ |
 
 For the WLSMV model on bfi, both PsychPen and lavaan fix the total variance of each underlying response at 1 (Delta parameterization). The largest absolute differences for N2–N5 were 2.26 × 10⁻⁹ for unstandardized loadings and 4.02 × 10⁻¹¹ for their standard errors.
 
-The [extended comparison](../package-cfa.csv) covers 35 models, including the four above. The largest differences were **1.04 × 10⁻⁵** across 260 standardized loadings and **0.00119** for χ². Both occurred in the 15-item, three-factor bfi model. Sample sizes and degrees of freedom matched in all models.
+The [extended comparison](../package-cfa.csv) covers 35 models, including the first four above. The largest differences were **1.04 × 10⁻⁵** across 260 standardized loadings and **0.00119** for χ². Both occurred in the 15-item, three-factor bfi model. Sample sizes and degrees of freedom matched in all models.
 
 ### Structural equation modeling
 
@@ -463,7 +492,7 @@ R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES. Even 
 
 ### Multifactor EFA
 
-All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 1,940 accuracy checks.
+All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 2,130 accuracy checks.
 
 | Dataset         | Complete cases | Items | Factors | Maximum error, Pearson | Maximum error, polychoric |
 | --------------- | -------------: | ----: | ------: | ---------------------: | ------------------------: |
@@ -479,9 +508,9 @@ The [independent calculation](../../tests/benchmarks/precision/multifactor.py) r
 
 ## All results
 
-N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 631 results from timed calls. Zero means all selected values matched.
+N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 726 results from timed calls. Zero means all selected values matched.
 
-Differences use the units of the original statistic. The [individual results](../package-accuracy.csv) give the statistic and both values.
+Differences use the units of the original statistic. The [first 77 tests](../package-accuracy.csv) and [two BIG5 tests](../big5-precision.csv) give the statistic and both values. A dash indicates that we did not time webR.
 
 | Method · dataset                            |      N | Speed vs R | Speed vs webR |           ΔR |
 | ------------------------------------------- | -----: | ---------: | ------------: | -----------: |
@@ -562,12 +591,16 @@ Differences use the units of the original statistic. The [individual results](..
 | Serial mediation (vocabulary) · VocabGrowth |     64 |       319× |         1230× | 1.99 × 10⁻¹³ |
 | Multigroup paths · NeuroCog                 |    242 |       279× |         1120× | 7.59 × 10⁻¹³ |
 | Latent profiles · NeuroCog                  |    242 |      8.19× |         41.6× |  4.83 × 10⁻⁸ |
+| CFA (WLSMV) · BIG5                          | 19,718 |      4.02× |             — |      0.00178 |
+| Latent profiles · BIG5                      | 19,718 |      3.02× |             — |  3.62 × 10⁻⁶ |
 
 ## Data and models
 
-All three engines read the same double-precision values in the same row order. We kept complete cases on the selected variables except for full information maximum likelihood (FIML). Participant IDs aligned paired observations.
+The engines read the same double-precision values in the same row order. We kept complete cases on the selected variables except for full information maximum likelihood (FIML). Participant IDs aligned paired observations.
 
 ### Personality and ability
+
+- [BIG5](#webgpu-on-large-samples) has 19,718 complete responses. We used the first 30 items for ordinal CFA and all 50 to calculate the five scale totals for latent profile analysis.
 
 - [psych · bfi](https://vincentarelbundock.github.io/Rdatasets/doc/psych/bfi.html) supplies five SAPA neuroticism items from the IPIP, N1–N5. Of 2,800 participants, 106 skipped at least one item. FIML used all records. Other analyses used 2,694 complete records. Split-half reliability compares N1 + N3 with N2 + N4. Ordinal logistic regression predicts N5 from N1 and N2.
 - [psych · sat.act](https://vincentarelbundock.github.io/Rdatasets/doc/psych/sat.act.html) has 687 of 700 records complete on ACT, SAT verbal and quantitative scores, age and gender. The one-sample test compares ACT with 20. Partial correlation controls for age and ACT. Regression predicts ACT from both SAT scores and age. Blockwise regression enters age first. Forward selection also considers gender, with entry at p < .05.
@@ -604,13 +637,13 @@ All three engines read the same double-precision values in the same row order. W
 
 ### Timing
 
-The run used an Apple M3, macOS 27.3.1 and arm64. PsychPen and webR 0.6.1 ran in Node.js 26.15.1. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
+The run used an Apple M3, macOS 27.3.1 and arm64. In the first 77 tests, PsychPen and webR 0.6.1 ran in Node.js 26.15.1. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
 
-Each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. For each test, we divided the median time for R or webR by the median time for PsychPen, then took the median of the 77 ratios.
+For the first 77 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. The two BIG5 tests followed the [WebGPU timing procedure](#webgpu-on-large-samples). We divided the median time for each comparison engine by the median PsychPen CPU time per test, then took the median of 79 ratios for R and 77 for webR.
 
 First calls can reuse functions initialized by earlier tests. The webR clock resolves about 1 ms, so use batch timings for short computations.
 
-Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. R and webR run the same [R script](../../tests/packageBenchmark.R). Only timing comparisons include webR.
+Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. In the first 77 tests, R and webR run the same [R script](../../tests/packageBenchmark.R). Only timing comparisons include webR.
 
 ### Statistical settings
 
@@ -630,17 +663,17 @@ The [reference scripts](../../tests/benchmarks/precision/verify.py) read the sam
 
 For the three groups in Friendly, we [cross-checked](../../tests/benchmarks/precision/anova.py) the upper-tail probabilities and critical values used by Tukey HSD and Games–Howell in two ways. We integrated over the angle and separately over the density of the studentized range. The R comparison uses the default results from `ptukey` and `qtukey`.
 
-The Pearson and Spearman p values for Vocab fall below the smallest positive binary64 value, so PsychPen and R both return zero. Eight more p values in the additional checks fall below this range. We retain the nonzero references in the CSV.
+The CSVs retain nonzero references for 38 p values below the smallest positive binary64 value. They cover the Pearson and Spearman tests on Vocab, the scaled and shifted χ² and 27 loading tests on BIG5, and eight other tests.
 
 ### Data and code
 
-Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv). HS1939 comes from lavaan. The [manifest](../../tests/benchmarks/data.mjs) checks SHA-256 digests and row counts.
+Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv). HS1939 comes from lavaan. The [manifest](../../tests/benchmarks/data.mjs) checks SHA-256 digests and row counts. BIG5 comes from the Open-Source Psychometrics Project. The BIG5 script checks the archive’s SHA-256 digest separately.
 
 The [extended CFA comparison](../../tests/benchmarks/cfa.R) uses the five bfi personality scales, HS1939 cognitive tests, small.msq mood items and ADHD_df behavior items. Each model uses the sample available for its items. Checks cover loadings, χ², CFI, TLI and RMSEA. The timing and agreement summaries exclude this separate comparison.
 
 [Data preparation](../../tests/benchmarks/data.R) · [Calculations](../../tests/benchmarks/cases.mjs) · [Numerical checks](../../tests/benchmarks/methods.mjs)
 
-Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values against fresh PsychPen and R results. The script downloads the data by default. Set `PSYCHPEN_DATA` to a directory of original CSVs to reuse local copies.
+Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values for the first 77 tests against fresh PsychPen and R results. The script downloads the data by default. Set `PSYCHPEN_DATA` to a directory of original CSVs to reuse local copies.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -648,7 +681,7 @@ pnpm run build:lib
 node tests/packageBenchmark.mjs --check
 ```
 
-Rebuilding the [independent references and errors](../package-precision.csv) and adjusted R outputs requires Python 3 with `mpmath==1.3.0`. These commands preserve the default outputs and timings and update the benchmark tables and charts in both languages. Check the figures in both READMEs and the summary above against the script output.
+Rebuilding the [independent references and errors](../package-precision.csv) and adjusted R outputs for the first 77 tests requires Python 3 with `mpmath==1.3.0`. These commands preserve the default outputs and timings and update the benchmark tables and charts in both languages. Check the figures in both READMEs and the summary above against the script output.
 
 ```sh
 node tests/benchmarks/precision/run.mjs
@@ -657,7 +690,7 @@ node tests/benchmarks/report.mjs
 vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/en/benchmarks.md
 ```
 
-To refresh timings and default outputs, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory.
+To refresh timings and default outputs for the first 77 tests, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory.
 
 ```sh
 (
@@ -670,6 +703,21 @@ To refresh timings and default outputs, run the following commands first, then r
 )
 ```
 
+### Verifying BIG5
+
+The [independent script](../../tests/benchmarks/precision/big5.py) fits both models from the original responses at 100 and 150 decimal digits. For WLSMV, it estimates polychoric correlations from 435 item-pair contingency tables, reconstructs the asymptotic covariance matrix, fits the three-factor model and computes the scaled and shifted χ² and robust standard errors. For latent profiles, it initializes Newton’s method from multiple EM fits, solves the score equations, checks that the observed information is positive definite and orders classes by mean extraversion. The largest relative difference between nonzero references at the two precisions was 2.46 × 10⁻⁴⁶.
+
+Use the files and setup in [WebGPU on large samples](#webgpu-on-large-samples). The Python check uses `mpmath==1.3.0`, `numpy==2.6.0` and `gmpy2==2.3.2`. These commands extract CPU, GPU and [R](../../tests/benchmarks/precision/big5.R) results without changing timings. The script writes the CSV only after the references agree and all CPU and GPU checks pass.
+
+```sh
+work=$(mktemp -d)
+node tests/benchmarks/gpu.mjs --precision "$work"
+python3 tests/benchmarks/precision/big5.py "$work"
+cp "$work/big5-precision.csv" docs/
+node tests/benchmarks/report.mjs
+vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/en/benchmarks.md
+```
+
 ### Edge cases
 
 The [multifactor EFA tests](../../tests/nativeFactors.test.ts) use orthogonal columns to construct a five-factor model with 20 items and exact fit. They check χ² against zero at a sample size of 2,048 and separately check constrained estimates when a uniqueness reaches its lower bound.
@@ -679,5 +727,7 @@ The [extraction stress test](../../tests/benchmarks/precision/factorStress.mjs) 
 The [studentized range tests](../../tests/nativeStatistics.test.ts) cover 2 to 141 groups, fractional degrees of freedom, large samples and very small tail probabilities. Run `python3 tests/benchmarks/precision/studentized_range.py` to reproduce the [independent references](../../tests/benchmarks/precision/studentized_range.py) used to assess accuracy. Run `node tests/rangeReference.ts` for a separate comparison with R’s default results.
 
 With 141 groups and 2.001 degrees of freedom, the independent 95th percentile was 23.32115237. PsychPen’s absolute error was 2.50 × 10⁻¹⁴. R 4.6.2 returned 22.69387848 at its defaults.
+
+[Large-sample tests](../../tests/acceleration.test.ts) check fixed effects and variance components against closed-form solutions for balanced multilevel and longitudinal models with 100,002 IDs and five measurements per ID. They also cover a single profile with 50,001 cases, WLSMV across block boundaries and CPU fallback when WebGPU is unavailable.
 
 [Constructed examples](../../tests/numericalEdges.test.ts) cover tiny tails, tied cutoffs and large shifts of scale. [Mixed model tests](../../tests/mixed.test.ts) also cover missed visits and zero variance components. These checks are excluded from the results and charts above.

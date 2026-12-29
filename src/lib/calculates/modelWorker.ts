@@ -4,7 +4,7 @@ import type { WorkerReply } from './task'
 export function modelWorker<Input>(
   fit: (input: Input, progress: (message: string) => void) => unknown,
 ) {
-  return ({ data }: MessageEvent<Input>) => {
+  async function run({ data }: MessageEvent<Input>) {
     let next = 0
     const progress = (message: string) => {
       const now = performance.now()
@@ -14,7 +14,7 @@ export function modelWorker<Input>(
     }
     let reply: WorkerReply<unknown>
     try {
-      reply = { result: fit(data, progress) }
+      reply = { result: await fit(data, progress) }
     } catch (error) {
       reply = {
         error:
@@ -27,5 +27,8 @@ export function modelWorker<Input>(
       }
     }
     globalThis.postMessage(reply)
+  }
+  return (event: MessageEvent<Input>) => {
+    void run(event)
   }
 }

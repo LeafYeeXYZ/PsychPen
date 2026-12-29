@@ -243,7 +243,7 @@ it('在分配大矩阵前拦截超限输入', () => {
   const missing = Array.from({ length: 60 }, () => columns()[0])
   missing[0][0] = NaN
   expect(() => cfa({ groups: [missing], sizes: [60], fiml: true })).toThrow('饱和模型过大')
-  expect(() => cfa({ groups: [missing.slice(1)], sizes: [59], estimator: 'WLSMV' })).toThrow(
-    '权重矩阵过大',
-  )
+  expect(() =>
+    cfa({ groups: [Array<Float64Array>(90).fill(missing[1])], sizes: [90], estimator: 'WLSMV' }),
+  ).toThrow('权重矩阵过大')
 })

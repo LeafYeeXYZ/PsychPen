@@ -35,15 +35,15 @@ export interface LongitudinalOptions extends Shared {
 
 interface Term {
   name: string
-  values: number[]
+  values: Float64Array
   block: string
 }
-function mean(x: number[]) {
+function mean(x: Float64Array) {
   return x.reduce((sum, v) => sum + v, 0) / x.length
 }
 
 function column(rows: DataRow[], key: string) {
-  return rows.map((row) => numericValue(row[key]))
+  return Float64Array.from(rows, (row) => numericValue(row[key]))
 }
 function referenceLevels(rows: DataRow[], name: string, reference?: string) {
   const { labels } = encodeGroups(rows, name, 10)
@@ -57,7 +57,7 @@ function referenceLevels(rows: DataRow[], name: string, reference?: string) {
     )
   return [reference, ...labels.filter((label) => label !== reference)]
 }
-function center(values: number[]) {
+function center(values: Float64Array) {
   const average = mean(values)
   return values.map((v) => v - average)
 }
@@ -79,7 +79,8 @@ function invariant(data: DataRow[], ids: number[], names: string[]) {
   }
 }
 
-function checkDesignSize(n: number, effects: number) {
+// Budget raw and standardized columns, row indices and per-ID likelihood workspaces.
+function checkDesignSize(n: number, effects: number, groups: number) {
   if (effects + 1 >= n || effects > 60)
     throw new Error(
       tx(
@@ -87,7 +88,8 @@ function checkDesignSize(n: number, effects: number) {
         'Too many fixed effects. Reduce variables, groups or time points.',
       ),
     )
-  if (n * (4 + effects) > 2_000_000)
+  const bytes = 8 * (n * (2 * effects + 12) + groups * (4 * (effects + 2) + 10))
+  if (bytes > 512 * 1024 ** 2)
     throw new Error(
       tx(
         '设计矩阵过大，请减少变量、组别或时点',
@@ -101,10 +103,6 @@ function design(rows: DataRow[], id: string, numeric: string[], stable: string[]
   if (numeric.length > 30)
     throw new Error(tx('数值预测变量最多支持 30 列', 'Select at most 30 numeric predictors.'))
   const data = completeRows(rows, [y, ...numeric], [id, ...(group ? [group] : [])])
-  if (data.length * (numeric.length + 4) > 2_000_000)
-    throw new Error(
-      tx('模型数据量过大，请减少变量或记录', 'Model too large. Reduce variables or cases.'),
-    )
   const { codes: ids, labels } = encodeGroups(data, id)
   if (labels.length < 3 || data.length <= labels.length + 1)
     throw new Error(
@@ -120,12 +118,12 @@ function design(rows: DataRow[], id: string, numeric: string[], stable: string[]
   for (const i of ids) counts[i]++
   invariant(data, ids, group ? [...stable, group] : stable)
   const levels = group ? referenceLevels(data, group, reference) : [tx('全样本', 'Full sample')]
-  checkDesignSize(data.length, numeric.length + levels.length - 1)
+  checkDesignSize(data.length, numeric.length + levels.length - 1, counts.length)
   const indicators: Term[] = group
     ? levels.slice(1).map((label) => ({
         name: `${reportLabel(group)}［${reportLabel(label)}］`,
         block: reportLabel(group),
-        values: data.map((row) => Number(String(row[group]) === label)),
+        values: Float64Array.from(data, (row) => Number(String(row[group]) === label)),
       }))
     : []
   const terms: Term[] = []
@@ -186,6 +184,7 @@ export function multilevelDesign(rows: DataRow[], opt: MultilevelOptions) {
       between.length +
       indicators.length +
       interactions,
+    counts.length,
   )
   const first = within.map((key): Term => {
     const raw = column(data, key)
@@ -194,7 +193,7 @@ export function multilevelDesign(rows: DataRow[], opt: MultilevelOptions) {
     raw.forEach((v, i) => {
       sums[ids[i]] += v
     })
-    const means = ids.map((id) => sums[id] / counts[id])
+    const means = Float64Array.from(ids, (id) => sums[id] / counts[id])
     const deviation = raw.map((v, i) => v - means[i])
     if (
       !deviation.some(
@@ -293,15 +292,32 @@ export function longitudinalDesign(rows: DataRow[], opt: LongitudinalOptions) {
     (categorical ? times.length - 1 : 1) * (cross ? levels.length : 1) +
       indicators.length +
       controls.length,
+    counts.length,
   )
-  const visits = new Set(visit.map((t, i) => ids[i] + '/' + t))
-  if (visits.size === counts.length)
+  // A linear trajectory only needs one ID with distinct visits. Avoid a string key per row.
+  const first = new Float64Array(counts.length).fill(NaN)
+  let repeated = false
+  const visits = ar1 ? new Map<number, Set<number>>() : undefined
+  let duplicate = false
+  for (let i = 0; i < visit.length; i++) {
+    const id = ids[i],
+      t = visit[i]
+    if (Number.isNaN(first[id])) first[id] = t
+    else if (first[id] !== t) repeated = true
+    if (visits) {
+      const seen = visits.get(id) ?? new Set<number>()
+      if (seen.has(t)) duplicate = true
+      seen.add(t)
+      visits.set(id, seen)
+    } else if (repeated) break
+  }
+  if (!repeated)
     throw new Error(
       tx('没有同一被试的多时点记录', 'No participant has observations at multiple times.'),
     )
   if (ar1) {
     if (
-      visits.size !== data.length ||
+      duplicate ||
       !times.every(Number.isSafeInteger) ||
       times[times.length - 1] - times[0] > 2147483647
     )

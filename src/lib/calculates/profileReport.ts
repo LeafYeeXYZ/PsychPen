@@ -1,4 +1,4 @@
-import { estimateProfiles, type ProfileInput } from 'psychpen/profiles'
+import { estimateProfiles, profileFitsMemory, type ProfileInput } from 'psychpen/profiles'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -58,15 +58,11 @@ export function profileInput(rows: DataRow[], opt: ProfileOptions): ProfileJob {
         'Too few complete cases. Add observations or reduce the maximum class count.',
       ),
     )
-  if (
-    n > 50000 ||
-    n * variables.length > 500000 ||
-    (n * variables.length * maxClasses * (maxClasses + 1) * starts) / 2 > 60_000_000
-  )
+  if (!profileFitsMemory(n, variables.length, maxClasses))
     throw new Error(
       tx(
-        '当前拟合规模过大，请减少样本、指标、起点或候选类别数',
-        'Reduce the sample size, indicators, starts or candidate classes.',
+        '当前拟合规模过大，请减少样本、指标或候选类别数',
+        'Reduce the sample size, indicators or candidate classes.',
       ),
     )
   const columns = variables.map((v) => Float64Array.from(indices, (i) => Number(rows[i - 1][v])))
@@ -85,8 +81,11 @@ export function profileInput(rows: DataRow[], opt: ProfileOptions): ProfileJob {
 }
 
 export function buildProfileReport(input: ProfileJob, progress?: (message: string) => void) {
-  const { chosen, candidates, bestK, order, scales, counts, membership, average } =
-    estimateProfiles(input, progress)
+  return profileResults(input, estimateProfiles(input, progress))
+}
+
+export function profileResults(input: ProfileJob, result: ReturnType<typeof estimateProfiles>) {
+  const { chosen, candidates, bestK, order, scales, counts, membership, average } = result
   const { variables, indices, rows, seed, varying, standardized } = input
   const n = indices.length,
     p = variables.length,
@@ -237,13 +236,16 @@ export function buildProfileReport(input: ProfileJob, progress?: (message: strin
     series: names.map((name, i) => ({ name, data: standardized ? profiles[i] : raw[i] })),
   }
   const header = posteriorHeader(names.length)
-  const csv = indices
-    .map((index, i) =>
-      [index, membership[i] + 1, ...order.map((c) => chosen.posterior[i * k + c])].join(','),
-    )
-    .join('\r\n')
-  const attachment = new Blob(['\ufeff', header, '\r\n', csv, '\r\n'], {
-    type: 'text/csv;charset=utf-8',
-  })
+  const chunks: BlobPart[] = ['\ufeff', header, '\r\n']
+  for (let start = 0; start < n; start += 4096) {
+    const batch = []
+    for (let i = start; i < Math.min(n, start + 4096); i++) {
+      batch.push(
+        [indices[i], membership[i] + 1, ...order.map((c) => chosen.posterior[i * k + c])].join(','),
+      )
+    }
+    chunks.push(new Blob([batch.join('\r\n'), '\r\n']))
+  }
+  const attachment = new Blob(chunks, { type: 'text/csv;charset=utf-8' })
   return { report: lines.join('\n\n'), chart, attachment }
 }

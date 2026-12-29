@@ -25,11 +25,11 @@ async function fitModel(base: Design, method: 'ML' | 'REML', signal: AbortSignal
   const labels = [...new Set(terms.map((t) => t.block))]
   const result = await runMixed(
     {
-      outcome: Float64Array.from(outcome),
+      outcome,
       ids: Uint32Array.from(ids),
-      fixed: terms.map((t) => Float64Array.from(t.values)),
-      slope: random ? Float64Array.from(random.values) : undefined,
-      time: ar1 && visit ? Float64Array.from(visit) : undefined,
+      fixed: terms.map((t) => t.values),
+      slope: random?.values,
+      time: ar1 ? visit : undefined,
       method,
       predictions: trajectory?.predictions,
       blocks: terms.map((t) => labels.indexOf(t.block)),

@@ -77,6 +77,37 @@ export function results(dir) {
   return rows
 }
 
+export function addBig5Timings(rows) {
+  const [header, ...lines] = readFileSync(
+    new URL('../../docs/gpu-benchmarks.csv', import.meta.url),
+    'utf8',
+  )
+    .trim()
+    .split('\n')
+  assert.equal(header, 'method,dataset,n,round,cpuMs,gpuMs,rMs')
+  assert.equal(lines.length, 16)
+  for (const [index, id] of ['WLSMV', 'LPA'].entries()) {
+    const rounds = lines
+      .slice(index * 8, index * 8 + 8)
+      .map((record, i) => {
+        const [method, sample, n, round, ...ms] = record.split(',')
+        assert.deepEqual([method, sample, n, round], [id, 'BIG5', '19718', String(i)])
+        assert(ms.length === 3 && ms.every((x) => Number.isFinite(+x) && +x > 0))
+        return ms.map(Number)
+      })
+      .slice(1)
+    const median = (j) => rounds.map((round) => round[j]).toSorted((a, b) => a - b)[3]
+    rows.set(id + 'Big5', {
+      values: new Map(),
+      maxR: 0,
+      first: {},
+      n: 19718,
+      sample: 'BIG5',
+      time: { psychpen: median(0), gpu: median(1), R: median(2) },
+    })
+  }
+}
+
 export const ratio = (value) => String(Number(value.toPrecision(3)))
 export const number = (value) => value.toLocaleString('en-US')
 const superscript = (n) =>
@@ -84,7 +115,8 @@ const superscript = (n) =>
     .split('')
     .map((x) => (x === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[x]))
     .join('')
-export function difference(x) {
+export function difference(x, tiny) {
+  if (x === 0 && tiny) return ratio(tiny.mantissa) + ' × 10' + superscript(tiny.power)
   if (x === 0) return '0'
   if (x >= 0.001) return ratio(x)
   const [value, power] = x.toExponential(2).split('e')
@@ -97,13 +129,14 @@ export function table(rows, lang) {
       : '| 方法 · 数据集 | N | 相对 R | 相对 webR | ΔR |',
     '| --- | ---: | ---: | ---: | ---: |',
   ]
-  for (const [id, label] of labels) {
+  for (const id of [...labels.keys(), 'WLSMVBig5', 'LPABig5']) {
+    const label = labels.get(id.replace(/Big5$/, ''))
     const { sample, n, time, maxR } = rows.get(id)
     const row = [
       label[lang] + ' · ' + sample,
       number(n),
       ratio(time.R / time.psychpen) + '×',
-      ratio(time.webR / time.psychpen) + '×',
+      time.webR ? ratio(time.webR / time.psychpen) + '×' : '—',
       difference(maxR),
     ]
     lines.push('| ' + row.join(' | ') + ' |')
@@ -111,17 +144,18 @@ export function table(rows, lang) {
   return lines.join('\n')
 }
 
-// Use the same four models, item order and fields in the table and the chart.
+// Each row uses the same indicator order as its reference fit.
 export function cfaRows(rows) {
   return [
     ['CFAml', 'ML'],
     ['CFA', 'MLR'],
     ['FIML', 'MLR + FIML'],
     ['WLSMV', 'WLSMV'],
+    ['WLSMVBig5', 'WLSMV'],
   ].map(([id, estimator]) => {
     const { n, sample, values } = rows.get(id)
     const loadings = [...values].filter(([field]) => field.startsWith('std.'))
-    assert.equal(loadings.length, sample === 'HS1939' ? 9 : 5, id)
+    assert.equal(loadings.length, sample === 'HS1939' ? 9 : sample === 'BIG5' ? 30 : 5, id)
     const [item, loading] = loadings.toSorted((a, b) => b[1].dr - a[1].dr)[0]
     const se = [...values].filter(([field]) => field.endsWith('SE'))
     const chi = values.get('chiSquare')

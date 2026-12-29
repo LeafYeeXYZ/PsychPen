@@ -1,26 +1,19 @@
-import { tx } from '../locale'
-import { buildProfileReport, type ProfileJob } from './profileReport'
-import type { WorkerReply } from './task'
+import { acceleratedProfiles } from 'psychpen/profiles'
 
-globalThis.addEventListener('message', ({ data }: MessageEvent<ProfileJob>) => {
-  let reply: WorkerReply<ReturnType<typeof buildProfileReport>>
-  try {
-    let next = 0
-    reply = {
-      result: buildProfileReport(data, (progress) => {
-        const now = performance.now()
-        if (now < next) return
-        next = now + 100
-        globalThis.postMessage({ progress })
-      }),
-    }
-  } catch (error) {
-    reply = {
-      error:
-        error instanceof Error
-          ? error.message
-          : tx('潜在剖面分析失败', 'Latent profile analysis failed'),
-    }
-  }
-  globalThis.postMessage(reply)
-})
+import { withGpu } from './gpu'
+import { modelWorker } from './modelWorker'
+import { buildProfileReport, profileResults, type ProfileJob } from './profileReport'
+
+globalThis.addEventListener(
+  'message',
+  modelWorker(async (data: ProfileJob, progress) => {
+    const cpu = () => buildProfileReport(data, progress)
+    const { columns, starts, maxClasses: k } = data
+    if (k < 2 || columns[0].length * columns.length * starts * ((k * (k + 1)) / 2 - 1) < 3_000_000)
+      return cpu()
+    return withGpu(
+      async (compute) => profileResults(data, await acceleratedProfiles(data, compute, progress)),
+      cpu,
+    )
+  }),
+)

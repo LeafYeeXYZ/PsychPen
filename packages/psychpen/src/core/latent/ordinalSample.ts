@@ -1,7 +1,7 @@
 import { tx } from '../../locale.ts'
+import type { Compute } from '../compute.ts'
 import { z2p } from '../distribution/z.ts'
 import { dot, symmetric, zeros } from '../matrix.ts'
-import { centeredProduct } from '../moments.ts'
 import { bounded } from '../optimize.ts'
 import {
   cells,
@@ -12,22 +12,29 @@ import {
   type OrdinalColumn,
 } from '../ordinal.ts'
 import type { Columns, Edge } from './data.ts'
+import { packedGram, influenceProduct } from './gram.ts'
 import { sequence } from './model.ts'
+
+type Fill = (start: number, out: Float64Array) => void
 
 function cutInfluence(x: OrdinalColumn) {
   return x.thresholds.map((t, k) => {
     const p = z2p(t),
       f = density(t)
-    const values = new Float64Array(x.codes.length)
+
     const below = (1 - p) / f,
       above = -p / f
-    for (let i = 0; i < values.length; i++) values[i] = x.codes[i] <= k ? below : above
-    return values
+    const byLevel = x.counts.map((_, level) => (level <= k ? below : above))
+    const fill: Fill = (start, out) => {
+      for (let r = 0; r < out.length; r++) out[r] = byLevel[x.codes[start + r]]
+    }
+    return { byLevel, fill }
   })
 }
 
 /** 两步估计的影响函数。相关得分须扣除两个边际阈值估计的影响。 */
-function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: Columns) {
+type Influence = ReturnType<typeof cutInfluence>[number]
+function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Influence[], right: Influence[]) {
   const freq = pairCounts(x, y)
   if (freq.length === 2 && freq[0].length === 2 && freq.flat().filter((z) => !z).length >= 2)
     throw new Error(
@@ -64,22 +71,21 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Columns, right: C
       table[i][j] = score * n
     }
   // 同一格的阈值影响完全相同。每种作答组合只需校正一次。
-  const rx = x.counts.map((_, i) => x.codes.indexOf(i)),
-    ry = y.counts.map((_, i) => y.codes.indexOf(i))
-  for (let i = 0; i < rx.length; i++)
-    for (let j = 0; j < ry.length; j++) {
+  for (let i = 0; i < x.counts.length; i++)
+    for (let j = 0; j < y.counts.length; j++) {
       let value = table[i][j]
-      for (let k = 0; k < a.length; k++) value -= a[k] * left[k][rx[i]]
-      for (let k = 0; k < b.length; k++) value -= b[k] * right[k][ry[j]]
+      for (let k = 0; k < a.length; k++) value -= a[k] * left[k].byLevel[i]
+      for (let k = 0; k < b.length; k++) value -= b[k] * right[k].byLevel[j]
       table[i][j] = value / info
     }
-  const influence = new Float64Array(n)
-  for (let r = 0; r < n; r++) influence[r] = table[x.codes[r]][y.codes[r]]
+  const influence: Fill = (start, out) => {
+    for (let r = 0; r < out.length; r++) out[r] = table[x.codes[start + r]][y.codes[start + r]]
+  }
   return { value: rho, influence }
 }
 
 /** 有序题与连续变量的多系列相关。给定连续观测，按相邻阈值的条件正态概率最大化。 */
-function mixedPair(x: OrdinalColumn, cut: Columns, centered: Float64Array, variance: number) {
+function mixedPair(x: OrdinalColumn, cut: Influence[], centered: Float64Array, variance: number) {
   const sd = Math.sqrt(variance),
     z = centered.map((v) => v / sd),
     n = z.length,
@@ -136,19 +142,27 @@ function mixedPair(x: OrdinalColumn, cut: Columns, centered: Float64Array, varia
   for (let i = 0; i < n; i++) {
     const dv = centered[i] ** 2 - variance
     let value = influence[i] - location * centered[i] - spread * dv
-    for (let j = 0; j < t.length; j++) value -= weights[j] * cut[j][i]
+    for (let j = 0; j < t.length; j++) value -= weights[j] * cut[j].byLevel[x.codes[i]]
     influence[i] = (sd * value) / info + (rho * dv) / (2 * sd)
   }
-  return { value: rho * sd, influence }
+  return { value: rho * sd, influence: copyPanel(influence) }
 }
 
-export function ordinalSample(columns: Columns, count: number, groups: number) {
+function copyPanel(col: Float64Array): Fill {
+  return (start, out) => out.set(col.subarray(start, start + out.length))
+}
+
+function plan(columns: Columns, count: number, groups: number) {
   const p = columns.length,
     n = columns[0].length,
     items = columns.slice(0, count).map(ordinalColumn)
   const cuts = items.map((x) => x.thresholds)
   const q = cuts.flat().length + 2 * (p - count) + (p * (p - 1)) / 2
-  if (q * q > 3_000_000 || groups * q * q > 8_000_000 || q * n > 24_000_000)
+  // Ordered pairs retain small lookup tables. Only mixed pairs require
+  // persistent case-wise scores. Budget dense matrices separately from panels.
+  const continuousCount = p - count
+  const entries = (groups + 3) * q * q + n * continuousCount * (count + 1)
+  if (entries > 32_000_000)
     throw new Error(
       tx(
         '有序题的权重矩阵过大，请减少指标、组数或样本量',
@@ -161,10 +175,12 @@ export function ordinalSample(columns: Columns, count: number, groups: number) {
   for (let i = 0; i < p; i++) cov[i][i] = i < count ? 1 : dot(dev[i], dev[i]) / n
   const continuous = sequence(p - count, count)
   const inf = items.map(cutInfluence)
-  const vectors: Columns = [
-    ...inf.flat(),
-    ...dev.slice(count),
-    ...continuous.map((i) => dev[i].map((v) => v ** 2 - cov[i][i])),
+  const vectors: Fill[] = [
+    ...inf.flat().map((c) => c.fill),
+    ...dev.slice(count).map(copyPanel),
+    ...continuous.map<Fill>((i) => (start, out) => {
+      for (let r = 0; r < out.length; r++) out[r] = dev[i][start + r] ** 2 - cov[i][i]
+    }),
   ]
   const pairs: Edge[] = []
   for (let j = 0; j < p; j++)
@@ -179,10 +195,18 @@ export function ordinalSample(columns: Columns, count: number, groups: number) {
         vectors.push(pair.influence)
       } else {
         cov[i][j] = cov[j][i] = dot(dev[i], dev[j]) / n
-        vectors.push(dev[i].map((v, k) => v * dev[j][k] - cov[i][j]))
+        vectors.push((start, out) => {
+          for (let r = 0; r < out.length; r++)
+            out[r] = dev[i][start + r] * dev[j][start + r] - cov[i][j]
+        })
       }
     }
-  const gamma = symmetric(q, (i, j) => centeredProduct(vectors[i], vectors[j], 0, 0, 0, 0) / n)
+  return { mean, cov, n, cuts, pairs, continuous, vectors, q }
+}
+
+type Plan = ReturnType<typeof plan>
+function finish({ mean, cov, n, cuts, pairs, continuous, q }: Plan, sums: Float64Array) {
+  const gamma = symmetric(q, (i, j) => sums[(i * (i + 1)) / 2 + j] / n)
   const weights = gamma.map((r, i) => 1 / r[i])
   if (!weights.every((v) => v > 0 && Number.isFinite(v)))
     throw new Error(
@@ -193,10 +217,59 @@ export function ordinalSample(columns: Columns, count: number, groups: number) {
     )
   const observed = [
     ...cuts.flat(),
-    ...mean.slice(count),
+    ...mean.slice(cuts.length),
     ...continuous.map((i) => cov[i][i]),
     ...pairs.map(([i, j]) => cov[i][j]),
   ]
   return { mean, cov, n, cuts, pairs, continuous, gamma, weights, observed }
 }
+// The number of rows no longer determines the size of the influence matrix.
+function* panels({ vectors, n, q }: Plan, limit: number) {
+  const width = Math.min(n, limit, Math.floor(4_194_304 / q))
+  const block = new Float64Array(width * q)
+  const buffers = vectors.map((_, j) => block.subarray(j * width, (j + 1) * width))
+  for (let start = 0; start < n; start += width) {
+    const size = Math.min(width, n - start)
+    const rows = size === width ? buffers : buffers.map((a) => a.subarray(0, size))
+    for (let j = 0; j < q; j++) vectors[j](start, rows[j])
+    yield rows
+  }
+}
+
+function accumulator(q: number) {
+  const sums = new Float64Array((q * (q + 1)) / 2),
+    correction = new Float64Array(sums.length)
+  function add(t: number, x: number) {
+    const value = x - correction[t],
+      next = sums[t] + value
+    correction[t] = next - sums[t] - value
+    sums[t] = next
+  }
+  return { sums, add }
+}
+export function ordinalSample(columns: Columns, count: number, groups: number) {
+  const task = plan(columns, count, groups)
+  const { sums, add } = accumulator(task.q)
+  for (const rows of panels(task, 8192)) {
+    for (let i = 0, t = 0; i < task.q; i++)
+      for (let j = 0; j <= i; j++) add(t++, influenceProduct(rows[i], rows[j]))
+  }
+  return finish(task, sums)
+}
+
+export async function ordinalSampleGpu(
+  columns: Columns,
+  count: number,
+  groups: number,
+  compute: Compute,
+) {
+  const task = plan(columns, count, groups)
+  const { sums, add } = accumulator(task.q)
+  for (const rows of panels(task, 8192)) {
+    const partial = await packedGram(rows, compute)
+    for (let t = 0; t < sums.length; t++) add(t, partial[t])
+  }
+  return finish(task, sums)
+}
+
 export type OrdinalSample = ReturnType<typeof ordinalSample>

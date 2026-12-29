@@ -2,8 +2,18 @@ import { tx } from '../../locale.ts'
 import { dot, positive, symmetric, zeros } from '../matrix.ts'
 import type { Design } from './design.ts'
 
+// Limit roundoff when millions of rows contribute to a small matrix.
+// Small designs accumulate directly in the destination.
+function mergeBlock(total: number[][], block: number[][]) {
+  for (let j = 0; j < total.length; j++)
+    for (let k = 0; k <= j; k++) {
+      total[j][k] += block[j][k]
+      block[j][k] = 0
+    }
+}
+
 /** 以相邻测量的条件分布白化。R 为独立或按时间间距的 AR(1) 残差相关阵。 */
-function crossProducts(data: Design, rho: number) {
+function crossProducts(data: Design, rho: number, reuse?: Float64Array) {
   const {
     columns,
     groups: { order, begin, count },
@@ -12,11 +22,13 @@ function crossProducts(data: Design, rho: number) {
   } = data
   const m = columns.length
   const cross = zeros(m),
+    block = data.n > 16384 ? zeros(m) : cross,
     row = new Float64Array(m)
   // 每组只存 Z'R⁻¹Z 的独立元素和 Z'R⁻¹[X,y]。
   const stride = 3 + (random ? 2 * m : m)
-  const local = new Float64Array(stride * count)
-  let logdet = 0
+  const local = reuse ? reuse.fill(0) : new Float64Array(stride * count)
+  let logdet = 0,
+    logBlock = 0
   for (let g = 0; g < count; g++) {
     const base = g * stride,
       a = base + 3,
@@ -27,7 +39,7 @@ function crossProducts(data: Design, rho: number) {
       const r = time && i !== prev ? rho ** (time[i] - time[prev]) : 0
       const v = (1 - r) * (1 + r),
         w = 1 / Math.sqrt(v)
-      logdet += Math.log(v)
+      logBlock += Math.log(v)
       const z0 = (1 - r) * w,
         z1 = random ? (random.x[i] - r * random.x[prev]) * w : 0
       local[base] += z0 * z0
@@ -39,11 +51,16 @@ function crossProducts(data: Design, rho: number) {
         row[j] = value
         local[a + j] += z0 * value
         if (random) local[b + j] += z1 * value
-        for (let h = 0; h <= j; h++) cross[j][h] += value * row[h]
+        for (let h = 0; h <= j; h++) block[j][h] += value * row[h]
+      }
+      if (block !== cross && ((k & 511) === 511 || k + 1 === data.n)) {
+        mergeBlock(cross, block)
+        logdet += logBlock
+        logBlock = 0
       }
     }
   }
-  return { local, stride, cross, logdet, rho }
+  return { local, stride, cross, logdet: logdet + logBlock, rho }
 }
 
 // 固定残差相关阵，直接对剖面目标求导。每组只需 Z′V⁻¹Z 和 Z′V⁻¹[X,y]。
@@ -195,8 +212,9 @@ function projectedGram(
   } = data
   const m = columns.length
   const row = new Float64Array(m)
+  const block = data.n > 16384 ? zeros(m) : info
   const add = () => {
-    for (let j = 0; j < m; j++) for (let k = 0; k <= j; k++) info[j][k] += row[j] * row[k]
+    for (let j = 0; j < m; j++) for (let k = 0; k <= j; k++) block[j][k] += row[j] * row[k]
   }
   for (let g = 0; g < count; g++) {
     const u = 2 * g * m,
@@ -218,6 +236,7 @@ function projectedGram(
         row[j] = (col[i] - r * col[prev] - (1 - r) * best[u + j] - z * best[v + j]) * w
       }
       add()
+      if (block !== info && ((k & 511) === 511 || k + 1 === data.n)) mergeBlock(info, block)
     }
   }
 }
@@ -239,7 +258,7 @@ export function profiler(data: Design) {
       c = random ? x[2] : 0
     const rho = time ? Math.tanh(x[x.length - 1]) : 0
     if (Math.abs(rho) >= 1 - 1e-8) return
-    if (!cache || cache.rho !== rho) cache = crossProducts(data, rho)
+    if (!cache || cache.rho !== rho) cache = crossProducts(data, rho, cache?.local)
     const { local, stride, cross } = cache
     const g00 = a * a,
       g01 = a * b,
@@ -253,7 +272,9 @@ export function profiler(data: Design) {
       Math.abs(a) >= 1e-5 &&
       (!random || Math.abs(c) >= 1e-5)
     const info = project ? zeros(p + 1) : cross.map((row) => row.slice())
-    let logdet = cache.logdet
+    let logdet = 0,
+      logBlock = cache.logdet
+    const block = !project && count > 4096 ? zeros(p + 1) : info
     const m = p + 1
     const conditional = time && differentiate ? new Float64Array(3 * count) : undefined
     const best = diagnostics || conditional ? new Float64Array(2 * count * m) : undefined
@@ -266,7 +287,7 @@ export function profiler(data: Design) {
         w = local[start + 2]
       // Woodbury 公式与矩阵行列式引理。即使 G 奇异也无需对它求逆。
       const h = 1 + g00 * s + 2 * g01 * t + g11 * w + det * Math.max(0, s * w - t * t)
-      logdet += Math.log(h)
+      logBlock += Math.log(h)
       const d00 = (g00 + det * w) / h,
         d01 = (g01 - det * t) / h,
         d11 = (g11 + det * s) / h
@@ -286,9 +307,15 @@ export function profiler(data: Design) {
         }
         if (!project)
           for (let k = 0; k <= j; k++)
-            info[j][k] -= e * local[u + k] + (random ? f * local[v + k] : 0)
+            block[j][k] -= e * local[u + k] + (random ? f * local[v + k] : 0)
+      }
+      if (count > 4096 && ((g & 255) === 255 || g + 1 === count)) {
+        if (block !== info) mergeBlock(info, block)
+        logdet += logBlock
+        logBlock = 0
       }
     }
+    logdet += logBlock
     if (project && best) projectedGram(info, data, best, rho, a, b, c)
     const normal = positive(symmetric(p, (i, j) => info[i][j]))
     if (!normal) return

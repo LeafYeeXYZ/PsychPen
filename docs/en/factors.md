@@ -22,6 +22,8 @@ Select the four Motivation and four Efficacy items. Examine the proposed number 
 
 Assign the Motivation items to F1 and the Efficacy items to F2. Check the estimator, missing-data treatment, effective sample, loadings, factor correlation and fit indices. For comparisons across groups, examine successive measurement restrictions before interpreting latent mean differences.
 
+For WLSMV in CFA and SEM, the app processes cases in blocks. Large jobs automatically try WebGPU and fall back to the CPU if the device is unavailable or fails a check. The number of indicators, response levels and groups still limits the size of the weight matrix.
+
 Single-group WLSMV uses Delta, the lavaan default. Each underlying item response has a total variance of 1. When comparing with a Theta model that fixes residual variances at 1, use standardized loadings. Unstandardized loadings and their standard errors depend on the scale. Multigroup ordinal CFA uses Theta with unit factor variances for identification.
 
 RMSEA intervals for CFA and SEM follow lavaan’s defaults. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size. Models with zero degrees of freedom omit the interval.

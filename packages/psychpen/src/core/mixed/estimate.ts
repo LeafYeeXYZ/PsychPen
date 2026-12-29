@@ -65,7 +65,9 @@ function balancedIntercept({ groups: { order, begin, count }, columns, p, n, rem
   if (size * count !== n) return
   const y = columns[p]
   let within = 0,
-    between = 0
+    between = 0,
+    withinBlock = 0,
+    betweenBlock = 0
   for (let g = 0; g < count; g++) {
     const start = begin[g]
     if (begin[g + 1] - start !== size) return
@@ -76,8 +78,13 @@ function balancedIntercept({ groups: { order, begin, count }, columns, p, n, rem
       sum += y[k]
     }
     const mean = sum / size
-    between += sum * mean
-    for (let i = 0; i < size; i++) within += (y[order[start + i]] - mean) ** 2
+    betweenBlock += sum * mean
+    for (let i = 0; i < size; i++) withinBlock += (y[order[start + i]] - mean) ** 2
+    if ((g & 127) === 127 || g + 1 === count) {
+      within += withinBlock
+      between += betweenBlock
+      withinBlock = betweenBlock = 0
+    }
   }
   const residual = within / (n - count - (reml ? p - 1 : 0))
   const total = between / (count - Number(reml))

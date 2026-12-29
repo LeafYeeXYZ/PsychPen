@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="675" viewBox="0 0 960 675" role="img" aria-labelledby="title desc">
-<title id="title">Warm time per call</title><desc id="desc">Median milliseconds per call for PsychPen, R and webR. Each ratio is relative to PsychPen in the same row. Bars start at zero.</desc>
+<title id="title">Warm time per call</title><desc id="desc">Median milliseconds per call for PsychPen and R, with webR in the first six rows and PsychPen (GPU) in the two BIG5 rows. Each ratio is relative to PsychPen on the CPU in the same row. Bars start at zero.</desc>
 <rect width="960" height="675" rx="12" fill="white"/>
 <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" style="font-variant-numeric:tabular-nums">
 <rect x="22" y="19" width="18" height="11" rx="2" fill="#1e40af"/>
@@ -8,140 +8,142 @@
 <text x="186" y="30" text-anchor="start" fill="#172554" font-size="17" font-weight="600">R</text>
 <rect x="232" y="19" width="18" height="11" rx="2" fill="#b6c2d1"/>
 <text x="258" y="30" text-anchor="start" fill="#172554" font-size="17" font-weight="600">webR</text>
-<g><title>CFA (WLSMV) · bfi</title>
-<path d="M22 49L938 49" stroke="#e2e8f0"/>
-<text x="22" y="82" text-anchor="start" fill="#172554" font-size="17" font-weight="600">CFA (WLSMV)</text>
-<text x="22" y="105" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
-<g><title>PsychPen · 4.77ms (1x)</title>
-<rect x="238" y="61" width="6.338" height="12" rx="2" fill="#1e40af"/>
-<text x="253.338" y="72.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4.77ms (1x)</text>
-</g>
-<g><title>R · 134ms (28x)</title>
-<rect x="238" y="82" width="177.557" height="12" rx="2" fill="#64748b"/>
-<text x="424.557" y="93.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">134ms (28x)</text>
-</g>
-<g><title>webR · 430ms (90.1x)</title>
-<rect x="238" y="103" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="114.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">430ms (90.1x)</text>
-</g>
-</g>
+<rect x="344" y="19" width="18" height="11" rx="2" fill="#dc2626"/>
+<text x="370" y="30" text-anchor="start" fill="#dc2626" font-size="17" font-weight="600">PsychPen (GPU)</text>
 <g><title>EFA · bfi</title>
-<path d="M22 127L938 127" stroke="#e2e8f0"/>
-<text x="22" y="160" text-anchor="start" fill="#172554" font-size="17" font-weight="600">EFA</text>
-<text x="22" y="183" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
+<path d="M22 49L938 49" stroke="#e2e8f0"/>
+<text x="22" y="82" text-anchor="start" fill="#172554" font-size="17" font-weight="600">EFA</text>
+<text x="22" y="105" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
 <g><title>PsychPen · 4.57ms (1x)</title>
-<rect x="238" y="139" width="41.417" height="12" rx="2" fill="#1e40af"/>
-<text x="288.417" y="150.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4.57ms (1x)</text>
+<rect x="238" y="61" width="41.417" height="12" rx="2" fill="#1e40af"/>
+<text x="288.417" y="72.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4.57ms (1x)</text>
 </g>
 <g><title>R · 8.98ms (1.96x)</title>
-<rect x="238" y="160" width="81.367" height="12" rx="2" fill="#64748b"/>
-<text x="328.367" y="171.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.98ms (1.96x)</text>
+<rect x="238" y="82" width="81.367" height="12" rx="2" fill="#64748b"/>
+<text x="328.367" y="93.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.98ms (1.96x)</text>
 </g>
 <g><title>webR · 63ms (13.8x)</title>
-<rect x="238" y="181" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="192.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (13.8x)</text>
-</g>
-</g>
-<g><title>Latent profiles · NeuroCog</title>
-<path d="M22 205L938 205" stroke="#e2e8f0"/>
-<text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Latent profiles</text>
-<text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
-<g><title>PsychPen · 3.03ms (1x)</title>
-<rect x="238" y="217" width="13.716" height="12" rx="2" fill="#1e40af"/>
-<text x="260.716" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.03ms (1x)</text>
-</g>
-<g><title>R · 24.8ms (8.19x)</title>
-<rect x="238" y="238" width="112.282" height="12" rx="2" fill="#64748b"/>
-<text x="359.282" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">24.8ms (8.19x)</text>
-</g>
-<g><title>webR · 126ms (41.6x)</title>
-<rect x="238" y="259" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">126ms (41.6x)</text>
+<rect x="238" y="103" width="571" height="12" rx="2" fill="#b6c2d1"/>
+<text x="818" y="114.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (13.8x)</text>
 </g>
 </g>
 <g><title>Random intercept · MathAchieve</title>
-<path d="M22 283L938 283" stroke="#e2e8f0"/>
-<text x="22" y="316" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Random intercept</text>
-<text x="22" y="339" text-anchor="start" fill="#475569" font-size="15" font-weight="450">MathAchieve · N = 7,185</text>
+<path d="M22 127L938 127" stroke="#e2e8f0"/>
+<text x="22" y="160" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Random intercept</text>
+<text x="22" y="183" text-anchor="start" fill="#475569" font-size="15" font-weight="450">MathAchieve · N = 7,185</text>
 <g><title>PsychPen · 1.12ms (1x)</title>
-<rect x="238" y="295" width="9.142" height="12" rx="2" fill="#1e40af"/>
-<text x="256.142" y="306.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.12ms (1x)</text>
+<rect x="238" y="139" width="9.142" height="12" rx="2" fill="#1e40af"/>
+<text x="256.142" y="150.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.12ms (1x)</text>
 </g>
 <g><title>R · 38ms (33.9x)</title>
-<rect x="238" y="316" width="309.816" height="12" rx="2" fill="#64748b"/>
-<text x="556.816" y="327.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">38ms (33.9x)</text>
+<rect x="238" y="160" width="309.816" height="12" rx="2" fill="#64748b"/>
+<text x="556.816" y="171.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">38ms (33.9x)</text>
 </g>
 <g><title>webR · 70ms (62.5x)</title>
-<rect x="238" y="337" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="348.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">70ms (62.5x)</text>
+<rect x="238" y="181" width="571" height="12" rx="2" fill="#b6c2d1"/>
+<text x="818" y="192.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">70ms (62.5x)</text>
 </g>
 </g>
 <g><title>Moderated mediation · Garcia</title>
-<path d="M22 361L938 361" stroke="#e2e8f0"/>
-<text x="22" y="394" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Moderated mediation</text>
-<text x="22" y="417" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Garcia · N = 129</text>
+<path d="M22 205L938 205" stroke="#e2e8f0"/>
+<text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Moderated mediation</text>
+<text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Garcia · N = 129</text>
 <g><title>PsychPen · 0.616ms (1x)</title>
-<rect x="238" y="373" width="22.71" height="12" rx="2" fill="#1e40af"/>
-<text x="269.71" y="384.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.616ms (1x)</text>
+<rect x="238" y="217" width="22.71" height="12" rx="2" fill="#1e40af"/>
+<text x="269.71" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.616ms (1x)</text>
 </g>
 <g><title>R · 4.03ms (6.54x)</title>
-<rect x="238" y="394" width="148.449" height="12" rx="2" fill="#64748b"/>
-<text x="395.449" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">4.03ms (6.54x)</text>
+<rect x="238" y="238" width="148.449" height="12" rx="2" fill="#64748b"/>
+<text x="395.449" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">4.03ms (6.54x)</text>
 </g>
 <g><title>webR · 15.5ms (25.1x)</title>
-<rect x="238" y="415" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="426.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">15.5ms (25.1x)</text>
+<rect x="238" y="259" width="571" height="12" rx="2" fill="#b6c2d1"/>
+<text x="818" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">15.5ms (25.1x)</text>
 </g>
 </g>
 <g><title>Spearman · Vocab</title>
-<path d="M22 439L938 439" stroke="#e2e8f0"/>
-<text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Spearman</text>
-<text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Vocab · N = 30,351</text>
+<path d="M22 283L938 283" stroke="#e2e8f0"/>
+<text x="22" y="316" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Spearman</text>
+<text x="22" y="339" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Vocab · N = 30,351</text>
 <g><title>PsychPen · 0.443ms (1x)</title>
-<rect x="238" y="451" width="17.266" height="12" rx="2" fill="#1e40af"/>
-<text x="264.266" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.443ms (1x)</text>
+<rect x="238" y="295" width="17.266" height="12" rx="2" fill="#1e40af"/>
+<text x="264.266" y="306.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.443ms (1x)</text>
 </g>
 <g><title>R · 6.35ms (14.3x)</title>
-<rect x="238" y="472" width="247.28" height="12" rx="2" fill="#64748b"/>
-<text x="494.28" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">6.35ms (14.3x)</text>
+<rect x="238" y="316" width="247.28" height="12" rx="2" fill="#64748b"/>
+<text x="494.28" y="327.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">6.35ms (14.3x)</text>
 </g>
 <g><title>webR · 14.7ms (33.1x)</title>
-<rect x="238" y="493" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">14.7ms (33.1x)</text>
+<rect x="238" y="337" width="571" height="12" rx="2" fill="#b6c2d1"/>
+<text x="818" y="348.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">14.7ms (33.1x)</text>
 </g>
 </g>
 <g><title>Path analysis · NeuroCog</title>
-<path d="M22 517L938 517" stroke="#e2e8f0"/>
-<text x="22" y="550" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Path analysis</text>
-<text x="22" y="573" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
+<path d="M22 361L938 361" stroke="#e2e8f0"/>
+<text x="22" y="394" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Path analysis</text>
+<text x="22" y="417" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
 <g><title>PsychPen · 0.0731ms (1x)</title>
-<rect x="238" y="529" width="0.549" height="12" rx="2" fill="#1e40af"/>
-<text x="247.549" y="540.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0731ms (1x)</text>
+<rect x="238" y="373" width="0.549" height="12" rx="2" fill="#1e40af"/>
+<text x="247.549" y="384.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0731ms (1x)</text>
 </g>
 <g><title>R · 18.1ms (247x)</title>
-<rect x="238" y="550" width="135.616" height="12" rx="2" fill="#64748b"/>
-<text x="382.616" y="561.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">18.1ms (247x)</text>
+<rect x="238" y="394" width="135.616" height="12" rx="2" fill="#64748b"/>
+<text x="382.616" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">18.1ms (247x)</text>
 </g>
 <g><title>webR · 76ms (1040x)</title>
-<rect x="238" y="571" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="582.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">76ms (1040x)</text>
+<rect x="238" y="415" width="571" height="12" rx="2" fill="#b6c2d1"/>
+<text x="818" y="426.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">76ms (1040x)</text>
 </g>
 </g>
 <g><title>Mixed ANOVA · anorexia</title>
-<path d="M22 595L938 595" stroke="#e2e8f0"/>
-<text x="22" y="628" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Mixed ANOVA</text>
-<text x="22" y="651" text-anchor="start" fill="#475569" font-size="15" font-weight="450">anorexia · N = 72</text>
+<path d="M22 439L938 439" stroke="#e2e8f0"/>
+<text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Mixed ANOVA</text>
+<text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">anorexia · N = 72</text>
 <g><title>PsychPen · 0.014ms (1x)</title>
-<rect x="238" y="607" width="1.081" height="12" rx="2" fill="#1e40af"/>
-<text x="248.081" y="618.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.014ms (1x)</text>
+<rect x="238" y="451" width="1.081" height="12" rx="2" fill="#1e40af"/>
+<text x="248.081" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.014ms (1x)</text>
 </g>
 <g><title>R · 1.24ms (88.2x)</title>
-<rect x="238" y="628" width="95.355" height="12" rx="2" fill="#64748b"/>
-<text x="342.355" y="639.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">1.24ms (88.2x)</text>
+<rect x="238" y="472" width="95.355" height="12" rx="2" fill="#64748b"/>
+<text x="342.355" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">1.24ms (88.2x)</text>
 </g>
 <g><title>webR · 7.4ms (528x)</title>
-<rect x="238" y="649" width="571" height="12" rx="2" fill="#b6c2d1"/>
-<text x="818" y="660.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">7.4ms (528x)</text>
+<rect x="238" y="493" width="571" height="12" rx="2" fill="#b6c2d1"/>
+<text x="818" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">7.4ms (528x)</text>
+</g>
+</g>
+<g><title>CFA (WLSMV) · BIG5</title>
+<path d="M22 517L938 517" stroke="#e2e8f0"/>
+<text x="22" y="550" text-anchor="start" fill="#172554" font-size="17" font-weight="600">CFA (WLSMV)</text>
+<text x="22" y="573" text-anchor="start" fill="#475569" font-size="15" font-weight="450">BIG5 · N = 19,718</text>
+<g><title>PsychPen · 2050ms (1x)</title>
+<rect x="238" y="529" width="141.902" height="12" rx="2" fill="#1e40af"/>
+<text x="388.902" y="540.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2050ms (1x)</text>
+</g>
+<g><title>R · 8260ms (4.02x)</title>
+<rect x="238" y="550" width="571" height="12" rx="2" fill="#64748b"/>
+<text x="818" y="561.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8260ms (4.02x)</text>
+</g>
+<g><title>PsychPen (GPU) · 578ms (0.281x)</title>
+<rect x="238" y="571" width="39.93" height="12" rx="2" fill="#dc2626"/>
+<text x="286.93" y="582.5" text-anchor="start" fill="#dc2626" font-size="16" font-weight="400">578ms (0.281x)</text>
+</g>
+</g>
+<g><title>Latent profiles · BIG5</title>
+<path d="M22 595L938 595" stroke="#e2e8f0"/>
+<text x="22" y="628" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Latent profiles</text>
+<text x="22" y="651" text-anchor="start" fill="#475569" font-size="15" font-weight="450">BIG5 · N = 19,718</text>
+<g><title>PsychPen · 1650ms (1x)</title>
+<rect x="238" y="607" width="188.852" height="12" rx="2" fill="#1e40af"/>
+<text x="435.852" y="618.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1650ms (1x)</text>
+</g>
+<g><title>R · 4990ms (3.02x)</title>
+<rect x="238" y="628" width="571" height="12" rx="2" fill="#64748b"/>
+<text x="818" y="639.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">4990ms (3.02x)</text>
+</g>
+<g><title>PsychPen (GPU) · 784ms (0.475x)</title>
+<rect x="238" y="649" width="89.749" height="12" rx="2" fill="#dc2626"/>
+<text x="336.749" y="660.5" text-anchor="start" fill="#dc2626" font-size="16" font-weight="400">784ms (0.475x)</text>
 </g>
 </g>
 </g>

@@ -13,7 +13,7 @@ function record(group, field, { errors, bound, scale }) {
   })
 }
 
-export function summarize(rows, detail) {
+export function summarize(rows, detail, expanded) {
   const byMethod = new Map()
   for (const [method, row] of rows) {
     const group = { method, total: 0, passed: [0, 0, 0], max: [0, 0, 0], failed: [[], [], []] }
@@ -27,8 +27,7 @@ export function summarize(rows, detail) {
   assert.equal(header, 'method,field,psychpen,R,rSource,adjustedR,reference,absError')
   const keys = new Set(detail.keys())
 
-  for (const line of lines) {
-    const cells = line.split(',')
+  for (const cells of [...lines.map((line) => line.split(',')), ...expanded]) {
     const [m, f, x, r, source, adjusted, ref, gap] = cells
     const key = m + '.' + f
     const group = byMethod.get(m)
@@ -40,7 +39,7 @@ export function summarize(rows, detail) {
       key,
     )
     const tuned =
-      ['Logistic', 'Ordinal', 'Multinomial', 'HLM', 'LMM'].includes(m) ||
+      ['Logistic', 'Ordinal', 'Multinomial', 'HLM', 'LMM', 'WLSMVBig5', 'LPABig5'].includes(m) ||
       (m === 'EFA' && /^(item\d+\.[hu]|fit\.(?!df).+|variance|proportion)$/.test(f))
     assert.equal(Boolean(adjusted), tuned, key)
     const bound = boundFor(m, f, ref, rows.get(m).n)
@@ -56,7 +55,7 @@ export function summarize(rows, detail) {
     }
     record(group, f, { errors, bound, scale: scaleFor(f, ref, rows.get(m).n) })
   }
-  assert.equal(keys.size, 1940)
+  assert.equal(keys.size, 2130)
   const groups = [...byMethod.values()]
   const failures = groups.flatMap((g) => g.failed[0].map((f) => g.method + '.' + f))
   const headerNames = ['Passed', 'MaxError', 'Failed'].flatMap((suffix) =>

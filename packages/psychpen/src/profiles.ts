@@ -1,6 +1,6 @@
 export * from './core/profiles.ts'
 
-import { estimateProfiles } from './core/profiles.ts'
+import { estimateProfiles, profileFitsMemory } from './core/profiles.ts'
 import { tx } from './locale.ts'
 import { columns, seedValue } from './validation.ts'
 
@@ -41,7 +41,7 @@ export function latentProfiles(data: number[][], options: ProfileOptions = {}) {
     starts < 2 ||
     starts > 100 ||
     data.length > 30 ||
-    (n * data.length * maxClasses * (maxClasses + 1) * starts) / 2 > 60_000_000
+    !profileFitsMemory(n, data.length, maxClasses)
   )
     throw new RangeError(
       tx('请检查指标数、起点数或候选类别数', 'Check indicator count, starts and candidate models'),

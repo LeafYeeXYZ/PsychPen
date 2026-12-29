@@ -170,7 +170,7 @@ itemModel <- function(items, ordinal, returnFit = FALSE) {
 
 # Independent maximum likelihood fit via BFGS, with analytic scores.
 # Two equally dispersed diagonal normal components on standardized indicators.
-profiles <- function(dat, returnFit = FALSE) {
+profiles <- function(dat, returnFit = FALSE, offsets = seq(.2, 1, by = .2), control = list()) {
   z <- scale(dat)
   n <- nrow(z)
   p <- ncol(z)
@@ -192,10 +192,10 @@ profiles <- function(dat, returnFit = FALSE) {
                              .5 * (colSums(q * a^2 + (1-q) * b^2) / v - n)))
     1 + mean(q * log(q) + (1 - q) * log1p(-q)) / log(2)
   }
-  starts <- lapply(seq(.2, 1, by = .2), function(s) {
+  starts <- lapply(offsets, function(s) {
     init <- c(0, rep(c(-s, s), each = p), rep(0, p))
     optim(init, function(t) model(t, 1), function(t) model(t, 2),
-          method = "BFGS")
+          method = "BFGS", control = control)
   })
   stopifnot(all(vapply(starts, function(s) s$convergence == 0, TRUE)))
   best <- starts[[which.min(vapply(starts, function(s) s$value, 0))]]

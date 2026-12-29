@@ -18,14 +18,14 @@ export function product(x: Float64Array, y: Float64Array, start: number) {
 }
 
 // Worker 的重复拟合复用同一反射步骤，无需为每个预测变量排入微任务。
-export function reflect(columns: Float64Array[], i: number) {
+export function reflect(columns: Float64Array[], i: number, tolerance = 1e-14) {
   const n = columns[0].length
   const x = columns[i]
   let previous = 0
   for (let j = 0; j < i; j++) previous += x[j] ** 2
   const remaining = product(x, x, i)
   // 与 lm.fit、summary.manova 的 1e−7 相对秩容差一致。
-  if (!(remaining > 1e-14 * (previous + remaining))) return false
+  if (!(remaining > tolerance * (previous + remaining))) return false
   const diagonal = (x[i] < 0 ? 1 : -1) * Math.sqrt(remaining)
   x[i] -= diagonal
   const scale = -1 / (diagonal * x[i])

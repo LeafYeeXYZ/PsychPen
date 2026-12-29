@@ -9,15 +9,16 @@ it('公开基准的数值、双语精度表和性能图与 CSV 一致', () => {
   const output = execFileSync(process.execPath, ['tests/benchmarks/report.mjs', '--check'], {
     encoding: 'utf8',
   })
-  expect(output).toContain('21 datasets, 77 cases, 631 values')
-  expect(output).toContain('1940 results, all passed in 77/61/62 cases')
+  expect(output).toContain('22 datasets, 79 cases, 726 values')
+  expect(output).toContain('2130 results, all passed in 79/61/62 cases')
   expect(output).toContain(
-    '20 differences above 1e-6, 20 closer to the independent reference in PsychPen',
+    '39 differences above 1e-6, 39 closer to the independent reference in PsychPen',
   )
-  expect(output).toContain('Within limits: PsychPen 631 100.00% R 455 72.11% adjusted R 469 74.33%')
+  expect(output).toContain('Within limits: PsychPen 726 100.00% R 457 62.95% adjusted R 474 65.29%')
+  expect(output).toContain('Fastest 79 Median speedup vs R 21.9 vs webR 126')
   expect(output).toContain('Extended CFA 35 models, 260 loadings')
-  expect(output).toContain('344 direct, 287 numeric, 339 rows, 0 above limits')
-  expect(output).toContain('Refitted 50 results: 14 to 28 within limits, 581 unchanged')
+  expect(output).toContain('345 direct, 381 numeric, 353 rows, 0 above limits')
+  expect(output).toContain('Refitted 145 results: 16 to 33 within limits, 581 unchanged')
 })
 
 it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
@@ -26,6 +27,20 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
     const bars = readFileSync(dir + 'performance.svg', 'utf8')
     expect(bars.match(/ms \(1x\)<\/text>/g)).toHaveLength(8)
     expect(bars.match(/ms \([\d.]+x\)<\/text>/g)).toHaveLength(24)
+    expect(bars.match(/<title>R · /g)).toHaveLength(8)
+    expect(bars.match(/<title>webR · /g)).toHaveLength(6)
+    expect(bars).not.toMatch(/WLSMV\) · bfi|(?:潜在剖面分析|Latent profiles) · NeuroCog/)
+    const big = bars.split(' · BIG5</title>').slice(1)
+    expect(big).toHaveLength(2)
+    for (const row of big) {
+      expect(row).toMatch(/<title>PsychPen · [\d.]+ms \(1x\)<\/title>/)
+      expect(row).toContain('<title>R · ')
+      expect(row).toContain('<title>PsychPen (GPU) · ')
+      expect(row).not.toContain('<title>webR · ')
+    }
+    expect(bars).toContain('>PsychPen (GPU)</text>')
+    expect(bars.match(/<title>PsychPen \(GPU\) · /g)).toHaveLength(2)
+    expect(bars.match(/<rect [^>]*fill="#dc2626"/g)).toHaveLength(3)
     expect(bars).not.toMatch(/各组独立刻度|Separate scales|原生 R|native R/i)
   }
 })
@@ -52,7 +67,10 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
       .split('\n\n')
       .find((block) => /^\| (?:Method +\| Statistic|统计方法 +\| 统计量)/.test(block))
     const rows = table?.split('\n').slice(2) ?? []
-    expect(rows).toHaveLength(339)
+    expect(rows).toHaveLength(353)
+    expect(rows.find((line) => line.includes('BIG5') && /\| p +\|/.test(line))).toContain(
+      '3.01 × 10⁻¹⁵⁴¹⁷',
+    )
     const cells = rows.map((line) =>
       line
         .split('|')
@@ -68,27 +86,27 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
       '1.07 × 10⁻⁷<sup>b</sup>',
     ])
     expect(cells.find(([, stat]) => stat === 'ω')?.[3]).toBe('2.35 × 10⁻¹⁷')
-    for (const mark of 'abcdef') {
+    for (const mark of 'abcdefgh') {
       expect(cells.some((c) => c[5].endsWith('<sup>' + mark + '</sup>'))).toBe(true)
       expect(text).toContain('- <sup>' + mark + '</sup>')
     }
   }
 })
 
-it('77 组分别计分，组内全部通过才计入整组通过率，各组通过率按原值等权平均', () => {
+it('79 组分别计分，组内全部通过才计入整组通过率，各组通过率按原值等权平均', () => {
   const groups = readFileSync('docs/package-pass-rates.csv', 'utf8')
     .trim()
     .split('\n')
     .slice(1)
     .map((line) => line.split(','))
-  expect(groups).toHaveLength(77)
-  expect(new Set(groups.map((row) => row[0])).size).toBe(77)
+  expect(groups).toHaveLength(79)
+  expect(new Set(groups.map((row) => row[0])).size).toBe(79)
   const totals = [1, 2, 3, 4].map((i) => groups.reduce((sum, row) => sum + Number(row[i]), 0))
-  expect(totals).toEqual([1940, 1940, 1612, 1648])
+  expect(totals).toEqual([2130, 2130, 1650, 1690])
   for (const [i, all, average] of [
-    [2, 77, 1],
-    [3, 61, 0.8593551036954644],
-    [4, 62, 0.8742604469208748],
+    [2, 79, 1],
+    [3, 61, 0.8435829810418082],
+    [4, 62, 0.8597442935281514],
   ]) {
     const fractions = groups.map((row) => Number(row[i]) / Number(row[1]))
     expect(fractions.filter((v) => v === 1)).toHaveLength(all)
@@ -96,8 +114,8 @@ it('77 组分别计分，组内全部通过才计入整组通过率，各组通�
   }
   for (const name of ['README.md', 'README.zh-CN.md']) {
     const readme = readFileSync(name, 'utf8').replaceAll(/ +/g, ' ')
-    expect(readme).toContain('| 100.00% | 79.22% | 80.52% |')
-    expect(readme).toContain('| 100.00% | 85.94% | 87.43% |')
+    expect(readme).toContain('| 100.00% | 77.22% | 78.48% |')
+    expect(readme).toContain('| 100.00% | 84.36% | 85.97% |')
   }
 })
 
@@ -108,9 +126,44 @@ const readFields = (name: string) =>
     .slice(1)
     .map((line) => line.split(','))
 
+const big5 = readFileSync('docs/big5-precision.csv', 'utf8')
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map((line) => line.split(','))
+
+it('BIG5 两组各有一套独立参考值，CPU 和 GPU 分别核验，极小尾概率保留非零参考值', () => {
+  expect(big5).toHaveLength(190)
+  expect(new Set(big5.map(([m, f]) => m + '.' + f)).size).toBe(190)
+  for (const [id, total, primary] of [
+    ['WLSMVBig5', 159, 91],
+    ['LPABig5', 31, 4],
+  ] as const) {
+    const rows = big5.filter(([m]) => m === id)
+    expect(rows).toHaveLength(total)
+    expect(rows.filter(([, , section]) => section === 'primary')).toHaveLength(primary)
+    for (const [, field, , cpu, gpu, , , , , ref, drift, gap, gpuGap] of rows) {
+      expect(Number(drift)).toBeLessThanOrEqual(1e-30)
+      const discrete = ['df', 'count1', 'count2', 'one.parameters', 'parameters', 'bestK'].includes(
+        field,
+      )
+      const limit = discrete ? 0 : 1e-12 * Math.max(1, Math.abs(Number(ref)))
+      expect(Math.max(Number(gap), Number(gpuGap))).toBeLessThanOrEqual(limit)
+      if (discrete) expect([Number(cpu), Number(gpu)]).toEqual([Number(ref), Number(ref)])
+    }
+  }
+  const tails = big5.filter(([, f]) => /(^|\.)p$/.test(f))
+  expect(tails).toHaveLength(28)
+  for (const [, , , cpu, gpu, , , , , ref] of tails) {
+    expect(Number(ref.split('e')[0])).toBeGreaterThan(0)
+    expect([Number(cpu), Number(gpu), Number(ref)]).toEqual([0, 0, 0])
+  }
+})
+
 it('两份 README 的默认差值比例覆盖所有精度测试', () => {
   const adjusted = new Map(readFields('precision').map(([m, f, , , , , v]) => [m + '.' + f, v]))
   const values = [
+    ...big5.map(([m, f, , x, , r, v]) => [m, x, r, v, f]),
     ...lines.map((line) => {
       const [m, , , f, x, r] = line.split(',')
       return [m, x, r, adjusted.get(m + '.' + f) || r]
@@ -120,12 +173,16 @@ it('两份 README 的默认差值比例覆盖所有精度测试', () => {
   const above = values.filter(([, x, r]) => Math.abs(Number(x) - Number(r)) > 0.00005)
   expect(above.map(([m]) => m).toSorted()).toEqual([
     ...Array<string>(8).fill('LMM'),
+    'LPABig5',
     'Logistic',
     'Logistic',
     'Ordinal',
     'Ordinal',
+    ...Array<string>(27).fill('WLSMVBig5'),
   ])
-  expect(values.every(([, x, , v]) => Math.abs(Number(x) - Number(v)) < 0.00005)).toBe(true)
+  expect(values).toHaveLength(2130)
+  const remaining = values.filter(([, x, , v]) => Math.abs(Number(x) - Number(v)) > 0.00005)
+  expect(remaining.map(([m, , , , f]) => [m, f])).toEqual([['WLSMVBig5', 'chiSquare']])
   const rate = (100 * (1 - above.length / values.length)).toFixed(2) + '%'
   for (const file of ['README.md', 'README.zh-CN.md'])
     expect(readFileSync(file, 'utf8')).toContain(rate)

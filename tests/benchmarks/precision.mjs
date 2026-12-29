@@ -101,7 +101,7 @@ function quantity(method, f) {
   if (['CFA', 'CFAml', 'FIML', 'WLSMV'].includes(method)) {
     if (f === 'chiSquare' && method !== 'CFAml') return 'scaled'
     if (f.startsWith('std.')) return 'standardized'
-    if (/^[xN]\d/.test(f)) return f.endsWith('SE') ? 'loadingSE' : 'raw'
+    if (/^[xNEA]\d/.test(f)) return f.endsWith('SE') ? 'loadingSE' : 'raw'
   }
   if (method === 'Weighted') return f
   if (method === 'Ordinal' && /^N\d/.test(f)) return 'slope'
@@ -146,6 +146,8 @@ function statistic(method, key, lang) {
 }
 
 const notes = {
+  WLSMVBig5: 'g',
+  LPABig5: 'h',
   HLM: 'f',
   LMM: 'f',
   Ordinal: 'b',
@@ -170,6 +172,8 @@ function decimalParts(x) {
 }
 
 export function error(x, ref) {
+  // Tiny tail probabilities can have five-digit exponents.
+  if (x === 0) return Math.abs(Number(ref))
   const [a, i] = decimalParts(x)
   const [m, e = '0'] = ref.split('e')
   const b = BigInt(m.replace('.', ''))
@@ -204,7 +208,59 @@ export function boundFor(method, field, ref, sampleSize) {
   return 1e-12 * scaleFor(field, ref, sampleSize)
 }
 
-export function precisionResults(rows) {
+// A BIG5 statistic enters the aggregate once. Verify both implementations
+// against the reference before counting the CPU value in the common table.
+export function big5Precision(rows) {
+  const [header, ...lines] = readFileSync('docs/big5-precision.csv', 'utf8').trim().split(/\r?\n/)
+  assert.equal(
+    header,
+    'method,field,section,psychpen,gpu,R,adjustedR,rSource,referenceType,reference,relativeDrift,absError,gpuAbsError',
+  )
+  const primary = [],
+    expanded = []
+  const keys = new Set()
+  for (const line of lines) {
+    const cells = line.split(',')
+    const [m, f, section, x, gpu, r, adjusted, source, kind, ref, drift, gap, gpuGap] = cells
+    const key = m + '.' + f
+    const row = rows.get(m)
+    assert(cells.length === 13 && row?.sample === 'BIG5' && f && !keys.has(key), key)
+    keys.add(key)
+    assert(
+      [x, gpu, r, adjusted, ref, drift, gap, gpuGap].every((v) => v && Number.isFinite(+v)),
+      key,
+    )
+    assert(+drift >= 0 && +drift <= 1e-30, key)
+    const bound = boundFor(m, f, ref, row.n)
+    for (const [value, delta] of [
+      [x, gap],
+      [gpu, gpuGap],
+    ]) {
+      const e = error(+value, ref)
+      assert(e <= bound && Math.abs(e - Number(delta)) <= e * 1e-14, key)
+      if (+ref === 0 && Number(ref.split('e')[0]) !== 0) {
+        assert.equal(+value, 0, key)
+        assert.equal(delta.split('e')[1], ref.split('e')[1], key)
+        assert.equal(+delta.split('e')[0], +ref.split('e')[0], key)
+      }
+    }
+    if (section === 'primary') {
+      const dr = Math.abs(+x - Number(r))
+      row.maxR = Math.max(row.maxR, dr)
+      row.values.set(f, { psychpen: +x, r: +r, dr })
+      primary.push([m, f, x, kind, ref, gap, adjusted])
+    } else {
+      assert.equal(section, 'expanded')
+      expanded.push([m, f, x, r, source, adjusted, ref, gap])
+    }
+  }
+  assert.equal(rows.get('WLSMVBig5').values.size, 91)
+  assert.equal(rows.get('LPABig5').values.size, 4)
+  assert.equal(expanded.length, 95)
+  return { primary, expanded }
+}
+
+export function precisionResults(rows, primary) {
   const exceptions = []
   const adjustedR = { count: 0, before: 0, after: 0 }
   let largeDifferences = 0,
@@ -216,8 +272,7 @@ export function precisionResults(rows) {
     .split(/\r?\n/)
   assert.equal(header, 'method,field,psychpen,referenceType,reference,absError,adjustedR')
   const detail = new Map()
-  for (const line of lines) {
-    const cells = line.split(',')
+  for (const cells of [...lines.map((line) => line.split(',')), ...primary]) {
     const [m, f, x, kind, ref, gap, adjusted] = cells
     const k = m + '.' + f
     const original = rows.get(m)?.values.get(f)
@@ -236,8 +291,11 @@ export function precisionResults(rows) {
       largeDifferences++
       if (e < rError) closer++
     }
-    // The two very large samples have true p values below binary64 range.
+    // Some large samples have true p values below binary64 range.
+    let tiny
     if (Number(ref) === 0 && Number.parseFloat(ref.split('e')[0]) !== 0) {
+      const [mantissa, power] = gap.split('e').map(Number)
+      tiny = { mantissa, power }
       assert.equal(original.psychpen, 0, k)
       assert.equal(gap.split('e')[1], ref.split('e')[1], k)
       assert.equal(Number(gap.split('e')[0]), Number(ref.split('e')[0]), k)
@@ -254,6 +312,7 @@ export function precisionResults(rows) {
     }
     detail.set(k, {
       kind,
+      tiny,
       e,
       dr,
       errors: [e, rError, adjustedError],
@@ -276,17 +335,27 @@ export function precisionResults(rows) {
 
 function aggregate(rows, detail) {
   const groups = new Map()
-  for (const [id, label] of labels) {
+  for (const id of [...labels.keys(), 'WLSMVBig5', 'LPABig5']) {
+    const base = id.replace(/Big5$/, '')
+    const label = labels.get(base).map((v) => (base === id ? v : v + ' · BIG5'))
     for (const [field, v] of rows.get(id).values) {
       const d = detail.get(id + '.' + field)
       assert(d, id + '.' + field)
-      const stat = quantity(id, field)
+      const stat = quantity(base, field)
       const key = label[1] + '.' + stat
       if (!groups.has(key))
         groups.set(key, { label, id, stat, kind: d.kind, gap: 0, defaultR: 0, adjustedR: d.dr })
       const g = groups.get(key)
       assert(g.kind === d.kind && (g.adjustedR === null) === (d.dr === null), key)
       g.gap = Math.max(g.gap, d.e)
+      // Preserve the leading digits of probabilities outside the binary64 range.
+      if (
+        d.tiny &&
+        (!g.tiny ||
+          d.tiny.power > g.tiny.power ||
+          (d.tiny.power === g.tiny.power && d.tiny.mantissa > g.tiny.mantissa))
+      )
+        g.tiny = d.tiny
       g.defaultR = Math.max(g.defaultR, v.dr)
       if (d.dr !== null) g.adjustedR = Math.max(g.adjustedR, d.dr)
     }
@@ -317,13 +386,13 @@ export function precisionTable(groups, lang) {
         '与 R（调整后）之差',
       ]
   const lines = [render(header), render(['---', '---', '---:', '---:', '---:', '---:'])]
-  for (const { label, id, stat, kind, gap, defaultR, adjustedR } of groups) {
+  for (const { label, id, stat, kind, gap, tiny, defaultR, adjustedR } of groups) {
     lines.push(
       render([
         label[lang],
         statistic(id, stat, lang),
-        kind === 'direct' ? difference(gap) : '–',
-        kind === 'numeric' ? difference(gap) : '–',
+        kind === 'direct' ? difference(gap, tiny) : '–',
+        kind === 'numeric' ? difference(gap, tiny) : '–',
         difference(defaultR),
         adjustedR === null ? '–' : difference(adjustedR) + '<sup>' + notes[id] + '</sup>',
       ]),

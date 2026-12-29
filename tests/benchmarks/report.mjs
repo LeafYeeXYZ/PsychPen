@@ -5,12 +5,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { cfaSummary } from './cfa.mjs'
 import { bars } from './charts.mjs'
 import { rateTable, summarize } from './expanded/summary.mjs'
-import { precisionResults, precisionTable } from './precision.mjs'
-import { cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
+import { big5Precision, precisionResults, precisionTable } from './precision.mjs'
+import { addBig5Timings, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
 
 const check = process.argv[2] === '--check'
 const rows = results('docs')
 const extended = cfaSummary(rows)
+addBig5Timings(rows)
+const big5 = big5Precision(rows)
 const {
   detail,
   groups: precision,
@@ -21,8 +23,8 @@ const {
   exceptions,
   direct,
   numeric,
-} = precisionResults(rows)
-const full = summarize(rows, detail)
+} = precisionResults(rows, big5.primary)
+const full = summarize(rows, detail, big5.expanded)
 const passFile = 'docs/package-pass-rates.csv'
 if (check) assert.equal(readFileSync(passFile, 'utf8'), full.csv, passFile)
 else writeFileSync(passFile, full.csv)
@@ -45,9 +47,12 @@ const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
-const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR)).length
+const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR ?? Infinity)).length
 function speedup(engine) {
-  const ratios = all.map(({ time }) => time[engine] / time.psychpen).toSorted((a, b) => a - b)
+  const ratios = all
+    .filter(({ time }) => time[engine] !== undefined)
+    .map(({ time }) => time[engine] / time.psychpen)
+    .toSorted((a, b) => a - b)
   const mid = ratios.length >> 1
   return ratio(ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2)
 }

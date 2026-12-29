@@ -1,4 +1,6 @@
 import { tx } from '../locale.ts'
+import type { Compute } from './compute.ts'
+import { profileStarts, type Start } from './profileStarts.ts'
 /** 局部独立的连续高斯混合。数据按列存储，在标准化尺度上优化以便统一检查方差退化。 */
 export interface ProfileInput {
   columns: Float64Array[]
@@ -72,19 +74,22 @@ function fit(
   varying: boolean,
   random: () => number,
   refine?: Fit,
+  warm?: Start,
+  seed?: Float64Array,
 ): Fit | undefined {
   const p = x.length,
     n = x[0].length
-  const means = refine?.means.slice() ?? initialize(x, k, random)
+  const init = refine ?? warm
+  const means = init?.means.slice() ?? seed?.slice() ?? initialize(x, k, random)
   if (!means) return
-  const variances = refine?.variances.slice() ?? new Float64Array(k * p).fill((n - 1) / n)
-  const prior = refine?.prior.slice() ?? new Float64Array(k).fill(1 / k)
+  const variances = init?.variances.slice() ?? new Float64Array(k * p).fill((n - 1) / n)
+  const prior = init?.prior.slice() ?? new Float64Array(k).fill(1 / k)
   const posterior = new Float64Array(n * k)
   const weights = new Float64Array(k)
   const normalizer = new Float64Array(k)
   const precision = new Float64Array(k * p)
   const tolerance = refine ? 1e-14 : 1e-9
-  const limit = refine ? 250 : 500
+  const limit = refine ? 250 : 500 - (warm?.iterations ?? 0)
   let change = Infinity
   let previous = -Infinity
   for (let step = 1; step <= limit; step++) {
@@ -161,7 +166,7 @@ function fit(
         prior,
         posterior,
         ll,
-        iterations: step + (refine?.iterations ?? 0),
+        iterations: step + (init?.iterations ?? 0),
       }
     }
     if (weights.some((v) => v < 1e-8)) return
@@ -233,6 +238,12 @@ function classify(solution: Fit) {
   }
 }
 
+// Include the original and standardized data, best and current posteriors,
+// one retained model, and the index/label arrays. Starts share work space.
+export function profileFitsMemory(n: number, p: number, k: number) {
+  return 8 * n * (2 * p + 4 * k + 5) <= 512 * 1024 ** 2
+}
+
 function standardize(column: Float64Array) {
   const n = column.length
   const mean = column.reduce((s, x) => s + x, 0) / n
@@ -245,11 +256,48 @@ function standardize(column: Float64Array) {
   return { mean, sd }
 }
 
-export function estimateProfiles(input: ProfileInput, progress?: (message: string) => void) {
+/** @inline */
+type Progress = (message: string) => void
+type Seeds = { initial: Float64Array[]; starts: (Start | undefined)[] }
+export function estimateProfiles(input: ProfileInput, progress?: Progress) {
+  return estimate(input, input.columns.map(standardize), progress)
+}
+
+/** Parallelize early EM iterations. Recheck each start and refine the winner in double precision. */
+export async function acceleratedProfiles(
+  input: ProfileInput,
+  compute: Compute,
+  progress?: Progress,
+) {
+  const columns = input.columns.map((x) => x.slice())
+  const scales = columns.map(standardize)
+  const batches = new Map<number, Seeds>()
+  for (let k = 2; k <= input.maxClasses; k++) {
+    progress?.(tx('拟合 {0} 类模型', 'Fitting {0} classes', k))
+    const random = generator(input.seed + Math.imul(k, 2654435761))
+    const initial: Float64Array[] = []
+    for (let i = 0; i < input.starts; i++) {
+      const means = initialize(columns, k, random)
+      if (!means) break
+      initial.push(means)
+    }
+    if (initial.length === input.starts) {
+      const starts = await profileStarts(columns, k, input.varying, initial, compute)
+      batches.set(k, { initial, starts })
+    }
+  }
+  return estimate({ ...input, columns }, scales, progress, batches)
+}
+
+function estimate(
+  input: ProfileInput,
+  scales: ReturnType<typeof standardize>[],
+  progress?: Progress,
+  batches?: Map<number, Seeds>,
+) {
   const { columns, maxClasses, seed, starts, selected, varying, standardized } = input
   const p = columns.length,
     n = columns[0].length
-  const scales = columns.map(standardize)
   const adjustment = standardized ? 0 : n * scales.reduce((s, v) => s + Math.log(v.sd), 0)
   let chosen: Fit | undefined,
     lowest = Infinity,
@@ -259,6 +307,7 @@ export function estimateProfiles(input: ProfileInput, progress?: (message: strin
     const attempts = k === 1 ? 1 : starts
     const random = generator(seed + Math.imul(k, 2654435761))
     let best: Fit | undefined
+    let winner = -1
     const likelihoods: number[] = []
     for (let start = 0; start < attempts; start++) {
       progress?.(
@@ -270,13 +319,41 @@ export function estimateProfiles(input: ProfileInput, progress?: (message: strin
           attempts,
         ),
       )
-      const result = fit(columns, k, varying, random)
+      const batch = batches?.get(k),
+        warm = batch?.starts[start]
+      let result = fit(columns, k, varying, random, undefined, warm, batch?.initial[start])
+      if (!result && warm)
+        result = fit(columns, k, varying, random, undefined, undefined, batch?.initial[start])
       if (!result) continue
       likelihoods.push(result.ll)
-      if (!best || result.ll > best.ll) best = result
+      if (!best || result.ll > best.ll) {
+        best = result
+        winner = start
+      }
     }
     // 在相同停止条件下比较各起点，再对最优解继续迭代。
+    // The winning fit starts from the original seed in Float64. In particular,
+    // never report an approximate fixed point when refinement hits its cap.
+    const batch = batches?.get(k)
+    if (best && batch?.starts[winner]) {
+      const replay = fit(columns, k, varying, random, undefined, undefined, batch.initial[winner])
+      if (
+        !replay ||
+        Math.abs(replay.ll - best.ll) > 1e-5 ||
+        likelihoods.some((ll) => ll > replay.ll + 1e-6)
+      ) {
+        batches?.delete(k)
+        k--
+        continue
+      }
+      best = replay
+    }
     const peak = best?.ll ?? NaN
+    if (batches?.has(k) && likelihoods.some((l) => Math.abs(Math.abs(l - peak) - 1e-4) < 1e-6)) {
+      batches.delete(k)
+      k--
+      continue
+    }
     const repeated = likelihoods.filter((l) => Math.abs(l - peak) <= 1e-4).length
     if (best && k > 1) {
       const refined = fit(columns, k, varying, random, best)

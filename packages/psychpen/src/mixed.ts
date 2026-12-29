@@ -104,7 +104,7 @@ export function linearMixedModel(y: number[], group: Group[], options: MixedOpti
   }
 }
 
-export function withinVariation(values: number[], ids: number[], count: number) {
+export function withinVariation(values: number[] | Float64Array, ids: number[], count: number) {
   const first = new Map<number, number>()
   const varying = new Set<number>()
   values.forEach((value, i) => {

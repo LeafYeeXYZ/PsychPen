@@ -72,6 +72,24 @@ function denominatorDf(fixed: Float64Array[], { order, begin, count }: Groups) {
   return df
 }
 
+// Carry only R from [X, y] between panels. Early panels may lack entire groups
+// or time points, so apply the rank test only to the final factor.
+export function mixedQr(columns: Float64Array[], panel = 16384) {
+  const m = columns.length,
+    n = columns[0].length
+  if (n * m <= 2_000_000 && n <= panel * 16) return columns.map((col) => col.slice())
+  const qr = columns.map(() => new Float64Array(panel + m))
+  for (let start = 0; start < n; start += panel) {
+    const count = Math.min(panel, n - start)
+    for (let j = 0; j < m; j++) {
+      qr[j].set(columns[j].subarray(start, start + count), m)
+      if (count < panel) qr[j].fill(0, m + count)
+    }
+    for (let j = 0; j < m; j++) reflect(qr, j, 0)
+  }
+  return qr.map((col) => col.slice(0, m))
+}
+
 export function prepare(input: MixedInput, groups: Groups) {
   const { fixed, slope, time, outcome, method } = input
   const n = outcome.length,
@@ -82,7 +100,7 @@ export function prepare(input: MixedInput, groups: Groups) {
     random = slope && standardized(slope)
   const x = [new Float64Array(n).fill(1), ...terms.map((col) => col.x)]
   // 先扣除 OLS 拟合值，避免剖面似然中的两个大平方和相减。最终还原系数与尺度。
-  const qr = [...x.map((col) => col.slice()), y.x.slice()]
+  const qr = mixedQr([...x, y.x])
   for (let j = 0; j < p; j++)
     if (!reflect(qr, j))
       throw new Error(

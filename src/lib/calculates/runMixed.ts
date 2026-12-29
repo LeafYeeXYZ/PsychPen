@@ -16,6 +16,6 @@ export function runMixed(input: MixedInput, signal: AbortSignal) {
       }),
     input,
     signal,
-    transfer,
+    [...new Set(transfer)],
   )
 }

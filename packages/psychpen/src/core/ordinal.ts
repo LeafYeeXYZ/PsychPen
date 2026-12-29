@@ -6,7 +6,10 @@ export const density = (x: number) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Mat
 export const normalQuantile = p2z
 
 export function ordinalColumn(values: ArrayLike<number>) {
-  const levels = [...new Set(Array.from(values))].toSorted((a, b) => a - b)
+  // The number of levels is bounded even when the survey has millions of rows.
+  const distinct = new Set<number>()
+  for (let i = 0; i < values.length && distinct.size <= 8; i++) distinct.add(values[i])
+  const levels = [...distinct].toSorted((a, b) => a - b)
   if (levels.length < 2 || levels.length > 8)
     throw new Error(
       tx('有序题应有 2 至 8 个有效类别', 'Ordinal items need 2–8 observed categories'),
