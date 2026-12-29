@@ -61,7 +61,7 @@ const sameTable = (value) => value.replaceAll(/ +/g, ' ').replaceAll(/-{3,}/g, '
 const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量).*?(?:\n\|[^\n]*)+/m
 for (const lang of [0, 1]) {
   const base = lang ? 'readme/en/' : 'readme/'
-  const file = lang ? 'docs/en/benchmarks.md' : 'docs/benchmarks.md'
+  const file = lang ? 'docs/benchmarks.md' : 'docs/zh-CN/benchmarks.md'
   let source = read(file)
   for (const [pattern, markdown] of [
     [precisionPattern, precisionTable(precision, lang)],

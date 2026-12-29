@@ -1,39 +1,21 @@
-[使用手册](README.md) · [分析记录与复算](records.md) · [统计方法](statistics.md)
+[User guide](README.md) · [简体中文](zh-CN/publication.md)
 
-# 编排与导出报告
+# Build and export a report
 
-统计完成并存入本机后，点结果区的「编排报告」即可处理本次结果。合并多次结果时，打开「分析记录」勾选多条。
+In **Analysis history**, select the results to include and choose **Build report**. Pick tables and figures, arrange them in reading order and add captions or notes.
 
-窄屏上「图表」列出各项，点名称预览，勾选框决定是否纳入导出。「编辑」里可调小数位、星号、来源、标题、注释和顺序。「预览」可复制表格。切换这三个视图会保留修改，关闭或返回记录前要先保存文件。
+## Include a plot
 
-## 加入独立绘图
+In **Plots**, generate a figure and select **Add to report**. The figure belongs to the current dataset and session. Export before refreshing or changing the data. If the settings change, regenerate the figure or undo the changes.
 
-在[绘图](plots.md)页点「生成」，核对图下的数据表，点「加入报告」。点「编排报告」可单独导出这些图。在统计结果或分析记录中打开编排时，也可将它们与统计表和配图一起排序。要移除独立图，在编辑区点「从报告中移除此图」。
+## Try a regression report
 
-独立图只保留在本次页面内。更换数据、筛选或缺失值规则后，已加入的独立图会清空。请在更改数据、刷新或关闭前导出。历史分析记录仍按原有规则保存。
+Open **Statistics practice**. Fit a linear regression predicting Posttest from Pretest. Add a scatter plot with a linear trend. Check that both use the same variables and observations. In the report, place the coefficient table next to the figure and state the interval level in the caption.
 
-有相应参数时，可从相关分析带入热图，从混合设计方差分析带入分组折线图。线性回归的系数图使用模型表保存的未舍入数值。需要时在编排中勾选「回归系数图」。旧记录缺少区间时，请先复算。
+## Choose a format
 
-## 用练习数据试一次
+- **Word** keeps tables editable and embeds figures.
+- **Markdown** includes the selected results and figures in the exported document.
+- Use the table export for further work in a spreadsheet.
 
-1. 在「数据」页点击「打开示例数据」右侧的箭头，选择「统计练习」。已有数据时，可用另一个浏览器窗口的隐私模式练习。
-2. 用「描述统计」选择动机、效能和投入，勾选有效值数、均值和标准差。再用「Pearson 相关检验」选择同样三列，设 α = .05，选择 Holm 校正。
-3. 点「分析记录」，勾选这两条，点「编排报告」。勾选决定是否导出，点标题可选中一项、改标题、写注释或上下移动。预览按当前顺序编号。表、图和整份报告分别计数。
-4. 将小数位改成五位。动机与投入的相关为 .48056，95% 区间为 [.37686, .57236]，有效样本 240 人。用「复制表格」粘贴到电子表格，或下载 Word 和 Markdown 核对这一行。
-5. 可以继续用「分块回归」预测投入。第一块放前测，第二块放动机、效能。勾选新记录，保留模型比较、最终模型系数和需要的图，写明样本范围及分析目的。
-
-## 如何保留计算精度
-
-从 3.9 起，新算的描述统计、Pearson、Spearman、偏相关、一元和多元线性回归、分块回归、调节、简单中介、多重中介与有调节的中介，共 11 个入口保留表格数值。估计值、概率、置信区间、样本口径、校正方式与脚注分别保存。界面报告默认三位，编排可选二至六位。极小的非零回归系数用科学记数法。p 值至少保留三位，星号用未取整的 p 值判定。若有校正，核对相应列名与表注。
-
-- 「复制表格」复制整张表，包含预览时未翻到的行。粘贴时用制表符分列。
-- 「复制未取整数值」使用计算得到的数值，不带显著性星号，区间上下限与合并显示的多项系数分列。文本中可能被电子表格识别为公式的前缀会加单引号。目标软件可能再次格式化数字。
-- 旧记录和其他入口按整份报告加入，沿用原有精度和标记。Word 会把原报告中的 Markdown 表格转为可编辑单元格。需要调整旧结果的精度时，可对上述 11 种方法按原步骤复算后使用新记录。
-
-## 复核与分享
-
-编排不会更改原报告。列表按记录从早到晚排列。留意历史结果、软件版本、筛选、缺失处理、计分、宽长转换与完整行数差异。筛选后行数不一定等于实际估计使用的样本量。可以逐表写明纳入标准和局限，或在「文末说明」补充统一说明。离开编排后不会保存此次标题、排序和注释，先下载文件再返回。
-
-Word 使用原生表格，跨页重复表头，过宽时分成续表并保留标识列。Word 配图以 PNG 嵌入。修改图表后重新导出即可更新图片。Markdown 配图以数据地址嵌入，平台隐藏图片时可另存 PNG。分享前请核对标题、变量名、筛选备注和散点图中的个人信息。
-
-助手的自由文本解读不进入编排。需要回到具体计算时，参阅[核对助手引用](assistant.md#核对解读来源)。
+Check variable labels, displayed precision and notes in the saved file. Keep the [analysis steps](records.md) for reruns.

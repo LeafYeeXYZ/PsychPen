@@ -1,64 +1,64 @@
-[使用手册](README.md) · [English](en/plots.md) · [编排报告](publication.md)
+[User guide](README.md) · [简体中文](zh-CN/plots.md)
 
-# 绘图
+# Plots
 
-打开「选择示例数据」中的「统计练习」。用这份 [240 人模拟数据](../public/practice.csv)绘制分组折线图，可以看到训练组的平均成绩从 65.00 分升到 69.91 分，对照组从 65.62 分变为 65.29 分。
+Open **Statistics practice** in English. In these 240 simulated records, the training group mean rises from 65.00 to 69.91. The control group mean changes from 65.62 to 65.29.
 
-1. 在「绘图」左上角搜索「分组折线图」，选择「被试内变量」。
-2. 依次选择「前测」「中测」「后测」，分组变量选「组别」，Y 轴标签填「平均成绩（分）」。
-3. 保留「均值」和「均值的 95% 置信区间」，点「生成」。在「查看图表数据」核对每组、每个时点的人数和区间端点。
-4. 选择 SVG、PNG 300 dpi 或 PNG 600 dpi，点「保存图片」。要和统计表放在一起，点「加入报告」。
+1. In **Plots**, search for **Grouped line chart** and choose **By variable**.
+2. Select `Pretest`, `Midtest` and `Posttest` in order. Use `Group` to split the lines and enter “Mean score” as the Y-axis label.
+3. Keep **Mean** and **95% CI for the mean**. Select **Plot**, then **View figure data** to check sample sizes and interval limits.
+4. Choose SVG, PNG 300 dpi or PNG 600 dpi and select **Save image**. To include the figure alongside statistical tables, choose **Add to report**.
 
-![两组各 120 人的三次测量均值和 95% 置信区间](../readme/figures/line.png)
+![Three means and 95% confidence intervals for each group of 120 participants](../readme/en/figures/line.png)
 
-空心方点与虚线表示对照组，实心圆点与实线表示训练组。同一时点的组别略微错开。误差棒分别描述每个均值的精度。要判断两组的变化是否不同，在「统计」中检验混合设计方差分析的组别与时间交互效应。
+The dashed line with open squares shows the control group. The solid line with filled circles shows the training group. A small horizontal offset separates the error bars. Each interval describes a single mean. To compare changes between groups, test the group-by-time interaction in a mixed ANOVA.
 
-## 按问题选图
+## Choose a figure
 
-按研究问题选择图形。图中的符号、线型和灰度可以区分不同组别。要核对具体数值，点击图下方的「查看图表数据」。
+Choose a plot for your research question. Symbols, line styles and shading distinguish groups. Select **View figure data** below the plot to check exact values.
 
-| 想看什么             | 选择                                         | 在统计练习中试一试                                                                                |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 总体变化             | 基础折线图                                   | 按顺序选前测、中测、后测。均值还可换成计数、中位数、最小值、最大值或总和。                        |
-| 各组趋势             | 分组折线图                                   | 再选组别。旧名称「堆叠折线图」仍可搜索，各组独立作图。                                            |
-| 个人变化             | [配对连线图](../readme/figures/paired.png)   | 每人一行，按时间选 2 至 16 列，指定编号后会检查完整记录中的重复编号。细线连个人，粗线连均值。     |
-| 多列个人记录         | 平行折线图                                   | 依次选组别、前测、后测、投入。各轴有独立刻度，线段斜率不能当作差值。                              |
-| 各组均值             | 基础柱状图                                   | 选「被试间变量」，X 轴用组别，Y 轴用后测。柱上可标均值及标准差。                                  |
-| 分组比较多列         | 分组柱状图                                   | 按组别并列展示前测、中测、后测。只用所选变量都有效的记录。                                        |
-| 两列的关系           | [基础散点图](../readme/figures/point.png)    | X 选动机，Y 选投入。可按组别分别拟合，每张图最多 4 组。                                           |
-| 多列的两两关系       | 散点图矩阵                                   | 选 2 至 6 个数值变量。各格共用完整样本，按列读 X、按行读 Y。                                      |
-| 相关方向和大小       | 相关热图                                     | 选动机、效能、投入等 2 至 20 列。选择 Pearson 或 Spearman，按需要校正多重比较。                   |
-| 两个分类交叉的数值   | 分组热图                                     | 年级作列、组别作行、后测取均值。单元格的横线表示没有有效观测。                                    |
-| 连续变量的分布       | [直方图](../readme/figures/hist.png)         | 选投入，保留自动分箱，也可指定箱数或组距。选择密度后可叠加核密度曲线。                            |
-| 中位数、离散和离群值 | 基础箱线图                                   | 比较前测、中测、后测，可显示原始点。水平方向轻微错开，重复生成时位置一致。                        |
-| 分布形状与个体差异   | 小提琴图                                     | 选「被试间变量」，按年级比较投入。勾选「显示雨云图和观测点」可同时保留密度、箱线和原始值。        |
-| 分位数偏离           | Q–Q 图                                       | 将前测和标准正态分位数比较，或比较两列。可标准化，虚线通过两组对应的四分位点。                    |
-| 效应量及其区间       | 森林图                                       | 另备项目名、估计值、下限和上限四列。差值的参照线通常设为 0，比值可设为 1。只绘制输入区间。        |
-| 调节效应             | [调节效应区间图](../readme/figures/jn.png)   | X 选动机、W 选支持、Y 选投入。Johnson–Neyman 临界点标示条件斜率区间与零相交的位置。               |
-| 各题作答构成         | [李克特分布图](../readme/figures/likert.png) | 选动机 1 至 4 和效能 1 至 4。设置最低分和等级数，每题按有效回答计算，奇数等级的中间选项跨零居中。 |
-| 类别构成             | 基础饼图                                     | 选年级，显示计数和百分比。按图例顺序从正上方顺时针读取，最多 8 类。                               |
+| Question                                         | Plot                                               | Example or inputs                                                                                                                                                                        |
+| ------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How does a summary change?                       | Line chart                                         | Select the three tests in order. Choose mean, median, count, minimum, maximum or sum.                                                                                                    |
+| Do groups follow different trends?               | Grouped line chart                                 | Split the series by Group. Searching for “stacked line” still finds this option.                                                                                                         |
+| How does each participant change?                | [Paired plot](../readme/en/figures/paired.png)     | Use one row per participant and 2–16 ordered measures. Select ID to check for duplicates among complete cases. Thin lines connect observations. The thick line connects means.           |
+| How do profiles vary across variables?           | Parallel coordinates                               | Select Group, Pretest, Posttest and Engagement. Each axis has its own scale. Slopes between axes have no common unit.                                                                    |
+| How do means compare?                            | Bar chart                                          | Choose **By group**. Use Group on X and Posttest on Y. Labels can show the mean and SD.                                                                                                  |
+| How do several measures compare by group?        | Grouped bar chart                                  | Use Group and the three tests. All selected values must be present for a row to contribute.                                                                                              |
+| How are two variables related?                   | [Scatter plot](../readme/en/figures/point.png)     | Use Motivation on X and Engagement on Y. Fit separate curves for up to four groups.                                                                                                      |
+| Which patterns recur across pairs?               | Scatterplot matrix                                 | Select 2–6 numeric columns. Each cell uses the same complete cases. Read X by column and Y by row.                                                                                       |
+| How strong are the correlations?                 | Correlation heatmap                                | Select 2–20 variables, including Motivation, Efficacy and Engagement. Choose Pearson or Spearman and a correction for multiple testing.                                                  |
+| How do values vary across two categories?        | Grouped heatmap                                    | Use Grade for columns, Group for rows and the mean of Posttest for each cell. A dash marks a cell without valid observations.                                                            |
+| Where do observations concentrate?               | [Histogram](../readme/en/figures/hist.png)         | Choose Engagement. Use automatic bins or specify a count or width. On the density scale, add a kernel density curve.                                                                     |
+| How do medians and spreads differ?               | Box plot                                           | Compare the three tests. Add raw observations with reproducible horizontal offsets.                                                                                                      |
+| What shape does each distribution have?          | Violin plot                                        | Compare Engagement by Grade. Choose **Raincloud with individual points** for a half density, box plot and raw observations.                                                              |
+| How closely do quantiles agree?                  | Q–Q plot                                           | Compare Pretest with the standard normal or compare two columns. Optionally standardize the samples. The reference line joins the corresponding quartiles.                               |
+| How precise are several estimates?               | Forest plot                                        | Supply a separate table of labels, estimates and lower and upper limits. A common reference is 0 for differences or 1 for ratios. The plot draws the supplied intervals without pooling. |
+| Where does a conditional slope differ from zero? | [Johnson-Neyman plot](../readme/en/figures/jn.png) | Choose Motivation as X, Support as continuous W and Engagement as Y. Inside the observed range of W, cutoffs mark where a confidence limit crosses zero.                                 |
+| How do response distributions vary?              | [Likert chart](../readme/en/figures/likert.png)    | Select Motivation1–4 and Efficacy1–4. Enter the lowest score and number of levels. Percentages use valid responses for each item. An odd scale centers the middle option on zero.        |
+| What share belongs to each category?             | Pie chart                                          | Choose Grade. Counts and percentages follow legend order clockwise from the top. Use up to eight categories.                                                                             |
 
-原三维图的两个用途分别由分组热图和散点图矩阵覆盖。两个分类维度和一列数值可用前者，三个连续变量可用后者检查两两关系。
+For data previously shown in 3D, use a grouped heatmap for two categorical dimensions and a value, or a scatterplot matrix for three continuous variables.
 
-## 样本、区间和拟合
+## Samples, uncertainty and fits
 
-「被试内变量」按选择顺序比较多列。「被试间变量」用一列分类和一列数值。折线图默认逐时点计算，可勾选「只纳入各时点均有效的被试」固定样本。没有观测的均值留空并断开连线。配对连线图只画完整配对。
+**By variable** compares columns in selection order. **By group** uses a category and a numeric column. Line charts summarize available values at each occasion by default. Choose **Use complete cases across occasions** for a fixed sample. Missing means leave gaps. Paired plots require complete measurements.
 
-- **误差棒**可选标准差的指定倍数、一个标准误或均值的 95% 置信区间。后者按样本标准差和自由度为 n − 1 的 t 分布计算。单人组没有样本标准差，不画误差棒。柱状图始终保留零基线。
-- **散点图**可拟合线性、对数、指数或二次曲线。对数拟合要求 X 为正，指数拟合要求 Y 为正。线性拟合可显示均值响应的逐点 95% 置信带，每组至少需要 3 对观测。单次新观测的预测范围通常更宽。
-- **相关热图**与相关检验共用完整记录和未舍入的结果。色块越深，相关系数绝对值越大。可选不校正、Holm、Bonferroni 或 BH 校正，星号按所选口径的 p < .05 标记。
-- **分布图**的箱体覆盖中间 50% 的观测，须止于 1.5 倍四分位距范围内的最远观测。小提琴图各组的密度按各自峰值缩放。直方图各箱左闭右开，末箱包含上界。
+- **Error bars** can show a multiple of the sample SD, one SE or a 95% t interval for a mean with n − 1 degrees of freedom. A single observation has no sample SD or error bar. Bar charts retain the zero baseline.
+- **Trend lines** can be linear, logarithmic, exponential or quadratic. Logarithmic fits require positive X. Exponential fits require positive Y. With at least three pairs per group, a linear fit can show a pointwise 95% confidence band for the mean response. A prediction interval for one new observation is usually wider.
+- **Correlation heatmaps** use the same complete cases and unrounded values as the corresponding analysis. Darker cells show greater absolute correlation. Stars mark p < .05 using the selected correction (none, Holm, Bonferroni or BH).
+- **Distributions** use boxes spanning the middle 50% and whiskers ending at the most extreme observations within 1.5 interquartile ranges of the box. Violin widths scale to each group's peak density. Histogram bins include their lower boundary. Only the final bin includes its upper boundary.
 
-![六个变量的 Pearson 相关和 Holm 校正结果](../readme/figures/corr.png)
+![Pearson correlations among six variables with Holm-adjusted significance](../readme/en/figures/corr.png)
 
-动机与投入的相关为 .481，Holm 校正后 p < .001。以下雨云图展示三个年级的投入得分，每个年级有 80 条有效记录。
+Motivation and Engagement have r = .481, Holm-adjusted p < .001. The raincloud plot below shows the 80 Engagement scores in each grade.
 
-![三个年级的投入得分，按高一、高二、高三排序](../readme/figures/rain.png)
+![Engagement scores by grade with density, quartiles and individual observations](../readme/en/figures/rain.png)
 
-## 版式、保存与报告
+## Layout, export and reports
 
-- 在「版式与图注」设置图题、图宽、精度、图例和补充图注。图宽默认 150 mm，可在 80 至 220 mm 之间调整。先选的组别排在前面，其他组保留默认顺序。数值组按升序排列，文字组按中文自然顺序排列。
-- 数字和拉丁字母用 Maple Mono，中文用寒蝉圆黑体。SVG 保留文字并内嵌用到的字体分片。若目标软件不读取 SVG 内嵌字体，可改用 PNG。导入的生僻字超出字库时，预览会提示核对。密集图中重合的点可能合并显示，统计量使用全部有效记录。
-- 改动设置后，旧图暂停下载和加入报告。重新生成或撤销设置后再保存。切换图形可恢复本次页面的草稿。更换数据、筛选、缺失值或插值规则后需按新样本生成。
-- 部分统计结果可直接带入绘图参数。例如从 Pearson 相关生成热图，从混合设计方差分析生成分组折线图。一元、多元和分块线性回归可查看回归系数图，展示非标准化系数和 95% 置信区间，省略截距。
-- 「加入报告」将图加入[本次编排](publication.md)。可以单独编排，也可以和分析记录一起导出 Word 或 Markdown。独立图只在当前页面和数据版本内保留，请在刷新、关闭或更改数据前导出。
+- In **Layout and notes**, set a title, width, decimal places, legend position and note. Width defaults to 150 mm and accepts 80–220 mm. Selected categories come first. Others retain their default order.
+- Latin letters and numbers use Maple Mono. Chinese labels use Chill Round Gothic. SVG preserves text and embeds the font subsets used by the figure. Choose PNG for editors that ignore embedded SVG fonts. Check the on-screen warning if the local fonts lack a character. Dense points can overlap or merge on screen. Summary statistics retain all valid observations.
+- After changing settings, regenerate or undo before saving or adding a figure to a report. Switching plot types preserves drafts in the current tab. Changes to data, filters, missing values or imputation require a new plot.
+- Some results open a plot with the variables already selected. Try a Pearson heatmap or a grouped line chart from mixed ANOVA. Simple, multiple and hierarchical linear regression results can show unstandardized coefficients and 95% confidence intervals, excluding the intercept.
+- **Add to report** lets you arrange figures alone or with saved analyses. Export Word or Markdown before changing the data, refreshing or closing the tab. Standalone figures belong to the current page and data version.

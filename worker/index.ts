@@ -2,16 +2,22 @@
 export default {
   fetch(request: Request) {
     const url = new URL(request.url)
-    const old = /^\/docs\/(en\/)?(performance|verification|development)(?:\/index\.html|\/)?$/.exec(
-      url.pathname,
-    )
-    if (old && (request.method === 'GET' || request.method === 'HEAD')) {
-      const language = old[1] ?? ''
-      const destination =
-        old[2] === 'development'
-          ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/' + language + 'development.md'
-          : new URL('/docs/' + language + 'benchmarks/', url).href
-      return Response.redirect(destination, 301)
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const path = url.pathname.replace(/^\/docs\/en(?:\/|$)/, '/docs/')
+      const old =
+        /^\/docs\/(zh-CN\/)?(performance|verification|development)(?:\/index\.html|\/)?$/.exec(path)
+      if (old) {
+        const language = old[1] ?? ''
+        const destination =
+          old[2] === 'development'
+            ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/' + language + 'development.md'
+            : new URL('/docs/' + language + 'benchmarks/', url).href
+        return Response.redirect(destination, 301)
+      }
+      if (path !== url.pathname) {
+        url.pathname = path
+        return Response.redirect(url.href, 301)
+      }
     }
     const html = request.method === 'GET' && request.headers.get('Sec-Fetch-Mode') === 'navigate'
     const zh = /^zh(?:-|,|;|$)/i.test(request.headers.get('Accept-Language') ?? '')

@@ -61,7 +61,7 @@ it('CFA 的 SRMR、AIC、BIC 和有序题载荷均按默认输出计算绝对差
 })
 
 it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设置', () => {
-  for (const file of ['docs/benchmarks.md', 'docs/en/benchmarks.md']) {
+  for (const file of ['docs/benchmarks.md', 'docs/zh-CN/benchmarks.md']) {
     const text = readFileSync(file, 'utf8')
     const table = text
       .split('\n\n')

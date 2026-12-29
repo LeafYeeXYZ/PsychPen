@@ -8,8 +8,8 @@ export const library = resolve(root, 'packages/psychpen')
 export const pkg = JSON.parse(readFileSync(resolve(library, 'package.json'), 'utf8'))
 export const site = 'https://psychpen.leaf.place'
 export const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
-export const languages = ['zh', 'en']
-export const prefix = (lang) => (lang === 'zh' ? '/docs/' : '/docs/en/')
+export const languages = ['en', 'zh']
+export const prefix = (lang) => (lang === 'zh' ? '/docs/zh-CN/' : '/docs/')
 export const sibling = (lang) => (lang === 'zh' ? 'en' : 'zh')
 export const tr = (lang) => (zh, en) => (lang === 'zh' ? zh : en)
 

@@ -234,7 +234,7 @@ export function ImportData() {
         </p>
       </div>
       <footer className="landing-footer">
-        <a href={tr('/docs/', '/docs/en/')} target="_blank" rel="noreferrer">
+        <a href={tr('/docs/zh-CN/', '/docs/')} target="_blank" rel="noreferrer">
           <BookOpen size={14} />
           {tr('使用手册', 'User guide')}
         </a>

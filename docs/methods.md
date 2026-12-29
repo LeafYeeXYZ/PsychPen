@@ -1,321 +1,321 @@
-[统计方法](statistics.md) · [使用手册](README.md) · [English](en/methods.md)
+[User guide](README.md) · [中文](zh-CN/methods.md)
 
-# 统计方法与示例
+# Statistical methods and examples
 
-在「数据」页点击「打开示例数据」右侧的箭头，选择各例标出的数据集。用中文打开，列名与本页一致。
+In Data, use the arrow beside **Open example** to select the dataset named below. Use English when opening the example so the column names match. Each example gives the variables to select and the question to test.
 
-「统计练习」含 240 行模拟数据，覆盖三个年级、两个组别和三个时点。达标记 1，未达标记 0。动机和效能分别取对应四题的均分，每题 1 至 5 分。
+**Statistics practice** has 240 simulated records across three grades, two groups and three waves. A pass is 1 and a fail is 0. Motivation and Efficacy each average four items scored from 1 to 5.
 
-## 描述与频数
+## Descriptives
 
-### 描述统计
+### Descriptive statistics
 
-逐列统计选「被试内变量」，可选多个数值列。分组统计选「被试间变量」，指定一个数值列和一个分组列。选好所需统计量。
+Choose numeric columns or a value and a group column. Select the statistics to report.
 
-**统计练习**　查看动机、效能、投入的人数、均值、标准差和极值。
+**Statistics practice.** Compare the counts, means, SDs and ranges of Motivation, Efficacy and Engagement.
 
-### 频数与 χ² 拟合优度检验
+### Frequencies and χ² goodness of fit
 
-选择分类变量，逐行数据留空频数列。可只看频数或按等比例、自定义权重做卡方拟合优度检验。
+Choose a category column. Supply counts for aggregated data. For goodness of fit, select equal proportions or enter expected weights.
 
-**统计练习**　检验三个年级的人数是否符合等比例分布。
+**Statistics practice.** Test whether the three Grade categories are equally frequent.
 
-### 交叉表与 χ² 独立性检验
+### Crosstabs and χ² test of independence
 
-选行变量和列变量。汇总数据需另选频数列。2 × 2 表自动输出双侧 Fisher 精确检验。
+Choose row and column categories. Add counts for aggregated data. A 2 × 2 table includes a two-sided Fisher exact test.
 
-**统计练习**　将组别放在行、再次达标放在列，比较两组的达标率。
+**Statistics practice.** Put Group in rows and PassedAgain in columns to compare pass rates.
 
-### McNemar 配对检验
+### McNemar’s test
 
-选择同一批对象的两列二分类观测，保持编码一致。
+Select two binary measurements of the same people, both coded the same way.
 
-**统计练习**　依次选首次达标、再次达标，比较两次达标率。
+**Statistics practice.** Select PassedFirst and PassedAgain to compare pass rates for the same students.
 
-## t 检验
+## t-tests
 
-### 单样本T检验
+### One-sample t-test
 
-选择数值列，输入要比较的均值作为检验值，设置检验方向和显著性水平。至少需要两条有效记录。
+Choose a numeric column with at least two observations. Enter the hypothesized mean, alternative and alpha.
 
-**统计练习**　以前测为检验变量，检验值填 65，做双侧检验。
+**Statistics practice.** Test the Pretest mean against 65 using a two-sided test.
 
-### 独立样本T检验
+### Independent-samples t-test
 
-选择数值列和分组列。筛选后须有两个有效组别，每组至少两条有效记录。按页面提示核对均值相减顺序，设置检验值、方向和显著性水平。
+Choose a numeric outcome and two groups with at least two values each. Check the subtraction order, hypothesized difference, alternative and alpha.
 
-**统计练习**　按组别比较后测均值，假设两组方差相等。
+**Statistics practice.** Compare mean Posttest by Group assuming equal variances.
 
-### 配对样本T检验
+### Paired-samples t-test
 
-选择同一批被试的两列数值 A 和 B，检验差值 A − B。输入检验值，核对方向和显著性水平。至少需要两对完整记录。
+Select A and B for the same people. Specify the hypothesized difference A − B, alternative and alpha. Use at least two complete pairs.
 
-**统计练习**　依次选后测、前测，检验平均变化量是否为 0。
+**Statistics practice.** Select Posttest followed by Pretest to test the mean change against zero.
 
-### 不等方差T检验 (Welch's T Test)
+### Welch’s t-test
 
-选择数值列和分组列，须有两个有效组别，每组至少两条有效记录。按页面提示核对均值相减顺序，设置检验值、方向和显著性水平。Welch 检验不要求两组方差相等。
+Choose a numeric outcome and two groups with at least two values each. Check the order of subtraction, hypothesized difference, alternative and alpha. Welch allows unequal variances.
 
-**统计练习**　按组别比较后测均值，允许两组方差不同。
+**Statistics practice.** Compare mean Posttest by Group allowing unequal variances.
 
-## 方差分析
+## ANOVA
 
-### 单因素方差分析
+### One-way ANOVA
 
-选择数值型因变量和至少有两个有效组别的分组变量。事后检验可留空或多选。样本量不等时使用 Tukey–Kramer。
+Select a numeric outcome and a factor with two or more groups. Choose any post hoc tests. Unequal group sizes use Tukey–Kramer for Tukey comparisons.
 
-**统计练习**　按年级比较后测，选 Tukey 做两两比较。
+**Statistics practice.** Compare Posttest across Grade and select Tukey for pairwise comparisons.
 
-### Welch 单因素方差分析
+### Welch’s ANOVA
 
-选择一个数值因变量和一个分组变量。报告 Welch 总体检验与 Games–Howell 两两比较。
+Choose a numeric outcome and group column for Welch’s omnibus test and Games–Howell comparisons.
 
-**统计练习**　允许各年级方差不同，比较后测均值。
+**Statistics practice.** Compare mean Posttest across Grade allowing unequal variances.
 
-### 重复测量方差分析
+### Repeated-measures ANOVA
 
-按测量顺序选择至少两个配对数值列，可选事后检验。至少需要两行完整测量。
+Select at least two measurements in order. Use at least two complete rows. Choose optional post hoc tests.
 
-**统计练习**　依次选择前测、中测、后测，比较三个时点的均值。
+**Statistics practice.** Compare the means of Pretest, Midtest and Posttest in that order.
 
-### 两因素方差分析
+### Two-way ANOVA
 
-选择一个因变量和两个组间因素，确保各组合有观测。查看主效应、交互效应和简单效应。
+Choose an outcome and two between-subjects factors. Include observations for each combination to estimate main, interaction and simple effects.
 
-**统计练习**　以后测为因变量，年级、组别为两个因素。
+**Statistics practice.** Use Posttest as the outcome and Grade and Group as factors.
 
-### 混合设计方差分析
+### Mixed ANOVA
 
-选择组别列，再按时间顺序选择至少两列重复测量，每名被试占一行。
+Use one row per person. Select a group column and at least two measurements in time order.
 
-**统计练习**　按组别比较前测、中测、后测的变化，查看时间与组别的交互效应。
+**Statistics practice.** Compare Pretest, Midtest and Posttest by Group and inspect the time-by-group interaction.
 
-## 协方差与多元
+## ANCOVA / MANOVA
 
-### 协方差分析 (ANCOVA)
+### Analysis of covariance (ANCOVA)
 
-选择因变量、组别和数值协变量。先看组别与协变量交互检验，再解释调整后均值。
+Choose an outcome, group and numeric covariates. Check the group-by-covariate interaction before interpreting adjusted means.
 
-**统计练习**　控制前测后，比较两组的后测调整均值。
+**Statistics practice.** Compare adjusted Posttest means by Group with Pretest as the covariate.
 
-### 多元方差分析 (MANOVA)
+### Multivariate ANOVA (MANOVA)
 
-多个因变量联合检验，加入协变量时拟合 MANCOVA。
+Choose multiple outcomes and a group. Add covariates for MANCOVA.
 
-**统计练习**　按组别同时比较后测和投入。
+**Statistics practice.** Compare Posttest and Engagement jointly across Group.
 
-## 秩检验
+## Rank tests
 
-### Mann–Whitney U 检验
+### Mann–Whitney U test
 
-选择一个数值列与一个有两组的分类变量，设定检验方向。
+Choose a numeric outcome, two groups and a test direction.
 
-**统计练习**　按组别比较后测的秩。
+**Statistics practice.** Compare Posttest ranks by Group.
 
-### Wilcoxon 符号秩检验
+### Wilcoxon signed-rank test
 
-按第一项减第二项的顺序选择两列配对数据，设定检验方向。
+Select two paired columns in subtraction order and specify the alternative.
 
-**统计练习**　将前测与后测配对，查看差值的符号秩。
+**Statistics practice.** Pair Pretest and Posttest and examine the signed ranks of the differences.
 
-### Kruskal–Wallis H 检验
+### Kruskal–Wallis H test
 
-选择一个数值列和至少三组的分类变量，设置两两比较校正。
+Choose a numeric outcome and a factor with at least three groups. Select a correction for pairwise tests.
 
-**统计练习**　比较三个年级的后测秩次。
+**Statistics practice.** Compare Posttest ranks across the three Grade categories.
 
-### Friedman 检验
+### Friedman test
 
-按顺序选择同一批被试的至少三列测量，设置两两比较校正。
+Select at least three measurements of the same people in order. Choose a correction for pairwise tests.
 
-**统计练习**　比较同一批学生在前测、中测和后测的秩次。
+**Statistics practice.** Compare the within-student ranks of Pretest, Midtest and Posttest.
 
-## 前提检验
+## Assumptions
 
-### Shapiro–Wilk 正态性检验
+### Shapiro–Wilk test
 
-按组仅选一列，逐列时可多选。每组须有 3 至 5000 个有效值。
+Select one or more numeric columns, or one with a group column. Use 3–5,000 valid values per test.
 
-**统计练习**　分别检查前测和后测是否偏离正态分布。
+**Statistics practice.** Check Pretest and Posttest separately for departures from normality.
 
-### 单样本 KS 检验 (正态分布检验)
+### Kolmogorov–Smirnov test
 
-选择数值列，或按组检验一列。每列或每组至少需 5 个有效值且有变异。结果采用 Lilliefors 校正。
+Select numeric columns or one grouped column. Each test needs at least five observations with variation. The test uses the Lilliefors correction.
 
-**统计练习**　分别检验前测和后测的分布，查看 Lilliefors 校正结果。
+**Statistics practice.** Inspect the Lilliefors results for Pretest and Posttest.
 
-### 峰度和偏度检验 (正态分布检验)
+### Kurtosis and skewness tests
 
-选择数值列，或按组检验一列。每列或每组至少需 4 个有效值且有变异。结果包括超额峰度、偏度及对应的 z 值和 p 值。
+Select numeric columns or one grouped column. Each test needs at least four observations with variation to estimate skewness, excess kurtosis, z and p.
 
-**统计练习**　比较前测、后测的偏度和峰度。
+**Statistics practice.** Compare skewness and kurtosis for Pretest and Posttest.
 
-### Levene 检验 (方差齐性检验)
+### Levene’s test
 
-选择至少两个数值列，或选择一个数值列和一个分组列。每列或每组至少需要两个有效值。选择均值或中位数作为中心，比较方差。
+Choose at least two numeric columns or one outcome by group. Use at least two values per sample. Center on the mean or median.
 
-**统计练习**　以各组中位数为中心，检验两组后测的方差是否相等。
+**Statistics practice.** Test equal Posttest variances across Group using group medians.
 
-## 相关分析
+## Correlation
 
-### Pearson 相关检验
+### Pearson correlation
 
-选择至少两个数值列，设置显著性水平。相关矩阵使用所选列均有值的完整记录。检验至少需要三条完整记录，置信区间至少需要四条。
+Choose at least two numeric columns and set alpha. The matrix uses complete rows across columns. Tests need three rows and intervals need four.
 
-**统计练习**　计算动机、效能和投入的线性相关，用 Holm 法校正。
+**Statistics practice.** Correlate Motivation, Efficacy and Engagement and apply the Holm correction.
 
-### Spearman 等级相关
+### Spearman rank correlation
 
-选择至少两列按等级顺序编码的数值，查看相关矩阵和双侧检验。
+Select at least two columns with numeric ranks or ordered scores for a correlation matrix and two-sided tests.
 
-**统计练习**　计算动机、效能和投入的秩相关，用 Holm 法校正。
+**Statistics practice.** Compute rank correlations for Motivation, Efficacy and Engagement with Holm correction.
 
-### 偏相关矩阵
+### Partial correlations
 
-选择至少两个相关变量及一组独立的数值控制变量。
+Choose at least two variables to correlate, then separate numeric control variables.
 
-**统计练习**　控制前测后，查看动机、效能和投入的偏相关。
+**Statistics practice.** Control for Pretest and inspect partial correlations of Motivation, Efficacy and Engagement.
 
-### 相关系数差异检验
+### Compare correlations
 
-选择两个数值变量和一个两组分类变量，比较独立组的相关系数。
+Select two numeric variables and a group column with two independent groups.
 
-**统计练习**　按组别比较动机与投入的相关系数。
+**Statistics practice.** Compare the Motivation–Engagement correlation across Group.
 
-## 回归与预测
+## Regression
 
-### Logistic 回归
+### Logistic regression
 
-选择分类结果和预测变量。二元可指定事件。有序结果按数字升序，多项以首个有效组为参照。
+Choose a categorical outcome and predictors. Specify the event for binary outcomes. Ordered categories follow numeric order. Multinomial models use the first observed group as reference.
 
-**统计练习**　用前测和动机预测再次达标，事件取 1。
+**Statistics practice.** Predict PassedAgain from Pretest and Motivation with 1 as the event.
 
-### ROC 曲线分析
+### ROC curve
 
-选择二分类结果和数值分数，指定目标事件、阳性方向和可选阈值。
+Select a binary outcome and numeric score. Specify the event, direction of positive predictions and an optional threshold.
 
-**统计练习**　用中测区分再次达标与未达标，事件取 1。
+**Statistics practice.** Use Midtest to distinguish PassedAgain cases, with 1 as the event.
 
-### 一元线性回归
+### Simple linear regression
 
-选择不同的数值列作为自变量 X 和因变量 Y。至少需要三条完整记录，且 X 和 Y 都要有变异。
+Select distinct numeric X and Y columns with variation in both. Use at least three complete rows.
 
-**统计练习**　用前测预测后测。
+**Statistics practice.** Predict Posttest from Pretest.
 
-### 多元线性回归
+### Multiple linear regression
 
-选择自变量 X 和一个因变量 Y，选好回归方式。标准回归同时纳入所有自变量，序列回归按选择顺序逐个纳入，逐步回归可选向前、向后或双向。
+Select predictors and an outcome. Enter all predictors together, add them in selection order or select a forward, backward or bidirectional search.
 
-**统计练习**　同时纳入前测、动机和效能，预测后测。
+**Statistics practice.** Enter Pretest, Motivation and Efficacy together to predict Posttest.
 
-### 分块回归
+### Hierarchical regression
 
-选择因变量，依次添加区块并指定每步新加入的变量。使用箭头调整区块顺序。
+Choose an outcome. Add a block for each set of new predictors and reorder the blocks with the arrows.
 
-**统计练习**　预测后测时先纳入前测，再加入动机和效能，查看 R² 增量。
+**Statistics practice.** Predict Posttest from Pretest, then add Motivation and Efficacy and inspect the change in R².
 
-## 中介与调节
+## Mediation
 
-### 简单中介效应检验
+### Simple mediation
 
-用三个不同的数值列分别指定自变量 X、中介变量 M 和因变量 Y。设置 Bootstrap 抽样次数（100 至 100000，默认 5000）。至少需要四条完整记录。
+Choose distinct columns for X, mediator M and outcome Y. Use at least four complete rows and 100–100,000 bootstrap draws (default 5,000).
 
-**统计练习**　检验支持经动机到投入的间接效应。重抽样 1,000 次，种子设为 2026。
+**Statistics practice.** Test the indirect effect of Support on Engagement through Motivation with 1,000 resamples and seed 2026.
 
-### 多重中介分析
+### Multiple mediation
 
-选择 X、Y 和一个或多个中介变量，链式按选择顺序拟合。可加控制变量和分组变量。
+Choose X, Y and mediators. For a serial model, select mediators in path order. Add controls or a grouping variable as needed.
 
-**统计练习**　以动机和效能为平行中介，分析支持与投入的关系。重抽样 1,000 次，种子为 2026。
+**Statistics practice.** Use Motivation and Efficacy as parallel mediators between Support and Engagement, with 1,000 resamples and seed 2026.
 
-### 调节效应分析
+### Moderation
 
-选择自变量、因变量和调节变量。分类调节可指定参照组，控制变量可选。交互项自动生成。连续 W 可以指定原始量尺探查点，并报告 Johnson–Neyman 区间。
+Select X, Y and moderator W. Choose a reference for categorical W or specify original-scale probes for continuous W. Inspect the interaction and Johnson–Neyman intervals.
 
-**统计练习**　用动机预测投入，考察不同支持水平下的斜率。
+**Statistics practice.** Predict Engagement from Motivation and compare slopes at different levels of Support.
 
-### 有调节的中介分析
+### Moderated mediation
 
-选择 X、M、Y 和连续或二分类 W。选择第一或第二阶段，设置探查点、Bootstrap 次数和随机种子，检查调节中介指数与区间。
+Choose X, M, Y and continuous or binary W. Select the moderated stage, probes, bootstrap draws and seed. Review the index of moderated mediation and its interval.
 
-**统计练习**　在支持经动机到投入的模型中，用效能调节第一段路径。重抽样 1,000 次，种子为 2026。
+**Statistics practice.** Let Efficacy moderate the Support–Motivation path in the mediation model for Engagement. Use 1,000 resamples and seed 2026.
 
-## 多层与追踪
+## Mixed models
 
-### 多层线性模型 (HLM)
+### Multilevel linear model (HLM)
 
-指定二层 ID 和连续因变量即可拟合零模型。可增加组内和组间数值预测、二层分类变量、随机斜率与跨层交互。
+Choose a cluster ID and continuous outcome for the null model. Add within- and between-cluster predictors, cluster factors, random slopes or cross-level interactions.
 
-**多层与追踪**　按被试分组，用组内的投入预测表现。
+**Multilevel and longitudinal data.** Group observations by Subject and predict Performance from within-person Engagement.
 
-### 线性混合效应模型 (LMM)
+### Linear mixed model (LMM)
 
-长表中每行一次测量。指定被试 ID、数值时间与连续结果。可比较时间与组别交互、设置随机斜率和 AR(1) 残差。
+Use one row per observation. Select subject ID, numeric time and a continuous outcome. Options include a time-by-group interaction, random slopes and AR(1) errors.
 
-**多层与追踪**　按被试和时间建模，以对照组为参照，比较两组表现的变化。
+**Multilevel and longitudinal data.** Model Performance by Subject, Time and Group with Control as the reference group.
 
-## 评分一致性
+## Agreement
 
-### 组内相关系数 (ICC)
+### Intraclass correlation (ICC)
 
-选择两列或更多数值评分记录，每行一名对象。
+Use one row per subject and select at least two numeric rating columns.
 
-**统计练习**　比较评分甲与评分乙的评分一致性。
+**Statistics practice.** Compare the ratings of RaterA and RaterB.
 
-### Cohen’s Kappa
+### Cohen’s kappa
 
-选择两个分类评分列，加权需有序数值编码。
+Select two categorical ratings. Weighted kappa needs ordered numeric codes.
 
-**统计练习**　比较分类甲与分类乙的一致性。
+**Statistics practice.** Assess agreement between ClassA and ClassB.
 
-## 信度分析
+## Reliability
 
-### 量表项目分析
+### Item analysis
 
-一次选择一个分量表，指定计分上下限和未处理的反向题。
+Choose items from one subscale. Set score bounds and mark items that still need reversing.
 
-**统计练习**　选择动机 1 至 4 题，设置每题最低 1 分、最高 5 分。
+**Statistics practice.** Use Motivation1 through Motivation4 with scores ranging from 1 to 5.
 
-### 重测或复本信度
+### Test–retest or parallel forms
 
-选择同一批被试的两次测验得分列或两份复本得分列。可按组分析，每组至少需要两对完整记录。
+Select scores from two occasions or parallel forms. Each group needs at least two complete pairs.
 
-**统计练习**　依次选择前测和后测，查看两次得分的相关。
+**Statistics practice.** Select Pretest and Posttest to estimate the correlation between occasions.
 
-### 分半信度
+### Split-half reliability
 
-两半各选相同数量的题目，题目互不重复。可按组估计修正后的分半信度。
+Select equal numbers of distinct items for each half. Choose a group column for separate estimates.
 
-**统计练习**　动机 1、3 题为一半，2、4 题为另一半。
+**Statistics practice.** Put Motivation1 and Motivation3 in one half and Motivation2 and Motivation4 in the other.
 
-### 同质性信度
+### Internal consistency
 
-选择至少两道题的得分列，可按组分析。默认只计算 Alpha。如需 Omega，先在「Omega 系数」中选「计算」，按需指定因子数。单维量表可指定 1 个因子。
+Select at least two items. Alpha runs by default. Enable omega and specify a factor count if needed. Use one factor for a unidimensional scale.
 
-**统计练习**　检查动机 1 至 4 题的内部一致性。
+**Statistics practice.** Check internal consistency for Motivation1 through Motivation4.
 
-## 因素与结构
+## Latent models
 
-### 探索性因素分析 (EFA)
+### Exploratory factor analysis (EFA)
 
-选择同一量表的数值题目、题目类型、提取方法和旋转方法。因子数留空使用平行分析，可增加候选模型。
+Select item columns, item type, extraction and rotation. Leave the factor count blank for parallel analysis or compare candidate models.
 
-**统计练习**　选择动机和效能各 4 题，提取两个因素，种子设为 2026。
+**Statistics practice.** Extract two factors from the four Motivation and four Efficacy items with seed 2026.
 
-### 验证性因素分析 (CFA)
+### Confirmatory factor analysis (CFA)
 
-为每个因子命名并指定所属题目，选择估计方法和缺失处理。可查看 CR、AVE、HTMT，比较单因子或做多组测量等价性。强等价模型可比较潜均值。
+Name factors and assign indicators. Choose an estimator and missing-data method. Review CR, AVE and HTMT or test measurement invariance. Scalar invariance permits latent mean comparisons.
 
-**统计练习**　将动机 1 至 4 题划入 F1，效能 1 至 4 题划入 F2。
+**Statistics practice.** Assign Motivation1–Motivation4 to F1 and Efficacy1–Efficacy4 to F2.
 
-### 路径与结构方程模型 (SEM)
+### Path analysis and SEM
 
-用因变量和预测变量列表指定各条回归方程。可先创建潜变量及其指标，或直接拟合观测变量模型。支持残差相关、间接效应、组间路径差异及 ML 重抽样。
+Specify each outcome and its predictors. Add latent variables and indicators as needed. Options include residual correlations, indirect effects, group differences and ML bootstrapping.
 
-**统计练习**　用支持预测动机，再用动机和支持共同预测投入。
+**Statistics practice.** Predict Motivation from Support, then Engagement from Motivation and Support.
 
-### 潜在剖面分析 (LPA)
+### Latent profile analysis (LPA)
 
-选择至少两项连续指标，比较不同类别数的高斯混合模型。查看类别规模、后验概率、似然重复命中次数和剖面图。
+Select at least two continuous indicators. Compare class counts using Gaussian mixtures. Inspect class sizes, posterior probabilities, replicated likelihoods and profiles.
 
-**潜在剖面**　用动机和效能区分个体剖面。
+**Latent profiles.** Use Motivation and Efficacy as profile indicators.

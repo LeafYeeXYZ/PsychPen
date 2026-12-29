@@ -2,14 +2,14 @@
 
 [![npm version](https://img.shields.io/npm/v/psychpen?logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/psychpen)
 [![Node.js compatibility](https://img.shields.io/node/v/psychpen?logo=nodedotjs&logoColor=white&color=43853D)](#installation)
-[![TypeScript declarations](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](docs/en/api.md)
+[![TypeScript declarations](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](docs/api.md)
 [![License](https://img.shields.io/npm/l/psychpen?logo=gnu&logoColor=white&color=4053A4)](LICENSE)
 
 **A pure TypeScript statistics library and a browser-based statistical application.**
 
-[Open Web App](https://psychpen.leaf.place) · [Documentation](https://psychpen.leaf.place/docs/en/) · [API Reference](https://psychpen.leaf.place/docs/en/api/) · [Benchmarks](docs/en/benchmarks.md) · [简体中文](README.zh-CN.md)
+[Open Web App](https://psychpen.leaf.place) · [Documentation](https://psychpen.leaf.place/docs/) · [API Reference](https://psychpen.leaf.place/docs/api/) · [Benchmarks](docs/benchmarks.md) · [简体中文](README.zh-CN.md)
 
-Run statistical analyses in Node.js or the browser, from hypothesis tests to structural equation modeling. Ask the web app’s [**AI assistant**](docs/en/assistant.md) to prepare data, run analyses, create plots and interpret results in plain language.
+Run statistical analyses in Node.js or the browser, from hypothesis tests to structural equation modeling. Ask the web app’s [**AI assistant**](docs/assistant.md) to prepare data, run analyses, create plots and interpret results in plain language.
 
 **48 statistical methods · Zero runtime dependencies**
 
@@ -51,7 +51,7 @@ const result = cfa(data, {
 console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 ```
 
-[Runnable examples for all methods](tests/packageExamples.mjs) · [Input formats and results](docs/en/api.md)
+[Runnable examples for all methods](tests/packageExamples.mjs) · [Input formats and results](docs/api.md)
 
 ## Web app
 
@@ -61,7 +61,7 @@ Score questionnaires, fit models and create plots in the browser. Export results
 
 In the 300 simulated observations shown above, reading interest and autonomy support were positively correlated (Spearman’s ρ = .436, two-tailed p < .001). A [scatter plot with a fitted line and confidence band](readme/en/scatter.png) shows the relationship.
 
-Choose from [18 plot types](docs/en/plots.md) and export plots as SVG or as PNG at 300 or 600 dpi.
+Choose from [18 plot types](docs/plots.md) and export plots as SVG or as PNG at 300 or 600 dpi.
 
 ## Statistical methods
 
@@ -69,7 +69,7 @@ Choose from [18 plot types](docs/en/plots.md) and export plots as SVG or as PNG 
 - ANOVA, ANCOVA, MANOVA, linear and logistic regression, ROC curves and mixed models
 - Mediation, moderation, item analysis, reliability, exploratory and confirmatory factor analysis, structural equation modeling and latent profiles
 
-[48 worked examples](docs/en/methods.md) · [Library examples](docs/en/api.md)
+[48 worked examples](docs/methods.md) · [Library examples](docs/api.md)
 
 ## Performance
 
@@ -96,11 +96,11 @@ The table below compares pass rates for PsychPen and R using the same limits.
 
 > With default settings, **98.12%** of results (2,090 of 2,130) differed by at most **0.00005** between PsychPen and R. After we adjusted R’s settings to improve fitting accuracy, only one absolute difference remained above this threshold (0.000491 for the scaled and shifted χ² in ordinal CFA on BIG5).
 
-[Results by test](docs/package-pass-rates.csv) · [Methods and references](docs/en/benchmarks.md#numerical-accuracy-and-comparison-with-r) · [Adjusted R settings](docs/en/benchmarks.md#adjusted-r-settings)
+[Results by test](docs/package-pass-rates.csv) · [Methods and references](docs/benchmarks.md#numerical-accuracy-and-comparison-with-r) · [Adjusted R settings](docs/benchmarks.md#adjusted-r-settings)
 
 ## Documentation
 
-[User guide](docs/en/README.md) · [Data and privacy](docs/en/README.md#data-and-privacy) · [Scale scoring](docs/en/README.md#score-a-questionnaire) · [Analysis history and reports](docs/en/README.md#save-and-rerun-analyses) · [AI assistant](docs/en/README.md#ai-assistant) · [Development](docs/en/development.md) · [Releases](https://github.com/LeafYeeXYZ/PsychPen/releases)
+[User guide](docs/README.md) · [Data and privacy](docs/README.md#data-and-privacy) · [Scale scoring](docs/README.md#score-a-questionnaire) · [Analysis history and reports](docs/README.md#save-and-rerun-analyses) · [AI assistant](docs/README.md#ai-assistant) · [Development](docs/development.md) · [Releases](https://github.com/LeafYeeXYZ/PsychPen/releases)
 
 ## License
 

@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { root, site } from './paths.mjs'
+import { languages, prefix, root, site } from './paths.mjs'
 
 export function verify(out) {
+  const bases = languages.map(prefix)
   const ids = new Map()
   const links = []
   const chapters = new Map()
@@ -16,7 +17,7 @@ export function verify(out) {
       throw new Error('Inline script in ' + path)
     if (html.includes('id="tsd-nav-container"') && /<nav class="tsd-navigation">\s*<a /.test(html))
       throw new Error('Duplicate API home link in ' + path)
-    if (html.includes('<article>') || path === '/docs/' || path === '/docs/en/') {
+    if (html.includes('<article>') || bases.includes(path)) {
       const body = html.slice(html.indexOf('<body>'))
       if (/<article>\s*<p[^>]*>\s*<a[^>]*>[^<]*<\/a>\s*·\s*<a/.test(body))
         throw new Error('Repeated source navigation in ' + path)
@@ -41,16 +42,16 @@ export function verify(out) {
     }
   }
   const errors = []
-  for (const base of ['/docs/', '/docs/en/']) {
+  for (const base of bases) {
+    const inLanguage = (path) => path.startsWith(prefix('zh')) === (base === prefix('zh'))
     const reached = new Set([base])
     for (const path of reached) {
       for (const to of chapters.get(path) ?? []) {
-        if (chapters.has(to) && to.startsWith('/docs/en/') === base.endsWith('en/')) reached.add(to)
+        if (chapters.has(to) && inLanguage(to)) reached.add(to)
       }
     }
     for (const page of chapters.keys())
-      if (page.startsWith('/docs/en/') === base.endsWith('en/') && !reached.has(page))
-        errors.push('Unreachable chapter: ' + page)
+      if (inLanguage(page) && !reached.has(page)) errors.push('Unreachable chapter: ' + page)
   }
   for (const [from, path, hash] of links) {
     const anchors = ids.get(path)

@@ -1,65 +1,27 @@
-[使用手册](README.md) · [统计方法一览](statistics.md)
+[User guide](README.md) · [简体中文](zh-CN/cluster-models.md)
 
-# 多层、追踪与潜在剖面
+# Multilevel models and profiles
 
-| 研究问题                                                     | 每行代表什么                 | 搜索  |
-| ------------------------------------------------------------ | ---------------------------- | ----- |
-| 同班学生的得分有多相似？班级特征能否调节学生层面变量的效应？ | 一名学生，带班级 ID          | `HLM` |
-| 干预组与对照组在几次测量中是否有不同的变化轨迹？             | 一名被试在一个时点的一次观测 | `LMM` |
-| 多个连续指标能否识别出不同的反应模式？                       | 一名独立被试                 | `LPA` |
+Use **Multilevel and longitudinal data** to examine repeated observations and **Latent profiles** to group people by patterns across indicators.
 
-在首页点击「打开示例数据」右侧的箭头，可单独选择下面两份模拟数据。示例用于学习操作和复核数值。已有数据时，请先保存需要的结果，或在另一浏览器配置文件中试用。切换分析方法前可下载当前报告和图表。
+For multilevel, longitudinal and profile models, the app estimates memory from the sample and model dimensions. It allows up to 512 MiB of estimated working space per fit. Large mixed models factor the design matrix in blocks. The browser also needs memory for the data and report.
 
-网页根据样本量和模型维度估算多层模型、追踪模型和潜在剖面分析所需的工作内存，每次拟合的估算上限为 512 MiB。大型混合模型分块分解设计矩阵。浏览器还需留出存放数据和报告的空间。
+## Multilevel linear model
 
-## 多层线性模型
+Select Subject as the higher-level ID and Performance as the outcome. The null model has 169 observations from 36 people and an ICC of .573. Add Engagement and distinguish the within-person association from the difference between participants with different mean engagement.
 
-在「统计 → 多层与追踪」选择多层线性模型（HLM）。同一二层 ID 的记录共享一个随机截距。二层数值变量和二层分类变量在同一 ID 的有效记录内必须保持不变。分块回归用于分批加入预测变量，见[回归与预测](regression.md)。
+## Linear mixed model
 
-1. **先估计零模型。** 打开[多层与追踪示例](../public/mixed.csv)，用 `被试` 作为二层 ID、`表现` 作为因变量，其他变量留空，按默认 REML 计算。这个例子把测量嵌套在被试内。应纳入 169 条记录、36 名被试，零模型 ICC 约为 .573。
-2. **分开组内与组间效应。** 在一层加入 `投入`，二层加入 `基础`。默认分解将投入拆成每次测量相对本人均值的偏差，以及每个人的平均投入。前者回答同一个人比自己平常更投入时表现如何，后者比较不同人。组均值和数值二层变量以有效行加权的总均值为零点。还可选择总均值中心化或保留原始值。
-3. **加入跨层交互。** 在跨层交互中选择 `投入` 和 `基础`，检查基础水平与组内投入斜率的关系。模拟数据中交互系数约为 −.149。若研究设计允许各 ID 的斜率不同，可再加入一条一层变量的随机斜率，并检查模型是否稳定。
+Use one row per visit and specify Subject, Time and Group. Select Control as the reference. The time-by-group term estimates the difference in slopes. For an AR(1) residual structure, check that times are integers and unique within each person.
 
-每次计算都会在当前模型的同一批完整记录上重估零模型。ICC 为零模型组间方差除以组间和组内方差之和。加入随机斜率后，不同预测值处的组内相关可能不同，报告中的零模型 ICC 仍用于描述基准模型。
+## Check a fit
 
-## 线性混合效应模型
+Check convergence, boundary estimates and the number of observations per person. Compare different fixed-effect sets on the same observations using ML. When changing random effects, keep the fixed-effect specification consistent.
 
-在「统计 → 多层与追踪」选择线性混合效应模型（LMM）。若前测、后测分别占一列，可先转成长表，或使用[重复测量或混合设计方差分析](anova.md)。长表时间列须为数值，最早时间作为零点。
+## Latent profiles
 
-| 被试 | 时间 | 组别   | 投入 | 表现 |
-| ---- | ---- | ------ | ---- | ---- |
-| 1    | 0    | 对照组 | 3.0  | 5.1  |
-| 1    | 2    | 对照组 | 3.8  | 5.9  |
-| 2    | 0    | 训练组 | 3.2  | 5.5  |
-| 2    | 1    | 训练组 | 4.1  | 6.4  |
+For large jobs the app automatically tries WebGPU for early iterations across starts. The CPU refits the winning start in double precision and retries ambiguous fits. Small jobs and devices without WebGPU use the CPU.
 
-以上四行仅演示格式。正式试跑请用[多层与追踪示例](../public/mixed.csv)。
+Open **Latent profiles** and select Motivation and Efficacy. Compare class sizes, fit statistics and the patterns of indicator means. A class label alone conveys no ranking. Inspect the posterior probabilities for uncertainty and save the individual CSV before leaving the result.
 
-- **比较线性变化。** 被试 ID 选 `被试`，连续因变量选 `表现`，测量时间选 `时间`，被试间组别选 `组别`，参照组选 `对照组`，数值协变量选 `投入`。保留「分组估计变化」，随机效应选择「随机截距与时间随机斜率」，残差独立，使用 REML。时间与组别交互系数约为 .376，AIC 约为 463.399。它表示控制投入后训练组相对对照组每个时间单位多变化约 .376 个表现单位。
-- **比较各时点。** 改选「各时点分别估计」、随机截距、AR(1) 和 ML。沿用上述变量，时间与组别的联合检验约为 F(4, 124) = 6.114。此时可先查看联合检验，再看每个时点相对于起点的具体差异。比较 AIC 时，固定样本和估计方法。
-- **查看预测轨迹。** 图中随机效应取零，协变量固定在有效记录均值。表中给出预测均值及其标准误。横轴使用共同时间网格，最多展示 40 个观测时点。某组未实际观测的时点属于模型推算。
-
-线性时间按实际间隔估计，分类时间最多 12 个时点。即使固定时间效应按分类处理，时间随机斜率仍按连续时间估计。[AR(1)](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/corAR1.html) 要求整数时间且同一被试内时间不重复。相隔两个单位的残差相关为一阶系数的平方。请保留有意义的时间间隔。
-
-## 共同的拟合与诊断
-
-- 两种模型的数值对照 [nlme::lme](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/lme.html)。支持连续结局、一个分组层级、随机截距和最多一条相关的随机斜率。AR(1) 按实际时间差估计相关，缺访不会缩短间隔。
-- 筛选后按模型所需列逐行删除缺失记录。被试缺少某次测量时，其他有效记录仍可参与。请核对排除的行数、ID 数、单次观测的 ID 数和分组情况，避免把行数作为独立样本数。普通插值不会按 ID 自动分组。
-- 至少需要 3 个 ID 和足够的组内重复。分类组别最多 10 个水平。运行检查只用于拦截无法估计或规模过大的模型。ID 较少、方差接近零、随机效应相关接近 ±1 时，应结合设计与诊断考虑简化模型。
-- 固定效应报告 B、标准误、近似自由度、双侧 t 检验和 95% 区间。多系数项使用 [Wald F 联合检验](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/anova.lme.html)。有交互时，主效应对应另一变量的参照水平或零点。比较不同固定效应，请使用相同有效样本、随机与残差结构及 ML。
-
-## 潜在剖面分析
-
-大任务会自动尝试用 WebGPU 并行计算多个起点的早期迭代，再由 CPU 从胜出起点以双精度重新拟合。判定不稳定时会重新计算。小任务或不支持 WebGPU 的设备直接使用 CPU。
-
-在「统计 → 因素与结构」选择潜在剖面分析（LPA）。打开[潜在剖面示例](../public/profiles.csv)，按顺序选 `动机`、`效能`，保留默认设置并计算。`编号` 用于核对行，`活动` 是模拟的活动类型。每名被试保留一行。
-
-1. **比较候选类别。** 默认标准化指标，比较 1 至 4 类，每个多类模型设 20 个起点，种子为 1234。示例中 BIC 最小的是两类，约为 972.749。也可指定展示其他候选解，查看均值、标准差和剖面图。
-2. **检查稳定性。** 结合 AIC、BIC、调整 BIC、类别规模、有效起点与重复命中次数判断。多类模型的相对熵和平均归属概率反映分类清晰度。可换种子、增加起点，检查是否仍得到相近的解。
-3. **保留分类的不确定性。** 类别按第一个指标的估计均值升序编号，编号没有固有含义。「下载后验概率」导出的 CSV 仅含筛选后的行号、最可能类别与每类概率。行号从 1 开始，剔除缺失记录后保留原行号。请和同一筛选、同一行序的导出数据按行号匹配，避免直接拼列。
-4. **按唯一标识匹配。** 也可以选「编号」→「按 ID 对齐并预览」。示例应匹配 180 / 180 行。只有确认后才会生成含标识的 Excel，按筛选前的当前表排列，未纳入的记录保留空白结果。请使用整表唯一、完整的原始 ID。导出的 Excel 含个人标识。
-5. **复核原始量尺。** 将指标量尺改为原始值、类别上限设为 2、起点 12、种子 80，保持等方差。两类模型的对数似然约为 −515.662，BIC 约为 1067.675。在同一量尺、同一有效样本上比较信息准则。
-
-用 EM 算法拟合连续高斯混合，类内协方差固定为零，允许同一指标的类内方差在各类之间相等或不同。这两种约束对应 [tidyLPA 的模型 1 和 2](https://data-edu.github.io/tidyLPA/reference/estimate_profiles.html)。支持 2 至 30 个指标、1 至 8 类、2 至 100 个多类起点。指标缺失按整行排除。每个起点最多 500 次迭代，排除未收敛、方差退化或某类后验期望人数低于 2 的解。重复命中以对数似然差不超过 .0001 计。每个多类模型选出对数似然最高的有效解后，最多再迭代 250 次，同时检查似然值、类别比例、均值和方差的变化。多起点仍可能落入局部最优。
-
-逐行后验文件仅随当前结果保留，不写入对话历史。更换数据、切换方法或重新计算前请先保存。重新打开历史报告后需再次计算才能下载。
+For each model with two or more classes, EM runs for up to 500 iterations per start. PsychPen refines the valid solution with the highest log likelihood for up to 250 more iterations, checking changes in log likelihood, class proportions, means and variances. Multiple starts can still lead to a local optimum.

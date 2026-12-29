@@ -24,4 +24,4 @@ const { r, p } = pearson(x, y)
 - [信度](modules/reliability/) · [因素分析](modules/factors/) · [结构方程](modules/sem/)
 - [检验力与样本量](functions/power.power/)
 
-[48 种统计方法](/docs/methods/)
+[48 种统计方法](/docs/zh-CN/methods/)

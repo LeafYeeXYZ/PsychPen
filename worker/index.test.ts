@@ -6,8 +6,13 @@ describe('静态资源未命中时的 Worker 响应', () => {
   it.each([
     ['performance/', '/docs/benchmarks/'],
     ['verification', '/docs/benchmarks/'],
-    ['en/performance/index.html', '/docs/en/benchmarks/'],
-    ['en/development/', 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/en/development.md'],
+    ['en/performance/index.html', '/docs/benchmarks/'],
+    ['en/development/', 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/development.md'],
+    ['zh-CN/verification/', '/docs/zh-CN/benchmarks/'],
+    [
+      'zh-CN/development/',
+      'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/zh-CN/development.md',
+    ],
   ])('旧文档地址 %s 只指向对应的公开入口', (path, destination) => {
     const base = 'https://psychpen.leaf.place'
     for (const method of ['GET', 'HEAD']) {
@@ -16,6 +21,20 @@ describe('静态资源未命中时的 Worker 响应', () => {
       expect(response.headers.get('location')).toBe(new URL(destination, base).href)
     }
   })
+
+  it.each(['', '/', '/benchmarks/', '/api/functions/sem.latentModel/'])(
+    '旧英文文档地址 /docs/en%s 跳转到默认路径并保留查询参数',
+    (path) => {
+      const base = 'https://psychpen.leaf.place/docs'
+      const url = base + '/en' + path + '?q=fit'
+      for (const method of ['GET', 'HEAD']) {
+        const response = worker.fetch(new Request(url, { method }))
+        expect(response.status).toBe(301)
+        expect(response.headers.get('location')).toBe(base + (path || '/') + '?q=fit')
+      }
+      expect(worker.fetch(new Request(url, { method: 'POST' })).status).toBe(404)
+    },
+  )
 
   it('失效的脚本地址不会返回首页，也不会被长期缓存', async () => {
     const response = worker.fetch(

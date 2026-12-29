@@ -1,44 +1,91 @@
-# PsychPen 使用手册
+# PsychPen user guide
 
-[English](en/README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../README.zh-CN.md) · [开发和部署](development.md) · [统计库用法](api.md) · [API 参考](https://psychpen.leaf.place/docs/api/) · [性能对照](benchmarks.md) · [更新记录](../CHANGELOG.md)
+[Open PsychPen](https://psychpen.leaf.place) · [中文手册](zh-CN/README.md) · [48 statistical methods and examples](methods.md) · [Library examples](api.md) · [API reference](https://psychpen.leaf.place/docs/api/) · [Benchmarks](benchmarks.md)
 
-## 第一次使用
+## Start with an example
 
-用内置的阅读与学习数据，检验阅读兴趣的平均分是否与 65 分有差异。
+Choose the language icon beside the theme button. On your first visit PsychPen follows your browser language, using English for languages other than Chinese. It remembers your choice. On narrow screens the active tab keeps its label. The five workspaces are Data, Variables, Plots, Statistics and Tools.
 
-1. 点击「打开示例数据」，进入「统计」。
-2. 选择「单样本T检验」，将「阅读兴趣」设为检验变量，检验值填 65。
-3. 点击「计算」。核对有效样本量和均值，再查看均值差的置信区间和双侧检验的 p 值。
+Select **Open example** for the reading dataset. Use the arrow beside it for the other examples. All five datasets are simulated.
 
-## 切换工作区和示例
+| Example                          | Rows | Try                                                                  |
+| -------------------------------- | ---: | -------------------------------------------------------------------- |
+| Reading and learning             |  300 | Spearman correlation between `ReadingInterest` and `AutonomySupport` |
+| Statistics practice              |  240 | Compare `Posttest` across grades or fit a two-factor model           |
+| Scoring and follow-up            |   12 | Reverse an item, check missing codes and resolve duplicate visits    |
+| Multilevel and longitudinal data |  169 | Fit a random-intercept model for 36 participants                     |
+| Latent profiles                  |  180 | Compare profiles using `Motivation` and `Efficacy`                   |
 
-在顶部导航切换工作区。打开「绘图」或「统计」左上角的选择器，先选分类，再根据用途选择具体方法。也可以直接输入中文、英文或缩写，例如 `前后测`、`EFA` 或 `雨云图`。搜索会跨分类匹配。
+Choose English before opening an example to get English column names. Switching languages later preserves the data, formulas and saved reports. New analyses and reruns use the selected language.
 
-用 ↑ ↓ 浏览，← → 在分类和方法间移动。Enter 选择，Esc 收起。窄屏只在当前页的图标旁显示文字。
+[Home](../readme/en/home.png) · [Mobile](../readme/en/mobile.png) · [Dark theme](../readme/en/dark.png)
 
-导航栏的语言和日月按钮分别切换中英文和明暗主题。首次使用跟随浏览器，之后记住选择。新报告和复算结果使用当前语言。已有报告、列名和数据保留原文。
+## Find a task
 
-首页默认打开 300 行阅读与学习模拟数据。点击「打开示例数据」右侧的箭头，可在「综合示例」「多层与追踪」「潜在剖面」「量表计分与追踪」「统计练习」五份模拟数据之间切换。
+- [Import or export a dataset](data.md) and [prepare variables](variables.md).
+- [Score questionnaire items and check visits](study.md).
+- [Choose a statistical method](statistics.md), [follow a worked example](methods.md) or [make a plot](plots.md).
+- [Rerun an analysis](records.md) or [build a report](publication.md).
+- [Plan sample size and explore distributions](tools.md) or [use the assistant](assistant.md).
 
-## 按任务查找
+## Data and privacy
 
-| 任务                 | 操作说明                                                                                  |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| 准备数据             | [文件格式、导出、清除和隐私](data.md) · [缺失值、变量转换、筛选和表达式](variables.md)    |
-| 编排报告             | [Word、Markdown 与电子表格](publication.md)                                               |
-| 整理问卷             | [SAV 标签、量表计分、追踪核查与宽长表转换](study.md)                                      |
-| 绘图                 | [18 种统计图、误差棒、版式与导出](plots.md)                                               |
-| 回看与复算           | [恢复参数、批量复算和步骤迁移](records.md)                                                |
-| 选择统计方法         | [按研究问题选择方法](statistics.md) · [48 种方法的操作示例](methods.md)                   |
-| 比较频数、均值或秩   | [描述、χ²、Fisher、t 检验、秩检验与前提检验](basic-statistics.md)                         |
-| 比较多个条件和时间点 | [单因素、重复测量、混合设计、协方差与多元方差分析](anova.md)                              |
-| 解释变量关系         | [相关、回归、调节与中介](regression.md) · [路径与结构方程](factors.md#路径与结构方程模型) |
-| 分析嵌套或追踪数据   | [多层线性模型与线性混合效应模型](cluster-models.md)                                       |
-| 识别个体剖面         | [潜在剖面分析、类别比较与后验概率](cluster-models.md#潜在剖面分析)                        |
-| 检查量表             | [项目分析、评分一致性、信度、探索性因素分析、验证性因素分析与测量等价性](factors.md)      |
-| 不导入数据试用       | [样本量估计、统计量换算和抽样演示](tools.md)                                              |
-| 让助手协助分析       | [服务设置、隐私和对话示例](assistant.md)                                                  |
+The previous address still works. Each domain has its own data, settings and analysis history. To continue at the new address, export your data and reports from the original site, then import the data on the new site.
 
-## 在其他网址继续分析
+Drag a file onto Data or choose **Import data**. Supported formats are XLS, XLSX, CSV, TXT, JSON, Numbers, DTA, SAV and Parquet. Workbooks use the first sheet. Use column names in the first row, or an array of records for JSON. For SAV files, review value labels and user-defined missing codes in **Variables → Review fields**.
 
-浏览器按域名分别保存数据、设置和分析记录。切换网址前，在原网址导出数据和报告，再到新网址导入数据。
+Data, settings and analysis history are stored in this browser for this site. If browser storage is unavailable, export before refreshing. Clearing the dataset removes its settings and analysis history. **Export data** saves the processed, filtered rows as XLSX, CSV, Numbers or JSON.
+
+[View the data grid](../readme/en/data.png)
+
+## Prepare variables
+
+In **Variables**, define missing codes before imputation. To create z scores, centered scores or bins, select **Transform variables** and choose the source columns.
+
+- In **Filter rows**, try `:::ReadingInterest::: >= mean(:::ReadingInterest:::)`. Check the preview. Applying the filter affects analyses, plots and exports. [Filter example](../readme/en/filter.png)
+- In **Compute a variable**, name the column `Change` and enter `:::Posttest::: - :::Pretest:::`. The new column records values for all rows at that point in time. [Computed column](../readme/en/compute.png)
+
+## Score a questionnaire
+
+Open **Scoring and follow-up**. Go to **Variables → Scale scoring** and select **Try the Q1–Q4 rule**. The rule reverses Q2 on a 1–5 scale, treats blanks and −99 as missing, and requires three valid items.
+
+Check the first two rows. Their means are 4 and 4.5. Changing **Scoring method** to the sum gives 16 and 18. **Create score columns** keeps source items and adds the score, aligned items and review flags. Use the aligned items directly for reliability analysis.
+
+For repeated visits, open **Reshape longitudinal data**. Choose an ID and wave, check duplicates and group changes, then review the output before switching between wide and long formats.
+
+## Analyze and plot
+
+In **Statistics** or **Plots**, open the method selector. Type a name or abbreviation, for example `ANOVA`, `CFA` or `HLM`. Use the arrow keys to browse, Enter to choose and Esc to close.
+
+- **Correlation.** With the reading example, select `ReadingInterest` and `AutonomySupport` for Spearman rank correlation. **Calculate** gives ρ = .436, two-tailed p < .001. Ties use average ranks. Untied samples of nine or fewer use exact permutations. Other samples use a t approximation.
+- **Repeated measurements.** Use the multilevel example. Select `Subject` as the level-2 ID and `Performance` as the outcome for a multilevel linear model. The null model gives ICC = .573. To model change over time, switch to a linear mixed model and add `Time`.
+- **Factor analysis.** In Statistics practice, assign Motivation1–4 and Efficacy1–4 to separate factors. Choose an estimator and check the loadings, fit and factor correlations. With standardized loadings λ, CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)] and AVE is the mean of λ². HTMT compares the mean absolute cross-factor item correlation with the geometric mean of the two within-factor means.
+- **Plots.** Choose from [18 plot types](plots.md). In the reading example, use `AutonomySupport` for X and `ReadingInterest` for Y. Choose a linear fit and its confidence band. Select **Plot**, then save SVG or PNG at 300 or 600 dpi.
+
+![Scatter plot of reading interest against autonomy support](../readme/en/scatter.png)
+
+## Save and rerun analyses
+
+Open **Analysis history** from Statistics. Search by method or column name. Choose an entry to restore its settings or select two to compare.
+
+- **Rerun now** uses the current data settings and filter. **Rerun original steps** reapplies the recorded steps to the source data. Each run creates a new entry.
+- **Export steps** saves the recipe. To use it elsewhere, import the same source file with the same column names, row order and values, then choose **Import steps**.
+- **Build report** assembles saved results. In Plots, choose **Add to report** to include a standalone figure for the current data version. Export before refreshing or changing the data. Select tables and figures, reorder them, add notes and export Word or Markdown. Word tables are editable. For structured tables, use **Copy full precision** to transfer numeric values to a spreadsheet.
+
+History holds up to 60 records or 8 MiB per dataset. The oldest entries leave first. Download reports you want to keep before clearing data.
+
+## Tools
+
+Use **Power and sample size** before importing data. For a two-tailed Pearson test with |ρ| = .30, α = .05 and target power .80, plan for 85 complete pairs. With 10% attrition, recruit 95 participants.
+
+**Statistics and p-values** converts test statistics and probabilities in either direction. For a two-tailed t test with 30 degrees of freedom, p = .05 gives critical values ±2.042272. The normal and t demos let you draw samples or pause a simulation to inspect its distribution. Select **View figure data** for the intervals, counts and percentages.
+
+## AI assistant
+
+To use a local Ollama server from the [web app](https://psychpen.leaf.place), add `https://psychpen.leaf.place` to [`OLLAMA_ORIGINS`](https://ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama).
+
+Open the AI icon to configure a provider and model. Review the request preview before sending. The browser sends the selected service your messages, shared variable summaries, settings and tool results. Limiting shared context disables tools for that turn. Data changes and downloads require confirmation.
+
+Ask the assistant to run an analysis, explain the current report or draw a figure. After changing a plot, regenerate it or undo changes before asking the assistant to download it. A reference such as `R1.2.3` links to the third data row of the second table in the first report of the turn.
+
+[Software citation](../README.md#citation)

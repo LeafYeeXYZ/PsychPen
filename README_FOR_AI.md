@@ -1,6 +1,6 @@
 # PsychPen 使用说明
 
-[手册与文献](https://github.com/LeafYeeXYZ/PsychPen/tree/main/docs) · [Citation](https://github.com/LeafYeeXYZ/PsychPen#citation) · [示例](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/statistics.md)
+[手册与文献](https://github.com/LeafYeeXYZ/PsychPen/tree/main/docs/zh-CN) · [Citation](https://github.com/LeafYeeXYZ/PsychPen#citation) · [示例](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/zh-CN/statistics.md)
 
 统计、绘图左上角可搜用途或缩写。手动、助手和复算共用本地计算。星号 *, **, *** 分别表示 p < .05, .01, .001。
 

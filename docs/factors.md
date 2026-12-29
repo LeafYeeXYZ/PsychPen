@@ -1,103 +1,33 @@
-[使用手册](README.md) · [统计方法一览](statistics.md)
+[User guide](README.md) · [简体中文](zh-CN/factors.md)
 
-# 信度与因素分析
+# Reliability and factor analysis
 
-## 项目分析与评分一致性
+Use **Statistics practice** for these examples. Check the scoring direction and response range before interpreting an item correlation or reliability coefficient.
 
-- **项目分析** 每次选一个分量表，指定计分上下限及尚未反向计分的题目。反向转换只影响本报告。0／1 客观题的 P 表示通过率，等级题的 P 表示均值在量程中的相对位置。区分度按总分高低约 27% 两组计算。CITC 为题目与其余题目合计的相关，删题后 α 仅在剩余至少两题且可估计时报告。
-- **组内相关 ICC** 每行一名对象，每列一名评分者或一个时点。使用完整配对的方差分析，直接计算六种 ICC、F 检验和 95% 置信区间。根据评分者是否相同、是否需推广、关注绝对一致还是相对一致，以及使用单人还是平均分，选择对应行。行序与 [psych::ICC](https://rdrr.io/cran/psych/man/ICC.html) 一致。
-- **Cohen’s Kappa** 选择两列同编码的分类判断。名义类别选择不加权，有序类别用数值按顺序编码后选择线性或二次加权。按观察到的等级序号计算距离。
+## Items and agreement
 
-## 信度分析
+For item analysis select Motivation1 through Motivation4 and specify the scale range of 1 to 5. Review the corrected item–total correlations. If the items have already been [scored](study.md), avoid reversing them a second time.
 
-先完成[反向计分与缺失值处理](study.md)，再根据需要考察的误差来源选择方法。三种方法均可按组计算。以下示例使用首页的「统计练习」。
+Use RaterA and RaterB for ICC. Specify the model, whether you need agreement or consistency and whether inference concerns one rating or an average. For categorical labels use ClassA and ClassB with kappa.
 
-### 重测或复本信度
+## Reliability
 
-选择两列配对的量表得分。重测信度比较同一批人不同时间的得分，复本信度比较同一批人两套平行测验的得分。练习时选择「前测」和「后测」。如果两次测量之间有干预，解释相关时需要考虑真实变化。可接受的信度水平取决于使用情境。
+Use Pretest and Posttest to assess stability across occasions. To split the motivation scale, place items 1 and 3 in one half and items 2 and 4 in the other. For internal consistency select all four items and inspect the individual item results alongside the scale coefficient.
 
-![前测与后测的相关](../readme/stat-12.png)
+## Exploratory factor analysis
 
-### 分半信度
+Select the four Motivation and four Efficacy items. Examine the proposed number of factors, then fit a two-factor solution. Compare loadings and cross-loadings across the items. Record the extraction and rotation methods.
 
-将量表分为题数相等的两半，分别选择两组题目。例如一半选「动机1」「动机3」，另一半选「动机2」「动机4」。报告根据两半得分的相关计算 Spearman–Brown 校正后的信度。
+## Confirmatory factor analysis
 
-![动机四道题按奇偶分半](../readme/stat-13.png)
+Assign the Motivation items to F1 and the Efficacy items to F2. Check the estimator, missing-data treatment, effective sample, loadings, factor correlation and fit indices. For comparisons across groups, examine successive measurement restrictions before interpreting latent mean differences.
 
-### 同质性信度
+For WLSMV in CFA and SEM, the app processes cases in blocks. Large jobs automatically try WebGPU and fall back to the CPU if the device is unavailable or fails a check. The number of indicators, response levels and groups still limits the size of the weight matrix.
 
-选择量表题目列，点击「计算」可获得 Cronbach’s α 系数。可以按分组变量分别计算。开启 Omega 后，按完整题目相关矩阵计算标准化总 Omega。默认提取 3 个因子，5 题取 2 个，4 题及以下取 1 个。指定因子数须小于题数。单维量表可指定 1 个因子。多因子模型按一般因子的载荷方向调整题目符号，报告列出自动反向题，原始数据和 α 的计分不变。若模型自由度为负，请减少因子数。
+Single-group WLSMV uses Delta, the lavaan default. Each underlying item response has a total variance of 1. When comparing with a Theta model that fixes residual variances at 1, use standardized loadings. Unstandardized loadings and their standard errors depend on the scale. Multigroup ordinal CFA uses Theta with unit factor variances for identification.
 
-![](../readme/stat-14.png)
+RMSEA intervals for CFA and SEM follow lavaan’s defaults. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size. Models with zero degrees of freedom omit the interval.
 
-## 探索性因素分析
+## Path analysis and structural equations
 
-1. 至少选择三道有变异的题目，完整样本量应大于题目数。连续题使用 Pearson 相关。有序题每题按数值顺序编码为 2 至 8 个水平，使用多分相关。
-2. 提取方法可选最小残差法、主轴法或极大似然法。默认 Geomin 斜交旋转，也可以选 Oblimin、Promax、Varimax 或不旋转。
-3. 「提取因子数」留空时依据平行分析及模型自由度选择，也可手动指定。在「同时比较其他因子数」中添加备选解，比较 χ²、df、RMSEA、CFI、TLI 和 RMSR。
-4. 检查 KMO、各题 MSA 和 Bartlett 球形检验，再查看载荷、共同度、独特性和解释方差。斜交旋转还应结合结构载荷与因子相关矩阵解读。留意共同度异常的提示。
-
-切换到「碎石图」可以同时查看原相关矩阵的特征值、公因子特征值和模拟阈值。平行分析默认模拟 100 次独立正态数据，种子 2026，按最小残差法提取的公因子特征值与模拟第 95 百分位比较。报告保留从第一项起连续超过阈值的因子，最终因子数仍需结合理论和解释性确定。
-
-有序题的拟合指标和球形检验基于多分相关矩阵。用 WLSMV 检验预设测量结构时，选择 CFA。
-
-## 验证性因素分析
-
-为每个因子命名并指定题目。例如 F1 选 Q1、Q2、Q3，F2 选 Q4、Q5、Q6。每题只能归属一个因子。除多组有序题外，每个因子的首题为标记题。单因子至少三题，多因子每个至少两题，仍须检查模型识别。可以勾选单因子竞争模型，比较同一批题目在两种结构下的拟合情况。
-
-| 题目类型 | 估计方法                    | 缺失处理                             |
-| -------- | --------------------------- | ------------------------------------ |
-| 连续     | ML 或默认的稳健极大似然 MLR | 整行删除或全信息极大似然 FIML        |
-| 有序     | WLSMV，每题 2 至 8 个水平   | 整行删除，多组时各组的题目类别应一致 |
-
-先检查收敛、负方差及因子相关，再查看 χ²、自由度、CFI、TLI、RMSEA 及区间、SRMR、标准化载荷和因子相关。MLR 和 WLSMV 显示校正后的 χ² 与 scaled 拟合指标。仅 ML 和 MLR 显示 AIC 与 BIC。
-
-CFA 和 SEM 的 WLSMV 按样本分块计算。网页会在大任务上自动尝试 WebGPU，设备不可用或校验失败时改用 CPU。指标数、作答水平数和组数仍会影响权重矩阵的内存需求。
-
-单组 WLSMV 采用 Delta 参数化，将每道题潜在反应的总方差固定为 1，与 lavaan 默认设置一致。若另一份结果采用 Theta 参数化（固定残差方差为 1），请比较标准化载荷。非标准化载荷和标准误会随定标方式变化。
-
-### 多组测量等价性
-
-选择分组列和检验终点。每组有效样本量须大于题目数，且每题在各组内均有变异。
-
-| 层级     | 逐层施加的约束             |
-| -------- | -------------------------- |
-| 形态等价 | 各组采用相同的题目归属     |
-| 弱等价   | 因子载荷相等               |
-| 强等价   | 在载荷相等的基础上约束截距 |
-| 严格等价 | 进一步约束残差             |
-
-连续题的约束顺序见 [lavaan 多组模型说明](https://lavaan.ugent.be/tutorial/groups.html)。多组有序题采用 Wu 与 Estabrook（2016）识别方法、θ 参数化和潜变量方差定标，约束规则可参考 [semTools 的 measEq.syntax 说明](https://rdrr.io/cran/semTools/man/measEq.syntax.html)。
-
-- 各题至少有三个水平时，在约束载荷前先约束阈值。若全部为三分类题，阈值约束本身没有额外的检验自由度。
-- 含二分类题时，阈值、载荷和截距一起约束。请选择形态、强或严格等价，避免单独检验弱等价。
-
-每一层与前一层比较，结合嵌套模型差异检验及 ΔCFI、ΔRMSEA、ΔSRMR 判断。变化量的方向为本层减前一层。若某层未收敛，先检查该模型的识别与数据，再解读等价性。
-
-强等价模型可估计时，报告各组相对第一组的非标准化潜均值差、逐项 95% 置信区间和 Holm 校正结果。先考察强等价约束是否合理，再解释差异。即使同时拟合了严格等价模型，潜均值表仍来自强等价模型。若潜均值差的标准误异常大，先检查各组的类别频数、题目方向和定标。
-
-在「统计练习」中，将动机 1–4 和效能 1–4 分配给两个因子。按组别用 WLSMV 检验到严格等价。两组各 120 人，严格等价层的 χ² 为 85.663，df 为 74。
-
-![两组有序题的五层测量等价性和差异检验](../readme/cfa.png)
-
-### 组合信度与区分效度
-
-在每个指标只归属一个因子且残差独立的模型中，用完全标准化载荷 λ 计算组合信度 CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)]。平均方差提取量 AVE 为 λ² 的均值。反向题先统一方向。WLSMV 基于题目背后的连续反应。
-
-HTMT 对题间相关取绝对值，将跨因子相关的算术均值除以两个因子内部相关均值的几何平均数。详见 [semTools 的 HTMT 说明](https://rdrr.io/cran/semTools/man/htmt.html)。结合理论、载荷、因子相关和整体拟合判断，避免按单个阈值删题。
-
-## 路径与结构方程模型
-
-在「因素与结构」选择「路径与结构方程模型 (SEM)」。例如研究学习动机通过学习习惯预测投入的路径。
-
-1. 已有三列总分时跳过测量模型。若每个构念用多道题测量，先添加潜变量、填写名称和所属题目。每个因子至少选两个指标，首个载荷固定为 1。只有两个指标时需另核对模型识别条件。
-2. 第一条方程选学习习惯为因变量、学习动机为预测变量。添加方程，选投入为因变量，同时选择动机与习惯预测它。若用了潜变量，在下拉列表中选择标有「潜变量」的名称。
-3. 预测变量之间可相关。若有设计依据，可添加指标或内生变量的残差相关。模型只支持无环路径，每个因变量对应一条方程。
-4. 连续变量可选 ML 或 MLR，支持整行删除或 FIML。ML 可选 100 至 10,000 次 Bootstrap，0 表示关闭。WLSMV 适用于单组有序测量指标，其他观测变量按连续量尺建模，外生变量的均值、方差和协方差一并估计。此时仅支持整行删除。
-5. 选择分组变量可检验所有路径跨组相等的联合假设，并逐条比较各组和第一组的非标准化系数。多组潜变量模型假定载荷等价，先用 CFA 核对这一假设。
-
-报告给出整体拟合、直接路径、特定间接效应、合计间接与总效应、载荷、协方差及解释量。默认区间用联合参数协方差和 Delta 法计算。Bootstrap 在各组内整行有放回抽样，单列百分位区间和有效次数。有效次数不足 90% 时省略区间。CFA 和 SEM 的 RMSEA 区间采用 lavaan 的默认定义。MLR（含 FIML）用原始 χ² 和校正自由度反演。WLSMV 用平移缩放后的 χ² 反演，样本量减去组数。模型自由度为零时不报告区间。参见 lavaan 的[中介模型](https://lavaan.ugent.be/tutorial/mediation.html)和[多组分析](https://lavaan.ugent.be/tutorial/groups.html)。
-
-用「统计练习」复现下图。第一条方程用支持预测动机，第二条用动机和支持预测投入。选择 ML、100 次 Bootstrap、种子 2026。非标准化间接效应约为 .143。该模型恰好识别，重点看各条路径和间接效应区间。
-
-![支持、动机和投入的直接路径与间接效应](../readme/sem.png)
+Predict Motivation from Support, then predict Engagement from Motivation and Support. The second equation retains the direct path. For a latent-variable model define the measurement part first and check its estimates before interpreting structural paths.

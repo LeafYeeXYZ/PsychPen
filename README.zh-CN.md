@@ -2,14 +2,14 @@
 
 [![npm 版本](https://img.shields.io/npm/v/psychpen?logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/psychpen)
 [![Node.js 版本要求](https://img.shields.io/node/v/psychpen?logo=nodedotjs&logoColor=white&color=43853D)](#安装)
-[![TypeScript 类型声明](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](docs/api.md)
+[![TypeScript 类型声明](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](docs/zh-CN/api.md)
 [![许可证](https://img.shields.io/npm/l/psychpen?logo=gnu&logoColor=white&color=4053A4)](LICENSE)
 
 **纯 TypeScript 统计库与在线统计分析软件**
 
-[在线使用](https://psychpen.leaf.place) · [文档](https://psychpen.leaf.place/docs/) · [API 参考](https://psychpen.leaf.place/docs/api/) · [性能对照](docs/benchmarks.md) · [English](README.md)
+[在线使用](https://psychpen.leaf.place) · [文档](https://psychpen.leaf.place/docs/zh-CN/) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能对照](docs/zh-CN/benchmarks.md) · [English](README.md)
 
-在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版内置 [**AI 助手**](docs/assistant.md)，可用自然语言处理数据、运行分析、绘图和解读结果。
+在 Node.js 或浏览器中完成从假设检验到结构方程建模的统计分析。网页版内置 [**AI 助手**](docs/zh-CN/assistant.md)，可用自然语言处理数据、运行分析、绘图和解读结果。
 
 **48 种统计方法 · 运行时零依赖**
 
@@ -51,7 +51,7 @@ const result = cfa(data, {
 console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 ```
 
-[全部方法的可运行示例](tests/packageExamples.mjs) · [参数与返回值](docs/api.md)
+[全部方法的可运行示例](tests/packageExamples.mjs) · [参数与返回值](docs/zh-CN/api.md)
 
 ## 网页版
 
@@ -61,7 +61,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 在上图的 300 条模拟记录中，阅读兴趣与自主支持呈正相关（Spearman ρ = .436，双侧 p < .001）。[带拟合线和置信带的散点图](readme/intro-2.png)展示了两者的关系。
 
-网页版支持 [18 种统计图](docs/plots.md)，可导出为 SVG 或 300、600 dpi 的 PNG。
+网页版支持 [18 种统计图](docs/zh-CN/plots.md)，可导出为 SVG 或 300、600 dpi 的 PNG。
 
 ## 统计方法
 
@@ -69,7 +69,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 - 方差分析、协方差分析、多元方差分析、线性与 Logistic 回归、ROC 曲线和混合模型
 - 中介与调节、项目分析、信度、探索性与验证性因素分析、结构方程和潜在剖面
 
-[48 个操作示例](docs/methods.md) · [统计库用法](docs/api.md)
+[48 个操作示例](docs/zh-CN/methods.md) · [统计库用法](docs/zh-CN/api.md)
 
 ## 性能
 
@@ -96,11 +96,11 @@ PsychPen 在设计时为所有连续统计量规定了 **10⁻¹² 的误差上�
 
 > 直接比较 PsychPen 和 R 的默认结果，**98.12%**（2,090 项）的绝对差不超过 **0.00005**。调整 R 的设置提高拟合精度后，仅 BIG5 有序题 CFA 的校正 χ² 仍超过该值，为 0.000491。
 
-[各组结果](docs/package-pass-rates.csv) · [测试方法与参考值](docs/benchmarks.md#数值精度与-r-对照) · [R 的调整设置](docs/benchmarks.md#r-的调整设置)
+[各组结果](docs/package-pass-rates.csv) · [测试方法与参考值](docs/zh-CN/benchmarks.md#数值精度与-r-对照) · [R 的调整设置](docs/zh-CN/benchmarks.md#r-的调整设置)
 
 ## 文档
 
-[使用手册](docs/README.md) · [导入与隐私](docs/data.md) · [量表计分与追踪](docs/study.md) · [分析记录与复算](docs/records.md) · [报告编排](docs/publication.md) · [AI 助手](docs/assistant.md) · [开发和部署](docs/development.md) · [版本发布](https://github.com/LeafYeeXYZ/PsychPen/releases)
+[使用手册](docs/zh-CN/README.md) · [导入与隐私](docs/zh-CN/data.md) · [量表计分与追踪](docs/zh-CN/study.md) · [分析记录与复算](docs/zh-CN/records.md) · [报告编排](docs/zh-CN/publication.md) · [AI 助手](docs/zh-CN/assistant.md) · [开发和部署](docs/zh-CN/development.md) · [版本发布](https://github.com/LeafYeeXYZ/PsychPen/releases)
 
 ## 许可
 

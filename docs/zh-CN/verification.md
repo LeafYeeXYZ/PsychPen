@@ -1,16 +1,16 @@
 # 发布前检查
 
-[报告编排测试](../tests/publication.test.ts)用统计练习数据核对均值、标准差、Pearson 区间、回归斜率、增量 F 和中介路径乘积。交叉检查取整、显著性、校正说明、可编辑单元格、续表和取消任务。再按[编排示例](publication.md)在浏览器实际下载，核对标题、脚注、区间和插图。
+[报告编排测试](../../tests/publication.test.ts)用统计练习数据核对均值、标准差、Pearson 区间、回归斜率、增量 F 和中介路径乘积。交叉检查取整、显著性、校正说明、可编辑单元格、续表和取消任务。再按[编排示例](publication.md)在浏览器实际下载，核对标题、脚注、区间和插图。
 
 ## 公开数据复核
 
 [统计性能与数值精度](benchmarks.md)列出 22 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
 - **核对计算精度**。对 2,130 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 631 项，运行 `node tests/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)分别核对 CPU 和 GPU 的 190 项结果，每项计一次。
-- **核对通过率**。运行 `node tests/benchmarks/report.mjs --check`，核对 [79 组结果](package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
-- **核对默认结果**。构建统计库后运行 `node tests/packageBenchmark.mjs --check`。前 77 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
+- **核对通过率**。运行 `node tests/benchmarks/report.mjs --check`，核对 [79 组结果](../package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
+- **核对默认结果**。构建统计库后运行 `node tests/packageBenchmark.mjs --check`。前 77 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](../package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
 
-安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node tests/benchmarks/reliability.mjs`。这组[独立对照](../tests/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
+安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node tests/benchmarks/reliability.mjs`。这组[独立对照](../../tests/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
 
 NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2 在原顺序下用 1 减去接近 1 的概率，损失了有效位。交换后可直接计算小尾概率。主表保留原组序的结果。
 
@@ -18,9 +18,9 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 使用 `vp run ci` 依次执行类型生成、格式检查、lint、类型检查、离线测试和生产构建。测试最多并行执行三个文件，不使用常驻监听。全部 48 个统计入口均执行手册示例，核对参数、报告与编排结果。常规测试无需 R，以下带 R 的命令用来独立重建数值参照。
 
-安装 R 和 nlme 后，在仓库根目录运行 `Rscript --vanilla tests/reference.R`。脚本读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合结果和两种方差约束下的剖面似然，供[混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)复核。脚本还检查统计练习中的 McNemar 检验、偏相关、Welch 检验和 Pearson 相关检验力。基准数值变化时先定位原因，保留原始容差。
+安装 R 和 nlme 后，在仓库根目录运行 `Rscript --vanilla tests/reference.R`。脚本读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合结果和两种方差约束下的剖面似然，供[混合模型测试](../../tests/mixed.test.ts)和[剖面测试](../../tests/profiles.test.ts)复核。脚本还检查统计练习中的 McNemar 检验、偏相关、Welch 检验和 Pearson 相关检验力。基准数值变化时先定位原因，保留原始容差。
 
-[学生化极差测试](../tests/nativeStatistics.test.ts)用独立参考值判断精度，另与 R 的默认结果对照。
+[学生化极差测试](../../tests/nativeStatistics.test.ts)用独立参考值判断精度，另与 R 的默认结果对照。
 
 - 运行 `python3 tests/benchmarks/precision/studentized_range.py`，用 mpmath 复算右尾概率和临界值。
 - 运行 `node tests/rangeReference.ts`，与本机 R 的 `ptukey`、`qtukey` 对照 5,240 个右尾概率和 2,270 个临界值，覆盖分段边界、小数自由度、2 至 141 组和固定种子随机组合。
@@ -29,9 +29,9 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 运行 `node tests/rankReference.ts` 可用本机 R 4.6 复核秩检验。3.15.0 用 R 4.6.2 对照 192 组两样本比较（146 组精确分布、45 组正态近似、1 组不可检验）和 160 组总体检验。U、V、秩均值和秩二列相关一致，H 和 Friedman 统计量的最大绝对误差小于 4.02 × 10⁻¹³，所有检验的 p 值最大绝对误差小于 3.62 × 10⁻¹⁴。两样本比较同时核对左侧、右侧、双侧、并列数和零差数。
 
-[基础统计测试](../tests/nativeStatistics.test.ts)、[正态性、评分与重复测量测试](../tests/nativeBasic.test.ts)和[秩检验测试](../tests/nativeRanks.test.ts)核对概率、矩阵和区间、校正、异常输入及取消。精确分布还用一组含并列值的七人样本，直接穷举 126 种非空两组分配和 128 种符号组合，逐项验证左右尾概率。另测 49 人到 50 人时的分布切换和极小尾概率。性能复测单独运行，避免与 CI 争用 CPU。
+[基础统计测试](../../tests/nativeStatistics.test.ts)、[正态性、评分与重复测量测试](../../tests/nativeBasic.test.ts)和[秩检验测试](../../tests/nativeRanks.test.ts)核对概率、矩阵和区间、校正、异常输入及取消。精确分布还用一组含并列值的七人样本，直接穷举 126 种非空两组分配和 128 种符号组合，逐项验证左右尾概率。另测 49 人到 50 人时的分布切换和极小尾概率。性能复测单独运行，避免与 CI 争用 CPU。
 
-运行 `node tests/linearReference.ts`，由[独立 R 脚本](../tests/linearReference.R)生成样本和未取整的参照值。3.16.0 使用 R 4.6.2 的 `stats` 对照 358 个设计、65,590 个数值，含 7,718 项两两比较和 756 项协变量条件比较。所有 p 值最大绝对误差小于 1.36 × 10⁻¹¹。下表误差为 `|差值| / max(1, |参照值|)` 的上界。
+运行 `node tests/linearReference.ts`，由[独立 R 脚本](../../tests/linearReference.R)生成样本和未取整的参照值。3.16.0 使用 R 4.6.2 的 `stats` 对照 358 个设计、65,590 个数值，含 7,718 项两两比较和 756 项协变量条件比较。所有 p 值最大绝对误差小于 1.36 × 10⁻¹¹。下表误差为 `|差值| / max(1, |参照值|)` 的上界。
 
 | 模型              | 设计数 | 参照方法                                                                   |     误差上界 |
 | ----------------- | -----: | -------------------------------------------------------------------------- | -----------: |
@@ -40,18 +40,18 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 | ANCOVA            |     72 | 比较共同斜率及交互模型，用 `vcov` 核对均值、差值和区间，1、2 或 4 个协变量 | 1.21 × 10⁻¹³ |
 | MANOVA 与 MANCOVA |    150 | `summary.manova` 的四种联合检验和 `summary.aov` 的后续检验，2–12 个因变量  | 1.59 × 10⁻¹³ |
 
-[一般线性模型测试](../tests/nativeLinear.test.ts)另测空单元格、完全拟合、近似检验自由度不足、组内无变异、奇异残差、斜率不可估计、无重叠区间、平移与缩放、取消及重试。
+[一般线性模型测试](../../tests/nativeLinear.test.ts)另测空单元格、完全拟合、近似检验自由度不足、组内无变异、奇异残差、斜率不可估计、无重叠区间、平移与缩放、取消及重试。
 
 ### 中介模型
 
-运行 `node tests/mediationReference.ts`，由[独立 R 脚本](../tests/mediationReference.R)用 `lm`、`lm.fit` 和 `sample.int` 拟合并逐次重抽样。3.17.0 使用 R 4.6.2 验证 4 个种子、7 种样本量，包括 32,768 和 65,536 附近，787,476 个抽样行号完全一致。抽样实现对照 R 的 [RNG.c](https://github.com/wch/r-source/blob/trunk/src/main/RNG.c)，保留默认的 Mersenne-Twister 和 Rejection 抽样。
+运行 `node tests/mediationReference.ts`，由[独立 R 脚本](../../tests/mediationReference.R)用 `lm`、`lm.fit` 和 `sample.int` 拟合并逐次重抽样。3.17.0 使用 R 4.6.2 验证 4 个种子、7 种样本量，包括 32,768 和 65,536 附近，787,476 个抽样行号完全一致。抽样实现对照 R 的 [RNG.c](https://github.com/wch/r-source/blob/trunk/src/main/RNG.c)，保留默认的 Mersenne-Twister 和 Rejection 抽样。
 
 | 设计              | 覆盖范围                                                                                 | 最大误差上界 |
 | ----------------- | ---------------------------------------------------------------------------------------- | -----------: |
 | 48 个有调节的中介 | 模型 7 和 14、连续与二分类 W、0 至 3 个协变量、两条回归方程、简单斜率、间接效应与指数    | 3.36 × 10⁻¹⁴ |
 | 48 个多重中介     | 并行与链式、1 至 4 个中介、1 至 3 组、含或不含协变量、标准化路径、直接与间接效应、组间差 | 2.79 × 10⁻¹⁵ |
 
-共检查 14,808 个未取整数值，误差按 `|差值| / max(1, |参照值|)` 计算。每个设计指定重抽样 150 次，标准误和百分位区间均参与比较。有调节的中介排除了 42 次无效抽样，多重中介补抽 324 次，逐项与 R 一致。[原生测试](../tests/nativeMediation.test.ts)还检查路径方向、量纲变化、共线、完全拟合、有效次数不足和结果大小上限。浏览器检查两个 Worker 任务取消后的释放与复算。
+共检查 14,808 个未取整数值，误差按 `|差值| / max(1, |参照值|)` 计算。每个设计指定重抽样 150 次，标准误和百分位区间均参与比较。有调节的中介排除了 42 次无效抽样，多重中介补抽 324 次，逐项与 R 一致。[原生测试](../../tests/nativeMediation.test.ts)还检查路径方向、量纲变化、共线、完全拟合、有效次数不足和结果大小上限。浏览器检查两个 Worker 任务取消后的释放与复算。
 
 ### 二元 Logistic
 
@@ -63,28 +63,28 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 | 似然比、自由度、AIC 和 BIC | 1.23 × 10⁻¹² | 1.25 × 10⁻¹² |
 | 预测概率及区间端点         |  1.07 × 10⁻⁵ | 2.61 × 10⁻¹⁵ |
 
-运行 `node tests/binaryReference.ts`，用[R 脚本](../tests/binaryReference.R)核对 [glm](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html)、`summary` 和 `predict`。先保留默认结果，再从默认系数出发，用 `epsilon = 1e-14` 连续重拟合两次，更新计算标准误的工作权重。[公开基准](benchmarks.md#二元-logistic-回归)的调整列只收紧容差，另用独立数值解核验精度。
+运行 `node tests/binaryReference.ts`，用[R 脚本](../../tests/binaryReference.R)核对 [glm](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html)、`summary` 和 `predict`。先保留默认结果，再从默认系数出发，用 `epsilon = 1e-14` 连续重拟合两次，更新计算标准误的工作权重。[公开基准](benchmarks.md#二元-logistic-回归)的调整列只收紧容差，另用独立数值解核验精度。
 
 预测概率达到 0.5 时归为事件。纯分类模型用各组实际事件比例核对，536 个分类表单元格均通过。直接按 R 拟合概率分类时，133 张表一致。余下一张表的参照组恰有 20 个事件和 20 个对照，R 的浮点估计略低于 0.5。PsychPen 将绝对值不超过 32 倍机器精度的 logit 视为零，避免行序影响分类。
 
-[回归测试](../tests/nativeLogistic.test.ts)覆盖参照组和事件重选、缺失行、区间变换、近共线、秩亏、分离和取消后重试。首轮之后，每轮最大的 logit 变化须不超过 10⁻¹³ 才判定收敛。加权设计接近秩亏时改用加权 QR。25 轮内未收敛则停止并提示。
+[回归测试](../../tests/nativeLogistic.test.ts)覆盖参照组和事件重选、缺失行、区间变换、近共线、秩亏、分离和取消后重试。首轮之后，每轮最大的 logit 变化须不超过 10⁻¹³ 才判定收敛。加权设计接近秩亏时改用加权 QR。25 轮内未收敛则停止并提示。
 
 ### 有序与多项 Logistic
 
-执行 `node tests/categoricalReference.ts`，用[独立 R 脚本](../tests/categoricalReference.R)检查参数、标准误、z、p、似然比、自由度、AIC 和 BIC。R 4.6.2 先用 [MASS 7.3-66 的 polr](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/polr.html) 和 [nnet 7.3-21 的 multinom](https://stat.ethz.ch/R-manual/R-devel/library/nnet/html/multinom.html) 收紧优化容差拟合，再从原始量纲上的各类别概率计算得分，用复步微分计算观测信息并迭代求精。原生实现直接求解析导数，在中心化和缩放后的坐标上做带回溯的牛顿迭代，最后把系数、截距或阈值及其标准误变换回原量纲。
+执行 `node tests/categoricalReference.ts`，用[独立 R 脚本](../../tests/categoricalReference.R)检查参数、标准误、z、p、似然比、自由度、AIC 和 BIC。R 4.6.2 先用 [MASS 7.3-66 的 polr](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/polr.html) 和 [nnet 7.3-21 的 multinom](https://stat.ethz.ch/R-manual/R-devel/library/nnet/html/multinom.html) 收紧优化容差拟合，再从原始量纲上的各类别概率计算得分，用复步微分计算观测信息并迭代求精。原生实现直接求解析导数，在中心化和缩放后的坐标上做带回溯的牛顿迭代，最后把系数、截距或阈值及其标准误变换回原量纲。
 
 | 模型 | 设计 | 未取整数值 | 与独立求精结果的最大误差上界 | 与 R 包直接输出的 B 或阈值 | 与 R 包直接输出的 SE |
 | ---- | ---: | ---------: | ---------------------------: | -------------------------: | -------------------: |
 | 有序 |   49 |      1,564 |                 1.01 × 10⁻¹² |                8.67 × 10⁻⁸ |          1.97 × 10⁻⁴ |
 | 多项 |   49 |      3,244 |                 3.52 × 10⁻¹² |                5.44 × 10⁻⁷ |          1.42 × 10⁻⁸ |
 
-误差按 `|差值| / max(1, |参照值|)` 计算。R 包结果受迭代终止条件影响，`polr` 的协方差还依赖数值 Hessian。另有[原生测试](../tests/nativeLogistic.test.ts)用分组频数直接核对优势比与相对风险比，覆盖反转等级、改变基准类别、含 20 个等级、共线、分离和中止。
+误差按 `|差值| / max(1, |参照值|)` 计算。R 包结果受迭代终止条件影响，`polr` 的协方差还依赖数值 Hessian。另有[原生测试](../../tests/nativeLogistic.test.ts)用分组频数直接核对优势比与相对风险比，覆盖反转等级、改变基准类别、含 20 个等级、共线、分离和中止。
 
 **多项模型的整体检验有一项修正。** 49 次与 `anova(仅截距模型, 完整模型)` 分别核对自由度和 p。以练习数据中的年级为结果，用前测、动机预测，完整模型估计 6 个参数，仅截距模型估计 2 个。χ² = 6.668，自由度应为 4，p = .155。3.18.0 及以前把截距也计入检验，报告为 df = 6、p = .353。原有历史记录不改写，按原参数复算可得到修正结果。
 
 ### 检验力与样本量
 
-运行 `node tests/powerReference.ts`。[独立 R 脚本](../tests/powerReference.R)以标准正态尾概率对卡方分母积分，验证[非中心 t](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/TDist.html)。另用 `qbeta`、`dpois` 和 `pbeta` 逐项求和，验证[非中心 F](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Fdist.html)。原生实现从 Poisson 众数向两侧递推，双尾 t 与分子自由度为 1 的 F 共用计算，单尾 t 另加半整数项。3.19.0 使用 R 4.6.2 对照以下概率。
+运行 `node tests/powerReference.ts`。[独立 R 脚本](../../tests/powerReference.R)以标准正态尾概率对卡方分母积分，验证[非中心 t](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/TDist.html)。另用 `qbeta`、`dpois` 和 `pbeta` 逐项求和，验证[非中心 F](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Fdist.html)。原生实现从 Poisson 众数向两侧递推，双尾 t 与分子自由度为 1 的 F 共用计算，单尾 t 另加半整数项。3.19.0 使用 R 4.6.2 对照以下概率。
 
 | 分布   |  组数 | 覆盖范围                                                                   | 最大绝对误差上界 |
 | ------ | ----: | -------------------------------------------------------------------------- | ---------------: |
@@ -94,7 +94,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 三组均覆盖 α = 0.000001 至 0.999999。再用 R 的 `pt`、`pf`、Fisher z 近似和 `uniroot` 对照六种设计各 32 组参数，同时检查三种模式。192 组有效人数、组数和向上取整的招募人数均一致，每组少一人均达不到目标。事前设计检验力、固定样本检验力和最小效应量的最大绝对差分别低于 8.15 × 10⁻¹⁰、6.44 × 10⁻¹⁰ 和 1.40 × 10⁻⁹。
 
-[原生检验力测试](../tests/nativePower.test.ts)另查等组 t 与两组 ANOVA 的等价关系、最小自由度、人数及组数上限、非法参数、无解、取消和重试。
+[原生检验力测试](../../tests/nativePower.test.ts)另查等组 t 与两组 ANOVA 的等价关系、最小自由度、人数及组数上限、非法参数、无解、取消和重试。
 
 ### 探索性因素分析、总 Omega 和 ICC
 
@@ -128,7 +128,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 | bfi（E 和 N）   | 多分    | ML     |  15.99 | 15.32 | 15.33 |  −3.95%（0.78） | +0.29%（0.71） |
 | bfi（E 和 N）   | 多分    | 主轴法 |  15.54 | 15.01 | 15.03 |  −3.28%（0.55） | −0.21%（0.46） |
 
-[与 R 对照](../tests/factorReference.R)时，最大差异出现在综合模拟数据的主轴法和 Geomin Q 旋转。R 采用默认停止条件时，载荷相差 0.0133。调整后，全部 60 组解的载荷差均小于 0.000044。下表和后文的混合模型均按同一公式计算与 R 的最大差值。调整时，R 端用得分方程求多分相关，将主轴法的 `min.err` 设为 10⁻¹³、最大迭代次数设为 200，Varimax 的 `eps` 设为 10⁻¹⁴。
+[与 R 对照](../../tests/factorReference.R)时，最大差异出现在综合模拟数据的主轴法和 Geomin Q 旋转。R 采用默认停止条件时，载荷相差 0.0133。调整后，全部 60 组解的载荷差均小于 0.000044。下表和后文的混合模型均按同一公式计算与 R 的最大差值。调整时，R 端用得分方程求多分相关，将主轴法的 `min.err` 设为 10⁻¹³、最大迭代次数设为 200，Varimax 的 `eps` 设为 10⁻¹⁴。
 
 | 核对项目                                           | 数值数 |       R 默认 |     R 调整后 |
 | -------------------------------------------------- | -----: | -----------: | -----------: |
@@ -144,7 +144,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 另用 70 位十进制精度复核 9 组单因子解，涵盖 bfi 的五个分量表及全部 25 题、NeuroCog 的 7 项认知测验、统计练习的 8 题和综合模拟数据的 9 题。每组保留完整记录，从整数交叉积计算 Pearson 相关矩阵。对 ML 载荷和独特性联合求解，对 MINRES 直接最小化非对角残差平方和，检查两种解的 Hessian 均为正定。PsychPen 的 ML 载荷、MINRES 载荷和总 ω 的最大绝对误差分别为 1.53 × 10⁻¹⁶、1.88 × 10⁻¹⁶ 和 7.58 × 10⁻¹⁷。另在两组四题测试中，单因子载荷的绝对误差超过 10⁻¹⁴。单因子 EFA 和单因子 ω 的[误差上限](development.md#数值精度与性能)均为 10⁻¹²。
 
-[因子分析测试](../tests/nativeFactors.test.ts)保留单因子、双因子和三因子的参考值，另查反向计分和独特性下界。单因子 ML 和 MINRES 仅对已收敛的内点解尝试一步牛顿校正。若校正越界、改变题目方向或未减小方程残差，则保留原解。平行分析的模拟样本和多因子模型的高阶计分不做校正。
+[因子分析测试](../../tests/nativeFactors.test.ts)保留单因子、双因子和三因子的参考值，另查反向计分和独特性下界。单因子 ML 和 MINRES 仅对已收敛的内点解尝试一步牛顿校正。若校正越界、改变题目方向或未减小方程残差，则保留原解。平行分析的模拟样本和多因子模型的高阶计分不做校正。
 
 在同一份代码中交替启用和关闭校正，预热后每组配对计时 24 轮，25 题的 EFA 配对计时 8 轮。EFA 固定单因子、不旋转，平行分析 10 次，种子 2026。先取每组配对耗时增幅的中位数，再取 9 组的中位数。ML 和 MINRES 的完整 EFA 耗时分别增加 0.04% 和 0.03%，ω 增加 1.02%。
 
@@ -152,7 +152,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 ### 多层和追踪混合模型
 
-`node tests/mixedReference.ts` 通过[独立 R 脚本](../tests/mixedReference.R)拟合 [nlme::lme](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/lme.html) 3.1-171。共 32 个模型，含 ML 与 REML、零模型、跨层交互、分类时间、随机斜率、独立与 AR(1) 残差。另含负序列相关、不规则间隔和只有一次观测的被试。
+`node tests/mixedReference.ts` 通过[独立 R 脚本](../../tests/mixedReference.R)拟合 [nlme::lme](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/lme.html) 3.1-171。共 32 个模型，含 ML 与 REML、零模型、跨层交互、分类时间、随机斜率、独立与 AR(1) 残差。另含负序列相关、不规则间隔和只有一次观测的被试。
 
 | 核对项目                      | 数值数 |     最大误差 |
 | ----------------------------- | -----: | -----------: |
@@ -164,13 +164,13 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 | 对数似然、AIC、BIC            |     96 | 4.79 × 10⁻¹¹ |
 | 规范化条件残差诊断与样本方差  |     96 |  5.15 × 10⁻⁶ |
 
-[离线回归测试](../tests/mixed.test.ts)还覆盖乱序的 4,500 条记录、零方差边界、量尺变换、秩亏与完全预测。AR(1) 在每个 ID 内按时间排序。间距全部为偶数时只能辨识相关系数的绝对值。
+[离线回归测试](../../tests/mixed.test.ts)还覆盖乱序的 4,500 条记录、零方差边界、量尺变换、秩亏与完全预测。AR(1) 在每个 ID 内按时间排序。间距全部为偶数时只能辨识相关系数的绝对值。
 
 ### 验证性因素分析与结构方程
 
 [结构方程模型](benchmarks.md#结构方程模型)共 6 组、202 项。用因子协方差的期望信息矩阵和 Delta 法计算潜变量路径与间接效应的标准误。串联中介按模型隐含的预测变量协方差计算标准误。跨组约束模型允许各组截距和残差方差不同，对共同路径系数求解似然方程，核对组间差值和似然比检验。
 
-用 R 4.6.2、lavaan 0.7-4、semTools 0.5-10 与 jsonlite 在仓库根目录执行 `node tests/latentReference.ts`。脚本先运行[参照设计](../tests/latentReference.R)，再将同样的逐列数据交给[统计实现](../packages/psychpen/src/core/latent/index.ts)。R 代码仅保留在测试目录中。日常离线测试通过[固定参照值](../tests/latent.test.ts)检查拟合、约束、标准误、量纲变换、空类别、非正定和缺失模式。
+用 R 4.6.2、lavaan 0.7-4、semTools 0.5-10 与 jsonlite 在仓库根目录执行 `node tests/latentReference.ts`。脚本先运行[参照设计](../../tests/latentReference.R)，再将同样的逐列数据交给[统计实现](../../packages/psychpen/src/core/latent/index.ts)。R 代码仅保留在测试目录中。日常离线测试通过[固定参照值](../../tests/latent.test.ts)检查拟合、约束、标准误、量纲变换、空类别、非正定和缺失模式。
 
 3.21.0 复核 15 个 CFA、12 个路径和 SEM 模型，另含 26 层等价性约束。共比较 6,826 个有限值，含组号、参数序号、有效次数和二分类模型的复核值，另查缺值位置与表长。最大误差为 `|差值| / max(1, |参照值|)`，取整前逐项计算。
 
@@ -219,7 +219,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 ## 3.24.0 绘图验证
 
 - 运行 `node tests/plotReference.ts`，由本机 R 4.6.2 生成 48 组样本，对照 14,688 个未舍入数值。按绝对差除以 max(1, 参照值的绝对值) 计算，最大误差为 1.13 × 10⁻⁹ 以内，来自标准正态分位数。均值和区间、箱线、分箱、核密度、四种回归拟合、线性均值响应区间和调节效应的最大误差均低于 3 × 10⁻¹⁴。
-- [绘图测试](../tests/figures.test.ts)覆盖 18 个入口、样本选择、分组顺序、窄栏、错误输入和历史图形参数。[方法测试](../tests/methods.test.ts)另核对直接带入绘图的 16 种分析及回归系数区间。
+- [绘图测试](../../tests/figures.test.ts)覆盖 18 个入口、样本选择、分组顺序、窄栏、错误输入和历史图形参数。[方法测试](../../tests/methods.test.ts)另核对直接带入绘图的 16 种分析及回归系数区间。
 - 在 Chromium 151 和 WebKit 26.5 各运行十轮浏览器检查。两种语言各计算 48 个示例，渲染 122 张表。每轮结束时活动任务和图表数均为 0。另在两个引擎分别检查 126 组版式，涵盖中英文、80 / 150 / 220 mm 图宽、长轴名和 20 列相关图。
 - 将 `OLD_ASSETS` 指向 `4d111a2` 的生产资源目录，按下节的九组命令运行 39 对报告。两版报告逐字一致，两因素和混合设计的交互效应图数据相同。
 - Chromium 和 WebKit 分别用 3.23.0 保存混合设计方差分析和一元线性回归，再在原浏览器上下文加载 3.24.0。原混合设计的四张表内容一致，交互效应图可重绘并与报告一起导出 Word。旧回归记录不补造区间，复算后新增一条含斜率标准误与区间的记录。
@@ -242,7 +242,7 @@ done
 
 ## 3.22.0 双语界面与报告
 
-- [方法测试](../tests/methods.test.ts)在同一批模拟数据上分别生成 48 份中文和英文报告，逐项比对数值表格和图表数据。[语言测试](../tests/language.test.ts)覆盖用户输入、示例、评分、纵向转换和派生列名。
+- [方法测试](../../tests/methods.test.ts)在同一批模拟数据上分别生成 48 份中文和英文报告，逐项比对数值表格和图表数据。[语言测试](../../tests/language.test.ts)覆盖用户输入、示例、评分、纵向转换和派生列名。
 - 在 Chromium 151 和 WebKit 26.5 分别执行十轮资源检查。两种语言各渲染 122 张表，并读回 Markdown 和 Word 正文、表格与标题。测试结束后后台任务和图表实例均为 0。
 - 在 25 种宽度下核对两种语言的首页、数据表和统计页导航。另在 320、390、1248 像素下检查 72 个功能页和首页、数据表、助手设置。核对窄屏当前页文字、未启用按钮底色、图标名称、语言记忆及键盘选择。
 - 从 3.21.0 的中文工作区升级，切换到英文后复算 169 行、36 名被试的多层模型。原始列名、旧报告正文、两张表的数值和 ICC（.573）保持一致。刷新后两份报告可分别打开。

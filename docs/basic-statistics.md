@@ -1,91 +1,27 @@
-[使用手册](README.md) · [统计方法一览](statistics.md)
+[User guide](README.md) · [简体中文](zh-CN/basic-statistics.md)
 
-# 描述、差异和前提检验
+# Counts, differences and assumptions
 
-## 描述与频数
+Choose **Statistics practice**. It contains two groups, three grades and three measurements per participant.
 
-### 描述统计
+## Counts and proportions
 
-选择多个数值列，或选择一列数值和一列分组变量。可按需查看有效值数、唯一值数、总和、均值、中位数、标准差、方差、四分位数、众数、最小值、最大值和极差。
+Choose **Grade** for a one-way frequency table. To compare pass rates across groups, use Group for rows and PassedAgain for columns. Include the table margins when checking the expected counts. A 2 × 2 table also provides a two-sided Fisher exact test.
 
-|        被试内变量         |        被试间变量         |
-| :-----------------------: | :-----------------------: |
-| ![](../readme/stat-2.png) | ![](../readme/stat-3.png) |
+For two observations of the same people, select PassedFirst and PassedAgain in McNemar’s test. The discordant pairs determine the comparison.
 
-### 频数与 χ² 拟合优度检验
+## Compare means
 
-选择一个分类变量即可查看频数和百分比。逐人数据留空频数列。已经汇总的数据可以指定一列非负整数频数，每行代表该类别的观测次数。
+- Use the one-sample t test to compare Pretest with a reference value such as 65.
+- Use an independent t test to compare Posttest between groups. Choose Welch when allowing unequal variances.
+- For a paired test, select Posttest first and Pretest second. A positive mean difference then indicates an increase.
 
-- 检验各类别是否等概率时，选择等比例假设。
-- 检验预先设定的比例时，逐项填写类别和正权重。例如，甲、乙、丙的理论比例为 1∶2∶1，依次填入 1、2、1 即可。即便本次无人选丙，也要在预期类别中列出丙。
-- 报告给出期望频数、Pearson 残差、χ²、自由度、p 和 Cohen’s w。检查期望频数过小的提示。
+Read the estimated difference, the interval and the number of observations together. In paired analyses the number of complete pairs matters.
 
-### 交叉表与 χ² 独立性检验
+## Compare ranks
 
-以组别为行、是否通过为列，就能按行百分比查看每组通过率。也可指定汇总频数列。每格同时列出观测频数、行百分比、列百分比和期望频数。
+Use Mann–Whitney for two independent groups or Kruskal–Wallis for several. For repeated measurements use Wilcoxon signed ranks for two occasions or Friedman for several. With different distribution shapes a rank difference need not reflect only a shift in the median.
 
-报告提供未经连续性校正的 Pearson χ² 与 Cramér’s V。2×2 表另给出有方向的 φ 与双侧 Fisher 精确检验。反转行或列的顺序会改变 φ 的符号。
+## Inspect assumptions
 
-2×2 交叉表各格非零时还给出样本优势比和 Wald 区间。两次二分类测量来自同一批对象时，请改用「McNemar 配对检验」。两列编码须一致，报告不一致对数、连续性校正和双侧精确二项检验。
-
-## t 检验
-
-t 检验可用于比较样本均值与指定值、两次配对测量或两组独立观测。p 值是在原假设及模型假设成立的条件下，得到当前这样或更极端结果的概率。请同时报告估计值、置信区间和效应量。
-
-检验方向默认为双尾。做单尾检验时，请在查看结果前指定左尾（小于检验值）或右尾（大于检验值）。配对检验使用 A − B。独立样本和 Welch 检验按界面标出的第一组减第二组计算。报告给出的 p 值和置信区间遵循同一方向，参见 [R 的 t.test 文档](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html)。
-
-| 设计                     | 选哪些列                             | 示例                                          |
-| ------------------------ | ------------------------------------ | --------------------------------------------- |
-| 单样本                   | 一个数值变量和一个检验值             | [样本均值与常模比较](../readme/stat-4.png)    |
-| 两个独立组               | 一个数值变量和一个只有两组的分组变量 | [等方差独立样本 t 检验](../readme/stat-6.png) |
-| 同一个人两次测量         | 两列数值，按 A、B 顺序选择           | [配对样本 t 检验](../readme/stat-5.png)       |
-| 两个独立组，允许方差不同 | 一个数值变量和一个分组变量           | [Welch 检验](../readme/stat-25.png)           |
-
-## 秩检验
-
-| 设计               | 方法             | 所需数据                                  |
-| ------------------ | ---------------- | ----------------------------------------- |
-| 两个独立组         | Mann–Whitney U   | 数值列和分组列，U 按第一组 A 计算         |
-| 两次配对测量       | Wilcoxon 符号秩  | 按 A、B 顺序选择两列，V 为 A − B 的正秩和 |
-| 三个及以上独立组   | Kruskal–Wallis H | 数值列和分组列，报告秩 ε²                 |
-| 三次及以上配对测量 | Friedman         | 按顺序选择多列，报告 Kendall’s W          |
-
-两样本方法可选单侧或双侧，秩二列相关为正表示 A 倾向于较大。并列值取平均秩。符号秩检验将差值保留 12 位有效数字，移除零差后按绝对值取秩。两组分别少于 50 人或非零配对差少于 50 个时使用精确分布，其他情况使用含连续性校正的正态近似。
-
-小样本有并列值时，精确检验保留实际的平均秩。独立样本固定两组人数，统计各个可能的秩和出现次数。配对样本按非零差值的正负号组合计算概率。与 [R 的 wilcox.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/wilcox.test.html) 对照时，请将配对差先按上述规则处理，并使用同一组数据和检验方向。
-
-多组方法给出总体检验及两两比较。[Kruskal–Wallis](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/kruskal.test.html) 按全样本取秩，[Friedman](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/friedman.test.html) 只纳入所有测量均完整的行，在每名被试内取秩。两两比较分别使用 Mann–Whitney 和 Wilcoxon，可选择 Holm、Bonferroni 或 Benjamini–Hochberg 校正。没有可检验差异的配对显示“—”，仍计入计划比较总数。注意秩检验反映的分布差异，解释为中位数差异需要额外的分布假设。
-
-## 前提检验
-
-### Shapiro–Wilk 正态性检验
-
-按列分别检验，或选一个数值变量与一个分组列。每个样本需有变异且有 3 至 5000 个有效观测。W 和 p 按 [R 的 Shapiro–Wilk 检验](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/shapiro.test.html)区分三例样本的精确概率与更大样本的近似概率。结合 Q-Q 图检查偏离程度。
-
-### 单样本 KS 检验
-
-可按列或按组查看正态性检验。
-
-均值和标准差从样本估计，因此使用 Lilliefors 校正。每个样本至少需要 5 个有效观测，且标准差须大于零。近似 p 值的算法与 [R nortest 包的 lillie.test](https://rdrr.io/cran/nortest/man/lillie.test.html) 一致。未拒绝正态性假设时，仍应结合 Q-Q 图和样本量判断。
-
-|        被试内变量         |         被试间变量         |
-| :-----------------------: | :------------------------: |
-| ![](../readme/stat-7.png) | ![](../readme/stat-18.png) |
-
-### Levene 检验
-
-比较独立样本的方差。若每列是一个独立样本，选择至少两个数值列。若每行是一名被试，选择数值列和分组列。例如在「统计练习」中按年级比较后测分数的方差。同一批人的前后测用配对设计。
-
-当 p 值大于等于预设显著性水平时，只能说明当前数据不足以拒绝方差齐性假设。比较两个独立组的均值时也可以直接选用 Welch 检验。
-
-|          以组内均值为中心           |          以组内中位数为中心           |
-| :---------------------------------: | :-----------------------------------: |
-| ![按均值比较](../readme/stat-8.png) | ![按中位数比较](../readme/stat-9.png) |
-
-### 峰度和偏度检验
-
-偏度描述分布的不对称性，超额峰度反映相对于正态分布的尾部特征。请结合样本量、相应的标准化统计量、p 值和分布图解读。
-
-|         被试内变量         |         被试间变量         |
-| :------------------------: | :------------------------: |
-| ![](../readme/stat-19.png) | ![](../readme/stat-20.png) |
+Use Shapiro–Wilk or the corrected Kolmogorov–Smirnov test alongside a histogram or Q–Q plot. For Levene’s test specify a grouping variable and the measure of center.

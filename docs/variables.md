@@ -1,128 +1,31 @@
-[使用手册](README.md) · [项目首页](../README.md)
+[User guide](README.md) · [简体中文](zh-CN/variables.md)
 
-# 变量视图
+# Prepare variables
 
-问卷与多波研究请先看[变量核对、量表计分与追踪](study.md)。计分读取当前表筛选前的源题，宽长转换使用当前筛选和变量处理后的值。
+In **Variables**, inspect the source columns, valid counts and missing values. Set missing codes before imputing or transforming values.
 
-PsychPen 先标记缺失值并插值，再计算原始变量的描述统计、生成子变量并计算子变量的统计量，最后筛选行。多列插值仅使用原始有效配对，改变列的顺序不会改变插值结果。
+## Define missing codes
 
-变量表格和表达式中的统计量基于筛选前的完整数据。数据页、绘图、统计分析和导出使用筛选后的数据。通用变量选择框支持按列名、变量标签、角色和测量尺度搜索，计算仍使用原始列名。分组下拉框显示当前筛选后的水平数，助手也能分别查询筛选前后的有效值、缺失值和唯一值数。具体分析还会根据所选列排除缺失观测。
+Select the source columns, enter each code and press Enter. Apply the settings to replace the previous codes for those columns. Clear the codes and apply again to use the recorded values. A code such as −99 may represent a valid response in another column.
 
-## 变量预览
+## Impute missing values
 
-变量表列出每列的名称、类型、缺失值情况，以及均值、标准差、最大值和最小值等描述统计量。若某列无法参与数值计算，先检查它的类型。
+Check that the predictor and outcome are paired correctly. Interpolation uses the valid pairs in the full column before filtering. It does not automatically split observations by subject or class. To remove interpolation, leave the method empty and apply.
 
-![](../readme/var-1.png)
+## Center, standardize or group
 
-> 多个观测都只出现一次时不报告众数。若有多个并列众数，变量表、描述统计和表达式 `mode` 统一采用其中最小的值。
+Centering subtracts the mean. Standardizing also divides by the sample standard deviation, so a constant column cannot be standardized. For bins choose equal width, equal frequency or K-means. Tied values stay together, so equal-frequency bins can differ in size.
 
-设置缺失编码、插值或子变量时，选择变量即可核对当前设置、有效和缺失记录数。超过 10 列时预览前 10 列，应用范围仍为全部所选变量。
+K-means assigns labels from 0 in ascending order and leaves missing cells blank. Choose at most as many groups as there are distinct values. For that number of groups, K-means minimizes the within-group sum of squares.
 
-## 定义缺失值
+## Filter rows
 
-若用 `-99` 等编码标记缺失，在「定义缺失值」选择一个或多个源变量，逐个输入编码并按回车，点击「应用缺失值设置」。新设置会替换这些列原先的定义。清空编码后重新应用即可恢复原始取值。
+With the reading example open, enter `:::ReadingInterest::: >= mean(:::ReadingInterest:::)`. Inspect the first five records, then apply the filter. It retains 149 rows. A missing value in a referenced column excludes that row. The filter affects analyses, plots and exports.
 
-「全部变量」须单独选择，范围为所有源变量。标准化、中心化和离散化生成的子变量跟随源变量重新计算。
+![Preview a filter](../readme/en/filter.png)
 
-![](../readme/var-2.png)
+## Compute a column
 
-## 缺失值插值
+With **Statistics practice**, name a column `Change` and enter `:::Posttest::: - :::Pretest:::`. The new column stores values for all rows at the time you create it. For questionnaire items, use [scale scoring](study.md) to align item directions and specify the minimum valid count.
 
-在「缺失值插值」选择一个或多个数值型源变量，选择均值、中位数、最临近点或拉格朗日插值，点击「应用插值设置」。后两种方法需要另一数值型源变量作为参考，选择「全部数值变量」时会自动排除参考列。参考列在某行也缺失时，该行不会插值。
-
-插值以筛选前整列的有效配对为基础，不会按被试或班级自动分组。将插值方法留空再应用，可以清除所选列的插值设置，原有缺失值定义仍然保留。
-
-![](../readme/var-3.png)
-
-## 中心化/标准化/离散化
-
-选择一个或多个数值型源变量，可以同时生成以下子变量。
-
-- **中心化** 从每个值减去该列均值，生成 `原变量名_中心化`。
-- **标准化** 将中心化结果除以样本标准差，生成 `原变量名_标准化`。至少需要两个有效值，标准差须大于零。
-- **离散化** 选择等宽、等频或聚类分析（k-means），填写分组数，生成 `原变量名_等宽离散`、`原变量名_等频离散` 或 `原变量名_聚类分析离散`。
-
-聚类按数值从低到高编号，从 0 开始。相同取值归入同一组，缺失值保留为空。分组数不能超过不同取值的个数。给定分组数后，聚类选择组内平方和最小的切分。
-
-点击「应用子变量设置」后可在变量表和数据页查看。再次离散化会替换同一源变量的离散列，保留其他类型的子变量。将子变量选项全部留空并确认，可清除所选源变量的全部子变量。
-
-![](../readme/var-4.png)
-
-## 数据筛选
-
-使用 `Math.random()` 时会出现随机种子。相同的原表、步骤和种子可以重放同一抽样，详见[分析记录](records.md)。
-
-在「数据筛选」里通过搜索插入变量，输入[表达式](#表达式语法)，核对前五行的保留情况，再点击「应用筛选」。例如在默认示例中输入 `:::阅读兴趣::: >= mean(:::阅读兴趣:::)`，保留阅读兴趣达到或超过均值的 149 条记录。引用的变量有缺失时，该行会被排除。点击「清除筛选」可恢复全部行。
-
-![数据筛选预览](../readme/var-5.png)
-
-## 生成新变量
-
-在「生成新变量」里输入唯一的列名和[计算表达式](#表达式语法)，核对预览并点击「生成变量」。例如在默认示例中用 `:::后测::: - :::前测:::` 生成「后测变化」。确认后，结果作为数值或文本写入**全部行**，引用的变量有缺失时结果也为缺失。新列保留生成当时的结果，修改原列的设置不会自动重算该列。
-
-![生成新变量预览](../readme/var-6.png)
-
-## 表达式语法
-
-在「生成新变量」和「数据筛选」中，用 `:::变量名:::` 引用当前行的值。插入变量能避免列名拼写错误。
-
-| 操作                              | 表达式                                                                            |
-| --------------------------------- | --------------------------------------------------------------------------------- |
-| 计算五题均分                      | `(:::题目1::: + :::题目2::: + :::题目3::: + :::题目4::: + :::题目5:::) / 5`       |
-| 将 1 至 5 分的题目反向计分        | `6 - :::题目2:::`                                                                 |
-| 平方、开方与绝对值                | `:::题目1::: ** 2 + Math.sqrt(:::题目2:::) + Math.abs(:::题目3::: - :::题目4:::)` |
-| 手工标准化                        | `(:::题目1::: - mean(:::题目1:::)) / std(:::题目1:::)`                            |
-| 按平均分分组                      | `:::分数::: >= mean(:::分数:::) ? '高' : '低'`                                    |
-| 筛选 a 大于 b 的记录              | `:::a::: > :::b:::`                                                               |
-| 筛选 a 大于均值的记录             | `:::a::: > mean(:::a:::)`                                                         |
-| 筛选 a 大于均值且小于中位数的记录 | `(:::a::: > mean(:::a:::)) && (:::a::: < q2(:::a:::))`                            |
-
-> 表达式采用受限语法，支持列引用、数值、带引号的字符串、比较和逻辑运算、三元条件、列统计量及常用的 `Math` 函数。
-
-### 变量相关语法
-
-|         符号         |                             含义                             |
-| :------------------: | :----------------------------------------------------------: |
-|    `:::变量名:::`    |        引用其他变量的值, 会在计算时替换为指定变量的值        |
-| `min(:::变量名:::)`  |         引用变量的最小值, **只适用于等距或等比数据**         |
-| `max(:::变量名:::)`  |         引用变量的最大值, **只适用于等距或等比数据**         |
-| `mean(:::变量名:::)` |          引用变量的均值, **只适用于等距或等比数据**          |
-| `mode(:::变量名:::)` |          引用变量的众数, **只适用于等距或等比数据**          |
-|  `q1(:::变量名:::)`  |     引用变量的 `25%` 分位数, **只适用于等距或等比数据**      |
-|  `q2(:::变量名:::)`  | 引用变量的 `50%` 分位数 (中位数), **只适用于等距或等比数据** |
-|  `q3(:::变量名:::)`  |     引用变量的 `75%` 分位数, **只适用于等距或等比数据**      |
-| `std(:::变量名:::)`  |         引用变量的标准差, **只适用于等距或等比数据**         |
-
-### 计算相关语法
-
-|     符号      |                                         含义                                          |
-| :-----------: | :-----------------------------------------------------------------------------------: |
-|     `()`      |          小括号, 用于明确运算顺序; 注意: 没有中括号和大括号, 请都使用小括号           |
-|      `+`      |                                    同数学中的加号                                     |
-|      `-`      |                                    同数学中的减号                                     |
-|      `*`      |                                    同数学中的乘号                                     |
-|      `/`      |                                    同数学中的除号                                     |
-|     `**`      |                                    同数学中的乘方                                     |
-|      `%`      |                                        取余数                                         |
-| `Math.abs()`  | 同数学中的绝对值, 如 `Math.abs( :::a::: - :::b::: )` 表示变量 `a` 和 `b` 的差的绝对值 |
-| `Math.sqrt()` |           同数学中的平方根, 如 `Math.sqrt( :::a::: )` 表示变量 `a` 的平方根           |
-
-> 支持的函数见[表达式实现](../src/lib/calculates/expression.ts)，函数用法可参考 [MDN Web Docs](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Math)。
-
-### 判断相关语法
-
-|  符号  |                                 含义                                 |
-| :----: | :------------------------------------------------------------------: |
-|  `()`  |  小括号, 用于明确运算顺序; 注意: 没有中括号和大括号, 请都使用小括号  |
-|  `>`   |                     大于, 如 `:::a::: > :::b:::`                     |
-|  `<`   |                     小于, 如 `:::a::: < :::b:::`                     |
-|  `>=`  |                  大于等于, 如 `:::a::: >= :::b:::`                   |
-|  `<=`  |                  小于等于, 如 `:::a::: <= :::b:::`                   |
-|  `==`  |                    等于, 如 `:::a::: == :::b:::`                     |
-|  `!=`  |                   不等于, 如 `:::a::: != :::b:::`                    |
-|  `&&`  |   逻辑与 (且), 如 `( :::a::: > :::b::: ) && ( :::a::: < :::c::: )`   |
-| `\|\|` |  逻辑或 (或), 如 `( :::a::: > :::b::: ) \|\| ( :::a::: < :::c::: )`  |
-|  `!`   | 逻辑非 (非), 如 `!( :::a::: > :::b::: )` 相当于 `:::a::: <= :::b:::` |
-| `? :`  |     三元运算符, 如 `:::a::: > :::b::: ? 'a大于b' : 'a小于等于b'`     |
-
-> `===` 和 `!==` 同时比较值与类型。用 `==` 或 `!=` 比较文本和数字时可能发生类型转换。
+![Preview a computed column](../readme/en/compute.png)

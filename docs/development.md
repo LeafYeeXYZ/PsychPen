@@ -1,154 +1,99 @@
-[使用手册](README.md) · [项目首页](../README.md)
+[User guide](README.md) · [中文开发文档](zh-CN/development.md) · [Repository](../README.md)
 
-# PsychPen 开发文档
+# Development
 
-## 项目结构
-
-| 路径                                      | 用途                                             |
-| ----------------------------------------- | ------------------------------------------------ |
-| `src/components`、`src/styles`            | React 工作区、数据表格、图表和报告               |
-| `src/hooks`                               | 页面导航、浏览器存储、主题和 AI 配置             |
-| `packages/psychpen/src/core`              | 统计分布、检验、回归、因素分析、混合与结构模型   |
-| `src/lib/study`、`src/lib/records`        | 变量说明、计分与追踪核查、处理步骤、历史与复算   |
-| `src/lib/plots`                           | 绘图选项、有效样本、分类汇总、散点拟合           |
-| `src/lib/sheet`                           | 九种格式的导入与四种格式的导出                   |
-| `src/lib/calculates`                      | 数据清洗、表达式、统计报告、换算和计算 Worker    |
-| `src/agent`、`src/tools`                  | 流式对话、工具校验执行、逐项确认与自定义导出沙箱 |
-| `worker/index.ts`、`cloudflare.config.ts` | Cloudflare Worker 入口与静态资源配置             |
-| `scripts`、`public/_headers`              | 构建插件、示例生成、体积统计及响应头             |
-| `tests`                                   | 数据处理、文件格式、统计结果及 AI 协议测试       |
-
-统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../public/licenses/sheetjs.txt) 和 [savvy 许可](../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
-
-Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[R 结果](verification.md)和[统计性能对照](benchmarks.md)。
-
-`pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
-
-## 开发说明
-
-请使用 Node.js 24.22.0 或更高版本和项目指定的 pnpm 12.29.0。项目采用 Vite+，由 `vite.config.ts` 统一配置 React Compiler、Tailwind CSS、格式化、类型感知 lint 和暂存区检查。以下命令均在项目根目录运行。
+Use Node.js 24.22.0 or newer and pnpm 12.29.0. Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec vp config --hooks --no-agent
-pnpm run check
 pnpm run dev
 ```
 
-`pnpm run check` 依次运行 `cf workers types`、`vp fmt` 和 `vp lint`，会写入格式化结果和本地生成的类型。已安装 Vite+ CLI 时也可使用 `vp run check` 和 `vp dev`。提交前会通过 `.vite-hooks/pre-commit` 运行 `vp staged`。
+## Workspace and releases
 
-| 任务                               | 命令                                      |
-| ---------------------------------- | ----------------------------------------- |
-| 检查格式，不改写文件               | `pnpm exec vp fmt --check`                |
-| 执行含类型检查的 lint              | `pnpm run lint`                           |
-| 运行自动化测试                     | `pnpm test`                               |
-| 构建并本地预览                     | `pnpm run build`，随后 `pnpm run preview` |
-| 汇总前端源代码到 `scripts/code.md` | `node scripts/genCodeMd.ts`               |
+- Write commit subjects and bodies in English. Follow Conventional Commits, for example `feat(stats): add a public correlation API`.
+- Keep numerical code and [public entry points](api.md) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, Workers, reports and exports stay in the app.
+- Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and exercises all methods. `node scripts/package-size.mjs` measures minified imports.
+- Keep both package versions and the Git tag in sync. Update the versioned links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
 
-### 工作区与发布
+## Verification
 
-- 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
-- 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、Worker、报告和导出留在应用层。
-- `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，编译无 DOM 和 Node 类型的独立示例，运行全部方法。`node scripts/package-size.mjs` 测量按需导入的体积。
-- 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
+| Task                                                  | Command                               |
+| ----------------------------------------------------- | ------------------------------------- |
+| Run unit and integration tests                        | `pnpm test`                           |
+| Check types, formatting and lint, run tests and build | `pnpm run ci`                         |
+| Measure the production build                          | `node scripts/size.ts` after building |
+| Rebuild both example indexes                          | `pnpm run methods`                    |
+| Check deployment locally                              | `pnpm run deploy:check`               |
 
-### 中英文界面
+Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 48 analyses, including Markdown and Word exports.
 
-菜单和复算文件使用固定标识。界面用 `useText()` 或 `menuName`，计算和导出用 `tx`。列名、原始值、表达式和历史报告保持原文。通过占位符插入用户输入，按语言调整语序。新建计算 Worker 时使用 `psychpen-` 加当前语言，浏览器测试覆盖两种语言的报告及导出。
+[Package benchmarks](benchmarks.md) · [Statistical validation](zh-CN/verification.md) · [Analysis timings](native-benchmarks.csv) · [Language and startup timings](language-benchmarks.csv)
 
-新增方法时同步维护中英文名称、摘要、数据要求和操作说明。运行 `pnpm run methods` 更新[中文](methods.md)和[英文](en/methods.md)示例。发布时同步更新两个 README 的英文引用和 [CITATION.cff](../CITATION.cff) 中的版本、日期及链接。
+## Numerical accuracy and performance
 
-### 写作规范
+Use one error limit per result on well-conditioned, ordinary inputs. For an estimate x and an independent reference r, check `|x − r| / max(1, |r|)` before rounding. The [public benchmarks](benchmarks.md#numerical-accuracy-and-comparison-with-r) check PsychPen and R at their defaults against the same references and limits. Report absolute differences between the two programs separately.
 
-- 中英文文档、界面和报告都要简洁明确。删去重复内容、空话和“仅供参考”等套话。
-- 只写读者在此处需要的信息。删去开发过程和仅为展示工作量而保留的细节。
-- README 开头只介绍核心功能。操作步骤和界面细节放在使用手册里。
-- 对比结果先写总体结论和少量代表性数字。个例和测试条件放在明细中。例外占多少篇幅，取决于它对结论的影响。
-- README 的基准测试只使用公开数据集。构造数据仅用于边界测试，在[基准文档](benchmarks.md)中单独说明。
-- 软件名统一写作 PsychPen、R 和 webR。用 R 核对结果，webR 只参与计时。选定模型和估计方法后保留各自的默认设置。图中写明比较的是哪些统计量。
-- 统计报告、工具输出和导出文件先写结果及其含义，省略实现细节。
-- 只说明影响结果解读的异常或限制，写清具体影响。
+| Statistic or method                                                                 | Error limit |
+| ----------------------------------------------------------------------------------- | ----------: |
+| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices |           0 |
+| All continuous statistics                                                           |       10⁻¹² |
 
-### 统计实现与验证
+### Checking accuracy
 
-见[发布前检查](verification.md)和[性能对照](benchmarks.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
+- Match the inputs, sample and estimator. Prefer direct calculations using formulas or finite enumeration. Otherwise use independent high-precision numerical solutions. Compute both types of reference at 100 decimal digits and repeat at 150. Require a relative difference of at most 10⁻³⁰ for nonzero results and an exact match for zeros. For iterative methods, check convergence, feasibility and the nature of the solution. Inspect absolute residuals near zero. Mark results without a reliable reference as unverified.
+- Divide log likelihood, AIC and BIC by sample size first. For tiny probabilities, check relative errors or log tails to distinguish premature underflow from values outside the floating-point range. Align factor signs, class labels and scales. Fix resampling indices. Report ill-conditioned problems, boundary solutions, approximations and simulation errors separately.
+- Record each result above its limit and check definitions, conditioning and implementation. Once a method meets its limit, prioritize speed and stability.
 
-[统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
+### Weighing runtime costs
 
-48 个统计入口和检验力工具均在浏览器中使用 TypeScript。简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
+Warm up on the same machine and alternate the old and new implementations. Batch short calls and distinguish complete calls from individual steps. Report absolute times, median paired percentage changes and variability for each dataset. Apply the following criteria when the slowdown exceeds timing noise.
 
-CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`packages/psychpen/src/core/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
+| Increase in runtime | Decision                                                              |
+| ------------------- | --------------------------------------------------------------------- |
+| Up to 2%            | Require a clear benefit.                                              |
+| Over 2% to 5%       | Require a substantial gain in accuracy or stability.                  |
+| Over 5% to 10%      | Consider only methods that still exceed their error limit.            |
+| Over 10%            | Prefer a different algorithm or refine only the results that need it. |
 
-`tests/mixed.test.ts` 对照 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
+## Localization
 
-`pnpm test` 最多并行执行三个测试文件，包含 48 个入口的示例、报告、助手参数和数值回归测试。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
+- Keep method IDs and saved analysis settings stable. Use `menuName` for display, `useText()` in React and `tx` in report builders. Supply the Chinese and English text together. Use numbered placeholders for values.
+- Keep imported names, values, expressions and historical reports intact. Only built-in examples use the column and value dictionary in `src/lib/sheet/exampleText.ts`.
+- For new methods, add a title, summary, input requirements, instructions and sample settings to the catalog and method registry. Run `pnpm run methods` and `pnpm test`. The bilingual examples share the same inputs and numeric checks.
+- Update the English software citation in both READMEs and [CITATION.cff](../CITATION.cff) for each release.
+- Workers inherit the language selected when the task starts. End each task on completion, cancellation or failure.
 
-### 数值精度与性能
+## Writing
 
-对条件良好的常规数据，每项统计量只设一个误差上限。用 x 表示计算结果，r 表示独立参考值。舍入前逐项检查 `|x − r| / max(1, |r|)`。[公开基准](benchmarks.md#数值精度与-r-对照)用相同的参考值和上限分别核验 PsychPen 和 R 默认结果。两者之间的绝对差单独报告。
+- Write clearly and concisely in Chinese and English documentation, interfaces and reports. Cut repetition, filler and boilerplate disclaimers.
+- Include what readers need at this point. Omit work logs and details that only demonstrate effort.
+- Keep the README introduction to core capabilities. Put operating instructions and interface details in the user guide.
+- Open comparisons with the overall finding and a few representative figures. Put individual cases and test conditions in the detailed results. Give exceptions space in proportion to their effect on the conclusion.
+- Use only public datasets for README benchmarks. Reserve constructed data for edge cases and describe them separately in the [benchmark guide](benchmarks.md).
+- Use the names PsychPen, R and webR. Check results against R and use webR only for timing. Keep each program’s defaults for the chosen model and estimator. Name the statistics in the chart.
+- In statistical reports, tool output and exports, give results and their meaning first. Omit implementation details.
+- Mention anomalies or limitations only when they affect interpretation. Explain how.
 
-| 统计量或方法                             | 误差上限 |
-| ---------------------------------------- | -------: |
-| 计数、样本量、整数自由度、确定的离散选择 |        0 |
-| 所有连续统计量                           |    10⁻¹² |
+## Plots
 
-#### 如何验收
+Keep estimates, density, bins and intervals in the library. The app uses the same coordinates and labels in `src/lib/plots` for previews, SVG, PNG and reports. The landing page uses the small PsychPen Round subset. The workspace loads Chill Round Gothic subsets on demand.
 
-- 使用相同的输入、样本和估计量。优先用公式或有限枚举求得直接计算值，其余用独立的高精度数值解。两类参考值都用 100 位十进制精度计算，再用 150 位复算。非零结果的相对差不得超过 10⁻³⁰，零值须完全一致。迭代法还要检查收敛性、可行性和解的性质，接近零时检查绝对残差。缺少可靠参考值时标明未验证。
-- 对数似然、AIC 和 BIC 先除以样本量。极小概率另查相对误差或对数尾概率，区分超出浮点表示范围和提前下溢。比较前对齐因子方向、类别标签和定标。重抽样固定抽样索引。病态问题、边界解、近似公式和模拟误差单独报告。
-- 超限时记录具体统计量，检查定义、条件数和实现。达标后优先保持速度和稳定性。
+Run `node tests/plotReference.ts` with local R to compare the unrounded values behind the plots. The browser check covers font embedding, both PNG resolutions, stale figures and report exports.
 
-#### 如何权衡耗时
+## Documentation
 
-在同一台机器上预热，交替测量新旧实现。短调用批量计时，区分完整调用和局部计算。按数据集报告绝对耗时、配对耗时增幅的中位数及波动。增幅超出计时噪声时，按下表判断。
+Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `docs/` and Simplified Chinese Markdown in `docs/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/api/) from public entry points and JSDoc in `packages/psychpen`. Keep [library examples](api.md) in sync with the API.
 
-| 耗时增幅            | 采用条件                                   |
-| ------------------- | ------------------------------------------ |
-| 不超过 2%           | 有明确收益                                 |
-| 超过 2%，不超过 5%  | 精度或稳定性明显改善                       |
-| 超过 5%，不超过 10% | 仅考虑当前精度尚未达标的方法               |
-| 超过 10%            | 优先换用其他算法，或只对需要的结果追加计算 |
+Development and release checks stay in the repository. `pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
 
-### 绘图
+## Deployment
 
-分箱、密度、区间和趋势拟合属于统计包。网页在 `src/lib/plots` 校验选列，生成图形和表格，预览和导出共用坐标与文字。图表下方的数据表和导出文件使用相同的数值。历史报告通过 `src/lib/publication/chart.ts` 使用同一绘图逻辑。
+[psychpen.leaf.place](https://psychpen.leaf.place) uses Cloudflare Workers Builds. Pushes to `main` deploy after CI passes. The previous domain remains attached to the same Worker.
 
-运行 `node tests/plotReference.ts` 与本机 R 对照。在两个浏览器引擎中运行 `/tests/browser.html`，核对中文、英文、旧图保护、嵌入字体、PNG 尺寸、报告导出和切页后的资源释放。
+The Cloudflare Vite plugin produces `.cloudflare/output/v1`. The Worker serves static assets and returns 404 for unknown paths. Headers come from `public/_headers` and the build plugin.
 
-## 文档
+To deploy your own instance, configure the Worker name in `cloudflare.config.ts`, run `pnpm exec cf auth login`, check the target account and run `pnpm run deploy`.
 
-在 `packages/docs/guides.mjs` 登记手册章节，编辑 `docs/` 和 `docs/en/` 下的 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/)和[英文文档](https://psychpen.leaf.place/docs/en/)。[API 参考](https://psychpen.leaf.place/docs/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[调用示例](api.md)。
-
-开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
-
-## 部署到 Cloudflare Workers
-
-`cloudflare.config.ts` 将 Worker 命名为 `psychpen`。应用通过 Cloudflare Vite 插件生成 `.cloudflare/output/v1`，使用 [Workers Static Assets 的静态文件优先路由](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)。工作区在页面内切换，不需要路径回退。缺失的脚本和其他未知路径由 Worker 返回带 `Cache-Control: no-store` 的 404。静态文件的[响应头](https://developers.cloudflare.com/workers/static-assets/headers/)由 `public/_headers` 和构建插件生成。
-
-```sh
-# 仅构建和演练，不上传
-pnpm run deploy:check
-
-# 首次发布前登录目标账户
-pnpm exec cf auth login
-
-# 构建并发布
-pnpm run deploy
-```
-
-生产站 [psychpen.leaf.place](https://psychpen.leaf.place) 使用 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) 连接 `LeafYeeXYZ/PsychPen`。推送到 `main` 会自动触发构建，其他分支不发布到生产站。`pnpm run ci` 先生成 Workers 类型，检查格式、lint 和类型，再执行测试并构建。任一步失败都会阻止本次发布。
-
-| Workers Builds 设置 | 值                                                     |
-| ------------------- | ------------------------------------------------------ |
-| 生产分支            | `main`                                                 |
-| 根目录              | `/`                                                    |
-| 构建命令            | `pnpm install --frozen-lockfile && pnpm run ci`        |
-| 部署命令            | `pnpm exec cf deploy --prebuilt --mode production`     |
-| 构建变量            | `SKIP_DEPENDENCY_INSTALL=true`，`NODE_VERSION=24.22.1` |
-| pnpm 版本           | 由 `package.json` 的 `packageManager` 锁定             |
-
-自定义域名在 Cloudflare 的「域和路由」中绑定到 `psychpen`，`workers.dev` 和预览 URL 已关闭。正常运行无需 D1、KV、R2 或服务端模型密钥。
-
-首次连接仓库或轮换凭据时，在 Worker 的「设置 → 构建 → API 令牌」中选择有效的[用户 API 令牌](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)。Workers Builds 目前不支持账户所有的令牌。若构建在安装依赖前提示令牌失效，更新令牌后可在构建记录中重试原提交。无需将密钥写入仓库或 GitHub Actions。
-
-部署后检查首页示例数据和 `/build/missing.js` 的 404 响应。执行 `node scripts/size.ts` 核对入口体积及旧运行时目录是否残留。AI 导出沙箱由构建插件生成，保留对应的静态文件与内容安全策略。
+[GPL-3.0](../LICENSE) · [Third-party notices](../public/licenses)

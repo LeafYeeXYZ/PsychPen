@@ -1,35 +1,21 @@
-[使用手册](README.md) · [项目首页](../README.md)
+[User guide](README.md) · [简体中文](zh-CN/tools.md)
 
-# 工具视图
+# Study planning and distributions
 
-以下四个工具都可以在没有导入数据的情况下使用。
+Open **Tools** to work without importing a dataset.
 
-## 检验力与样本量
+## Power and sample size
 
-选择单样本、配对或等组独立 t 检验，Pearson 相关，等组单因素 ANOVA 或回归增量检验。根据研究设计指定标准化效应量 d、配对差值标准化效应、相关绝对值、f 或增量 f²。回归中的总预测变量数含本轮新增项，不含截距。
+For a two-sided independent t test with equal groups, enter d = .5, α = .05 and target power .80. The example requires 64 valid observations per group. Allowing 10% attrition gives 72 recruits per group.
 
-- 事前分析求满足目标检验力的最小整数样本量，并按预计流失率计算招募人数。例如双尾等组独立 t 检验，d = .5、α = .05、目标检验力 .8，每组需要 64 人，预留 10% 流失时每组招募 72 人。
-- 敏感性分析根据可用人数求最小可检出效应。等组设计填每组有效人数。
-- 已知样本量和假定效应时估计设计检验力。请在研究前确定方向和效应量依据。相关检验使用修正的 Fisher z 近似，t 和 F 检验采用非中心分布。
+For a two-sided Pearson correlation with |ρ| = .30 and the same α and power, the calculation gives 85 valid pairs. With 10% attrition, recruit 95 people.
 
-以 Pearson 相关为例，双尾检验取 |ρ| = .3、α = .05、目标检验力 .8 时，需要 85 对有效观测，预计流失 10% 时建议招募 95 人。单样本及配对 t 检验至少需要 2 人，等组设计每组至少 2 人，Pearson 相关至少 4 对，回归总人数至少比完整模型的预测变量数多 2。每组有效人数上限为 100 万。
+With a fixed sample size, use sensitivity analysis for the minimum detectable effect or calculate power at a specified effect. For balanced designs enter the number per group.
 
-## 统计量与P值转换工具
+## Convert a statistic or probability
 
-左侧从统计量换算概率，右侧反推临界值。标准正态分布使用左尾累积概率，单尾 t、F 和卡方使用右尾概率。双尾 t、F 检验等分两侧概率，反推时显示上下两个临界值。F 分布的 df₁ 和 df₂ 分别是分子与分母自由度。
+Choose the distribution and tail. The standard normal uses the lower tail. A one-tailed t, F or χ² calculation uses the upper tail. For F, enter the numerator and denominator degrees of freedom in that order.
 
-![统计量与概率换算](../readme/tool-2.png)
+## Inspect a sampling distribution
 
-## 正态分布可视化演示工具
-
-设置总体均值和标准差，选择一次抽取 1、10、100 或 1000 个观测。点击「开始」可以按设定速度动态抽样。点击「暂停」保留当前结果。修改总体参数会清空已有样本。
-
-![正态分布模拟](../readme/tool-3.png)
-
-## T分布可视化演示工具
-
-设置正态总体参数和自由度，每次从总体中抽取 `df + 1` 个观测。可在「t 值」和「样本均值」间切换，观察同一批样本的两种分布。左侧表格可对照样本均值的标准差、估计标准误的均值和真实标准误。点开图下的「查看图表数据」，可对照每个区间的频数和占比。
-
-|               t 值                |                  样本均值                   |
-| :-------------------------------: | :-----------------------------------------: |
-| ![t 值分布](../readme/tool-4.png) | ![相同样本的均值分布](../readme/tool-1.png) |
+Choose a population mean and standard deviation. Start sampling and pause to inspect counts and percentages using **View figure data**. In the t demonstration each sample has df + 1 observations. Switch between t statistics and means to compare the same samples.

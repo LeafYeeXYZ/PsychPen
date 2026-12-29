@@ -1,41 +1,29 @@
-[使用手册](README.md) · [项目首页](../README.md)
+[User guide](README.md) · [简体中文](zh-CN/data.md)
 
-# 数据导入与导出
+# Import and export data
 
-## 数据导入
+Use **Import data** or drop a file onto the opening screen. To try an analysis first, choose **Open example**.
 
-点击「导入数据」或将文件拖到首页。工作簿读取第一张表，第一行是列名。支持 Excel（`.xls`、`.xlsx`）、`.csv`、`.txt`、`.numbers`、`.dta`、`.sav`、`.parquet` 和 `.json`。JSON 顶层应为对象数组，每个对象代表一行。文本文件请使用 UTF-8。
+## Prepare a file
 
-读取阶段可点击「取消导入」，生成文件时可点击「取消导出」。汇总变量和保存数据时请等待处理完成。
+- Put column names in the first row of a spreadsheet. PsychPen uses the first sheet of XLS, XLSX and Numbers workbooks.
+- CSV and TXT files should have one record per row. For JSON, supply an array of objects with one object per row.
+- You can also open SAV, DTA and Parquet files. For SAV files, review variable labels, measurement levels and missing codes in **Variables → Review fields**.
 
-「打开示例数据」直接加载[阅读与学习综合示例](../public/demo.csv)。三组各 100 人，包括前测、后测、追踪和九道五级题。五份示例均为模拟数据。点击右侧箭头，还能选择[多层与追踪](../public/mixed.csv)、[潜在剖面](../public/profiles.csv)、[量表计分与追踪](../public/questionnaire.csv)或[统计练习](../public/practice.csv)。各个统计入口都有[练习参数](methods.md)。参照[多层与剖面教程](cluster-models.md)或[问卷教程](study.md)核对结果。示例列名按打开时的语言生成。切换界面语言会保留已有列名和取值。
+## Check the import
 
-导入带变量说明的 SAV 文件后，先在「变量核对」确认缺失码和值标签。标签仅用于显示，分析和数据导出使用实际值。
+Check row and column counts before analysis. Look for numbers imported as text and codes such as −99 that might be counted as scores. Define [missing values](variables.md) before calculating scores or fitting models.
 
-带前导零的编号和绝对值超过约 9,007 亿的数值按文本保留。若要分析 13 位毫秒时间戳，可在「生成新变量」中用 `:::时间戳::: / 1000` 另存一列以秒计的数值，原列保持不变。
+![Data grid and variable columns](../readme/en/data.png)
 
-|             导入前              |             导入后              |
-| :-----------------------------: | :-----------------------------: |
-| ![导入前](../readme/data-1.png) | ![导入后](../readme/data-2.png) |
+## Save or replace a dataset
 
-## 数据预览/导出/删除
+**Export data** saves the processed rows that pass the current filter. Choose XLSX, CSV, Numbers or JSON. Keep the original file for [rerunning analyses](records.md).
 
-点击列标题排序，拖动标题或列边界调整顺序和宽度。筛选生效时，行数显示为「保留行数 / 总行数」。点击漏斗图标查看筛选条件。
+Clearing or replacing a dataset removes its settings and analysis history. Export the results you need first.
 
-![查看筛选条件](../readme/data-3.png)
+## Storage and privacy
 
-点击「导出数据」，输入文件名并选择 `.xlsx`、`.csv`、`.numbers` 或 `.json`，再点击「导出」。导出内容包括处理缺失值、插值、添加变量和筛选后的数据。表格里的小数显示精度不影响导出的原始数值。
+The workspace is stored in the current browser for the current site. A different domain has separate storage. If you see a temporary session notice, export before refreshing or closing the tab.
 
-![导出数据](../readme/data-4.png)
-
-点击「清除数据」并确认，可以清空当前数据、变量设置和[分析记录](records.md)，重新导入其他文件。原文件不会改变。清除前请先导出需要保留的结果。
-
-![清除确认](../readme/data-5.png)
-
-## 数据保存和隐私
-
-统计、绘图和文件转换都在浏览器中完成。数据、变量设置和分析记录保存在当前站点，刷新后自动恢复。更换浏览器、切换域名或清除站点数据前，请先保存数据和报告。禁用站点存储时，页面会提示本次会话有效，请在刷新或关闭前导出。
-
-若旧版筛选表达式无法解析，PsychPen 会保留上次可用的快照并提示检查。可以先导出数据，再到「变量 → 数据筛选」清除条件或按新语法重写。
-
-[AI 助手](assistant.md)默认关闭。启用后，请先确认所选模型服务能否接收对话、变量摘要、筛选条件和相关分析结果。
+The [AI assistant](assistant.md) is optional. Review the information that would go to your chosen service before sending a request.
