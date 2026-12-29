@@ -110,4 +110,4 @@ The 21 public datasets yielded 468 comparable results. We computed independent r
 
 ## Citation
 
-Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.26.2) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.26.2
+Ye, Y. (2026). _PsychPen: A TypeScript statistics library and web app_ (Version 3.27.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.27.0

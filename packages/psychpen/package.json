@@ -1,6 +1,6 @@
 {
   "name": "psychpen",
-  "version": "3.26.2",
+  "version": "3.27.0",
   "description": "A pure TypeScript statistics library for Node.js and browsers, from hypothesis tests to structural equation modeling",
   "keywords": [
     "anova",

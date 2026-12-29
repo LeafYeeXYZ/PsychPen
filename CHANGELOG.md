@@ -1,10 +1,20 @@
 # Changelog
 
-## Unreleased
+## 3.27.0
 
-Single-group ordinal CFA now uses Delta, the lavaan default. Refitting a WLSMV model can change unstandardized loadings, their standard errors and Wald tests. Standardized loadings and model fit remain equivalent for regular solutions. Multigroup ordinal CFA continues to use Theta.
+- Single-group CFA with ML or MLR and listwise deletion now fits covariances only, matching lavaan’s default. This changes SRMR, AIC and BIC. Set `meanStructure: true` to reproduce earlier results. Multigroup CFA with continuous indicators and FIML retain item intercepts.
+- Single-group ordinal CFA now uses Delta, the lavaan default. Refitting a WLSMV model can change unstandardized loadings, their standard errors and Wald tests. Standardized loadings and model fit remain equivalent for regular solutions. Multigroup ordinal CFA continues to use Theta.
+- PsychPen met the accuracy targets for all 468 results across 21 public datasets. This release improves single-factor EFA, McDonald’s ω, binary logistic regression and the probabilities and critical values used by Tukey HSD and Games–Howell.
+
+[Benchmarks](https://psychpen.leaf.place/docs/en/benchmarks/) · [npm](https://www.npmjs.com/package/psychpen/v/3.27.0)
+
+单组 CFA 使用 ML 或 MLR 并整行剔除缺失值时，默认只拟合协方差，与 lavaan 一致。SRMR、AIC 和 BIC 会随之变化。要复现旧版结果，可设 `meanStructure: true`。连续指标的多组 CFA 和 FIML 仍估计题目截距。
 
 单组有序 CFA 改用 lavaan 默认的 Delta 参数化。用 WLSMV 复算旧模型时，非标准化载荷、标准误和 Wald 检验结果可能变化。模型正常收敛且解合理时，标准化载荷与拟合指标保持一致。多组有序 CFA 仍采用 Theta 参数化。
+
+21 个公开数据集的 468 项结果全部达到精度标准。本版提高了单因子 EFA、麦克唐纳 ω、二元 Logistic 回归以及 Tukey HSD 和 Games–Howell 检验中概率与临界值的计算精度。
+
+[性能与数值精度](https://psychpen.leaf.place/docs/benchmarks/) · [逐项对照](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.27.0/docs/package-precision.csv)
 
 ## 3.26.2
 
