@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 // IDs match both engines. Rows are grouped by the question each analysis answers.
 export const groups = [
   [
@@ -170,11 +172,31 @@ export function agrees(method, field, actual, reference) {
   )
 }
 
+// The default qtukey approximation can miss the endpoint by more than 1e-7.
+// Check the intervals against the independent solution. --check also verifies
+// each engine against its own published output, including R's unmodified values.
+const intervals = new Map(
+  readFileSync(new URL('../../docs/package-precision.csv', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => /^(Tukey,halfWidth|GamesHowell,(lo|hi))/.test(line))
+    .map((line) => {
+      const [method, field, , , value] = line.split(',')
+      return [method + '.' + field, Number(value)]
+    }),
+)
+
 // Check likelihoods per observation. For mixed models, compare each variance
 // in its own units and the covariance in units of the two random-effect SDs.
 // These checks never change the raw differences in the report.
 export function checkFit(method, field, a, b, n, reference) {
   if (!validPair(field, a, b)) return false
+  if (
+    (method === 'Tukey' && field.startsWith('halfWidth')) ||
+    (method === 'GamesHowell' && /^(lo|hi)/.test(field))
+  ) {
+    const r = intervals.get(method + '.' + field)
+    return Math.abs(a - r) <= 1e-12 * Math.max(1, Math.abs(r))
+  }
   // R 4.6.2 uses 2 * (1 - F) for a positive rank sum z. Check the subtraction
   // to machine precision here and the direct tail ratio in reliability.mjs.
   if (method === 'MannWhitney' && field === 'p') return Math.abs(a - b) <= Number.EPSILON

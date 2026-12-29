@@ -111,8 +111,27 @@ def posthoc():
             )
         )
 
+    # Cross-check the angular integral by conditioning on an ordered pair of
+    # extremes. The beta term is the chance that the third mean lies between them.
+    def check(q, df, p):
+        if q == 0:
+            assert p == 1
+            return
+        a = df / 2
+        factor = 6 * mp.gamma(a + mp.mpf(".5")) / (mp.sqrt(2 * mp.pi * df) * mp.gamma(a))
+
+        def density(x):
+            z = x**2 / (6 * df + 4 * x**2)
+            between = mp.betainc(mp.mpf(".5"), a + mp.mpf(".5"), 0, z, regularized=True)
+            return factor * (1 + x**2 / (2 * df)) ** (-a - mp.mpf(".5")) * between
+
+        assert abs(mp.quad(density, [0, q]) + p - 1) < mp.mpf("1e-45")
+
     def critical(df):
-        return mp.findroot(lambda x: tail(x, df) - mp.mpf(".05"), (3, 4), tol=mp.mpf("1e-55"))
+        q = mp.findroot(lambda x: tail(x, df) - mp.mpf(".05"), (3, 4), tol=mp.mpf("1e-55"))
+        assert q > 0
+        check(q, df, mp.mpf(".05"))
+        return q
 
     g, x = sample("Friendly")
     groups = split(x, g)
@@ -128,11 +147,13 @@ def posthoc():
         d = mean(a) - mean(b)
         s = mp.sqrt(mse * (n + m) / (2 * n * m))
         t.extend([d, s * tcrit0, tail(abs(d) / s, df0)])
+        check(abs(d) / s, df0, t[-1])
         df = (u + v) ** 2 / (u * u / (n - 1) + v * v / (m - 1))
         s = mp.sqrt((u + v) / 2)
         q = abs(d) / s
         width = s * critical(df)
         gh.extend([d, df, q, tail(q, df), d - width, d + width])
+        check(q, df, gh[-3])
         ps.append(tp(q / mp.sqrt(2), df))
     pairs = ["12", "13", "23"]
     record("Tukey", t, [v + i for i in pairs for v in ["halfWidth", "p"]])

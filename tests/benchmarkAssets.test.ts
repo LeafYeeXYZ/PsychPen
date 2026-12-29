@@ -11,19 +11,10 @@ it('公开基准的数值、双语精度表和性能图与 CSV 一致', () => {
   expect(output).toContain(
     '18 differences above 1e-6, 18 closer to the independent reference in PsychPen',
   )
-  expect(output).toContain('Within limits: PsychPen 445 98.02% R 356 78.41%')
+  expect(output).toContain('Within limits: PsychPen 454 100.00% R 356 78.41% adjusted R 369 81.28%')
   expect(output).toContain('Extended CFA 35 models, 260 loadings')
-  expect(output).toContain('224 direct, 230 numeric, 290 rows, 9 above limits')
-  expect(output).toContain('README 224 direct passes omitted, 136 agreements omitted, 34 rows')
-  // The set must shrink as these fits improve. A new failure needs an investigation.
-  const exceptions = output.split('Above limits: ')[1].trim().split(', ')
-  expect(new Set(exceptions)).toEqual(
-    new Set(
-      ['12', '13', '23'].flatMap((pair) =>
-        ['Tukey.halfWidth', 'GamesHowell.lo', 'GamesHowell.hi'].map((field) => field + pair),
-      ),
-    ),
-  )
+  expect(output).toContain('224 direct, 230 numeric, 290 rows, 0 above limits')
+  expect(output).toContain('Refitted 50 results: 15 to 28 within limits, 404 unchanged')
 })
 
 it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
@@ -36,9 +27,10 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
   }
 })
 
+const lines = readFileSync('docs/package-accuracy.csv', 'utf8').trim().split('\n').slice(1)
+const raw = lines.map((line) => line.split(',')).filter((cells) => cells.at(-1) === '')
+
 it('CFA 保留两边的默认输出，数值定义或量尺不同的字段不计算绝对差', () => {
-  const lines = readFileSync('docs/package-accuracy.csv', 'utf8').trim().split('\n').slice(1)
-  const raw = lines.map((line) => line.split(',')).filter((cells) => cells.at(-1) === '')
   expect(raw).toHaveLength(14)
   for (const [method, , , field, psychpen, r] of raw) {
     expect(psychpen).not.toBe('')
@@ -52,17 +44,23 @@ it('CFA 保留两边的默认输出，数值定义或量尺不同的字段不计
   expect(lines.filter((line) => line.includes(',std.'))).toHaveLength(28)
 })
 
-it('两份 README 的精度表只保留高精度数值解和两组 R 对照', () => {
+it('两份 README 按数据集列出未计入达标率的 CFA 结果', () => {
   for (const file of ['README.zh-CN.md', 'README.md']) {
     const text = readFileSync(file, 'utf8')
-    const table = text.match(
-      /^\| (?:统计方法|Method) +\| (?:统计量|Statistic) .*?(?:\n\|[^\n]*)+/m,
-    )?.[0]
-    const lines = table?.split('\n') ?? []
-    expect(lines.slice(2)).toHaveLength(34)
-    expect(lines[0]).toMatch(/与高精度数值解之差|vs\. high-precision solution/)
-    expect(lines[0]).not.toMatch(/与直接计算值之差|vs\. direct calculation/)
-    for (const line of lines) expect(line.split('|').slice(1, -1)).toHaveLength(5)
+    const rows = text.split('\n').filter((line) => /^\| (HS1939|bfi) ·/.test(line))
+    expect(rows.map((row) => row.split(' ')[1])).toEqual(['HS1939', 'bfi'])
+    for (const row of rows) {
+      const [, model, statistics, count] = row.split('|').map((cell) => cell.trim())
+      const dataset = model.split(' · ')[0]
+      expect(Number(count)).toBe(raw.filter((cells) => cells[1] === dataset).length)
+      if (dataset === 'HS1939') {
+        expect(model).toMatch(/ML.+MLR/)
+        expect(statistics).toMatch(/SRMR.*AIC.*BIC/)
+      } else {
+        expect(model).toContain('WLSMV')
+        expect(statistics).toContain('N2–N5')
+      }
+    }
   }
 })
 

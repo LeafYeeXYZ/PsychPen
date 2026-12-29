@@ -21,6 +21,10 @@ const output = execFileSync('Rscript', ['--vanilla', '-'], {
     write.table(cbind(k,df,qtukey(.95,k,df),q,upper(q,k,df)),row.names=FALSE,col.names=FALSE)
   `,
 })
+// Report the worst discrepancies alongside their inputs. R defaults are kept
+// for comparison. Independent numerical references determine accuracy in CI.
+let worstP: number[] = [],
+  worstQ: number[] = []
 let maxP = 0,
   maxQ = 0,
   count = 0
@@ -28,13 +32,23 @@ const lines = output.trim().split(/\r?\n/)
 for (const line of lines) {
   const [k, df, critical, ...values] = line.split(/\s+/).map(Number)
   const range = studentizedRange(k, df)
-  maxQ = Math.max(maxQ, Math.abs(range.critical95() - critical))
+  const q95 = range.critical95()
+  if (!(q95 > 0 && Math.abs(range.p(q95) - 0.05) <= 1e-12))
+    throw new Error('Invalid critical value: ' + [k, df, q95])
+  if (Math.abs(q95 - critical) > maxQ) worstQ = [k, df]
+  maxQ = Math.max(maxQ, Math.abs(q95 - critical))
   const points = values.length === 2 ? values.splice(0, 1) : x
+  let previous = 1
   for (const [i, point] of points.entries()) {
-    maxP = Math.max(maxP, Math.abs(range.p(point) - values[i]))
+    const p = range.p(point)
+    if (!(p >= 0 && p <= 1)) throw new Error('Invalid probability: ' + [k, df, point, p])
+    if (p > previous + 1e-12) throw new Error('Increasing upper tail: ' + [k, df, point, p])
+    previous = p
+    if (Math.abs(p - values[i]) > maxP) worstP = [k, df, point]
+    maxP = Math.max(maxP, Math.abs(p - values[i]))
     count++
   }
 }
-console.log('ptukey', count, maxP, 'qtukey', lines.length, maxQ)
-if (!(count === 5240 && lines.length === 2270 && maxP < 1e-9 && maxQ < 1e-8))
-  throw new Error('学生化极差对照数量或误差超出预期')
+console.log('ptukey', count, maxP, worstP, 'qtukey', lines.length, maxQ, worstQ)
+if (!(count === 5240 && lines.length === 2270 && Number.isFinite(maxP + maxQ)))
+  throw new Error('学生化极差对照不完整')

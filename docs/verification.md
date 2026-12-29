@@ -6,8 +6,9 @@
 
 [统计性能与数值精度](benchmarks.md)列出 21 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
-- **核对计算精度**时，按[独立参考值的计算方法](benchmarks.md#独立参考值)复算，对照相同的参考值和[误差上限](development.md#数值精度与性能)，分别统计 PsychPen 和 R 默认结果的达标项数。分母为 454 项可比结果，另列的 14 项 CFA 原值不参与计算。
-- **核对默认结果**时，构建统计库后运行 `node tests/packageBenchmark.mjs --check`。脚本分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的 4 组。
+- **核对计算精度**。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算，对 454 项可比结果逐项应用[误差上限](development.md#数值精度与性能)。另列的 14 项 CFA 原值不参与计算。
+- **核对达标率**。运行 `node tests/benchmarks/report.mjs --check`，分别核对 PsychPen、R 默认设置和 [R 调整设置](benchmarks.md#r-的调整设置)下的达标项数。调整后有 50 项使用重新拟合的结果，其余 404 项沿用 R 默认值。
+- **核对默认结果**。构建统计库后运行 `node tests/packageBenchmark.mjs --check`。脚本分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的 4 组。
 
 安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node tests/benchmarks/reliability.mjs`。这组[独立对照](../tests/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
 
@@ -17,9 +18,12 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 使用 `vp run ci` 依次执行类型生成、格式检查、lint、类型检查、离线测试和生产构建。测试最多并行执行三个文件，不使用常驻监听。全部 48 个统计入口均执行手册示例，核对参数、报告与编排结果。常规测试无需 R，以下带 R 的命令用来独立重建数值参照。
 
-在安装了 R 和 nlme 的机器上进入仓库根目录，执行 `Rscript --vanilla tests/reference.R`。脚本直接读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合以及两种方差约束下的剖面似然，对照 [混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)。基准数值变化时先定位原因，保留原始容差。
+安装 R 和 nlme 后，在仓库根目录运行 `Rscript --vanilla tests/reference.R`。脚本读取公开 CSV，输出 R 与 nlme 版本、混合模型拟合结果和两种方差约束下的剖面似然，供[混合模型测试](../tests/mixed.test.ts)和[剖面测试](../tests/profiles.test.ts)复核。脚本还检查统计练习中的 McNemar 检验、偏相关、Welch 检验和 Pearson 相关检验力。基准数值变化时先定位原因，保留原始容差。
 
-运行 `Rscript --vanilla tests/reference.R` 还会检查统计练习的 McNemar、偏相关、Welch 和 Pearson 相关检验力。运行 `node tests/rangeReference.ts` 可用本机 R 的 `ptukey`、`qtukey` 核对 5,240 个右尾概率及 2,270 个临界值，覆盖分段边界、小数自由度、2 至 141 组和固定种子随机组合。用 R 4.6.2 对照 3.13.0 时，最大绝对误差分别为 4.61 × 10⁻¹¹ 和 1.60 × 10⁻⁹ 以内。两项对照均不写临时数据文件。
+[学生化极差测试](../tests/nativeStatistics.test.ts)用独立参考值判断精度，另与 R 的默认结果对照。
+
+- 运行 `python3 tests/benchmarks/precision/studentized_range.py`，用 mpmath 复算右尾概率和临界值。
+- 运行 `node tests/rangeReference.ts`，与本机 R 的 `ptukey`、`qtukey` 对照 5,240 个右尾概率和 2,270 个临界值，覆盖分段边界、小数自由度、2 至 141 组和固定种子随机组合。
 
 运行 `node tests/basicReference.ts` 可用本机 R 检查 [Shapiro–Wilk](https://github.com/wch/r-source/blob/trunk/src/library/stats/src/swilk.c) 和重复测量。3.14.0 用 R 4.6.2 对照了 204 组正态性样本、96 个重复测量设计和 3,228 个配对。W 与 p 最大绝对误差小于 5.50 × 10⁻¹²，Mauchly 检验小于 2 × 10⁻¹¹，校正与配对结果小于 4.1 × 10⁻¹³。有一个设计秩不足，两边均跳过球形性检验。联网测试另以 webR 的 psych 2.6.9 检查 20 个设计，覆盖六类 ICC 的估计、F、两个自由度、p 和两个区间端点。840 个值按 `|误差| / max(1, |参照值|)` 检查，均小于 10⁻⁸。
 

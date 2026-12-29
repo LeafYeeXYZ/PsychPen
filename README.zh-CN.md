@@ -59,11 +59,9 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ![300 条模拟记录中阅读兴趣与自主支持的 Spearman 相关](readme/intro-1.png)
 
-1. 点击「打开示例数据」，载入 300 条阅读与学习模拟记录。
-2. 在「统计」中搜索 `Spearman`，选择「阅读兴趣」和「自主支持」，点击「计算」。结果为 ρ = .436，双侧 p < .001。
-3. 在「绘图」中选择「基础散点图」，用自主支持做横轴，阅读兴趣做纵轴，[显示线性拟合与置信带](readme/intro-2.png)。点击「生成」，再保存 SVG 或 300、600 dpi 的 PNG。
+在上图的 300 条模拟记录中，阅读兴趣与自主支持呈正相关（Spearman ρ = .436，双侧 p < .001）。[带拟合线和置信带的散点图](readme/intro-2.png)展示了两者的关系。
 
-用 [18 种统计图](docs/plots.md)展示分布、重复测量、相关和效应量。
+网页版支持 [18 种统计图](docs/plots.md)，可导出为 SVG 或 300、600 dpi 的 PNG。
 
 ## 统计方法
 
@@ -75,7 +73,7 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 ## 性能
 
-在 Apple M3 上预热后，PsychPen 在 21 个公开数据集的 **72 组测试中全部用时最短**。相对 R 和 webR，中位加速倍数分别为 **19.2 倍**和 **110 倍**。
+在 Apple M3 上预热后，PsychPen 在 21 个公开数据集的 **72 组测试中全部用时最短**。相对 R 和 webR，中位加速倍数分别为 **21.1 倍**和 **110 倍**。
 
 ![PsychPen 耗时最长的 8 组分析，比较三方耗时及相对倍数](readme/performance.svg)
 
@@ -94,64 +92,20 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 21 个公开数据集共得到 454 项可比结果。独立参考值包括 224 项直接计算值（通过公式或有限枚举得到）和 230 项高精度数值解，均用 100 位十进制精度计算。
 
-> _另有 14 项 CFA 结果因定标或统计口径不同，只列原值，不计入这 454 项。_
+按上述标准，**PsychPen 全部达标，R 默认设置下仅 356 项（78.41%）达标**。通过[调整 R 的参数](docs/benchmarks.md#r-的调整设置)提高其精度后，R 增至 369 项（81.28%）达标。
 
-按同一标准，PsychPen 有 **445 项（98.02%）达标**，R 默认设置下有 **356 项（78.41%）达标**。
+_另有 14 项 CFA 结果因定标或统计口径不同，不计入这 454 项，见下表：_
 
-> _PsychPen 超限的 9 项为 Games–Howell 的 6 个区间端点和 Tukey 的 3 个区间半宽。最大绝对误差为 1.17 × 10⁻⁷，出现在 Games–Howell 的区间端点。_
-
-下表列出 PsychPen 与各结果的绝对差，同一方法的同一统计量逐列取最大值。以直接计算值为准的 224 项，PsychPen 全部达标，表中省略。另有 136 项双方默认结果之间、各自与高精度数值解相比均达标，亦在表中省略。
-
-| 统计方法              | 统计量       | 与高精度数值解之差 | 与 R（默认）之差 |       与 R（调整后）之差 |
-| --------------------- | ------------ | -----------------: | ---------------: | -----------------------: |
-| Tukey 事后比较        | 区间半宽     |       6.76 × 10⁻¹¹ |     2.27 × 10⁻¹³ |                        – |
-| Games–Howell 事后比较 | 区间下限     |        1.17 × 10⁻⁷ |     5.43 × 10⁻¹¹ |                        – |
-| Games–Howell 事后比较 | 区间上限     |        1.17 × 10⁻⁷ |     5.43 × 10⁻¹¹ |                        – |
-| 二元 Logistic         | 截距         |       1.33 × 10⁻¹⁵ |      1.18 × 10⁻⁸ | 3.55 × 10⁻¹⁵<sup>a</sup> |
-| 二元 Logistic         | 斜率         |       1.93 × 10⁻¹⁷ |     3.44 × 10⁻¹⁰ | 1.91 × 10⁻¹⁷<sup>a</sup> |
-| 二元 Logistic         | 截距标准误   |       2.08 × 10⁻¹⁶ |      2.35 × 10⁻⁵ |  1.02 × 10⁻⁹<sup>a</sup> |
-| 二元 Logistic         | 斜率标准误   |       4.28 × 10⁻¹⁸ |      7.01 × 10⁻⁷ | 3.03 × 10⁻¹¹<sup>a</sup> |
-| 二元 Logistic         | 似然比 χ²    |        9.4 × 10⁻¹⁵ |     1.42 × 10⁻¹² | 1.36 × 10⁻¹²<sup>a</sup> |
-| 有序 Logistic         | 斜率         |       3.86 × 10⁻¹⁶ |      3.79 × 10⁻⁶ |   9.5 × 10⁻⁹<sup>b</sup> |
-| 有序 Logistic         | 阈值         |       2.61 × 10⁻¹⁵ |      1.13 × 10⁻⁵ |  1.07 × 10⁻⁷<sup>b</sup> |
-| 有序 Logistic         | AIC          |       1.49 × 10⁻¹³ |      1.05 × 10⁻⁷ | 5.64 × 10⁻¹¹<sup>b</sup> |
-| 有序 Logistic         | BIC          |       6.75 × 10⁻¹³ |      1.05 × 10⁻⁷ | 5.64 × 10⁻¹¹<sup>b</sup> |
-| 多项 Logistic         | 截距         |       1.05 × 10⁻¹⁵ |      7.02 × 10⁻⁶ |     2 × 10⁻⁷<sup>c</sup> |
-| 多项 Logistic         | 斜率         |       3.18 × 10⁻¹⁷ |       7.5 × 10⁻⁷ |  3.39 × 10⁻⁹<sup>c</sup> |
-| 多项 Logistic         | AIC          |       1.14 × 10⁻¹⁴ |      3.54 × 10⁻⁹ | 2.27 × 10⁻¹³<sup>c</sup> |
-| 多项 Logistic         | BIC          |       1.69 × 10⁻¹⁴ |      3.54 × 10⁻⁹ | 2.27 × 10⁻¹³<sup>c</sup> |
-| McDonald’s ω          | ω            |       2.35 × 10⁻¹⁷ |      8.85 × 10⁻⁸ | 2.41 × 10⁻¹⁰<sup>e</sup> |
-| 探索性因子分析        | 载荷         |       1.53 × 10⁻¹⁶ |      7.67 × 10⁻⁷ | 1.17 × 10⁻¹⁰<sup>d</sup> |
-| 验证性因子分析（ML）  | 标准化载荷   |       6.78 × 10⁻¹⁰ |      3.44 × 10⁻⁷ |                        – |
-| 验证性因子分析（ML）  | 非标准化载荷 |       6.48 × 10⁻¹⁰ |      6.29 × 10⁻⁷ |                        – |
-| 验证性因子分析（ML）  | 载荷标准误   |       1.41 × 10⁻¹⁰ |       1.3 × 10⁻⁷ |                        – |
-| 验证性因子分析（MLR） | 校正 χ²      |       8.31 × 10⁻¹³ |      9.52 × 10⁻⁶ |                        – |
-| 验证性因子分析（MLR） | CFI          |       1.08 × 10⁻¹⁵ |      1.13 × 10⁻⁸ |                        – |
-| 验证性因子分析（MLR） | TLI          |       1.63 × 10⁻¹⁵ |      1.69 × 10⁻⁸ |                        – |
-| 验证性因子分析（MLR） | 标准化载荷   |       4.07 × 10⁻¹⁴ |      3.44 × 10⁻⁷ |                        – |
-| 验证性因子分析（MLR） | 非标准化载荷 |        6.6 × 10⁻¹⁴ |      6.29 × 10⁻⁷ |                        – |
-| 验证性因子分析（MLR） | 载荷标准误   |       2.55 × 10⁻¹⁴ |      2.59 × 10⁻⁷ |                        – |
-| 缺失数据 CFA（FIML）  | 校正 χ²      |       4.16 × 10⁻¹¹ |      2.91 × 10⁻⁵ |                        – |
-| 缺失数据 CFA（FIML）  | CFI          |       1.52 × 10⁻¹⁴ |      4.26 × 10⁻⁸ |                        – |
-| 缺失数据 CFA（FIML）  | TLI          |       3.04 × 10⁻¹⁴ |      8.53 × 10⁻⁸ |                        – |
-| 缺失数据 CFA（FIML）  | 标准化载荷   |       7.33 × 10⁻¹⁴ |      7.13 × 10⁻⁸ |                        – |
-| 缺失数据 CFA（FIML）  | 非标准化载荷 |       1.54 × 10⁻¹³ |      1.46 × 10⁻⁷ |                        – |
-| 有序题 CFA（WLSMV）   | 校正 χ²      |        1.2 × 10⁻¹⁰ |      3.83 × 10⁻⁶ |                        – |
-| 潜在剖面分析          | 熵           |        6.7 × 10⁻¹⁴ |      4.83 × 10⁻⁸ |                        – |
-
-> R 的调整设置：
->
-> <sup>a</sup> 二元 Logistic 用 `stats::glm`，设置 `glm.control(epsilon = 1e-14)` <br />
-> <sup>b</sup> 有序 Logistic 用 `MASS::polr`，设置 `control = list(reltol = 1e-12)` <br />
-> <sup>c</sup> 多项 Logistic 用 `nnet::multinom`，设置 `reltol = 1e-12` <br />
-> <sup>d</sup> 单因子 ML 载荷用 `stats::factanal`，设置 `control = list(opt = list(factr = 1000))` <br />
-> <sup>e</sup> 单因子 ω 的 MINRES 拟合用 `stats::optim` 的 L-BFGS-B，设置 `control = list(factr = 1000)`（另试 `factr = 1` 时未收敛）
+| 数据集 · 估计方法 | 未纳入比较的统计量             | 项数 | 原因                                                                     |
+| ----------------- | ------------------------------ | ---: | ------------------------------------------------------------------------ |
+| HS1939 · ML、MLR  | 每个模型的 SRMR、AIC、BIC      |    6 | PsychPen 估计题目截距，R 的 lavaan 默认不估计                            |
+| bfi · WLSMV       | N2–N5 的非标准化载荷及其标准误 |    8 | 对每道题的潜在反应，PsychPen 将残差方差固定为 1，lavaan 将总方差固定为 1 |
 
 [精度与性能规范](docs/development.md#数值精度与性能) · [完整对照表与数据来源](docs/benchmarks.md#数值精度与-r-对照) · [逐项参考值和误差](docs/package-precision.csv) · [双方默认结果](docs/package-accuracy.csv)
 
 ## 文档
 
-[使用手册](docs/README.md) · [导入与隐私](docs/data.md) · [量表计分与追踪](docs/study.md) · [分析记录与复算](docs/records.md) · [报告编排](docs/publication.md) · [AI 助手](docs/assistant.md) · [深色主题](readme/intro-3.png) · [手机预览](readme/mobile.png) · [开发和部署](docs/development.md) · [版本发布](https://github.com/LeafYeeXYZ/PsychPen/releases)
+[使用手册](docs/README.md) · [导入与隐私](docs/data.md) · [量表计分与追踪](docs/study.md) · [分析记录与复算](docs/records.md) · [报告编排](docs/publication.md) · [AI 助手](docs/assistant.md) · [开发和部署](docs/development.md) · [版本发布](https://github.com/LeafYeeXYZ/PsychPen/releases)
 
 ## 许可
 

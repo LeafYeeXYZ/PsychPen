@@ -184,12 +184,11 @@ function limit(method, field) {
 
 export function precisionResults(rows) {
   const exceptions = []
+  const adjustedR = { count: 0, before: 0, after: 0 }
   let largeDifferences = 0,
     closer = 0,
     rPassed = 0,
-    direct = 0,
-    omittedDirect = 0,
-    omittedAgreement = 0
+    direct = 0
   const [header, ...lines] = readFileSync('docs/package-precision.csv', 'utf8')
     .trim()
     .split(/\r?\n/)
@@ -208,13 +207,8 @@ export function precisionResults(rows) {
     if (kind === 'direct') direct++
     const n = ['logLik', 'AIC', 'BIC'].includes(f) ? rows.get(m).n : 1
     const scale = Math.max(n, Math.abs(Number(ref)))
-    const target = limit(m, f)
-    const bound = target * scale
-    const passed = e <= bound
-    if (!passed) exceptions.push(k)
-    // Screen individual results before aggregation. Compare the two default
-    // outputs in their original units, without scaling by the reference.
-    const omit = passed && kind === 'direct'
+    const bound = limit(m, f) * scale
+    if (e > bound) exceptions.push(k)
     const rError = error(original.r, ref)
     const rPass = rError <= bound
     if (rPass) rPassed++
@@ -222,9 +216,6 @@ export function precisionResults(rows) {
       largeDifferences++
       if (e < rError) closer++
     }
-    const agree = !omit && passed && rPass && original.dr <= target
-    if (omit) omittedDirect++
-    if (agree) omittedAgreement++
     // The two very large samples have true p values below binary64 range.
     if (Number(ref) === 0 && Number.parseFloat(ref.split('e')[0]) !== 0) {
       assert.equal(original.psychpen, 0, k)
@@ -235,30 +226,32 @@ export function precisionResults(rows) {
     assert.equal(Boolean(adjusted), Boolean(tuned), k)
     const dr = adjusted ? Math.abs(original.psychpen - Number(adjusted)) : null
     assert(dr === null || Number.isFinite(dr), k)
-    detail.set(k, { kind, e, dr, show: !omit && !agree })
+    if (adjusted) {
+      adjustedR.count++
+      if (rPass) adjustedR.before++
+      if (error(Number(adjusted), ref) <= bound) adjustedR.after++
+    }
+    detail.set(k, { kind, e, dr })
   }
   return {
-    groups: aggregate(rows, detail, false),
-    summary: aggregate(rows, detail, true),
+    groups: aggregate(rows, detail),
     largeDifferences,
     closer,
     rPassed,
+    adjustedR,
     exceptions,
     direct,
     numeric: detail.size - direct,
-    omittedDirect,
-    omittedAgreement,
   }
 }
 
-function aggregate(rows, detail, summary) {
+function aggregate(rows, detail) {
   const groups = new Map()
   for (const [id, label] of labels) {
     for (const [field, v] of rows.get(id).values) {
       if (v.dr === null) continue
       const d = detail.get(id + '.' + field)
       assert(d, id + '.' + field)
-      if (summary && !d.show) continue
       const stat = quantity(id, field)
       const key = label[1] + '.' + stat
       if (!groups.has(key))
@@ -273,7 +266,11 @@ function aggregate(rows, detail, summary) {
   return [...groups.values()]
 }
 
-export function precisionTable(groups, lang, { includeDirect = true } = {}) {
+function render(cells) {
+  return '| ' + cells.join(' | ') + ' |'
+}
+
+export function precisionTable(groups, lang) {
   const header = lang
     ? [
         'Method',
@@ -291,16 +288,8 @@ export function precisionTable(groups, lang, { includeDirect = true } = {}) {
         '与 R（默认）之差',
         '与 R（调整后）之差',
       ]
-  const render = (cells) => {
-    if (!includeDirect) cells.splice(2, 1)
-    return '| ' + cells.join(' | ') + ' |'
-  }
   const lines = [render(header), render(['---', '---', '---:', '---:', '---:', '---:'])]
   for (const { label, id, stat, kind, gap, defaultR, adjustedR } of groups) {
-    assert(
-      includeDirect || kind === 'numeric',
-      'Missing direct calculation column for ' + id + '.' + stat,
-    )
     lines.push(
       render([
         label[lang],

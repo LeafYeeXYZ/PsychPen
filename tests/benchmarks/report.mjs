@@ -12,12 +12,10 @@ const rows = results('docs')
 const extended = cfaSummary(rows)
 const {
   groups: precision,
-  summary: selected,
   largeDifferences,
   closer,
   rPassed,
-  omittedDirect,
-  omittedAgreement,
+  adjustedR,
   exceptions,
   direct,
   numeric,
@@ -27,6 +25,7 @@ const values = all.flatMap((row) => [...row.values.values()]).filter((v) => v.dr
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
 const fields = values.length
 const passed = fields - exceptions.length
+const adjustedPassed = rPassed - adjustedR.before + adjustedR.after
 const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
 const excluded = all.reduce((n, row) => n + row.values.size, 0) - fields
 const peak = Math.max(...all.map((r) => r.maxR))
@@ -58,11 +57,6 @@ for (const lang of [0, 1]) {
   if (!check) writeFileSync(file, source)
   const home = lang ? 'README.md' : 'README.zh-CN.md'
   const homepage = read(home)
-  const overview = homepage.match(precisionPattern)?.[0]
-  assert(overview, 'Missing precision table in ' + home)
-  const excerpt = precisionTable(selected, lang, { includeDirect: false })
-  if (check) assert.equal(sameTable(overview), sameTable(excerpt), home)
-  else writeFileSync(home, homepage.replace(overview, excerpt))
   const path = base + 'performance.svg'
   const content = bars(rows, lang)
   if (check) {
@@ -86,7 +80,7 @@ for (const lang of [0, 1]) {
       precision.length,
       direct,
       numeric,
-      exceptions.length,
+      ...(exceptions.length ? [exceptions.length] : []),
       largeDifferences,
       close,
       rate(close),
@@ -97,19 +91,25 @@ for (const lang of [0, 1]) {
     const readme = homepage
       .split(lang ? '## Performance' : '## 性能')[1]
       .split(lang ? '## Documentation' : '## 文档')[0]
-    const accuracy = readme
-      .split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
-      .split(precisionPattern)[0]
-    for (const count of [
-      direct,
-      numeric,
-      excluded,
-      exceptions.length,
-      omittedDirect,
-      omittedAgreement,
-    ])
+    const accuracy = readme.split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
+    for (const count of [direct, numeric, excluded])
       assert(accuracy.includes(String(count)), home + ' missing precision count ' + count)
-    for (const count of [passed, rPassed]) {
+    const heading = lang ? 'Adjusted R settings' : 'R 的调整设置'
+    const anchor = '#' + heading.toLowerCase().replaceAll(' ', '-')
+    assert(accuracy.includes('](' + file + anchor + ')'), home + ' missing ' + anchor)
+    const settings = source.split('### ' + heading + '\n')[1]?.split('\n- ')[0]
+    for (const count of [
+      adjustedR.count,
+      adjustedR.before,
+      adjustedR.after,
+      fields - adjustedR.count,
+    ])
+      assert(settings?.includes(String(count)), file + ' missing adjusted R count ' + count)
+    assert.equal(passed, fields, 'Review PsychPen pass rates in both languages')
+    const allPassed = lang ? 'targets for all ' + fields : 'PsychPen 全部达标'
+    assert(accuracy.includes(allPassed), home + ' missing ' + allPassed)
+    assert(summary.includes(allPassed), file + ' missing ' + allPassed)
+    for (const count of [rPassed, adjustedPassed]) {
       const pair = lang ? count + ' (' + rate(count) + ')' : count + ' 项（' + rate(count) + '）'
       assert(accuracy.includes(pair), home + ' missing ' + pair)
       assert(summary.includes(pair), file + ' missing ' + pair)
@@ -127,7 +127,28 @@ for (const lang of [0, 1]) {
   }
 }
 console.log(samples, 'datasets,', rows.size, 'cases,', fields, 'values, max |ΔR|', difference(peak))
-console.log('Within limits: PsychPen', passed, rate(passed), 'R', rPassed, rate(rPassed))
+console.log(
+  'Within limits: PsychPen',
+  passed,
+  rate(passed),
+  'R',
+  rPassed,
+  rate(rPassed),
+  'adjusted R',
+  adjustedPassed,
+  rate(adjustedPassed),
+)
+console.log(
+  'Refitted',
+  adjustedR.count,
+  'results:',
+  adjustedR.before,
+  'to',
+  adjustedR.after,
+  'within limits,',
+  fields - adjustedR.count,
+  'unchanged',
+)
 console.log('Fastest', wins, 'Median speedup vs R', speedup('R'), 'vs webR', speedup('webR'))
 for (const phase of ['time', 'first']) {
   for (const engine of ['R', 'webR']) {
@@ -154,13 +175,4 @@ console.log(
   exceptions.length,
   'above limits',
 )
-console.log(
-  'README',
-  omittedDirect,
-  'direct passes omitted,',
-  omittedAgreement,
-  'agreements omitted,',
-  selected.length,
-  'rows',
-)
-console.log('Above limits:', exceptions.join(', '))
+if (exceptions.length) console.log('Above limits:', exceptions.join(', '))

@@ -2,9 +2,9 @@
 
 # Performance and numerical accuracy
 
-After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
+After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **21.1×** over R and **110×** over webR.
 
-Of 454 comparable results, **445 (98.02%)** met the accuracy targets in PsychPen and **356 (78.41%)** in R at its defaults. PsychPen’s largest absolute error was 1.17 × 10⁻⁷ at a Games–Howell confidence interval endpoint.
+**PsychPen met the accuracy targets for all 454 comparable results**. R met them for **356 (78.41%)** with default settings and **369 (81.28%)** after [adjusting the optimizer settings for selected models](#adjusted-r-settings).
 
 [Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [References and errors](../package-precision.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -16,11 +16,11 @@ The chart shows the eight analyses that took PsychPen the longest after warm-up.
 
 ## Numerical accuracy and comparison with R
 
-**Numerical accuracy** is assessed against the [error limit for each statistic](development.md#numerical-accuracy-and-performance). We checked both programs against the same independent references, using direct calculations for 224 results and high-precision numerical solutions for 230. PsychPen’s 9 results above their limits were six Games–Howell interval endpoints and three Tukey interval half-widths.
+**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 224 results and high-precision numerical solutions for 230.
 
-**Agreement with R** measures the absolute difference between the two default outputs. For 368 results (81.06%), the difference was at most 10⁻⁸. In all 18 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
+**Agreement with R** measures the absolute difference between the two default outputs. For 362 results (79.74%), the difference was at most 10⁻⁸. In all 18 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
-The table groups 454 results into 290 rows. **For each method and statistic, each column shows the largest absolute difference** from PsychPen in the original units, rounded after taking the maximum. Different columns may reach their maxima on different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
+The table groups 454 results into 290 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
 
 [Default outputs](../package-accuracy.csv) · [How we calculated the references](#independent-references)
 
@@ -125,14 +125,14 @@ The table groups 454 results into 290 rows. **For each method and statistic, eac
 | MANOVA                          | df2                          |                      0 |                           – |               0 |                        – |
 | MANOVA                          | p                            |                      – |                1.64 × 10⁻²⁵ |    1.56 × 10⁻²⁴ |                        – |
 | Tukey HSD                       | Mean difference              |           1.07 × 10⁻¹⁵ |                           – |    1.78 × 10⁻¹⁵ |                        – |
-| Tukey HSD                       | Interval half-width          |                      – |                6.76 × 10⁻¹¹ |    2.27 × 10⁻¹³ |                        – |
-| Tukey HSD                       | p                            |                      – |                3.48 × 10⁻¹³ |     8.1 × 10⁻¹⁵ |                        – |
+| Tukey HSD                       | Interval half-width          |                      – |                   1 × 10⁻¹⁵ |    6.73 × 10⁻¹¹ |                        – |
+| Tukey HSD                       | p                            |                      – |                6.08 × 10⁻¹⁷ |     3.4 × 10⁻¹³ |                        – |
 | Games–Howell                    | Mean difference              |           1.07 × 10⁻¹⁵ |                           – |    1.78 × 10⁻¹⁵ |                        – |
 | Games–Howell                    | df                           |            3.7 × 10⁻¹⁵ |                           – |    3.55 × 10⁻¹⁵ |                        – |
 | Games–Howell                    | q                            |           1.01 × 10⁻¹⁵ |                           – |    8.88 × 10⁻¹⁶ |                        – |
-| Games–Howell                    | p                            |                      – |                4.87 × 10⁻¹³ |     1.2 × 10⁻¹⁴ |                        – |
-| Games–Howell                    | Lower limit                  |                      – |                 1.17 × 10⁻⁷ |    5.43 × 10⁻¹¹ |                        – |
-| Games–Howell                    | Upper limit                  |                      – |                 1.17 × 10⁻⁷ |    5.43 × 10⁻¹¹ |                        – |
+| Games–Howell                    | p                            |                      – |                1.58 × 10⁻¹⁶ |    4.81 × 10⁻¹³ |                        – |
+| Games–Howell                    | Lower limit                  |                      – |                8.99 × 10⁻¹⁵ |     1.17 × 10⁻⁷ |                        – |
+| Games–Howell                    | Upper limit                  |                      – |                1.11 × 10⁻¹⁴ |     1.17 × 10⁻⁷ |                        – |
 | Holm & BH                       | Holm p                       |                      – |                6.46 × 10⁻¹⁶ |    6.94 × 10⁻¹⁶ |                        – |
 | Holm & BH                       | BH p                         |                      – |                3.74 × 10⁻¹⁶ |    3.75 × 10⁻¹⁶ |                        – |
 | Pearson                         | r                            |            1.7 × 10⁻¹⁶ |                           – |    2.06 × 10⁻¹⁴ |                        – |
@@ -317,20 +317,22 @@ The table groups 454 results into 290 rows. **For each method and statistic, eac
 | Latent profiles                 | BIC                          |                      – |                2.04 × 10⁻¹³ |     7.53 × 10⁻⁹ |                        – |
 | Latent profiles                 | Entropy                      |                      – |                 6.7 × 10⁻¹⁴ |     4.83 × 10⁻⁸ |                        – |
 
-**Adjusted R settings**
+### Adjusted R settings
+
+We refitted seven models in R with the [settings below](../../tests/benchmarks/precision/adjusted.R). Of the 50 results from these fits, 28 met the targets, up from 15 with default settings. Keeping the default values for the other 404 results brought the total to 369 (81.28%).
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
 - <sup>c</sup> Multinomial logistic regression, `nnet::multinom` with `reltol = 1e-12`.
 - <sup>d</sup> Single-factor ML loadings, `stats::factanal` with `control = list(opt = list(factr = 1000))`.
-- <sup>e</sup> Single-factor ω, MINRES with L-BFGS-B in `stats::optim` and `control = list(factr = 1000)`. A separate attempt with `factr = 1` failed to converge.
+- <sup>e</sup> Single-factor ω, MINRES with L-BFGS-B in `stats::optim` and `control = list(factr = 1000)`.
 - <sup>f</sup> Mixed models, `nlme::lme` with `lmeControl(niterEM = 100)`.
 
-The adjusted column reflects only the settings above. It excludes the extra Newton steps reported below. Timings use the defaults.
+The adjusted results exclude the extra Newton steps reported below. All timings use default settings.
 
 ### Confirmatory factor analysis
 
-Standardized loadings describe how strongly each item relates to its factor. The χ² statistic measures model misfit. The table gives the largest absolute difference in standardized loadings across items for each model.
+Standardized loadings describe how strongly each item relates to its factor. The χ² statistic measures model misfit. ΔLoading and ΔSE give the largest absolute differences across items in standardized loadings and in the standard errors of unstandardized loadings, respectively.
 
 | CFA · dataset    |     N | PsychPen χ² |       R χ² |          Δχ² |    ΔLoading |         ΔSE |
 | ---------------- | ----: | ----------: | ---------: | -----------: | ----------: | ----------: |
@@ -339,9 +341,10 @@ Standardized loadings describe how strongly each item relates to its factor. The
 | MLR + FIML · bfi | 2,800 |  322.671337 | 322.671308 |  2.91 × 10⁻⁵ | 7.13 × 10⁻⁸ | 3.05 × 10⁻⁹ |
 | WLSMV · bfi      | 2,694 |  547.768009 | 547.768013 |  3.83 × 10⁻⁶ | 2.06 × 10⁻⁹ |           — |
 
-ΔSE is the largest absolute difference between standard errors of unstandardized loadings. For ordinal items the programs use different scales for the underlying responses, so this table compares only standardized loadings and χ².
+The [individual results](../package-accuracy.csv) include 14 additional pairs of raw CFA values. We report both values without computing differences or including them in the pass rates.
 
-The [individual results](../package-accuracy.csv) include 14 pairs of raw values without a difference. In the two HS1939 models, PsychPen estimates item intercepts and lavaan in R omits the [mean structure](https://lavaan.ugent.be/tutorial/means.html) by default. This affects SRMR, AIC and BIC. The other eight pairs are unstandardized ordinal loadings and their standard errors.
+- **HS1939 (6 results)**. In the ML and MLR models, PsychPen estimates item intercepts. R’s lavaan omits the [mean structure](https://lavaan.ugent.be/tutorial/means.html) by default. This affects SRMR, AIC and BIC in both models.
+- **bfi (8 results)**. For each underlying response in the WLSMV model, PsychPen fixes the residual variance at 1 and lavaan fixes the total variance at 1. This makes the unstandardized loadings for N2–N5 and their standard errors incomparable. Standardized loadings remain comparable.
 
 The [extended comparison](../package-cfa.csv) covers 35 models, including the four above. The largest differences were **1.04 × 10⁻⁵** across 260 standardized loadings and **0.00119** for χ². Both occurred in the 15-item, three-factor bfi model. Sample sizes and degrees of freedom matched in all models.
 
@@ -383,11 +386,11 @@ For 2,694 complete responses to bfi items N1–N5, all five PsychPen loadings an
 | EFA, maximum error across five ML loadings |            1.53 × 10⁻¹⁶ |                          7.67 × 10⁻⁷ |
 | McDonald’s ω                               |            2.35 × 10⁻¹⁷ |                          8.85 × 10⁻⁸ |
 
-R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES, both with default convergence settings. PsychPen tries one Newton step for interior solutions of single-factor models. This took about 0.8 microseconds for these five items. Parallel analysis skips this step.
+R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES. Even with [tighter convergence tolerances](#adjusted-r-settings), the absolute errors in R exceeded 10⁻¹² for all five loadings and ω.
 
 ## All results
 
-N counts the observations used. Each speed ratio divides the reference time by PsychPen’s time. ΔR is the largest absolute difference from R in that test. A zero means every checked value matched exactly.
+N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test. Zero means all comparable values matched.
 
 Differences use the units of the original statistic. The [individual results](../package-accuracy.csv) give the statistic and both values.
 
@@ -423,8 +426,8 @@ Differences use the units of the original statistic. The [individual results](..
 | ANCOVA · anorexia                           |     72 |      37.3× |          197× | 2.66 × 10⁻¹⁵ |
 | MANOVA · NeuroCog                           |    242 |      17.7× |         87.1× | 3.38 × 10⁻¹⁴ |
 | MANOVA · AddHealth                          |  4,344 |      2.72× |         8.08× | 5.04 × 10⁻¹³ |
-| Tukey HSD · Friendly                        |     30 |      5.11× |         15.5× | 2.27 × 10⁻¹³ |
-| Games–Howell · Friendly                     |     30 |      3.49× |         6.23× | 5.43 × 10⁻¹¹ |
+| Tukey HSD · Friendly                        |     30 |       316× |          959× | 6.73 × 10⁻¹¹ |
+| Games–Howell · Friendly                     |     30 |       564× |         1010× |  1.17 × 10⁻⁷ |
 | Holm & BH · Friendly                        |     30 |      48.4× |          338× | 6.94 × 10⁻¹⁶ |
 | Pearson · sat.act                           |    687 |        19× |          149× | 3.55 × 10⁻¹⁵ |
 | Pearson · Vocab                             | 30,351 |      4.39× |         72.2× |  5.3 × 10⁻¹² |
@@ -531,9 +534,9 @@ The [reference scripts](../../tests/benchmarks/precision/verify.py) read the sam
 - **High-precision numerical solutions** (`numeric`) cover tail probabilities, quantiles and iterative fits. We solved the score equations independently for all three logistic models and derived binary logistic standard errors from the information matrix at the solution. For single-factor analysis we recomputed correlations from item responses and fitted ML and MINRES models separately.
 - **Resampling** uses fixed draws. For Shapiro–Wilk and Lilliefors we checked only the evaluation of the specified approximations. The latent profile reference checks a local solution.
 
-The Pearson and Spearman p values for Vocab fall below the smallest positive binary64 value, so PsychPen and R both return zero.
+For the three groups in Friendly, we [cross-checked](../../tests/benchmarks/precision/anova.py) the upper-tail probabilities and critical values used by Tukey HSD and Games–Howell in two ways. We integrated over the angle and separately over the density of the studentized range. The R comparison uses the default results from `ptukey` and `qtukey`.
 
-PsychPen met the limit for all 224 results checked by direct calculation, so the [README](../../README.md#numerical-accuracy) omits those results and the corresponding column. It also omits 136 results where both programs met the limit against the high-precision solution and their default outputs differed by no more than that limit in the original units. The remaining 94 results form 34 rows grouped by method and statistic.
+The Pearson and Spearman p values for Vocab fall below the smallest positive binary64 value, so PsychPen and R both return zero.
 
 ### Data and code
 
@@ -551,12 +554,12 @@ pnpm run build:lib
 node tests/packageBenchmark.mjs --check
 ```
 
-Rebuilding the [independent references and errors](../package-precision.csv) and adjusted R outputs requires Python 3 with `mpmath==1.3.0`. These commands keep the default outputs and timings intact and update the tables and performance chart in both languages.
+Rebuilding the [independent references and errors](../package-precision.csv) and adjusted R outputs requires Python 3 with `mpmath==1.3.0`. These commands preserve the default outputs and timings and update the benchmark tables and charts in both languages. Check the figures in both READMEs and the summary above against the script output.
 
 ```sh
 node tests/benchmarks/precision/run.mjs
 node tests/benchmarks/report.mjs
-vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/en/benchmarks.md
+vp fmt docs/benchmarks.md docs/en/benchmarks.md
 ```
 
 To refresh timings and default outputs, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory.
@@ -573,5 +576,9 @@ To refresh timings and default outputs, run the following commands first, then r
 ```
 
 ### Edge cases
+
+The [studentized range tests](../../tests/nativeStatistics.test.ts) cover 2 to 141 groups, fractional degrees of freedom, large samples and very small tail probabilities. Run `python3 tests/benchmarks/precision/studentized_range.py` to reproduce the [independent references](../../tests/benchmarks/precision/studentized_range.py) used to assess accuracy. Run `node tests/rangeReference.ts` for a separate comparison with R’s default results.
+
+With 141 groups and 2.001 degrees of freedom, the independent 95th percentile was 23.32115237. PsychPen’s absolute error was 2.50 × 10⁻¹⁴. R 4.6.2 returned 22.69387848 at its defaults.
 
 [Constructed examples](../../tests/numericalEdges.test.ts) cover tiny tails, tied cutoffs and large shifts of scale. [Mixed model tests](../../tests/mixed.test.ts) also cover missed visits and zero variance components. These checks are excluded from the results and charts above.
