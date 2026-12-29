@@ -187,10 +187,12 @@ def continuous(missing):
         fisher = mp.jacobian(expected, z) * n
         record("CFAml", indices(raw, df, base, df0, n) + fit + loadings(fisher**-1), "all")
 
+    return P, raw, trace - tr
+
 
 def complete():
-    continuous(False)
+    return continuous(False)
 
 
 def incomplete():
-    continuous(True)
+    return continuous(True)

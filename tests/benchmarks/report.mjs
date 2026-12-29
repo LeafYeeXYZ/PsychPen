@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 import { cfaSummary } from './cfa.mjs'
 import { bars } from './charts.mjs'
+import { rateTable, summarize } from './expanded/summary.mjs'
 import { precisionResults, precisionTable } from './precision.mjs'
 import { cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
 
@@ -11,6 +12,7 @@ const check = process.argv[2] === '--check'
 const rows = results('docs')
 const extended = cfaSummary(rows)
 const {
+  detail,
   groups: precision,
   largeDifferences,
   closer,
@@ -20,6 +22,19 @@ const {
   direct,
   numeric,
 } = precisionResults(rows)
+const full = summarize(rows, detail)
+const passFile = 'docs/package-pass-rates.csv'
+if (check) assert.equal(readFileSync(passFile, 'utf8'), full.csv, passFile)
+else writeFileSync(passFile, full.csv)
+const total = full.total.toLocaleString('en-US')
+const passPattern = /^\| \d+ (?:组测试|tests) +\|.*?(?:\n\|[^\n]*)+/m
+console.log(
+  full.total,
+  'results, all passed in',
+  full.scores.map((s) => s.strict).join('/'),
+  'cases',
+)
+console.log(rateTable(full, 0))
 const all = Array.from(rows.values())
 const values = all.flatMap((row) => [...row.values.values()])
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
@@ -55,7 +70,12 @@ for (const lang of [0, 1]) {
   }
   if (!check) writeFileSync(file, source)
   const home = lang ? 'README.md' : 'README.zh-CN.md'
+  const rates = rateTable(full, lang)
   const homepage = read(home)
+  const existingRates = homepage.match(passPattern)?.[0]
+  assert(existingRates, home)
+  if (check) assert.equal(sameTable(existingRates), sameTable(rates), home)
+  else writeFileSync(home, homepage.replace(existingRates, rates))
   const path = base + 'performance.svg'
   const content = bars(rows, lang)
   if (check) {
@@ -91,8 +111,17 @@ for (const lang of [0, 1]) {
       .split(lang ? '## Performance' : '## 性能')[1]
       .split(lang ? '## Documentation' : '## 文档')[0]
     const accuracy = readme.split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
-    for (const count of [direct, numeric])
-      assert(accuracy.includes(String(count)), home + ' missing precision count ' + count)
+    assert(accuracy.includes(total), home)
+    assert(accuracy.includes('](' + passFile + ')'), home)
+    for (const [i, { strict, mean }] of full.scores.entries()) {
+      assert(summary.includes(String(strict)), file)
+      assert(summary.includes((mean * 100).toFixed(2) + '%'), file)
+      const count = full.groups.reduce((sum, g) => sum + g.passed[i], 0)
+      assert(precisionSection.includes(count.toLocaleString('en-US')), file)
+    }
+    for (const count of [fields, rPassed, adjustedPassed]) {
+      assert(precisionSection.includes(String(count)), file)
+    }
     const heading = lang ? 'Adjusted R settings' : 'R 的调整设置'
     const anchor = '#' + heading.toLowerCase().replaceAll(' ', '-')
     assert(accuracy.includes('](' + file + anchor + ')'), home + ' missing ' + anchor)
@@ -105,15 +134,8 @@ for (const lang of [0, 1]) {
     ])
       assert(settings?.includes(String(count)), file + ' missing adjusted R count ' + count)
     assert.equal(passed, fields, 'Review PsychPen pass rates in both languages')
-    const allPassed = lang ? 'targets for all ' + fields : 'PsychPen 全部达标'
-    assert(accuracy.includes(allPassed), home + ' missing ' + allPassed)
-    assert(summary.includes(allPassed), file + ' missing ' + allPassed)
-    for (const count of [rPassed, adjustedPassed]) {
-      const pair = lang ? count + ' (' + rate(count) + ')' : count + ' 项（' + rate(count) + '）'
-      assert(accuracy.includes(pair), home + ' missing ' + pair)
-      assert(summary.includes(pair), file + ' missing ' + pair)
-    }
-    for (const value of [samples, rows.size, wins, fields]) {
+    assert.deepEqual(full.failures, [])
+    for (const value of [samples, rows.size, wins, total]) {
       assert(readme.includes(String(value)), home + ' missing ' + value)
       assert(summary.includes(String(value)), file + ' missing ' + value)
     }

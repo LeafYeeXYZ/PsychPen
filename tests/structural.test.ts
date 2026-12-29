@@ -145,7 +145,7 @@ it('自定义有向路径逐条分解，禁止循环、复用指标或重复指�
   ).not.toContain('stop')
 })
 describe('原生结构方程', () => {
-  it('内置样例 MLR 的 90% RMSEA 区间以独立 R 反演结果为准', async () => {
+  it('内置样例 MLR 的 90% RMSEA 区间与 lavaan 的 scaled 区间一致', async () => {
     const demo = readFileSync(new URL('../public/demo.csv', import.meta.url), 'utf8')
       .trim()
       .split(/\r?\n/)
@@ -166,8 +166,7 @@ describe('原生结构方程', () => {
       },
       signal,
     )
-    // 用未取整的 scaled χ² 反演 pchisq 的 .05 分位点。上限 .1582923，区别于 fitMeasures 直接返回的 .148。
-    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .158]')
+    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .148]')
     expect(report).toContain('1.204')
   })
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {

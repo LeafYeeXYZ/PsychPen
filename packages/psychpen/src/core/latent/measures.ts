@@ -40,6 +40,7 @@ export function chiProbability(x: number, df: number, ncp: number) {
 
 function interval(x: number, df: number, groups: number, n: number, point: number) {
   if (!(df > 0 && x >= 0 && Number.isFinite(x))) return [NaN, NaN]
+  if (df < 1) return point === 0 ? [0, 0] : [NaN, NaN]
   const atZero = chiProbability(x, df, 0)
   const limit = (target: number) => {
     if (atZero <= target) return 0
@@ -71,7 +72,7 @@ export function measures(
   srmr: number,
   ll: number,
   k: number,
-  rmseaN = n,
+  ordinal = false,
 ) {
   const { chi, df } = test
   const excess = Math.max(0, chi - df)
@@ -79,6 +80,11 @@ export function measures(
   const cfi = denominator === 0 ? 1 : 1 - excess / denominator
   const den = (baseline.chi - baseline.df) * df
   const tli = df > 0 && den !== 0 ? 1 - ((chi - df) * baseline.df) / den : 1
+  // lavaan 的 scaled RMSEA 区间。MLR 以原始 χ² 和 tr(UΓ) 反演，
+  // WLSMV 以平移缩放后的 χ² 和模型自由度反演，分母与点估计相同。
+  const rmseaN = ordinal ? n - groups : n
+  const intervalChi = ordinal ? chi : test.raw
+  const intervalDf = ordinal ? df : df * test.scale
   const rmsea = df > 0 ? Math.sqrt((excess * groups) / (df * rmseaN)) : 0
   return [
     chi,
@@ -87,7 +93,7 @@ export function measures(
     cfi,
     tli,
     rmsea,
-    ...interval(chi, df, groups, n, rmsea),
+    ...interval(intervalChi, intervalDf, groups, rmseaN, rmsea),
     srmr,
     -2 * ll + 2 * k,
     -2 * ll + Math.log(n) * k,

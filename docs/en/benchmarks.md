@@ -4,9 +4,9 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **21.1×** over R and **110×** over webR.
 
-**PsychPen met the accuracy targets for all 468 selected results**. R met them for **369 (78.85%)** with default settings and **383 (81.84%)** after [adjusting the optimizer settings for selected models](#adjusted-r-settings).
+PsychPen passed all **1,777 checks in 72 tests**. R passed every check in **59 tests** with default settings and **60** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **89.64%** and **91.23%**, respectively.
 
-[Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [References and errors](../package-precision.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
+[Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
 ## Speed
 
@@ -16,7 +16,19 @@ The chart compares time per call after warm-up for PsychPen, R and webR across e
 
 ## Numerical accuracy and comparison with R
 
-The [test script](../../tests/benchmarks/cases.mjs) specifies which statistics to check for each analysis. For example, the sleepstudy random-slope model contributes 10 results covering the null-model ICC, fixed effects and their standard errors, log likelihood, variances and covariance.
+All 1,777 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the [same limits](development.md#numerical-accuracy-and-performance) in that program. For the mean, divide the number of passes by the number of results in each test, then average the 72 fractions without rounding. Each test has equal weight.
+
+Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match exactly. The error limit for continuous statistics is 10⁻⁸ for CFA, SEM and latent profile analysis and 10⁻¹² for all other methods, including correlations, regression, EFA and mixed models.
+
+The [results by test](../package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 1,777 checks, R passed 1,544 with defaults and 1,580 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
+
+The [timed calls](../../tests/benchmarks/cases.mjs) return 468 selected results. We check [1,309 more](../package-expanded.csv) from the same models [outside the timing loop](../../tests/benchmarks/expanded/fields.mjs). These include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
+
+In the additional results, `rSource` distinguishes fitted outputs and standard summaries (`output`) from [R calculations](../../tests/benchmarks/expanded/expanded.R) using the data or fitted parameters (`formula`). Blank `adjustedR` cells use the default value. The [reference calculations](../../tests/benchmarks/expanded/reference.py) use the same precision checks as the timed subset.
+
+### Accuracy of the 468 results from timed calls
+
+PsychPen passed all 468 checks. R passed 369 (78.85%) with default settings and 383 (81.84%) after adjustment. [References and errors](../package-precision.csv) are available for each result.
 
 **Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 224 results and high-precision numerical solutions for 244.
 
@@ -329,7 +341,7 @@ The table groups 468 results into 298 rows by method and statistic. The first tw
 
 ### Adjusted R settings
 
-We refitted seven models in R with the [settings below](../../tests/benchmarks/precision/adjusted.R). Of the 50 results from these fits, 28 met the targets, up from 14 with default settings. Keeping the default values for the other 418 results brought the total to 383 (81.84%).
+The seven refits supply 177 of the 1,777 results. The other 1,600 retain their default values. The [settings below](../../tests/benchmarks/precision/adjusted.R) apply to 50 results in the timed subset. Of these, 28 met the targets, up from 14 with default settings. Keeping the default values for the other 418 results brought the total to 383 (81.84%).
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
@@ -397,7 +409,7 @@ R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES. Even 
 
 ### Multifactor EFA
 
-All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 468 results in the main comparison.
+All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 1,777 accuracy checks.
 
 | Dataset         | Complete cases | Items | Factors | Maximum error, Pearson | Maximum error, polychoric |
 | --------------- | -------------: | ----: | ------: | ---------------------: | ------------------------: |
@@ -413,7 +425,7 @@ The [independent calculation](../../tests/benchmarks/precision/multifactor.py) r
 
 ## All results
 
-N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test. Zero means all selected values matched.
+N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 468 results from timed calls. Zero means all selected values matched.
 
 Differences use the units of the original statistic. The [individual results](../package-accuracy.csv) give the statistic and both values.
 
@@ -547,7 +559,7 @@ Tests are two-sided where applicable, with 95% intervals. Power for the paired t
 
 The benchmark uses ANOVA estimates for ICC and a one-factor minimum residual model for McDonald’s ω. Mixed models use nlme in R. A [separate check](../../tests/benchmarks/reliability.mjs) uses psych and lme4 and also covers ICC confidence intervals.
 
-The main EFA comparison fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026. For CFA, both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly.
+The main EFA comparison fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026. For CFA, both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly. For 90% RMSEA intervals, we use lavaan’s default limits directly. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size.
 
 ### Independent references
 
@@ -559,7 +571,7 @@ The [reference scripts](../../tests/benchmarks/precision/verify.py) read the sam
 
 For the three groups in Friendly, we [cross-checked](../../tests/benchmarks/precision/anova.py) the upper-tail probabilities and critical values used by Tukey HSD and Games–Howell in two ways. We integrated over the angle and separately over the density of the studentized range. The R comparison uses the default results from `ptukey` and `qtukey`.
 
-The Pearson and Spearman p values for Vocab fall below the smallest positive binary64 value, so PsychPen and R both return zero.
+The Pearson and Spearman p values for Vocab fall below the smallest positive binary64 value, so PsychPen and R both return zero. Eight more p values in the additional checks fall below this range. We retain the nonzero references in the CSV.
 
 ### Data and code
 
@@ -581,8 +593,9 @@ Rebuilding the [independent references and errors](../package-precision.csv) and
 
 ```sh
 node tests/benchmarks/precision/run.mjs
+node tests/benchmarks/expanded/run.mjs
 node tests/benchmarks/report.mjs
-vp fmt docs/benchmarks.md docs/en/benchmarks.md
+vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/en/benchmarks.md
 ```
 
 To refresh timings and default outputs, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory.

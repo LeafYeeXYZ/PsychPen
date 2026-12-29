@@ -159,7 +159,7 @@ function decimalParts(x) {
   return power < 0 ? [mantissa * 5n ** BigInt(-power), power] : [mantissa << BigInt(power), 0]
 }
 
-function error(x, ref) {
+export function error(x, ref) {
   const [a, i] = decimalParts(x)
   const [m, e = '0'] = ref.split('e')
   const b = BigInt(m.replace('.', ''))
@@ -171,14 +171,28 @@ function error(x, ref) {
 
 // Per-result policy in development.md. The R tolerances in methods.mjs serve a
 // separate purpose: detecting drift in either implementation's default output.
-function limit(method, field) {
+export function scaleFor(field, ref, sampleSize) {
+  const n = /^(logLik|ll|aic|bic|sabic)$/i.test(field.split('.').at(-1)) ? sampleSize : 1
+  return Math.max(n, Math.abs(Number(ref)))
+}
+export function boundFor(method, field, ref, sampleSize) {
+  const name = field.split('.').at(-1)
+  const fractional =
+    field.startsWith('correction') ||
+    (method === 'Welch' && field === 'df') ||
+    (method === 'WelchANOVA' && field === 'df2') ||
+    method === 'GamesHowell'
   if (
-    /^(unique|outliers|first|second|third|suggested|n[123]?)$/.test(field) ||
-    (/^df[12]?$/.test(field) && !['Welch', 'WelchANOVA', 'GamesHowell'].includes(method))
-  )
+    /^(unique|outliers|first|second|third|suggested|n[123]?|count\d*|row\d+|column\d+|tied|zero|groups|extreme|tailSize|tp|fp|tn|fn|positive|negative|parameters|bestK)$/.test(
+      name,
+    ) ||
+    (/^df([12ABERT]|Error|Subj)?$/.test(name) && !fractional)
+  ) {
+    assert(Number.isSafeInteger(Number(ref)), method + '.' + field)
     return 0
-  if (['CFA', 'CFAml', 'WLSMV', 'FIML', 'SEM', 'LPA'].includes(method)) return 1e-8
-  return 1e-12
+  }
+  const limit = ['CFA', 'CFAml', 'WLSMV', 'FIML', 'SEM', 'LPA'].includes(method) ? 1e-8 : 1e-12
+  return limit * scaleFor(field, ref, sampleSize)
 }
 
 export function precisionResults(rows) {
@@ -204,9 +218,7 @@ export function precisionResults(rows) {
     const e = error(original.psychpen, ref)
     assert(Number.isFinite(e) && Math.abs(e - Number(gap)) <= e * 1e-14, k)
     if (kind === 'direct') direct++
-    const n = ['logLik', 'AIC', 'BIC'].includes(f) ? rows.get(m).n : 1
-    const scale = Math.max(n, Math.abs(Number(ref)))
-    const bound = limit(m, f) * scale
+    const bound = boundFor(m, f, ref, rows.get(m).n)
     if (e > bound) exceptions.push(k)
     const rError = error(original.r, ref)
     const rPass = rError <= bound
@@ -225,14 +237,23 @@ export function precisionResults(rows) {
     assert.equal(Boolean(adjusted), Boolean(tuned), k)
     const dr = adjusted ? Math.abs(original.psychpen - Number(adjusted)) : null
     assert(dr === null || Number.isFinite(dr), k)
+    const adjustedError = adjusted ? error(Number(adjusted), ref) : rError
     if (adjusted) {
       adjustedR.count++
       if (rPass) adjustedR.before++
-      if (error(Number(adjusted), ref) <= bound) adjustedR.after++
+      if (adjustedError <= bound) adjustedR.after++
     }
-    detail.set(k, { kind, e, dr })
+    detail.set(k, {
+      kind,
+      e,
+      dr,
+      errors: [e, rError, adjustedError],
+      bound,
+      scale: scaleFor(f, ref, rows.get(m).n),
+    })
   }
   return {
+    detail,
     groups: aggregate(rows, detail),
     largeDifferences,
     closer,

@@ -7,6 +7,7 @@ from mpmath import mp
 
 
 def logits():
+    fits = {}
     group, _, x, _, _, _, age = sample("NeuroCog")
     items = sample("bfi")
     for method in ["Logistic", "Ordinal", "Multinomial"]:
@@ -53,12 +54,14 @@ def logits():
         info = -mp.jacobian(score, z)
         mp.cholesky(info)
         ll = score(*z, lik=True)
+        fits[method] = z, info**-1, ll
         values = list(z)
         if binary:
             prop = mp.mpf(group.count(1)) / n
             null = n * (prop * mp.log(prop) + (1 - prop) * mp.log1p(-prop))
             values.extend([*se(info**-1), 2 * (ll - null)])
         record(method, values + [2 * k - 2 * ll, mp.log(n) * k - 2 * ll], "all")
+    return fits
 
 
 def factors():
@@ -146,6 +149,7 @@ def profiles():
     z = newton(score, [0] + [-0.75] * p + [0.75] * p + [-0.5] * p)
     mp.cholesky(-mp.jacobian(score, z))
     record("LPA", score(*z, output=True), "all")
+    return z, rows
 
 
 def parallel():

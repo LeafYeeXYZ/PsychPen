@@ -24,6 +24,8 @@ Assign the Motivation items to F1 and the Efficacy items to F2. Check the estima
 
 Single-group WLSMV uses Delta, the lavaan default. Each underlying item response has a total variance of 1. When comparing with a Theta model that fixes residual variances at 1, use standardized loadings. Unstandardized loadings and their standard errors depend on the scale. Multigroup ordinal CFA uses Theta with unit factor variances for identification.
 
+RMSEA intervals for CFA and SEM follow lavaan’s defaults. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size. Models with zero degrees of freedom omit the interval.
+
 ## Path analysis and structural equations
 
 Predict Motivation from Support, then predict Engagement from Motivation and Support. The second equation retains the direct path. For a latent-variable model define the measurement part first and check its estimates before interpreting structural paths.

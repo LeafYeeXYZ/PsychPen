@@ -247,6 +247,7 @@ def check(case):
     print(mp.nstr(worst[0], 5), worst[1], flush=True)
 
 
-for case in json.loads((folder / "efa.json").read_text()):
-    print(case["name"], "polychoric" if case["poly"] else "Pearson", flush=True)
-    check(case)
+if __name__ == "__main__":
+    for case in json.loads((folder / "efa.json").read_text()):
+        print(case["name"], "polychoric" if case["poly"] else "Pearson", flush=True)
+        check(case)

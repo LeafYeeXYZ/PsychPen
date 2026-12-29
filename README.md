@@ -83,7 +83,7 @@ The chart compares time per call after warm-up for PsychPen, R and webR across e
 
 ## Numerical accuracy
 
-For ordinary, well-conditioned data, PsychPen sets one error limit per type of statistic.
+PsychPen sets an error limit for each type of statistic.
 
 | Statistic or method                                                                                   | Limit |
 | ----------------------------------------------------------------------------------------------------- | ----: |
@@ -91,13 +91,16 @@ For ordinary, well-conditioned data, PsychPen sets one error limit per type of s
 | Continuous statistics not listed separately, including correlations, regression, EFA and mixed models | 10⁻¹² |
 | CFA, SEM and latent profile analysis                                                                  |  10⁻⁸ |
 
-We selected 468 statistics from 72 tests on 21 public datasets. We computed independent references at 100 decimal digits of working precision, using direct calculations (formulas or finite enumeration) for 224 results and high-precision numerical solutions for 244.
+Across 72 tests on 21 public datasets, **all 1,777 PsychPen results met their error limits**. We computed **independent reference values** using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits. The table compares pass rates for PsychPen and R using the same limits.
 
-**PsychPen met these targets for all 468 results, while R met them for only 369 (78.85%) with default settings**. [Adjusting R’s parameters](docs/en/benchmarks.md#adjusted-r-settings) raised its total to 383 (81.84%).
+| 72 tests           | PsychPen | R (default) | R (adjusted) |
+| ------------------ | -------: | ----------: | -----------: |
+| All results passed |  100.00% |      81.94% |       83.33% |
+| Mean pass rate     |  100.00% |      89.64% |       91.23% |
 
-> In 71 of 72 tests, PsychPen and R differed by **less than 0.00003** on every statistic at their default settings. In the remaining test, the [sleepstudy random-slope model](docs/en/benchmarks.md#mixed-models), the largest difference was 0.0104 for the random intercept variance. This difference came from the default settings in R’s `nlme::lme`. Increasing the number of initial EM iterations from 25 to 100 gave the same estimate as PsychPen for this variance.
+> With default settings, **99.32%** of the absolute differences between PsychPen and R were at most **0.00005**. All 12 larger differences (8 in the random-slope model, 2 in binary logistic regression and 2 in ordinal logistic regression) resulted from insufficient precision under R’s default fitting settings. After adjustment, all absolute differences were below 0.00005.
 
-[Accuracy and performance guidelines](docs/en/development.md#numerical-accuracy-and-performance) · [Full table and data sources](docs/en/benchmarks.md#numerical-accuracy-and-comparison-with-r) · [Individual references and errors](docs/package-precision.csv) · [Default outputs](docs/package-accuracy.csv)
+[Results by test](docs/package-pass-rates.csv) · [Methods and references](docs/en/benchmarks.md#numerical-accuracy-and-comparison-with-r) · [Adjusted R settings](docs/en/benchmarks.md#adjusted-r-settings)
 
 ## Documentation
 

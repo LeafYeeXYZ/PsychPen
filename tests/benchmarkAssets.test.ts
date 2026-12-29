@@ -3,11 +3,14 @@ import { readFileSync } from 'node:fs'
 
 import { expect, it } from 'vite-plus/test'
 
+import { rates } from './benchmarks/expanded/rates.ts'
+
 it('公开基准的数值、双语精度表和性能图与 CSV 一致', () => {
   const output = execFileSync(process.execPath, ['tests/benchmarks/report.mjs', '--check'], {
     encoding: 'utf8',
   })
   expect(output).toContain('21 datasets, 72 cases, 468 values')
+  expect(output).toContain('1777 results, all passed in 72/59/60 cases')
   expect(output).toContain(
     '18 differences above 1e-6, 18 closer to the independent reference in PsychPen',
   )
@@ -70,4 +73,58 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
       expect(text).toContain('- <sup>' + mark + '</sup>')
     }
   }
+})
+
+it('72 组分别计分，组内全部通过才计入整组通过率，各组通过率按原值等权平均', () => {
+  const groups = readFileSync('docs/package-pass-rates.csv', 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split(','))
+  expect(groups).toHaveLength(72)
+  expect(new Set(groups.map((row) => row[0])).size).toBe(72)
+  const totals = [1, 2, 3, 4].map((i) => groups.reduce((sum, row) => sum + Number(row[i]), 0))
+  expect(totals).toEqual([1777, 1777, 1544, 1580])
+  for (const [i, all, average] of [
+    [2, 72, 1],
+    [3, 59, 0.8963603096805974],
+    [4, 60, 0.91230074618555],
+  ]) {
+    const fractions = groups.map((row) => Number(row[i]) / Number(row[1]))
+    expect(fractions.filter((v) => v === 1)).toHaveLength(all)
+    expect(fractions.reduce((a, b) => a + b, 0) / groups.length).toBeCloseTo(average, 14)
+  }
+  for (const name of ['README.md', 'README.zh-CN.md']) {
+    const readme = readFileSync(name, 'utf8').replaceAll(/ +/g, ' ')
+    expect(readme).toContain('| 100.00% | 81.94% | 83.33% |')
+    expect(readme).toContain('| 100.00% | 89.64% | 91.23% |')
+  }
+})
+
+it('四组 CFA 的 RMSEA 区间直接对照 lavaan 默认输出和独立参考值', () => {
+  const rows = readFileSync('docs/package-expanded.csv', 'utf8').trim().split('\n').slice(1)
+  expect(rows).toHaveLength(1309)
+  const bounds = rows.filter((line) => /^(CFAml|CFA|FIML|WLSMV),(low|high),/.test(line))
+  expect(bounds).toHaveLength(8)
+  for (const line of bounds) {
+    const [, , x, r, source, adjusted, , gap] = line.split(',')
+    expect(source).toBe('output')
+    expect(adjusted).toBe('')
+    expect(Math.abs(Number(x) - Number(r))).toBeLessThan(1e-8)
+    expect(Number(gap)).toBeLessThan(1e-8)
+  }
+})
+
+it('组大小不同也等权，保留未舍入的分数', () => {
+  const result = rates(
+    [
+      { total: 1, passed: [1] },
+      { total: 3, passed: [1] },
+      { total: 7, passed: [2] },
+    ],
+    0,
+  )
+  expect(result.strict).toBe(1)
+  expect(result.fraction).toBe(1 / 3)
+  expect(result.mean).toBeCloseTo(34 / 63, 15)
 })

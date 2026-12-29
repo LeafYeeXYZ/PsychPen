@@ -200,8 +200,7 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
   const vcov = robustCovariance(samples, model, fits, estimates, n, info.j)
   const test = adjusted(result.value * 2 * n, df, info.trace, info.trace2)
   const srmr = residualIndex(samples, fits)
-  // WLSMV 的 RMSEA 点估计采用 N − 组数。区间延续原报告按 N 反演非中心 χ²。
-  const stats = measures(test, ctx.baseline, n, groups.length, srmr, NaN, k, n - groups.length)
+  const stats = measures(test, ctx.baseline, n, groups.length, srmr, NaN, k, true)
   return {
     model,
     x,

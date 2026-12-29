@@ -4,9 +4,9 @@
 
 预热后，PsychPen 在 21 个公开数据集的 **72 组测试中均用时最短**。相对 R 和 webR，中位加速倍数分别为 **21.1 倍**和 **110 倍**。
 
-468 项统计结果中，**PsychPen 全部达标**。R 默认设置下有 **369 项（78.85%）达标**，[调整部分模型的拟合参数](#r-的调整设置)后增至 **383 项（81.84%）**。
+PsychPen 在 **72 组测试中的 1,777 项结果全部通过**。R 在默认设置下有 **59 组**全部通过，[调整设置](#r-的调整设置)后有 **60 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**89.64%** 和 **91.23%**。
 
-[逐轮耗时](package-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [逐项参考值和误差](package-precision.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
+[逐轮耗时](package-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
 
 ## 计算速度
 
@@ -16,7 +16,19 @@
 
 ## 数值精度与 R 对照
 
-[测试脚本](../tests/benchmarks/cases.mjs)为每组分析指定要核验的统计量。例如，sleepstudy 随机斜率模型选取零模型 ICC、固定效应估计值及其标准误、对数似然、方差和协方差，共 10 项。
+计划核验的 1,777 项结果均有独立参考值，双方的统计定义一致。每项都符合[误差上限](development.md#数值精度与性能)，该组才算通过。先用各组的通过项数除以该组总项数，再对 72 个未经舍入的比例取算术平均。每组权重相同。
+
+计数、样本量、整数自由度和确定的离散选择须完全一致。CFA、SEM 和潜在剖面分析的连续统计量误差上限为 10⁻⁸。未单列的连续统计量，包括相关/回归、EFA、混合模型等，误差上限为 10⁻¹²。
+
+[各组结果](package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 1,777 项，R 默认设置下通过 1,544 项，调整后通过 1,580 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
+
+[计时脚本](../tests/benchmarks/cases.mjs)选取 468 项结果。[另 1,309 项](package-expanded.csv)取自相同的模型，在[计时之外提取](../tests/benchmarks/expanded/fields.mjs)，包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，同一结果的重复字段和对称矩阵的镜像元素只计一次。
+
+另 1,309 项中，`rSource` 标明 R 的结果来源。`output` 表示模型或标准汇总直接返回的值，`formula` 表示用原始数据或拟合参数按[公式计算](../tests/benchmarks/expanded/expanded.R)的值。`adjustedR` 留空时沿用默认结果。[独立参考值](../tests/benchmarks/expanded/reference.py)与计时部分采用相同的复核标准。
+
+### 计时脚本中的 468 项结果
+
+PsychPen 通过全部 468 项，R 默认设置下通过 369 项（78.85%），调整后通过 383 项（81.84%）。[逐项参考值和误差](package-precision.csv)列出每项的核验依据。
 
 **计算精度**以独立参考值为准。对同一统计量，PsychPen 和 R 采用[相同的误差上限](development.md#数值精度与性能)。参考值包括 224 项直接计算值和 244 项高精度数值解。
 
@@ -329,7 +341,7 @@
 
 ### R 的调整设置
 
-在 R 中按[以下设置](../tests/benchmarks/precision/adjusted.R)重新拟合 7 组模型。涉及的 50 项结果中，达标数由 14 项增至 28 项。其余 418 项沿用默认结果，合计 383 项（81.84%）达标。
+按[以下设置](../tests/benchmarks/precision/adjusted.R)重新拟合 7 组模型，1,777 项中有 177 项使用重新拟合的结果，另 1,600 项沿用默认值。计时脚本中的 468 项有 50 项来自重新拟合，达标数由 14 项增至 28 项，其余 418 项沿用默认值。
 
 - <sup>a</sup> 二元 Logistic 用 `stats::glm`，设置 `glm.control(epsilon = 1e-14)`。
 - <sup>b</sup> 有序 Logistic 用 `MASS::polr`，设置 `control = list(reltol = 1e-12)`。
@@ -397,7 +409,7 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 ### 多因子 EFA
 
-4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于主表的 468 项结果。
+4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于上述 1,777 项精度测试。
 
 | 数据            | 完整记录 | 题数 | 因子数 | Pearson 最大误差 | 多分相关最大误差 |
 | --------------- | -------: | ---: | -----: | ---------------: | ---------------: |
@@ -413,7 +425,7 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 ## 全部结果
 
-N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 是每组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
+N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 468 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
 
 每项差值保留原统计量的单位。[逐项结果](package-accuracy.csv)可查到对应的统计量和两边的原值。
 
@@ -547,7 +559,7 @@ Apple M3，macOS 27.3.1，arm64。PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 �
 
 ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。混合模型与 R 的 nlme 对照。[独立复核](../tests/benchmarks/reliability.mjs)使用 psych 和 lme4，另查 ICC 的置信区间。
 
-主表的探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。
+主表的探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。RMSEA 的 90% 区间直接与 lavaan 默认输出对照。MLR（含 FIML）用原始 χ² 和校正自由度反演，WLSMV 用平移缩放后的 χ² 反演，样本量减去组数。
 
 ### 独立参考值
 
@@ -559,7 +571,7 @@ ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。
 
 对 Friendly 的三组数据，[复核脚本](../tests/benchmarks/precision/anova.py)用角度积分和学生化极差的密度积分交叉核验 Tukey HSD 和 Games–Howell 的右尾概率与临界值。R 的默认对照保留 `ptukey` 和 `qtukey` 的结果。
 
-Vocab 的 Pearson 和 Spearman 检验 p 值小于双精度能表示的最小正数，PsychPen 和 R 均返回 0。
+Vocab 的 Pearson 和 Spearman 检验 p 值小于双精度能表示的最小正数，PsychPen 和 R 均返回 0。另有 8 个 p 值也低于该范围，CSV 保留非零参考值。
 
 ### 数据与代码
 
@@ -581,8 +593,9 @@ node tests/packageBenchmark.mjs --check
 
 ```sh
 node tests/benchmarks/precision/run.mjs
+node tests/benchmarks/expanded/run.mjs
 node tests/benchmarks/report.mjs
-vp fmt docs/benchmarks.md docs/en/benchmarks.md
+vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/en/benchmarks.md
 ```
 
 如需重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。

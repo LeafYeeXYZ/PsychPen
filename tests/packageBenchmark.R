@@ -148,27 +148,29 @@ cfaValues <- function(fit, data, estimator) {
   c(values, loads$std.all, loads$est[free], loads$se[free])
 }
 
-confirm <- function(hs, estimator) {
+confirm <- function(hs, estimator, returnFit = FALSE) {
   syntax <- "visual =~ x1 + x2 + x3
              textual =~ x4 + x5 + x6
              speed =~ x7 + x8 + x9"
   fit <- cfa(syntax, data = hs, estimator = estimator)
+  if (returnFit) return(fit)
   cfaValues(fit, hs, estimator)
 }
 
-itemModel <- function(items, ordinal) {
+itemModel <- function(items, ordinal, returnFit = FALSE) {
   syntax <- "N =~ N1 + N2 + N3 + N4 + N5"
   fit <- if (ordinal) {
     cfa(syntax, data = items, ordered = names(items), estimator = "WLSMV")
   } else {
     cfa(syntax, data = items, estimator = "MLR", missing = "fiml")
   }
+  if (returnFit) return(fit)
   cfaValues(fit, items, if (ordinal) "WLSMV" else "MLR")
 }
 
 # Independent maximum likelihood fit via BFGS, with analytic scores.
 # Two equally dispersed diagonal normal components on standardized indicators.
-profiles <- function(dat) {
+profiles <- function(dat, returnFit = FALSE) {
   z <- scale(dat)
   n <- nrow(z)
   p <- ncol(z)
@@ -185,6 +187,7 @@ profiles <- function(dat) {
     joint <- top + log(exp(left - top) + exp(right - top))
     if (type == 1) return(-sum(joint))
     q <- plogis(left - right)
+    if (type == 4) return(q)
     if (type == 2) return(-c(sum(q) - n * mix, colSums(q * a) / v, colSums((1-q) * b) / v,
                              .5 * (colSums(q * a^2 + (1-q) * b^2) / v - n)))
     1 + mean(q * log(q) + (1 - q) * log1p(-q)) / log(2)
@@ -196,6 +199,7 @@ profiles <- function(dat) {
   })
   stopifnot(all(vapply(starts, function(s) s$convergence == 0, TRUE)))
   best <- starts[[which.min(vapply(starts, function(s) s$value, 0))]]
+  if (returnFit) return(list(theta = best$par, q = model(best$par, 4), ll = -best$value))
   ll <- -best$value
   k <- length(best$par)
   c(ll, 2*k - 2*ll, k*log(n) - 2*ll, model(best$par, 3))
