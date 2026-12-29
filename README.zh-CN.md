@@ -75,7 +75,9 @@ console.log(result.fit.cfi, result.fit.rmsea, result.loadings)
 
 在 Apple M3 上预热后，PsychPen 在 21 个公开数据集的 **72 组测试中全部用时最短**。相对 R 和 webR，中位加速倍数分别为 **21.1 倍**和 **110 倍**。
 
-![PsychPen 耗时最长的 8 组分析，比较三方耗时及相对倍数](readme/performance.svg)
+下图选取心理学研究中 8 种代表性的统计分析，比较 PsychPen、R 和 webR 预热后的单次耗时。
+
+![8 种代表性统计分析的单次耗时与相对倍数](readme/performance.svg)
 
 [逐轮耗时](docs/package-benchmarks.csv)
 

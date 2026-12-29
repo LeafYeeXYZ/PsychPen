@@ -10,7 +10,7 @@
 
 ## 计算速度
 
-下图选取 PsychPen 预热后耗时最长的 8 组分析。每组单独设定刻度，柱子越短，计算越快。柱尾标出单次耗时的中位数和相对 PsychPen 的耗时倍数。
+下图选取心理学研究中 8 种代表性的统计分析，比较 PsychPen、R 和 webR 预热后的单次耗时。每组单独设定刻度，柱子越短，计算越快。柱尾标出单次耗时的中位数和相对 PsychPen 的耗时倍数。
 
 [![PsychPen、R 和 webR 的耗时与相对倍数](../readme/performance.svg)](../readme/performance.svg)
 

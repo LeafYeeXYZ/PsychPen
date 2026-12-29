@@ -75,7 +75,9 @@ Choose from [18 plot types](docs/en/plots.md) and export plots as SVG or as PNG 
 
 After warm-up on an Apple M3, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **21.1×** over R and **110×** over webR.
 
-![Times and ratios for the eight analyses that took PsychPen the longest](readme/en/performance.svg)
+The chart compares time per call after warm-up for PsychPen, R and webR across eight representative statistical analyses in psychology.
+
+![Times per call and ratios for eight representative statistical analyses](readme/en/performance.svg)
 
 [Timings](docs/package-benchmarks.csv)
 

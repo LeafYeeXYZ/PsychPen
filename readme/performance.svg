@@ -138,6 +138,34 @@
   font-weight: 700;
   unicode-range: U+2074;
 }
+@font-face {
+  font-family: Bench;
+  src: url(data:font/woff2;base64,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)
+    format('woff2');
+  font-weight: 400;
+  unicode-range: U+8BA1, U+8BBE, U+8C03, U+8DEF;
+}
+@font-face {
+  font-family: Bench;
+  src: url(data:font/woff2;base64,d09GMk9UVE8AAAVEAAsAAAAACBQAAAT8AAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYcNGyAcSAZgADwBNgIkAwgEBgWEOAcgG1AHEcVcAvlZ4JTdIujuotYJLemQroq+dJ7D2PjD6xtlF4VshWgE1RrZs3sPGABUTyrEJAyD0Ckf4QEls4swDzxkp5cU0pXGR7wvpCljqWHUZkzyBg/ZZdAGRpcK9gM8yHshUD2ISZwKC03T3zt9v23dt/ZQTOTPxhre+R4CAQfYpuKAoqitXRjIBKOwYeyiBzglFElEDAsfvfidU+FQNioKFOa+wwirfATTtq3arO9q227bRJtuatPLbepFp0V1fuC/m/L5VFXXD++V1rOmPdR2BDg50CjtsqMnPRHQFRREI0prF+bSG26AM97h5F1uuiRntd4+44Lc2BpPTWCnbPAfYyKm3nrTuusO4ccyxrtS6qcRwdsxUf/h/W2D1A5pa0PyexlKn7kE5CQkLVGlm70F6Dvbpm8Nx8Ap3y/gxwOjrzsLOw0q+yZ1kq0XavZ7Gt8OU749111sJpFpJOz9/hu1VDFdxoH5L9peDjyaenjhsmj17Biqig1XQHAFufJqSWpLYGdk08LI5HTvQlkDswIhvS/FcQkMyOjvQffPDZUBT7LbNcy62sryisrKKmjfdKxkW71YRV15fWl9WRO96p7ojvg+EXW9iT8g3y88ICIJlTTfg29BcjCkIrtXxaivmhucmx2ar2pgVN8V35LcJyJuYRmp6SkF3JJmBHwPMvoKpg6cBn0022l2Fr/T3/0bJLus6yVbPTrp32jbytoXx6B1DwR+MAR9x5THIPtk4aHR9513wHvQe6e1Zrdeo2Qr5SfJuLIt5v3VHiyGptDuM20xd86yCtgQlkCjkOwQ59puViIhskhGL7HaGuZImu06YEnNkOUB+oOlYvQGoiKMKl++V0Y4ZicnOFR2Rq16aK7aq1x1AHuZ4Fo54LuTZq2IqGiD1ZNLd6z767quHElL3NXW6qhUbl8wKTVSMCJESUXNAHNtaGxu7ewZvCouKS0rr4jOwSvraDx5eUP74Oj00pp6oKZW2VwG5uf6oHvYFtuCKt0K3KJ+kDXi6xGUlfPU+RLgOVlQXY2AL9l16XS1k2ykBsebybFLfRpRdsmWAyuPqGUKuQBnlpgbSxCG14c1l+tBa7rMh5ZYQaQa6VHg6R2RdwPxNlRXTgum7ObNqjK6z8gR7jK+mpo63Gr0Am9traLdklyaRYuedaU1WNVX25hNCwQqjaSLsGhJVBIQV0DvPwBYvkgIsXFWBxE8BnA5ehOjZ/nHTrDIgApOgnzOqROI1agtkNVF3g++QgnpjlIOYKW9KfZwiEggVQmDwC63K5tXpsaAxb3XiETl6723KG4p2gMC0pj0DGOJIiFjICEBYWFTodJoSO3A+olAIwfOY2oVYig3zU+s/LX+mtsnoBnKQnfwb8/M4XL73oU8qhwDKJOae0xx6/Al+b8mlnlMIQRLVLMc4tquwDogR8vs6L+yQgLwkyJlmOhcmdQGUGZLQldZGBoZyhIL4vK4Ug3RrnDfWA5Mjz0n1hYHeI2QvyJsBTBWoBJUCAWUAMOH4SmGKQKFYGNBoBj5mDCQqURsOJ5CGFM2JLv1nDhwBAWioGJgSFKGw2rbZEvoJsxSZCviNVV7IUeKoFAbQrbCLn0rGY4hH48jG66c2fGULFKqGJ5dqW/LgFx+p527LeHZouVbsRvbb0sZohgfdVj6YfdioRhjIkHBr2azT7UhM47sh+rMvF9ihARDvQ2aAA==)
+    format('woff2');
+  font-weight: 400;
+  unicode-range: U+5F84, U+8282;
+}
+@font-face {
+  font-family: Bench;
+  src: url(data:font/woff2;base64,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)
+    format('woff2');
+  font-weight: 700;
+  unicode-range: U+8BA1, U+8BBE, U+8C03, U+8DEF;
+}
+@font-face {
+  font-family: Bench;
+  src: url(data:font/woff2;base64,d09GMk9UVE8AAAUcAAsAAAAAB9gAAATTAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYZaGyAcSAZgADwBNgIkAwgEBgWEMAcgGxUHEcWsAfhIqG570cyEf3hFCEVScF1lQsR/3fbdFzn0LA2DminQKJIIspDj++ndrDcJ1kDVIFUB1kSpYZqqOHsq/nU+oTr/x2zVGla4xiFPJPLvLyJob8CVIgMeYFQDDa/t+EByPUVSvQiqtGWHZHOsQ4BDAELI5/AGq+5OeY9bsmh7RsqNKyX3CexgA9mgRpGYDUasmGAlJOvFWY0VkQ/IVq45fuGKd2VviiRB+qdFoTjHFReKIhwhonBc6g48hHguh69pi++/aS842V+Y/yJnSDie0ZqzVvtmQvnGRvVfTOqHNzkq8ed7Hb8N1/88VPP7k+0/Pd1pnspmSIORhhJWMZJu2H0MoAhAUEv/mz6Xk5jAp98lxhAsxy74TexGOl50POS9+l8ChYd526WrnntXfa4XVJWXVZcWmXoMi0WDVcON412fLX72wPtPvGp6T/uc4f6shebxRcHYQvlCxoRi8tr0jYknH370cfszM/fXLFgHjcP5bcW1gvWOtULvIaW95n57R3t7h3tPgtU/Qig2kz84OjA2MDrzYM2ioV83YCmzaRXnLl24dEdvrTYNKwW9+BHvEcNi9f3zzz383NOPPbN0f61d168aMFdYDXp1mipNr7FUWkf1AvznutSbzeU9NjVqt0dSq0fwaeycRK0RUqrNWj29evpDuyxjN2zGAhyO+R54GLtewl5Yij1bsIfnH441fNAbN8dR6+7hFN61FryFYoPxg6t3+MXVdXkN4jJzY5Nekl9aUVopybM0mSdsguL+4aqpwFebHm+19wueGOm9782A9Wo2w9vzXxx5m2ccLwijpnHebb5xoiAU15JEUKMKyarkad5i9lAsZV7Ne5rviFFPMlJOef6hnsp5TOwCCCEnlhZFDjkSPcTbX9wUOTWKhCtFXo6XvYc8wRchgatPcHhRvHTH/mNnL16/q9Racwsr6lu6H3hgfOoxsZCvGGdoSvjQQz3+Bx8cyxfxFExONCXkPzY1dt99jJAZVUiEyoxsRiEWqlUDyRzShD89PYth5cfnxGPMlGK2PpmOabVTuQOtvK0kyAuEPCXTmpsI1tFtNeCTBnUvY4KJ8T42JQOH3a7nbkAAQEEQMXTk2JkrIAAOAMDmAABgDO+IY/it4td8xgjbNkZlaHH3NLOGoCMchDTWmZZlLiSHCLM55EftBS4A0UDcAIDT6VNIAbIcBSCEHCjoAngUXJ2un4PnUqoqKkjrZh3g1CEaAAIAICTtawA0HgAQAEACgBcSkGdyIJrI8yMgpCitUoemz1VcBmidx5LP4W39/k5x3fMLivwNAHyv2PGTHxw1ZuuFmgGAD8TMr+HUbXwHyN9EiawXICgA4gIlJqTggn1J4MMtmMZxAoCvAGgBgkRfCQhwQZSAhAPxE3DAIzcEXDgU/TY8iM0SzKPJJJPaIiECmX+LtIOULNKpxKPl0smiRbtEJZMKI4eKEu0YC7MstHPSmKjQolxmkY2RQSVKIkrb90RGjnaYlo6R0RX5rDFXFryklWmmhErM4dfSKKeJx2FWABmReChgpNT6XzWyGaVhyCXabqtku1112nXn7NaYL5GWMmT5oPbkdd7I++cv6yBeSzEy6dZST6fAccadCGllcqG0lqRFk5M2aKsYCwJIyLI2bzIA)
+    format('woff2');
+  font-weight: 700;
+  unicode-range: U+5F84, U+8282;
+}
 </style>
 <g font-family="Bench, system-ui, sans-serif" style="font-variant-numeric:tabular-nums">
 <rect x="22" y="19" width="18" height="11" rx="2" fill="#1e40af"/>
@@ -163,123 +191,123 @@
 <text x="806" y="114.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">428ms (83.8x)</text>
 </g>
 </g>
-<g><title>缺失数据 CFA（FIML） · bfi</title>
-<path d="M22 127L938 127" stroke="#e2e8f0"/>
-<text x="22" y="160" text-anchor="start" fill="#172554" font-size="17" font-weight="600">缺失数据 CFA（FIML）</text>
-<text x="22" y="183" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,800</text>
-<g><title>PsychPen · 5.01ms (1x)</title>
-<rect x="238" y="139" width="3.944" height="12" rx="2" fill="#1e40af"/>
-<text x="250.944" y="150.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">5.01ms (1x)</text>
-</g>
-<g><title>R · 180ms (36x)</title>
-<rect x="238" y="160" width="141.955" height="12" rx="2" fill="#64748b"/>
-<text x="388.955" y="171.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">180ms (36x)</text>
-</g>
-<g><title>webR · 710ms (142x)</title>
-<rect x="238" y="181" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="192.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">710ms (142x)</text>
-</g>
-</g>
 <g><title>探索性因子分析 · bfi</title>
-<path d="M22 205L938 205" stroke="#e2e8f0"/>
-<text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">探索性因子分析</text>
-<text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
+<path d="M22 127L938 127" stroke="#e2e8f0"/>
+<text x="22" y="160" text-anchor="start" fill="#172554" font-size="17" font-weight="600">探索性因子分析</text>
+<text x="22" y="183" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
 <g><title>PsychPen · 4ms (1x)</title>
-<rect x="238" y="217" width="35.535" height="12" rx="2" fill="#1e40af"/>
-<text x="282.535" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4ms (1x)</text>
+<rect x="238" y="139" width="35.535" height="12" rx="2" fill="#1e40af"/>
+<text x="282.535" y="150.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">4ms (1x)</text>
 </g>
 <g><title>R · 8.82ms (2.2x)</title>
-<rect x="238" y="238" width="78.255" height="12" rx="2" fill="#64748b"/>
-<text x="325.255" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.82ms (2.2x)</text>
+<rect x="238" y="160" width="78.255" height="12" rx="2" fill="#64748b"/>
+<text x="325.255" y="171.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.82ms (2.2x)</text>
 </g>
 <g><title>webR · 63ms (15.7x)</title>
-<rect x="238" y="259" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (15.7x)</text>
+<rect x="238" y="181" width="559" height="12" rx="2" fill="#b6c2d1"/>
+<text x="806" y="192.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (15.7x)</text>
 </g>
 </g>
 <g><title>潜在剖面分析 · NeuroCog</title>
-<path d="M22 283L938 283" stroke="#e2e8f0"/>
-<text x="22" y="316" text-anchor="start" fill="#172554" font-size="17" font-weight="600">潜在剖面分析</text>
-<text x="22" y="339" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
+<path d="M22 205L938 205" stroke="#e2e8f0"/>
+<text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">潜在剖面分析</text>
+<text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
 <g><title>PsychPen · 3.73ms (1x)</title>
-<rect x="238" y="295" width="16.561" height="12" rx="2" fill="#1e40af"/>
-<text x="263.561" y="306.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.73ms (1x)</text>
+<rect x="238" y="217" width="16.561" height="12" rx="2" fill="#1e40af"/>
+<text x="263.561" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">3.73ms (1x)</text>
 </g>
 <g><title>R · 27ms (7.24x)</title>
-<rect x="238" y="316" width="119.929" height="12" rx="2" fill="#64748b"/>
-<text x="366.929" y="327.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">27ms (7.24x)</text>
+<rect x="238" y="238" width="119.929" height="12" rx="2" fill="#64748b"/>
+<text x="366.929" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">27ms (7.24x)</text>
 </g>
 <g><title>webR · 126ms (33.8x)</title>
-<rect x="238" y="337" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="348.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">126ms (33.8x)</text>
-</g>
-</g>
-<g><title>验证性因子分析（MLR） · HS1939</title>
-<path d="M22 361L938 361" stroke="#e2e8f0"/>
-<text x="22" y="394" text-anchor="start" fill="#172554" font-size="17" font-weight="600">验证性因子分析（MLR）</text>
-<text x="22" y="417" text-anchor="start" fill="#475569" font-size="15" font-weight="450">HS1939 · N = 301</text>
-<g><title>PsychPen · 2.2ms (1x)</title>
-<rect x="238" y="373" width="9.304" height="12" rx="2" fill="#1e40af"/>
-<text x="256.304" y="384.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2.2ms (1x)</text>
-</g>
-<g><title>R · 35.2ms (16x)</title>
-<rect x="238" y="394" width="149.091" height="12" rx="2" fill="#64748b"/>
-<text x="396.091" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">35.2ms (16x)</text>
-</g>
-<g><title>webR · 132ms (60.1x)</title>
-<rect x="238" y="415" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="426.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">132ms (60.1x)</text>
-</g>
-</g>
-<g><title>有序 Logistic · bfi</title>
-<path d="M22 439L938 439" stroke="#e2e8f0"/>
-<text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">有序 Logistic</text>
-<text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
-<g><title>PsychPen · 1.32ms (1x)</title>
-<rect x="238" y="451" width="11.698" height="12" rx="2" fill="#1e40af"/>
-<text x="258.698" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.32ms (1x)</text>
-</g>
-<g><title>R · 19ms (14.4x)</title>
-<rect x="238" y="472" width="168.443" height="12" rx="2" fill="#64748b"/>
-<text x="415.443" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">19ms (14.4x)</text>
-</g>
-<g><title>webR · 63ms (47.8x)</title>
-<rect x="238" y="493" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (47.8x)</text>
+<rect x="238" y="259" width="559" height="12" rx="2" fill="#b6c2d1"/>
+<text x="806" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">126ms (33.8x)</text>
 </g>
 </g>
 <g><title>随机截距模型 · MathAchieve</title>
-<path d="M22 517L938 517" stroke="#e2e8f0"/>
-<text x="22" y="550" text-anchor="start" fill="#172554" font-size="17" font-weight="600">随机截距模型</text>
-<text x="22" y="573" text-anchor="start" fill="#475569" font-size="15" font-weight="450">MathAchieve · N = 7,185</text>
+<path d="M22 283L938 283" stroke="#e2e8f0"/>
+<text x="22" y="316" text-anchor="start" fill="#172554" font-size="17" font-weight="600">随机截距模型</text>
+<text x="22" y="339" text-anchor="start" fill="#475569" font-size="15" font-weight="450">MathAchieve · N = 7,185</text>
 <g><title>PsychPen · 1.19ms (1x)</title>
-<rect x="238" y="529" width="9.619" height="12" rx="2" fill="#1e40af"/>
-<text x="256.619" y="540.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.19ms (1x)</text>
+<rect x="238" y="295" width="9.619" height="12" rx="2" fill="#1e40af"/>
+<text x="256.619" y="306.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.19ms (1x)</text>
 </g>
 <g><title>R · 31.2ms (26.3x)</title>
-<rect x="238" y="550" width="252.741" height="12" rx="2" fill="#64748b"/>
-<text x="499.741" y="561.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">31.2ms (26.3x)</text>
+<rect x="238" y="316" width="252.741" height="12" rx="2" fill="#64748b"/>
+<text x="499.741" y="327.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">31.2ms (26.3x)</text>
 </g>
 <g><title>webR · 69ms (58.1x)</title>
+<rect x="238" y="337" width="559" height="12" rx="2" fill="#b6c2d1"/>
+<text x="806" y="348.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">69ms (58.1x)</text>
+</g>
+</g>
+<g><title>调节中介 · Garcia</title>
+<path d="M22 361L938 361" stroke="#e2e8f0"/>
+<text x="22" y="394" text-anchor="start" fill="#172554" font-size="17" font-weight="600">调节中介</text>
+<text x="22" y="417" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Garcia · N = 129</text>
+<g><title>PsychPen · 0.624ms (1x)</title>
+<rect x="238" y="373" width="22.518" height="12" rx="2" fill="#1e40af"/>
+<text x="269.518" y="384.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.624ms (1x)</text>
+</g>
+<g><title>R · 3.99ms (6.4x)</title>
+<rect x="238" y="394" width="144.023" height="12" rx="2" fill="#64748b"/>
+<text x="391.023" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">3.99ms (6.4x)</text>
+</g>
+<g><title>webR · 15.5ms (24.8x)</title>
+<rect x="238" y="415" width="559" height="12" rx="2" fill="#b6c2d1"/>
+<text x="806" y="426.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">15.5ms (24.8x)</text>
+</g>
+</g>
+<g><title>Spearman 相关 · Vocab</title>
+<path d="M22 439L938 439" stroke="#e2e8f0"/>
+<text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Spearman 相关</text>
+<text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Vocab · N = 30,351</text>
+<g><title>PsychPen · 0.444ms (1x)</title>
+<rect x="238" y="451" width="17.113" height="12" rx="2" fill="#1e40af"/>
+<text x="264.113" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.444ms (1x)</text>
+</g>
+<g><title>R · 6.63ms (14.9x)</title>
+<rect x="238" y="472" width="255.639" height="12" rx="2" fill="#64748b"/>
+<text x="502.639" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">6.63ms (14.9x)</text>
+</g>
+<g><title>webR · 14.5ms (32.7x)</title>
+<rect x="238" y="493" width="559" height="12" rx="2" fill="#b6c2d1"/>
+<text x="806" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">14.5ms (32.7x)</text>
+</g>
+</g>
+<g><title>路径分析 · NeuroCog</title>
+<path d="M22 517L938 517" stroke="#e2e8f0"/>
+<text x="22" y="550" text-anchor="start" fill="#172554" font-size="17" font-weight="600">路径分析</text>
+<text x="22" y="573" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
+<g><title>PsychPen · 0.0724ms (1x)</title>
+<rect x="238" y="529" width="0.547" height="12" rx="2" fill="#1e40af"/>
+<text x="247.547" y="540.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0724ms (1x)</text>
+</g>
+<g><title>R · 18.9ms (261x)</title>
+<rect x="238" y="550" width="142.628" height="12" rx="2" fill="#64748b"/>
+<text x="389.628" y="561.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">18.9ms (261x)</text>
+</g>
+<g><title>webR · 74ms (1020x)</title>
 <rect x="238" y="571" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="582.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">69ms (58.1x)</text>
+<text x="806" y="582.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">74ms (1020x)</text>
 </g>
 </g>
-<g><title>平行中介 · NeuroCog</title>
+<g><title>混合设计方差分析 · anorexia</title>
 <path d="M22 595L938 595" stroke="#e2e8f0"/>
-<text x="22" y="628" text-anchor="start" fill="#172554" font-size="17" font-weight="600">平行中介</text>
-<text x="22" y="651" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
-<g><title>PsychPen · 0.943ms (1x)</title>
-<rect x="238" y="607" width="22.913" height="12" rx="2" fill="#1e40af"/>
-<text x="269.913" y="618.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.943ms (1x)</text>
+<text x="22" y="628" text-anchor="start" fill="#172554" font-size="17" font-weight="600">混合设计方差分析</text>
+<text x="22" y="651" text-anchor="start" fill="#475569" font-size="15" font-weight="450">anorexia · N = 72</text>
+<g><title>PsychPen · 0.0142ms (1x)</title>
+<rect x="238" y="607" width="1.13" height="12" rx="2" fill="#1e40af"/>
+<text x="248.13" y="618.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0142ms (1x)</text>
 </g>
-<g><title>R · 6.21ms (6.59x)</title>
-<rect x="238" y="628" width="151.009" height="12" rx="2" fill="#64748b"/>
-<text x="398.009" y="639.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">6.21ms (6.59x)</text>
+<g><title>R · 1.28ms (90.2x)</title>
+<rect x="238" y="628" width="101.91" height="12" rx="2" fill="#64748b"/>
+<text x="348.91" y="639.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">1.28ms (90.2x)</text>
 </g>
-<g><title>webR · 23ms (24.4x)</title>
+<g><title>webR · 7ms (495x)</title>
 <rect x="238" y="649" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="660.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">23ms (24.4x)</text>
+<text x="806" y="660.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">7ms (495x)</text>
 </g>
 </g>
 </g>

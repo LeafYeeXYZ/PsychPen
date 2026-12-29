@@ -10,7 +10,7 @@ After warm-up, PsychPen was **fastest in all 72 tests** across 21 public dataset
 
 ## Speed
 
-The chart shows the eight analyses that took PsychPen the longest after warm-up. Each group has its own scale. Shorter bars indicate faster computation. Labels give the median time per call and its ratio to PsychPen’s time in the same test.
+The chart compares time per call after warm-up for PsychPen, R and webR across eight representative statistical analyses in psychology. Each group has its own scale. Shorter bars indicate faster computation. Labels give the median time per call and its ratio to PsychPen’s time in the same test.
 
 [![Times and ratios for PsychPen, R and webR](../../readme/en/performance.svg)](../../readme/en/performance.svg)
 

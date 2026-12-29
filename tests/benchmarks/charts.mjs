@@ -38,14 +38,11 @@ function svg(lang, title, desc, height, body) {
   ].join('\n')
 }
 
-// Select before comparing the engines. Use the eight longest warm PsychPen times.
-function slowest(rows) {
-  return [...rows].toSorted((a, b) => b[1].time.psychpen - a[1].time.psychpen).slice(0, 8)
-}
+// Keep the same research examples across languages and benchmark runs.
+const examples = ['WLSMV', 'EFA', 'LPA', 'HLM', 'Conditional', 'SpearmanLarge', 'SEM', 'MixedANOVA']
 
 export function bars(rows, lang) {
   const body = []
-  const selection = slowest(rows)
   const engines = ['PsychPen', 'R', 'webR']
   for (const [i, label] of engines.entries()) {
     const left = [22, 160, 232][i]
@@ -54,7 +51,8 @@ export function bars(rows, lang) {
   const start = 238,
     span = lang ? 571 : 559,
     step = 78
-  for (const [i, [id, { n, sample, time }]] of selection.entries()) {
+  for (const [i, id] of examples.entries()) {
+    const { n, sample, time } = rows.get(id)
     const top = 49 + i * step
     const name = labels.get(id)[lang]
     const values = [time.psychpen, time.R, time.webR]
@@ -84,7 +82,7 @@ export function bars(rows, lang) {
     lang
       ? 'Median milliseconds per call for PsychPen, R and webR. Each ratio is relative to PsychPen in the same row. Bars start at zero.'
       : '从上到下分别是 PsychPen、R 和 webR 的耗时中位数。柱长从零开始，括号为同组耗时相对 PsychPen 的倍数。',
-    51 + selection.length * step,
+    51 + examples.length * step,
     body,
   )
 }
