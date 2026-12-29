@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.28.0
+
+- The web app now uses WebGPU automatically for large WLSMV and latent profile analyses on supported devices. On BIG5 (N = 19,718), GPU acceleration sped up ordinal CFA by 3.55× and latent profile analysis by 2.10× over CPU-only runs on an Apple M3. The app falls back to the CPU when needed.
+- Large multilevel and longitudinal models now process the design matrix in blocks. The app estimates memory needs from the sample size and model dimensions.
+- PsychPen met its accuracy targets for all 2,130 results across 79 tests on 22 public datasets. Both CPU and GPU passed all 190 BIG5 checks against independent high-precision references.
+
+[Benchmarks](https://psychpen.leaf.place/docs/en/benchmarks/) · [npm](https://www.npmjs.com/package/psychpen/v/3.28.0)
+
+网页版在支持的设备上自动为大样本 WLSMV 和潜在剖面分析启用 WebGPU，必要时回退到 CPU。在 Apple M3 上分析 BIG5 数据（N = 19,718）时，相比纯 CPU，有序题 CFA 加速 3.55 倍，潜在剖面分析加速 2.10 倍。
+
+大型多层模型和追踪模型改为分块处理设计矩阵。网页根据样本量和模型维度估算所需内存。
+
+PsychPen 在 22 个公开数据集的 79 组测试中，2,130 项结果全部达标。BIG5 新增的 190 项结果在 CPU 和 GPU 上均通过独立高精度参考值验证。
+
+[性能与数值精度](https://psychpen.leaf.place/docs/benchmarks/) · [BIG5 逐项结果](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.28.0/docs/big5-precision.csv)
+
 ## 3.27.1
 
 - PsychPen met its accuracy targets for all 1,940 results across 77 tests on 21 public datasets. The error limit for all continuous statistics is now 10⁻¹². Six structural equation models cover 202 results, including latent mediation, serial mediation and tests of equal paths across groups.
