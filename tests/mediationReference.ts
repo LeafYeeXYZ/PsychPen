@@ -1,4 +1,4 @@
-// node tests/mediationReference.ts，核对完整重抽样序列和所有报告原值。
+// Compare the full resampling sequence so matching summaries cannot hide sampling errors.
 import { execFileSync } from 'node:child_process'
 
 import { conditional } from '../packages/psychpen/src/core/mediation/conditional.ts'

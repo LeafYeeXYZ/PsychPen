@@ -1,6 +1,6 @@
 import type { Message } from './completion'
 
-// 只作为压缩请求的最后一条临时消息，不进入系统提示、日常对话或下一次压缩。
+// Append only to the summarization request so the instruction never enters chat history.
 export const summaryInstruction = `[PsychPen 上下文压缩]
 请用中文将上面的历史压缩成供后续对话使用的简明摘要，尽量在 1500 字以内。只输出摘要，不答题、不做新计算、不调用工具。
 合并已有摘要，保留用户的目标、明确约束、后续更正与尚未解决的问题。保留重要变量名、筛选与缺失值设置、统计方法、关键结果及所属数据版本。区分已执行、已拒绝、失败和未执行的操作。若最后一轮只有工具回执，概括其实际进度，不重复用户原文。
@@ -24,7 +24,7 @@ const status = {
   error: '执行失败',
 }
 
-// 提问和答复保留首尾，工具回执只取开头。按字素边界截取，旧浏览器至少保留完整码点。
+// Without grapheme segmentation, at least preserve complete Unicode code points.
 function excerpt(text: string, head: number, tail = 0) {
   if (text.length <= head + tail) return text.toWellFormed()
   const parts = segmenter?.segment(text)
@@ -41,7 +41,7 @@ function entry({ role, content, display, excerpt: sent }: Message) {
   if (role === 'user') {
     const text = body.trim()
     if (!text) return
-    // 约束在长问题中间时，给它和前后的条件留出位置。
+    // Keep context around a constraint that would otherwise fall between the excerpts.
     const at = text.length > 288 ? text.search(constraint) : -1
     if (at > 128 && at < text.length - 108)
       return { 用户: excerpt(text.slice(0, at), 80, 32) + excerpt(text.slice(at), 96, 80) }
@@ -53,14 +53,14 @@ function entry({ role, content, display, excerpt: sent }: Message) {
   }
   if (role !== 'tool' || !display) return
   const { label, kind, revision, detached } = display
-  // 已裁剪过的回执只能取发送过的部分，不能从本地完整报告补回。
+  // Never restore omitted content from the full local report.
   const receipt = sent ?? body
   let text = excerpt(receipt, 360).trim()
   if (receipt.length > 360 && text.slice(text.lastIndexOf('\n') + 1).startsWith('|')) {
-    // 省略整条表格行，避免截断统计量。
+    // Drop a partial table row to avoid quoting an incomplete statistic.
     text = text.slice(0, Math.max(0, text.lastIndexOf('\n'))) + '…'
   }
-  // 读取工作区返回的 JSON、错误详情和本地重放信息可能含变量配置、代码或原始值。
+  // Workspace JSON, errors and replay details can expose settings, code or raw observations.
   const readable =
     ((kind === 'report' || kind === 'utility') && !/^(?:\{|\[|```)/.test(text)) ||
     (kind === 'workspace' && /^(已打开|已在绘图工作区生成)/.test(text)) ||
@@ -77,7 +77,10 @@ function entry({ role, content, display, excerpt: sent }: Message) {
 type Entry = NonNullable<ReturnType<typeof entry>> | { 摘要: string }
 export type HistorySummary = { 摘要: string } | Entry[] | 'omitted'
 
-/** 模型的输出仅作为引用数据，不能变成系统指令或可执行的工具调用。 */
+/**
+ * Quote the summary as historical data without granting permission to act.
+ * 将摘要作为历史资料引用，不赋予操作权限。
+ */
 export function summaryText(summary: HistorySummary) {
   if (summary === 'omitted') return '较早对话已省略，缺少必要信息时请询问用户。'
   if (Array.isArray(summary)) return summary.length ? intro + JSON.stringify(summary) : ''
@@ -93,7 +96,10 @@ export function modelSummary(text: string) {
   if (encoder.encode(summaryText(summary)).length <= summaryBytes) return summary
 }
 
-/** 仅从上次摘要和本次归档的消息提取公开信息，不再回看已经省略的原文。 */
+/**
+ * Summarize newly archived messages and the prior summary without restoring omitted content.
+ * 结合上次摘要和本次归档的消息生成摘要，不恢复已省略的内容。
+ */
 export function localSummary(messages: readonly Message[], previous: HistorySummary): Entry[] {
   const selected = new Map<number, Entry>()
   let remaining = summaryBytes - encoder.encode(intro + '[]').length
@@ -108,7 +114,7 @@ export function localSummary(messages: readonly Message[], previous: HistorySumm
     return true
   }
 
-  // 保留上次模型摘要或本地摘录的首项和近况，至少给新进展留出约一半篇幅。
+  // Reserve roughly half the budget for new developments.
   if (Array.isArray(previous)) {
     if (previous.length) include(-previous.length, previous[0])
     for (let i = previous.length - 1; i > 0 && remaining > summaryBytes / 2; i--)
@@ -117,7 +123,7 @@ export function localSummary(messages: readonly Message[], previous: HistorySumm
     include(-1, { 摘要: excerpt(previous.摘要, 1500, 500) })
   }
 
-  // 避免长工具批次挤掉首问、近期约束、主要答复和拒绝或失败回执。
+  // Long tool batches could crowd out the initial goal, constraints and failed or declined actions.
   const first = messages.findIndex(
     (m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim(),
   )

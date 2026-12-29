@@ -1,4 +1,4 @@
-// 静态资源优先。只有没有对应文件的请求才会到达这里，避免把构建目录的长期缓存应用到 404。
+// Only asset misses reach the Worker. A 404 must never inherit the asset cache lifetime.
 export default {
   fetch(request: Request) {
     const url = new URL(request.url)

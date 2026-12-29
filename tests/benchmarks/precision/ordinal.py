@@ -1,4 +1,7 @@
-"""Two-step polychoric correlations and a one-factor diagonal weighted least squares fit."""
+"""Estimate polychoric correlations in two steps and fit a one-factor model by DWLS.
+
+分两步估计多分相关系数，再用对角加权最小二乘法拟合单因子模型。
+"""
 
 from collections import Counter
 from itertools import combinations

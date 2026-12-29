@@ -4,7 +4,7 @@ import { tx } from '../../lib/locale'
 
 let sequence = 0
 
-// 只保留 Pele 的绘图元素及主题样式，禁止链接、外部资源和动画。
+// Limit Pele output to static shapes and theme styles without external resources.
 const tags =
   'svg g title desc text tspan path rect circle ellipse polygon polyline line defs marker clippath lineargradient radialgradient stop pattern mask'.split(
     ' ',
@@ -36,7 +36,7 @@ function diagram(document: Document, svg: string, prefix: string) {
           })
           .join(';')
       } else if (paint.test(attr.name)) {
-        // 桑基图的渐变带有备用颜色，如 url(#图内ID) var(--pele-series-1,#4c78a8)。
+        // Sankey gradients may specify a fallback color after the local paint URL.
         const local = /^url\(#([\w.-]+)\)\s*(.*)$/.exec(attr.value)
         if (
           !value.test(attr.value) &&

@@ -65,7 +65,7 @@ export const useAssistant = create<AssistantState>()((set) => ({
         ),
       )
     try {
-      // 先移除旧密钥，避免存储被中断时把旧凭据与新地址组合
+      // An interrupted save must never pair the old key with a new endpoint.
       localStorage.removeItem('openaiApiKey')
       localStorage.setItem('openaiEnable', String(settings.enabled))
       localStorage.setItem('openaiModelName', settings.model)

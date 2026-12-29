@@ -62,7 +62,10 @@ export function checkRevision(revision: number) {
     )
 }
 
-/** 只在当前请求内等待确认，历史消息没有可重复执行的操作。 */
+/**
+ * Confirm each data change or export within the current request.
+ * 每次修改或导出数据前，都须在当前请求中获得确认。
+ */
 export async function executeTool(
   call: OpenAI.Chat.ChatCompletionMessageFunctionToolCall,
   signal: AbortSignal,

@@ -1,4 +1,7 @@
-/** 只在下一帧读取最终尺寸，避免在 ResizeObserver 通知中重新布局。 */
+/**
+ * Coalesce resize notifications into one callback per frame. Return a cleanup function.
+ * 每帧最多执行一次尺寸变更回调，返回清理函数。
+ */
 export function observeSize(element: Element, resize: () => void) {
   let frame: number | undefined
   const observer = new ResizeObserver(() => {

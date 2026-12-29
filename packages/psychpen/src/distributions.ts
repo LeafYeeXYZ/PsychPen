@@ -5,7 +5,10 @@ export * from './core/distribution/noncentral.ts'
 import { choice } from './validation.ts'
 export type Correction = 'none' | 'bonferroni' | 'holm' | 'BH'
 
-/** Adjust a family of p-values. With 'valid', only finite tests count towards family size. */
+/**
+ * Adjust p-values for multiple tests. With `family: 'valid'`, count only finite p-values.
+ * 校正多重检验的 p 值。设为 `family: 'valid'` 时，仅将有限的 p 值计入检验总数。
+ */
 export function adjustPValues(
   values: number[],
   method: Correction = 'none',
@@ -16,7 +19,6 @@ export function adjustPValues(
   if (method === 'none') return values
   const order: number[] = []
   for (let i = 0; i < values.length; i++) if (Number.isFinite(values[i])) order.push(i)
-  // 秩检验显式指定比较总数，重复测量沿用 p.adjust 去掉缺失项后的默认计数。
   const n = family === 'valid' ? order.length : values.length
   order.sort((a, b) => values[a] - values[b])
   const result = Array<number>(values.length).fill(NaN)
@@ -33,7 +35,10 @@ export function adjustPValues(
   return result
 }
 
-/** 可复现的抽样序列。每次重算从记录中的种子重新开始。 */
+/**
+ * Create a reproducible generator of uniform draws in `[0, 1)` from a seed.
+ * 用种子创建可复现的 `[0, 1)` 均匀随机数生成器。
+ */
 export function generator(seed: number) {
   seedValue(seed)
   let state = seed >>> 0

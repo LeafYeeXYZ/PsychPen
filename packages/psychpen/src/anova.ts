@@ -19,7 +19,7 @@ export function oneWayAnova(values: number[], groups: Group[]) {
   return new OneWayAnova(values, groups)
 }
 
-/** One column per condition, in the same participant order. */
+/** Use one column per condition, with participants in the same order. 每个条件一列，各列的被试顺序须一致。 */
 export function repeatedMeasuresAnova(samples: number[][]) {
   columns(samples, 2, 2)
   const model = new PeerAnova(samples)
@@ -66,7 +66,10 @@ export async function twoWayAnova(values: number[], factorA: Group[], factorB: G
   }
 }
 
-/** One between-subject factor and one repeated factor, one column per occasion. */
+/**
+ * Fit one between-subjects factor and one within-subjects factor, with one column per occasion.
+ * 混合设计方差分析包含一个被试间因素和一个被试内因素，每个测量时点一列。
+ */
 export async function mixedAnova(samples: number[][], group: Group[]) {
   const n = columns(samples, 2, 2)
   const { levels, codes } = groupCodes(group, n)
@@ -85,7 +88,7 @@ export async function ancova(y: number[], groups: Group[], controls: number[][])
   return { levels, ...(await fitA(codes, levels.length, controls, y, checkpoint)) }
 }
 
-/** Supply covariate columns for MANCOVA. */
+/** Supply covariate columns for MANCOVA. 传入协变量列可进行多元协方差分析。 */
 export async function manova(outcomes: number[][], groups: Group[], controls: number[][] = []) {
   const n = columns(outcomes, 2, 3)
   columns([...outcomes, ...controls])

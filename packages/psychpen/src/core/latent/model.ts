@@ -63,7 +63,8 @@ function topology(parents: number[][]) {
   return order
 }
 
-/** 用题目与同因子其余题目的相关估计初始载荷，再在校正测量误差的协方差上初始化回归。 */
+// Within-factor correlations seed the loadings. Adjust the covariance proxy for
+// measurement error before initializing the regressions.
 function starting(
   sample: Moments,
   items: number[][],
@@ -131,7 +132,10 @@ function starting(
   return { load, psi, beta, proxy, mu }
 }
 
-/** 各组重复使用同一参数编号来施加相等约束。step 按报告中的层级取值。 */
+/**
+ * Build the model for the requested invariance step. Equal parameters share an ID across groups.
+ * 按指定的等价性检验层级构建模型。受相等约束的参数在各组共用同一编号。
+ */
 export function design(input: LatentInput, samples: Moments[], step: number) {
   const p = samples[0].mean.length,
     d = p + input.sizes.length,
@@ -141,7 +145,8 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
     ordered = input.estimator === 'WLSMV'
   const meanStructure =
     !cfa || ordered || input.fiml || samples.length > 1 || input.meanStructure === true
-  // 单组有序模型用 Delta 和首题定标。多组 CFA 用 Theta 和单位因子方差起步，逐层施加等价约束。
+  // Single-group ordinal models use Delta with marker items. Multigroup ordinal
+  // CFA starts with Theta and unit factor variances before imposing equality constraints.
   const groupedOrdinal = cfa && ordered && samples.length > 1
   const metric = !cfa || step >= (ordered ? 2 : 1),
     scalar = cfa && step >= (ordered ? 3 : 2),
@@ -199,7 +204,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       } else {
         const fixed = groupedOrdinal && i >= p && (!metric || !g)
         param('residual', i, i, fixed ? 1 : psi[i], i < itemCount && strict, fixed)
-        // 仅拟合协方差时，按样本均值中心化，不把题目截距计入自由参数。
+        // Covariance-only fits center items at their sample means without estimating intercepts.
         if (i < p) param('mean', i, 0, mu[i], scalar, !meanStructure)
       }
     }
@@ -222,7 +227,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   })
   const k = initial.length
   checkParameters(k)
-  // 初始相关阵不正定时，从独立扰动开始。
+  // Fall back to independent disturbances if the implied covariance fails the definiteness check.
   if (
     groups.some(
       (m) =>
@@ -240,7 +245,10 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
 export type Model = ReturnType<typeof design>
 export const estimate = (term: Parameter, x: number[]) => (term.id < 0 ? term.value : x[term.id])
 
-/** 无环路径按拓扑顺序求 H = (I − A)⁻¹，返回所有节点的均值和协方差。 */
+/**
+ * Compute means and covariances for all nodes. Paths must be in topological order.
+ * 计算所有节点的模型隐含均值和协方差。路径须按拓扑顺序排列。
+ */
 export function implied(group: Design, x: number[]) {
   const d = group.dimension
   const h = identity(d),
@@ -280,13 +288,16 @@ export type Implied = ReturnType<typeof implied>
 
 export function admissible(group: Design, fit: Implied) {
   const { residual, cov } = fit
-  // 扰动协方差也包含跨指标和潜变量的残差相关，须检查整个矩阵。
+  // Indicator and latent disturbances may covary, so check the full matrix.
   if (cov.some((r, i) => !(r[i] > 0)) || !positive(residual)) return false
   const latent = sequence(cov.length - group.p, group.p)
   return !latent.length || !!positive(subset(cov, latent))
 }
 
-/** dΣ = uv' + vu'，dμ = cu。保留低秩形式，避免每个参数分配一个协方差矩阵。 */
+/**
+ * Represent each free term’s moment derivatives as dΣ = uv′ + vu′ and dμ = cu.
+ * 每个自由参数项的矩导数表示为 dΣ = uv′ + vu′ 和 dμ = cu。
+ */
 export function derivatives(group: Design, fit: Implied) {
   const { mean, cov, h } = fit,
     columns = transpose(h)
@@ -310,7 +321,7 @@ export function derivatives(group: Design, fit: Implied) {
 }
 export type Direction = ReturnType<typeof derivatives>[number]
 
-// 连续指标的均值和协方差残差统一用样本标准差缩放，平移量尺不改变 SRMR。
+// Scaling continuous residuals by sample standard deviations keeps SRMR invariant to shifts.
 export function residualIndex(samples: Moments[], fits: Implied[], meanStructure = true) {
   let n = 0,
     rms = 0

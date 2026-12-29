@@ -7,7 +7,7 @@ import { spread } from '../moments.ts'
 export const alternatives = ['two.sided', 'less', 'greater'] as const
 export type Alternative = (typeof alternatives)[number]
 
-// 平移后的均值可能无法完整写入一个双精度数。相减前保留被舍去的分差。
+// Retain the rounding error when restoring the origin so small mean differences survive subtraction.
 export function sampleStats(data: number[]) {
   const { origin, offset, sd } = spread(data)
   const value = origin + offset
@@ -27,7 +27,7 @@ export function independentStats(a: number[], b: number[]) {
   return { x, y, pooled, difference: x.mean - y.mean + (x.remainder - y.remainder) }
 }
 
-/** 单尾检验保留差异的符号。置信区间与备择假设的方向一致。 */
+/** Compute the p-value and confidence interval for the chosen alternative. 按备择假设计算 p 值和置信区间。 */
 export function inferT(
   estimate: number,
   mu: number,
@@ -43,7 +43,7 @@ export function inferT(
       tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),
     )
   if (!Number.isFinite(mu)) throw new Error(tx('请输入有效的检验值', 'Enter a valid test value'))
-  // 检验值也会随量尺平移。以待检验的差值判断精度，避免误判有变异的数据。
+  // Scale the precision check by the difference so a shared shift cannot invalidate the test.
   const delta = estimate - mu + remainder
   if (
     !Number.isFinite(delta) ||

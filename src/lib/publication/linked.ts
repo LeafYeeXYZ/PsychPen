@@ -11,7 +11,10 @@ export interface CoefficientChart {
 }
 export type PublicationChart = ReportChart | CoefficientChart
 
-/** Only use full-precision parameter tables, never parse rendered text or an older report. */
+/**
+ * Build a coefficient plot from full-precision estimates and 95% confidence intervals.
+ * 用未舍入的估计值和 95% 置信区间绘制系数图。
+ */
 export function coefficientChart(tables: ResultTable[] | undefined): CoefficientChart | undefined {
   const simple = tables?.find(
     (t) => t.id === 'model' && t.confidence === 95 && t.headers[6] === 'SE (b)',

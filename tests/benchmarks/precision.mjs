@@ -183,8 +183,8 @@ export function error(x, ref) {
   return Number((d < 0n ? -d : d).toString() + 'e' + exp)
 }
 
-// Per-result policy in development.md. The R tolerances in methods.mjs serve a
-// separate purpose: detecting drift in either implementation's default output.
+// Use the per-result accuracy limits in development.md. The tolerances in methods.mjs
+// detect drift in each implementation’s default output.
 export function scaleFor(field, ref, sampleSize) {
   const n = /^(logLik|ll|aic|bic|sabic)$/i.test(field.split('.').at(-1)) ? sampleSize : 1
   return Math.max(n, Math.abs(Number(ref)))

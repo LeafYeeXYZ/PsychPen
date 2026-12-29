@@ -113,7 +113,7 @@ export default defineConfig({
     },
   },
   build: {
-    // 合并首页共用的小模块，后续表单和计算保持按需加载。
+    // Limit shared workspace code to initial imports so forms and analyses stay lazy.
     rolldownOptions: {
       output: {
         codeSplitting: {

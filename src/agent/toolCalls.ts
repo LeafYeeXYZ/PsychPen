@@ -12,7 +12,10 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
-/** 按 index 累积，避免大 index 生成占位数组或把并行调用串到同一个调用上 */
+/**
+ * Merge fragments into `parts` by call index and return the calls in index order.
+ * 按调用索引将分片合并到 `parts`，并按索引顺序返回调用列表。
+ */
 export function appendToolCalls(parts: Map<number, Call>, deltas: unknown[]): Call[] {
   for (const value of deltas) {
     if (!isRecord(value))

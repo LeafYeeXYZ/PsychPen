@@ -34,7 +34,7 @@ export function modelTest(value: number, df1: number, error: number, df2: number
   return { df1, df2, f, p: f2p(f, df1, df2), eta: effect / (effect + error) }
 }
 
-// 各组独立估计斜率。只保留上三角与前 c 个响应坐标，避免构造 N × (组数 × 协变量数) 矩阵。
+// Retain only the QR coordinates needed for the slope test to avoid a full interaction matrix.
 async function separateFits(
   columns: Float64Array[],
   sizes: number[],
@@ -58,8 +58,9 @@ async function separateFits(
   return { fits, df, error }
 }
 
-/** 先在组内估计共同斜率。再将 R、响应投影和按 √n 加权的组均值偏差一起投影到仅含协变量的模型。
- * 第二步的残差直接给出控制协变量后的组别效应，避免相近的两个残差平方和相减。 */
+// Project the within-group QR coordinates and mean deviations weighted by √n onto
+// the covariate-only model. Its residuals isolate the adjusted group effect without
+// subtracting nearly equal residual sums of squares.
 export async function groupModel(
   codes: number[],
   k: number,

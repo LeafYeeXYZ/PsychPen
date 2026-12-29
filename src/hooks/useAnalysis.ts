@@ -40,7 +40,7 @@ function resetAnalysis() {
   })
 }
 
-// 在切换方法和数据的同一时刻作废报告，避免连续工具调用读到上一页的结果。
+// Invalidate synchronously so the next tool call cannot read a stale report.
 const unsubscribeNav = useNav.subscribe((next, prev) => {
   if (
     next.activeMainPage !== prev.activeMainPage ||
@@ -93,7 +93,10 @@ export type Calculate<T> = (
   signal: AbortSignal,
 ) => AnalysisResult | Promise<AnalysisResult>
 
-/** 页面手动提交和助手使用同一报告函数。离开当前方法后，异步任务不能写回旧报告。 */
+/**
+ * Runs the form analysis and discards results if the method or data changes.
+ * 执行表单提交的分析，若方法或数据已变更则丢弃结果。
+ */
 export function useAnalysis<T extends object>(calculate: Calculate<T>) {
   const [disabled, setDisabled] = useState(false)
   const active = useRef<AbortController | null>(null)

@@ -2,12 +2,19 @@ import { tx } from '../../locale.ts'
 import { mean, quantile, sp, ss } from '../base.ts'
 
 function interval(values: Float64Array, alpha: number): [number, number] {
-  // 这些抽样结果仅用于计算区间，可就地排序。
   values.sort()
   return [quantile(values, alpha / 2, true), quantile(values, 1 - alpha / 2, true)]
 }
 
-/** 成对重抽一次只保留一份样本，用中心化的交叉乘积计算 OLS 系数。 */
+/**
+ * Resample complete rows to estimate percentile intervals for the paths and indirect effect.
+ * 按完整行重抽样，用百分位法估计路径系数和间接效应的置信区间。
+ * @param times - Required number of estimable samples. 所需的可估计样本数。
+ * @param alpha - Total probability in both tails, between 0 and 1. 两侧尾部概率之和，须大于 0 且小于 1。
+ * @param random - Uniform random draws in `[0, 1)`. 生成 `[0, 1)` 上均匀随机数的函数。
+ * @throws If fewer than `times` samples are estimable in `3 * times` attempts.
+ * 在 `3 * times` 次尝试中可估计的样本不足 `times` 个时抛出错误。
+ */
 export function mediationBootstrap(
   x: number[],
   m: number[],
@@ -35,7 +42,7 @@ export function mediationBootstrap(
     ys = Array<number>(n)
   let count = 0
   for (let attempt = 0; count < times; attempt++) {
-    // 常数列或完全共线的重抽样没有唯一解，仅对这类样本重新抽取。
+    // Limit retries when resampling repeatedly produces a singular design.
     if (attempt >= times * 3)
       throw new Error(
         tx(

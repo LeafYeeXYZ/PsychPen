@@ -13,7 +13,10 @@ type Options = {
   metric?: Matrix
 }
 
-/** BFGS 配合回溯线搜索。落在边界且下降方向朝外时，只更新自由参数。 */
+/**
+ * Minimize by BFGS with backtracking. Hold parameters at their bounds when descent points outward.
+ * 用带回溯线搜索的 BFGS 法求极小值。若下降方向指向可行域外，则固定相应的边界参数。
+ */
 export function minimize(
   initial: number[],
   evaluate: (x: number[]) => Objective | undefined,
@@ -87,7 +90,10 @@ export function minimize(
   }
 }
 
-/** 有界一维 Brent 搜索。插值点离边界太近或步长过大时改用黄金分割。 */
+/**
+ * Find a minimizer on a bounded interval using Brent’s method.
+ * 用 Brent 法在有界区间内求极小值点。
+ */
 export function bounded(f: (x: number) => number, low: number, high: number, tolerance = 1e-9) {
   const split = (3 - Math.sqrt(5)) / 2
   let x = low + split * (high - low),

@@ -1,30 +1,21 @@
 import { tx } from '../../locale.ts'
 import { scaleSummary } from './totals.ts'
 
-/**
- * Homogeneity reliability (Cronbach's alpha)
- *
- * 同质性信度 (克伦巴赫α系数)
- */
+/** Cronbach’s alpha for internal consistency. 衡量内部一致性的Cronbach’s α 系数。 */
 export class AlphaReliability {
   /**
-   * Homogeneity reliability (Cronbach's alpha)
-   *
-   * 同质性信度 (克伦巴赫α系数)
-   * @param items an 2D array of items, each element in the array is an item with scores
-   * @param group if provided, calculate the reliability between the items in each group
+   * @param items - One score column per item in matching participant order. 每题一列，各列被试顺序一致。
+   * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
+   * @throws If fewer than two items are supplied or column lengths differ.
+   * 题目不足两道或各列长度不同时抛出错误。
+   * @throws If a group has fewer than two participants or constant total scores.
+   * 任一组被试不足两人或总分无变异时抛出错误。
    * @example
-   * ```typescript
-   * const items = [
-   *   [1, 2, 3, 4, 5],
-   *   [2, 3, 4, 5, 6],
-   *   [3, 4, 5, 6, 7]
-   * ]
+   * ```ts
+   * const items = [[1, 2, 3, 4], [2, 4, 3, 5], [1, 3, 2, 4]]
    * const result = new AlphaReliability(items)
-   * console.log(result)
+   * console.log(result.alpha[0])
    * ```
-   * @throws {Error} items must have at least two items
-   * @throws {Error} items and group must have the same length
    */
   constructor(items: number[][], group?: (number | string)[]) {
     const k = items.length
@@ -54,16 +45,8 @@ export class AlphaReliability {
       this.alpha.push((k / (k - 1)) * (1 - sv / vt))
     }
   }
-  /**
-   * Groups
-   *
-   * 分组
-   */
+  /** Group labels in result order, or `['-']` if ungrouped. 依结果顺序列出的组别，未分组时为 `['-']`。 */
   group: (number | string)[] = ['-']
-  /**
-   * Cronbach's alpha
-   *
-   * 克伦巴赫α系数
-   */
+  /** Cronbach’s alpha by group. 各组的Cronbach’s α 系数。 */
   alpha: number[] = []
 }

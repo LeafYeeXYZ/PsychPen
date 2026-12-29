@@ -1,7 +1,7 @@
 import { setMessageLanguage, type Language } from 'psychpen/locale'
 export { tx, translators, type Language, type Translate } from 'psychpen/locale'
 
-// 页面在首次绘制前确定语言。每个任务在启动时继承页面语言。
+// Each Worker captures the page language in its name when it starts.
 let current: Language =
   typeof document === 'undefined'
     ? typeof self !== 'undefined' && self.name === 'psychpen-en'
@@ -31,7 +31,7 @@ export function setLanguage(language: Language, persist = true) {
     try {
       if (persist) localStorage.setItem('psychpen-language', language)
     } catch {
-      // 站点存储不可用时仍可切换当前页。
+      // Storage restrictions must not prevent a language change on this page.
     }
   }
   for (const listener of listeners) listener()

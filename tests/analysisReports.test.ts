@@ -415,7 +415,7 @@ describe('线性回归的数值稳定性', () => {
   it('时间戳列平移后，恢复原量纲的截距和标准误，匹配 R lm 与 vcov', () => {
     const baseline = new LinearRegressionStandard(predictors, outcome)
     const fit = new LinearRegressionStandard(shifted, outcome)
-    // A 由单位阵设置 A[1,2] = -1.7e9 得到，截距方差来自 A %*% vcov(lm(...)) %*% t(A)。
+    // The intercept variance is entry (1,1) of A vcov(lm(...)) Aᵀ for A = I with A[1,2] = −1.7e9.
     expect(fit.coefficients[0]).toBeCloseTo(-1257534246.0849314, 5)
     expect(fit.standardErrors[0]).toBeCloseTo(347540699.27105868, 5)
     expect(fit.coefficients[1]).toBeCloseTo(0.7397260273972602, 12)

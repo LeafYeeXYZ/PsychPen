@@ -1,5 +1,5 @@
 import { tx, type Translate } from '../locale.ts'
-// 页面选项和助手的工具参数使用同一组枚举。
+// Forms and assistant tools must accept the same option values.
 export const metricKeys = [
   'count',
   'unique',

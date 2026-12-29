@@ -1,7 +1,7 @@
 import { p2z } from './distribution/z.ts'
 
-// R 的 MT19937 初始化在 50 次预热后跳过保存位置的首项。
-// 624 个字恰好对应 312 个 Inversion 正态分位点。
+// Match R’s MT19937 initialization by skipping 50 warm-up draws and the position word.
+// Each 624-word block supplies 312 normal draws by inversion.
 function blocks(seed: number) {
   const state = new Uint32Array(624)
   for (let i = -51; i < state.length; i++) {
@@ -52,7 +52,7 @@ export function normalSampler(seed: number) {
       }
       const end = Math.min(values.length, j + (batch.length - index) / 2)
       for (; j < end; j++, index += 2) {
-        // 首次抽样仅取高 27 位，第二次保留 R 对零的修正。
+        // R uses the top 27 bits of the first draw and applies its zero correction to the second.
         const high = word(batch[index]) >>> 5
         const low = word(batch[index + 1]) || 0.5
         values[j] = (high + low / 4294967296) / 134217728
@@ -62,7 +62,7 @@ export function normalSampler(seed: number) {
     state = batch
     for (let k = 0; k < values.length; k++) values[k] = p2z(values[k])
   }
-  // 旋转的随机起点接着平行分析的序列抽取。
+  // Rotation starts continue the stream used for parallel analysis.
   const scalar = new Float64Array(1)
   function draw() {
     fill(scalar)

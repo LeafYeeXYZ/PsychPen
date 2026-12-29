@@ -1,4 +1,4 @@
-// 在项目根目录运行 node tests/rankReference.ts，用 R 4.6 的精确分布核对并列秩。
+// Exact Wilcoxon tests with ties require R 4.6 or later.
 import { execFileSync } from 'node:child_process'
 
 import { rankComparison, rankSummary } from '../packages/psychpen/src/core/nonparam/rankTests.ts'

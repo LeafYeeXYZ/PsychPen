@@ -1,125 +1,45 @@
-/**
- * ANOVA Post Hoc Test Result (Bonferroni)
- *
- * 方差分析事后检验结果 (Bonferroni)
- */
+/** Bonferroni pairwise comparison. Bonferroni 两两比较结果。 */
 export type BonferroniResult = {
-  /**
-   * Significance level critical value (control total type I error rate to 0.05)
-   *
-   * 显著性水平临界值 (控制总一类错误率为 0.05)
-   */
+  /** Per-comparison threshold for a familywise α of 0.05. 将总体一类错误率控制在 0.05 时的单次检验阈值。 */
   sig: number
-  /**
-   * Group A
-   *
-   * A组
-   */
+  /** First group or condition. 第一个组别或条件。 */
   groupA: string | number
-  /**
-   * Group B
-   *
-   * B组
-   */
+  /** Second group or condition. 第二个组别或条件。 */
   groupB: string | number
-  /**
-   * Difference of mean
-   *
-   * 均值差异
-   */
+  /** Mean of A minus mean of B. A 的均值减去 B 的均值。 */
   diff: number
-  /**
-   * t value
-   *
-   * t值
-   */
+  /** Absolute t statistic. t 统计量的绝对值。 */
   t: number
-  /**
-   * p value
-   *
-   * p值
-   */
+  /** Unadjusted two-sided p-value. 未校正的双侧 p 值。 */
   p: number
 }
 
-/**
- * ANOVA Post Hoc Test Result (Scheffe)
- *
- * 方差分析事后检验结果 (Scheffe)
- */
+/** Scheffé pairwise comparison. Scheffé 两两比较结果。 */
 export type ScheffeResult = {
-  /**
-   * Group A
-   *
-   * A组
-   */
+  /** First group or condition. 第一个组别或条件。 */
   groupA: string | number
-  /**
-   * Group B
-   *
-   * B组
-   */
+  /** Second group or condition. 第二个组别或条件。 */
   groupB: string | number
-  /**
-   * Difference of mean
-   *
-   * 均值差异
-   */
+  /** Mean of A minus mean of B. A 的均值减去 B 的均值。 */
   diff: number
-  /**
-   * F value
-   *
-   * F值
-   */
+  /** Scheffé F statistic. Scheffé 检验的 F 统计量。 */
   f: number
-  /**
-   * p value
-   *
-   * p值
-   */
+  /** Scheffé-adjusted p-value. Scheffé 校正后的 p 值。 */
   p: number
 }
 
-/**
- * ANOVA Post Hoc Test Result (Tukey's HSD)
- *
- * 方差分析事后检验结果 (Tukey's HSD)
- */
+/** Tukey pairwise comparison. Tukey 两两比较结果。 */
 export type TukeyResult = {
-  /**
-   * Group A
-   *
-   * A组
-   */
+  /** First group or condition. 第一个组别或条件。 */
   groupA: string | number
-  /**
-   * Group B
-   *
-   * B组
-   */
+  /** Second group or condition. 第二个组别或条件。 */
   groupB: string | number
-  /**
-   * Difference of mean
-   *
-   * 均值差异
-   */
+  /** Mean of A minus mean of B. A 的均值减去 B 的均值。 */
   diff: number
-  /**
-   * Tukey's HSD
-   *
-   * HSD 值
-   */
+  /** Critical absolute mean difference at α = 0.05. α = 0.05 时均值差绝对值的临界值。 */
   HSD: number
-  /**
-   * q value
-   *
-   * q值
-   */
+  /** Studentized range statistic. 学生化极差统计量。 */
   q: number
-  /**
-   * p value
-   *
-   * p值
-   */
+  /** Tukey-adjusted p-value. Tukey 校正后的 p 值。 */
   p: number
 }

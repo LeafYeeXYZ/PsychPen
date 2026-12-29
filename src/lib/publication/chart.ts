@@ -14,7 +14,10 @@ import {
 } from '../plots/paper'
 import type { PublicationChart } from './linked'
 
-/** Stored reports and freshly computed results share their exact coordinates. */
+/**
+ * Render saved and current reports from their original plot coordinates.
+ * 按原始绘图坐标渲染已保存的报告和当前报告。
+ */
 export function reportFigure(chart: PublicationChart) {
   if ('coefficients' in chart) {
     const paper = new Paper(chart.title, { digits: 3 })

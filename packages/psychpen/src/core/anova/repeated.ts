@@ -5,7 +5,7 @@ export function pairedDifference(a: number[], b: number[]) {
   const n = a.length
   let total = 0,
     compensation = 0
-  // 异号差值相加时补回低位。再用残差和修正围绕浮点均值的平方和。
+  // Compensate for cancellation between paired differences of opposite signs.
   for (let i = 0; i < n; i++) {
     const delta = a[i] - b[i]
     const next = total + delta
@@ -26,8 +26,9 @@ export function pairedDifference(a: number[], b: number[]) {
   return { diff, variance, se, t, p: se > 0 ? t2p(t, n - 1) : NaN }
 }
 
-// 双中心化矩阵的行和为零。前 k−1 行张成的体积乘 √k 等于非零特征值之积。
-// 对行作正交化并累加对数，避免小行列式下溢。
+// Double centering forces zero row sums. For rank k − 1 the product of nonzero
+// eigenvalues is √k times the volume spanned by the first k − 1 rows.
+// Sum log lengths to avoid underflow.
 function logProduct(matrix: Float64Array[]) {
   const k = matrix.length
   let log = Math.log(k) / 2
@@ -40,7 +41,7 @@ function logProduct(matrix: Float64Array[]) {
       for (let h = 0; h < k; h++) row[h] -= dot * basis[h]
     }
     const squared = sp(row, row, [0, 0])
-    // 某次测量恰好等于逐人均值时，整行都可能只是舍入误差。矩阵已归一化到平均特征值 1。
+    // A condition equal to each participant’s mean can leave only roundoff in this row.
     if (squared <= Math.max(1, original) * 1e-14) return NaN
     log += Math.log(squared) / 2
     const length = Math.sqrt(squared)
@@ -49,8 +50,8 @@ function logProduct(matrix: Float64Array[]) {
   return log
 }
 
-/** 复用配对差值方差矩阵 D。−HDH/2 即正交于均值方向的协方差矩阵。
- * 混合设计汇总各组差值的组内平方和，统一比例不影响 W 和 ε。 */
+// Double centering converts pairwise difference variances to contrast covariance.
+// A common scale cancels in W and ε, so pooled sums of squares also work.
 export function sphere(distances: Float64Array[], residualDf?: number) {
   const k = distances.length,
     d = k - 1
@@ -71,7 +72,7 @@ export function sphere(distances: Float64Array[], residualDf?: number) {
   if (residualDf === undefined || residualDf < d) return { w: NaN, p: NaN, gg }
   const logW = Math.min(0, logProduct(matrix))
   if (!Number.isFinite(logW)) return { w: NaN, p: NaN, gg }
-  // 与 stats::mauchly.test 的二阶近似一致，k 为原始测量数，d 为对比数。
+  // The second-order approximation in stats::mauchly.test uses k occasions and d contrasts.
   const rho = 1 - (2 * d ** 2 + d + 2) / (6 * d * residualDf)
   const weight =
     ((d + 2) * (d - 1) * (d - 2) * (2 * d ** 3 + 6 * d ** 2 + 3 * k + 2)) /

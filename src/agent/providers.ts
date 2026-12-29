@@ -46,7 +46,7 @@ export function findProvider(endpoint: string) {
 export function modelProtocol(endpoint: string, model: string) {
   const provider = findProvider(endpoint)
   if (provider === openai && /^gpt-6(?:\.|-|$)/.test(model)) return { responses: true }
-  // 现有 Chat 历史只保留公开回答。使用服务商支持的非思考模式，避免后续工具轮次需要私有推理字段。
+  // Chat history omits private reasoning that these models would require on later tool turns.
   if (provider === deepseek && model === deepseek.example)
     return { chat: { thinking: { type: 'disabled' } } }
   if (provider === bailian && model === bailian.example) return { chat: { enable_thinking: false } }

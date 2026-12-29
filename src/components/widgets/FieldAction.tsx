@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 
 import { useFormDisabled } from '../controls/Form'
 
-/** 原生按钮也要遵守外层表单的计算中禁用状态。 */
+/** Action button that inherits the form’s disabled state. 继承表单禁用状态的操作按钮。 */
 export function FieldAction({
   icon,
   add,

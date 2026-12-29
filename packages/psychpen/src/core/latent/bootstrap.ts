@@ -13,7 +13,8 @@ export function products(effects: number[][][], paths: number[]) {
   )
 }
 
-/** 完整观测的递归路径、无残差相关时，正态似然等价于逐方程最小二乘。 */
+// With complete data and uncorrelated disturbances, Gaussian ML for recursive
+// observed-variable models reduces to separate least squares regressions.
 function recursive(paths: SemInput['paths']) {
   const equations = new Map<number, number[]>()
   for (const [k, [i]] of paths.entries()) {
@@ -74,7 +75,7 @@ export function bootstrap(
         coefficients = fit.model.groups.map((group) => group.paths.map((t) => refit.x[t.id]))
       }
     } catch {
-      // 某一组的重抽样不可用时，整次剔除，保持各组抽样流和有效次数一致。
+      // Discard the whole replicate to keep group draws aligned.
       continue
     }
     const all = coefficients.flatMap((group) => {

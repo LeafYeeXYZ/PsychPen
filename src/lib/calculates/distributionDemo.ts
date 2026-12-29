@@ -27,7 +27,10 @@ interface Changes extends Partial<Population> {
   display?: 't' | 'mean'
 }
 
-/** 更换总体参数清空旧样本，暂停、调速和切换直方图保留同一批样本。 */
+/**
+ * Population changes reset the sample. Pausing or changing speed or view preserves it.
+ * 更改总体参数会清空样本，暂停、调速或切换视图均保留样本。
+ */
 export function updateDemo(previous: Demo, changes: Changes): Demo {
   const old = previous.population
   const { mean = old.mean, std = old.std, df = old.df, samples = 0 } = changes

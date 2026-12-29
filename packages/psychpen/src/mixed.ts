@@ -5,18 +5,24 @@ import { tx } from './locale.ts'
 import { choice, columns, groupCodes, type Group } from './validation.ts'
 
 export interface MixedOptions {
-  /** Fixed-effect columns. The intercept is added automatically. */
+  /** Fixed-effect columns. The model adds the intercept. 固定效应列。模型自动添加截距。 */
   fixed?: number[][]
-  /** Zero-based index of a fixed predictor with a correlated random slope. */
+  /**
+   * Zero-based index in `fixed` for the random slope correlated with the random intercept.
+   * 在 `fixed` 中指定随机斜率对应的列，索引从 0 开始。随机斜率与随机截距允许相关。
+   */
   randomSlope?: number
-  /** Distinct integer observation times per subject for AR(1) residuals. */
+  /**
+   * AR(1) residuals require distinct integer times within each subject.
+   * 采用 AR(1) 残差结构时，每名被试的观测时点须为互不重复的整数。
+   */
   ar1Time?: number[]
   blocks?: number[]
   method?: 'REML' | 'ML'
   onProgress?: (message: string) => void
 }
 
-/** Random-intercept multilevel / longitudinal linear model. */
+/** Fit a linear mixed model with a random intercept for each group. 拟合各组具有随机截距的线性混合模型。 */
 export function linearMixedModel(y: number[], group: Group[], options: MixedOptions = {}) {
   const {
     fixed = [],

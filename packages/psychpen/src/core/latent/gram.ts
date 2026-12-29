@@ -1,7 +1,6 @@
 import type { Compute } from '../compute.ts'
 
-// The influence columns already have zero population mean. Preserve the
-// grouping used by centeredProduct without subtracting four zeros per pair.
+// Influence columns have zero population mean. Match the summation order of centeredProduct.
 export function influenceProduct(a: Float64Array, b: Float64Array) {
   let sum = 0
   for (let start = 0; start < a.length; start += 128) {
@@ -102,7 +101,7 @@ export async function packedGram(vectors: Float64Array[], compute: Compute) {
       for (let d = 7; d >= 0; d--) value = value / 256 + words[t * 8 + d]
       sums[t] = value * scales[i] * scales[j]
     }
-    // Check the norm of every column before using the device result.
+    // Validate the device result against independently computed column norms.
     const norm = influenceProduct(vectors[i], vectors[i])
     if (!(Math.abs(norm - sums[t - 1]) <= 1e-12 * Math.max(1, norm)))
       throw Error('Invalid GPU norm')

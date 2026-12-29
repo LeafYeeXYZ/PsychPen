@@ -37,8 +37,8 @@ const lmm = { y: 'y', subject: 'id', time: 't', group: 'g', controls: ['x'] }
 
 describe('混合模型的剖面梯度', () => {
   it.each(['ML', 'REML'] as const)('%s 平衡设计的方差成分与解析解一致', (method) => {
-    // 四人的截距和斜率的离差平方和为 16、5，交叉积为 4。
-    // 残差 (1, -2, 1)/4 与截距和时间正交，每人贡献一个残差自由度。
+    // The centered sums of squares are 16 for intercepts and 5 for slopes, with cross-product 4.
+    // The residual (1, −2, 1)/4 is orthogonal to both design columns, leaving one df per subject.
     const time = Float64Array.from({ length: 12 }, (_, i) => (i % 3) - 1)
     const model = mixedModel({
       method,
@@ -54,7 +54,7 @@ describe('混合模型的剖面梯度', () => {
     })
     const df = method === 'ML' ? 4 : 3
     const residual = 6 / 16
-    // 从个体回归系数的协方差扣除 σ²(X′X)⁻¹。零模型将时间变异计入残差。
+    // Subtract σ²(X′X)⁻¹ from the coefficient covariance. The null residual includes time effects.
     const nullResidual = (4 * residual + 2 * 5) / 8
     expect(model.baseline[0]).toBeCloseTo(16 / df - nullResidual / 3, 11)
     expect(model.baseline[1]).toBeCloseTo(nullResidual, 11)
@@ -65,7 +65,7 @@ describe('混合模型的剖面梯度', () => {
   })
 
   it('间隔不等的负 AR(1) 模型恢复已知的 ML 解', () => {
-    // 六列正交、均值为零的 ±1 对比使样本协方差恰好等于模型协方差。
+    // Six orthogonal, centered ±1 contrasts reproduce the model covariance exactly under ML.
     const visits = [0, 1, 3, 4]
     const ids = Uint32Array.from({ length: 32 }, (_, i) => Math.floor(i / 4))
     const time = Float64Array.from(ids, (_, i) => visits[i % 4])
@@ -110,7 +110,7 @@ describe('混合模型的剖面梯度', () => {
       )
       const fit = mixedModel({ method, ids, outcome, fixed: [time], blocks: [0] })
       const reml = Number(method === 'REML')
-      // 16 组各贡献 6/16 的残差平方和，REML 再扣除一个固定斜率自由度。
+      // Each of 16 groups adds 6/16 to residual SS. REML deducts one df for the fixed slope.
       const residual = 6 / (32 - reml)
       const between = (16 * 32 ** 2) / (16 - reml) - residual / 3
       expect(Math.abs(fit.components[0] / between - 1)).toBeLessThanOrEqual(1e-12)
@@ -126,7 +126,7 @@ describe('混合模型的剖面梯度', () => {
   ] as const)(
     '随机斜率 ML 解符合 10⁻¹² 上限（时间 %j，截距标准差 %i，AR 系数 %j）',
     (visits, sd, rho) => {
-      // 正交对比构造单位方差的创新项，样本协方差恰好等于 ML 模型协方差。
+      // Orthogonal unit-variance innovations give the target covariance with divisor n.
       const ids = Uint32Array.from({ length: 16 * visits.length }, (_, i) =>
         Math.floor(i / visits.length),
       )

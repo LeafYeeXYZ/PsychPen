@@ -201,7 +201,7 @@ function inlineFont(blob: Blob) {
   })
 }
 
-/** Only locally hosted faces used by visible labels are included. No remote font URLs. */
+/** Embed only local fonts used by visible labels. 仅嵌入可见标签使用的本地字体。 */
 export async function embeddedSVG(source: SVGSVGElement, signal?: AbortSignal) {
   signal?.throwIfAborted()
   await readyFonts(source)

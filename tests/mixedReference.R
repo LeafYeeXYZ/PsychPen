@@ -1,4 +1,3 @@
-# 直接拟合 nlme，覆盖不平衡、间断随访、负序列相关、单次观测与分块检验。
 suppressPackageStartupMessages(library(nlme))
 ctrl <- lmeControl(msMaxIter=300, maxIter=150, tolerance=1e-9, msMaxEval=800)
 cases <- list()

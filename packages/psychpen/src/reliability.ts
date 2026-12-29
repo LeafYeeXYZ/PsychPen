@@ -8,14 +8,17 @@ import { scaleSummary } from './core/reliability/totals.ts'
 import { tx } from './locale.ts'
 import { choice, columns, invalidValue, tableTotal } from './validation.ts'
 
-/** Cohen's kappa for a square table. Both raters must share the same category order. */
+/**
+ * Estimate Cohen’s kappa from a square table with identical row and column category order.
+ * 用行列类别顺序一致的方形列联表估计 Cohen’s κ。
+ */
 export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic' = 'none') {
   choice(weight, ['none', 'linear', 'quadratic'])
   const n = tableTotal(counts)
   if (counts.length !== counts[0].length)
     throw new RangeError(tx('Kappa 需要方阵', 'Kappa requires a square table'))
   const k = counts.length
-  // 权重只取决于两次评分的距离。只保留边际与各类别的期望分歧。
+  // Disagreement weights depend only on category distance, so a single vector suffices.
   const distances = counts.map((_, i) => {
     if (weight === 'none') return Number(i !== 0)
     const d = i / (k - 1)
@@ -53,7 +56,7 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
     )
   const ratio = obs / exp
   const value = 1 - ratio
-  // 多项分布的 delta 法。梯度的加权均值为 obs / exp，可直接累计中心化平方和。
+  // The multinomial delta-method gradient has weighted mean obs / exp. Center before squaring.
   let variance = 0
   for (let i = 0; i < k; i++) {
     for (let j = 0; j < k; j++) {
@@ -77,7 +80,10 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
   }
 }
 
-/** One numeric column per item. Reverse-scored items use zero-based indices. */
+/**
+ * Use one numeric column per item. Indices in `reverse` start at 0.
+ * 每道题一列数值，`reverse` 中的反向题索引从 0 开始。
+ */
 export function itemAnalysis(
   data: number[][],
   { lower, upper, reverse = [] }: { lower: number; upper: number; reverse?: number[] },
@@ -135,7 +141,7 @@ export function itemAnalysis(
   const alpha = (k / (k - 1)) * (1 - sv / vt)
   const sorted = sortedCopy(total)
   const m = Math.max(1, Math.round(n * 0.27))
-  // 截点并列时按人数平分权重。两端可能落在同一个分值上。
+  // Ties share the remaining tail weight equally, even when both tails have the same cutoff.
   function tailWeight(index: number, direction: number) {
     const cutoff = sorted[index]
     let first = index,
@@ -157,7 +163,7 @@ export function itemAnalysis(
       rest[j] = total[j] - shifted
       contrast += weights[j] * shifted
     }
-    // 每列和总分均相对首例计分，rest[0] 恒为零。
+    // Item and total scores both use the first observation as origin, so rest[0] is zero.
     const center = meanOffset(rest)
     let squares = 0,
       cross = 0
@@ -196,7 +202,10 @@ import { pairedCorrelation } from './core/reliability/corr.ts'
 import { spearmanBrown } from './core/reliability/half.ts'
 import { intraclass } from './core/reliability/icc.ts'
 
-/** Raw Cronbach's alpha. Supply item columns in their scored direction. */
+/**
+ * Compute raw Cronbach’s α from item columns after reverse scoring.
+ * 用已完成反向计分的各题得分列计算未标准化的 Cronbach’s α。
+ */
 export function cronbachAlpha(items: number[][]) {
   return new AlphaReliability(items).alpha[0]
 }
@@ -206,12 +215,15 @@ export function testRetest(x: number[], y: number[]) {
   return pairedCorrelation(x, y)
 }
 
-/** Spearman–Brown corrected reliability for two sets of half scores. */
+/**
+ * Apply the Spearman–Brown correction to the correlation between half scores.
+ * 对两半测验得分的相关系数作 Spearman–Brown 校正。
+ */
 export function splitHalf(x: number[], y: number[]) {
   return spearmanBrown(testRetest(x, y))
 }
 
-/** One column per rater, aligned by subject. */
+/** Use one column per rater, with subjects in the same order. 每名评分者一列，各列的被试顺序须一致。 */
 export function icc(ratings: number[][]) {
   columns(ratings, 2, 3)
   return intraclass(ratings)

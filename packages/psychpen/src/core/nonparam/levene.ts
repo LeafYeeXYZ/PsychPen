@@ -4,31 +4,19 @@ import { isNegligibleSS } from '../center.ts'
 import { f2p } from '../distribution/index.ts'
 
 /**
- * Levene's test for homogeneity of variances
- *
- * Levene 检验 (用于检验方差齐性)
+ * Levene’s test for equal variances across at least two groups with at least two observations each.
+ * Levene 方差齐性检验。至少需要两组，每组至少两个观测值。
  * @see https://en.wikipedia.org/wiki/Levene%27s_test
  */
 export class LeveneTest {
   /**
-	 * Levene's test for homogeneity of variances
-	 *
-	 * Levene 检验 (用于检验方差齐性)
-	 * @param value dependent variable
-	 * @param group independent variable
-	 * @param center center method, default is 'mean'
-	 * @returns Levene's test result
-	 * @example
-	 * ```typescript
-
-	 * const value = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-	 * const group = ['A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'C', 'C']
-	 * const levene = new LeveneTest(value, group)
-	 * console.log(levene.p, levene.w)
-	 * ```
-	 * @throws {Error} length of value and group should be equal
-	 * @see https://en.wikipedia.org/wiki/Levene%27s_test
-	 */
+   * @param value - Finite observations. 有限观测值。
+   * @param group - One group label per observation. 与观测值一一对应的组别标签。
+   * @param center - Group mean (default) or median for absolute deviations.
+   * 计算绝对离差时使用的组内均值（默认）或中位数。
+   * @throws If absolute deviations have no within-group variation across all groups.
+   * 所有组的绝对离差均无组内变异时抛出异常。
+   */
   constructor(value: number[], group: (string | number)[], center: 'mean' | 'median' = 'mean') {
     const n = value.length
     if (n !== group.length)
@@ -68,8 +56,8 @@ export class LeveneTest {
             'Each group needs at least two valid numeric observations',
           ),
         )
-      // 先在组内移原点并缩放。两个观测（或等频的两种取值）变为 0 和 1，
-      // 即使原数据带有很大的偏移量，绝对离差也都恰为 0.5。
+      // Local scaling maps two equally frequent values to 0 and 1, preserving exact
+      // absolute deviations of 0.5 even with a large common offset.
       const origin = min(raw)
       const range = max(raw) - origin
       if (!Number.isFinite(range))
@@ -91,7 +79,7 @@ export class LeveneTest {
       this.groupsMeanC.push(distanceMean * range)
       this.groupsMedianC.push(median(distances) * range)
     }
-    // 组间比较必须恢复相同的量纲。统一除以最大极差，避免平方时溢出或下溢。
+    // Restore a common scale across groups while limiting overflow and underflow when squaring.
     const scale = max(ranges) || 1
     const within = sum(errors.map((error, i) => error * (ranges[i] / scale) ** 2))
     if (!(within > 0))
@@ -111,88 +99,32 @@ export class LeveneTest {
       )
     this.p = f2p(this.w, this.dfB, this.dfW)
   }
-  /**
-   * Raw values
-   *
-   * 原始数据
-   */
+  /** Raw observations by group. 各组原始观测值。 */
   valuesR: number[][]
-  /**
-   * Centered values
-   *
-   * 中心化数据
-   */
+  /** Absolute deviations from each group’s center. 各组观测值相对组内中心的绝对离差。 */
   valuesC: number[][]
-  /**
-   * Groups
-   *
-   * 分组
-   */
+  /** Group labels in the order used by all group summaries. 组别标签，顺序与各组统计量一致。 */
   groups: (string | number)[]
-  /**
-   * Elements count of each group
-   *
-   * 每组的数量
-   */
+  /** Sample size per group. 各组样本量。 */
   groupsCount: number[] = []
-  /**
-   * Mean of each group (Raw values)
-   *
-   * 每组的均值 (原始数据)
-   */
+  /** Mean of each group’s observations. 各组观测值的均值。 */
   groupsMeanR: number[] = []
-  /**
-   * Median of each group (Raw values)
-   *
-   * 每组的中位数 (原始数据)
-   */
+  /** Median of each group’s observations. 各组观测值的中位数。 */
   groupsMedianR: number[] = []
-  /**
-   * Mean of each group (Centered values)
-   *
-   * 每组的均值 (中心化数据)
-   */
+  /** Mean absolute deviation per group. 各组绝对离差的均值。 */
   groupsMeanC: number[] = []
-  /**
-   * Median of each group (Centered values)
-   *
-   * 每组的中位数 (中心化数据)
-   */
+  /** Median absolute deviation per group. 各组绝对离差的中位数。 */
   groupsMedianC: number[] = []
-  /**
-   * Total degrees of freedom
-   *
-   * 总自由度
-   */
+  /** Total degrees of freedom. 总自由度。 */
   dfT: number
-  /**
-   * Between-group degrees of freedom
-   *
-   * 处理间自由度
-   */
+  /** Between-group degrees of freedom. 组间自由度。 */
   dfB: number
-  /**
-   * Within-group degrees of freedom
-   *
-   * 处理内自由度
-   */
+  /** Within-group degrees of freedom. 组内自由度。 */
   dfW: number
-  /**
-   * Center method (default is 'mean')
-   *
-   * 中心方法 (默认为 'mean')
-   */
+  /** Measure of center used for each group. 计算各组离差所用的中心统计量。 */
   center: 'mean' | 'median'
-  /**
-   * Levene's test statistic
-   *
-   * Levene 检验统计量
-   */
+  /** Levene’s W statistic. Levene 检验的 W 统计量。 */
   w: number
-  /**
-   * P-value
-   *
-   * P 值
-   */
+  /** Upper-tail F probability for W. W 对应的 F 分布右尾概率。 */
   p: number
 }

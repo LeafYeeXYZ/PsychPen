@@ -1,4 +1,3 @@
-// 可选的原生 R 数值对照。固定分段边界及随机种子，直接通过管道传递结果。
 import { execFileSync } from 'node:child_process'
 
 import { studentizedRange } from '../packages/psychpen/src/core/distribution/range.ts'

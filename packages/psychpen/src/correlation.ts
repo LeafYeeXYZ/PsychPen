@@ -9,20 +9,29 @@ import { ranks, spearman as ranked } from './core/nonparam/rank.ts'
 import { tx } from './locale.ts'
 import { checkAlpha, columns } from './validation.ts'
 
-/** Pearson r with a two-sided t test and a Fisher interval for n ≥ 4. */
+/**
+ * Pearson’s r with a two-sided t test. The Fisher confidence interval requires n ≥ 4.
+ * 报告 Pearson 相关系数和双侧 t 检验结果。Fisher 置信区间要求 n ≥ 4。
+ */
 export function pearson(x: number[], y: number[], alpha = 0.05) {
   columns([x, y], 2, 3)
   checkAlpha(alpha)
   return new PearsonCorrTest(x, y, alpha)
 }
 
-/** Average ranks for ties. Exact two-sided p when n ≤ 9 without ties. */
+/**
+ * Spearman’s ρ uses average ranks for ties. The two-sided p-value is exact for n ≤ 9 without ties.
+ * Spearman 秩相关对并列值取平均秩。无并列且 n ≤ 9 时给出精确双侧 p 值。
+ */
 export function spearman(x: number[], y: number[]) {
   columns([x, y], 2, 3)
   return ranked(ranks(x), ranks(y))
 }
 
-/** Two standardized residual vectors after projecting out the same controls. */
+/**
+ * Test partial correlation using unit-length residuals from the same set of controls.
+ * 用剔除相同控制变量后归一化为单位长度的残差向量检验偏相关。
+ */
 export function partialTest(first: Float64Array, second: Float64Array, df: number) {
   if (df < 1 || first.length !== second.length)
     throw new RangeError(tx('请检查自由度与样本量', 'Check degrees of freedom and sample size'))
@@ -49,7 +58,10 @@ export function partialCorrelation(x: number[], y: number[], controls: number[][
   return partialTest(a, b, n - controls.length - 2)
 }
 
-/** Independent groups. The contrast is first minus second. */
+/**
+ * Compare independent correlations using Fisher’s z. The difference is the first r minus the second.
+ * 用 Fisher z 变换比较两独立组的相关系数。差值为第一组的 r 减去第二组的 r。
+ */
 export function compareCorrelations(first: [number[], number[]], second: [number[], number[]]) {
   const groups = [first, second].map(([x, y]) => {
     if (x.length < 4)

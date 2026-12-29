@@ -1,5 +1,5 @@
-# 先用 MASS/nnet 拟合，再对直接类别概率得到的得分做复步微分。
-# 在原量纲上求观测信息，不使用 TypeScript 的分块 Hessian 或标准化。
+# Use complex-step derivatives of the score on the original scale to check
+# the observed information independently of the standardized block Hessian.
 emit <- function(...) cat(sprintf("%.17g", c(...)), "\n")
 check <- function(d,x,ordered) {
   x <- as.matrix(x)

@@ -27,7 +27,10 @@ export function validateColumns(
   }
 }
 
-/** 表单顺序提示、助手预检和实际绘图必须使用相同的完整样本与分组。 */
+/**
+ * Group complete cases across all selected variables and sort the group keys.
+ * 仅对所选变量均完整的记录分组，并对组名排序。
+ */
 export function barGroups(
   rows: DataRow[],
   group: string | undefined,
@@ -63,7 +66,10 @@ export function barGroups(
   return { groups, keys: sortGroupLabels(groups.keys(), numeric) }
 }
 
-/** 两列按行配对，与绘图时过滤缺失值的方式保持一致。 */
+/**
+ * Count complete Q–Q pairs, clamped to the range from 4 to `maxQQDots`.
+ * 统计 Q–Q 图的完整配对数，将结果限制在 4 到 `maxQQDots` 之间。
+ */
 export function qqDotCount(rows: DataRow[], xVar?: string, yVar?: string) {
   const names = [xVar, yVar].filter((v): v is string => v !== undefined && v !== normalAxis)
   let count = 0
@@ -101,7 +107,7 @@ export function pieSlices(rows: DataRow[], variable: string, labels?: string[]) 
   }))
 }
 
-/** Custom ordering is only practical for a small set of levels. */
+/** Return no ordering options for more than 150 levels. 超过 150 个水平时不提供排序选项。 */
 export function groupChoices(rows: DataRow[], column?: string) {
   if (!column) return []
   const keys = new Set<string>()

@@ -6,7 +6,6 @@ export const density = (x: number) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Mat
 export const normalQuantile = p2z
 
 export function ordinalColumn(values: ArrayLike<number>) {
-  // The number of levels is bounded even when the survey has millions of rows.
   const distinct = new Set<number>()
   for (let i = 0; i < values.length && distinct.size <= 8; i++) distinct.add(values[i])
   const levels = [...distinct].toSorted((a, b) => a - b)
@@ -40,7 +39,7 @@ function thresholds(counts: number[], n: number) {
   })
 }
 
-// Plackett 恒等式。令 ρ = sin θ 后被积函数在两端有界，以 Gauss–Legendre 求积。
+// Substituting ρ = sin θ in Plackett’s identity keeps the integrand bounded at both endpoints.
 const nodes = [
   0.09501250983763744, 0.2816035507792589, 0.4580167776572274, 0.6178762444026438,
   0.755404408355003, 0.8656312023878318, 0.9445750230732326, 0.9894009349916499,
@@ -79,7 +78,10 @@ export function jointDensity(x: number, y: number, rho: number) {
   return Math.exp((rho * x * y - (x * x + y * y) / 2) / v) / (2 * Math.PI * Math.sqrt(v))
 }
 
-/** 有限阈值网格加最后的边际。对累计概率和导数同做相邻差分。 */
+/**
+ * Return cell probabilities and their derivatives with respect to ρ for two sets of finite thresholds.
+ * 根据两组有限阈值，返回各单元格的概率及其对 ρ 的导数。
+ */
 export function cells(x: number[], y: number[], rho: number) {
   const px = x.map(z2p),
     py = y.map(z2p)
@@ -115,7 +117,7 @@ export function polychoric(
   observed?: number[][],
 ) {
   const n = x.codes.length
-  // 相关估计可能校正空格。计算影响函数时仍需原始频数。
+  // The influence function needs the original counts even if empty cells are adjusted.
   const counts = observed ? observed.map((row) => row.slice()) : pairCounts(x, y)
   let a = x.thresholds,
     b = y.thresholds
@@ -136,7 +138,7 @@ export function polychoric(
     counts[0].length === 2 &&
     counts.some((row) => row.includes(0))
   ) {
-    // 保持两个边际不变的 2 × 2 连续性校正。
+    // Opposite adjustments on the two diagonals preserve both margins.
     const offset = counts[0][0] === 0 || counts[1][1] === 0 ? 0.5 : -0.5
     counts[0][0] += offset
     counts[1][1] += offset
@@ -152,7 +154,7 @@ export function polychoric(
           sum += (counts[i][j] * derivative[i][j]) / Math.max(table[i][j], 1e-100)
     return sum
   }
-  // 用相邻两次得分做割线插值。越界或进展过小时改用二分，保留根的区间。
+  // Bisection keeps the root bracketed if a secant step overshoots.
   let low = -0.999999,
     high = 0.999999,
     rho = 0,

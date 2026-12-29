@@ -1,4 +1,4 @@
-// 量表常有大量并列整数分。限制计数数组的长度，避免为稀疏取值分配大块内存。
+// Cap the bin count to avoid allocating a large array for sparse integer scores.
 export function integerCounts(values: ArrayLike<number>) {
   if (values.length < 32) return
   const limit = Math.min(values.length, 4096)

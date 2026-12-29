@@ -128,7 +128,7 @@ const samples = [
   [6, 6.5, 7, 7.5, 8, 8.5],
 ]
 describe('Welch 与 Games–Howell', () => {
-  // tests/benchmarks/precision/studentized_range.py，100 位与 150 位独立复算。
+  // tests/benchmarks/precision/studentized_range.py, checked at 100 and 150 decimal digits.
   it.each([
     [2, 2, 3, 6.084869844593311, 0.1679497056621563],
     [3, 2.001, 3, 8.32630624859837, 0.28827343285947954],
@@ -172,7 +172,7 @@ describe('Welch 与 Games–Howell', () => {
     expect(studentizedRange(3, 1.9).critical95()).toBeNaN()
   })
   it('无穷自由度的极远尾仍可表示', () => {
-    // q=40 时多对同时越界的贡献低于双精度舍入误差。
+    // At q = 40, simultaneous exceedances contribute less than binary64 rounding error.
     const single = t2p(40 / Math.SQRT2, Infinity)
     expect(Math.abs(studentizedRange(4, Infinity).p(40) / (6 * single) - 1)).toBeLessThan(1e-12)
   })

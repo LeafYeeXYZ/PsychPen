@@ -101,7 +101,7 @@ function sum(a?: number, b?: number) {
   return a === undefined || b === undefined ? undefined : count(a + b)
 }
 
-/** 同一次请求的用量可能分片或重复上报，只更新有效字段。缓存命中已计入输入。 */
+// Usage reports can overlap or arrive in fragments. Prompt totals already include cache hits.
 function readUsage(usage: CompletionUsage, value: unknown) {
   if (!isRecord(value)) return
   const details = value.prompt_tokens_details ?? value.input_tokens_details
@@ -145,7 +145,10 @@ function readDelta(value: unknown): AcceptedChatChunk['choices'][number]['delta'
   return delta
 }
 
-/** 只有在成功得到终止 choice 之后，回合才可被保存或执行工具 */
+/**
+ * Call `complete` before saving the reply or executing tools to reject incomplete streams.
+ * 保存回复或执行工具前调用 `complete`，拒绝未完整结束的响应流。
+ */
 export class ChatCompletionState {
   private finishReason: 'stop' | 'tool_calls' | null = null
   readonly usage: CompletionUsage = {}

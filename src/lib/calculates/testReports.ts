@@ -21,7 +21,10 @@ export type SampleOptions = {
 export type OneLinearOptions = { x: string; y: string }
 export type MediationOptions = Pick<MediationInput, 'x' | 'm' | 'y' | 'B' | 'seed'>
 
-/** 正态性和方差齐性检验按列分别剔除缺失值，回归和中介模型才要求完整行。 */
+/**
+ * For normality and variance tests, omit missing values separately in each column.
+ * 正态性和方差齐性检验按列分别剔除缺失值。
+ */
 function samples(rows: DataRow[], { type, variable, group, variables }: SampleOptions) {
   if (type === 'paired') {
     if (!variables?.length) throw new Error(tx('请选择变量', 'Select variables'))
@@ -100,7 +103,7 @@ ${table.join('\n')}
 export function leveneReport(rows: DataRow[], values: SampleOptions) {
   const { data, labels, labelTitle, subject, scope } = samples(rows, values)
   const { center = 'mean' } = values
-  // 用序号标识样本，保留用户的选择顺序或统一的分组顺序。
+  // Index codes preserve the sample order used in the report.
   const groups = data.flatMap((sample, i) => sample.map(() => i))
   const m = new LeveneTest(data.flat(), groups, center)
   return `

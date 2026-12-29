@@ -1,6 +1,5 @@
 import { latentModel, type LatentInput } from '../packages/psychpen/src/core/latent/index.ts'
 import type { Matrix } from '../packages/psychpen/src/core/matrix.ts'
-// node tests/latentReference.ts，用本机 R 重建参照。无需启动浏览器或连接外部服务。
 import { adjust } from '../src/lib/calculates/adjust.ts'
 import { comparisons, reference } from './numericReference.ts'
 

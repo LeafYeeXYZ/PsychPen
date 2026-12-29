@@ -28,7 +28,7 @@ export const useStates = create<GlobalState>()((set, get) => {
         if (mode) localStorage.setItem('psychpen-theme', mode)
         else localStorage.removeItem('psychpen-theme')
       } catch {
-        /* 禁用站点存储时仅切换当前页面 */
+        // Keep the theme in memory when site storage is unavailable.
       }
     },
   }

@@ -31,7 +31,7 @@ function streamWithUsage(promptTokens: number, ...calls: ReturnType<typeof call>
     : { content: '完毕' }
   const chunk = {
     choices: [{ index: 0, delta, finish_reason: calls.length ? 'tool_calls' : 'stop' }],
-    // 同一轮覆盖有、无用量信息的请求，输入和命中数均应留在本机。
+    // Token counts must stay local even when only some responses in a turn report usage.
     usage: calls.length
       ? { prompt_tokens: promptTokens, prompt_cache_hit_tokens: 8192 }
       : undefined,
@@ -50,7 +50,7 @@ interface SentRequest {
   tools: unknown
 }
 
-// 每批调用后必须紧跟全部回执。停止、拒绝和错误同样不能让下轮请求出现孤立的调用。
+// Even cancelled, denied or failed calls need matching replies before the next request.
 function checkReceipts(messages: SentMessage[]) {
   const pending: string[] = []
   for (const message of messages) {

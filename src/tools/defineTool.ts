@@ -3,7 +3,10 @@ import { z } from 'zod'
 
 import type { Funcs } from './enum'
 
-/** 从运行时校验规则生成工具参数。含可省略字段的工具不能声明所有字段必填的严格模式。 */
+/**
+ * Derive tool parameters from the input schema. Optional fields disable strict mode.
+ * 根据输入校验规则生成工具参数。存在可选字段时禁用严格模式。
+ */
 export function defineTool<N extends Funcs, S extends z.ZodObject>(
   name: N,
   label: string,

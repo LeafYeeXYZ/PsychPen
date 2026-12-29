@@ -122,7 +122,7 @@ function Distribution({ student }: { student: boolean }) {
     }
   }
   const tick = useEffectEvent(() => {
-    // 页面已切换或用户刚暂停时，不让旧计时器覆盖新的助手操作。
+    // A late tick could overwrite a newer demo started by the assistant.
     if (running && useUtility.getState().demo === demo) update({ samples: speed })
   })
   useEffect(() => {

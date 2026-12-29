@@ -1,4 +1,7 @@
-"""Independent references for the binary64 inputs written by data.R."""
+"""Compute reference values from the binary64 inputs written by data.R.
+
+用 data.R 写入的双精度浮点数据计算参考值。
+"""
 
 import csv
 import struct

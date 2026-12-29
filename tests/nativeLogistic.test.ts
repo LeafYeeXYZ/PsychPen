@@ -165,7 +165,7 @@ describe('有序与多项 Logistic', () => {
     expect(b.test[1][2]).toBeCloseTo(Math.sqrt(4 / 30), 12)
   })
   it('在二组频数表上直接核对比例优势方向与相对风险比', async () => {
-    // 两组在两个分割点的累积优势依次为 1:1、3:1 和 1:3、1:1。
+    // The cumulative odds at the two cutpoints are 1:1 and 3:1 in group 0, 1:3 and 1:1 in group 1.
     const d = [60, 30, 30, 30, 30, 60].flatMap((n, j) => Array<number>(n).fill(j % 3))
     const xg = d.map((_, i) => Number(i >= 120))
     const a = await categoricalLogit(d, [xg], 3, true, pause)
@@ -177,7 +177,7 @@ describe('有序与多项 Logistic', () => {
     expect(m.test[3][1]).toBeCloseTo(Math.log(4), 11)
   })
   it('最后一步按两组频数的解析解核对阈值、截距和斜率', async () => {
-    // 反转两组频数，两个分割点的累积优势比相同，两个模型都能精确拟合。
+    // Reversing the counts gives equal odds ratios at both cutpoints, so both models fit exactly.
     const d = [4, 12, 2, 2, 12, 4].flatMap((n, j) => Array<number>(n).fill(j % 3))
     const group = d.map((_, i) => Number(i >= 18))
     const ordinal = await categoricalLogit(d, [group], 3, true, pause)

@@ -2,8 +2,8 @@ import { tx } from '../../locale.ts'
 import { sortedCopy } from '../base.ts'
 import { p2z, z2p } from '../distribution/z.ts'
 
-// Royston AS 181 / R94，系数参照 R stats 的 swilk.c（R Core Team，GPL-2.0-or-later）。
-// 只存对称权重的正半边。前一或两项采用小样本修正，余项统一缩放至单位长度。
+// Royston AS 181 / R94. Coefficients from R stats, swilk.c (R Core Team, GPL-2.0-or-later).
+// Store only the positive half. After correcting the outer weights, rescale the rest to preserve unit norm.
 function weights(n: number) {
   const a = new Float64Array(Math.floor(n / 2))
   let ss = 0
@@ -42,7 +42,10 @@ function probability(n: number, logLoss: number) {
   return z2p((mean - logLoss) / sd)
 }
 
-/** 同一次报告中相邻的等长样本复用权重，不缓存样本数据。 */
+/**
+ * Creates a Shapiro–Wilk test for nonconstant samples of 3 to 5,000 observations.
+ * 创建 Shapiro–Wilk 正态性检验函数，样本须有 3 至 5000 个观测值且存在变异。
+ */
 export function shapiroWilk() {
   let size = 0
   let a: Float64Array

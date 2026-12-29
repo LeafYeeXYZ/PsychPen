@@ -1,4 +1,4 @@
-/** 只处理界面文案，不改报告正文、用户输入和数据值。 */
+/** Strip trailing punctuation from interface labels only. 仅用于去除界面标签的末尾标点。 */
 export function uiText(text: string) {
   return text.trimEnd().replace(/[。！？；：，、…!?;:,.]+$/u, '')
 }

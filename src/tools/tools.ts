@@ -33,7 +33,7 @@ export const dataChanges: ReadonlySet<string> = new Set(
   [...variableChanges, openExample].map((func) => func.name),
 )
 
-// 完整工具按固定顺序注册。是否允许操作取决于执行时的实际数据和用户确认。
+// Check data and permissions at execution time because both can change after registration.
 const funcs = [
   nav_to_data_view,
   nav_to_tools_view,

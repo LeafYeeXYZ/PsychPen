@@ -1,7 +1,8 @@
 import { c2p } from '../distribution/c.ts'
 import { gammaln, regularizedGamma } from '../distribution/utils.ts'
 
-/** 非中心 χ² 左尾。以 Poisson 众数为起点，两侧递推 Gamma 累积概率。 */
+// Start at the Poisson mode to keep the largest mixture weight at one.
+// Adjacent gamma CDF differences also give the derivative with respect to noncentrality.
 function chiProbability(x: number, df: number, ncp: number) {
   if (!(x > 0)) return { probability: 0, slope: 0 }
   const rate = ncp / 2,
@@ -49,8 +50,6 @@ function interval(x: number, df: number, groups: number, n: number, point: numbe
     if (atZero <= target) return 0
     let low = 0,
       high = Math.max(10, x - df + 12 * Math.sqrt(2 * (df + 2 * x)))
-    // dF/dλ 由相邻 Gamma 累积概率之差给出，复用同一轮 Poisson 递推。
-    // 牛顿步超出括区间时退回二分。
     let lambda = Math.max(x - df, 1)
     for (let i = 0; i < 64; i++) {
       const { probability, slope } = chiProbability(x, df, lambda)
@@ -92,8 +91,8 @@ export function measures(
   const cfi = denominator === 0 ? 1 : 1 - excess / denominator
   const den = (baseline.chi - baseline.df) * df
   const tli = df > 0 && den !== 0 ? 1 - ((chi - df) * baseline.df) / den : 1
-  // lavaan 的 scaled RMSEA 区间。MLR 以原始 χ² 和 tr(UΓ) 反演，
-  // WLSMV 以平移缩放后的 χ² 和模型自由度反演，分母与点估计相同。
+  // Match lavaan's scaled RMSEA intervals. Invert raw χ² with tr(UΓ) for MLR
+  // and the scaled, shifted χ² with model degrees of freedom for WLSMV.
   const rmseaN = ordinal ? n - groups : n
   const intervalChi = ordinal ? chi : test.raw
   const intervalDf = ordinal ? df : df * test.scale

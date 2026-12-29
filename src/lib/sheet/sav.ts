@@ -17,7 +17,6 @@ export function parseSav(file: ArrayBuffer) {
   const view = new DataView(file)
   const decoder = new TextDecoder()
   let offset = 0
-  // 所有顺序读取都先核对长度。数值列复用原文件的视图，避免逐单元格复制字节。
   function take(size: number) {
     if (!Number.isSafeInteger(size) || size < 0 || size > file.byteLength - offset)
       throw new Error(
@@ -46,7 +45,7 @@ export function parseSav(file: ArrayBuffer) {
   if (compression !== 0 && compression !== 1)
     throw new Error(tx('不支持这种 SPSS 压缩方式', 'Unsupported SPSS compression'))
 
-  // 值标签按文件内 8 字节槽位编号。长文本的续槽不产生新变量。
+  // Value labels refer to 8-byte slots. Long strings span multiple slots but form one variable.
   const columns: Column[] = []
   const slots = new Map<number, Column>()
   let record = int()
@@ -116,7 +115,6 @@ export function parseSav(file: ArrayBuffer) {
     const n = count()
     const length = size * n
     const start = take(length)
-    // 跳过未使用的扩展记录，保留数值编码、测量尺度和长变量名。
     if (type === 3) {
       if (length !== 32) throw new Error(tx('SAV 整数编码记录异常', 'Invalid SAV integer encoding'))
       little = view.getInt32(start + 24, true) !== 1
@@ -156,7 +154,7 @@ export function parseSav(file: ArrayBuffer) {
   if (new Set(fields.map((f) => f.name)).size !== fields.length)
     throw new Error(tx('SAV 变量名重复', 'Duplicate SAV variable name'))
 
-  // 压缩流每 8 条指令组成一个块，指令 253 后另有 8 字节原始值。
+  // Each block has eight command bytes followed by one 8-byte payload per code 253.
   let command = 0,
     end = 0
   function nextCode() {
@@ -185,7 +183,7 @@ export function parseSav(file: ArrayBuffer) {
   const scratch = new Uint8Array(256)
   function readString(width: number) {
     if (!compression) return text(take(width), width).trimEnd()
-    // 中文字符可能跨越两个块，先拼好所有字节再解码。
+    // A multibyte character can span blocks, so decode only after assembling the whole string.
     for (let i = 0; i < width; i += 8) {
       const code = nextCode()
       if (code === 253) scratch.set(new Uint8Array(file, take(8), 8), i)

@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-/** 展开时沿用同一份报告或图表，返回时保留表单和计算结果。 */
+/**
+ * Expands the current result without resetting the form or recomputing the analysis.
+ * 展开当前结果，保留表单状态，无需重新计算。
+ */
 export function useResultView(busy: boolean, hasResult: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   const previous = useRef(false)

@@ -2,7 +2,7 @@ import { tx } from '../../locale.ts'
 import { p2t, t2p } from './t.ts'
 import { z2p } from './z.ts'
 
-// Gauss–Legendre 求积，牛顿法求正根，再利用对称性补全区间。
+// Symmetry lets us solve for only the positive Gauss–Legendre nodes for even n.
 function quadrature(n: number) {
   const nodes = new Float64Array(n),
     weights = new Float64Array(n)
@@ -28,14 +28,14 @@ function quadrature(n: number) {
   return { nodes, weights }
 }
 
-// 三组时去掉共同均值后剩下二维各向同性正态。六个方向各占 60°，
-// 用对称性只积半个扇区。径向与卡方尺度可直接积掉。
+// Centering three normals leaves an isotropic plane with six equivalent 60° sectors.
+// Integrating out the radius and chi-square scale leaves half a sector by symmetry.
 const sector = quadrature(12)
 const angles = sector.nodes.map((x) => Math.tan(((x + 1) * Math.PI) / 12))
 function three(q: number, df: number) {
   const { log, r } = tilt(q, df)
   if (log < -750) return 0
-  // 极小右尾的质量集中在角度 0 附近，按有效极差细分。
+  // In the far tail, the angular mass concentrates near zero.
   const parts = Math.max(1, Math.ceil(r / 6))
   let sum = 0
   for (let part = 0; part < parts; part++) {
@@ -51,7 +51,7 @@ function three(q: number, df: number) {
   return combine(log, sum / (2 * parts))
 }
 
-// 将极差的主要衰减项提到积分外。log = log(a^df)，r = q a。
+// Factor out the dominant decay a^df and integrate at the scaled range r = q a.
 function tilt(q: number, df: number) {
   if (df === Infinity) return { log: (-q * q) / 4, r: q }
   const x = (q * q) / 2 / df
@@ -63,21 +63,20 @@ function tilt(q: number, df: number) {
   return { log: (-df / 2) * Math.log1p(x), r: q / Math.sqrt(1 + x) }
 }
 
-// 避免先算极小的指数项时提前下溢。
+// Combine the factors in log space if the exponential alone could underflow.
 function combine(log: number, h: number) {
   return log < -700 ? Math.exp(log + Math.log(h)) : Math.exp(log) * h
 }
 
-// 对最大值 x 条件化。给定其余 k−1 个值均小于 x，至少一个落在 x−r
-// 以下的概率为 1−(1−Φ(x−r)/Φ(x))^(k−1)。直接算右尾，避免 1−CDF 相消。
-// 正态极差的尾概率乘 exp(r²/4) 后缓慢变化，只依赖组数，可跨自由度复用。
+// Given maximum x, P(range > r) = 1 − (1 − Φ(x−r)/Φ(x))^(k−1). Computing it directly
+// avoids subtracting a CDF near 1. Scaling by exp(r²/4) yields a slowly varying function
+// that can be reused across degrees of freedom.
 const resolution = 32
 const offset = 32 * resolution
 const normal = new Float64Array(2 * offset + 1)
 function cdf(i: number) {
   return (normal[offset + i] ||= z2p(i / resolution))
 }
-// 只缓存最近用到的少数组数，避免不同数据集使缓存无限增长。
 const tables = new Map<number, { values: Float64Array; density: Float64Array }>()
 function interpolationWeights(order: number) {
   const weights = new Float64Array(order)
@@ -100,16 +99,16 @@ function normalRange(k: number) {
   const barycentric = k <= 256 ? standard : manyGroups
   const order = barycentric.length
   const step = k <= 16 ? 4 : k <= 256 ? 3 : k <= 10000 ? 2 : 1
-  // 近零时还要覆盖 k 个正态变量最大值的右尾。
+  // Even at r ≈ 0, the grid must cover the upper tail of the maximum of k normals.
   const end = (k <= 256 ? 9 : 12) * resolution
   function entry(i: number): number {
-    // 原点附近的插值延拓：普通极差 CDF 的解析延拓满足 F(−r)=(−1)^(k−1)F(r)。
+    // Extend the range CDF analytically for interpolation near zero via F(−r) = (−1)^(k−1) F(r).
     if (i < 0) return k % 2 ? entry(-i) : 2 * Math.exp((i / resolution) ** 2 / 4) - entry(-i)
     if (!i) return 1
     if (values[i]) return values[i]
     const r = i / resolution
     let sum = 0
-    // 两侧正态密度的乘积集中在 r/2 附近。
+    // The product of the two normal densities peaks at r/2.
     const center = Math.round(i / 2)
     for (let j = center - 8 * resolution; j <= center + end; j += step) {
       const x = j / resolution
@@ -122,7 +121,7 @@ function normalRange(k: number) {
     return values[i]
   }
   return (r: number) => {
-    // 极远尾中两对同时越界的贡献可忽略，单对的正态尾用 Mills 连分式。
+    // Joint exceedances are negligible here. Use the Mills ratio for a single pair.
     if (r >= 24) {
       const x = r / Math.SQRT2
       let rest = 0
@@ -131,7 +130,7 @@ function normalRange(k: number) {
     }
     if (r < 1e-9) return 1
     const u = r * resolution
-    // 局部等距节点的重心插值，交替二项式系数就是插值权重。
+    // On an equally spaced grid, barycentric weights are alternating binomial coefficients.
     const start = Math.floor(u) - order / 2 + 1
     let sum = 0,
       weight = 0
@@ -147,7 +146,7 @@ function normalRange(k: number) {
   }
 }
 
-// Gauss–Hermite 正半轴节点与归一化权重，大自由度时按峰附近的高斯项求积。
+// Positive Gauss–Hermite nodes and normalized weights for the narrow peak at large df.
 const hermite = [
   [2.930637420257244, 0.00011261453837536777],
   [1.981656756695843, 0.009635220120788266],
@@ -155,16 +154,16 @@ const hermite = [
   [0.3811869902073221, 0.37301225767907736],
 ]
 
-// S(r) = exp(−r²/4) H(r)。将指数项并入卡方密度并重新定标后，
-// P(Q>q) = a^df E[H(q a s)]，a = (1+q²/(2df))^(−1/2)，df s² ~ χ²(df)。
-// 在 log(s) 上用等距梯形求积。密度以 0 为峰，归一化时消去 Gamma 常数。
+// Write the normal range tail as exp(−r²/4) H(r). Absorb the exponential into the
+// chi-square density to obtain P(Q > q) = a^df E[H(q a s)], where df s² ~ χ²(df)
+// and a = (1 + q²/(2df))^(−1/2). Normalizing the weights cancels the gamma constant.
 function mixture(k: number, df: number) {
   const scaled = normalRange(k)
   const scales: number[] = [],
     weights: number[] = []
   let total = 0
   function add(u: number, factor: number) {
-    // u 很小时保留二阶项，避免自由度很大时的相消。
+    // Preserve the quadratic term near zero, where cancellation is amplified by large df.
     const exponent =
       Math.abs(u) < 1e-4
         ? -u * u * (1 + u * (2 / 3 + u * (1 / 3 + (2 * u) / 15)))
@@ -186,7 +185,8 @@ function mixture(k: number, df: number) {
       add(-u, factor)
     }
   } else {
-    // u=t−(exp(−2t)−1)/8 压缩小自由度下很长的左尾，同时计入雅可比。
+    // The substitution u = t − (exp(−2t)−1)/8 compresses the long left tail at small df.
+    // Its Jacobian is 1.25 + 2e.
     const step = Math.min(0.105 / Math.log(k), 0.39 / Math.sqrt(df))
     for (const sign of [-1, 1]) {
       for (let i = sign < 0 ? 1 : 0; ; i++) {
@@ -205,6 +205,12 @@ function mixture(k: number, df: number) {
   }
 }
 
+/**
+ * Returns the upper-tail probability function and 95th percentile function for the studentized range.
+ * 返回学生化极差分布的右尾概率函数和第 95 百分位数计算函数。
+ * @param k - Number of groups, at least 2. 组数，至少为 2。
+ * @param df - Degrees of freedom, at least 2. 自由度，至少为 2。
+ */
 export function studentizedRange(k: number, df: number) {
   const valid = Number.isSafeInteger(k) && k >= 2 && df >= 2
   const tail = valid && k > 3 ? mixture(k, df) : undefined
@@ -218,7 +224,7 @@ export function studentizedRange(k: number, df: number) {
   function critical95() {
     if (!valid) return NaN
     if (k === 2) return Math.SQRT2 * p2t(0.05, df)
-    // 以 log P 作割线迭代，保留包围区间，越界时退回二分。
+    // Bisect if a secant step on the log probability leaves the finite bracket.
     let low = 0,
       high = Infinity
     let x = 0,

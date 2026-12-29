@@ -1,7 +1,7 @@
 import { SANDBOX_LIMITS } from './limits'
 import { SANDBOX_PATH } from './paths'
 
-/** 仅包含受信任的引导代码，模型源码通过消息传入 */
+// Keep the bootstrap trusted by passing generated code only through messages.
 const workerSource = String.raw`
 (() => {
   const send = self.postMessage.bind(self);
@@ -79,7 +79,7 @@ const workerSource = String.raw`
     return desc && hasOwn(desc, 'value') && typeof desc.value === 'string' ? desc.value : null;
   };
 
-  // 失败路径绝不调用用户对象的 toString、valueOf、getter 或 Proxy trap，防止回传卡到超时
+  // Coercion hooks, getters and proxy traps can stall error reporting.
   const toSafeText = (value, fallback) => {
     if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
       try {
@@ -285,7 +285,7 @@ const workerSource = String.raw`
       emitFailed(error);
       return;
     }
-    // 先编译再执行，此时尚未运行用户代码，编译期 SyntaxError 可安全转文本
+    // Syntax errors are safe to format before any user code runs.
     let run;
     try {
       run = new AsyncFunction('data','vars',message.code);
@@ -309,7 +309,7 @@ const workerSource = String.raw`
 `
 
 export function sandboxBridge(): string {
-  // Blob Worker 继承本文档的 CSP 和不透明源，只有以 sandbox iframe 加载时才启动
+  // The blob worker inherits the CSP and opaque origin of the sandboxed frame.
   return `
     (() => {
       if (window.origin !== 'null' || parent === window) return;

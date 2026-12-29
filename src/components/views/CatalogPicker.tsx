@@ -87,7 +87,7 @@ export function CatalogPicker<T extends CatalogMethod>({
   }, [open])
   useLayoutEffect(() => {
     if (!open) return
-    // 触屏打开时不唤起软键盘。键盘用户可以直接输入缩写或按方向键。
+    // Focusing the search field on touch devices would open the on-screen keyboard.
     if (matchMedia('(pointer: fine)').matches) search.current?.focus({ preventScroll: true })
     else
       choices.current

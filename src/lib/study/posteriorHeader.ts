@@ -1,6 +1,6 @@
 import { tx, type Translate } from '../locale'
 
-// 分类表可能来自另一种语言的历史分析。
+// A saved classification table may use a different language from the current page.
 export function posteriorHeader(count: number, tr: Translate = tx) {
   return [
     tr('筛选后行号', 'Filtered row'),

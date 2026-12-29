@@ -58,7 +58,7 @@ export function ImportData() {
         : tr('正在加载{0}', 'Loading {0}', sampleName(example)),
     )
     try {
-      // 读文件时并行准备工作区，空首页不加载统计与表格控件。
+      // Defer workspace modules until import starts to keep the landing page lightweight.
       const [{ rows, large, fields }] = await Promise.all([
         loadRows(file, signal, example),
         import('../../lib/calculates/pipeline'),

@@ -5,7 +5,10 @@ import { barGroups, pieSlices, qqDotCount, validateColumns } from './columns'
 import { checkRange, normalAxis } from './options'
 import type { PlotInput } from './schema'
 
-/** 在切换页面前校验字段与样本，并映射为对应表单的真实参数。 */
+/**
+ * Validate the selected columns and observations before opening the plot form.
+ * 打开绘图表单前校验所选列和观测值。
+ */
 export function plotFields(plot: PlotInput, cols: Variable[], rows: DataRow[]) {
   if (!rows.length)
     throw new Error(tx('筛选后没有可用于绘图的数据', 'No rows to plot after filtering.'))

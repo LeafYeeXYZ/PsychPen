@@ -126,7 +126,7 @@ export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[
   const terms = query.trim().split(/\s+/).map(normalize)
   const results = Object.entries(groups).flatMap(([name, items]) =>
     items.filter((item) => {
-      // 保留不同别名的边界，避免 serial parallel 连写后误命中 LPA。
+      // Joining aliases such as "serial" and "parallel" would create a false match for "LPA".
       const { summary, enSummary, aliases } = methodDetails[item]
       const text = [
         item,

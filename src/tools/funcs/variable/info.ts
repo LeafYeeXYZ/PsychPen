@@ -5,7 +5,7 @@ import type { DataRow, Variable } from '../../../types'
 import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
 
-// 只让明确列出的摘要进入模型上下文，排除原始观测及未来新增的内部字段。
+// Explicit selection keeps raw observations and future internal fields out of model context.
 const summaryKeys = [
   'name',
   'type',
@@ -44,7 +44,7 @@ export function filterSummary(expression: string) {
   const preview = { filterExpression: '', filterExpressionTruncated: true }
   let remaining = filterBytes - jsonBytes(preview)
   let end = 0
-  // 按码点计算 JSON 转义后的大小，去掉每次序列化字符串的两侧引号。
+  // Subtract the two JSON quotes around each escaped code point.
   for (const char of expression) {
     remaining -= jsonBytes(char) - 2
     if (remaining < 0) break
@@ -53,7 +53,7 @@ export function filterSummary(expression: string) {
   return { ...preview, filterExpression: expression.slice(0, end) }
 }
 
-// 在序列化前排除显然超长的内容。缺失值仅允许界面和工具支持的文本和数值。
+// Skip serialization when a field already exceeds the byte budget.
 function canMeasure(value: unknown, remaining: number) {
   if (typeof value === 'string') return value.length <= remaining
   if (Array.isArray(value)) {
@@ -83,7 +83,7 @@ function subVariables({ standard, center, discrete }: NonNullable<Variable['subV
 function summarize(col: Variable, filteredRows?: DataRow[]) {
   const summary: Summary = {}
   const omitted: SummaryKey[] = []
-  // 给省略标记、筛选后计数和分页信息留出空间，保证一页至少容纳一列。
+  // Reserve space for omission markers, filtered counts and pagination.
   let remaining = pageBytes - 512
   for (const key of summaryKeys) {
     const value = key === 'subVars' && col.subVars ? subVariables(col.subVars) : col[key]
@@ -91,7 +91,7 @@ function summarize(col: Variable, filteredRows?: DataRow[]) {
     const field = { [key]: value }
     const bytes = canMeasure(value, remaining) ? jsonBytes(field) : Infinity
     if (bytes > remaining) {
-      // 列名与设置必须完整，不可把前缀误作另一列或完整的缺失值定义。
+      // Truncation could select another column or alter a missing-value definition.
       omitted.push(key)
     } else {
       Object.assign(summary, field)

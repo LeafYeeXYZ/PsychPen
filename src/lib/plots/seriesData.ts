@@ -43,7 +43,7 @@ export interface GroupedBarOptions extends BarSettings {
   iLabel?: string[]
 }
 
-// 舍入只用于显示，坐标与误差棒使用原始精度。
+// Keep rounded labels out of coordinate and error bar calculations.
 export function formatPlotValue(value: number | null | undefined) {
   if (value == null) return '—'
   return value && Math.abs(value) < 0.0001 ? value.toExponential(3) : String(+value.toFixed(4))
@@ -51,7 +51,7 @@ export function formatPlotValue(value: number | null | undefined) {
 
 export function summarize(values: number[], statistic: Statistic) {
   if (statistic === 'count') return values.length
-  // 分组与分组变量可能没有交叉记录，保留空缺而非画成数值 0。
+  // Empty cells have a count of zero but no defined estimate.
   if (!values.length) return null
   return { mean, median, min, max, sum }[statistic](values)
 }
@@ -68,7 +68,10 @@ export function selectedColumns(values: Samples) {
   return { variables: [values.dataVar], group: values.groupVar }
 }
 
-/** 按分组变量、横轴分别聚合，避免为每个组合重复扫描整张表。 */
+/**
+ * Summarize each series by x category, optionally using only complete rows.
+ * 按横轴类别汇总各序列，可选择仅使用完整行。
+ */
 export function lineData(rows: DataRow[], values: LineOptions) {
   const { stackVar, statistic, minY, maxY } = values
   const { group, variables } = selectedColumns(values)
@@ -131,7 +134,10 @@ function barSummary(sample: number[]) {
   return { mean: average, sd }
 }
 
-/** 柱状图按完整行计算，与页面原有缺失值处理保持一致。 */
+/**
+ * Compute bar means, standard deviations and group counts from complete rows.
+ * 按完整记录计算各柱的均值、标准差和各组样本量。
+ */
 export function barData(rows: DataRow[], values: BasicBarOptions | GroupedBarOptions) {
   const grouped = 'group' in values
   const { group, variables } = grouped ? values : selectedColumns(values)
@@ -166,7 +172,7 @@ export function barData(rows: DataRow[], values: BasicBarOptions | GroupedBarOpt
   }
 }
 
-/** 仅统计有观测的二维类别组合，避免为稀疏数据构造整张笛卡尔积表。 */
+/** Summarize only observed pairs of categories. 仅汇总有观测值的类别组合。 */
 export function matrixData(
   rows: DataRow[],
   xVar: string,

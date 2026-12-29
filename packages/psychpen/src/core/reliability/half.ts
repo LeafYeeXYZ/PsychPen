@@ -26,36 +26,26 @@ function halfScores(input: number[] | number[][]) {
   const n = input[0].length
   if (input.some((item) => item.length !== n))
     throw new Error(tx('题目的样本量不一致', 'Items have different sample sizes'))
-  // 正比例缩放不影响两半的相关，直接累计各题相对首例的分差。
+  // Shifting each item preserves the correlation and avoids summing large baselines.
   const totals = Array<number>(n).fill(0)
   for (const col of input) for (let i = 0; i < n; i++) totals[i] += col[i] - col[0]
   return totals
 }
 
-/**
- * Half reliability
- *
- * 分半信度
- */
+/** Split-half reliability with Spearman–Brown correction. 经 Spearman–Brown 公式校正的分半信度。 */
 export class HalfReliability {
   /**
-   * Half reliability
-   *
-   * 分半信度
-   * @param firstHalf first half of the data set
-   * @param lastHalf last half of the data set
-   * @param group if provided, calculate the reliability between the two halves in each group
+   * @param firstHalf - First-half totals or item columns. 前半测验的总分或各题得分列。
+   * @param lastHalf - Second-half totals or item columns in the same participant order.
+   * 后半测验的总分或各题得分列，被试顺序须与前半一致。
+   * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
+   * @throws If lengths differ, either half lacks variation, or the correction is undefined.
+   * 各列长度不同、任一半测验的总分无变异或校正系数无定义时抛出错误。
    * @example
-   * ```typescript
-   * const firstHalf = Array.from({length:100},() => Math.random())
-   * const lastHalf = Array.from({length:100},() => Math.random())
-   * const group = Array.from({length:100},() => Math.random() > 0.5 ? 1 : 0)
-   * const result = new HalfReliability(firstHalf, lastHalf, group)
-   * console.log(result)
+   * ```ts
+   * const result = new HalfReliability([3, 5, 4, 7], [4, 6, 5, 7])
+   * console.log(result.r[0])
    * ```
-   * @throws {Error} firstHalf, lastHalf and group must have the same length
-   * @throws {Error} firstHalf items must have the same length
-   * @throws {Error} lastHalf items must have the same length
    */
   constructor(
     firstHalf: number[] | number[][],
@@ -69,22 +59,10 @@ export class HalfReliability {
     this.r = paired.r.map(spearmanBrown)
     this.r2 = this.r.map((value) => value ** 2)
   }
-  /**
-   * Groups
-   *
-   * 分组
-   */
+  /** Group labels in result order, or `['-']` if ungrouped. 依结果顺序列出的组别，未分组时为 `['-']`。 */
   group: (number | string)[] = ['-']
-  /**
-   * Adjusted correlation coefficient (2 * r / (1 + r))
-   *
-   * 调整后的相关系数 (2 * r / (1 + r))
-   */
+  /** Corrected reliability by group, 2r / (1 + r). 各组校正后的信度，计算式为 2r / (1 + r)。 */
   r: number[] = []
-  /**
-   * Adjusted correlation coefficient squared
-   *
-   * 调整后的相关系数平方
-   */
+  /** Squared corrected reliability by group. 各组校正后信度的平方。 */
   r2: number[] = []
 }

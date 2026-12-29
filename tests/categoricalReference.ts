@@ -1,4 +1,4 @@
-// node tests/categoricalReference.ts。保留 R 包拟合值和进一步数值求精的结果。
+// Keep both the original R estimates and the refined solutions to isolate convergence effects.
 import { execFileSync } from 'node:child_process'
 
 import { categoricalLogit } from '../packages/psychpen/src/core/regression/categorical.ts'

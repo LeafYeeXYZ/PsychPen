@@ -70,7 +70,7 @@ export async function calculatePower(v: PowerOptions, pause: Checkpoint) {
     e = effect ?? 0.3
   function at(size: number) {
     if (kind === 'correlation') {
-      // asinh(t / √df) 与 atanh(r临界) 等价，避免 r 在极端分位数处舍入到 1。
+      // asinh(t / √df) equals atanh(r_crit) without rounding an extreme critical correlation to 1.
       const critical = Math.asinh(p2t(alpha, size - 2, twoSided) / Math.sqrt(size - 2))
       const scale = Math.sqrt(size - 3)
       return (r: number) => {

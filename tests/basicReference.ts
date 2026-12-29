@@ -1,4 +1,3 @@
-// 在项目根目录运行 node tests/basicReference.ts，输入和基准值全部由本机 R 生成。
 import { execFileSync } from 'node:child_process'
 
 import { PeerAnova } from '../packages/psychpen/src/core/anova/peer.ts'

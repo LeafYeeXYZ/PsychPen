@@ -43,7 +43,7 @@ export function omega(items: (Float64Array | number[])[], factors?: number) {
   const r = correlation(items)
   checkMatrix(r)
   const { load, h } = extract(r, k, 'minres')
-  // Schmid–Leiman 的共同度在旋转前后不变。高阶载荷只用于确定总分的题目方向。
+  // Schmid–Leiman preserves communalities. Higher-order loadings only set scoring directions.
   const keys = scoringKeys(load, k)
   const total = r.reduce((s, row, i) => s + dot(row, keys) * keys[i], 0)
   const value = 1 - (r.length - sum(h)) / total
@@ -88,9 +88,9 @@ function adequacy(r: Matrix) {
   }
 }
 
-// A、B 分别为样本与模型的 Cholesky 因子。令 X = B⁻¹(A − B)，
-// 拟合函数为 X 的非对角平方和加上各对角项 d − log(1 + d)，d = (1 + x)² − 1。
-// 逐列解三角方程，避免拟合良好时迹与对数行列式相消。
+// For sample and model Cholesky factors A and B, solve X = B⁻¹(A − B) to avoid
+// cancellation between the trace and log determinant near a perfect fit.
+// Off-diagonal entries contribute x², diagonals d − log(1 + d) with d = x(2 + x).
 function discrepancy(a: Matrix, b: Matrix) {
   const x = new Float64Array(a.length)
   let value = 0

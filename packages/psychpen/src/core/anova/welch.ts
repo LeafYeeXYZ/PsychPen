@@ -39,7 +39,7 @@ export function welchAnova(samples: number[][]) {
       tx('无法估计 Welch 统计量，请检查组内方差', 'Check within-group variances for Welch’s test'),
     )
 
-  // 每对的自由度可能不同，只在本次分析内复用相同的临界值。
+  // Pair-specific degrees of freedom share a critical value only for a fixed group count.
   const critical = new Map<number, number>()
   function compare(i: number, j: number) {
     const a = groups[i],
@@ -49,7 +49,7 @@ export function welchAnova(samples: number[][]) {
     const df = 1 / ((a.v / v) ** 2 / (a.n - 1) + (b.v / v) ** 2 / (b.n - 1))
     const se = Math.sqrt(v / 2)
     const q = Math.abs(diff) / se
-    // 两组时等价于 Welch t，在 df < 2 时也可计算。
+    // For two groups the equivalent Welch t test also covers df below 2.
     if (k === 2) {
       const width = p2t(0.05, df) * Math.sqrt(v)
       return { diff, df, q, p: t2p(q / Math.SQRT2, df), low: diff - width, high: diff + width }

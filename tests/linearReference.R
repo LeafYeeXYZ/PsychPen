@@ -1,4 +1,3 @@
-# node tests/linearReference.ts 读取本脚本的样本及参照结果。与前端独立建模。
 set.seed(316)
 options(contrasts = c("contr.sum", "contr.poly"))
 emit <- function(...) cat(sprintf("%.17g", c(...)), "\n")
@@ -40,7 +39,6 @@ for (a in 2:5) for (b in 2:5) for (i in 1:4) {
   emit(1,n,a,b,0,counts,y,main,unlist(atA),unlist(atB))
 }
 
-# 将各人的时间剖面投影到正交 Helmert 对比，约简模型分别删除截距或分组。
 gg <- function(res) {
   if (NCOL(res) == 1L) return(1)
   e <- crossprod(res)
@@ -60,6 +58,8 @@ for (a in 2:5) for (b in c(2:6,9)) for (i in 1:3) {
   df <- (n-a)*(b-1)
   eps <- gg(res)
   between <- anova(lm(I(rowMeans(y)*sqrt(b))~g))
+  # In Helmert coordinates, omit the intercept to test time or the group terms
+  # to test the interaction between time and group.
   nested <- function(drop,d1) {
     reduced <- lm.fit(design[, -drop, drop=FALSE], z)
     effect(sum(reduced$residuals^2)-error,d1,error,df,eps)

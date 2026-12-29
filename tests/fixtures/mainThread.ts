@@ -1,4 +1,4 @@
-// 只供浏览器基准构建替换调度层。拟合、抽样和报告仍使用正式实现。
+// Only the scheduler changes in the benchmark. Fitting, sampling and reporting stay identical.
 import { buildMediationReport, type MediationInput } from '../../src/lib/calculates/mediationReport'
 import {
   buildProfileReport,

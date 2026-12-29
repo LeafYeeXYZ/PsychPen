@@ -6,25 +6,12 @@ import { kurtosis, skewness } from '../base.ts'
 import { z2p } from '../distribution/index.ts'
 
 /**
- * Calculate the sample kurtosis and its z value and significance
- *
- * 计算样本峰度及其 z 值和显著性
+ * Two-sided z test for zero excess kurtosis using the approximate standard error √(24/n).
+ * 用近似标准误 √(24/n) 对超额峰度是否为零做双侧 z 检验。
  */
 export class KurtosisTest {
-  /**
-	 * Calculate the sample kurtosis and its z value and significance
-	 *
-	 * 计算样本峰度及其 z 值和显著性
-	 * @param data data to be calculated
-	 * @example
-	 * ```typescript
-
-	 * const result = new KurtosisTest([5, 5, 6, 8, 5])
-	 * console.log(result)
-	 * ```
-	 * @throws {Error} the length of data must be greater than 3
-	 */
   data: number[]
+  /** @param data - At least four observations with nonzero variance. 至少四个观测值，且样本方差非零。 */
   constructor(data: number[]) {
     this.data = data
     const n = data.length
@@ -53,25 +40,12 @@ export class KurtosisTest {
 }
 
 /**
- * Calculate the sample skewness and its z value and significance
- *
- * 计算样本偏度及其 z 值和显著性
+ * Two-sided z test for zero skewness using the approximate standard error √(6/n).
+ * 用近似标准误 √(6/n) 对偏度是否为零做双侧 z 检验。
  */
 export class SkewnessTest {
-  /**
-	 * Calculate the sample skewness and its z value and significance
-	 *
-	 * 计算样本偏度及其 z 值和显著性
-	 * @param data data to be calculated
-	 * @example
-	 * ```typescript
-
-	 * const result = new SkewnessTest([1, 2, 3, 4, 5])
-	 * console.log(result)
-	 * ```
-	 * @throws {Error} the length of data must be greater than 3
-	 */
   data: number[]
+  /** @param data - At least four observations with nonzero variance. 至少四个观测值，且样本方差非零。 */
   constructor(data: number[]) {
     this.data = data
     const n = data.length

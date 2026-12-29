@@ -5,7 +5,7 @@ import { z2p } from '../distribution/z.ts'
 import { alternatives, type Alternative } from '../ttest/inference.ts'
 import { ranks } from './rank.ts'
 
-/** 配对差沿用原报告的 signif(a - b, 12)，半单位取最近的偶数。 */
+// Match signif(a − b, 12) with ties rounded to even so paired ranks stay reproducible.
 function difference(d: number) {
   const x = Math.abs(d)
   if (!Number.isFinite(x))
@@ -20,7 +20,8 @@ function difference(d: number) {
   return Math.sign(d) * (exponent > 0 ? rounded / scale : rounded * scale)
 }
 
-/** 固定观测到的平均秩。符号秩枚举正号子集，独立样本固定抽取 count 个秩。 */
+// Condition on the observed midranks. Signed ranks allow all positive-sign subsets,
+// whereas independent samples require subsets of exactly count ranks.
 function distribution(weights: number[], count: number) {
   const n = weights.length
   const prefix = [0]
@@ -34,7 +35,7 @@ function distribution(weights: number[], count: number) {
     return { ways, offset: 0 }
   }
 
-  // 第 j 行只存比最小 j 项之和多出的部分。倒序更新，避免重复选择同一人。
+  // Row j offsets sums by the minimum j-item sum. Descending updates prevent reuse of an item.
   const rows = Array.from(
     { length: count + 1 },
     (_, j) => new Float64Array(prefix[n] - prefix[n - j] - prefix[j] + 1),
@@ -59,7 +60,10 @@ function probability(lower: number, upper: number, alternative: Alternative) {
   return Math.min(1, 2 * Math.min(lower, upper))
 }
 
-/** 一份报告最多保留上一次精确分布。相同样本量和并列结构的相邻比较可复用。 */
+/**
+ * Creates a Wilcoxon signed-rank test for paired data or a Mann–Whitney U test for independent samples.
+ * 配对数据使用 Wilcoxon 符号秩检验，独立样本使用 Mann–Whitney U 检验。
+ */
 export function rankComparison(paired: boolean, alternative: Alternative = 'two.sided') {
   choice(alternative, alternatives)
   let lastKey = ''
@@ -79,7 +83,7 @@ export function rankComparison(paired: boolean, alternative: Alternative = 'two.
     let lower = 0,
       upper = 0,
       total = 0
-    // 两端都直接求和。极小上尾概率不能用 1 减去几乎等于 1 的累积概率。
+    // Sum both tails directly to preserve tiny upper-tail probabilities.
     for (let i = 0; i < last.ways.length; i++) {
       const weight = last.ways[i]
       if (i <= target) lower += weight
@@ -116,7 +120,7 @@ export function rankComparison(paired: boolean, alternative: Alternative = 'two.
     let p: number
     if (exact) p = exactP(values, score, paired ? 0 : a.length)
     else {
-      // 直接用平均秩的平方和计算零假设方差，已包含并列修正。
+      // Squared midranks already account for ties in the null variance.
       const variance = paired ? squares / 4 : (denominator * squares) / (n * (n - 1))
       const delta = statistic - denominator / 2
       const correction =
@@ -128,7 +132,7 @@ export function rankComparison(paired: boolean, alternative: Alternative = 'two.
   }
 }
 
-/** 被试内平均秩。少量测量时直接计胜负，避免为每名被试单独分配和排序。 */
+// For few conditions, pairwise comparisons avoid a separate sort for each participant.
 function withinRows(samples: number[][]) {
   const k = samples.length,
     n = samples[0].length
@@ -155,7 +159,10 @@ function withinRows(samples: number[][]) {
   return { meanRanks: sums.map((v) => v / n), statistic: ((k - 1) * between) / squares }
 }
 
-/** Friedman 在被试内取秩，Kruskal–Wallis 在全部独立观测中取秩。 */
+/**
+ * Friedman ranks observations within participants. Kruskal–Wallis ranks all observations together.
+ * Friedman 检验在各被试内编秩，Kruskal–Wallis 检验对全部观测值统一编秩。
+ */
 export function rankSummary(samples: number[][], paired: boolean) {
   const df = samples.length - 1
   if (paired) {

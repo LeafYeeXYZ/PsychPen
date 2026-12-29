@@ -4,6 +4,7 @@
 - Keep statistical algorithms in `packages/psychpen`. The web app handles interface state, Workers, reports and exports.
 - Keep the web interface and user documentation bilingual. Use English for citations.
 - [Write clearly and concisely](docs/development.md#writing) in both languages. Cut repetition, filler and boilerplate disclaimers.
+- Write concise, precise documentation comments in English and Simplified Chinese, English first. Use English for all other comments and keep only those that explain a non-obvious constraint, decision or risk.
 - Write for the reader. Omit work logs and details included only to show what changed. Keep the README introduction to core capabilities. Save operating instructions for the guide.
 - Lead comparisons with the overall finding and a few representative figures. Give exceptions space in proportion to their impact. Put individual cases and test conditions in the detailed results.
 - Use only public datasets for README benchmarks. Document constructed edge cases separately in the benchmark guide.

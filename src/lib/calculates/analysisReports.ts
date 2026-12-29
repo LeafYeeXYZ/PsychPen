@@ -38,7 +38,6 @@ const metrics: Record<Metric, (rows: number[]) => number | undefined> = {
 function describeSample(sample: number[], statistic: Metric[]) {
   let sorted: number[] | undefined
   return statistic.map((key) => {
-    // 同一列的中位数和分位数只排序一次。其余统计量沿用原行顺序。
     const values =
       key === 'median' || key === 'q1' || key === 'q2' || key === 'q3'
         ? (sorted ??= sample.toSorted((a, b) => a - b))
@@ -249,7 +248,7 @@ export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: One
         'Add observations to increase the within-group degrees of freedom.',
       ),
     )
-  // 模型会自行排序。用分组序号建模，确保差值方向与描述统计和 t 检验一致。
+  // Numeric codes preserve the sign of contrasts when the model sorts the groups.
   const codes = data.flatMap((sample, i) => sample.map(() => i))
   const model = new OneWayAnova(data.flat(), codes)
   return anovaReport(
@@ -378,7 +377,7 @@ function anovaReport(
     } else
       notes.push(tx("Tukey's HSD 检验的临界差为 {0}。", 'Tukey’s HSD = {0}.', markS(tukey[0].HSD)))
   }
-  // 效应量及所有事后检验均按同一组别顺序遍历上三角，每对只访问一次。
+  // Effect sizes and post hoc tests share the same upper-triangle pair order.
   const differences = m.cohenD.map(({ groupA, groupB, diff, d }, i) => {
     const cells = [groupLabel(groupA), groupLabel(groupB), markS(diff), markS(d)]
     if (scheffe) cells.push(markS(scheffe[i].f, scheffe[i].p), markP(scheffe[i].p))

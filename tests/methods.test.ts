@@ -24,7 +24,7 @@ import { englishExample, exampleText } from '../src/lib/sheet/exampleText'
 import { examples } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 
-// Node 没有浏览器 Worker，直接执行相同的计算函数。
+// Node lacks browser Workers, so the fixtures invoke the same computations directly.
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 vi.mock(import('../src/lib/calculates/runMixed'), () => import('./fixtures/mixed'))
 vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/factors'))

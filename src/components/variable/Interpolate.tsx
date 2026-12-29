@@ -9,11 +9,12 @@ import { useVariableUpdate } from './useVariableUpdate'
 import { VariableAction, VariableGuide } from './VariableGuide'
 
 type Option = {
-  /** 变量名 */
   variables: string[]
-  /** 插值方法 */
   method?: ALLOWED_INTERPOLATION_METHODS
-  /** 插值参考变量 */
+  /**
+   * Numeric reference column for nearest-neighbor or Lagrange interpolation.
+   * 最近邻或拉格朗日插值的数值参考列。
+   */
   peer?: string
 }
 

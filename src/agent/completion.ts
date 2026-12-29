@@ -69,7 +69,7 @@ function classifyRequestError(value: unknown): keyof typeof requestIssues | unde
     return 'usage'
 }
 
-// 错误响应可能包含密钥、输入或工具结果，仅识别限长 JSON 中的已知问题。
+// Error bodies may expose keys, prompts or tool results. Surface only recognized issues.
 async function readRequestIssue(response: Response, signal: AbortSignal) {
   if (!response.body) return
   if (response.status !== 400 && response.status !== 422) {
@@ -93,7 +93,7 @@ async function readRequestIssue(response: Response, signal: AbortSignal) {
       length += value.length
     }
   } catch {
-    // 无法识别时仅显示 HTTP 状态。
+    // Fall back to the HTTP status for unreadable responses.
   } finally {
     signal.removeEventListener('abort', cancel)
     cancel()
@@ -101,7 +101,7 @@ async function readRequestIssue(response: Response, signal: AbortSignal) {
   }
 }
 
-// 兼容性只随当前连接保留。压缩请求沿用已知选项，不能为可选参数重发大段历史。
+// Remember unsupported options per connection to avoid resending long histories.
 const withoutUsage = new WeakSet<Connection>()
 
 async function openStream(
@@ -159,7 +159,6 @@ async function openStream(
           ),
         )
       }
-      // 只在接口明确拒绝可选字段且尚未开始流式回复时重试一次。
       const fallback: { stream_options?: unknown } = JSON.parse(body)
       delete fallback.stream_options
       canRetryWithoutUsage = false

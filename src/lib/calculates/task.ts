@@ -17,7 +17,10 @@ export function progressFor(signal: AbortSignal) {
 
 export type WorkerReply<T> = { result: T } | { error: string } | { progress: string }
 
-/** 只把本次分析需要的列传给 Worker。任务结束时同步移除监听和释放实例。 */
+/**
+ * Run one task and release its Worker and listeners on completion, error or cancellation.
+ * 运行单个任务，完成、出错或取消时释放 Worker 并移除监听器。
+ */
 export async function runWorker<T>(
   start: () => Worker,
   input: unknown,

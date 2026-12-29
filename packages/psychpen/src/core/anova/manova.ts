@@ -4,7 +4,7 @@ import { f2p } from '../distribution/index.ts'
 import { project, type Checkpoint } from '../qr.ts'
 import { groupModel } from './model.ts'
 
-// 对称半正定矩阵的循环 Jacobi 旋转。只求特征值，矩阵阶数不超过组数。
+// The Gram matrix is symmetric, so cyclic Jacobi rotations suffice to find its eigenvalues.
 function roots(matrix: Float64Array[], count: number) {
   const n = matrix.length
   const tolerance = Number.EPSILON * sum(matrix.map((row, i) => row[i]))
@@ -104,7 +104,7 @@ export async function manova(
     ))
   )
     throw new Error(singular)
-  // 标准化后对误差矩阵 E 做 Cholesky 分解。解 LB = 组别效应坐标，BBᵀ 与 E⁻¹H 同谱。
+  // Whitening with the Cholesky factor of E gives scores B with BBᵀ similar to E⁻¹H.
   const scores = responses.map(({ effect }, i) => effect.map((v) => v / scales[i]))
   for (let i = 0; i < p; i++) {
     for (let j = 0; j <= i; j++) {

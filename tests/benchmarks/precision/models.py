@@ -1,4 +1,7 @@
-"""Stationary equations for categorical regression, factor analysis and mixtures."""
+"""Solve stationarity equations for categorical regression, factor analysis and mixture models.
+
+求解分类回归、因素分析和混合分布模型的驻点方程。
+"""
 
 from collections import Counter
 

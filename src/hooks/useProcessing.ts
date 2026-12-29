@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-/** 任务可能并行，也可能在 React 提交前就结束。用活动计数控制提示，避免遗留常驻消息。 */
+/** Active tasks past the 150 ms display delay. 运行超过 150 毫秒的任务数。 */
 export const useProcessing = create<number>(() => 0)
 export function showProcessing(signal?: AbortSignal) {
   let visible = false

@@ -29,7 +29,7 @@ function cell(value: unknown): DataRow[string] {
 export function prepareRows(raw: Record<string, unknown>[]) {
   const columns = new Map<string, string>()
   const data = raw.map((row) => {
-    // 使用 fromEntries 保留 __proto__ 等合法列名，清洗单元格和列名只遍历一次。
+    // fromEntries preserves column names such as __proto__ as own properties.
     return Object.fromEntries(
       Object.entries(row).map(([original, value]) => {
         const name = original.trim()
@@ -49,7 +49,7 @@ export function prepareRows(raw: Record<string, unknown>[]) {
 
 export function calculate(columns: Variable[], data: DataRow[], expression = '', seed = 2026) {
   const original = columns.filter((c) => !c.derived)
-  // 只有插值、缺失编码和子变量会写入行。纯描述和筛选共享只读源行。
+  // Descriptive statistics and filters can share source rows. Imputation and derivation need copies.
   const writes = original.some(
     (col) => col.missingMethod || col.missingValues?.length || col.missingRange || col.subVars,
   )

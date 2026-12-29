@@ -1,4 +1,7 @@
-"""Extra checks on the original binary64 observations. Run from the repository root."""
+"""Run the expanded checks on the original binary64 data from the repository root.
+
+在仓库根目录运行，使用原始双精度浮点数据执行扩展核验。
+"""
 
 import csv
 import json

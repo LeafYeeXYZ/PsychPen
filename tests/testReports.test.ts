@@ -89,12 +89,12 @@ describe('手动提交与助手共用的统计报告', () => {
         ])
         expect(() => leveneReport(separate, { ...byGroup, center })).toThrow('绝对离差缺少变异')
       }
-      // 表面上多出一个不同的取值，实际差异仍只有一个浮点单位。
+      // The extra distinct value differs from 0.3 by just one ulp.
       expect(
         () =>
           new LeveneTest([0.1 + 0.2, 0.3, 0.6, 0.6, 1, 1, 3, 3], [1, 1, 1, 1, 2, 2, 2, 2], center),
       ).toThrow('绝对离差缺少变异')
-      // 单独一组的离差恒定时，若其余组可估计组内变异，检验仍然有效。
+      // A group with constant deviations is valid if another group supplies within-group variation.
       const mixed = new LeveneTest([1, 3, 0, 2, 4], [1, 1, 2, 2, 2], center)
       expect(mixed.w).toBeCloseTo(0.15, 12)
     },

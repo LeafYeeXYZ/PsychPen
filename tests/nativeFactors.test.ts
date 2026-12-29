@@ -142,8 +142,8 @@ const options: FactorInput = {
   seed: 2026,
 }
 
-// 由原始题目整数交叉积以 70 位十进制精度求解。ML 同时估计载荷和独特性，
-// MINRES 最小化非对角残差平方和，再由共同度计算 ω。
+// References use integer item cross-products at 70 decimal digits. ML fits loadings and
+// uniquenesses jointly. MINRES minimizes squared off-diagonal residuals. Its communalities give ω.
 const singleFactor = {
   ml: [
     0.6807180469767697, 0.6941498172872529, 0.7099487667587021, 0.6918650620764407,
@@ -172,7 +172,7 @@ it('单因子 ω 与高精度解一致，反向题不改变信度', () => {
   expect(result.keys).toEqual([1, -1, 1, 1, 1, 1, 1, 1])
 })
 it.each(['ml', 'minres'] as const)('单因子 %s 的独特性触及下界时保留约束解', (method) => {
-  // 三题的无约束解要求第一题的共同度为 0.7² / 0.45 > 1。
+  // The unconstrained communality of the first item would be 0.7² / 0.45 > 1.
   const r = [
     [1, 0.7, 0.7],
     [0.7, 1, 0.45],
@@ -181,7 +181,7 @@ it.each(['ml', 'minres'] as const)('单因子 %s 的独特性触及下界时保�
   expect(extract(r, 1, method)).toEqual(extract(r, 1, method, 'auxiliary'))
 })
 
-// 100 位十进制参考值，另以 150 位复算。内点处的主轴法与 MINRES 解相同。
+// Principal axis and MINRES share this interior solution, checked at 100 and 150 digits.
 const twoFactorH = [
   0.4535994141582763, 0.536345870301942, 0.5153766016555765, 0.5649859612378964, 0.5249105044976446,
   0.5183541024271544, 0.5124622017763659, 0.44294431917002663,
@@ -266,7 +266,7 @@ function walsh(i: number, j: number) {
   return v
 }
 it('五因子模型完全拟合时，样本量不会放大 χ² 的舍入误差', () => {
-  // 互相正交的 Walsh 列分别作为五个因子和二十项独立误差。
+  // Orthogonal Walsh columns separate five factors from twenty item errors.
   const exact = Array.from({ length: 20 }, (_, j) =>
     Float64Array.from(
       { length: 2048 },

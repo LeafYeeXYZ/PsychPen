@@ -42,7 +42,10 @@ function acquireExecutionSlot(signal?: AbortSignal): Promise<() => void> {
   })
 }
 
-/** 浏览器不支持隔离执行时直接失败 */
+/**
+ * Run code in isolation or reject if unavailable. The timeout is in seconds.
+ * 在隔离环境中执行代码，若无法隔离则拒绝执行。超时时间以秒为单位。
+ */
 export async function executeIsolated(
   code: string,
   rows: DataRow[],
@@ -52,7 +55,7 @@ export async function executeIsolated(
 ): Promise<string> {
   const release = await acquireExecutionSlot(signal)
   try {
-    // 已获得名额的排队调用，仍可能在恢复到此处之前被取消
+    // Cancellation can race with resumption after a slot becomes available.
     signal?.throwIfAborted()
     return await new Promise<string>((resolve, reject) => {
       const frame = document.createElement('iframe')
@@ -70,7 +73,7 @@ export async function executeIsolated(
         signal?.removeEventListener('abort', onAbort)
         window.removeEventListener('message', onConnect)
         clearTimeout(timer)
-        // 若通道拥堵使停止消息延迟，移除文档也能丢弃其中的 Worker
+        // Removing the frame also discards its worker if the stop message is delayed.
         port?.postMessage('stop')
         port?.close()
         frame.remove()

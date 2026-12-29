@@ -48,7 +48,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
     if (pending || last?.role === 'user') scrollToEnd()
   }, [last, pending, scrollToEnd])
 
-  // 报告 iframe 及公式可能稍后才排版完成。跟随最新消息时保持确认按钮可见。
+  // Late layout of report frames and equations can push the confirmation button off screen.
   const followEnd = useEffectEvent(() => {
     if (atEnd) scrollToEnd()
   })

@@ -3,7 +3,7 @@ import { usePlotRequest } from '../../hooks/usePlotRequest'
 import { normalizePlotPage } from '../../lib/plots/options'
 import { plotTool } from './index'
 
-// 用户的图注、标签、顺序与未列出的字段留在本机。
+// Share only listed settings so custom captions, labels and ordering stay local.
 const axes = [
   'variables',
   'variable',
@@ -60,7 +60,10 @@ export function currentPlot() {
   return { values: current.values, settings: { page: current.page, ...settings } }
 }
 
-/** 对相同页面、相同变量做增量修改，手动设置的标签、图注和次序始终留在本机。 */
+/**
+ * Reuse plot settings only when the plot type and variables match.
+ * 仅在图表类型和变量均相同时沿用当前设置。
+ */
 export function preparePlot(raw: unknown) {
   const { plot, reuse_current: reuse } = plotTool.schema.parse(
     raw && typeof raw === 'object' && 'plot' in raw

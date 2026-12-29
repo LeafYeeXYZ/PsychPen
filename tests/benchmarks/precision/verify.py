@@ -1,4 +1,7 @@
-"""Run after the pinned benchmark samples and adjusted.csv have been prepared."""
+"""Verify reference values using the pinned samples and adjusted.csv.
+
+使用指定版本的样本和 adjusted.csv 核对参考值。
+"""
 
 import csv
 from pathlib import Path

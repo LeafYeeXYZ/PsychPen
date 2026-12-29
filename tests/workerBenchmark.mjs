@@ -1,4 +1,4 @@
-// 可选。用同一个生产打包器构建两份内存入口，只替换计算调度层。
+// Use the same production build settings for both entries to isolate scheduling overhead.
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -78,7 +78,7 @@ async function measure({ task, B, n, rounds, data, cancel }) {
     for (const route of round % 2 ? ['worker', 'direct'] : ['direct', 'worker']) {
       const controller = new AbortController()
       const { run, activeWorkers } = window.entries[route]
-      // 从新一帧的任务开始，同时排入一个主线程计时器。只统计报告生成和回调的实际时间。
+      // Start on a fresh frame so the timer measures main-thread delay during report generation.
       await new Promise((resolve) => requestAnimationFrame(resolve))
       const start = performance.now()
       const event = new Promise((resolve) =>

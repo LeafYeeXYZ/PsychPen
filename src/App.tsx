@@ -147,7 +147,7 @@ export function App() {
   const view = useNav((s) => s.currentPageInfo())
   const navigate = useNav((s) => s.setMainPage)
   const [showAI, setShowAI] = useState<boolean | null>(null)
-  // 先响应导航，等表头和内容一起就绪后切换，避免连续显示多层加载页。
+  // Switch the header and content together to avoid successive loading screens.
   const screen = page === MAIN_PAGES_LABELS.DATA ? (hasData ? 'table' : 'landing') : view
   const ready = useDeferredValue(screen, 'landing')
   const waiting = ready !== screen
@@ -156,7 +156,7 @@ export function App() {
   const showTable = !waiting && screen === 'table'
   const Page = showTable ? PreviewData : sections[page][0]
   const revision = useData((s) => s.revision)
-  // AI助手可以在当前页面修改数据。重置旧分析视图，避免沿用上次的变量或结果。
+  // The assistant can change the data without navigating away, invalidating the current analysis.
   const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
   useEffect(watchTheme, [])
   useEffect(() => {

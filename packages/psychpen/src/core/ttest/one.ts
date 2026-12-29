@@ -1,30 +1,20 @@
 import { tx } from '../../locale.ts'
 import { inferT, sampleStats, type Alternative } from './inference.ts'
 
-/**
- * One sample Student's t-test
- *
- * 单样本 t 检验
- */
+/** One-sample t-test against a specified mean. 检验总体均值是否等于指定值的单样本 t 检验。 */
 export class OneSampleTTest {
   /**
-	 * One sample Student's t-test
-	 *
-	 * 单样本 t 检验
-	 * @param data numbers
-	 * @param mu population mean
-	 * @param alternative two.sided (default), less or greater
-	 * @param alpha significance level (default is 0.05) (only for confidence interval)
-	 * @returns t test result
-	 * @example
-	 * ```typescript
-
-	 * const data = [1, 2, 3, 4, 5]
-	 * const mu = 3
-	 * const ttest = new OneSampleTTest(data, mu)
-	 * console.log(ttest.p, ttest.t)
-	 * ```
-	 */
+   * @param data - At least two observations. 至少两个观测值。
+   * @param mu - Hypothesized population mean. 原假设下的总体均值。
+   * @param alternative - Test direction relative to `mu` (default `two.sided`). 相对于 `mu` 的检验方向，默认双侧。
+   * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
+   *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
+   * @example
+   * ```ts
+   * const result = new OneSampleTTest([1, 2, 3, 4, 5], 3)
+   * console.log(result.t, result.p, result.ci)
+   * ```
+   */
   constructor(data: number[], mu: number, alternative: Alternative = 'two.sided', alpha = 0.05) {
     const n = data.length
     if (data.length < 2)
@@ -45,75 +35,30 @@ export class OneSampleTTest {
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
   /**
-   * Confidence interval (for given alpha)
-   *
-   * 置信区间 (给定显著性水平)
+   * Confidence interval for the population mean at level `1 − alpha`.
+   * 总体均值的置信区间，置信水平为 `1 − alpha`。
    */
   ci: [number, number]
-  /**
-   * alpha significance level
-   *
-   * 显著性水平
-   */
+  /** Significance level for the confidence interval. 计算置信区间所用的显著性水平。 */
   alpha: number
-  /**
-   * coefficient of determination (R^2)
-   *
-   * 测定系数 (R^2)
-   */
+  /** Effect size R² = t² / (t² + df). 效应量 R² = t² / (t² + df)。 */
   r2: number
-  /**
-   * Two side or not
-   *
-   * 是否双侧检验
-   */
+  /** True for a two-sided test. 双侧检验时为真。 */
   twoside: boolean
-  /**
-   * Population mean
-   *
-   * 总体均值/检验均值
-   */
+  /** Hypothesized population mean. 原假设下的总体均值。 */
   mu: number
-  /**
-   * Sample mean
-   *
-   * 样本均值
-   */
+  /** Sample mean. 样本均值。 */
   mean: number
-  /**
-   * Sample standard deviation
-   *
-   * 样本标准差
-   */
+  /** Sample standard deviation. 样本标准差。 */
   std: number
-  /**
-   * Standard error of the mean
-   *
-   * 标准误
-   */
+  /** Standard error of the mean. 样本均值的标准误。 */
   sem: number
-  /**
-   * Degree of freedom
-   *
-   * 自由度
-   */
+  /** Degrees of freedom for the t-test. t 检验的自由度。 */
   df: number
-  /**
-   * t value
-   *
-   * t 值
-   */
+  /** Signed t statistic. 带符号的 t 统计量。 */
   t: number
-  /**
-   * p value
-   *
-   * 显著性水平
-   */
+  /** p-value for the specified alternative. 与检验方向对应的 p 值。 */
   p: number
-  /**
-   * Cohen's d
-   *
-   * 效应量 Cohen's d
-   */
+  /** Cohen’s d = `(mean − mu) / std`. 效应量 Cohen’s d = `(mean − mu) / std`。 */
   cohenD: number
 }

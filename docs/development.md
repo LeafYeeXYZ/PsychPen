@@ -68,6 +68,8 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 ## Writing
 
 - Write clearly and concisely in Chinese and English documentation, interfaces and reports. Cut repetition, filler and boilerplate disclaimers.
+- Write documentation comments in English followed by Simplified Chinese. Give both languages the same meaning, including parameter and return descriptions. State the purpose and any constraints, units or edge cases callers need. Avoid repeating the signature.
+- Use English for all other comments. Keep a comment only when it explains a constraint, decision or risk that the code alone leaves unclear.
 - Include what readers need at this point. Omit work logs and details that only demonstrate effort.
 - Keep the README introduction to core capabilities. Put operating instructions and interface details in the user guide.
 - Open comparisons with the overall finding and a few representative figures. Put individual cases and test conditions in the detailed results. Give exceptions space in proportion to their effect on the conclusion.

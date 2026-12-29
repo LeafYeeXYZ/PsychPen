@@ -11,7 +11,6 @@ function gradient(profile: Profile, x: number[], polish = false) {
   return g.every(Number.isFinite) ? { value, gradient: g, fit } : undefined
 }
 
-// 剖面曲率退化时保留边界拟合，同时标明方差参数的不确定性。
 function curvature(profile: Profile, x: number[]) {
   const cols = x.map((v, i) => {
     const h = 1e-4 * Math.max(1, Math.abs(v)),
@@ -28,8 +27,8 @@ function curvature(profile: Profile, x: number[]) {
   )
 }
 
-// 似然值舍入为同一个数时，利用已有的梯度和曲率求解 score = 0。
-// 只在正定的局部邻域内细化，避免把方差边界误当成内点。
+// Likelihoods may round to the same value near convergence. Refine using the score
+// only away from variance boundaries and with positive definite curvature.
 function refine(profile: Profile, start: number[], random: boolean) {
   const boundary = (x: number[]) => Math.abs(x[0]) < 1e-5 || (random && Math.abs(x[2]) < 1e-5)
   if (boundary(start)) return { x: start, unreliable: true }
@@ -37,7 +36,6 @@ function refine(profile: Profile, start: number[], random: boolean) {
   if (!hessian) return { x: start, unreliable: true }
   let x = start
   let current = gradient(profile, x, true)
-  // 初值已收敛，复用局部曲率即可校正剩余的微小偏差。
   for (let i = 0; current && i < 3; i++) {
     const g = current.gradient
     const delta = hessian.inverse.map((row) => dot(row, g))
@@ -58,8 +56,8 @@ function refine(profile: Profile, start: number[], random: boolean) {
   return { x, unreliable: false, fit: current?.fit }
 }
 
-// 各组设计相同且只有随机截距时，组均值和组内离差可独立拟合。
-// 固定斜率只消耗组内自由度。残差列已扣除 OLS 拟合值。
+// Identical group designs separate group means from within-group OLS residuals.
+// Fixed slopes then cost only within-group degrees of freedom.
 function balancedIntercept({ groups: { order, begin, count }, columns, p, n, reml }: Design) {
   const size = begin[1]
   if (size * count !== n) return
@@ -88,7 +86,7 @@ function balancedIntercept({ groups: { order, begin, count }, columns, p, n, rem
   }
   const residual = within / (n - count - (reml ? p - 1 : 0))
   const total = between / (count - Number(reml))
-  // 超出原一维搜索范围时沿用原来的边界处理。
+  // Outside the scalar search interval, let the bounded optimizer handle the boundary.
   const ratio = (total / residual - 1) / size
   if (residual > 0 && ratio <= Math.expm1(24)) return Math.sqrt(Math.max(0, ratio))
 }
@@ -150,7 +148,7 @@ export function estimate(data: Design, initial?: number) {
       ),
     )
   }
-  // 在 Cholesky 因子上还原随机截距和斜率，避免两个大方差相乘或相减。
+  // Transform the Cholesky factor to avoid products and differences of large variances.
   const [a, b = 0, c = 0] = random ? x : [x[0]]
   const shift = random ? random.mean / random.sd : 0
   const u = a - shift * b,

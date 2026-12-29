@@ -10,14 +10,20 @@ import {
 import { tx } from './locale.ts'
 import { checkAlpha, choice, columns, vector, isMatrix } from './validation.ts'
 
-/** Fit an intercept plus one predictor vector or a list of predictor columns. */
+/**
+ * Fit an intercept and one predictor vector or several predictor columns.
+ * 拟合含截距的线性模型，可传入单个预测变量向量或多列预测变量。
+ */
 export function linearRegression(x: number[] | number[][], y: number[]) {
   const predictors = isMatrix(x) ? x : [x]
   columns([y, ...predictors], 2, predictors.length + 2)
   return new LinearRegressionStandard({ columns: predictors }, y)
 }
 
-/** A block is a list of predictor columns entered together. */
+/**
+ * Enter blocks in order, adding all predictor columns in each block together.
+ * 按顺序引入各区块，同一区块的预测变量列同时进入模型。
+ */
 export function hierarchicalRegression(blocks: number[][][], y: number[]) {
   const predictors = blocks.flat()
   columns([y, ...predictors], 2, predictors.length + 2)
@@ -45,7 +51,8 @@ const limits = (data: number[]) => [
   data.reduce((a, b) => Math.max(a, b), -Infinity),
 ]
 
-// 在以均值为原点的 W 尺度求 B(W)² − t² Var(B(W)) = 0，避免直接相减损失小根。
+// Solve B(W)² − t² Var(B(W)) = 0 on a centered, scaled W axis. Recover the root of
+// smaller magnitude from the product of the roots to avoid cancellation.
 export function regionsOfSignificance(
   model: LinearRegressionStandard,
   data: number[],
@@ -96,8 +103,8 @@ const design = (covariates: number[], a: number, b: number[]) => [
 ]
 
 /**
- * Fit an interaction using centered or dummy-coded moderator rows.
- * Probe values must use the same coding as the design.
+ * Fit the interaction using centered or dummy-coded moderator rows. Use the same coding for probes.
+ * 用中心化或哑变量编码的调节变量拟合交互项，每行对应一次观测。探查点须采用相同编码。
  */
 export function moderationFit(
   predictor: number[],
@@ -121,7 +128,7 @@ export function moderationFit(
   const critical = p2t(0.05, model.dfE)
   const means = adjustment.map((v) => mean(v))
   const slopes = probes.map((values) => {
-    // 对全部斜率作线性对比。保留 X 与交互项间的协方差。
+    // Simple-slope variance must include the covariance between the X and interaction coefficients.
     const contrast = design(
       adjustment.map(() => 0),
       1,
@@ -141,7 +148,10 @@ export function moderationFit(
   return { fit, slopes, center, spread }
 }
 
-/** Regression with X, continuous or categorical W, X × W and optional control columns. */
+/**
+ * Fit X, W and X × W with optional control columns. W may be continuous or categorical.
+ * 拟合含 X、W 和交互项 X × W 的回归模型，可加入控制变量列。W 可为连续变量或分类变量。
+ */
 export function moderation(
   x: number[],
   w: number[],

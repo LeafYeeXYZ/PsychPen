@@ -1,4 +1,4 @@
-# 直接核对 lavaan 默认的区间。恰好识别的模型不报告区间。
+# An RMSEA interval is undefined for a just-identified model.
 modelMeasures <- function(f, method) {
   stats <- lavaan::fitMeasures(f)
   keys <- c("chisq","df","pvalue","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper")

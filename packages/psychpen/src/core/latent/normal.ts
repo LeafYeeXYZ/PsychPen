@@ -19,7 +19,7 @@ import { normalSample, subset, type NormalSample, type Pattern } from './pattern
 
 type MomentPair = Pick<Implied, 'mean' | 'cov'>
 
-/** 每个缺失模式的负对数似然及其对均值、协方差的导数。常数单独计入 AIC / BIC。 */
+// Each pattern omits the Gaussian constant, which is restored for AIC and BIC.
 function likelihood({ idx, mean, cov }: Pattern, fit: MomentPair) {
   const decomp = positive(idx.length === fit.cov.length ? fit.cov : subset(fit.cov, idx))
   if (!decomp) return
@@ -62,7 +62,7 @@ function normalObjective(model: Model, samples: NormalSample[], n: number) {
           idx = pattern.idx,
           f = pattern.n / n
         value += f * lp.loss
-        // 直接读取 H 的列，避免每次线搜索都转置 H 并分配各参数的导数向量。
+        // Read H by column to avoid transposing it and allocating derivatives at every trial.
         for (const { kind, i, j, id } of group.parameters) {
           if (id < 0) continue
           let s = 0
@@ -118,7 +118,8 @@ function weighted(
 }
 type Weighted = ReturnType<typeof weighted>
 
-/** 观测信息包含路径模型自身的二阶导数，约束参数的得分不能逐组当作零。 */
+// Observed information includes second derivatives of the path model.
+// Scores for shared parameters need not vanish in each group.
 function information(a: Weighted, b: Weighted, fit: Implied, observed: boolean) {
   const ca = a.dir.c,
     cb = b.dir.c
@@ -191,7 +192,6 @@ function accumulate(
       for (let i = 0; i < idx.length; i++) values[i] = sample.columns[idx[i]][r] - fit.mean[idx[i]]
       for (let j = 0; j < dirs.length; j++) {
         const d = dirs[j]
-        // 两个投影共享这一行的中心化观测。
         let u = 0,
           v = 0
         for (let i = 0; i < values.length; i++) {
@@ -217,7 +217,7 @@ function sandwich(bread: Matrix, meat: Matrix) {
   let trace = 0
   for (let i = 0; i < meat.length; i++)
     for (let j = 0; j <= i; j++) {
-      // 相等约束会使不同组的局部参数编号次序与全局编号不一致。
+      // Equality constraints can put local parameter IDs in a different order from the global IDs.
       if (i !== j) meat[i][j] = meat[j][i] = meat[i][j] + meat[j][i]
       trace += (i === j ? 1 : 2) * meat[i][j] * inv[i][j]
     }
@@ -305,7 +305,7 @@ export function normalContext(data: Data, robust: boolean) {
     baseTrace = 0,
     constant = 0
   for (const s of samples) {
-    // 完整样本的饱和模型有 tr(Σ⁻¹Σ) = p。独立模型按每列的有效样本量计算。
+    // For complete data, the saturated trace is p. The independence model uses each column's count.
     if (s.missing) {
       for (const pattern of s.patterns) saturated += pattern.n * evaluated(pattern, s).loss
     } else saturated += s.n * (s.decomposition.logdet + p) * 0.5
@@ -355,7 +355,7 @@ export function estimateNormal(
       accumulate(samples[g], group, implied(group, initial), h, false)
     metric = positive(h)?.inverse.map((row) => row.map((v) => v * n))
   }
-  // 路径和载荷的误差会传递到标准误、z 值及间接效应。
+  // Errors in loadings and paths propagate to standard errors, z statistics and indirect effects.
   const opt = minimize(initial, evaluate, { metric, tolerance: 1e-14, iterations: 500 })
   if (!opt.converged || !opt.gradient.every(Number.isFinite))
     throw new Error(
@@ -396,7 +396,8 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
       }
   const vcov = j ? multiply(multiply(inv, j), inv) : inv
   const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
-  // 完整数据中，均值部分对饱和模型的稳健校正迹贡献 p，独立模型与饱和模型做差时已抵消。
+  // With complete data, means contribute p to the saturated trace. This term
+  // already cancels in the comparison with the independence model.
   const fullTrace = meanStructure ? ctx.trace : ctx.trace - p
   const test = statistic(raw, df, robust ? fullTrace - trace : df)
   const srmr = residualIndex(samples, fit.fits, meanStructure)

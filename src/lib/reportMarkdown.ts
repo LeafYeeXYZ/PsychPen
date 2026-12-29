@@ -16,7 +16,10 @@ const allowedHtml = {
   span: [],
 }
 
-/** The result still needs sanitization before insertion into a document. */
+/**
+ * Sanitize the returned HTML before inserting it into the DOM.
+ * 将返回的 HTML 插入 DOM 前须先过滤不安全的内容。
+ */
 export function reportHTML(markdown: string) {
   return decode.decode(renderToHtml(markdown, { cjk: true, math: false, allowedHtml }))
 }
@@ -24,7 +27,10 @@ export function reportHTML(markdown: string) {
 type ReportTable = { kind: 'table'; header: string[]; rows: string[][] }
 type ReportPart = ReportTable | { kind: 'heading' | 'text'; html: string }
 
-/** Read only the block boundaries emitted by Words. Also runs in the Word export Worker. */
+/**
+ * Split a report into headings, text and tables without a DOM.
+ * 在无 DOM 环境中也可将报告拆分为标题、正文和表格。
+ */
 export function reportParts(markdown: string) {
   const html = reportHTML(markdown)
   const parts: ReportPart[] = []

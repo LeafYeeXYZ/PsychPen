@@ -242,7 +242,7 @@ export const useData = create<DataState>()((set, get) => {
   }
 })
 
-// Zustand 会保留初始快照。恢复的数据只进入当前状态，清除或替换后可被回收。
+// Zustand retains the initial snapshot. Restore later so replaced data can be collected.
 await restore().then(
   (snapshot) => useData.setState({ ...snapshot, revision: snapshot.study?.revision ?? 0 }),
   () => useData.setState({ temporary: true }),

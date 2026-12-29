@@ -74,7 +74,10 @@ function targetWidth(values: string[], isKey: boolean) {
   for (const v of values) for (const line of v.split('\n')) length = Math.max(length, units(line))
   return Math.max(isKey ? 1300 : 740, Math.min(isKey ? 2760 : 2200, 200 + 106 * length))
 }
-/** 将宽表按列分段，保留变量名或参与比较的全部键。 */
+/**
+ * Split wide tables into column groups and repeat the identifying columns in each group.
+ * 宽表按列分段，每段重复显示标识列。
+ */
 export function splitGrid(grid: Grid, width: number) {
   const { headers, rows } = grid
   const repeat = Math.min(grid.repeat, headers.length - 1)

@@ -10,14 +10,11 @@ import { useVariableUpdate } from './useVariableUpdate'
 import { VariableAction, VariableGuide } from './VariableGuide'
 
 type Option = {
-  /** 变量名 */
   variables: string[]
-  /** 子变量 */
+  /** Transformations to apply to each source variable. 对每个源变量应用的变换。 */
   subVars?: string[]
 
-  /** 离散化算法 */
   discretizeMethod?: ALLOWED_DISCRETE_METHODS
-  /** 离散化分组数 */
   discretizeGroups?: number
 }
 

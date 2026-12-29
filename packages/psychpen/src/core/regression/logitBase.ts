@@ -28,7 +28,7 @@ export function likelihood(counts: number[], deviance: number, parameters: numbe
   const nullDeviance = -2 * counts.reduce((total, k) => total + k * Math.log(k / n), 0)
   const chi = nullDeviance - deviance
   if (!Number.isFinite(chi) || chi < -1e-9 * (1 + nullDeviance)) throw new Error(unstable())
-  // 仅截距模型也估计 K−1 个截距或阈值。似然比只检验额外的斜率。
+  // The null model already estimates K − 1 intercepts or thresholds.
   return [
     Math.max(0, chi),
     parameters - counts.length + 1,
@@ -37,7 +37,7 @@ export function likelihood(counts: number[], deviance: number, parameters: numbe
   ]
 }
 
-// 在中心化、均方根为 1 的坐标上优化，报告和协方差再回到原量纲。
+// Fit centered columns with unit RMS and retain the transformation for coefficient contrasts.
 export async function design(predictors: number[][], pause: Checkpoint) {
   const columns: Float64Array[] = []
   const offsets: number[] = [],

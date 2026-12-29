@@ -14,28 +14,19 @@ export function pairedCorrelation(a: number[], b: number[]) {
   return Math.max(-1, Math.min(1, value))
 }
 
-/**
- * Corralation between two variables
- *
- * 重测信度/复本信度
- */
+/** Test–retest or alternate-forms reliability. 重测信度或复本信度。 */
 export class CorrReliability {
   /**
-   * Corralation between two variables
-   *
-   * 重测信度/复本信度
-   * @param x1 data set 1
-   * @param x2 data set 2
-   * @param group if provided, calculate the correlation between the two variables in each group
+   * @param x1 - Scores on the first occasion or form. 首次测量或第一份测验的得分。
+   * @param x2 - Paired scores on the second occasion or form. 配对的第二次测量或第二份测验的得分。
+   * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
+   * @throws If lengths differ or a group lacks two pairs or variation in either score.
+   * 各列长度不同、任一组不足两对观测或任一列组内无变异时抛出错误。
    * @example
-   * ```typescript
-   * const x1 = Array.from({length:100},() => Math.random())
-   * const x2 = Array.from({length:100},() => Math.random())
-   * const group = Array.from({length:100},() => Math.random() > 0.5 ? 1 : 0)
-   * const result = new CorrReliability(x1, x2, group)
-   * console.log(result)
+   * ```ts
+   * const result = new CorrReliability([1, 3, 2, 5], [2, 4, 3, 5])
+   * console.log(result.r[0])
    * ```
-   * @throws {Error} x1, x2 and group must have the same length
    */
   constructor(x1: number[], x2: number[], group?: (number | string)[]) {
     if (x1.length !== x2.length || (group && x1.length !== group.length)) {
@@ -54,22 +45,10 @@ export class CorrReliability {
     }
     this.r2 = this.r.map((value) => value ** 2)
   }
-  /**
-   * Groups
-   *
-   * 分组
-   */
+  /** Group labels in result order, or `['-']` if ungrouped. 依结果顺序列出的组别，未分组时为 `['-']`。 */
   group: (number | string)[] = ['-']
-  /**
-   * Correlation coefficient
-   *
-   * 相关系数
-   */
+  /** Pearson correlations by group. 各组的 Pearson 相关系数。 */
   r: number[] = []
-  /**
-   * Coefficient of determination
-   *
-   * 决定系数
-   */
+  /** Squared Pearson correlations by group. 各组的 Pearson 相关系数平方。 */
   r2: number[] = []
 }

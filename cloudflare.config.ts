@@ -5,7 +5,7 @@ export default defineConfig({
     name: 'psychpen',
     entrypoint: './worker/index.ts',
     compatibilityDate: '2026-12-19',
-    // 主域名 psychpen.leaf.place 和旧域名均在 Cloudflare 上单独绑定。
+    // Cloudflare manages both domain bindings outside this config.
     workersDev: false,
     previewUrls: false,
     assets: { notFoundHandling: 'none' },

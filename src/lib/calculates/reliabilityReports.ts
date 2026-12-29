@@ -25,7 +25,10 @@ export interface HomoReliabilityOptions {
   manualNFactors?: number
 }
 
-/** 每项分析按被试整行排除缺失记录，保证各题、两半与 Omega 使用同一批样本。 */
+/**
+ * Use the same complete cases for all items, both halves and omega.
+ * 各题、两半和 ω 系数均使用同一组完整记录。
+ */
 function samples(rows: DataRow[], variables: string[], group?: string) {
   if (variables.length < 2) throw new Error(tx('至少选择两个变量', 'Select at least two variables'))
   if (new Set(variables).size !== variables.length)

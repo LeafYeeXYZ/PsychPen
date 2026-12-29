@@ -25,13 +25,13 @@ export function ChatMarkdown({ content, user, streaming }: Props) {
     }
     stream.current.update(content, streaming, streaming)
     formatMessage(root.current)
-    // 仅含外部图片等被过滤内容的提问仍显示原文，不加载外部资源。
+    // Show the raw prompt as text if filtering removes all visible content.
     if (user && !root.current.textContent?.trim() && !root.current.querySelector('svg, hr')) {
       const text = document.createElement('p')
       text.textContent = content
       root.current.replaceChildren(text)
     }
-    // 历史消息只保留成品 DOM，不为每条消息长期保留增量解析器。
+    // Retain only the finished DOM for messages in the history.
     if (!streaming) {
       stream.current.disconnect()
       stream.current = null
@@ -51,7 +51,7 @@ export function ChatMarkdown({ content, user, streaming }: Props) {
     if (!element || streaming || !/```|~~~/.test(content)) return
     const controller = new AbortController()
     const { signal } = controller
-    // 消息定稿后再替换代码块，避免未闭合的图表报错或与流式更新争用同一节点。
+    // Streaming can still replace code blocks or leave diagrams incomplete.
     for (const block of element.querySelectorAll<HTMLElement>('[data-markdown="code-block"]')) {
       const code = block.querySelector('pre > code')
       const language = block.dataset.language?.toLowerCase()
@@ -73,7 +73,7 @@ export function ChatMarkdown({ content, user, streaming }: Props) {
           if (html) code.innerHTML = html
         })
         .catch(() => {
-          // 无法加载高亮器时保留原始代码。
+          // The original code remains readable without highlighting.
         })
     }
     return () => controller.abort()

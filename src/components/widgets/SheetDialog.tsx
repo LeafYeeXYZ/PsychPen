@@ -42,7 +42,7 @@ export function SheetDialog({
       aria-labelledby={id}
       className={'sheet-dialog' + (compact ? ' compact' : '')}
       onKeyDownCapture={(e) => {
-        // 展开的组合框先处理 Escape，避免浏览器同时关闭整个对话框。
+        // Let Escape close the expanded combobox without also dismissing the dialog.
         if (
           e.key === 'Escape' &&
           e.target instanceof Element &&

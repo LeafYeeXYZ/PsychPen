@@ -1,4 +1,3 @@
-# 本地 R 参考，浏览器不依赖 R。对照旧版 psych 调用和模拟分布。
 options(mc.cores = 1L, warn = -1)
 suppressPackageStartupMessages(library(psych))
 suppressPackageStartupMessages(library(GPArotation))

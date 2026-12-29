@@ -12,7 +12,7 @@ interface UtilityState {
 
 export const useUtility = create<UtilityState>(() => ({ inputs: {} }))
 
-// 与原先的组件状态一样，离开工具即丢弃此次演示。助手同页重复操作时保留已有结果。
+// Repeated assistant calls on the same tool share the current demo.
 const unsubscribeNav = useNav.subscribe((next, prev) => {
   if (
     prev.activeMainPage === '工具' &&

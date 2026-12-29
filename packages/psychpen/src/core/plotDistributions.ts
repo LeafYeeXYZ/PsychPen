@@ -11,7 +11,13 @@ export function meanSummary(sample: number[]) {
 }
 
 export type ErrorSize = number | 'se' | 'ci'
-/** Half-width for the sample mean. A single observation has no sample SD. */
+/**
+ * Return the half-width of an error bar around the mean. 返回均值误差棒的半宽。
+ * @param kind - SD multiplier, `se` for one standard error, or `ci` for a 95% t interval.
+ * 数值表示标准差的倍数，`se` 表示一个标准误，`ci` 表示 95% t 置信区间。
+ * @returns `undefined` for a zero multiplier, fewer than two observations or missing SD.
+ * 倍数为 0、观测数不足 2 或未提供标准差时返回 `undefined`。
+ */
 export function meanError(n: number, sd: number | undefined, kind: ErrorSize) {
   if (
     !Number.isSafeInteger(n) ||
@@ -82,7 +88,10 @@ export function quantilePairs(
   return { points, reference }
 }
 
-/** Equal-width, left-closed bins. The final bin includes its right boundary. */
+/**
+ * Return counts and densities for equal-width, left-closed bins. Only the last includes its right endpoint.
+ * 返回等宽分箱的频数和密度。各箱均包含左端点，仅最后一箱包含右端点。
+ */
 export function histogram(values: number[], options: { bins?: number; width?: number } = {}) {
   vector(values)
   const { bins, width } = options
@@ -148,7 +157,10 @@ export function histogram(values: number[], options: { bins?: number; width?: nu
   return result
 }
 
-/** Gaussian KDE with a robust normal-reference bandwidth. */
+/**
+ * Estimate density with a Gaussian kernel. The default bandwidth uses a robust normal reference rule.
+ * 用高斯核估计密度。默认按稳健的正态参考法选取带宽。
+ */
 export function densityCurve(sample: number[], bandwidth?: number) {
   vector(sample, 2)
   const sorted = sortedCopy(sample)
@@ -167,8 +179,7 @@ export function densityCurve(sample: number[], bandwidth?: number) {
   if (!Number.isFinite(high - low) || !(high > low))
     throw new RangeError(tx('请调整带宽或数据尺度。', 'Adjust the bandwidth or rescale the data.'))
   const factor = 1 / (Math.sqrt(2 * Math.PI) * h * sample.length)
-  // Include local support around observations when a distant outlier would make
-  // the regular grid skip the central peak. Separate clusters share no mass beyond 9h.
+  // Add local grid points so distant outliers cannot make the grid skip narrow peaks.
   const grid = new Set(Array.from({ length: 161 }, (_, i) => low + (high - low) * (i / 160)))
   if ((high - low) / h > 80) {
     let last = -Infinity
@@ -204,7 +215,11 @@ export function densityCurve(sample: number[], bandwidth?: number) {
   return { bandwidth: h, points }
 }
 
-/** Ordered response shares on a diverging axis. Center half of a neutral tier on each side. */
+/**
+ * Return response proportions and bar endpoints for a diverging Likert chart.
+ * With an odd number of levels, the middle category straddles zero symmetrically.
+ * 返回李克特量表发散条形图的各级应答比例和条形端点。等级数为奇数时，中间等级在零点两侧各占一半。
+ */
 export function likertSummary(values: number[], first = 1, levels = 5) {
   vector(values)
   if (

@@ -2,7 +2,7 @@ import { tx } from '../../locale.ts'
 import { betaWeight, betaTail, betaCritical, regularizedGamma } from './utils.ts'
 import { z2p } from './z.ts'
 
-// 以 Poisson 众数为起点，向两侧递推权重和 I_y(b, a+j)。从相对权重归一化，避免 exp(-u) 下溢。
+// Recur from the Poisson mode in both directions. Relative weights avoid underflow in exp(−u).
 function mixture(a: number, b: number, r: number, u: number, offset: number) {
   const m = Math.floor(u)
   const shape = a + m
@@ -36,7 +36,11 @@ function mixture(a: number, b: number, r: number, u: number, offset: number) {
   return sum / mass
 }
 
-// F 右尾和双尾 t 共用非中心 beta 展开。单尾 t 再加半整数项，权重总和为 erf(δ/√2)。
+/**
+ * Returns F-test power as a function of noncentrality λ. For t tests, use `df1 = 1` and λ = δ².
+ * 返回以非中心参数 λ 为自变量的 F 检验功效函数。用于 t 检验时，取 `df1 = 1`、λ = δ²。
+ * @param oneTailed - Use a one-sided t test with δ ≥ 0. 使用 δ ≥ 0 的单侧 t 检验。
+ */
 export function noncentralPower(alpha: number, df1: number, df2: number, oneTailed = false) {
   if (
     !(alpha > 0 && alpha < 1 && df1 > 0 && df2 > 0 && Number.isFinite(df1 + df2)) ||
@@ -47,7 +51,7 @@ export function noncentralPower(alpha: number, df1: number, df2: number, oneTail
   const tail = oneTailed ? 2 * Math.min(alpha, 1 - alpha) : alpha
   const a = df1 / 2,
     b = df2 / 2
-  // r 为临界 F × df1 / df2，t 设计中 df1=1、F=t²。反演时只比较较小尾概率。
+  // Invert the smaller tail for the critical ratio F × df1 / df2. For t tests, F = t².
   const ratio =
     tail === 1 ? 0 : tail > 0.5 ? 1 / betaCritical(1 - tail, b, a) : betaCritical(tail, a, b)
   return (lambda: number) => {
@@ -63,7 +67,7 @@ export function noncentralPower(alpha: number, df1: number, df2: number, oneTail
           'Critical value out of range. Check the significance level',
         ),
       )
-    // 分子至少含 (Z+δ)²。分母卡方平方根超过 √df2+10 的概率至多 exp(-50)。
+    // Beyond this bound, rejection fails only in negligible normal or chi-square tails.
     if (delta > 10 + Math.sqrt(ratio) * (Math.sqrt(df2) + 10)) return 1
     const u = lambda / 2
     if (!Number.isSafeInteger(Math.floor(u)))
@@ -71,6 +75,7 @@ export function noncentralPower(alpha: number, df1: number, df2: number, oneTail
     const even = mixture(a, b, ratio, u, 0)
     let power = even
     if (oneTailed) {
+      // The half-integer terms in the one-sided t expansion have total weight erf(δ/√2).
       const odd = mixture(1, b, ratio, u, 0.5) * regularizedGamma(0.5, u, 'lower')
       power = negative ? 1 - (even - odd) / 2 : (even + odd) / 2
     }

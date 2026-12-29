@@ -44,11 +44,14 @@ export function checkParameters(k: number) {
     )
 }
 
-/** 使用跨组一致的坐标变换，保留等值约束。观测变量和标记题的量纲在输出时一起恢复。 */
+/**
+ * Standardize continuous variables on a common scale to preserve cross-group equality constraints.
+ * 对各组的连续变量使用统一的标准化尺度，以保留组间相等约束。
+ */
 export function standardize({ groups, sizes, estimator }: ModelInput) {
   const p = groups[0].length
   const ordinal = estimator === 'WLSMV' ? sizes.reduce((s, v) => s + v, 0) : 0
-  // 每组各有观测均值和方差（有序题至少一个阈值）。提前拦截必然超出信息矩阵上限的输入。
+  // Each group needs at least one threshold per ordinal item and two moments per continuous variable.
   checkParameters((2 * p - ordinal) * groups.length)
   const center = Array<number>(p).fill(0),
     scale = Array<number>(p).fill(1)

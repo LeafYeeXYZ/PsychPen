@@ -1,9 +1,9 @@
 type Vector = ArrayLike<number>
 
-// 双精度最小正规数。更小的平方和会丢失有效位，相关系数需要换量纲。
+// Subnormal sums of squares lose precision, so rescale before computing correlations.
 export const MIN_NORMAL = 2 ** -1022
 
-// 用 2 的整数次幂改变单位，避免反复舍入。NaN 表示该组的缺失观测。
+// Power-of-two scaling avoids extra rounding. NaN marks missing observations.
 export function squareUnit(columns: readonly Vector[]) {
   let max = 0
   for (const column of columns) {
@@ -15,7 +15,7 @@ export function squareUnit(columns: readonly Vector[]) {
   return max ? 2 ** Math.min(1023, Math.floor(Math.log2(max))) : 1
 }
 
-// 同一指标的多组数据共用原点和尺度。只对有效记录计数，保留原缺失位置。
+// Pool the groups for centering while preserving the positions of missing observations.
 function centeredGroups(columns: Float64Array[]) {
   let start = NaN,
     sum = 0,
@@ -73,8 +73,7 @@ export function scaleForCorrelation(values: Vector) {
     : Array.from(values, (v) => v / Number.MAX_VALUE)
 }
 
-// 先减去同一原点再求均值，避免大时间戳等数据丢失小幅波动。
-// 分块求和缩短舍入误差链。
+// Sum offsets in blocks to preserve small differences between large values.
 export function meanOffset(values: Vector) {
   const origin = values[0]
   let sum = 0
@@ -128,7 +127,7 @@ export function columnStats(values: Vector) {
   }
 }
 
-// 均值保留为原点和分差两部分。先变换量尺再还原标准差，避免中间平方溢出。
+// A finite standard deviation can have an unrepresentable square. Restore its scale separately.
 export function spread(values: Vector, sample = true, supplied?: number) {
   const df = values.length - Number(sample)
   const origin = supplied == null ? values[0] : 0
@@ -149,7 +148,7 @@ export function spread(values: Vector, sample = true, supplied?: number) {
   return { origin, offset, variance, sd }
 }
 
-// 三、四阶中心矩对计量单位不敏感。分母越过双精度范围时在新单位下重算。
+// Standardized moments are scale invariant, so rescaling can recover from overflow or underflow.
 export function standardizedMoment(
   values: Vector,
   order: 3 | 4,

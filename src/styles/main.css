@@ -44,7 +44,7 @@
     @apply text-blue-950 dark:text-blue-50;
   }
 
-  /* 浏览器默认给 dialog 设 color: canvastext，显式继承以保持站点主题色 */
+  /* Override the browser's CanvasText so dialogs follow the site theme. */
   dialog {
     color: inherit;
   }

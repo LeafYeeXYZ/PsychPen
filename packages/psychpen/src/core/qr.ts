@@ -1,7 +1,7 @@
 /** @inline */
 export type Checkpoint = () => Promise<void>
 
-// 每 16 项做一次补偿求和，减少 Bootstrap 内层循环开销，并限制长列累积误差造成的虚假残差。
+// Compensating once per block limits spurious residuals at low cost in bootstrap fits.
 export function product(x: Float64Array, y: Float64Array, start: number) {
   let sum = 0,
     correction = 0
@@ -17,14 +17,13 @@ export function product(x: Float64Array, y: Float64Array, start: number) {
   return sum
 }
 
-// Worker 的重复拟合复用同一反射步骤，无需为每个预测变量排入微任务。
 export function reflect(columns: Float64Array[], i: number, tolerance = 1e-14) {
   const n = columns[0].length
   const x = columns[i]
   let previous = 0
   for (let j = 0; j < i; j++) previous += x[j] ** 2
   const remaining = product(x, x, i)
-  // 与 lm.fit、summary.manova 的 1e−7 相对秩容差一致。
+  // On squared norms, 1e−14 matches the relative rank tolerance of 1e−7 in R’s lm.fit.
   if (!(remaining > tolerance * (previous + remaining))) return false
   const diagonal = (x[i] < 0 ? 1 : -1) * Math.sqrt(remaining)
   x[i] -= diagonal
@@ -39,7 +38,10 @@ export function reflect(columns: Float64Array[], i: number, tolerance = 1e-14) {
   return true
 }
 
-/** 以列存放上三角 R，从前 p 行求解 Rb = y。 */
+/**
+ * Solve Rb = y using the first p rows of a column-wise upper triangular matrix.
+ * 用按列存储的上三角矩阵 R 的前 p 行求解 Rb = y。
+ */
 export function solveUpper(columns: Float64Array[], y: Float64Array, p: number) {
   const b = new Float64Array(p)
   for (let i = p - 1; i >= 0; i--) {
@@ -50,8 +52,12 @@ export function solveUpper(columns: Float64Array[], y: Float64Array, p: number) 
   return b
 }
 
-/** 按列存储，原地对前 p 列做 Householder QR。其余列同步左乘 Qᵀ。
- * 上三角保留 R，响应的前 p 项为投影坐标，余下各项用于残差平方和与叉积。 */
+/**
+ * Factor the first p columns in place by Householder QR and apply Qᵀ to the remaining columns.
+ * Return `false` on rank deficiency. Otherwise the first p response entries are projection coordinates.
+ * 用 Householder QR 原地分解前 p 列，其余列左乘 Qᵀ。
+ * 秩不足时返回 `false`。成功时各响应列的前 p 项为投影坐标。
+ */
 export async function project(columns: Float64Array[], p: number, pause: Checkpoint) {
   for (let i = 0; i < p; i++) {
     if (!reflect(columns, i)) return false

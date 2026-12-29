@@ -16,8 +16,13 @@ const singular = () =>
     tx('无法拟合，请检查横轴是否有足够的不同取值。', 'The fit requires more distinct X values.'),
   )
 
-/** A descriptive curve can interpolate two points without residual degrees of freedom.
- * Exponential curves use Y-weighted least squares on log Y. */
+/**
+ * Fit a descriptive trend. Exponential fits use Y-weighted least squares on log Y.
+ * Only linear fits with at least three observations provide a 95% confidence interval for the mean.
+ *
+ * 拟合描述性趋势线。指数拟合对 log Y 做加权最小二乘回归，权重为 Y。
+ * 仅当采用线性拟合且至少有三个观测值时，才提供条件均值的 95% 置信区间。
+ */
 export function fitTrend(x: number[], y: number[], method: Trend = 'linear') {
   choice(method, ['linear', 'logarithmic', 'exponential', 'polynomial'])
   const quad = method === 'polynomial',

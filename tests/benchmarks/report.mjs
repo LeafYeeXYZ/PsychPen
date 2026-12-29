@@ -1,4 +1,3 @@
-// Regenerate the bilingual tables and performance charts from the published CSVs.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 

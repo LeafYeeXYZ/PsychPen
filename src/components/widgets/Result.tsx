@@ -19,7 +19,7 @@ export function Result({
 }) {
   const tr = useText()
 
-  // srcdoc 不继承站点样式，手动主题也可能与系统偏好不同。
+  // A srcdoc frame cannot inherit a manual theme override from its parent.
   const scheme = useStates((s) => (s.isDarkMode ? 'dark' : 'light'))
   const body = useMemo(() => renderMarkdown(result), [result])
   const observer = useRef<ResizeObserver | null>(null)

@@ -32,7 +32,7 @@ function editable(col: Variable, kind: Selection) {
 }
 
 function allowsAll(cols: Variable[], kind: Selection) {
-  // 若导入数据已有同名列，始终按真实列名解释，避免误改整张表。
+  // A real column matching the all-columns token must never trigger a table-wide change.
   return (
     (kind === 'missing' || kind === 'interpolation') &&
     !cols.some((col) => col.name === ALL_VARS_IDENTIFIER)
@@ -102,7 +102,10 @@ function validateSubVariables(
   }
 }
 
-/** 手动表单和 AI 确认卡共用同一套选择范围、校验与修改逻辑。不修改输入快照。 */
+/**
+ * Validate and prepare a variable change without mutating the input columns.
+ * 校验并准备变量变更，保留输入列不变。
+ */
 export function prepareVariableChange(cols: Variable[], change: VariableChange) {
   const { kind, names } = change
   const targets = new Set(names)

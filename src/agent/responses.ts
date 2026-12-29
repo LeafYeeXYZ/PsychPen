@@ -5,7 +5,7 @@ import { tx } from '../lib/locale'
 type Item = Record<string, unknown>
 type ChatMessage = OpenAI.ChatCompletionMessageParam
 
-// 仅对发起调用的这一批工具保留原服务的加密上下文，避免进入界面、导出和其他接口的消息。
+// Keep encrypted context with its tool batch and out of chat displays, exports and other protocols.
 const replay = new WeakMap<object, { model: string; items: Item[] }>()
 export function copyResponseContext(source?: object, target?: object) {
   const data = source && replay.get(source)
@@ -101,7 +101,7 @@ export class ResponseEvents {
       this.text += event.delta
       return { choices: [{ index: 0, delta: { content: event.delta } }] }
     }
-    // 分片中的工具参数在断流时可能看似完整。只接受已完成响应中的最终调用列表。
+    // A truncated stream can contain valid-looking arguments. Trust only the final call list.
     if (type !== 'response.completed') return { choices: [] }
     if (
       !record(response) ||

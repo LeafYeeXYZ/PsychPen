@@ -75,7 +75,10 @@ export function entryOf(
       : undefined,
   }
 }
-/** 同一搜索范围用于当前预览、全选与批量操作，筛掉的项不参与操作。 */
+/**
+ * Restrict previews, selection and bulk actions to the same search results.
+ * 预览、选择和批量操作均限于同一组搜索结果。
+ */
 export function filterEntries<T extends Pick<Entry, 'method' | 'columns'>>(
   list: T[],
   query: string,

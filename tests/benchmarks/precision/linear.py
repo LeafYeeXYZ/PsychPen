@@ -1,4 +1,7 @@
-"""Orthogonal projections and linear contrasts, including fixed bootstrap draws."""
+"""Check regression estimates, linear contrasts and fixed bootstrap samples.
+
+核对回归估计、线性对比和固定抽样索引下的 Bootstrap 结果。
+"""
 
 from common import fit, folder, fp, mean, quantile, record, sample, se, ss, var
 from mpmath import mp

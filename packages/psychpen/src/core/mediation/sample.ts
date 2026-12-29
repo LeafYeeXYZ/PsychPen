@@ -1,6 +1,6 @@
 import { uniformSampler } from '../random.ts'
 
-// 对齐 R 的 sample.int(..., replace = TRUE)。多组按报告顺序接续抽样。
+// Match R’s sample.int(..., replace = TRUE) with one random stream across groups in report order.
 export function rowSampler(seed: number) {
   const uniform = uniformSampler(seed)
   const next16 = () => Math.floor(uniform() * 65536)

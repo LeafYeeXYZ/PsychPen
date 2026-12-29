@@ -16,7 +16,7 @@ import {
 /** @inline */
 export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin'
 
-// 每次精确求使一对列的 Varimax 准则最大的角度。a 是 Kaiser 归一化的工作矩阵。
+// Each angle maximizes the pairwise varimax criterion on Kaiser-normalized loadings.
 function varimax(a: Matrix) {
   const p = a.length,
     k = a[0].length
@@ -75,7 +75,7 @@ function criterion(load: Matrix, method: Criterion) {
   return { value, gradient }
 }
 
-// 在单位列向量曲面上投影梯度，以 Barzilai–Borwein 步长和非单调线搜索选步。
+// Keep columns on the unit sphere with projected Barzilai–Borwein steps and a nonmonotone line search.
 function projected(a: Matrix, method: Criterion, start: Matrix, refine = false) {
   const k = a[0].length
   const recent: number[] = []
@@ -200,7 +200,6 @@ function transform(a: Matrix, rotation: Rotation, normal?: () => number) {
   const k = a[0].length
   if (k === 1 || rotation === 'none') return { load: a, phi: identity(k) }
   if (rotation === 'oblimin' || rotation === 'geominQ') {
-    // 仅对选中的起点继续迭代，避免给所有候选旋转增加相同的开销。
     const start = normal ? bestStart(a, rotation, normal) : identity(k)
     const { load, t } = projected(a, rotation, start, true)
     return { load, phi: gram(transpose(t)) }
@@ -210,7 +209,7 @@ function transform(a: Matrix, rotation: Rotation, normal?: () => number) {
   const scaled = varimax(weighted)
   if (rotation === 'varimax')
     return { load: scaled.map((row, i) => row.map((v) => v * lengths[i])), phi: identity(k) }
-  // Kaiser 归一化的 Promax。以四次幂目标做斜交 Procrustes 变换，再恢复原题尺度。
+  // Promax fits a signed fourth-power target on the Kaiser-normalized scale.
   const target = scaled.map((row) => row.map((v) => v * Math.abs(v) ** 3))
   const xt = transpose(scaled)
   const fit = multiply(spd(gram(xt)).inverse, multiply(xt, target))

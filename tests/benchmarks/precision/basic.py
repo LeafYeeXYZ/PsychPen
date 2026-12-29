@@ -1,4 +1,7 @@
-"""Counts, descriptive statistics, correlations and distribution tails."""
+"""Reference values for counts, descriptive statistics, correlations and tail probabilities.
+
+频数、描述统计量、相关系数和尾部概率的参考值。
+"""
 
 from collections import Counter
 from itertools import combinations

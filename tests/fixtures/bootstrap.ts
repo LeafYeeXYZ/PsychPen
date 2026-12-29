@@ -1,4 +1,3 @@
-// Node 下直接运行与浏览器 Worker 相同的函数。
 import {
   conditional,
   type ConditionalJob,

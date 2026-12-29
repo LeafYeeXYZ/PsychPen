@@ -131,7 +131,7 @@ describe('表格适配器', () => {
       '无法识别 SAV 文件头',
     )
   })
-  // 由 pyreadstat、PyArrow 和 xlwt 分别写出，测试与独立实现的兼容性
+  // Independent fixtures from pyreadstat, PyArrow and xlwt catch incompatible file encodings.
   it.each([
     ['sample.dta', ImportTypes.DTA],
     ['sample.parquet', ImportTypes.PARQUET],

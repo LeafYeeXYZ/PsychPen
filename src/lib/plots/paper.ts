@@ -4,7 +4,10 @@ import type { Layout } from './schema'
 export type Point = [number, number]
 export const ink = '#151515'
 export const fills = ['#fafafa', '#828282', '#ccc', '#454545', '#aaa', '#666', '#e4e4e4', '#333']
-/** Use the same symbols for the same two ordered groups across figures. */
+/**
+ * Use consistent symbols for the same ordered pair of groups across figures.
+ * 两组顺序相同时，各图使用相同的组别符号。
+ */
 export function groupSymbol(index: number, count: number) {
   return count === 2 ? 1 - index : index
 }
@@ -202,8 +205,10 @@ export class Paper {
   dots(points: Point[], index: number, r: number, open = false, opacity = 0.7) {
     this.dotSeries(points.length, (i) => points[i], index, r, open, opacity)
   }
-  /** Batch paths. Dense panels share a single mark for near-coincident locations
-   * smaller than the printed symbols. Statistics and n always use the full data. */
+  /**
+   * Dense plots merge nearby marks for display only. Statistics use every observation.
+   * 密集图仅在显示时合并相邻标记，统计量仍按全部观测计算。
+   */
   dotSeries(
     count: number,
     position: (i: number) => Point,
@@ -275,7 +280,10 @@ export class Paper {
     }
     this.top += 14
   }
-  /** Reorder indices once so labels, observations, error bars and counts stay aligned. */
+  /**
+   * Return a shared index order for labels, observations, error bars and counts.
+   * 返回标签、观测值、误差棒和计数共用的索引顺序。
+   */
   order(names: string[], axis: 'order' | 'xOrder' = 'order') {
     const order = this.layout[axis]
     const ranks = new Map(Array.from(new Set(order)).map((v, i) => [v, i]))

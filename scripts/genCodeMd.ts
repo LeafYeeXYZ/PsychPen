@@ -1,7 +1,6 @@
 /**
- * 把项目 src 目录下的所有 .ts/.tsx 文件的代码
- * 集中到一个 markdown 文件中
- * 以供软件制作权申请材料使用
+ * Compile the app’s TypeScript and CSS into Markdown for software copyright registration.
+ * 将应用的 TypeScript 和 CSS 源码汇编为 Markdown，供软件著作权登记使用。
  */
 
 import fs from 'node:fs/promises'
@@ -19,7 +18,7 @@ const tsFiles = files.filter((file) => FILE_TYPES.some((type) => file.endsWith(t
 const code = await Promise.all(
   tsFiles.map(async (file) => {
     const content = await fs.readFile(resolve(CODE_PATH, file), 'utf-8')
-    return `// 代码路径: ${file}\n${content}`
+    return `// File: ${file}\n${content}`
   }),
 )
 await fs.writeFile(OUTPUT_PATH, `\`\`\`\n${code.join('\n\n')}\n\`\`\``)

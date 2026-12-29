@@ -1,4 +1,4 @@
-// node tests/powerReference.ts。独立的积分、Poisson 混合和原 R 求解三路对照。
+// Quadrature for t and Poisson mixtures for F provide checks independent of R’s pt and pf.
 import { execFileSync } from 'node:child_process'
 
 import { noncentralPower } from '../packages/psychpen/src/core/distribution/noncentral.ts'

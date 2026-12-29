@@ -31,7 +31,7 @@ interface Options {
   onUsage: (usage: CompletionUsage) => void
 }
 
-// 正式回答断流时会还原上一次的 messages。仅对同一连接、同一份历史的同一前缀复用成功的摘要。
+// A retry restores the previous messages. Reuse a summary only for the same connection and prefix.
 const retrySummaries = new WeakMap<Message[], { ai: Connection; length: number; text: string }>()
 
 async function compress(
@@ -83,7 +83,10 @@ function failure(error: unknown) {
   return error instanceof Error ? error.message.slice(0, 500) : tx('工具执行失败', 'Tool failed.')
 }
 
-/** 工具批次按返回顺序串行执行。先确认再继续，始终保持请求和工具回执一一配对。 */
+/**
+ * Capture the workspace fields allowed by the current sharing settings.
+ * 按当前分享设置提取可共享的工作区字段。
+ */
 export function sharedSnapshot(sharing: Sharing, workspace = captureWorkspace()) {
   const { revision, data, dataRows, dataCols, filterExpression } = useData.getState()
   return workspaceSnapshot({
@@ -97,6 +100,10 @@ export function sharedSnapshot(sharing: Sharing, workspace = captureWorkspace())
     usableCount: dataRows.length,
   })
 }
+/**
+ * Process tool calls in order and record one result per call, including skipped calls.
+ * 按顺序处理工具调用，每次调用都记录一条回执，包括跳过的调用。
+ */
 export async function runTurn({
   sharing = fullSharing,
   ai,
@@ -224,7 +231,7 @@ export async function runTurn({
       tx('已达到连续工具调用次数上限，请分步操作', 'Tool call limit reached. Split the task.'),
     )
   } catch (error) {
-    // 网络中断或停止时保留已完成的操作及报告，不能让已生效的修改从记录里消失。
+    // Keep completed actions and reports in history even when a later step fails.
     onMessages(history.length > messages.length + 1 ? history : messages)
     throw error
   } finally {

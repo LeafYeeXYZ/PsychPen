@@ -1,4 +1,7 @@
-"""REML for a balanced random slope and for unequal cluster sizes."""
+"""Fit random slopes for balanced data and random intercepts for unequal group sizes by REML.
+
+用限制性极大似然法拟合平衡数据的随机斜率模型和组大小不等的随机截距模型。
+"""
 
 from common import cov, cross, fit, mean, record, sample, se, split, var
 from mpmath import mp

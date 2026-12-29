@@ -64,7 +64,8 @@ export function prepareCfa(
         'With binary items, constrain thresholds, loadings and intercepts jointly. Choose scalar or strict invariance.',
       ),
     )
-  // 三分类题只有两个阈值，仅能识别题目的位置与尺度，不单独进行阈值检验。
+  // Three categories give just enough thresholds to identify location and scale,
+  // leaving no degrees of freedom for a separate threshold test.
   const steps = orderedGroups
     ? [
         ...(!binary && last >= 1 && levels.some((n) => n > 3) ? [1] : []),

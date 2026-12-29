@@ -1,7 +1,10 @@
 import { tx } from '../locale.ts'
 import type { Compute } from './compute.ts'
 import { profileStarts, type Start } from './profileStarts.ts'
-/** 局部独立的连续高斯混合。数据按列存储，在标准化尺度上优化以便统一检查方差退化。 */
+/**
+ * Inputs for a Gaussian mixture with conditionally independent indicators, one per column.
+ * 高斯混合模型的输入，每列为一个指标，给定类别后各指标相互独立。
+ */
 export interface ProfileInput {
   columns: Float64Array[]
   maxClasses: number
@@ -43,7 +46,7 @@ function generator(seed: number) {
   }
 }
 
-// 按与最近中心的平方距离抽取新中心，每次以等先验和总体方差开始。
+// Weight new centers by squared distance to the nearest existing center (k-means++).
 function initialize(x: Float64Array[], k: number, random: () => number) {
   const p = x.length,
     n = x[0].length
@@ -117,7 +120,7 @@ function fit(
           right -= (value - means[j + p]) ** 2 * precision[j + p]
         }
         peak = Math.max(left, right)
-        // 只计算较小一项的相对概率。两端分别归一化，保留极小的后验概率。
+        // Subtracting the larger posterior from one would erase tiny probabilities.
         const first = left >= right
         const ratio = Math.exp(-Math.abs(left - right))
         const high = 1 / (1 + ratio),
@@ -148,14 +151,14 @@ function fit(
           weights[c] += posterior[offset + c]
         }
       }
-      // 补偿累加，避免大样本求和误差干扰最后几轮的似然比较。
+      // Compensate for rounding so late EM steps remain distinguishable in large samples.
       const term = peak - correction
       const next = ll + term
       correction = next - ll - term
       ll = next
     }
     if (!Number.isFinite(ll) || ll < previous - 1e-7) return
-    // 似然稳定后，类别比例和后验概率仍可能变化。只对胜出的起点继续求精。
+    // Class proportions can still shift after the log likelihood stabilizes.
     const stable = Math.abs(ll - previous) <= tolerance * (1 + Math.abs(ll))
     if (stable && (!refine || change <= 1e-14 || step === limit)) {
       if (weights.some((v) => v < 2 - 1e-8)) return
@@ -191,7 +194,7 @@ function fit(
     }
     if (!varying) for (let c = 1; c < k; c++) variances.copyWithin(c * p, 0, p)
     if (variances.some((v) => !Number.isFinite(v) || v <= 1e-6)) return
-    // precision 仍为上一轮的 1/(2σ²)，用相对变化检查小方差。
+    // The previous precision is 1/(2σ²), so this measures relative change even for small variances.
     if (refine)
       for (let j = 0; j < variances.length; j++)
         change = Math.max(change, Math.abs(2 * precision[j] * variances[j] - 1))
@@ -202,7 +205,7 @@ function classify(solution: Fit) {
   const { posterior, k, means } = solution
   const p = means.length / k,
     n = posterior.length / k
-  // 类别排序只用于固定输出标签，不暗示高低等级。
+  // Ordering stabilizes labels without assigning an ordinal rank to the classes.
   const order = Array.from({ length: k }, (_, i) => i).toSorted((a, b) => {
     for (let j = 0; j < p; j++) {
       const delta = means[a * p + j] - means[b * p + j]
@@ -263,7 +266,10 @@ export function estimateProfiles(input: ProfileInput, progress?: Progress) {
   return estimate(input, input.columns.map(standardize), progress)
 }
 
-/** Parallelize early EM iterations. Recheck each start and refine the winner in double precision. */
+/**
+ * Run early EM steps in parallel, then compare starts and refine the best fit in double precision.
+ * 并行执行 EM 初始迭代，再以双精度比较各起点的结果并对最优解进一步迭代。
+ */
 export async function acceleratedProfiles(
   input: ProfileInput,
   compute: Compute,
@@ -331,9 +337,8 @@ function estimate(
         winner = start
       }
     }
-    // 在相同停止条件下比较各起点，再对最优解继续迭代。
-    // The winning fit starts from the original seed in Float64. In particular,
-    // never report an approximate fixed point when refinement hits its cap.
+    // Replay the winning seed in double precision. Retry all starts if this changes the
+    // ranking or makes the count of repeated maxima uncertain.
     const batch = batches?.get(k)
     if (best && batch?.starts[winner]) {
       const replay = fit(columns, k, varying, random, undefined, undefined, batch.initial[winner])

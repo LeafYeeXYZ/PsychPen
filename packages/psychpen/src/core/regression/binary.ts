@@ -1,8 +1,8 @@
 import { product, project, solveUpper, type Checkpoint } from '../qr.ts'
 import { coefficientTest, design, likelihood, rankError, sigmoid, unstable } from './logitBase.ts'
 
-// XᵀWX = RᵀR，前代求出与加权 QR 相同的右端项。
-// 若列接近线性相关，直接对原加权设计做 QR，避免正规方程放大舍入误差。
+// Use XᵀWX = RᵀR to recover the weighted QR solution. Near collinearity,
+// switch to direct QR to avoid amplifying roundoff in the normal equations.
 function factorColumn(
   matrix: Float64Array[],
   factor: Float64Array[],
@@ -47,7 +47,7 @@ export async function binaryLogit(
   let useQR = false
   const eta = new Float64Array(n)
   const b = new Float64Array(p)
-  // 以二项初值 0.25、0.75 的工作响应开始，首轮权重相同。
+  // Starting probabilities of 0.25 and 0.75 give equal weights in the first iteration.
   weights.fill(1)
   const initial = Math.log(3) + 4 / 3
   for (let i = 0; i < n; i++) response[i] = (2 * y[i] - 1) * initial
@@ -72,7 +72,7 @@ export async function binaryLogit(
         slope = delta[j]
       for (let i = 0; i < n; i++) response[i] += slope * x[i]
     }
-    // 离差先于系数趋稳。限制每条记录的 logit 变化，使估计标准误的工作权重也收敛到最终值。
+    // Deviance can stabilize before the weights used for standard errors, so check each logit.
     let maxStep = 0
     for (let i = 0; i < n; i++) {
       maxStep = Math.max(maxStep, Math.abs(response[i]))
@@ -80,7 +80,7 @@ export async function binaryLogit(
     }
     if (!Number.isFinite(maxStep)) throw new Error(unstable())
     if (!step || maxStep > 1e-13) {
-      // 直接求 (y − π) / √w，避免 π 接近 1 时相减丢失精度。
+      // Evaluate (y − π) / √w directly to avoid cancellation near π = 1.
       for (let i = 0; i < n; i++) {
         const sign = 2 * y[i] - 1
         const t = Math.exp(-0.5 * sign * eta[i])
@@ -102,10 +102,10 @@ export async function binaryLogit(
       const next = deviance + term
       correction = next - deviance - term
       deviance = next
-      // 数学上恰为 0.5 时按事件计数，避免 QR 的舍入误差使整组翻转。
+      // Count ties at 0.5 as events even if QR rounding shifts the logit just below zero.
       counts[y[i]][Number(eta[i] >= -32 * Number.EPSILON)]++
     }
-    // 数值变量固定在样本均值，虚拟变量取零。对系数和该预测点使用相同的线性变换。
+    // At the prediction point, numeric predictors are at their means and indicators are zero.
     function transform(values: Float64Array, skip: number) {
       let value = values[0]
       for (let j = skip; j < p - 1; j++) value -= values[j + 1] * offsets[j]

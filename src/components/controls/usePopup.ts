@@ -1,6 +1,9 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 
-/** Keep the popup inside its dialog's focus scope and above scrolling panels. */
+/**
+ * Anchors a popup above scrolling panels within the dialog’s focus scope.
+ * 将弹层定位在滚动面板上方，保持在对话框的焦点范围内。
+ */
 export function usePopup(open: boolean, close: () => void, fitWidth = false) {
   const anchor = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)

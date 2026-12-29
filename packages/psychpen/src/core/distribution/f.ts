@@ -7,21 +7,12 @@ import {
 } from './utils.ts'
 
 /**
- * F distribution f value to p value
- * P value is the probability of f value to the right tail if twoside is false
- * otherwise, use equal tails
- *
- * f 分布的 f 值转 p 值
- * 如果是单尾检验，p 值是 f 值右尾的概率
- * 如果是双尾检验，p 值为较小的尾部概率的两倍
- * @param f f value
- * @param df1 degree of freedom 1
- * @param df2 degree of freedom 2
- * @param twoside two side or not (default is false)
- * @returns p value
- * @throws {Error} df1 must be greater than 0
- * @throws {Error} df2 must be greater than 0
- * @throws {Error} f must be greater than or equal to 0
+ * Returns the upper-tail probability of an F statistic by default.
+ * 默认返回 F 统计量的右尾概率。
+ * @param f - Nonnegative F statistic. 非负 F 统计量。
+ * @param df1 - Positive numerator degrees of freedom. 分子自由度，须为正数。
+ * @param df2 - Positive denominator degrees of freedom. 分母自由度，须为正数。
+ * @param twoside - Double the smaller tail probability. 取较小尾概率的两倍。
  */
 export function f2p(f: number, df1: number, df2: number, twoside = false): number {
   if (df1 <= 0) {
@@ -39,7 +30,7 @@ export function f2p(f: number, df1: number, df2: number, twoside = false): numbe
   if (f === Number.POSITIVE_INFINITY) {
     return 0
   }
-  // 无限自由度的卡方均方趋于 1。直接取另一项对应的尾部。
+  // A chi-square variable divided by its degrees of freedom converges to 1 as df grows.
   if (df1 === Infinity || df2 === Infinity) {
     if (df1 === df2) return f === 1 ? (twoside ? 1 : 0.5) : Number(!twoside && f < 1)
     const lower = df1 === Infinity
@@ -60,23 +51,15 @@ export function f2p(f: number, df1: number, df2: number, twoside = false): numbe
 }
 
 /**
- * F distribution p value to f value
- * P value is the probability of f value to the right tail if twoside is false
- * otherwise, use equal tails
- *
- * f 分布的 p 值转 f 值
- * 如果是单尾检验，p 值是 f 值右尾的概率
- * 如果是双尾检验，返回右尾概率为 p / 2 的临界值
- * @param p p value
- * @param df1 degree of freedom 1
- * @param df2 degree of freedom 2
- * @param twoside two side or not (default is false)
- * @returns f value
- * @throws {Error} df1 must be greater than 0
- * @throws {Error} df2 must be greater than 0
+ * Returns the upper critical value of the F distribution.
+ * 返回 F 分布的上侧临界值。
+ * @param p - Probability in [0, 1]. 概率，取值范围为 [0, 1]。
+ * @param df1 - Positive numerator degrees of freedom. 分子自由度，须为正数。
+ * @param df2 - Positive denominator degrees of freedom. 分母自由度，须为正数。
+ * @param twoside - The upper-tail probability is `p / 2` if true and `p` otherwise.
+ * 双侧检验取 `p / 2` 为右尾概率，单侧检验取 `p`。
  */
 export function p2f(p: number, df1: number, df2: number, twoside = false): number {
-  // 参数验证
   if (df1 <= 0) {
     throw new Error('df1 must be greater than 0')
   }
@@ -84,14 +67,13 @@ export function p2f(p: number, df1: number, df2: number, twoside = false): numbe
     throw new Error('df2 must be greater than 0')
   }
   if (!(p >= 0 && p <= 1)) throw new Error('p must be between 0 and 1')
-  // 特殊值快速处理
   if (p === 1 && !twoside) {
     return 0
   }
   if (p === 0) {
     return Number.POSITIVE_INFINITY
   }
-  // 用 F 的倒数交换自由度，始终在概率较小的一侧搜索。
+  // Taking the reciprocal swaps the degrees of freedom and lets us invert the smaller tail.
   const tail = twoside ? p / 2 : p
   if (tail > 0.5) return 1 / p2f(1 - tail, df2, df1)
   if (df1 === Infinity || df2 === Infinity) {

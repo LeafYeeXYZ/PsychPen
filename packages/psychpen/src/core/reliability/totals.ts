@@ -2,7 +2,7 @@ import { invalidValue } from '../../validation.ts'
 import { sum } from '../base.ts'
 import { centeredSquares, columnStats, MIN_NORMAL } from '../moments.ts'
 
-// 每四个分差先两两相加，缩短长列求和时的串行依赖和舍入误差链。
+// Pairwise sums shorten the chain of rounding errors on long columns.
 function itemStats(col: number[], total: Float64Array) {
   const origin = col[0]
   let shifted = 0
@@ -40,8 +40,7 @@ function itemStats(col: number[], total: Float64Array) {
   return { offset, mean: origin + offset, squares: centeredSquares(col, origin, offset) }
 }
 
-// 每题减去第一条记录后再累计总分，保留小的题间差异。均值还原到原量尺。
-// α 和项目分析共用同一份方差，按列遍历，不为每名被试创建临时数组。
+// Summing differences preserves small score changes. Restore the original scale for means.
 function summarize(items: number[][], unit = 1) {
   const n = items[0].length
   const total = new Float64Array(n)
@@ -64,7 +63,7 @@ function summarize(items: number[][], unit = 1) {
   }
 }
 
-// 只在平方和超出正常范围时换算量尺。α、题总相关和区分度共用同一组分差。
+// Rescale all items together to preserve variance ratios outside the normal floating-point range.
 export function scaleSummary(items: number[][]) {
   const stats = summarize(items)
   const { vt, sv } = stats

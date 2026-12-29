@@ -155,7 +155,7 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
         excluded.map((name) => `“${name}”`).join(tx('、', ', ')),
       )
     : ''
-  // 时间戳等变量的基数过大时，用均值作原点，避免代入时相减损失一半以上的有效数字。
+  // Center predictors with large offsets to avoid cancellation when evaluating the equation.
   const centered = selected.some(
     (j) => Math.abs(fit.ivMeans[j]) * Math.sqrt(Number.EPSILON) > fit.ivStds[j],
   )

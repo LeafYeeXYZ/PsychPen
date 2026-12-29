@@ -1,31 +1,21 @@
 import { tx } from '../../locale.ts'
 import { inferT, independentStats, type Alternative } from './inference.ts'
 
-/**
- * Two sample Student's t-test
- *
- * 独立样本 t 检验
- */
+/** Independent two-sample t-test assuming equal variances. 假定方差相等的独立样本 t 检验。 */
 export class TwoSampleTTest {
   /**
-	 * Two sample Student's t-test
-	 *
-	 * 独立样本 t 检验
-	 * @param a numbers array a
-	 * @param b numbers array b
-	 * @param alternative two.sided (default), less or greater
-	 * @param mu population mean difference (default is 0)
-	 * @param alpha significance level (default is 0.05) (only for confidence interval)
-	 * @returns t test result
-	 * @example
-	 * ```typescript
-
-	 * const a = [1, 2, 3, 4, 5]
-	 * const b = [6, 7, 8, 9, 10]
-	 * const ttest = new TwoSampleTTest(a, b)
-	 * console.log(ttest.p, ttest.t)
-	 * ```
-	 */
+   * @param a - At least two observations from group A. A 组的观测值，至少两个。
+   * @param b - At least two observations from group B. B 组的观测值，至少两个。
+   * @param alternative - Test direction relative to `mu` (default `two.sided`). 相对于 `mu` 的检验方向，默认双侧。
+   * @param mu - Hypothesized mean difference (A − B, default 0). 原假设下的均值差（A − B），默认为 0。
+   * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
+   *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
+   * @example
+   * ```ts
+   * const result = new TwoSampleTTest([1, 2, 3], [4, 5, 6])
+   * console.log(result.t, result.p, result.ci)
+   * ```
+   */
   constructor(
     a: number[],
     b: number[],
@@ -57,106 +47,44 @@ export class TwoSampleTTest {
     this.cohenD = result.delta / pooled
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
-  /**
-   * Degree of freedom of group a
-   *
-   * 组 a 的自由度
-   */
+  /** Degrees of freedom for group A. A 组自由度。 */
   dfA: number
-  /**
-   * Degree of freedom of group b
-   *
-   * 组 b 的自由度
-   */
+  /** Degrees of freedom for group B. B 组自由度。 */
   dfB: number
   /**
-   * Confidence interval (for given alpha)
-   *
-   * 置信区间 (给定显著性水平)
+   * Confidence interval for the mean difference (A − B) at level `1 − alpha`.
+   * 均值差（A − B）的置信区间，置信水平为 `1 − alpha`。
    */
   ci: [number, number]
-  /**
-   * alpha significance level
-   *
-   * 显著性水平
-   */
+  /** Significance level for the confidence interval. 计算置信区间所用的显著性水平。 */
   alpha: number
-  /**
-   * coefficient of determination (R^2)
-   *
-   * 测定系数 (R^2)
-   */
+  /** Effect size R² = t² / (t² + df). 效应量 R² = t² / (t² + df)。 */
   r2: number
-  /**
-   * population mean difference
-   *
-   * 总体均值差异
-   */
+  /** Hypothesized mean difference (A − B). 原假设下的均值差（A − B）。 */
   mu: number
-  /**
-   * Two side or not
-   *
-   * 是否双侧检验
-   */
+  /** True for a two-sided test. 双侧检验时为真。 */
   twoside: boolean
-  /**
-   * Mean difference
-   *
-   * 均值差异
-   */
+  /** Difference in sample means (A − B). 样本均值差（A − B）。 */
   meanDiff: number
-  /**
-   * Sample mean a
-   *
-   * 样本均值 a
-   */
+  /** Sample mean of A. A 的样本均值。 */
   meanA: number
-  /**
-   * Sample mean b
-   *
-   * 样本均值 b
-   */
+  /** Sample mean of B. B 的样本均值。 */
   meanB: number
-  /**
-   * Sample standard deviation a
-   *
-   * 样本标准差 a
-   */
+  /** Sample standard deviation of A. A 的样本标准差。 */
   stdA: number
-  /**
-   * Sample standard deviation b
-   *
-   * 样本标准差 b
-   */
+  /** Sample standard deviation of B. B 的样本标准差。 */
   stdB: number
-  /**
-   * Standard error of the mean difference
-   *
-   * 合并标准误
-   */
+  /** Standard error of the mean difference using the pooled variance. 根据合并方差计算的均值差标准误。 */
   sem: number
-  /**
-   * Degree of freedom
-   *
-   * 自由度
-   */
+  /** Degrees of freedom for the t-test. t 检验的自由度。 */
   df: number
-  /**
-   * t value
-   *
-   * t 值
-   */
+  /** Signed t statistic. 带符号的 t 统计量。 */
   t: number
-  /**
-   * p value
-   *
-   * p 值
-   */
+  /** p-value for the specified alternative. 与检验方向对应的 p 值。 */
   p: number
   /**
-   * Cohen's d
-   *
-   * 效应量 Cohen's d
+   * Cohen’s d is `meanDiff − mu` divided by the pooled standard deviation.
+   * Cohen’s d 为 `meanDiff − mu` 除以合并标准差。
    */
   cohenD: number
 }

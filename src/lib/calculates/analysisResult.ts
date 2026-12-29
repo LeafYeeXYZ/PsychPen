@@ -2,7 +2,10 @@ import { tx } from '../locale'
 import type { ResultTable } from '../publication/table'
 import { markCoefficient, markP, markS } from '../utils'
 
-/** 图形只交给本地绘图组件。复制、下载和向助手返回的内容仍是纯 Markdown。 */
+/**
+ * Local chart data, stored separately from the Markdown report.
+ * 本地绘图数据，与 Markdown 报告分开保存。
+ */
 export interface ReportChart {
   title: string
   x: string
@@ -14,7 +17,10 @@ export interface AnalysisOutput {
   report: string
   tables?: ResultTable[]
   chart?: ReportChart
-  /** 逐行分类仅随当前结果存在，不写入历史消息。 */
+  /**
+   * Row classifications for the current result only. Excluded from history.
+   * 逐行分类仅用于当前结果，不写入历史记录。
+   */
   attachment?: Blob
 }
 export type AnalysisResult = string | AnalysisOutput

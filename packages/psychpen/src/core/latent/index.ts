@@ -90,7 +90,7 @@ function cfa(input: CfaInput, progress: Progress, context?: Context) {
     if (!next) break
     if (level === (input.estimator === 'WLSMV' ? 3 : 2)) {
       means = meanDifferences(next, data)
-      // 极稀疏的二分类锚题可能让参照组之外的尺度几乎不可识别。
+      // Sparse binary anchors can leave the scale weakly identified outside the reference group.
       unstable = input.estimator === 'WLSMV' && means.some((r) => r[3] > 10)
     }
     previous = next
@@ -153,7 +153,10 @@ export function latentModel(input: LatentInput, progress: Progress = () => {}) {
   return input.kind === 'cfa' ? cfa(input, progress) : sem(input, progress)
 }
 
-/** Fit a WLSMV model with an asynchronous integer Gram kernel. */
+/**
+ * Use asynchronous integer Gram products for WLSMV. Other estimators use `latentModel`.
+ * WLSMV 采用异步整数运算计算格拉姆矩阵。其他估计方法调用 `latentModel`。
+ */
 export async function acceleratedOrdinal(
   input: LatentInput,
   compute: Compute,

@@ -17,7 +17,10 @@ export interface EFAOptions {
   onProgress?: (message: string) => void
 }
 
-/** One column per item. Omit factors to select a model using parallel analysis. */
+/**
+ * Use one column per item. Omit `factors` to select the factor count by parallel analysis.
+ * 每道题一列。省略 `factors` 时用平行分析确定因子数。
+ */
 export function efa(items: number[][], options: EFAOptions = {}) {
   columns(items, 3, items.length + 1)
   const {

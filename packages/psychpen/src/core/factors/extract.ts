@@ -24,8 +24,8 @@ function loadings(r: Matrix, k: number, psi: number[], ml: boolean) {
   return { load, h, values, vectors }
 }
 
-// 单因子内点解满足 ψᵢ = 1 − λᵢ²。消去 ψ 后，两种提取法都满足
-// Σⱼ≠ᵢ (λᵢλⱼ − rᵢⱼ) wⱼ = 0，MINRES 用 w = λ，ML 用 w = λ / ψ。
+// At a one-factor interior solution, ψᵢ = 1 − λᵢ² eliminates the uniquenesses.
+// Then Σⱼ≠ᵢ (λᵢλⱼ − rᵢⱼ) wⱼ = 0 with w = λ for MINRES and w = λ / ψ for ML.
 function equations(r: Matrix, l: number[], ml: boolean, jacobian?: Float64Array[]) {
   const p = l.length
   const g = new Float64Array(p)
@@ -52,7 +52,7 @@ function maxAbs(x: number[] | Float64Array) {
   return max
 }
 
-// 仅对已收敛的内点解做一步 Newton 校正。按列存放非对称的 ML 雅可比矩阵。
+// The ML Jacobian is asymmetric. Store its columns for the QR solve.
 function refineSingle(
   r: Matrix,
   ml: boolean,
@@ -79,9 +79,9 @@ function refineSingle(
   }
 }
 
-// 对角残差 h + ψ − 1 的 Newton 步。用保留子空间的投影 P 求导，
-// 只需保留根与舍弃根之间的间隔，同一子空间内重根不影响校正。
-// ML 对残差除以 ψ，求相对步长 Δψ / ψ，使线性系统保持对称。
+// Differentiate the retained projector so repeated roots within either subspace
+// are harmless. Only gaps across the cutoff enter the Newton step for h + ψ − 1.
+// For ML, scale the residual by 1/ψ and solve for Δψ/ψ to preserve symmetry.
 function refineFactors(
   r: Matrix,
   k: number,
@@ -100,7 +100,7 @@ function refineFactors(
     if (norm < 8e-15) return fit
     if (!(norm < previous) || t === 6) return norm < 5e-14 ? fit : undefined
     previous = norm
-    // Cholesky 分解只读取下三角。先写 I − P ∘ P，再减去跨子空间的外积。
+    // Cholesky reads only the lower triangle of I − P ∘ P minus the cross terms.
     const jac = zeros(p)
     for (let i = 0; i < p; i++) {
       for (let j = 0; j <= i; j++) {
@@ -139,7 +139,10 @@ function refineFactors(
   }
 }
 
-/** 主轴法迭代更新共同度。ML 与 MINRES 将未知量降为 p 个独特性。 */
+/**
+ * Estimate unrotated loadings and communalities from a positive definite correlation matrix.
+ * 根据正定相关矩阵估计未旋转的因子载荷和共同度。
+ */
 export function extract(
   r: Matrix,
   k: number,
@@ -197,7 +200,7 @@ export function extract(
       upper: r.map(() => 1),
       tolerance: mode === 'simulation' ? 1e-6 : 2e-8,
     }
-    // 越过初始的平坦区后改用 Newton 步。边界解和不稳定的校正仍走完整的有界优化。
+    // Fall back to bounded optimization if a Newton step is unstable or hits a bound.
     if (k > 1 && mode === 'fit') {
       const start = minimize(psi, objective, { ...bounds, tolerance: 1e-3 })
       if (start.converged && last?.point === start.x)
@@ -205,7 +208,7 @@ export function extract(
     }
     if (!result) {
       let opt = minimize(psi, objective, bounds)
-      // 三题或独立噪声偶尔出现很平的边界解。从最高复相关题的独特性下界重新估计。
+      // A flat boundary can stall the search. Restart the most predictable item at minimum uniqueness.
       if (!opt.converged) {
         const index = psi.indexOf(Math.min(...psi))
         const start = psi.map((v, i) => (i === index ? minPsi : v))
@@ -218,7 +221,7 @@ export function extract(
             'Factor extraction failed to converge. Check the sample size and number of factors',
           ),
         )
-      // 线搜索可能拒绝最后一次试探，只复用恰好被接受的分解。
+      // The line search may have rejected the last decomposition.
       result = last?.point === opt.x ? last.fit : loadings(r, k, opt.x, ml)
       if (mode === 'fit') {
         if (k === 1) refineSingle(r, ml, opt.x, result)

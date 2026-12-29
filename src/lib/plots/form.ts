@@ -80,7 +80,10 @@ function filled(values: PlotValues) {
   )
 }
 
-/** Strip only display state and inactive mode fields before validating a manual plot. */
+/**
+ * Validate plot settings and layout after removing empty and inactive fields.
+ * 去除空字段和未启用的字段后，校验绘图参数和布局。
+ */
 export function plotFromForm(page: P, values: PlotValues): PlotSpec {
   const { type, layout, ...rest } = values
   const fields = filled(rest)

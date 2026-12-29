@@ -9,7 +9,10 @@ export interface Snapshot {
   base: DataRow[] | null
   data: DataRow[] | null
   dataCols: Variable[]
-  /** 处理完缺失与子变量的完整行，旧版筛选快照首次修改时重建。 */
+  /**
+   * All rows after imputation and derivation, before filtering. Older snapshots may omit them.
+   * 处理缺失值和子变量后、筛选前的全部行。旧版快照可能缺少这些行。
+   */
   unfiltered: DataRow[] | undefined
   dataRows: DataRow[]
   isLargeData: boolean
@@ -100,7 +103,7 @@ export function storeSnapshot(next: Contents, previous: Snapshot, replace: boole
 }
 
 export async function restore(): Promise<Snapshot> {
-  // 在同一只读事务里读取，避免拿到来自两次保存的列、行和筛选条件。
+  // A single transaction keeps rows, columns and filters from the same save.
   const values = await getMany<unknown>(keys)
   const {
     data,
@@ -155,7 +158,7 @@ export async function restore(): Promise<Snapshot> {
           : unfiltered,
       }
     }
-    // 旧快照可能缺少原表或列元数据，下一次修改时完整保存。
+    // Legacy snapshots may lack source data or metadata and need a full save on the next edit.
     const { calculate } = await import('../calculates/pipeline')
     const recalculated = calculate(cols, data, expression, study.recipe.seed)
     return { ...result, dataCols: recalculated.dataCols, dataRows: recalculated.dataRows }

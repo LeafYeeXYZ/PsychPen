@@ -1,4 +1,3 @@
-// Constructed cases, separate from the public high-precision comparisons.
 import assert from 'node:assert/strict'
 
 import { extract } from '../../../packages/psychpen/src/core/factors/extract.ts'
@@ -18,7 +17,7 @@ function sample(k, trial) {
 }
 
 // At an interior solution the off-diagonal residual annihilates L (MINRES
-// and principal axis) or Ψ⁻¹L (ML). This checks the equations, not fit quality.
+// and principal axis) or Ψ⁻¹L (ML). These are stationarity conditions.
 function residual(r, { load, h }, method) {
   const model = gram(load)
   let max = 0

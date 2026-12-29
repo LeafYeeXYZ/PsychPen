@@ -124,7 +124,10 @@ function mathMember(node: jsep.Expression) {
   return ''
 }
 
-/** 只解析一次表达式，每行直接传值，数据内容不参与语法解析 */
+/**
+ * Compile once and pass row values as data so cell contents cannot change the expression.
+ * 表达式只编译一次，逐行传入数据，单元格内容不参与语法解析。
+ */
 export function compileExpression(expression: string, variables: Variable[], random = Math.random) {
   const refs = new Map<string, Variable>()
   const source = expression.replace(

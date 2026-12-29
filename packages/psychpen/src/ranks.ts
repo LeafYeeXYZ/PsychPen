@@ -7,14 +7,14 @@ import type { Alternative } from './core/ttest/inference.ts'
 import { tx } from './locale.ts'
 import { vector, columns, tableTotal } from './validation.ts'
 
-/** Two independent samples. The statistic is U for the first sample. */
+/** Compare independent samples using the first sample’s U statistic. 比较两个独立样本，报告第一个样本的 U 统计量。 */
 export function mannWhitney(x: number[], y: number[], alternative: Alternative = 'two.sided') {
   vector(x)
   vector(y)
   return rankComparison(false, alternative)(x, y)
 }
 
-/** Paired signed ranks of x − y, excluding zero differences. */
+/** Test paired differences x − y using signed ranks, omitting zeros. 对配对差值 x − y 做符号秩检验，剔除零差值。 */
 export function wilcoxon(x: number[], y: number[], alternative: Alternative = 'two.sided') {
   columns([x, y])
   return rankComparison(true, alternative)(x, y)
@@ -27,7 +27,7 @@ export function kruskalWallis(samples: number[][]) {
   return { meanRanks, statistic, df, p }
 }
 
-/** Repeated observations. Each column is a condition in the same participant order. */
+/** Use one column per condition, with participants in the same order. 每个条件一列，各列的被试顺序须一致。 */
 export function friedman(samples: number[][]) {
   columns(samples, 2, 2)
   const { meanRanks, statistic, df, p } = rankSummary(samples, true)

@@ -1,4 +1,7 @@
-"""Independent BIG5 reference fits. Run with the pinned archive, never fitted coefficients."""
+"""Fit BIG5 reference models directly from the pinned data archive.
+
+直接用指定版本的 BIG5 数据拟合参考模型。
+"""
 
 import csv
 import hashlib

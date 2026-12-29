@@ -71,7 +71,7 @@ describe('原生验证性因素分析', () => {
       missing: 'listwise' as const,
       group: 'g',
     }
-    // 第一条来自第 1 组，人数多于第 0 组，不能按首次出现的顺序标注载荷或样本量。
+    // Group 1 comes first and is larger, exposing labels assigned by order of appearance.
     const report = await cfaReport(sample.slice(1), options, signal)
     expect(report).toContain('0 n = 239，1 n = 240')
     for (const [label, df] of [

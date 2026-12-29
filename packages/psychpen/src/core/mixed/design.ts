@@ -14,7 +14,10 @@ export type MixedInput = {
   method: 'REML' | 'ML'
 }
 
-/** 相邻位置只在同一 ID 内有意义。无需构造被试内的稠密相关矩阵。 */
+/**
+ * Group row indices by ID and sort within each ID by time when supplied.
+ * 按 ID 对行索引分组。若提供时间，则在各组内按时间排序。
+ */
 export function sequence({ ids, time }: MixedInput) {
   const n = ids.length
   let count = 0
@@ -57,7 +60,7 @@ function denominatorDf(fixed: Float64Array[], { order, begin, count }: Groups) {
   const within = inside.filter(Boolean).length
   const betweenDf = count - 1 - fixed.length + within
   const withinDf = order.length - count - within
-  // 与 nlme 的单一分组层一致，截距使用较大的误差层自由度。
+  // Match nlme's intercept degrees of freedom for one grouping level.
   const df = [
     fixed.length ? Math.max(withinDf, betweenDf) : Math.max(count, withinDf),
     ...inside.map((v) => (v ? withinDf : betweenDf)),
@@ -99,7 +102,7 @@ export function prepare(input: MixedInput, groups: Groups) {
     terms = fixed.map(standardized),
     random = slope && standardized(slope)
   const x = [new Float64Array(n).fill(1), ...terms.map((col) => col.x)]
-  // 先扣除 OLS 拟合值，避免剖面似然中的两个大平方和相减。最终还原系数与尺度。
+  // Profiling OLS residuals avoids subtracting two large sums of squares.
   const qr = mixedQr([...x, y.x])
   for (let j = 0; j < p; j++)
     if (!reflect(qr, j))

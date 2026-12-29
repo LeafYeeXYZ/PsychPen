@@ -66,7 +66,7 @@ export async function loadRows(file?: File, signal?: AbortSignal, example: Examp
   const type = Object.values(ImportTypes).find((name) => name === ext)
   if (!type) throw new Error(tx('请选择下方列出的文件格式', 'Choose a file format listed below'))
   const large = file.size > 1024 * 1024
-  // Node 中的测试和工具直接使用同一解析器，浏览器产物只在 Worker 中打包。
+  // Keep the parser in the browser Worker bundle while allowing direct use in Node.
   const job: SheetJob = { file, type }
   const sheet = import.meta.env.SSR
     ? await (await import('./index')).parseSheet(await file.arrayBuffer(), type)

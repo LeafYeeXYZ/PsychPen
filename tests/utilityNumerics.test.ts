@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { criticalValues, probability } from '../src/lib/calculates/conversion'
 
 describe('工具页与助手的极端分位数（本机 R 对照）', () => {
-  // 2 * pt(-abs(t), df)。用相对误差检验，概率被误算成 0 时不能通过。
+  // Compare against 2 * pt(-abs(t), df) by ratio so underflow to zero fails.
   it.each([
     [9, 500, 4.7137385052195015e-18],
     [10, 1000, 1.6670702958600081e-22],
@@ -12,8 +12,8 @@ describe('工具页与助手的极端分位数（本机 R 对照）', () => {
     expect(probability('t2', t, df, 1) / p).toBeCloseTo(1, 10)
   })
 
-  // 标准右尾 qf(p, df1, df2, lower.tail = FALSE)。当 p 接近 1 时用
-  // 1 / qf(1 - p, df2, df1, lower.tail = FALSE) 避免 R 也将下端舍入为 0。
+  // Near p = 1, R can round the upper-tail quantile to zero. Use the reciprocal identity
+  // 1 / qf(1 - p, df2, df1, lower.tail = FALSE) instead.
   it.each([
     [1e-12, 2.5, 1000, 23.520617161662916],
     [1e-7, 1000, 1, 63630154209862.82],

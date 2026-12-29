@@ -14,9 +14,9 @@ import {
 import { vector, columns, checkAlpha, choice, groupCodes } from './validation.ts'
 
 export interface TTestOptions {
-  /** Null mean or difference, default 0. */
+  /** Null mean or mean difference, default 0. 原假设下的均值或均值差，默认为 0。 */
   mu?: number
-  /** Significance level, default 0.05. */
+  /** Significance level, default 0.05. 显著性水平，默认为 0.05。 */
   alpha?: number
   alternative?: Alternative
 }
@@ -59,7 +59,10 @@ export function shapiroWilk(x: number[]) {
   return create()(x)
 }
 
-/** One-sample Kolmogorov–Smirnov normality test. */
+/**
+ * One-sample Kolmogorov–Smirnov normality test with Lilliefors correction. Requires n ≥ 5.
+ * 采用 Lilliefors 校正的单样本 Kolmogorov–Smirnov 正态性检验，要求 n ≥ 5。
+ */
 export function kolmogorovSmirnov(x: number[], alpha = 0.05) {
   checkAlpha(alpha)
   vector(x, 3)

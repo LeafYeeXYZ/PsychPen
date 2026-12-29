@@ -1,7 +1,7 @@
 import type { Checkpoint } from '../qr.ts'
 import { rankError, unstable } from './logitBase.ts'
 
-// 观测信息只累加下三角，原地分解为 LLᵀ。初始点即奇异通常是设计矩阵秩亏。
+// Only the lower triangle holds observed information. An initial singularity suggests rank loss.
 async function cholesky(matrix: Float64Array, d: number, initial: boolean, pause: Checkpoint) {
   for (let i = 0; i < d; i++) {
     const row = i * d
@@ -26,7 +26,7 @@ function forward(factor: Float64Array, values: Float64Array) {
   }
 }
 
-// 线性对比 c 的方差等于 || L⁻¹c ||²。复用对比列，不显式求逆。
+// Var(cᵀb) = ‖L⁻¹c‖². Overwrite c to avoid forming the inverse.
 export function contrast(factor: Float64Array, b: Float64Array, c: Float64Array) {
   let value = 0,
     variance = 0
@@ -74,11 +74,11 @@ export async function newton(
       gain += delta[i] * score[i]
     }
     if (!Number.isFinite(loss + max + gain)) throw new Error(unstable())
-    // 收敛时仍可能有一次有效修正。用信息矩阵度量步长，跳过已接近舍入噪声的更新。
+    // A small coefficient update can still matter on the information scale.
     const converged = max < 1e-12
     if (converged && gain <= (32 * Number.EPSILON) ** 2 * (1 + loss))
       return { b, info, deviance: 2 * loss }
-    // 沿牛顿方向回溯，拒绝阈值逆序、非有限或未改善似然的步长。
+    // Backtracking also rejects crossed thresholds, which give infinite loss.
     const next = new Float64Array(d)
     let scale = 1
     for (;;) {
@@ -94,7 +94,7 @@ export async function newton(
       await pause()
     }
     if (converged) {
-      // 似然和标准误都在最后一次接受的参数处计算。
+      // Evaluate standard errors at the same parameters as the final likelihood.
       await cholesky(info, d, false, pause)
       return { b, info, deviance: 2 * loss }
     }

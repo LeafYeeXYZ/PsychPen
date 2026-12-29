@@ -104,7 +104,7 @@ function Picker<T extends string>({
         disabled={disabled}
         onKeyDown={handleKey}
         onBlur={() => setCursor(null)}
-        // 防止 WebKit 在再次点击开关时先触发 blur，随后又把列表打开。
+        // In WebKit, blur can close the list before the same click reopens it.
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true })

@@ -10,7 +10,7 @@ analyze <- function(){
     names(dat)[p+1L] <- "Grp"
     dat$Grp <- factor(dat$Grp,levels=groups)
   }
-  # 用户提供的名称均不进入语法。只用生成的 V、F 编号及通过校验的列下标。
+  # Keep user labels out of lavaan syntax by indexing generated names only.
   syntax <- character(0)
   items <- observed[seq_len(sum(sizes))]
   if(length(latent)){
@@ -42,7 +42,7 @@ analyze <- function(){
   if(!multi)pe$group<-1L
   pt <- lavaan::parTable(f)
   structural <- pt$op=="~"
-  # 使用 parTable 的自由参数编号，与 vcov 及 bootstrapLavaan 的列逐一对应。
+  # Free parameter IDs index both the covariance matrix and the bootstrap columns.
   allKeys <- paste(pt$group,pt$lhs,pt$rhs)
   edges <- length(to)
   ids <- match(paste(rep(groups,each=edges),nodes[to],nodes[from]),ifelse(structural,allKeys,NA_character_))
@@ -73,7 +73,7 @@ analyze <- function(){
     z <- r2[[g]]
     cbind(g,match(names(z),nodes),as.numeric(z))
   }))
-  # 依次读取每个效应内的乘积项和边号。每项的导数用其余系数之积，允许路径系数为零。
+  # Differentiate products by omitting each factor in turn so zero coefficients remain valid.
   pos <- 1L
   read <- function(n=1L) {
     result <- products[pos-1L+seq_len(n)]

@@ -1,7 +1,10 @@
 import { tx } from '../locale'
 import { interval, probability, stat, table } from './analysisResult'
 
-/** 拟合值次序与 measures 一致。WLSMV 不估计基于似然的信息准则。 */
+/**
+ * Format fit indices in model order. Omit AIC and BIC for WLSMV.
+ * 按模型输出顺序格式化拟合指标，WLSMV 不报告 AIC 和 BIC。
+ */
 export function fitColumns(ordinal: boolean) {
   const headers = ['χ²', 'df', 'p', 'CFI', 'TLI', 'RMSEA', '90% CI', 'SRMR']
   if (!ordinal) headers.push('AIC', 'BIC')
@@ -22,7 +25,10 @@ export function fitColumns(ordinal: boolean) {
   return { headers, values }
 }
 
-/** 模型输出的首列是从 1 开始的组号。仅多组分析需要显示组名。 */
+/**
+ * Map one-based group numbers to labels for multigroup models only.
+ * 仅在多组模型中将从 1 开始的组号转换为组名。
+ */
 export function parameterTable(groups: string[]) {
   return (headers: string[], rows: [number, ...(number | string)[]][]) => {
     const grouped = groups.length > 1

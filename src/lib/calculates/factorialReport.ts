@@ -25,7 +25,7 @@ export type FactorialOptions = {
 }
 export type MixedOptions = { group: string; variables: string[]; correction: Adjustment }
 
-// 与原报告和交互图传递均值、差值时使用的 16 位有效数字一致，检验仍用未取整值。
+// Reports and interaction plots share 16 significant digits. Tests use unrounded values.
 const reportValue = (value: number) => Number(value.toPrecision(16))
 
 export async function factorialReport(

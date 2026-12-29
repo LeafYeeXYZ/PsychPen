@@ -12,7 +12,8 @@ analyze <- function() {
   }
   fit <- function(syntax, equal = character(0)) {
     if (ordinal && grouped) {
-      # Wu & Estabrook (2016) 识别法。约束阈值时同步释放相应的截距及残差尺度。
+      # Under Wu and Estabrook (2016), threshold constraints free the
+      # corresponding intercepts and residual scales.
       refine <- refineBinary && length(equal)==3L
       return(semTools::measEq.syntax(configural.model = syntax, data = dat, ordered = items,
         parameterization = "theta", ID.fac = "std.lv", ID.cat = "Wu.Estabrook.2016",
@@ -22,7 +23,7 @@ analyze <- function() {
     }
     lavaan::cfa(syntax, data = dat, estimator = estimator, missing = missingMethod,
       ordered = if (ordinal) items else NULL,
-      # lavaan 默认按首个观测出现的顺序分组，这里显式采用前端编码的顺序。
+      # Override lavaan’s first-observation order to match the app’s group codes.
       group = if (grouped) "Grp" else NULL,
       group.label = if (grouped) levels(dat$Grp) else NULL, group.equal = equal)
   }
@@ -44,7 +45,7 @@ analyze <- function() {
     loadings = with(load, cbind(group, match(lhs, factors), match(rhs, items), est, se, z, pvalue, std.all))
   )
   if (nrow(corr)) output$correlations <- with(corr, cbind(group, match(lhs, factors), match(rhs, factors), std.all))
-  # 单归属且残差独立，按完全标准化载荷计算等权合成分数的信度。
+  # The composite assumes equal weights, no cross-loadings and independent residuals.
   if (output$fit[1] == 2) {
     output$quality <- do.call(rbind,lapply(seq_len(groupCount),function(g) {
       t(vapply(seq_along(factors),function(j) {

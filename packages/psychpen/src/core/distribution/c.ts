@@ -2,16 +2,10 @@ import { gammaWeight, positiveQuantile, regularizedGamma, upperRegGamma } from '
 import { p2z } from './z.ts'
 
 /**
- * Chi-square distribution chi-square value to p value
- * The probability is from chi-square value to the right tail
- *
- * 把卡方分布的卡方值转换为显著性概率值 p
- * p 值表示卡方值右尾的概率
- * @param c chi-square value
- * @param df degree of freedom
- * @returns p value
- * @throws {Error} degree of freedom must be greater than or equal to 1
- * @throws {Error} chi-square value must be greater than or equal to 0
+ * Returns the upper-tail probability of a chi-square statistic.
+ * 计算卡方统计量的右尾概率。
+ * @param c - Nonnegative chi-square statistic. 非负卡方统计量。
+ * @param df - Degrees of freedom, at least 1. 自由度，至少为 1。
  */
 export function c2p(c: number, df: number): number {
   if (df < 1) {
@@ -31,16 +25,10 @@ export function c2p(c: number, df: number): number {
 }
 
 /**
- * Chi-square distribution p value to chi-square value
- * The probability is from chi-square value to the right tail
- *
- * 把卡方分布的显著性概率值 p 转换为卡方值
- * p 值表示卡方值右尾的概率
- * @param p p value
- * @param df degree of freedom
- * @returns chi-square value
- * @throws {Error} degree of freedom must be greater than or equal to 1
- * @throws {Error} p value must be between 0 and 1
+ * Returns the chi-square critical value with upper-tail probability `p`.
+ * 返回右尾概率为 `p` 的卡方临界值。
+ * @param p - Probability in [0, 1]. 概率，取值范围为 [0, 1]。
+ * @param df - Degrees of freedom, at least 1. 自由度，至少为 1。
  */
 export function p2c(p: number, df: number): number {
   if (df < 1) {
@@ -57,7 +45,7 @@ export function p2c(p: number, df: number): number {
   }
   if (df === Infinity) return Infinity
   if (df === 2) return -2 * Math.log(p)
-  // Wilson–Hilferty 初值。以 log(x) 迭代，始终比较较小一侧的概率。
+  // Refine the Wilson–Hilferty estimate in log space using the smaller tail to avoid cancellation.
   const a = df / 2,
     scale = 2 / (9 * df)
   const distance = (x: number) =>

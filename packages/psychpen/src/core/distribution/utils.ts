@@ -5,7 +5,10 @@ const GAMMA_C = [
   1.5056327351493116e-7,
 ]
 
-/** 从单调概率函数反查正值分布的分位数。只用较小一侧的概率比较，避免极端分位点的相消。 */
+/**
+ * Finds a positive quantile. `below(x)` must be true exactly when `x` is below the target.
+ * 求正分位数。`below(x)` 应当且仅当 `x` 小于目标分位数时返回真。
+ */
 export function positiveQuantile(high: number, below: (x: number) => boolean) {
   if (!Number.isFinite(high) || high <= 0) return NaN
   let low = 0
@@ -14,7 +17,7 @@ export function positiveQuantile(high: number, below: (x: number) => boolean) {
     low = high
     high = Math.min(2 * high, Number.MAX_VALUE)
   }
-  // 先收缩到分位数所在的数量级，再以双精度尾数的精度二分。
+  // Narrow the bracket to the quantile’s scale before bisecting to double precision.
   while (low === 0 && high > Number.MIN_VALUE && !below(high / 2)) high /= 2
   for (let i = 0; i < 60; i++) {
     const mid = low + (high - low) / 2
@@ -29,7 +32,7 @@ export function upperRegGamma(shape: number, x: number) {
   return regularizedGamma(shape, x, 'upper')
 }
 
-// x − log(1+x)。用 atanh 级数直接保留二阶项。
+// The atanh series preserves the quadratic term in x − log(1+x) near zero.
 export function deviance(x: number) {
   if (Math.abs(x) > 0.1) return x - Math.log1p(x)
   const s = x / (2 + x),
@@ -38,7 +41,7 @@ export function deviance(x: number) {
   return s * (x - 2 * z * rest)
 }
 
-// Temme 展开，DLMF §8.12.3–4, 7, 9。按 μ 展开两个系数，避开 μ=0 的可去奇点。
+// Temme’s expansion (DLMF §8.12.3–4, 7, 9). Expand both coefficients in μ to remove the singularity at zero.
 // https://dlmf.nist.gov/8.12
 function centralGamma(shape: number, mu: number, upper: boolean) {
   const t = shape * deviance(mu)
@@ -71,14 +74,17 @@ export function gammaWeight(shape: number, x: number) {
   return Math.exp(-x + shape * Math.log(x) - gammaln(shape))
 }
 
-/** 小 x 用级数，大 x 用连分式，直接计算较小一侧以保留尾部精度。 */
+/**
+ * Returns the regularized incomplete gamma function for the selected tail.
+ * 根据指定的尾部返回正则化不完全伽马函数的上侧或下侧值。
+ */
 export function regularizedGamma(shape: number, x: number, tail: 'lower' | 'upper'): number {
   if (x === 0) return tail === 'lower' ? 0 : 1
   if (x === Infinity) return tail === 'lower' ? 1 : 0
   if (shape >= 1e6) {
     const mu = (x - shape) / shape
     if (Math.abs(mu) <= 0.05) return centralGamma(shape, mu, tail === 'upper')
-    // 此时较小尾概率已低于双精度表示范围。
+    // The smaller tail is below the range of double precision.
     return Number(mu < 0 === (tail === 'upper'))
   }
   const scale = gammaWeight(shape, x)
@@ -127,7 +133,7 @@ export function gammaln(x: number): number {
   return LOG_SQRT_2PI + (x_ + 0.5) * Math.log(tmp) - tmp + Math.log(t)
 }
 
-// 合并相邻两层连分式。x 接近 1 时按余量 y 计算差值，避免大自由度下反复相消。
+// Combine adjacent continued-fraction steps. Near x = 1, use y to avoid cancellation.
 function betacf(x: number, a: number, b: number, y: number) {
   const tiny = 1e-280
   let c = 1,
@@ -188,15 +194,15 @@ function logFactor(a: number, b: number) {
   )
 }
 
-// 极大 F 的右尾首项为 K / F^b，K = (b/a)^b / (b B(a,b))。
-// t² 服从 F(1, df)。在对数尺度直接处理 F 或 t，避免中间比值先溢出。
+// The upper F tail behaves as K / F^b with K = (b/a)^b / (b B(a,b)).
+// Use log K to avoid overflow for large F or t².
 export function logFTailConstant(a: number, b: number) {
   return (a + b) * Math.log1p(b / a) + logFactor(a, b) - Math.log(b)
 }
 
-// x = r/(1+r)，y = 1/(1+r)。直接算 x^a y^b / B(a,b)，大自由度不相减两个巨大的 log Γ。
+// Evaluate x^a y^b / B(a,b), with x = r/(1+r) and y = 1/(1+r), without subtracting large log Γ values.
 export function betaWeight(a: number, b: number, r: number) {
-  // 接近期望值时两项方向相反，合并并消去共同的一阶项。
+  // Near the mean, cancel the linear terms analytically.
   const delta = (b * r - a) / (1 + r)
   const exponent =
     Math.abs(delta) <= 0.5 * Math.min(a, b)
@@ -214,8 +220,8 @@ export function betaTail(a: number, b: number, r: number, w = betaWeight(a, b, r
     : 1 - (w * betacf(r / (1 + r), a, b, 1 / (1 + r))) / a
 }
 
-// r = x/(1-x)。右尾概率对 log(r) 的导数是 -betaWeight。
-// 先用牛顿法，尾部步长过大或迭代停滞时回到单调二分。
+// For r = x/(1−x), the upper tail has derivative −betaWeight with respect to log(r).
+// Fall back to bisection if Newton steps grow too large or fail to converge.
 export function betaCritical(p: number, a: number, b: number, start = a / b) {
   if (p === 0) return Infinity
   let r = start

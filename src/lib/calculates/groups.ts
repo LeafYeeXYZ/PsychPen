@@ -13,7 +13,10 @@ export function numericColumns(rows: DataRow[], names: string[]) {
 
 export { encodeGroups, sortGroupLabels, uniqueVariables } from 'psychpen/descriptive'
 
-/** 批量比较时让出主线程，短任务不创建帧回调和定时器。 */
+/**
+ * Return a cancellation check that yields for painting after 16 ms of work.
+ * 返回取消检查函数，连续计算超过 16 毫秒时让出主线程供页面绘制。
+ */
 export function calculationBreaks(signal: AbortSignal) {
   let start = performance.now()
   return async () => {
@@ -25,7 +28,7 @@ export function calculationBreaks(signal: AbortSignal) {
   }
 }
 
-// 高基数分组可能导致两两比较表耗尽页面内存。
+// Pairwise results grow quadratically and can exhaust browser memory.
 export function checkPairCount(size: number) {
   const pairs = (size * (size - 1)) / 2
   if (pairs > 10_000)
@@ -65,7 +68,10 @@ export function splitGroups(rows: DataRow[], variable: string, group: string) {
   const labels = sortGroupLabels(groups.keys(), numeric)
   return { groups: labels, data: labels.map((key) => groups.get(key) ?? []) }
 }
-/** 手动分析与 AI 调用共用相同的有效样本和组别顺序。 */
+/**
+ * Require exactly two groups with at least two valid observations each.
+ * 要求恰有两个有效组，且每组至少有两条有效观测。
+ */
 export function twoGroups(rows: DataRow[], dataVar: string, groupVar: string) {
   if (dataVar === groupVar)
     throw new Error(

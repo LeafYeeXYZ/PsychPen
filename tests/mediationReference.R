@@ -1,4 +1,3 @@
-# 独立生成回归、整行 Bootstrap 和未取整的置信限。只用 base 和 stats。
 emit <- function(...) cat(sprintf("%.17g", c(...)), "\n")
 B <- 150
 seeds <- c(0, 17, 2026, 2147483647)
@@ -25,7 +24,7 @@ for (first in c(TRUE,FALSE)) for (c in c(0,1,3)) for (k in 1:8) {
   b <- if (first) cbind(1,x,mc,controls) else cbind(1,x,mc,w,mc*w,controls)
   table <- function(z,d) {
     fit <- summary(lm(z~d-1))
-    # 公式去掉了默认截距，R²按带截距模型单独计算。
+    # The formula omits the implicit intercept, so compute centered R² separately.
     cbind(fit$coefficients,1-sum(fit$residuals^2)/sum((z-mean(z))^2),fit$df[2])
   }
   estimate <- function(rows) {

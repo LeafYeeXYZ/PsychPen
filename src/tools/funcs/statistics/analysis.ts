@@ -17,7 +17,10 @@ interface Context {
 
 type Method = (typeof methods)[keyof typeof methods]
 
-/** 保留已有工具参数名，在这里一次性映射到页面表单，计算和回填使用同一份值。 */
+/**
+ * Map tool arguments to the same form values used for calculation and display.
+ * 将工具参数映射为计算和表单回填共用的值。
+ */
 export function analysis<N extends Funcs, S extends z.ZodObject, V extends object>(
   name: N,
   method: Method,

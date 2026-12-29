@@ -5,7 +5,10 @@ import { tx } from '../locale'
 import { menuName } from '../menu'
 import type { Method } from './archive'
 
-/** 早期工具参数与界面字段不同。复算先还原工具参数，再经过同一份 Zod 和列检查。 */
+/**
+ * Convert saved form fields to validated tool arguments for replay.
+ * 将已保存的表单字段转换为工具参数并校验，供复算使用。
+ */
 export function parameters(method: Method, form: object) {
   const v: Record<string, unknown> = { ...form }
   const candidates = analysisTools.filter((t) => t.method === method)

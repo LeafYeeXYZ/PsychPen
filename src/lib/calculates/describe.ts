@@ -14,7 +14,7 @@ function counts(rows: DataRow[], name: string) {
   return { valid, missing: rows.length - valid, unique: levels.size }
 }
 
-// 筛选不会改动变量表的完整摘要。下拉选项和助手按同一份筛选快照按需统计。
+// Cache by filtered snapshot so filtering cannot overwrite whole-dataset summaries.
 const filtered = new WeakMap<DataRow[], Map<string, ReturnType<typeof counts>>>()
 export function filteredCounts(rows: DataRow[], name: string) {
   let columns = filtered.get(rows)
@@ -29,7 +29,7 @@ export function filteredCounts(rows: DataRow[], name: string) {
   return result
 }
 
-// 已排序样本只扫描一次。并列时保留最小众数，多个观测各仅出现一次则没有众数。
+// Sorted values and a strict comparison break mode ties in favor of the smallest value.
 function frequencies(values: Float64Array) {
   let unique = 0,
     longest = 0,
@@ -49,9 +49,8 @@ function frequencies(values: Float64Array) {
 }
 
 /**
- * 生成描述统计量
- * @param dataCols 数据列
- * @param dataRows 数据行
+ * Recompute column summaries without modifying the input rows.
+ * 重新计算各列的描述统计量，保留输入行不变。
  */
 export function describe(
   dataCols: Variable[],

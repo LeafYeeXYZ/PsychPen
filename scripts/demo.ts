@@ -4,7 +4,10 @@ import { generator } from '../packages/psychpen/src/distributions.ts'
 
 const score = (v: number) => Math.max(0, Math.min(100, Math.round((68 + 10 * v) * 10) / 10))
 
-/** 虚构的阅读练习。每组 100 人，另附三个维度的五级题项。 */
+/**
+ * Simulate reading data for three groups of 100, with five-point items measuring three constructs.
+ * 生成阅读练习模拟数据，分三组，每组 100 人，含测量三个维度的五级评分题项。
+ */
 export function demoCsv() {
   const random = generator(32117)
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())

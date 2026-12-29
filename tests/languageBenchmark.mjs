@@ -1,4 +1,3 @@
-// 可选。轮换两个生产构建，测量首页首次布局和语言切换。浏览器与 HTTP 服务仅在测试期间运行。
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'

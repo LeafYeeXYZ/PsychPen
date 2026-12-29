@@ -1,4 +1,3 @@
-// node tests/benchmarks/reliability.mjs after building the package.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

@@ -16,7 +16,10 @@ import {
 } from './core/latent/prepare.ts'
 import { tx } from './locale.ts'
 
-/** Name each latent variable and list its indicator columns in marker-first order. */
+/**
+ * Map each factor to its indicator column names, listing the marker first.
+ * 将每个因子映射到指标列名列表，标记指标排在首位。
+ */
 export type Factors = Readonly<Record<string, readonly string[]>>
 interface ModelOptions {
   estimator?: Estimator
@@ -29,15 +32,16 @@ export interface CFAOptions extends ModelOptions {
   factors: Factors
   compare?: boolean
   /**
-   * Estimate item intercepts. Defaults to false for single-group, listwise ML/MLR.
-   * Multigroup ML/MLR and FIML require a mean structure. Omit for WLSMV.
+   * Estimate item intercepts. Defaults to false for single-group ML/MLR with listwise deletion.
+   * Multigroup ML/MLR and FIML require a mean structure. Omit this option for WLSMV.
+   * 估计题项截距。单组 ML/MLR 采用整行删除时默认关闭。多组 ML/MLR 和 FIML 必须包含均值结构。使用 WLSMV 时省略此项。
    */
   meanStructure?: boolean
   invariance?: CfaPreparationOptions['invariance']
 }
 export interface SEMOptions extends ModelOptions {
   factors?: Factors
-  /** Each key is a response and its list contains the predictors. */
+  /** Map each outcome to its predictors. 将每个因变量映射到其预测变量列表。 */
   equations: Readonly<Record<string, readonly string[]>>
   covariances?: readonly (readonly [string, string])[]
   bootstrap?: number
@@ -75,7 +79,11 @@ function validateModel({ group, estimator, missing }: ModelOptions) {
     throw new RangeError(tx('请指定缺失值处理方式', 'Choose listwise or fiml'))
 }
 
-/** Single-group WLSMV uses Delta with marker items. Multigroup WLSMV uses Theta with unit factor variances for identification. */
+/**
+ * Single-group WLSMV uses Delta parameterization with marker indicators.
+ * Multigroup WLSMV uses Theta and initially fixes factor variances to 1 for identification.
+ * 单组 WLSMV 采用 Delta 参数化，以标记指标识别模型。多组 WLSMV 采用 Theta 参数化，初始模型将因子方差固定为 1 以识别模型。
+ */
 export function cfa<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
   options: CFAOptions,
@@ -156,7 +164,10 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
   }
 }
 
-/** Fit an observed path model or a structural equation model with latent variables. */
+/**
+ * Fit a path model for observed variables or a structural equation model with latent variables.
+ * 拟合观测变量路径模型或含潜变量的结构方程模型。
+ */
 export function sem<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
   options: SEMOptions,

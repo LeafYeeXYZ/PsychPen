@@ -1,4 +1,3 @@
-// Run with node tests/plotReference.ts. R supplies observations and reference values.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 

@@ -1,4 +1,4 @@
-// Run with node tests/kmeansReference.ts and R's Ckmeans.1d.dp installed.
+// Requires the Ckmeans.1d.dp package in R.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 

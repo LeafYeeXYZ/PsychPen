@@ -5,7 +5,6 @@ import { createRequire } from 'node:module'
 import { resolve, extname, join, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-// 浏览器生产构建对照，参数依次为基线目录、样本规模和目标版本。
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
 // Two post-migration builds should return the same report without any runtime downloads.
 const nativeBaseline = process.env.NATIVE_BASELINE === '1'
@@ -134,7 +133,7 @@ function summarize(responses) {
     gzip: responses.reduce((s, x) => s + x.gzip, 0),
   }
 }
-// 只移除旧版单组报告中重复的“全样本”列和 WLSMV 的空白信息准则。
+// Legacy reports duplicate the single-group label and leave AIC and BIC blank for WLSMV.
 function modelRows({ key, version, report }) {
   if (target !== '3.21' || version !== 0)
     return report.split('\n').filter((line) => line.startsWith('|'))
@@ -162,7 +161,7 @@ function modelRows({ key, version, report }) {
     })
 }
 
-// 展示值通常只容许相差 0.001。z、指数化系数和区间还受旧版数值 Hessian 与迭代容差影响。
+// Derived statistics also depend on the legacy numerical Hessian and convergence tolerance.
 function categoryLayout(report, values) {
   return report
     .split('\n')
@@ -185,7 +184,7 @@ function categoryLayout(report, values) {
     .join('\n')
 }
 
-// 旧版多项模型把截距也计入 LR 自由度。明确核验修正值，其余只允许已对照 R 的舍入差。
+// The legacy multinomial likelihood-ratio test counted intercepts in its degrees of freedom.
 function checkCategory(key, oldReport, report) {
   if (key === 'multinomial') {
     const old = large ? ' | 6 | <i><.001***</i> |' : ' | 6 | <i>.353</i> |'
@@ -211,7 +210,7 @@ async function measure(src, key, version, round) {
   const isNative = version === 1 || nativeBaseline
   const ctx = await browser.newContext()
   try {
-    // 预热时取一次包仓库响应，计时轮在内存中重放，避免跨网延迟和重复下载。
+    // Replay warm-up responses from memory to keep network latency out of timed runs.
     let packageBytes = 0,
       packageRequests = 0
     if (
@@ -491,7 +490,7 @@ async function measure(src, key, version, round) {
     const worker = page.workers().length
     const calls = summarize(loads)
     const r = summarize(loads.filter((f) => f.url.startsWith('/_webr/')))
-    // 3.13 修正了 |ρ| 的 Markdown 转义，比较时保留表头文字。
+    // Compare the same header text across versions with different Markdown escaping for |ρ|.
     const text = nativeBaseline
       ? result.output
       : result.output
@@ -548,7 +547,7 @@ try {
   for (let round = -1; round < rounds; round++) {
     for (const key of methods)
       for (const version of round % 2 ? [1, 0] : [0, 1]) {
-        // 旧版将每名被试展开成虚拟变量。避免在 webR 中构造 24000 × 12000 的设计矩阵。
+        // Subject dummies in the webR baseline would allocate a 24,000 × 12,000 design matrix.
         if (large && !nativeBaseline && version === 0 && key === 'iccReport') continue
         const row = await measure(endpoints[version], key, version, round)
         if (models)
@@ -583,7 +582,7 @@ try {
             !x.length ||
             x.length !== y.length ||
             x.some((value, j) => {
-              // MINRES 的停止误差经乘以样本量放大。仅在拟合表的卡方列另核对相对误差。
+              // Scaling χ² by n amplifies MINRES stopping error.
               const chi = key === 'efaReport' && (i === 2 || i === 3) && j === 0
               return (
                 Math.abs(value.number - y[j].number) >

@@ -3,7 +3,13 @@ import { isNegligibleSS, pairedSums } from '../center.ts'
 import { f2p, p2f } from '../distribution/f.ts'
 import { MIN_NORMAL, squareUnit } from '../moments.ts'
 
-/** Shrout–Fleiss 六种评分者信度。每列一名评分者，所有评分使用同一批对象。 */
+/**
+ * Compute the six Shrout–Fleiss intraclass correlations with 95% confidence intervals.
+ * 计算 Shrout–Fleiss 的六种组内相关系数及其 95% 置信区间。
+ * @param columns - One column per rater, with subjects in the same order. 每名评分者一列，评分对象顺序一致。
+ * @returns Models 1–3 for single ratings, then models 1–3 for mean ratings.
+ * 先返回单次评分的模型 1 至 3，再返回平均评分的模型 1 至 3。
+ */
 export function intraclass(columns: number[][]) {
   const n = columns[0]?.length ?? 0,
     k = columns.length
@@ -36,7 +42,7 @@ export function intraclass(columns: number[][]) {
   const e = isNegligibleSS(error, subjects) ? 0 : error / df2
   const within = (between + e * df2) / withinDf
 
-  // 分子、分母同乘一个常数不影响结果。误差均方为零时仍保留可识别的完全一致情形。
+  // Use mean squares directly so perfect agreement remains estimable with zero residual variance.
   function estimate(subject: number, residual: number, rater = residual) {
     const offset = (rater - residual) / n
     const delta = subject - residual
@@ -52,7 +58,7 @@ export function intraclass(columns: number[][]) {
     const icc = estimate(b, residual, rater)
     let intervalDf = df
     if (absolute && rater + residual > 0) {
-      // 双向随机模型的区间另用近似自由度。消去 MSJ / MSE 中的分母。
+      // Rescale both terms to avoid dividing by a zero error mean square in the approximate df.
       const scale = Math.max(rater, residual)
       const a = k * icc.single * (rater / scale)
       const c = (n * (1 + (k - 1) * icc.single) - k * icc.single) * (residual / scale)

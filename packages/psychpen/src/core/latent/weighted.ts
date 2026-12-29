@@ -118,7 +118,7 @@ function adjusted(raw: number, df: number, trace: number, trace2: number) {
   return { raw, df, chi, scale }
 }
 
-/** 利用各组的块对角结构展开 tr(UΓ) 和 tr((UΓ)²)，不堆叠完整的跨组权重矩阵。 */
+// Expand tr(UΓ) and tr((UΓ)²) by group to avoid a dense cross-group weight matrix.
 function inference(samples: OrdinalSample[], deltas: Matrix[], n: number, k: number) {
   const h = zeros(k),
     j = zeros(k),
@@ -217,7 +217,12 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
 }
 
 type WeightedFit = ReturnType<typeof fitOrdinal>
-/** Satorra (2000) 的 delta 法。先投影到较自由模型的参数空间，再取约束方向。 */
+/**
+ * Compare nested WLSMV models using Satorra’s (2000) delta method. Pass the less constrained fit first.
+ * Compare nested WLSMV models with Satorra’s (2000) delta method, least constrained first.
+ * 用 Satorra（2000）的 delta 法比较嵌套的 WLSMV 模型。先传入约束较少的模型拟合结果。
+ * 用 Satorra（2000）的 delta 法比较嵌套的 WLSMV 模型，先传入约束较少的模型。
+ */
 export function ordinalDifference(first: WeightedFit, next: WeightedFit) {
   const df = next.test.df - first.test.df
   if (df <= 0) return [NaN, df, NaN]
@@ -241,9 +246,8 @@ export function ordinalDifference(first: WeightedFit, next: WeightedFit) {
 
 type Prediction = NonNullable<ReturnType<typeof predicted>>
 
-/** 观测 Hessian 的第二项为加权残差乘以模型矩的二阶导数。
- * 先处理 θ 参数化的尺度，再处理无环路径。这样无需为每个参数重新拟合或数值差分。
- */
+// The observed Hessian includes weighted residuals times second derivatives of
+// model moments. Apply the Theta scale correction before propagating along paths.
 function curvature(
   h: Matrix,
   group: Design,
@@ -263,7 +267,7 @@ function curvature(
       for (let i = 0; i < scales.length; i++) scales[i][term.id] = (u[i] * v[i]) / fit.cov[i][i]
     }
   const scores = stats.map((value, i) => f * sample.weights[i] * (value - sample.observed[i]))
-  // 标准化的单个矩 z = x / (σᵢσⱼ)，每个 σ 的对数导数只影响少数参数。
+  // For z = x / (σᵢσⱼ), each log-scale derivative involves only a few parameters.
   function normalize(row: number, i: number, j = -1) {
     if (group.delta) return
     const a = scales[i],
@@ -297,7 +301,7 @@ function curvature(
     normalize(m, i, j)
     g[i][j] = g[j][i] = scores[m++] / (sd[i] * sd[j])
   }
-  // 对每条自由路径 b，H 的列导数 dH[,i] = H[,b.to] H[b.from,i]。
+  // Each free path b contributes dH[, i] = H[, b.to] H[b.from, i].
   const dirs = directions.map((dir) => ({
     ...dir,
     gu: g.map((row) => dot(row, dir.u)),

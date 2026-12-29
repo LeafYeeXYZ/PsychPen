@@ -6,7 +6,11 @@ function hasControlChar(value: string): boolean {
   return false
 }
 
-/** 拦截跨源前缀、控制字符与解析后以双斜杠开头的路径，仅返回本地路径 */
+/**
+ * Return the normalized local pathname. Reject invalid or nonlocal paths, control characters
+ * and leading double slashes with `null`.
+ * 返回规范化的本地路径。路径无效、指向外部、含控制字符或以双斜杠开头时返回 `null`。
+ */
 export function parseLocalPathname(rawUrl: string): string | null {
   if (
     !rawUrl.startsWith('/') ||

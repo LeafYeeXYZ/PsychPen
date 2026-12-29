@@ -3,7 +3,10 @@ import { corr, sortedCopy } from '../base.ts'
 import { t2p } from '../distribution/t.ts'
 import { integerCounts } from '../frequency.ts'
 
-/** 平均秩法，秩从 1 开始。 */
+/**
+ * Returns one-based midranks and the number of observations involved in ties.
+ * 返回各观测值的秩及并列观测值的总数。秩从 1 开始，并列时取平均秩。
+ */
 export function ranks(values: number[]) {
   const counts = integerCounts(values)
   if (counts) {
@@ -33,7 +36,7 @@ export function ranks(values: number[]) {
   return { values: values.map((v) => Number(positions.get(v))), tied }
 }
 
-// 无并列值的小样本中，秩差平方和的精确零分布只依赖 n，可供整张矩阵共用。
+// Without ties, the null distribution of the sum of squared rank differences depends only on n.
 const distributions = new Map<number, number[]>()
 function rankDistribution(n: number) {
   const cached = distributions.get(n)
@@ -83,7 +86,10 @@ export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks
   return { rho, p: t2p(Math.abs(rho) * Math.sqrt((n - 2) / (1 - rho ** 2)), n - 2), exact }
 }
 
-/** 固定边际的 2×2 双侧 Fisher 检验。由众数向两侧递推相对概率，避免大样本阶乘溢出。 */
+/**
+ * Two-sided Fisher exact test for a 2 × 2 table with fixed margins.
+ * 固定边际频数的 2 × 2 列联表双侧 Fisher 精确检验。
+ */
 export function fisherExact([[a, b], [c, d]]: number[][]) {
   const n = a + b + c + d,
     k = a + c,
@@ -92,7 +98,7 @@ export function fisherExact([[a, b], [c, d]]: number[][]) {
     high = Math.min(k, m)
   const mode = Math.min(high, Math.floor(((m + 1) * (k + 1)) / (n + 2)))
   const up = (i: number) => ((k - i) * (m - i)) / ((i + 1) * (n - k - m + i + 1))
-  // 到达次正规数后，继续相乘可能舍入回同一数值，超大频数表会一直遍历至边界。
+  // Once a weight becomes subnormal, repeated multiplication can round back to the same value.
   const floor = Number.MIN_VALUE / Number.EPSILON
   let observed = 1
   for (let i = mode; i < a; i++) {

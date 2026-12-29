@@ -40,7 +40,7 @@ async function digest(value: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('')
 }
-// 分块检查原表的列名、值、类型与行序。摘要只用于匹配，不能替代数据备份。
+// Chunking bounds peak memory. Row order and value types are part of the source identity.
 async function sourceDigest(data: DataRow[], names: string[]) {
   if (!globalThis.crypto?.subtle) return ''
   const parts: string[] = []

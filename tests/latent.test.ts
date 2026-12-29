@@ -8,7 +8,7 @@ import { admissible, design, implied } from '../packages/psychpen/src/core/laten
 import { ordinalSample } from '../packages/psychpen/src/core/latent/ordinalSample'
 import { normalSample } from '../packages/psychpen/src/core/latent/patterns'
 
-// 参照值来自 tests/latentReference.R。这里固定一部分原始数值，日常 CI 无需安装 R。
+// Fixed outputs from tests/latentReference.R keep CI independent of R.
 const rows = readFileSync('public/practice.csv', 'utf8')
   .trim()
   .split(/\r?\n/)
@@ -41,7 +41,7 @@ function split(cols: Float64Array[], start = 0) {
   )
 }
 it('串联中介的 ML 路径、标准误和效应符合独立参考值', () => {
-  // 由 tests/benchmarks/precision/structural.py 的 serial 以 100 和 150 位精度计算。
+  // Serial model in tests/benchmarks/precision/structural.py, checked at 100 and 150 digits.
   const records = rows.map((row) => ({ a: +row[16], b: +row[17], c: +row[18], d: +row[19] }))
   const { fit, paths, effects } = sem(records, {
     estimator: 'ML',
@@ -103,7 +103,7 @@ it('多缺失模式下保留部分观测，复核 MLR、FIML、组间约束及�
   for (const exponent of [-700, 700]) {
     const scaled = cols.map((col) => col.map((v) => v * 2 ** exponent))
     const model = cfa({ groups: [scaled], fiml: true })
-    // 拟合指数和标准化载荷不依赖计量单位。AIC 和 BIC 随密度的单位变化。
+    // Fit indices and standardized loadings are scale invariant. AIC and BIC depend on units.
     close(model.fit, one.fit.slice(0, 10), 9)
     for (const [i, row] of model.loadings.entries()) {
       expect(row[7]).toBeCloseTo(one.loadings[i][7], 10)

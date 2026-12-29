@@ -3,7 +3,10 @@ import { corr } from '../base.ts'
 import { p2z, t2p } from '../distribution/index.ts'
 import { centeredProduct, columnStats, MIN_NORMAL } from '../moments.ts'
 
-/** 只在同一批完整观测内复用列统计量，缺失处理和行顺序由调用方统一。 */
+/**
+ * Cache column statistics for correlations on the same complete cases in the same order.
+ * 仅当各列使用相同的完整观测且顺序一致时，才可复用列统计量。
+ */
 export function pearsonSample(values: number[]) {
   const { mean: center, squares, offset } = columnStats(values)
   return { values, center, squares, offset }
@@ -12,34 +15,20 @@ export function pearsonSample(values: number[]) {
 /** @inline */
 type Sample = number[] | { values: number[]; center: number; squares: number; offset?: number }
 
-/**
- * Pearson correlation test
- * Note: if you just want to calculate the correlation coefficient, use `corr` function directly
- *
- * Pearson 相关的显著性检验
- * 注意：如果只想计算相关系数，直接使用 `corr` 函数即可
- */
+/** Two-sided test of zero Pearson correlation. 检验总体 Pearson 相关系数是否为零（双侧）。 */
 export class PearsonCorrTest {
   /**
-	 * Pearson correlation test
-	 * Note: if you just want to calculate the correlation coefficient, use `corr` function directly
-	 *
-	 * Pearson 相关的显著性检验
-	 * 注意：如果只想计算相关系数，直接使用 `corr` 函数即可
-	 * @param x numbers array x
-	 * @param y numbers array y
-	 * @param alpha significance level (default is 0.05) (only for confidence interval)
-	 * @returns Pearson correlation test result
-	 * @example
-	 * ```typescript
-
-	 * const x = [1, 2, 3, 4, 5]
-	 * const y = [6, 7, 8, 9, 10]
-	 * const corr = new PearsonCorrTest(x, y)
-	 * console.log(corr.r, corr.t, corr.p)
-	 * ```
-	 * @throws {Error} 两个变量的有效记录数须相同
-	 */
+   * @param x - First variable or its cached sample. 第一个变量或其缓存样本。
+   * @param y - Second variable in the same row order, raw or cached. 行序一致的第二个变量或其缓存样本。
+   * @param alpha - Significance level for the interval only. 显著性水平，仅用于计算置信区间。
+   * @throws If lengths differ, fewer than three pairs remain, or either variable is constant.
+   * 两列长度不同、完整观测不足三对或任一变量为常量时抛出错误。
+   * @example
+   * ```ts
+   * const test = new PearsonCorrTest([1, 2, 3, 4, 5], [3, 5, 4, 8, 7])
+   * console.log(test.r, test.p, test.ci)
+   * ```
+   */
   constructor(x: Sample, y: Sample, alpha = 0.05) {
     const n = Array.isArray(x) ? x.length : x.values.length
     if (n !== (Array.isArray(y) ? y.length : y.values.length))
@@ -80,7 +69,6 @@ export class PearsonCorrTest {
     this.r2 = this.r ** 2
     this.t = this.r * Math.sqrt(this.df / (1 - this.r2))
     this.p = t2p(this.t, this.df)
-    // 三对观测可以计算相关系数及 t 检验，Fisher 区间则至少需要四对。
     if (n < 4) {
       this.ci = undefined
       return
@@ -89,46 +77,21 @@ export class PearsonCorrTest {
     const delta = -p2z(alpha / 2) / Math.sqrt(n - 3)
     this.ci = [Math.tanh(fisherZ - delta), Math.tanh(fisherZ + delta)]
   }
-  /**
-   * Pearson correlation coefficient
-   *
-   * Pearson 相关系数
-   */
+  /** Pearson correlation coefficient. Pearson 相关系数。 */
   r: number
-  /**
-   * t value
-   *
-   * t 值
-   */
+  /** t statistic for zero correlation. 零相关检验的 t 统计量。 */
   t: number
-  /**
-   * p value
-   *
-   * p 值
-   */
+  /** Two-sided p-value. 双侧 p 值。 */
   p: number
   /**
-   * Confidence interval (for given alpha)
-   *
-   * 置信区间 (给定显著性水平)
+   * Fisher confidence interval for the correlation, undefined for three pairs.
+   * 基于 Fisher 变换的相关系数置信区间。仅有三对观测时为 `undefined`。
    */
   ci: [number, number] | undefined
-  /**
-   * alpha significance level
-   *
-   * 显著性水平
-   */
+  /** Significance level for the interval. 计算置信区间所用的显著性水平。 */
   alpha: number
-  /**
-   * Degree of freedom
-   *
-   * 自由度
-   */
+  /** Degrees of freedom (n − 2). 自由度（n − 2）。 */
   df: number
-  /**
-   * Coefficient of determination (R^2)
-   *
-   * 测定系数 (R^2)
-   */
+  /** Squared Pearson correlation. Pearson 相关系数的平方。 */
   r2: number
 }

@@ -18,7 +18,7 @@ describe('原生方差分析', () => {
     const opt = { factorA: 'g', factorB: 'h', value: 'y', correction: 'holm' as const }
     const { report, chart } = await factorialReport(cells, opt, signal)
     expect(report).toContain('4.241')
-    expect(report).toContain('15.275') // 独立按各水平调和平均样本量加权得到 15.275471623447
+    expect(report).toContain('15.275') // Harmonic-mean weighting gives 15.275471623447.
     expect(report).toContain('.947')
     expect(chart.categories).toEqual(['0', '1', '2'])
     expect(chart.series).toHaveLength(2)

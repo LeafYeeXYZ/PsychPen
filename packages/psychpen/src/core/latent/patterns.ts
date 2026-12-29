@@ -59,7 +59,7 @@ function marginal(x: Float64Array) {
 }
 type Normal = { mean: number[]; cov: Matrix }
 
-/** 缺失模式共享充分统计量。用条件矩的 EM 算法估计不受结构限制的比较模型。 */
+// EM for the unrestricted model needs only the sufficient statistics of each missingness pattern.
 function completeMoments(initial: Normal, patterns: Pattern[], n: number): Normal {
   const p = initial.mean.length
   const seen = zeros(p)

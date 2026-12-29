@@ -2,7 +2,7 @@ import { upperRegGamma } from './utils.ts'
 
 // Wichura, M. J. (1988). Algorithm AS 241: The Percentage Points of the Normal
 // Distribution. Applied Statistics, 37, 477–484. https://doi.org/10.2307/2347330
-// PPND16 系数按幂次递增排列。分子和分母按 Horner 法求值。
+// PPND16 coefficients are in ascending order of power.
 const central = [
   [
     3.3871328727963665, 133.14166789178438, 1971.5909503065513, 13731.69376550946,
@@ -44,12 +44,8 @@ function rational(x: number, coefficients: number[][]) {
 }
 
 /**
- * Convert p value to z value (the z value from the left tail to p)
- *
- * 把标准正态分布的累积概率值 p 转换为 z 值
- * @param p p value
- * @returns z value
- * @throws {Error} p must be between 0 and 1
+ * Returns the standard normal quantile for a lower-tail probability in [0, 1].
+ * 返回左尾概率对应的标准正态分位数，概率取值范围为 [0, 1]。
  */
 export function p2z(p: number): number {
   const q = p - 0.5
@@ -67,12 +63,12 @@ function tailQuantile(p: number, q: number) {
   if (p === 1) {
     return Number.POSITIVE_INFINITY
   }
-  // 直接使用较小的尾概率，避免在上尾附近用接近 1 的 CDF 校正分位数。
+  // Work with the smaller tail to avoid loss of precision near a CDF of 1.
   const logTail = Math.log(q < 0 ? p : 1 - p)
   const r = Math.sqrt(-logTail)
   let z = r <= 5 ? rational(r - 1.6, intermediate) : rational(r - 5, extreme)
   if (r > 25) {
-    // 极小尾概率可能已是次正规数，在对数尺度用 Mills 比率做一步牛顿校正。
+    // For subnormal tails, apply a Newton correction in log space using the Mills ratio.
     let fraction = 0
     for (let i = 8; i >= 1; i--) fraction = i / (z + fraction)
     const hazard = z + fraction
@@ -81,13 +77,7 @@ function tailQuantile(p: number, q: number) {
   return q < 0 ? -z : z
 }
 
-/**
- * Convert z value to p value (the probability from the left tail to z)
- *
- * 把标准正态分布的 z 值转换为累积概率值 p
- * @param z z value
- * @returns p value
- */
+/** Returns the standard normal CDF at `z`. 返回标准正态分布在 `z` 处的累积概率。 */
 export function z2p(z: number): number {
   if (z === Number.POSITIVE_INFINITY) {
     return 1
@@ -100,12 +90,8 @@ export function z2p(z: number): number {
 }
 
 /**
- * Generate a random number from a normal distribution
- *
- * 从正态分布中生成一个随机数
- * @param mean mean value (default: 0)
- * @param std standard deviation (default: 1)
- * @returns random number from a normal distribution
+ * Draws a normal variate with mean `mean` and standard deviation `|std|`.
+ * 从均值为 `mean`、标准差为 `|std|` 的正态分布中抽取一个随机数。
  */
 export function randomNormal(mean = 0, std = 1): number {
   return mean + Math.abs(std) * p2z(Math.random() || Number.EPSILON)

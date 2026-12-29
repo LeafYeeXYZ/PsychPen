@@ -1,4 +1,7 @@
-"""Check local EFA solutions independently at 100 and 150 decimal digits."""
+"""Verify local EFA solutions at 100 and 150 decimal digits of precision.
+
+分别以 100 位和 150 位十进制精度核对探索性因素分析的局部解。
+"""
 
 import json
 import sys

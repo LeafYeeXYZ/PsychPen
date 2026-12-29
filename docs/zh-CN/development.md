@@ -61,6 +61,8 @@ pnpm run dev
 ### 写作规范
 
 - 中英文文档、界面和报告都要简洁明确。删去重复内容、空话和“仅供参考”等套话。
+- 文档注释先写英文，再写简体中文。两种语言含义一致，参数和返回值说明也用双语。简明、准确地说明用途和调用者需要了解的约束、单位或边界情况，避免重复函数签名。
+- 其他注释一律用英文，仅在代码本身难以表达约束、设计理由或风险时保留。
 - 只写读者在此处需要的信息。删去开发过程和仅为展示工作量而保留的细节。
 - README 开头只介绍核心功能。操作步骤和界面细节放在使用手册里。
 - 对比结果先写总体结论和少量代表性数字。个例和测试条件放在明细中。例外占多少篇幅，取决于它对结论的影响。
@@ -125,16 +127,7 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 `cloudflare.config.ts` 将 Worker 命名为 `psychpen`。应用通过 Cloudflare Vite 插件生成 `.cloudflare/output/v1`，使用 [Workers Static Assets 的静态文件优先路由](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)。工作区在页面内切换，不需要路径回退。缺失的脚本和其他未知路径由 Worker 返回带 `Cache-Control: no-store` 的 404。静态文件的[响应头](https://developers.cloudflare.com/workers/static-assets/headers/)由 `public/_headers` 和构建插件生成。
 
-```sh
-# 仅构建和演练，不上传
-pnpm run deploy:check
-
-# 首次发布前登录目标账户
-pnpm exec cf auth login
-
-# 构建并发布
-pnpm run deploy
-```
+运行 `pnpm run deploy:check` 可在本地构建并演练部署，不上传文件。首次发布前，用 `pnpm exec cf auth login` 登录并核对目标账户，再运行 `pnpm run deploy` 构建并发布。
 
 生产站 [psychpen.leaf.place](https://psychpen.leaf.place) 使用 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) 连接 `LeafYeeXYZ/PsychPen`。推送到 `main` 会自动触发构建，其他分支不发布到生产站。`pnpm run ci` 先生成 Workers 类型，检查格式、lint 和类型，再执行测试并构建。任一步失败都会阻止本次发布。
 

@@ -1,4 +1,7 @@
-"""Normal ML and MLR by direct likelihood scores, grouped by missingness pattern."""
+"""Derive ML and robust MLR estimates from likelihood scores grouped by missingness pattern.
+
+按缺失模式汇总似然得分，计算极大似然估计（ML）和稳健极大似然估计（MLR）。
+"""
 
 from collections import Counter, defaultdict
 

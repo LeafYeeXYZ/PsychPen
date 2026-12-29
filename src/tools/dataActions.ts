@@ -124,7 +124,7 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
     code,
     async run() {
       const { executeIsolated } = await import('../agent/sandbox/execute')
-      // 导出代码的异常可能包含整条原始记录，只向服务商返回固定的失败信息。
+      // Export errors may contain entire data rows. Send only a fixed message to the provider.
       try {
         const result = await executeIsolated(code, dataRows, dataCols, 15, signal)
         signal.throwIfAborted()

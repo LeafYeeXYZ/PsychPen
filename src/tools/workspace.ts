@@ -19,7 +19,10 @@ function pageName(nav: ReturnType<typeof useNav.getState>) {
   return detail ? main + ' / ' + menuName(detail) : main
 }
 
-/** 只采集当时的工作区引用。动态演示的定时抽样不会打断一轮对话。 */
+/**
+ * Detect workspace changes while ignoring periodic demo samples.
+ * 检测工作区变化，忽略动态演示的定时抽样。
+ */
 export function captureWorkspace() {
   const nav = useNav.getState()
   const analysis = useAnalysisState.getState()

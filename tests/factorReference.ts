@@ -1,4 +1,3 @@
-// node tests/factorReference.ts
 import {
   exploratory,
   omega,
@@ -84,7 +83,7 @@ for (const { adjusted, k, r, ordinal, columns, summary, spectrum, solutions } of
         context,
       )
     }
-    // R 的默认停止条件会改变共同度和旋转角。调整后仍按原容差逐项核对。
+    // R's default stopping criteria can shift communalities and rotation angles.
     let tolerance = 5e-5
     if (!adjusted) {
       if (extraction === 'pa') tolerance = 0.015

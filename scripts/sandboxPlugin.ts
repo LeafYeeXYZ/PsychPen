@@ -23,7 +23,7 @@ export function sandboxPlugin(): Plugin {
   ].join('; ')
   const html = `<!doctype html><meta charset="utf-8"><script>${bridge}</script>`
   const htmlPath = `${SANDBOX_PATH}.html`
-  // 沙箱只允许执行桥接脚本，要求 Cloudflare 跳过检测和统计脚本注入
+  // Prevent Cloudflare from injecting scripts that the sandbox CSP would block.
   const cacheControl = 'no-cache, no-transform'
   return {
     name: 'chat-sandbox',
@@ -32,7 +32,7 @@ export function sandboxPlugin(): Plugin {
       headersPath = resolve(config.publicDir, '_headers')
     },
     configureServer(server) {
-      // 提前返回原始 HTML，以免 Vite 注入脚本或改变哈希
+      // Serve the original HTML before Vite can alter the hashed script.
       server.middlewares.use((request, response, next) => {
         const path = parseLocalPathname(request.url ?? '/')
         if (
@@ -64,7 +64,7 @@ export function sandboxPlugin(): Plugin {
           themeHash,
         )
         this.emitFile({ type: 'asset', fileName: htmlPath.slice(1), source: html })
-        // Cloudflare 会合并匹配的响应头，先撤销通配规则中的策略再设置沙箱策略
+        // Cloudflare merges matching headers, so remove the wildcard CSP before setting this one.
         const sandboxHeaders = [SANDBOX_PATH, htmlPath].map(
           (path) =>
             `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n  Cache-Control: ${cacheControl}`,

@@ -31,7 +31,10 @@ function interval(row: number[]) {
   return { ...estimateCI(row), standardized: row[4] }
 }
 
-/** Simple mediation, with optional seeded percentile intervals. */
+/**
+ * Fit a simple mediation model with optional seeded percentile bootstrap intervals.
+ * 拟合简单中介模型，可指定种子计算百分位 Bootstrap 置信区间。
+ */
 export function mediation(
   x: number[],
   m: number[],
@@ -57,7 +60,10 @@ export interface MultipleMediationOptions extends BootstrapOptions {
   group?: Group[]
 }
 
-/** Parallel or serial mediation. Route indices use X = 0, mediators = 1…k, Y = k+1. */
+/**
+ * Fit parallel or serial mediation. Paths index X as 0, mediators as 1 through k and Y as k + 1.
+ * 拟合并行或链式中介模型。路径中 X 的索引为 0，中介变量为 1 至 k，Y 为 k + 1。
+ */
 export function multipleMediation(
   x: number[],
   mediators: number[][],
@@ -116,9 +122,9 @@ export function multipleMediation(
 
 export interface ModeratedMediationOptions extends BootstrapOptions {
   stage?: 'first' | 'second'
-  /** Values on the original scale of W. */
+  /** Probe values on the original scale of continuous W. 连续调节变量 W 在原始量尺上的探查点。 */
   points?: number[]
-  /** For a binary moderator, code this group as zero and the other group as one. */
+  /** For binary W, this level is coded 0 and the other level 1. W 为二分类变量时，指定的参照组编码为 0，另一组编码为 1。 */
   reference?: number
 }
 

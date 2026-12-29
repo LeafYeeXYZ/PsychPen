@@ -1,5 +1,10 @@
 import { tx } from '../../locale.ts'
-/** 边和编号均按列顺序。链式中介列举保持给定先后顺序的每条非空子路径。 */
+/**
+ * Index edges and indirect paths in column order (X, mediators, Y, controls).
+ * Serial models include every nonempty subsequence of mediators in the supplied order.
+ * 按列顺序（X、中介变量、Y、控制变量）为边和间接路径编号。
+ * 链式模型包含按给定顺序选取一个或多个中介变量构成的所有路径。
+ */
 export function mediationPaths(nM: number, nControls: number, serial: boolean) {
   const edges: [number, number][] = []
   const paths: number[][] = []

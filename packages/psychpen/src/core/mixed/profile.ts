@@ -2,8 +2,7 @@ import { tx } from '../../locale.ts'
 import { dot, positive, symmetric, zeros } from '../matrix.ts'
 import type { Design } from './design.ts'
 
-// Limit roundoff when millions of rows contribute to a small matrix.
-// Small designs accumulate directly in the destination.
+// Block sums limit roundoff when millions of rows contribute to a small matrix.
 function mergeBlock(total: number[][], block: number[][]) {
   for (let j = 0; j < total.length; j++)
     for (let k = 0; k <= j; k++) {
@@ -12,7 +11,7 @@ function mergeBlock(total: number[][], block: number[][]) {
     }
 }
 
-/** 以相邻测量的条件分布白化。R 为独立或按时间间距的 AR(1) 残差相关阵。 */
+// Conditioning on the previous observation whitens irregular AR(1) data without a dense matrix.
 function crossProducts(data: Design, rho: number, reuse?: Float64Array) {
   const {
     columns,
@@ -24,7 +23,7 @@ function crossProducts(data: Design, rho: number, reuse?: Float64Array) {
   const cross = zeros(m),
     block = data.n > 16384 ? zeros(m) : cross,
     row = new Float64Array(m)
-  // 每组只存 Z'R⁻¹Z 的独立元素和 Z'R⁻¹[X,y]。
+  // Each group stores the distinct entries of Z′R⁻¹Z followed by Z′R⁻¹[X, y].
   const stride = 3 + (random ? 2 * m : m)
   const local = reuse ? reuse.fill(0) : new Float64Array(stride * count)
   let logdet = 0,
@@ -63,8 +62,8 @@ function crossProducts(data: Design, rho: number, reuse?: Float64Array) {
   return { local, stride, cross, logdet: logdet + logBlock, rho }
 }
 
-// 固定残差相关阵，直接对剖面目标求导。每组只需 Z′V⁻¹Z 和 Z′V⁻¹[X,y]。
-// REML 还要扣除 U(X′V⁻¹X)⁻¹U′，其中 U = Z′V⁻¹X。
+// For fixed residual correlation, each group needs only Z′V⁻¹Z and Z′V⁻¹[X, y].
+// REML subtracts U(X′V⁻¹X)⁻¹U′ from the first term, where U = Z′V⁻¹X.
 function covarianceScore(
   { random, p, d, reml }: Design,
   { local, stride }: ReturnType<typeof crossProducts>,
@@ -94,7 +93,7 @@ function covarianceScore(
     q00 += (s + g11 * det) / h
     q01 += (t - g01 * det) / h
     q11 += (w + g00 * det) / h
-    // (I + Z′R⁻¹ZG)⁻¹。直接用伴随矩阵，避免在大方差时相减。
+    // Use the adjugate for (I + Z′R⁻¹ZG)⁻¹ to avoid cancellation at large variances.
     const l00 = (1 + t * g01 + w * g11) / h,
       l01 = -(s * g01 + t * g11) / h
     const l10 = -(t * g00 + w * g01) / h,
@@ -133,9 +132,9 @@ function covarianceScore(
     : [scale * q00 * a]
 }
 
-// 对每个实测间隔的 r = rho^gap 求导。白化残差 (a-rb)/sqrt(1-r²)
-// 的导数为 (ra-b)/(1-r²)^(3/2)。二次型还要计入随机效应的条件协方差，
-// REML 再加上固定效应的投影项。
+// For r = ρ^gap, the derivative of (a − rb)/√(1 − r²) is (ra − b)/(1 − r²)^(3/2).
+// The quadratic form includes conditional random-effect covariance and, for REML,
+// the fixed-effect projection.
 function arScore(
   { groups: { order, begin, count }, columns, time, random, reml, p, d }: Design,
   {
@@ -193,8 +192,8 @@ function arScore(
   return (2 * total) / d
 }
 
-// 在随机效应远大于残差时，直接相减会丢失有效数字。令 W 为白化矩阵，
-// B 为每列的条件随机效应，用 [W(X-ZB); L⁻¹B] 的交叉积计算同一二次型。
+// Large random effects cause cancellation in the Woodbury subtraction. Instead,
+// stack the whitened residuals W(X − ZB) over the penalized random effects L⁻¹B.
 function projectedGram(
   info: number[][],
   data: Design,
@@ -251,7 +250,7 @@ export function profiler(data: Design) {
     groups: { count },
   } = data
   let cache: ReturnType<typeof crossProducts> | undefined
-  // G = LL' 以残差方差为单位。直接估计三角元素，允许方差估计落在零边界。
+  // Parameterize G = LL′ in residual variance units so variances can reach zero.
   return (x: number[], diagnostics = false, differentiate = false) => {
     const a = x[0],
       b = random ? x[1] : 0,
@@ -264,8 +263,8 @@ export function profiler(data: Design) {
       g01 = a * b,
       g11 = b * b + c * c,
       det = g00 * c * c
-    // 仅在最终拟合时重算。AR(1) 白化或平均每组随机效应的方差比超过 64 时，
-    // Woodbury 相减可能损失六位以上的二进制精度。边界处不求 L 的逆。
+    // AR(1) whitening or a large variance ratio can cost several bits in the subtraction.
+    // Recompute the projection for diagnostics only when L is safely invertible.
     const project =
       diagnostics &&
       (!!time || (g00 + g11) * data.n > 64 * count) &&
@@ -285,7 +284,7 @@ export function profiler(data: Design) {
       const s = local[start],
         t = local[start + 1],
         w = local[start + 2]
-      // Woodbury 公式与矩阵行列式引理。即使 G 奇异也无需对它求逆。
+      // Woodbury and the determinant lemma avoid inverting a possibly singular G.
       const h = 1 + g00 * s + 2 * g01 * t + g11 * w + det * Math.max(0, s * w - t * t)
       logBlock += Math.log(h)
       const d00 = (g00 + det * w) / h,

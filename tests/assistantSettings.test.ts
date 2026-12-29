@@ -13,7 +13,7 @@ async function loadAssistant(saved: Record<string, string> = {}) {
     setItem: (key: string, value: string) => storage.set(key, value),
     removeItem: (key: string) => storage.delete(key),
   })
-  // 配置在模块首次加载时读取。
+  // The module reads settings only on first import.
   vi.resetModules()
   return (await import('../src/hooks/useAssistant')).useAssistant
 }

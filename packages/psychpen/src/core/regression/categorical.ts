@@ -2,7 +2,7 @@ import type { Checkpoint } from '../qr.ts'
 import { coefficientTest, design, likelihood, sigmoid, unstable } from './logitBase.ts'
 import { contrast, newton, type Evaluation } from './newton.ts'
 
-// 每个块都是对称的 w x xᵀ，只累加下三角。
+// Each wxxᵀ block is symmetric, so only its lower triangle needs updating.
 function outer(info: Float64Array, d: number, j: number, k: number, x: Float64Array, w: number) {
   for (let r = 0; r < x.length; r++) {
     const a = w * x[r],
@@ -29,7 +29,7 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
     async ({ b, score, info }: Evaluation) => {
       let loss = 0,
         correction = 0
-      // 相邻阈值之差与预测量无关。按频数一次计入损失、得分和信息矩阵。
+      // Threshold gaps are independent of the predictors, so aggregate their terms by category.
       for (let h = p + 1; h < d; h++) {
         const l = h - 1,
           gap = b[h] - b[l]
@@ -59,7 +59,7 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
           l = h - 1
         const hi = h < d ? b[h] - eta : Infinity,
           lo = l >= p ? b[l] - eta : -Infinity
-        // P = σ(hi) σ(−lo) (1 − exp(lo − hi))，避免在尾部相减两个近似相同的概率。
+        // Factor P as σ(hi) σ(−lo) (1 − exp(lo − hi)) to avoid cancellation in the tails.
         const eHi = Math.exp(-Math.abs(hi)),
           eLo = Math.exp(-Math.abs(lo))
         const term =
@@ -90,7 +90,7 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
     },
     pause,
   )
-  // 每个等级的概率关于线性预测量单调或单峰，区间最小值在端点。
+  // Each category probability is monotone or unimodal in eta, so its minimum is at an endpoint.
   for (const eta of [etaMin, etaMax]) {
     for (let h = p; h <= d; h++) {
       const hi = h < d ? fit.b[h] - eta : Infinity,
@@ -126,7 +126,7 @@ async function multinomial(
       for (let i = 0; i < y.length; i++) {
         if (i % batch === 0) await pause()
         for (let j = 1; j < p; j++) x[j] = columns[j - 1][i]
-        // 水平 0 的线性预测量恒为 0，一起参加 log-sum-exp。
+        // Include the reference category with logit zero in the log-sum-exp.
         let max = 0
         for (let j = 0; j < k; j++) {
           let eta = 0
@@ -157,7 +157,7 @@ async function multinomial(
           }
         }
       }
-      // Cholesky 只读全矩阵的下三角，非对角块在这里补全一次。
+      // Cholesky needs complete off-diagonal blocks below the main diagonal.
       for (let j = 1; j < k; j++)
         for (let h = 0; h < j; h++) {
           const start = j * p * d + h * p
@@ -190,7 +190,7 @@ export async function categoricalLogit(
     if (i % 16 === 0) await pause()
     c.fill(0)
     let level = 1
-    // 还原原始量纲。有序模型的阈值与多项模型的截距平移方向相反。
+    // Undoing centering shifts ordinal thresholds and multinomial intercepts in opposite directions.
     if (ordered) {
       if (i < p) c[i] = 1 / scales[i]
       else {

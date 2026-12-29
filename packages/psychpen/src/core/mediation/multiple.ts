@@ -39,7 +39,7 @@ export function multiple(
   }
 
   for (const [g, columns] of groups.entries()) {
-    // X、协变量、各中介、Y。并行方程共用第一块，链式方程逐列扩展，一次 QR 拟合全部路径。
+    // Putting shared predictors first lets all path regressions reuse one QR factorization.
     const controls = columns.slice(y + 1)
     const k = controls.length
     const order = [columns[0], ...controls, ...columns.slice(1, y + 1)]

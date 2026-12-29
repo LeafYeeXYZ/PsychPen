@@ -1,4 +1,3 @@
-# Rscript --vanilla，由 tests/latentReference.ts 调用。R、lavaan、semTools 和 jsonlite 只用于复核。
 suppressPackageStartupMessages(library(lavaan))
 suppressPackageStartupMessages(library(semTools))
 options(warn = -1)
@@ -19,7 +18,7 @@ add <- function(id, data, sizes, estimator = "MLR", group = NULL, steps = intege
     refineBinary <- FALSE
     source("tests/latent/cfa.R",local=TRUE)
     if (id=="binary groups") {
-      # 默认 nlminb 在二分类强等价模型中较早停止。保留两套参照，用 BFGS 交叉核对。
+      # Cross-check the binary scalar invariance fit with BFGS because nlminb can stop early.
       base <- output
       refineBinary <- TRUE
       source("tests/latent/cfa.R",local=TRUE)
@@ -66,7 +65,6 @@ mixed <- x
 mixed[,1] <- as.numeric(x[,1]>3)
 add("mixed levels",mixed,c(4,4),"WLSMV",g,3:4)
 
-# 异量纲和非正态指标、非等组、反向题、带协方差的潜变量路径和连续结局。
 set.seed(5221)
 n <- 780L
 grp <- sample(rep(1:3,c(190,260,330)))

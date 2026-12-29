@@ -1,4 +1,7 @@
-"""Fixed designs, rank-free omnibus tests and three-group contrasts."""
+"""Reference values for fixed designs, three-group comparisons and power.
+
+固定设计、三组比较和统计功效的参考值。
+"""
 
 from itertools import combinations
 

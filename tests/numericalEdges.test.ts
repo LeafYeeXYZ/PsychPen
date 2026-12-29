@@ -67,7 +67,7 @@ describe('分位数与尾概率', () => {
     expect(sum([1e308, 1e308, 1, -1e308, -1e308])).toBe(1)
     expect(sum([1e308, 1e308])).toBe(Infinity)
   })
-  // R 4.6 qnorm(p)，含次正规概率和最接近 1 的双精度值。
+  // R 4.6 qnorm(p), including the smallest subnormal and the largest double below 1.
   it.each([
     [Number.MIN_VALUE, -38.467405617144344],
     [1e-280, -35.783421394663023],
@@ -84,7 +84,7 @@ describe('分位数与尾概率', () => {
     expect(p2t(0.05, 1e9)).toBeCloseTo(1.959963986912325, 13)
     expect(f2p(1, 1e9, 1e9)).toBe(0.5)
     expect(f2p(1 + 1e-8, 1e9, 1e9)).toBeCloseTo(0.4999369216876115, 11)
-    // qf 在极大自由度时使用近似。使用两个 beta 分位点之比，并反查右尾。
+    // R approximates qf at large df. The reference uses a ratio of beta quantiles.
     const f = p2f(0.05, 1e9, 1e9)
     expect(f).toBeCloseTo(1.0001040350888992, 12)
     expect(f2p(f, 1e9, 1e9)).toBeCloseTo(0.05, 10)
@@ -116,7 +116,7 @@ describe('分位数与尾概率', () => {
     expect(p2c(0.5, Infinity)).toBe(Infinity)
   })
   it('t² 或 F 的自由度比溢出时仍能保留可表示的尾概率', () => {
-    // 2 * pt(-1e155, 1.5)。df = 2 时另用精确闭式解验证次正规数。
+    // R gives 2 * pt(-1e155, 1.5). The closed form at df = 2 also checks subnormal probabilities.
     expect(t2p(1e155, 1.5) / 2.3848964811112735e-233).toBeCloseTo(1, 12)
     expect(t2p(1e155, 2)).toBe(1e-310)
     expect(p2t(1e-310, 2) / 1e155).toBeCloseTo(1, 13)
@@ -125,7 +125,7 @@ describe('分位数与尾概率', () => {
       expect(Number.isFinite(t)).toBe(true)
       expect(t2p(t, df) / 1e-310).toBeCloseTo(1, 11)
     }
-    // F(100, 2) 的精确右尾为 1 − (1 + 0.02/F)^(-50)。
+    // The exact upper tail of F(100, 2) is 1 − (1 + 0.02/F)^(-50).
     expect(f2p(1e308, 100, 2) / -Math.expm1(-50 * Math.log1p(0.02 / 1e308))).toBeCloseTo(1, 11)
     const f = p2f(1e-154, 100, 1)
     expect(Number.isFinite(f)).toBe(true)
@@ -152,7 +152,7 @@ describe('并列分数与量尺变化', () => {
       expect(() => welchAnova([scaled, other])).toThrow(RangeError)
     }
   })
-  // 参照值来自原量尺上的 R 4.6.2 t.test、sd、中心矩和 nortest::lillie.test。
+  // Original-scale references from R 4.6.2 t.test, sd, central moments and nortest::lillie.test.
   it.each([
     [2 ** 51, 0],
     [0, -700],

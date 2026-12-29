@@ -44,7 +44,8 @@ export async function ancova(
   const mse = responses[0].error / df
   const critical = p2t(0.05, df)
   const predictions = sizes.map((n, i) => {
-    // 解 Rᵀz = 总均值 − 组均值。z 的内积给出调整后组均值间由共同斜率引入的协方差。
+    // Solve Rᵀz = grand mean − group mean. The dot product of two such vectors,
+    // scaled by MSE, gives the covariance induced by the shared slopes.
     const shared = []
     let estimate = outcome.deviations[i]
     for (let j = 0; j < c; j++) {
@@ -73,7 +74,7 @@ export async function ancova(
   const result = { main: responses[0].test, means, pairs }
   if (!separate) return { ...result, slope: undefined, simple: [] }
 
-  // 各组斜率相对共同斜率多解释的平方和，在组内正交基底上计算。
+  // Within-group QR coordinates isolate the extra variation explained by separate slopes.
   const beta = new Float64Array(c)
   for (let j = c - 1; j >= 0; j--) {
     let value = outcome.column[j]

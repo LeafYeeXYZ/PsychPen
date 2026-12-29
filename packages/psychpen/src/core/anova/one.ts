@@ -4,30 +4,19 @@ import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
 
-/**
- * One-way ANOVA
- *
- * 单因素方差分析
- */
+/** One-way ANOVA for independent groups. 独立样本单因素方差分析。 */
 export class OneWayAnova {
   /**
-	 * One-way ANOVA
-	 *
-	 * 单因素方差分析
-	 * @param value dependent variable
-	 * @param group independent variable
-	 * @returns one-way anova result
-	 * @example
-	 * ```typescript
-
-	 * const value = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-	 * const group = ['A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'C', 'C']
-	 * const anova = new OneWayAnova(value, group)
-	 * console.log(anova.p, anova.f)
-	 * ```
-	 * @throws {Error} length of value and group should be equal
-	 * @throws {Error} group should be more than 1
-	 */
+   * @param value - Outcome for each observation. 每条观测的因变量值。
+   * @param group - Group labels in observation order. 与观测一一对应的组别标签。
+   * @throws If lengths differ, fewer than two groups are present or within-group variation is negligible.
+   * 两列长度不等、少于两组或组内变异小到可忽略时抛出错误。
+   * @example
+   * ```ts
+   * const anova = new OneWayAnova([1, 2, 3, 5], ['A', 'A', 'B', 'B'])
+   * console.log(anova.f, anova.p)
+   * ```
+   */
   constructor(value: number[], group: (string | number)[]) {
     const n = value.length
     if (n !== group.length) {
@@ -82,142 +71,55 @@ export class OneWayAnova {
       }
     }
   }
-  /**
-   * Sample size
-   *
-   * 样本量
-   */
+  /** Total sample size. 总样本量。 */
   n: number
-  /**
-   * Number of groups
-   *
-   * 组数
-   */
+  /** Number of groups. 组数。 */
   k: number
-  /**
-   * Measure effect size Cohen's f
-   *
-   * 测量效应量 Cohen's f
-   */
+  /** Cohen’s f, √(SSb / SSw). 效应量 Cohen’s f，等于 √(SSb / SSw)。 */
   cohenF: number
   /**
-   * Cohen's d for each group pair (d = diff / sqrt(MSw))
-   *
-   * 每组对的 Cohen's d (d = diff / sqrt(MSw))
+   * Pairwise Cohen’s d, (mean A − mean B) / √MSw.
+   * 两两比较的 Cohen’s d，等于（A 组均值 − B 组均值）/ √MSw。
    */
   cohenD: { groupA: string; groupB: string; diff: number; d: number }[] = []
-  /**
-   * Measure effect R^2 (or eta^2) (equals SSb / SSt)
-   *
-   * 测量效应 R^2 (或 eta^2) (等于 处理间平方和 / 总平方和)
-   */
+  /** Proportion of total variation explained by group (η²). 组别解释的总变异比例（η²）。 */
   r2: number
-  /**
-   * P value
-   *
-   * P值
-   */
+  /** Upper-tail p-value for the F test. F 检验的右尾 p 值。 */
   p: number
-  /**
-   * F value
-   *
-   * F值
-   */
+  /** F statistic (MSb / MSw). F 统计量（MSb / MSw）。 */
   f: number
-  /**
-   * Mean square between
-   *
-   * 处理间均方
-   */
+  /** Between-group mean square. 组间均方。 */
   MSb: number
-  /**
-   * Mean square within
-   *
-   * 处理内均方
-   */
+  /** Within-group mean square. 组内均方。 */
   MSw: number
-  /**
-   * Mean square total
-   *
-   * 总均方
-   */
+  /** Total mean square. 总均方。 */
   MSt: number
-  /**
-   * Within-group sum of squares
-   *
-   * 处理内平方和
-   */
+  /** Within-group sum of squares. 组内平方和。 */
   SSw: number
-  /**
-   * Between-group sum of squares
-   *
-   * 处理间平方和
-   */
+  /** Between-group sum of squares. 组间平方和。 */
   SSb: number
-  /**
-   * Total sum of squares
-   *
-   * 总平方和
-   */
+  /** Total sum of squares. 总平方和。 */
   SSt: number
-  /**
-   * Count of each group
-   *
-   * 每组的元素个数
-   */
+  /** Sample size per group. 各组样本量。 */
   groupsCount: number[]
-  /**
-   * Sum of each group
-   *
-   * 每组的和
-   */
+  /** Sum per group. 各组观测值之和。 */
   groupsSum: number[]
-  /**
-   * Mean of each group
-   *
-   * 每组的均值
-   */
+  /** Mean per group. 各组均值。 */
   groupsMean: number[]
   #shiftedMeans: number[]
-  /**
-   * Groups
-   *
-   * 分组
-   */
+  /** Sorted labels that determine the order of group results. 排序后的组别标签，决定各组结果的顺序。 */
   groups: (string | number)[]
-  /**
-   * Values
-   *
-   * 分组数据
-   */
+  /** Observations by group in input order within each group. 各组观测值，组内保留输入顺序。 */
   values: number[][]
-  /**
-   * Total degrees of freedom
-   *
-   * 总自由度
-   */
+  /** Total degrees of freedom. 总自由度。 */
   dfT: number
-  /**
-   * Between-group degrees of freedom
-   *
-   * 处理间自由度
-   */
+  /** Between-group degrees of freedom. 组间自由度。 */
   dfB: number
-  /**
-   * Within-group degrees of freedom
-   *
-   * 处理内自由度
-   */
+  /** Within-group degrees of freedom. 组内自由度。 */
   dfW: number
-  /**
-   * Scheffe post hoc test
-   *
-   * Scheffe 事后检验
-   * @returns Scheffe post hoc test result
-   */
+  /** Scheffé comparisons of all pairs of group means. 各组均值的 Scheffé 两两比较。 */
   scheffe(): ScheffeResult[] {
     const results: ScheffeResult[] = []
-    // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
         const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
@@ -237,17 +139,12 @@ export class OneWayAnova {
     return results
   }
   /**
-   * Bonferroni post hoc test
-   * Sp^2 = MSw
-   *
-   * Bonferroni 事后检验
-   * Sp^2 使用 MSw 代替
-   * @returns Bonferroni post hoc test result
+   * Compare each unadjusted p-value with the Bonferroni threshold `sig`.
+   * 将各组两两比较的未校正 p 值与 Bonferroni 校正后的阈值 `sig` 比较。
    */
   bonferroni(): BonferroniResult[] {
     const sig = 0.05 / ((this.groups.length * (this.groups.length - 1)) / 2)
     const results: BonferroniResult[] = []
-    // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
         const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]
@@ -267,17 +164,13 @@ export class OneWayAnova {
     return results
   }
   /**
-   * Tukey's HSD post hoc test
-   *
-   * Tukey's HSD 事后检验
-   * @returns Tukey's HSD post hoc test result
-   * 组样本量不等时按 Tukey–Kramer 计算每一对的标准误。
+   * Tukey’s HSD for all group pairs, with the Tukey–Kramer adjustment for unequal sizes.
+   * 用 Tukey HSD 两两比较各组均值，样本量不等时采用 Tukey–Kramer 校正。
    */
   tukey(): TukeyResult[] {
     const results: TukeyResult[] = []
     const range = studentizedRange(this.k, this.dfW)
     const critical = range.critical95()
-    // 两两比较
     for (let i = 0; i < this.groups.length - 1; i++) {
       for (let j = i + 1; j < this.groups.length; j++) {
         const diff = this.#shiftedMeans[i] - this.#shiftedMeans[j]

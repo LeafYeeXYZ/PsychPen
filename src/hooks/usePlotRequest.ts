@@ -39,7 +39,10 @@ if (import.meta.hot)
     usePlotRequest.getState().pending?.fail(new Error(tx('绘图页面已更新', 'Plot view updated')))
   })
 
-/** 请求只在对应页面首次挂载时消费。须等页面实际生成图表后才向助手返回成功。 */
+/**
+ * Supersedes any pending request and resolves once the target page generates the plot.
+ * 取代尚未完成的请求，待目标页面生成图表后才返回成功。
+ */
 export function requestPlot(
   inputPage: PLOTS_SUB_PAGES_LABELS,
   values: Record<string, unknown>,

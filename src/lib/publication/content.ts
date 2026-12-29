@@ -39,7 +39,7 @@ function plain(html: string) {
     .trim()
 }
 
-/** 旧记录按已显示的文本转写，保留原精度。 */
+// Legacy reports contain only rendered text. Preserve the precision shown there.
 function paragraphs(markdown: string): Block[] {
   const blocks: Block[] = []
   for (const part of reportParts(markdown)) {

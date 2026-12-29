@@ -32,7 +32,6 @@ function cutInfluence(x: OrdinalColumn) {
   })
 }
 
-/** 两步估计的影响函数。相关得分须扣除两个边际阈值估计的影响。 */
 type Influence = ReturnType<typeof cutInfluence>[number]
 function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Influence[], right: Influence[]) {
   const freq = pairCounts(x, y)
@@ -70,7 +69,8 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Influence[], righ
       cross(y.thresholds, j - 1, x.thresholds, i, -w, b)
       table[i][j] = score * n
     }
-  // 同一格的阈值影响完全相同。每种作答组合只需校正一次。
+  // Adjust the correlation score for both estimated margins. All observations
+  // in a cell share the same threshold influences.
   for (let i = 0; i < x.counts.length; i++)
     for (let j = 0; j < y.counts.length; j++) {
       let value = table[i][j]
@@ -84,7 +84,7 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Influence[], righ
   return { value: rho, influence }
 }
 
-/** 有序题与连续变量的多系列相关。给定连续观测，按相邻阈值的条件正态概率最大化。 */
+// Polyserial likelihood uses the probability between adjacent thresholds given the continuous value.
 function mixedPair(x: OrdinalColumn, cut: Influence[], centered: Float64Array, variance: number) {
   const sd = Math.sqrt(variance),
     z = centered.map((v) => v / sd),
@@ -223,7 +223,7 @@ function finish({ mean, cov, n, cuts, pairs, continuous, q }: Plan, sums: Float6
   ]
   return { mean, cov, n, cuts, pairs, continuous, gamma, weights, observed }
 }
-// The number of rows no longer determines the size of the influence matrix.
+// Reuse a single panel to cap the influence buffer at 32 MiB.
 function* panels({ vectors, n, q }: Plan, limit: number) {
   const width = Math.min(n, limit, Math.floor(4_194_304 / q))
   const block = new Float64Array(width * q)

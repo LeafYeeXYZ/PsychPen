@@ -5,7 +5,10 @@ import type { Distribution } from './distributionOptions'
 
 export { distributions, type Distribution } from './distributionOptions'
 
-/** 单尾采用标明的方向，双尾平分显著性水平。 */
+/**
+ * Use the left tail for z, the right tail for t, F and χ², and both tails for t2 and f2.
+ * z 取左尾，t、F 和 χ² 取右尾，t2 和 f2 取双尾。
+ */
 export function probability(id: Distribution['id'], value: number, df1: number, df2: number) {
   switch (id) {
     case 'z':
@@ -68,7 +71,10 @@ function format(value: number) {
   return value.toFixed(6)
 }
 
-/** 页面允许暂时清空输入框。助手和页面复用相同的取值范围、尾部方向和显示精度。 */
+/**
+ * Return the formatted conversion or `undefined` for incomplete or invalid inputs.
+ * 返回格式化的换算结果。输入不完整或无效时返回 `undefined`。
+ */
 export function conversionResult(
   distribution: Distribution,
   inverse: boolean,

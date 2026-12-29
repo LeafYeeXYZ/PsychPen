@@ -8,7 +8,10 @@ export function uniqueVariables(names: string[]) {
     throw new Error(tx('请选择互不重复的变量', 'Select distinct variables'))
 }
 
-/** 在同一批记录中确定类别顺序，分组标签留在前端，模型只使用从 0 起的整数。 */
+/**
+ * Return sorted group labels and their zero-based indices in input row order.
+ * 返回排序后的分组标签和按原始行顺序排列的标签索引，索引从 0 开始。
+ */
 export function encodeGroups(rows: readonly Observation[], name: string, max?: number) {
   const values = rows.map((row) => row[name])
   if (values.some((v) => v == null))

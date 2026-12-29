@@ -5,7 +5,10 @@ import { generator } from '../packages/psychpen/src/distributions.ts'
 const average = (a: number[]) => a.reduce((sum, n) => sum + n, 0) / a.length
 const score = (z: number) => Math.min(100, Math.max(0, Math.round((65 + 9 * z) * 10) / 10))
 
-/** 教学用模拟数据。两组各 120 人，每个年级 80 人。 */
+/**
+ * Simulate classroom data for two groups of 120 across three grades of 80 students each.
+ * 生成教学模拟数据，两组各 120 人，三个年级各 80 人。
+ */
 export function practiceCsv() {
   const random = generator(390)
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())

@@ -1,4 +1,7 @@
-/** 键同时用于分析记录与步骤文件，跨版本保留。顺序决定方法菜单和手册分组。 */
+/**
+ * Saved analyses and step files rely on stable keys. Key order determines menu and guide groups.
+ * 分析记录与步骤文件依赖稳定的方法键。键的顺序决定菜单和手册的分组。
+ */
 export const STATISTICS_SUB_PAGES_LABELS = {
   DESCRIPTION: '描述统计',
   FREQUENCY: '频数与 χ² 拟合优度检验',

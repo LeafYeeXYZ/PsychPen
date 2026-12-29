@@ -1,4 +1,7 @@
-"""Independent references for tests/nativeStatistics.test.ts. Run with mpmath."""
+"""Compute studentized range probabilities for tests/nativeStatistics.test.ts with mpmath.
+
+用 mpmath 为 tests/nativeStatistics.test.ts 计算学生化极差分布的概率。
+"""
 
 from mpmath import mp
 

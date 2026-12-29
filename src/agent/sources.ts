@@ -10,7 +10,7 @@ export interface ReportLink {
   row?: number
 }
 
-// 只缓存行数。引用以本轮完整工具回执为准，不解析模型写出的表格或统计量。
+// Resolve citations only against complete tool reports from this turn.
 const lengths = new WeakMap<Message, number[]>()
 function rowCounts(message: Message, report: string) {
   const previous = lengths.get(message)

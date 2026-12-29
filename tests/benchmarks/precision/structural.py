@@ -1,4 +1,7 @@
-"""SEM reference from factor covariances and conditional regressions."""
+"""Derive SEM reference values from factor covariances and conditional regressions.
+
+根据因子协方差和条件回归计算结构方程模型的参考值。
+"""
 
 from common import cross, fit, mean, newton, record, sample
 from mpmath import mp

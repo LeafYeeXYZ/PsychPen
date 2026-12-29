@@ -13,7 +13,7 @@ const instruction = `
 说明分析流程、方法选择或变量关系时，主动用标记为 mermaid 的围栏代码块画图。用简短标签，区分假设路径与实证结果，不把相关画成因果。展示实际数据分布、组间差异或拟合趋势时调用绘图工具。按界面语言回答，用户指定其他语言时按要求切换。直接报告结果，只解释影响判断的异常或限制。文献和软件引用用英文。保留数据列名、取值和工具参数原文。
 `.trim()
 
-// 系统指令保持固定。动态内容跟随新消息发送，不回填到系统指令中。
+// Send workspace changes with new messages to keep the system prompt stable.
 export const systemPrompt = [
   instruction,
   readme,

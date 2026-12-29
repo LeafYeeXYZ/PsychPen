@@ -18,7 +18,7 @@ function transpose(rows: number[][]) {
   return rows[0].map((_, j) => rows.map((row) => row[j]))
 }
 
-// 以首条完整记录为公共原点，沿用混合设计的逐行累加。组间设计按格修正均值余差。
+// Mixed designs retain the summation order used for paired observations.
 function cellMean(values: number[], origin: number, mixed: boolean) {
   let total = 0
   for (const value of values) total += value - origin
@@ -36,7 +36,7 @@ function cellMean(values: number[], origin: number, mixed: boolean) {
   return center + (residual + correction) / values.length
 }
 
-// III 型主效应比较等权边际均值，各均值的精度与所跨单元格的调和平均人数成正比。
+// Type III marginal means weight cells equally. Their precision depends on the harmonic mean of cell sizes.
 function precision(counts: number[]) {
   return counts.length ** 2 / sum(counts.map((n) => 1 / n))
 }
@@ -44,7 +44,8 @@ function marginal(means: number[][], counts: number[][]) {
   return weightedSS(means.map(mean), counts.map(precision))
 }
 
-// 格均值已拟合完整模型。只需在 a × b 个格上按样本量加权投影到无交互模型。
+// Cell means fit the full model exactly. Their size-weighted residual sum of squares
+// under the additive model isolates the interaction.
 async function interactionSS(means: number[][], counts: number[][], pause: Checkpoint) {
   const a = means.length,
     b = means[0].length
@@ -105,7 +106,12 @@ function comparisons(
   return pairs
 }
 
-/** 每个格存一列观测。混合设计的同组各列按被试一一对应。 */
+/**
+ * Two-factor ANOVA on `cells[a][b]`, one sample per factor combination.
+ * For a mixed design, align participants across levels of B within each group A.
+ * 双因素方差分析中，`cells[a][b]` 存放对应因素水平组合的观测值。
+ * 混合设计中，A 的每个组内须按相同的被试顺序排列 B 各水平的观测值。
+ */
 export async function factorial(
   cells: number[][][],
   mixed: boolean,
@@ -182,7 +188,7 @@ export async function factorial(
     const between = b * weightedSS(groupMeans, sizes)
     const subjects = sum(summaries.map((v) => v.subjects))
     const residual = sum(summaries.map((v) => v.error))
-    // 组别等权的时间效应与按组人数加权的剖面偏差分别对应 III 型时间与交互。
+    // The Type III time effect weights groups equally. The interaction weights profiles by group size.
     const time = precision(sizes) * sum(profiles.map((col) => mean(col) ** 2))
     const interaction = sum(profiles.map((col) => weightedSS(col, sizes)))
     if (b > 2)

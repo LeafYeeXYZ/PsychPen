@@ -1,13 +1,10 @@
-// 窗口按 1M 规划。输入达到四成时压缩旧对话，回落到约 20 万，避免每轮都移动起点。
+// Compact well below the trigger to avoid summarizing again on every turn.
 export const contextWindow = 1_000_000
 export const contextLimit = contextWindow * 0.4
 export const compactTarget = contextWindow * 0.2
 export const requestByteLimit = 8 * 1024 * 1024
 
-/**
- * 已发送的前缀使用服务端实测输入量。接口未上报时和新增内容用本地近似值。
- * 工具定义中的英文键名和 JSON 分隔符常成组编码，统计表则以数字和标记为主。
- */
+/** Estimate token usage when the provider has not reported a count. 估算服务商尚未报告的词元用量。 */
 export function estimateTokens(text: string) {
   let tokens = 0
   let run = 0

@@ -8,7 +8,7 @@ export type Bootstrap = { columns: Float64Array[]; B: number; seed: number }
 /** @inline */
 export type Progress = (step: number, total: number) => void
 
-// 先平移再中心化，避免大基值淹没列内变异。每次只覆盖同一份工作矩阵。
+// Shift before centering to preserve small differences on a large baseline.
 export function center(source: Float64Array, target: Float64Array, rows?: Uint32Array) {
   const n = target.length
   const origin = source[rows ? rows[0] : 0]
@@ -46,7 +46,7 @@ export function regressions(columns: Float64Array[]) {
     for (let i = 0; i < p; i++) if (!reflect(matrix, i)) return false
     return true
   }
-  // 前 k 列为预测项。其余反射不再改变这 k 行，可读出各嵌套模型的斜率。
+  // Later reflections leave the first k rows intact, so nested models can reuse this QR fit.
   const slopes = (response = p, k = p) => solveUpper(matrix, matrix[response], k)
 
   const error = () => ss(matrix[p].subarray(p), 0)
@@ -80,7 +80,7 @@ export function regressions(columns: Float64Array[]) {
   return { fit, slopes, sums, error, coefficients }
 }
 
-// 组间差值使用同次抽样配对，排序不能打乱原来的抽样顺序。
+// Keep draws in their original order to pair them across groups.
 export function summary(point: number, draws: Float64Array) {
   const sorted = sortedCopy(draws)
   const row = [point, std(draws), quantile(sorted, 0.025, true), quantile(sorted, 0.975, true)]

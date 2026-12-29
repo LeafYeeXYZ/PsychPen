@@ -1,4 +1,3 @@
-// 在项目根目录执行 node tests/linearReference.ts，仅需 R 自带 stats。
 import { execFileSync } from 'node:child_process'
 
 import { ancova } from '../packages/psychpen/src/core/anova/ancova.ts'

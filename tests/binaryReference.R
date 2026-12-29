@@ -1,4 +1,3 @@
-# 使用 glm 的默认拟合和 predict 及独立的概率阈值分类。
 emit <- function(...) cat(sprintf("%.17g", c(...)), "\n")
 check <- function(d,x,numeric) {
   x <- as.data.frame(x)
@@ -15,7 +14,7 @@ check <- function(d,x,numeric) {
     c(t(summary(model)$coefficients),model$null.deviance-model$deviance,
       model$df.null-model$df.residual,AIC(model),BIC(model),prob)
   }
-  # 再从收敛点拟合，更新 glm 用于标准误的前一轮工作权重。默认值另存。
+  # Refit at convergence to update the working weights used by glm for standard errors.
   refined <- fit
   for (i in 1:2) {
     refined <- glm(d~.,data=x,family=binomial(),start=coef(refined),
@@ -23,7 +22,7 @@ check <- function(d,x,numeric) {
     stopifnot(refined$converged)
   }
   counts <- function(pred) table(factor(d,levels=0:1),factor(pred,levels=c(FALSE,TRUE)))
-  # 纯分类预测时，逐组样本比例是精确的拟合概率，单独记录浮点平局与原表的差异。
+  # For categorical predictors, exact group proportions resolve rounding ties at 0.5.
   decision <- if(numeric==0) ave(d,interaction(x),FUN=mean)>=.5 else p>=.5
   if(any(decision!=(p>=.5) & abs(p-.5)>1e-12)) stop("classification mismatch")
   emit(nrow(x),ncol(x),numeric,d,as.matrix(x),values(fit),values(refined),

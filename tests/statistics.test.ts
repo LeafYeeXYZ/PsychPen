@@ -129,7 +129,7 @@ describe('统计量与 R 参考值一致', () => {
         y.map((v) => -v),
       ).t,
     ).toBeCloseTo(-5.5376206329, 7)
-    // 固定每次重抽的行号为 0...7，验证 X、M、Y 成对抽样以及所有路径的区间。
+    // Cycling through all rows forces each paired bootstrap sample to recover every path exactly.
     let index = 0
     const random = vi
       .spyOn(Math, 'random')

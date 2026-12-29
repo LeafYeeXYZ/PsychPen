@@ -19,7 +19,7 @@ const marker = '[PsychPen 上下文压缩]'
 const ai = { endpoint: 'https://model.invalid/v1', model: '本轮模型', apiKey: 'local-test-key' }
 const filter = { name: Funcs.APPLY_FILTER, args: { filter_expression: ':::x::: > 1' } }
 
-// 用服务商上报的输入量触发真实的预算判断，无须在测试中构造几十万字的对话。
+// Provider token counts trigger the budget check without a large message fixture.
 function reply(
   content: string,
   promptTokens = 12000,

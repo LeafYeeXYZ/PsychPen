@@ -5,9 +5,8 @@ import { tx } from '../locale'
 import { derivedNames } from './derivedNames'
 
 /**
- * 生成子变量
- * @param dataCols 数据列
- * @param dataRows 数据行
+ * Write derived values into the input rows and prepend their column definitions.
+ * 将子变量值直接写入输入行，并把子变量的列定义排在原有列之前。
  */
 export function derive(
   dataCols: Variable[],

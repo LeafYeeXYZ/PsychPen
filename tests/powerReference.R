@@ -1,5 +1,5 @@
 emit <- function(...) cat(sprintf("%.17g", c(...)), "\n")
-# 以独立的卡方分母为积分变量。在开平方后的众数附近积分，避免大自由度时漏过峰值。
+# Center the chi density at its mode so quadrature captures the peak even at large df.
 referenceT <- function(alpha,df,delta,one) {
   crit <- qt(if(one) alpha else alpha/2,df,lower.tail=FALSE)
   mode <- sqrt(df-1)
@@ -37,7 +37,7 @@ for(df1 in c(1,2,9,50,99,500)) for(df2 in c(1,2,6,20,300,10000,999499,99999900))
     emit(0,2,alpha,df1,df2,lambda,value)
   }
 }
-# 用 R 原有的 pt、pf 和 uniroot 检查三种模式。人数反求先求实根再向上取整。
+# Solve for a continuous sample size before rounding up to the next integer.
 set.seed(3190)
 for(id in 1:6) for(i in 1:32){
  kind <- c("one","paired","independent","anova","regression","correlation")[id]

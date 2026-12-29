@@ -1,32 +1,22 @@
 import { tx } from '../../locale.ts'
 import { inferT, sampleStats, type Alternative } from './inference.ts'
 
-/**
- * Peer sample Student's t-test
- *
- * 配对样本 t 检验
- */
+/** Paired t-test on differences `a[i] − b[i]`. 对差值 `a[i] − b[i]` 进行配对样本 t 检验。 */
 export class PeerSampleTTest {
   /**
-	 * Peer sample Student's t-test
-	 *
-	 * 配对样本 t 检验
-	 * @param a numbers array a
-	 * @param b numbers array b
-	 * @param alternative two.sided (default), less or greater
-	 * @param mu population mean difference (default is 0)
-	 * @param alpha significance level (default is 0.05) (only for confidence interval)
-	 * @returns t test result
-	 * @example
-	 * ```typescript
-
-	 * const a = [1, 2, 3, 4, 5]
-	 * const b = [6, 7, 8, 9, 10]
-	 * const ttest = new PeerSampleTTest(a, b)
-	 * console.log(ttest.p, ttest.t)
-	 * ```
-	 * @throws {Error} 两个变量的有效记录数须相同
-	 */
+   * @param a - First measurement for each of at least two pairs. 每对观测的第一个值，至少两对。
+   * @param b - Second measurements in matching order. 每对观测的第二个值，顺序与 `a` 一致。
+   * @param alternative - Test direction relative to `mu` (default `two.sided`). 相对于 `mu` 的检验方向，默认双侧。
+   * @param mu - Hypothesized mean paired difference (default 0). 原假设下的配对差值均值，默认为 0。
+   * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
+   *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
+   * @throws If the arrays differ in length or all paired differences are equal. 两数组长度不等或配对差值全相等时抛出异常。
+   * @example
+   * ```ts
+   * const result = new PeerSampleTTest([3, 5, 4], [2, 4, 5])
+   * console.log(result.t, result.p, result.ci)
+   * ```
+   */
   constructor(
     a: number[],
     b: number[],
@@ -81,99 +71,41 @@ export class PeerSampleTTest {
     this.r2 = this.t ** 2 / (this.t ** 2 + this.df)
   }
   /**
-   * Confidence interval (for given alpha)
-   *
-   * 置信区间 (给定显著性水平)
+   * Confidence interval for the mean difference (A − B) at level `1 − alpha`.
+   * 均值差（A − B）的置信区间，置信水平为 `1 − alpha`。
    */
   ci: [number, number]
-  /**
-   * alpha significance level
-   *
-   * 显著性水平
-   */
+  /** Significance level for the confidence interval. 计算置信区间所用的显著性水平。 */
   alpha: number
-  /**
-   * coefficient of determination (R^2)
-   *
-   * 测定系数 (R^2)
-   */
+  /** Effect size R² = t² / (t² + df). 效应量 R² = t² / (t² + df)。 */
   r2: number
-  /**
-   * Population mean difference
-   *
-   * 总体均值差异
-   */
+  /** Hypothesized mean difference (A − B). 原假设下的均值差（A − B）。 */
   mu: number
-  /**
-   * Two side or not
-   *
-   * 是否双侧检验
-   */
+  /** True for a two-sided test. 双侧检验时为真。 */
   twoside: boolean
-  /**
-   * Sample mean a
-   *
-   * 样本均值 a
-   */
+  /** Sample mean of A. A 的样本均值。 */
   meanA: number
-  /**
-   * Sample mean b
-   *
-   * 样本均值 b
-   */
+  /** Sample mean of B. B 的样本均值。 */
   meanB: number
-  /**
-   * Mean of difference
-   *
-   * 差异的均值
-   */
+  /** Mean of the paired differences (A − B). 配对差值（A − B）的均值。 */
   meanDiff: number
-  /**
-   * Sample standard deviation a
-   *
-   * 样本标准差 a
-   */
+  /** Sample standard deviation of A. A 的样本标准差。 */
   stdA: number
-  /**
-   * Sample standard deviation b
-   *
-   * 样本标准差 b
-   */
+  /** Sample standard deviation of B. B 的样本标准差。 */
   stdB: number
-  /**
-   * Sample standard deviation of difference
-   *
-   * 差异的标准差
-   */
+  /** Sample standard deviation of the paired differences. 配对差值的样本标准差。 */
   stdDiff: number
-  /**
-   * Degree of freedom
-   *
-   * 自由度
-   */
+  /** Degrees of freedom for the t-test. t 检验的自由度。 */
   df: number
-  /**
-   * Standard error of the mean difference
-   *
-   * 标准误
-   */
+  /** Standard error of the mean paired difference. 配对差值均值的标准误。 */
   sem: number
-  /**
-   * t value
-   *
-   * t 值
-   */
+  /** Signed t statistic. 带符号的 t 统计量。 */
   t: number
-  /**
-   * p value
-   *
-   * 显著性水平
-   */
+  /** p-value for the specified alternative. 与检验方向对应的 p 值。 */
   p: number
   /**
-   * Cohen's d
-   *
-   * 效应量 Cohen's d
+   * Cohen’s d for paired samples, `(meanDiff − mu) / stdDiff`.
+   * 配对样本效应量 Cohen’s d 为 `(meanDiff − mu) / stdDiff`。
    */
   cohenD: number
 }

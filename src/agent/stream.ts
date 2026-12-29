@@ -1,5 +1,4 @@
 import { tx } from '../lib/locale'
-// 与博客的聊天流解析器共用字节、事件、超时和取消处理
 class ResponseTooLargeError extends Error {
   constructor() {
     super(tx('聊天响应超过大小限制', 'The response exceeded the size limit.'))
@@ -41,7 +40,7 @@ function parseEventData(data: string): ParsedStreamEvent {
   }
 }
 
-/** 按原始字节限制未结束的 SSE 行和事件，逐个交付已解析的事件 */
+// Count raw bytes before decoding so an unterminated line cannot bypass the event limit.
 function createChatStreamParser(maxEventBytes: number) {
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
   let decoderStarted = false
@@ -96,7 +95,7 @@ function createChatStreamParser(maxEventBytes: number) {
         continue
       }
 
-      // 分隔事件的空行只计入整个响应，CRLF 跨块时也只分隔一次
+      // Blank separators count only toward the response limit, even when CRLF spans chunks.
       const hasContent = hasLineBytes || i > start
       if (hasContent) addEventBytes(i + 1 - start)
       if (hasContent || !decoderStarted) {
@@ -132,7 +131,10 @@ function createChatStreamParser(maxEventBytes: number) {
   return { feed, finish }
 }
 
-/** 校验并直接解析 SSE 响应流，统一管控空闲超时、总超时、字节上限及上游中止 */
+/**
+ * Yield parsed SSE events subject to byte limits, idle and total timeouts, and cancellation.
+ * 逐个返回解析后的 SSE 事件，支持字节上限、空闲超时、总超时和取消。
+ */
 export async function* readChatEventStream(
   response: Response,
   options: ChatStreamValidationOptions = {},
@@ -181,7 +183,7 @@ export async function* readChatEventStream(
     }
     options.signal?.removeEventListener('abort', onSignalAbort)
     if (!completed) options.onAbort?.(reason)
-    // 克隆响应的另一分支可能仍在读取，不能等待上游取消完成
+    // Waiting for cancellation could block on another reader of a cloned response.
     void reader.cancel(reason).catch(() => {})
     reader.releaseLock()
   }
@@ -252,7 +254,7 @@ export async function* readChatEventStream(
         throw finalError
       }
 
-      // 仅在流结束或收到非空字节时重置空闲计时，兼容保活注释并防止空块绕过空闲超时
+      // Keepalive comments count as activity. Empty chunks must not defeat the idle timeout.
       if (chunkResult.done || chunkResult.value.byteLength > 0) {
         clearIdleTimer()
       }

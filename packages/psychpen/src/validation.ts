@@ -22,7 +22,10 @@ export function invalidValue(): never {
   throw new TypeError(tx('请传入有限数值', 'Expected finite numeric values'))
 }
 
-/** Columns are parallel vectors of observations. */
+/**
+ * Validate equal-length columns of finite values and return the row count.
+ * 检查各列是否等长且数值均有限，返回行数。
+ */
 export function columns(data: readonly (readonly number[])[], minColumns = 1, minRows = 1) {
   if (data.length < minColumns)
     throw new RangeError(tx('至少需要 {0} 列数据', 'Expected at least {0} columns', minColumns))
@@ -75,7 +78,10 @@ export function checkAlpha(alpha: number) {
 
 export type Group = string | number
 
-/** Encode labels by first appearance unless a level order is supplied. */
+/**
+ * Assign zero-based codes in the supplied order or by first appearance.
+ * 按指定顺序或首次出现的顺序从 0 开始编码。
+ */
 export function groupCodes(labels: readonly Group[], n: number, order?: readonly Group[]) {
   if (labels.length !== n)
     throw new RangeError(tx('每行须有一个组别', 'Supply one group label per observation'))

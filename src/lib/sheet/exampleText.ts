@@ -1,4 +1,4 @@
-// 仅在打开内置示例时使用。上传的文件和已保存的工作区保留原始列名与取值。
+// Translate built-in examples only. Uploaded and saved data must retain their names and values.
 const names = new Map(
   Object.entries({
     中测: 'Midtest',

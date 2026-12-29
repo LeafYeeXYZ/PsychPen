@@ -6,7 +6,7 @@ import { missingRule } from '../study/fields'
 
 type Point = { x: number; first: number; value: number; count: number }
 
-/** 同一参考值只存一个点，保留最先出现的行以便等距时沿用原选择。 */
+// Lagrange interpolation uses the mean at each x. Nearest neighbors use the earliest row.
 function points(rows: DataRow[], name: string, refer: string) {
   const grouped = new Map<number, Point>()
   for (const [index, row] of rows.entries()) {
@@ -48,7 +48,10 @@ function nearest(samples: Point[], x: number, index: number) {
   return delta < 0 || (delta === 0 && left.first < right.first) ? left : right
 }
 
-/** 优先返回相同参考值的观测均值，否则各取左右至多三个点。 */
+/**
+ * Use the mean at an exact match or interpolate with up to three points on each side.
+ * 参考值完全匹配时取观测均值，否则左右各取至多三个点插值。
+ */
 function lagrange(samples: Point[], x: number, index: number) {
   if (samples[index]?.x === x) return samples[index].value
   const neighbors = samples.slice(Math.max(0, index - 3), index + 3)
@@ -97,7 +100,10 @@ function interpolate(
   })
 }
 
-/** 先统一标记缺失值。每列只参考原始有效配对，避免插值结果依赖列顺序。 */
+/**
+ * Impute each column from the same copy of the rows after marking all missing values.
+ * 统一标记缺失值后，各列基于同一份数据副本独立插值。
+ */
 export function missing(dataCols: Variable[], dataRows: DataRow[]) {
   const copy = dataRows.map((row) => ({ ...row }))
   for (const col of dataCols) {

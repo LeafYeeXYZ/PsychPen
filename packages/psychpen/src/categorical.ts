@@ -9,7 +9,10 @@ import { countTotal, tableTotal } from './validation.ts'
 
 export { countTotal } from './validation.ts'
 
-/** Counts by category in first-occurrence order. Weights are nonnegative integer frequencies. */
+/**
+ * Count categories in order of first appearance. Weights must be nonnegative integer frequencies.
+ * 按类别首次出现的顺序统计频数。权重须为非负整数频数。
+ */
 export function frequencies<T extends string | number>(values: readonly T[], weights?: number[]) {
   if (!values.length || (weights && weights.length !== values.length))
     throw new RangeError(tx('每个类别值须对应一个频数', 'Supply one frequency per observation'))
@@ -21,7 +24,10 @@ export function frequencies<T extends string | number>(values: readonly T[], wei
   return counts
 }
 
-/** Pearson goodness-of-fit test with equal or user-supplied expected weights. */
+/**
+ * Pearson goodness-of-fit test. Expected weights must be positive and default to equal weights.
+ * Pearson 拟合优度检验。期望权重须为正数，默认为等权。
+ */
 export function goodnessOfFit(observed: number[], weights?: number[]) {
   if (observed.length < 2)
     throw new RangeError(
@@ -53,7 +59,11 @@ export function goodnessOfFit(observed: number[], weights?: number[]) {
   }
 }
 
-/** Uncorrected Pearson test of independence. For 2×2 tables also return φ, Fisher's p, and the odds ratio. */
+/**
+ * Pearson test of independence without continuity correction. For 2×2 tables, also report φ
+ * and Fisher’s exact p-value. The odds ratio requires positive counts in all four cells.
+ * Pearson 独立性检验不作连续性校正。2×2 表另给出 φ 系数和 Fisher 精确检验的 p 值，四格频数均为正时才报告优势比。
+ */
 export function chiSquare(observed: number[][]) {
   const n = tableTotal(observed)
   const r = observed.length,

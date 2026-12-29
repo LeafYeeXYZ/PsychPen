@@ -7,7 +7,10 @@ import { sum, mean, median, quantile, sortedCopy } from './core/base.ts'
 import { spread } from './core/moments.ts'
 import { vector } from './validation.ts'
 
-/** Sample SD and variance use n − 1. Quartiles use linear interpolation. */
+/**
+ * Sample variance uses n − 1 as the divisor. Quartiles use linear interpolation.
+ * 样本方差以 n − 1 为分母，四分位数采用线性插值。
+ */
 export function describe(values: number[]) {
   vector(values)
   const sorted = sortedCopy(values)

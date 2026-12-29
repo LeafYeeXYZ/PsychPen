@@ -14,7 +14,10 @@ export interface ProfileOptions {
   onProgress?: (message: string) => void
 }
 
-/** Fit Gaussian profiles with diagonal within-class covariances. Membership is one-based. */
+/**
+ * Fit Gaussian latent profiles with diagonal within-class covariance matrices. Class labels start at 1.
+ * 拟合类内协方差矩阵为对角阵的高斯潜在剖面模型。类别编号从 1 开始。
+ */
 export function latentProfiles(data: number[][], options: ProfileOptions = {}) {
   const {
     maxClasses = 4,

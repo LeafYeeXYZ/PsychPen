@@ -16,7 +16,7 @@ interface Compaction {
   method?: 'model' | 'fallback'
 }
 
-/** 仅存在本地对话中。重新编辑、清空或换会话时，随对应消息一起撤掉。 */
+/** Local metadata expires with its message. 本地元数据随所属消息一同移除。 */
 export interface ContextMetadata {
   workspace?: WorkspaceSnapshot
   promptTokens?: number
@@ -26,7 +26,7 @@ export interface ContextMetadata {
 
 const baseTokens = estimateTokens(systemPrompt) + estimateTokens(JSON.stringify(funcsTools)) + 32
 const encoder = new TextEncoder()
-// 模型名、流式选项以及消息数组的包装另留空间。发送前仍会核验真实请求体。
+// Reserve space for request metadata. The final byte check uses the serialized body.
 const baseBytes = encoder.encode(JSON.stringify([systemPrompt, funcsTools])).length + 4096
 const empty: Compaction = { firstUser: 0, resume: 1, summary: [] }
 type Sent = OpenAI.ChatCompletionMessageParam
@@ -35,17 +35,17 @@ interface PreparedHistory {
   history: Message[]
   messages: Sent[]
   tokens: number
-  /** 待压缩的公开消息。只在这次跨过阈值时提供，不写回历史。 */
+  /** Public messages to summarize for this request only. 仅供本次请求生成摘要的公开消息。 */
   archive?: Sent[]
 }
 
-/** 有些服务会重新解析历史 arguments，即使上一轮已经对参数错误给出了回执。 */
+// Some providers reparse earlier arguments even after a tool reported invalid JSON.
 function normalizeArguments(text: string) {
   try {
     const parsed: unknown = JSON.parse(text)
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return text
   } catch {
-    // 无效参数仅在回传时替换，本地仍由实际参数决定能否执行。
+    // Only the outgoing history uses the placeholder. Execution validates the original arguments.
   }
   return '{}'
 }
@@ -76,7 +76,7 @@ function workspaceUpdate(current: WorkspaceSnapshot, previous?: WorkspaceSnapsho
   }
 }
 
-/** 只发送公开字段。原始问题和报告不受模型上下文的变动影响。 */
+// Keep local questions and reports intact when shortening the model context.
 function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, summary = ''): Sent {
   const { role, display } = message
   const text = message.excerpt ?? (typeof message.content === 'string' ? message.content : '')
@@ -111,7 +111,7 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
         )
     }
     if (update && display?.format === 'json') {
-      // 同批最后一个工具读回变量或图表时，附加状态也要保留单个有效 JSON 对象。
+      // The result and workspace update must form a single JSON object.
       const result: Record<string, unknown> = JSON.parse(content)
       const state: Record<string, unknown> = JSON.parse(update.json)
       content = JSON.stringify({ ...result, workspace: { note: update.note, ...state } })
@@ -147,7 +147,7 @@ function render(history: Message[], cut: Compaction, measuredAfter: number) {
   let workspace: WorkspaceSnapshot | undefined
   for (let i = cut.firstUser; i < history.length; i = i === cut.firstUser ? cut.resume : i + 1) {
     const entry = history[i]
-    // 若在一轮内部合并了先前的工具批次，恢复最后一批调用开始前的工作区。
+    // Resume with the workspace as it stood before the first retained batch.
     const snapshot =
       i === cut.firstUser && cut.resume > i + 1
         ? (history[cut.resume - 1].workspace ?? entry.workspace)
@@ -156,7 +156,7 @@ function render(history: Message[], cut: Compaction, measuredAfter: number) {
     if (snapshot) workspace = snapshot
     const sent = toWire(entry, update, i === cut.firstUser ? summaryText(cut.summary) : '')
     messages.push(sent)
-    // 此次 assistant 回复的 prompt_tokens 对应它之前的完整前缀，已经包含缓存输入。
+    // The provider counts the entire preceding prompt, including cached tokens.
     if (i > measuredAfter && entry.role === 'assistant' && entry.promptTokens)
       tokens = entry.promptTokens
     const serialized = JSON.stringify(sent)
@@ -172,7 +172,7 @@ function full(request: ReturnType<typeof render>) {
 }
 
 function compact(history: Message[], costs: number[], prior: Compaction): Compaction {
-  // 为摘要及其说明留出空间。切换起点后必须重新附上完整的工作区，原来可能只发了增量。
+  // A new starting point needs a full workspace snapshot even if it originally sent a delta.
   const workspaceCosts = new Map<string, number>()
   function workspaceCost(snapshot?: WorkspaceSnapshot) {
     if (!snapshot) return 0
@@ -198,7 +198,7 @@ function compact(history: Message[], costs: number[], prior: Compaction): Compac
       resume = i + 1
     }
     remaining -= costs[i] ?? 0
-    // 本轮过长时，从末尾保留尽可能多的完整工具批次，至少保留最新一批。
+    // Keep whole batches, including at least the latest one even if it needs trimming.
     if (i > start && message.role === 'assistant' && message.tool_calls?.length) {
       const snapshot = history[i - 1].workspace ?? history[latest].workspace
       if (resume === start || question + workspaceCost(snapshot) <= remaining) resume = i
@@ -206,7 +206,7 @@ function compact(history: Message[], costs: number[], prior: Compaction): Compac
     if (remaining < 0 && (i <= start || resume !== start)) break
   }
   if (firstUser === prior.firstUser && resume === prior.resume) return prior
-  // 上次检查点以后，仅首问及 resume 开始的消息仍在对话中。当前提问在正文中保留一次。
+  // Exclude the retained question and any messages already summarized.
   const archived =
     firstUser === prior.firstUser
       ? history.slice(prior.resume, resume)
@@ -219,7 +219,7 @@ function compact(history: Message[], costs: number[], prior: Compaction): Compac
 }
 
 function reportExcerpt(text: string, allowance: number) {
-  // 逐行保留表格，不在当前行内切开数字、标记或 Unicode 码点。
+  // Cut between lines to keep table cells and numeric values intact.
   let end = 0
   let rows = 0
   while (end < text.length) {
@@ -238,19 +238,19 @@ function reportExcerpt(text: string, allowance: number) {
   )
 }
 
-/** 单个工具批次就超过预算时，缩短大结果，保留每一个调用和回执。 */
+// Shorten oversized results without dropping any call or its matching reply.
 function fitBatch(history: Message[], total: number) {
   const big: { index: number; tokens: number }[] = []
   for (let i = history.length - 1; i >= 0 && history[i].role === 'tool'; i--) {
     const { display, content, excerpt } = history[i]
-    // 只量正文。附在回执后的工作区更新可能比回执本身长得多。
+    // Workspace updates share the message but cannot be trimmed with the result.
     if (!display || !['report', 'workspace', 'utility'].includes(display.kind)) continue
     const tokens = estimateTokens(JSON.stringify(excerpt ?? content ?? ''))
     if (tokens > 512) big.push({ index: i, tokens })
   }
   if (!big.length) return
   const fixed = total - big.reduce((sum, result) => sum + result.tokens, 0)
-  // 提问自身已接近或超过目标时，仍为每份报告保留一段可读的摘录。
+  // Leave room for report excerpts even when the question fills the target budget.
   const minimum = Math.min(2_048 * big.length, (contextLimit - fixed) / 2)
   let room = Math.max(compactTarget - fixed, minimum)
   big.sort((a, b) => a.tokens - b.tokens)
@@ -271,7 +271,10 @@ function fitBatch(history: Message[], total: number) {
   }
 }
 
-/** 压缩只影响发给模型的消息。检查点记在触发压缩的新消息上，之后只追加，不滚动回写。 */
+/**
+ * Compact the outgoing context and record the checkpoint on the latest message.
+ * 压缩发给模型的上下文，并在最新消息上记录压缩检查点。
+ */
 export function prepareHistory(original: Message[], snapshot: WorkspaceSnapshot): PreparedHistory {
   const history = original.slice()
   const last = history.length - 1
@@ -290,8 +293,8 @@ export function prepareHistory(original: Message[], snapshot: WorkspaceSnapshot)
     const cut = compact(history, request.costs, prior)
     if (cut !== prior) {
       if (request.tokens >= contextLimit) {
-        // 原始下标和已发消息下标在上次压缩后不再相同。保留旧摘要，只截到新起点。
-        // 同轮工具批次必须连同提问一起送入压缩请求，不能留下孤立的回执。
+        // The previous summary and question occupy one slot before the resumed messages.
+        // Include the question when archiving tool batches from the same turn.
         const end = cut.resume > cut.firstUser + 1 ? cut.resume : cut.firstUser
         archive = request.messages.slice(0, 1 + end - prior.resume)
         cut.method = 'fallback'
@@ -304,7 +307,7 @@ export function prepareHistory(original: Message[], snapshot: WorkspaceSnapshot)
       request = render(history, cut, history[last].compaction ? last : checkpoint)
     }
     if (full(request) && history[last].compaction) {
-      // 极长的当前提问优先于旧摘要。不能默默缩短用户的问题。
+      // Preserve the full question even if the summary must be dropped.
       cut.summary = 'omitted'
       request = render(history, cut, last)
     }
@@ -319,7 +322,10 @@ export function prepareHistory(original: Message[], snapshot: WorkspaceSnapshot)
   return { history, messages: request.messages, tokens: request.tokens, archive }
 }
 
-/** 只替换此次的摘要，复核主请求预算。失败时沿用已通过容量检查的本地摘录。 */
+/**
+ * Keep the local excerpt if the model summary is invalid or exceeds the request budget.
+ * 模型摘要无效或导致请求超出预算时，保留本地摘录。
+ */
 export function applyModelSummary(prepared: PreparedHistory, text: string): PreparedHistory {
   const last = prepared.history.length - 1
   const cut = prepared.history[last].compaction
@@ -333,13 +339,16 @@ export function applyModelSummary(prepared: PreparedHistory, text: string): Prep
   return { history, messages: request.messages, tokens: request.tokens }
 }
 
-/** 在执行任何修改前确认至少能完整回传本批调用、简短回执和工作区更新。 */
+/**
+ * Reject the batch if calls, short replies and workspace updates exceed the token budget.
+ * 若预算不足以容纳工具调用、简短回执和工作区更新，则在执行前拒绝整批调用。
+ */
 export function checkToolBatch(history: Message[], response: Message) {
   const user = history.findLast((m) => m.role === 'user')
   const snapshot = history.at(-1)?.workspace
   if (!user || response.role !== 'assistant' || !response.tool_calls)
     throw new Error(tx('对话缺少提问或工具调用', 'Missing question or tool call.'))
-  // 能移除的旧轮次及整批工具可以摘要。仅剩本轮提问时必须保留服务端实测。
+  // The measured prefix cost still applies when no earlier turns or batches can be removed.
   const firstUser = history.findLast((m) => m.compaction)?.compaction?.firstUser ?? 0
   const initial =
     history.length === firstUser + 1 && response.promptTokens
@@ -349,7 +358,7 @@ export function checkToolBatch(history: Message[], response: Message) {
     (sum, call) => sum + size({ role: 'tool', tool_call_id: call.id, content: '' }) + 1024,
     0,
   )
-  // 页内操作仅回传页面变化。修改数据需容纳新的变量页和筛选条件（含 JSON 转义）。
+  // Data changes require a new variable page and filter, including JSON escaping.
   const changesData = response.tool_calls.some(
     (call) => call.type === 'function' && dataChanges.has(call.function.name),
   )

@@ -5,7 +5,11 @@ import { p2z } from './core/distribution/z.ts'
 import { tx } from './locale.ts'
 import { choice, columns } from './validation.ts'
 
-/** Empirical ROC with half credit for ties, DeLong SE and the maximum Youden J cutoff. Events are 1, controls 0. */
+/**
+ * Estimate the ROC curve, DeLong standard error of the AUC and cutoff maximizing Youden’s J.
+ * Code events as 1 and controls as 0. Tied pairs contribute 0.5 to the AUC numerator.
+ * 估计 ROC 曲线、AUC 的 DeLong 标准误和约登指数最大的阈值。事件编码为 1，对照编码为 0。计算 AUC 时，每对同分配对在分子中计 0.5。
+ */
 export function roc(
   scores: number[],
   events: number[],
@@ -49,7 +53,7 @@ export function roc(
       curve.push([fp / neg, tp / pos])
       return { v, tp, fp, j: tp / pos - fp / neg }
     })
-  // 两组的平均放置值都等于 AUC。按并列频数计算 DeLong 方差，无需展开成逐人数组。
+  // Both groups have mean placement equal to the AUC, so DeLong variance can use tie counts directly.
   const auc = wins / (pos * neg)
   let aSS = 0,
     bSS = 0,
@@ -102,11 +106,17 @@ import { checkpoint, groupCodes, isMatrix, type Group } from './validation.ts'
 
 export interface LogisticOptions {
   kind?: 'binary' | 'ordinal' | 'multinomial'
-  /** First level is the reference for baseline-category logits. Default is numeric or lexical ascending. */
+  /**
+   * Levels default to ascending numeric or lexical order. Multinomial logits use the first as baseline.
+   * 水平默认按数值或字典序升序排列。多项逻辑回归以第一个水平为参照。
+   */
   levels?: Group[]
 }
 
-/** Predictors are columns, excluding the intercept. With two levels the second is modeled as the event. */
+/**
+ * Supply predictor columns without an intercept. Binary models treat the second level as the event.
+ * 按列传入预测变量，无需截距列。二元模型将第二个水平视为事件。
+ */
 export async function logisticRegression(
   x: number[] | number[][],
   y: Group[],

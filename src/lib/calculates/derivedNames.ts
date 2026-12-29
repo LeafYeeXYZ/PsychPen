@@ -7,7 +7,7 @@ const suffixes: Record<ALLOWED_DISCRETE_METHODS, string> = {
   聚类分析: 'kmeans',
 }
 
-// 列名也用于公式和复算。只在创建列时决定后缀，旧记录沿用原有中文名。
+// Formulas and replay depend on the suffix language chosen when each column was created.
 export function derivedNames(name: string, options: Settings) {
   const { standard, center, discrete, english } = options
   return {

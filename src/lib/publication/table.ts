@@ -8,7 +8,10 @@ export interface TableStyle {
   stars: boolean
 }
 const standardStyle: TableStyle = { digits: 3, stars: true }
-/** 整数用于计数与序号。带格式的估计和区间保留计算精度。 */
+/**
+ * Use plain numbers for counts and indices. Keep estimates and intervals at full precision.
+ * 计数和序号用普通数值，估计值和区间保留完整精度。
+ */
 export type Cell =
   | string
   | number
@@ -46,7 +49,10 @@ export function bounds(lower: number, upper: number, asEstimate = true): Cell {
     ? { kind: 'interval', lower, upper, estimate: asEstimate }
     : '—'
 }
-/** 仅数值会被加上呈现标记，列名等始终按文本转义。 */
+/**
+ * In Markdown, escape text cells and apply formatting only to numeric results.
+ * 输出 Markdown 时转义文本单元格，仅为数值结果添加格式标记。
+ */
 export function display(cell: Cell, style: TableStyle, markdown = false): string {
   if (typeof cell === 'string') return markdown ? reportLabel(cell) : cell
   if (typeof cell === 'number') return String(cell)
