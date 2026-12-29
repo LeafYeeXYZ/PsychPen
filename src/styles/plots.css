@@ -81,8 +81,7 @@
   margin: -0.25rem 0 0.75rem;
   font-size: 0.84rem;
 }
-.plot-flags,
-.save-figure {
+.plot-flags {
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -105,17 +104,29 @@
   flex-wrap: wrap;
 }
 .save-figure {
+  display: flex;
   align-self: flex-end;
-  gap: 0;
   max-width: 100%;
 }
-.save-figure select.action-button {
-  font: inherit;
-  font-size: 0.8125rem;
-  padding-inline: 0.4rem;
-  flex: none;
-  border-inline-end: 0;
-  appearance: auto;
+.plot-actions > .action-button,
+.plot-actions .save-figure {
+  flex: 1 1 auto;
+}
+.save-figure .native-select {
+  width: auto;
+}
+.save-figure .native-select select {
+  height: 100%;
+  padding-inline: 0.5rem 1.5rem;
+}
+.save-figure .native-select > svg {
+  right: 0.35rem;
+}
+.save-figure .native-select:is(:focus-within, :hover) {
+  z-index: 1;
+}
+.save-figure .action-button {
+  margin-inline-start: -1px;
 }
 .report-figure .save-figure {
   margin-block-start: 0.65rem;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useText } from '../../hooks/useLanguage'
 import { downloadImage, type ImageFormat } from '../../lib/downloadImage'
 import { notify } from '../controls/notify'
+import { Select } from '../controls/Select'
 import { Activity } from './Activity'
 
 export function SaveImage({ plotId, disabled }: { plotId: string; disabled?: boolean }) {
@@ -35,25 +36,17 @@ export function SaveImage({ plotId, disabled }: { plotId: string; disabled?: boo
   }
   return (
     <div className="save-figure">
-      <select
-        className="action-button"
+      <Select<ImageFormat>
         value={format}
         aria-label={tr('导出格式', 'Image format')}
         disabled={saving || disabled}
-        onChange={(event) =>
-          setFormat(
-            event.currentTarget.value === 'svg'
-              ? 'svg'
-              : event.currentTarget.value === '600'
-                ? 600
-                : 300,
-          )
-        }
-      >
-        <option value={300}>PNG 300 dpi</option>
-        <option value={600}>PNG 600 dpi</option>
-        <option value="svg">SVG</option>
-      </select>
+        options={[
+          { value: 300, label: 'PNG 300 dpi' },
+          { value: 600, label: 'PNG 600 dpi' },
+          { value: 'svg', label: 'SVG' },
+        ]}
+        onChange={setFormat}
+      />
       <button
         type="button"
         className="action-button"
