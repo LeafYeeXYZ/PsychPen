@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.28.1
+
+The API reference and editor tooltips now explain parameters, return values and edge cases in English and Simplified Chinese. Updated examples show how to retrieve p-values and confidence intervals. Statistical results are unchanged.
+
+The [English guide](https://psychpen.leaf.place/docs/) is now the default. The [Simplified Chinese guide](https://psychpen.leaf.place/docs/zh-CN/) has moved to `/docs/zh-CN/`.
+
+API 参考和编辑器提示现以中英文说明参数、返回值和边界情况，示例展示了如何获取 p 值和置信区间。统计结果不变。
+
+文档默认显示英文，[简体中文手册](https://psychpen.leaf.place/docs/zh-CN/)迁至 `/docs/zh-CN/`。
+
+[API](https://psychpen.leaf.place/docs/api/) · [中文 API](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen/v/3.28.1)
+
 ## 3.28.0
 
 - The web app now uses WebGPU automatically for large WLSMV and latent profile analyses on supported devices. On BIG5 (N = 19,718), GPU acceleration sped up ordinal CFA by 3.55× and latent profile analysis by 2.10× over CPU-only runs on an Apple M3. The app falls back to the CPU when needed.
