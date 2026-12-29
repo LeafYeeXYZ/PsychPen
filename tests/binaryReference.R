@@ -9,14 +9,25 @@ check <- function(d,x,numeric) {
   grid <- x[1,,drop=FALSE]
   grid[1,] <- 0
   for(j in seq_len(numeric)) grid[1,j] <- mean(x[[j]])
-  at <- predict(fit,newdata=grid,se.fit=TRUE)
-  prob <- plogis(c(at$fit,at$fit+c(-1,1)*qnorm(.975)*at$se.fit))
+  values <- function(model) {
+    at <- predict(model,newdata=grid,se.fit=TRUE)
+    prob <- plogis(c(at$fit,at$fit+c(-1,1)*qnorm(.975)*at$se.fit))
+    c(t(summary(model)$coefficients),model$null.deviance-model$deviance,
+      model$df.null-model$df.residual,AIC(model),BIC(model),prob)
+  }
+  # 再从收敛点拟合，更新 glm 用于标准误的前一轮工作权重。默认值另存。
+  refined <- fit
+  for (i in 1:2) {
+    refined <- glm(d~.,data=x,family=binomial(),start=coef(refined),
+                   control=glm.control(epsilon=1e-14))
+    stopifnot(refined$converged)
+  }
   counts <- function(pred) table(factor(d,levels=0:1),factor(pred,levels=c(FALSE,TRUE)))
   # 纯分类预测时，逐组样本比例是精确的拟合概率，单独记录浮点平局与原表的差异。
   decision <- if(numeric==0) ave(d,interaction(x),FUN=mean)>=.5 else p>=.5
   if(any(decision!=(p>=.5) & abs(p-.5)>1e-12)) stop("classification mismatch")
-  emit(nrow(x),ncol(x),numeric,d,as.matrix(x),t(summary(fit)$coefficients),
-       fit$null.deviance-fit$deviance,fit$df.null-fit$df.residual,AIC(fit),BIC(fit),prob,t(counts(decision)),t(counts(p>=.5)))
+  emit(nrow(x),ncol(x),numeric,d,as.matrix(x),values(fit),values(refined),
+       t(counts(decision)),t(counts(p>=.5)))
 }
 set.seed(318)
 for(n in c(80,221,1200)) for(p in c(0,1,3,6)) for(k in c(1,2,4)) for(i in 1:4) {

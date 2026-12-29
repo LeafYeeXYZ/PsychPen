@@ -3,12 +3,27 @@ import { readFileSync } from 'node:fs'
 
 import { expect, it } from 'vite-plus/test'
 
-it('公开数据基准的样本量、耗时中位数、绝对差和双语图表与 CSV 一致', () => {
+it('公开基准的数值、双语精度表和性能图与 CSV 一致', () => {
   const output = execFileSync(process.execPath, ['tests/benchmarks/report.mjs', '--check'], {
     encoding: 'utf8',
   })
   expect(output).toContain('21 datasets, 72 cases, 454 values')
+  expect(output).toContain(
+    '18 differences above 1e-6, 18 closer to the independent reference in PsychPen',
+  )
+  expect(output).toContain('Within limits: PsychPen 445 98.02% R 356 78.41%')
   expect(output).toContain('Extended CFA 35 models, 260 loadings')
+  expect(output).toContain('224 direct, 230 numeric, 290 rows, 9 above limits')
+  expect(output).toContain('README 224 direct passes omitted, 136 agreements omitted, 34 rows')
+  // The set must shrink as these fits improve. A new failure needs an investigation.
+  const exceptions = output.split('Above limits: ')[1].trim().split(', ')
+  expect(new Set(exceptions)).toEqual(
+    new Set(
+      ['12', '13', '23'].flatMap((pair) =>
+        ['Tukey.halfWidth', 'GamesHowell.lo', 'GamesHowell.hi'].map((field) => field + pair),
+      ),
+    ),
+  )
 })
 
 it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
@@ -18,50 +33,6 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
     expect(bars.match(/ms \(1x\)<\/text>/g)).toHaveLength(8)
     expect(bars.match(/ms \([\d.]+x\)<\/text>/g)).toHaveLength(24)
     expect(bars).not.toMatch(/各组独立刻度|Separate scales|原生 R|native R/i)
-  }
-})
-
-it('按未舍入的绝对差降序展示所有超过 10⁻⁶ 的可比结果', () => {
-  const values = readFileSync('docs/package-accuracy.csv', 'utf8')
-    .trim()
-    .split('\n')
-    .slice(1)
-    .map((line) => line.split(','))
-    .filter((cells) => cells[6] !== '')
-  const ranked = values
-    .filter((cells) => Number(cells[6]) > 1e-6)
-    .toSorted((a, b) => Number(b[6]) - Number(a[6]))
-  expect(ranked).toHaveLength(17)
-  for (const dir of ['readme/', 'readme/en/']) {
-    const chart = readFileSync(dir + 'agreement.svg', 'utf8')
-    expect(chart).not.toMatch(/webR|原生 R|native R/i)
-    expect(chart).not.toMatch(/<circle|#f1f5f9|3\.74%/)
-    const marks = [...chart.matchAll(/<g><title>([^<]+)<\/title>([\s\S]*?)<\/g>/g)]
-    expect(marks).toHaveLength(ranked.length)
-    expect(chart).toMatch(/<pattern id="hatch"[^>]*>\s*<rect [^>]*fill="#b6c2d1"\/>\s*<path /)
-    expect(chart).not.toMatch(/>(PsychPen|R)<\/text>/)
-    expect(chart.match(/fill="url\(#hatch\)"/g)).toHaveLength(14)
-    expect(chart.match(/[^*]\*<\/text>/g)).toHaveLength(6)
-    expect(chart.match(/\*\*<\/text>/g)).toHaveLength(8)
-    let previous = Infinity
-    for (const [i, [, label, row]] of marks.entries()) {
-      const [method, sample, , , psychpen, r, gap] = ranked[i]
-      expect(label).toContain(sample + ' · ')
-      expect(label).toContain('PsychPen ' + psychpen + ' · R ' + r + ' · Δ ' + gap)
-      expect(row.match(/<text /g)).toHaveLength(3)
-      const mark = method === 'LMM' ? '*' : ['Ordinal', 'Multinomial'].includes(method) ? '**' : ''
-      expect(row.match(/\*+(?=<\/text>)/)?.[0] ?? '').toBe(mark)
-      const bar = row.match(/<rect [^>]*width="([\d.]+)"[^>]*fill="([^"]+)"/)
-      expect(bar?.[2]).toBe(mark ? 'url(#hatch)' : '#1e40af')
-      const width = Number(bar?.[1])
-      expect(width).toBeGreaterThan(0)
-      expect(width).toBeLessThanOrEqual(previous)
-      previous = width
-    }
-    expect(chart).toMatch(/随机截距方差|Random intercept variance/)
-    expect(chart).toMatch(/校正 χ²|Scaled χ²/)
-    expect(chart).toMatch(/阈值 5|Threshold 5/)
-    expect(chart).toMatch(/精神分裂症组截距|Schizophrenia intercept/)
   }
 })
 
@@ -79,4 +50,48 @@ it('CFA 保留两边的默认输出，数值定义或量尺不同的字段不计
     }
   }
   expect(lines.filter((line) => line.includes(',std.'))).toHaveLength(28)
+})
+
+it('两份 README 的精度表只保留高精度数值解和两组 R 对照', () => {
+  for (const file of ['README.zh-CN.md', 'README.md']) {
+    const text = readFileSync(file, 'utf8')
+    const table = text.match(
+      /^\| (?:统计方法|Method) +\| (?:统计量|Statistic) .*?(?:\n\|[^\n]*)+/m,
+    )?.[0]
+    const lines = table?.split('\n') ?? []
+    expect(lines.slice(2)).toHaveLength(34)
+    expect(lines[0]).toMatch(/与高精度数值解之差|vs\. high-precision solution/)
+    expect(lines[0]).not.toMatch(/与直接计算值之差|vs\. direct calculation/)
+    for (const line of lines) expect(line.split('|').slice(1, -1)).toHaveLength(5)
+  }
+})
+
+it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设置', () => {
+  for (const file of ['docs/benchmarks.md', 'docs/en/benchmarks.md']) {
+    const text = readFileSync(file, 'utf8')
+    const rows = text
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && line.split('|').length === 8)
+      .slice(2)
+    expect(rows).toHaveLength(290)
+    const cells = rows.map((line) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim()),
+    )
+    expect(new Set(cells.map(([method, stat]) => method + ' / ' + stat)).size).toBe(cells.length)
+    const threshold = cells.find(([, stat]) => stat === '阈值' || stat === 'Threshold')
+    expect(threshold?.slice(2)).toEqual([
+      '–',
+      '2.61 × 10⁻¹⁵',
+      '1.13 × 10⁻⁵',
+      '1.07 × 10⁻⁷<sup>b</sup>',
+    ])
+    expect(cells.find(([, stat]) => stat === 'ω')?.[3]).toBe('2.35 × 10⁻¹⁷')
+    for (const mark of 'abcdef') {
+      expect(cells.some((c) => c[5].endsWith('<sup>' + mark + '</sup>'))).toBe(true)
+      expect(text).toContain('- <sup>' + mark + '</sup>')
+    }
+  }
 })

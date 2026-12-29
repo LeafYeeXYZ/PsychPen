@@ -1,12 +1,12 @@
 [Home](../../README.md) · [API](api.md) · [简体中文](../benchmarks.md)
 
-# Performance and numerical agreement
+# Performance and numerical accuracy
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **19.2×** over R and **110×** over webR.
 
-Of 454 results, **372 (81.94%) were within 10⁻⁸ of R**. **Only 17 differed by more than 10⁻⁶**. Precision limits in R’s default settings account for 14 of the differences in the [chart below](#numerical-agreement).
+Of 454 comparable results, **445 (98.02%)** met the accuracy targets in PsychPen and **356 (78.41%)** in R at its defaults. PsychPen’s largest absolute error was 1.17 × 10⁻⁷ at a Games–Howell confidence interval endpoint.
 
-[Timings](../package-benchmarks.csv) · [R comparison](../package-accuracy.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
+[Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [References and errors](../package-precision.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
 ## Speed
 
@@ -14,17 +14,319 @@ The chart shows the eight analyses that took PsychPen the longest after warm-up.
 
 [![Times and ratios for PsychPen, R and webR](../../readme/en/performance.svg)](../../readme/en/performance.svg)
 
-## Numerical agreement
+## Numerical accuracy and comparison with R
 
-Of the 17 differences above 10⁻⁶, six came from the random-slope model, six from ordinal logistic regression, three from confirmatory factor analysis and two from multinomial logistic regression.
+**Numerical accuracy** is assessed against the [error limit for each statistic](development.md#numerical-accuracy-and-performance). We checked both programs against the same independent references, using direct calculations for 224 results and high-precision numerical solutions for 230. PsychPen’s 9 results above their limits were six Games–Howell interval endpoints and three Tukey interval half-widths.
 
-Bars show absolute differences from R’s default estimates on a logarithmic scale starting at 10⁻⁶. Differences retain the units of each statistic and are ranked before rounding.
+**Agreement with R** measures the absolute difference between the two default outputs. For 368 results (81.06%), the difference was at most 10⁻⁸. In all 18 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
-> \* For all six estimates from the random-slope model, PsychPen had smaller absolute errors than R at its default settings, using the closed-form REML solution as the reference. After increasing the number of initial EM iterations in R’s `nlme` from 25 to 100, all six absolute differences between PsychPen and R were below 10⁻¹².
->
-> \*\* The five thresholds and N1 coefficient in the bfi ordinal logistic model and both intercepts in the NeuroCog multinomial logistic model were within 10⁻¹⁴ of independent solutions computed with 70 decimal digits of precision. After three Newton steps from the default estimates of `MASS::polr` and `nnet::multinom` in R, the refined estimates differed from PsychPen by less than 10⁻¹⁴ and 10⁻¹³, respectively.
+The table groups 454 results into 290 rows. **For each method and statistic, each column shows the largest absolute difference** from PsychPen in the original units, rounded after taking the maximum. Different columns may reach their maxima on different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
 
-[![The 17 results that differ from R by more than 10⁻⁶, largest difference first](../../readme/en/agreement.svg)](../../readme/en/agreement.svg)
+[Default outputs](../package-accuracy.csv) · [How we calculated the references](#independent-references)
+
+| Method                          | Statistic                    | vs. direct calculation | vs. high-precision solution | vs. R (default) |         vs. R (adjusted) |
+| ------------------------------- | ---------------------------- | ---------------------: | --------------------------: | --------------: | -----------------------: |
+| Descriptive statistics          | Mean                         |           2.23 × 10⁻¹⁶ |                           – |    1.15 × 10⁻¹⁴ |                        – |
+| Descriptive statistics          | SD                           |           2.41 × 10⁻¹⁶ |                           – |    2.98 × 10⁻¹⁴ |                        – |
+| Descriptive statistics          | Median                       |                      0 |                           – |               0 |                        – |
+| Descriptive statistics          | Q1                           |                      0 |                           – |               0 |                        – |
+| Descriptive statistics          | Q3                           |                      0 |                           – |               0 |                        – |
+| Descriptive statistics          | Minimum                      |                      0 |                           – |               0 |                        – |
+| Descriptive statistics          | Maximum                      |                      0 |                           – |               0 |                        – |
+| Descriptive statistics          | Distinct values              |                      0 |                           – |               0 |                        – |
+| Descriptive statistics          | Mode                         |                      0 |                           – |               0 |                        – |
+| Box plot                        | Lower whisker                |                      0 |                           – |               0 |                        – |
+| Box plot                        | Q1                           |                      0 |                           – |               0 |                        – |
+| Box plot                        | Median                       |                      0 |                           – |               0 |                        – |
+| Box plot                        | Q3                           |                      0 |                           – |               0 |                        – |
+| Box plot                        | Upper whisker                |                      0 |                           – |               0 |                        – |
+| Box plot                        | Outlier count                |                      0 |                           – |               0 |                        – |
+| Normal Q–Q plot                 | Theoretical quantile         |                      – |                1.23 × 10⁻¹⁵ |    8.88 × 10⁻¹⁶ |                        – |
+| Normal Q–Q plot                 | Sample quantile              |           5.41 × 10⁻¹⁶ |                           – |       4 × 10⁻¹⁵ |                        – |
+| 1D K-means                      | Cluster size                 |                      0 |                           – |               0 |                        – |
+| 1D K-means                      | Cluster center               |           4.47 × 10⁻¹⁶ |                           – |               0 |                        – |
+| Goodness of fit                 | χ²                           |           2.24 × 10⁻¹⁴ |                           – |    1.42 × 10⁻¹⁴ |                        – |
+| Goodness of fit                 | df                           |                      0 |                           – |               0 |                        – |
+| Goodness of fit                 | p                            |                      – |                8.09 × 10⁻³² |    5.47 × 10⁻³² |                        – |
+| Goodness of fit                 | w                            |           7.03 × 10⁻¹⁷ |                           – |               0 |                        – |
+| Independence                    | χ²                           |           7.77 × 10⁻¹⁶ |                           – |               0 |                        – |
+| Independence                    | df                           |                      0 |                           – |               0 |                        – |
+| Independence                    | p                            |                      – |                4.18 × 10⁻¹⁶ |       5 × 10⁻¹⁶ |                        – |
+| Independence                    | V                            |           2.48 × 10⁻¹⁷ |                           – |               0 |                        – |
+| Fisher’s exact test             | p                            |           2.89 × 10⁻¹⁶ |                           – |    2.22 × 10⁻¹⁶ |                        – |
+| McNemar’s test                  | χ²                           |           9.69 × 10⁻¹⁶ |                           – |               0 |                        – |
+| McNemar’s test                  | p                            |                      – |                2.85 × 10⁻²¹ |    3.39 × 10⁻²⁰ |                        – |
+| McNemar’s test                  | Exact p                      |           6.78 × 10⁻²¹ |                           – |    3.39 × 10⁻²¹ |                        – |
+| One-sample t                    | t                            |           1.42 × 10⁻¹⁴ |                           – |    2.84 × 10⁻¹⁴ |                        – |
+| One-sample t                    | df                           |                      0 |                           – |               0 |                        – |
+| One-sample t                    | p                            |                      – |               1.91 × 10⁻²²⁶ |   3.01 × 10⁻²²⁶ |                        – |
+| One-sample t                    | Lower limit                  |                      – |                3.17 × 10⁻¹⁶ |    3.55 × 10⁻¹⁵ |                        – |
+| One-sample t                    | Upper limit                  |                      – |                 8.6 × 10⁻¹⁶ |    3.55 × 10⁻¹⁵ |                        – |
+| Student’s t                     | t                            |           8.36 × 10⁻¹⁶ |                           – |    1.95 × 10⁻¹⁴ |                        – |
+| Student’s t                     | df                           |                      0 |                           – |               0 |                        – |
+| Student’s t                     | p                            |                      – |                9.38 × 10⁻³¹ |    1.21 × 10⁻²⁸ |                        – |
+| Student’s t                     | Lower limit                  |                      – |                9.09 × 10⁻¹⁶ |    2.84 × 10⁻¹⁴ |                        – |
+| Student’s t                     | Upper limit                  |                      – |                1.74 × 10⁻¹⁵ |    3.02 × 10⁻¹⁴ |                        – |
+| Paired t                        | t                            |            1.1 × 10⁻¹⁵ |                           – |               0 |                        – |
+| Paired t                        | df                           |                      0 |                           – |               0 |                        – |
+| Paired t                        | p                            |                      – |                1.43 × 10⁻²⁸ |    1.21 × 10⁻²⁷ |                        – |
+| Paired t                        | Lower limit                  |                      – |                5.88 × 10⁻¹⁷ |    2.22 × 10⁻¹⁶ |                        – |
+| Paired t                        | Upper limit                  |                      – |                4.21 × 10⁻¹⁷ |    2.22 × 10⁻¹⁶ |                        – |
+| Welch’s t                       | t                            |            2.2 × 10⁻¹⁵ |                           – |    1.95 × 10⁻¹⁴ |                        – |
+| Welch’s t                       | df                           |           9.84 × 10⁻¹⁴ |                           – |    2.84 × 10⁻¹⁴ |                        – |
+| Welch’s t                       | p                            |                      – |                3.97 × 10⁻²⁹ |    3.83 × 10⁻²⁸ |                        – |
+| Welch’s t                       | Lower limit                  |                      – |                5.24 × 10⁻¹⁶ |    2.66 × 10⁻¹⁴ |                        – |
+| Welch’s t                       | Upper limit                  |                      – |                2.12 × 10⁻¹⁵ |    3.02 × 10⁻¹⁴ |                        – |
+| Mann–Whitney U                  | U                            |                      0 |                           – |               0 |                        – |
+| Mann–Whitney U                  | p                            |                      – |                1.03 × 10⁻²⁹ |    1.03 × 10⁻¹⁶ |                        – |
+| Wilcoxon signed rank            | V                            |                      0 |                           – |               0 |                        – |
+| Wilcoxon signed rank            | p                            |                      0 |                           – |               0 |                        – |
+| Kruskal–Wallis                  | H                            |           4.64 × 10⁻¹⁵ |                           – |    1.35 × 10⁻¹³ |                        – |
+| Kruskal–Wallis                  | p                            |                      – |                9.34 × 10⁻²⁹ |     2.1 × 10⁻²⁷ |                        – |
+| Friedman test                   | χ²                           |           6.68 × 10⁻¹⁵ |                           – |               0 |                        – |
+| Friedman test                   | p                            |                      – |                3.09 × 10⁻³⁵ |    1.43 × 10⁻³⁵ |                        – |
+| Paired t sample size            | Sample size                  |                      – |                           0 |               0 |                        – |
+| Paired t sample size            | Power                        |                      – |                6.32 × 10⁻¹⁶ |    1.12 × 10⁻¹³ |                        – |
+| Shapiro–Wilk                    | W                            |                      – |                9.13 × 10⁻¹⁶ |               0 |                        – |
+| Shapiro–Wilk                    | p                            |                      – |                2.89 × 10⁻²⁵ |    4.85 × 10⁻²⁷ |                        – |
+| Lilliefors                      | D                            |                      – |                1.54 × 10⁻¹⁶ |    3.11 × 10⁻¹⁵ |                        – |
+| Lilliefors                      | p                            |                      – |                2.99 × 10⁻²⁹ |    6.53 × 10⁻²⁸ |                        – |
+| Skewness & kurtosis             | Skewness                     |           1.84 × 10⁻¹⁵ |                           – |    2.44 × 10⁻¹⁵ |                        – |
+| Skewness & kurtosis             | Skewness z                   |           2.01 × 10⁻¹⁴ |                           – |    2.58 × 10⁻¹⁴ |                        – |
+| Skewness & kurtosis             | Skewness p                   |                      – |                1.29 × 10⁻²⁵ |    1.66 × 10⁻²⁵ |                        – |
+| Skewness & kurtosis             | Excess kurtosis              |           1.69 × 10⁻¹⁴ |                           – |    1.91 × 10⁻¹⁴ |                        – |
+| Skewness & kurtosis             | Kurtosis z                   |           9.03 × 10⁻¹⁴ |                           – |    1.02 × 10⁻¹³ |                        – |
+| Skewness & kurtosis             | Kurtosis p                   |                      – |                7.95 × 10⁻¹⁶ |    8.99 × 10⁻¹⁶ |                        – |
+| Levene’s test                   | F                            |           1.02 × 10⁻¹⁵ |                           – |    1.11 × 10⁻¹⁶ |                        – |
+| Levene’s test                   | df1                          |                      0 |                           – |               0 |                        – |
+| Levene’s test                   | df2                          |                      0 |                           – |               0 |                        – |
+| Levene’s test                   | p                            |                      – |                1.04 × 10⁻¹⁵ |    6.11 × 10⁻¹⁶ |                        – |
+| One-way ANOVA                   | F                            |            2.6 × 10⁻¹⁴ |                           – |    1.35 × 10⁻¹³ |                        – |
+| One-way ANOVA                   | df1                          |                      0 |                           – |               0 |                        – |
+| One-way ANOVA                   | df2                          |                      0 |                           – |               0 |                        – |
+| One-way ANOVA                   | p                            |                      – |                2.07 × 10⁻²⁸ |    1.01 × 10⁻²⁷ |                        – |
+| Welch ANOVA                     | F                            |           4.58 × 10⁻¹⁵ |                           – |    1.42 × 10⁻¹³ |                        – |
+| Welch ANOVA                     | df1                          |                      0 |                           – |               0 |                        – |
+| Welch ANOVA                     | df2                          |           3.54 × 10⁻¹⁵ |                           – |               0 |                        – |
+| Welch ANOVA                     | p                            |                      – |                2.21 × 10⁻²⁷ |    9.55 × 10⁻²⁶ |                        – |
+| Repeated measures               | F                            |           7.11 × 10⁻¹⁵ |                           – |    1.56 × 10⁻¹³ |                        – |
+| Repeated measures               | p                            |                      – |                5.94 × 10⁻⁴⁷ |    4.81 × 10⁻⁴⁶ |                        – |
+| Two-way ANOVA                   | F                            |           4.32 × 10⁻¹⁵ |                           – |    1.49 × 10⁻¹³ |                        – |
+| Two-way ANOVA                   | p                            |                      – |                 1.1 × 10⁻¹⁵ |    7.26 × 10⁻¹⁴ |                        – |
+| Mixed ANOVA                     | F                            |            2.8 × 10⁻¹⁵ |                           – |    3.91 × 10⁻¹⁴ |                        – |
+| Mixed ANOVA                     | p                            |                      – |                1.42 × 10⁻¹⁷ |    1.08 × 10⁻¹⁶ |                        – |
+| ANCOVA                          | F                            |           1.59 × 10⁻¹⁵ |                           – |    2.66 × 10⁻¹⁵ |                        – |
+| ANCOVA                          | df1                          |                      0 |                           – |               0 |                        – |
+| ANCOVA                          | df2                          |                      0 |                           – |               0 |                        – |
+| ANCOVA                          | p                            |                      – |                9.02 × 10⁻¹⁹ |    1.73 × 10⁻¹⁸ |                        – |
+| MANOVA                          | Pillai                       |            7.8 × 10⁻¹⁸ |                           – |    1.14 × 10⁻¹⁵ |                        – |
+| MANOVA                          | F                            |           2.88 × 10⁻¹⁵ |                           – |    5.04 × 10⁻¹³ |                        – |
+| MANOVA                          | df1                          |                      0 |                           – |               0 |                        – |
+| MANOVA                          | df2                          |                      0 |                           – |               0 |                        – |
+| MANOVA                          | p                            |                      – |                1.64 × 10⁻²⁵ |    1.56 × 10⁻²⁴ |                        – |
+| Tukey HSD                       | Mean difference              |           1.07 × 10⁻¹⁵ |                           – |    1.78 × 10⁻¹⁵ |                        – |
+| Tukey HSD                       | Interval half-width          |                      – |                6.76 × 10⁻¹¹ |    2.27 × 10⁻¹³ |                        – |
+| Tukey HSD                       | p                            |                      – |                3.48 × 10⁻¹³ |     8.1 × 10⁻¹⁵ |                        – |
+| Games–Howell                    | Mean difference              |           1.07 × 10⁻¹⁵ |                           – |    1.78 × 10⁻¹⁵ |                        – |
+| Games–Howell                    | df                           |            3.7 × 10⁻¹⁵ |                           – |    3.55 × 10⁻¹⁵ |                        – |
+| Games–Howell                    | q                            |           1.01 × 10⁻¹⁵ |                           – |    8.88 × 10⁻¹⁶ |                        – |
+| Games–Howell                    | p                            |                      – |                4.87 × 10⁻¹³ |     1.2 × 10⁻¹⁴ |                        – |
+| Games–Howell                    | Lower limit                  |                      – |                 1.17 × 10⁻⁷ |    5.43 × 10⁻¹¹ |                        – |
+| Games–Howell                    | Upper limit                  |                      – |                 1.17 × 10⁻⁷ |    5.43 × 10⁻¹¹ |                        – |
+| Holm & BH                       | Holm p                       |                      – |                6.46 × 10⁻¹⁶ |    6.94 × 10⁻¹⁶ |                        – |
+| Holm & BH                       | BH p                         |                      – |                3.74 × 10⁻¹⁶ |    3.75 × 10⁻¹⁶ |                        – |
+| Pearson                         | r                            |            1.7 × 10⁻¹⁶ |                           – |    2.06 × 10⁻¹⁴ |                        – |
+| Pearson                         | t                            |           3.47 × 10⁻¹⁴ |                           – |     5.3 × 10⁻¹² |                        – |
+| Pearson                         | p                            |                      – |                3.21 × 10⁻⁹⁵ |    5.02 × 10⁻⁹⁵ |                        – |
+| Pearson                         | Lower limit                  |                      – |                2.57 × 10⁻¹⁶ |    2.07 × 10⁻¹⁴ |                        – |
+| Pearson                         | Upper limit                  |                      – |                6.98 × 10⁻¹⁷ |    2.04 × 10⁻¹⁴ |                        – |
+| Spearman                        | ρ                            |            1.9 × 10⁻¹⁷ |                           – |    5.55 × 10⁻¹⁷ |                        – |
+| Spearman                        | p                            |                      – |                4.75 × 10⁻⁸⁵ |    1.11 × 10⁻⁸⁴ |                        – |
+| Partial correlation             | r                            |           6.92 × 10⁻¹⁷ |                           – |    1.67 × 10⁻¹⁶ |                        – |
+| Partial correlation             | t                            |           2.55 × 10⁻¹⁵ |                           – |    7.11 × 10⁻¹⁵ |                        – |
+| Partial correlation             | p                            |                      – |                 4.5 × 10⁻⁵¹ |    1.47 × 10⁻⁵⁰ |                        – |
+| Partial correlation             | Lower limit                  |                      – |                7.44 × 10⁻¹⁷ |    1.67 × 10⁻¹⁶ |                        – |
+| Partial correlation             | Upper limit                  |                      – |                7.55 × 10⁻¹⁷ |    1.11 × 10⁻¹⁶ |                        – |
+| Independent correlations        | r                            |           1.66 × 10⁻¹⁶ |                           – |    1.55 × 10⁻¹⁵ |                        – |
+| Independent correlations        | Difference in r              |           2.99 × 10⁻¹⁶ |                           – |    2.22 × 10⁻¹⁵ |                        – |
+| Independent correlations        | z                            |           6.96 × 10⁻¹⁵ |                           – |    4.73 × 10⁻¹⁴ |                        – |
+| Independent correlations        | p                            |                      – |                3.16 × 10⁻¹⁵ |    2.07 × 10⁻¹⁴ |                        – |
+| Simple regression               | Intercept                    |           7.98 × 10⁻¹⁷ |                           – |    1.36 × 10⁻¹² |                        – |
+| Simple regression               | Slope                        |           4.39 × 10⁻¹⁷ |                           – |    9.56 × 10⁻¹⁴ |                        – |
+| Simple regression               | Intercept SE                 |           1.38 × 10⁻¹⁷ |                           – |       1 × 10⁻¹⁴ |                        – |
+| Simple regression               | Slope SE                     |           9.52 × 10⁻¹⁹ |                           – |    2.51 × 10⁻¹⁶ |                        – |
+| Simple regression               | R²                           |           5.46 × 10⁻¹⁶ |                           – |    8.88 × 10⁻¹⁵ |                        – |
+| Simple regression               | Adjusted R²                  |           5.97 × 10⁻¹⁶ |                           – |    8.88 × 10⁻¹⁵ |                        – |
+| Multiple regression             | Intercept                    |           7.99 × 10⁻¹⁵ |                           – |    1.78 × 10⁻¹⁵ |                        – |
+| Multiple regression             | Slope                        |           2.59 × 10⁻¹⁷ |                           – |    6.94 × 10⁻¹⁷ |                        – |
+| Multiple regression             | Intercept SE                 |           6.53 × 10⁻¹⁷ |                           – |               0 |                        – |
+| Multiple regression             | Slope SE                     |           1.51 × 10⁻¹⁸ |                           – |    1.73 × 10⁻¹⁸ |                        – |
+| Multiple regression             | R²                           |           7.08 × 10⁻¹⁷ |                           – |    2.78 × 10⁻¹⁶ |                        – |
+| Multiple regression             | Adjusted R²                  |           1.01 × 10⁻¹⁶ |                           – |    3.33 × 10⁻¹⁶ |                        – |
+| Quadratic trend                 | Intercept                    |            3.7 × 10⁻¹⁶ |                           – |    3.71 × 10⁻¹⁶ |                        – |
+| Quadratic trend                 | Linear coefficient           |           6.42 × 10⁻¹⁶ |                           – |    4.36 × 10⁻¹⁶ |                        – |
+| Quadratic trend                 | Quadratic coefficient        |           3.08 × 10⁻¹⁶ |                           – |    4.44 × 10⁻¹⁶ |                        – |
+| Forward selection               | Selected predictor index     |                      0 |                           – |               0 |                        – |
+| Forward selection               | Intercept                    |           1.15 × 10⁻¹⁴ |                           – |    7.11 × 10⁻¹⁵ |                        – |
+| Forward selection               | Slope                        |           3.98 × 10⁻¹⁷ |                           – |    6.94 × 10⁻¹⁷ |                        – |
+| Forward selection               | Intercept SE                 |           1.76 × 10⁻¹⁶ |                           – |    2.22 × 10⁻¹⁶ |                        – |
+| Forward selection               | Slope SE                     |           1.51 × 10⁻¹⁸ |                           – |    1.56 × 10⁻¹⁷ |                        – |
+| Forward selection               | R²                           |           7.08 × 10⁻¹⁷ |                           – |    2.78 × 10⁻¹⁶ |                        – |
+| Forward selection               | Adjusted R²                  |           1.01 × 10⁻¹⁶ |                           – |    3.33 × 10⁻¹⁶ |                        – |
+| Blockwise regression            | ΔR²                          |           1.54 × 10⁻¹⁶ |                           – |    2.78 × 10⁻¹⁶ |                        – |
+| Blockwise regression            | ΔF                           |           9.58 × 10⁻¹⁴ |                           – |    1.14 × 10⁻¹³ |                        – |
+| Blockwise regression            | p                            |                      – |                4.68 × 10⁻⁹³ |    4.82 × 10⁻⁹³ |                        – |
+| Binary logistic                 | Intercept                    |                      – |                1.33 × 10⁻¹⁵ |     1.18 × 10⁻⁸ | 3.55 × 10⁻¹⁵<sup>a</sup> |
+| Binary logistic                 | Slope                        |                      – |                1.93 × 10⁻¹⁷ |    3.44 × 10⁻¹⁰ | 1.91 × 10⁻¹⁷<sup>a</sup> |
+| Binary logistic                 | Intercept SE                 |                      – |                2.08 × 10⁻¹⁶ |     2.35 × 10⁻⁵ |  1.02 × 10⁻⁹<sup>a</sup> |
+| Binary logistic                 | Slope SE                     |                      – |                4.28 × 10⁻¹⁸ |     7.01 × 10⁻⁷ | 3.03 × 10⁻¹¹<sup>a</sup> |
+| Binary logistic                 | Likelihood ratio χ²          |                      – |                 9.4 × 10⁻¹⁵ |    1.42 × 10⁻¹² | 1.36 × 10⁻¹²<sup>a</sup> |
+| Binary logistic                 | AIC                          |                      – |                1.45 × 10⁻¹⁴ |    5.68 × 10⁻¹⁴ | 1.14 × 10⁻¹³<sup>a</sup> |
+| Binary logistic                 | BIC                          |                      – |                1.67 × 10⁻¹⁴ |    1.14 × 10⁻¹³ | 1.14 × 10⁻¹³<sup>a</sup> |
+| Ordinal logistic                | Slope                        |                      – |                3.86 × 10⁻¹⁶ |     3.79 × 10⁻⁶ |   9.5 × 10⁻⁹<sup>b</sup> |
+| Ordinal logistic                | Threshold                    |                      – |                2.61 × 10⁻¹⁵ |     1.13 × 10⁻⁵ |  1.07 × 10⁻⁷<sup>b</sup> |
+| Ordinal logistic                | AIC                          |                      – |                1.49 × 10⁻¹³ |     1.05 × 10⁻⁷ | 5.64 × 10⁻¹¹<sup>b</sup> |
+| Ordinal logistic                | BIC                          |                      – |                6.75 × 10⁻¹³ |     1.05 × 10⁻⁷ | 5.64 × 10⁻¹¹<sup>b</sup> |
+| Multinomial logistic            | Intercept                    |                      – |                1.05 × 10⁻¹⁵ |     7.02 × 10⁻⁶ |     2 × 10⁻⁷<sup>c</sup> |
+| Multinomial logistic            | Slope                        |                      – |                3.18 × 10⁻¹⁷ |      7.5 × 10⁻⁷ |  3.39 × 10⁻⁹<sup>c</sup> |
+| Multinomial logistic            | AIC                          |                      – |                1.14 × 10⁻¹⁴ |     3.54 × 10⁻⁹ | 2.27 × 10⁻¹³<sup>c</sup> |
+| Multinomial logistic            | BIC                          |                      – |                1.69 × 10⁻¹⁴ |     3.54 × 10⁻⁹ | 2.27 × 10⁻¹³<sup>c</sup> |
+| ROC curve                       | AUC                          |           3.38 × 10⁻¹⁷ |                           – |    2.22 × 10⁻¹⁵ |                        – |
+| ROC curve                       | SE                           |           1.88 × 10⁻¹⁸ |                           – |               0 |                        – |
+| ROC curve                       | Lower limit                  |                      – |                4.24 × 10⁻¹⁷ |    2.22 × 10⁻¹⁵ |                        – |
+| ROC curve                       | Upper limit                  |                      – |                2.52 × 10⁻¹⁷ |    2.22 × 10⁻¹⁵ |                        – |
+| Random intercept                | Null model ICC               |                      – |                5.77 × 10⁻¹⁶ |    9.16 × 10⁻¹⁶ | 9.16 × 10⁻¹⁶<sup>f</sup> |
+| Random intercept                | Intercept                    |                      – |                2.36 × 10⁻¹⁶ |    1.95 × 10⁻¹⁴ | 5.33 × 10⁻¹⁵<sup>f</sup> |
+| Random intercept                | Slope                        |                      – |                2.65 × 10⁻¹⁵ |    1.39 × 10⁻¹³ | 5.33 × 10⁻¹⁵<sup>f</sup> |
+| Random intercept                | Intercept SE                 |                      – |                6.54 × 10⁻¹⁶ |       7 × 10⁻¹⁴ | 6.94 × 10⁻¹⁶<sup>f</sup> |
+| Random intercept                | Slope SE                     |                      – |                7.35 × 10⁻¹⁷ |     1.1 × 10⁻¹⁵ | 1.94 × 10⁻¹⁶<sup>f</sup> |
+| Random intercept                | Log likelihood               |                      – |                2.31 × 10⁻¹² |    7.28 × 10⁻¹² |            0<sup>f</sup> |
+| Random intercept                | Residual variance            |                      – |                2.55 × 10⁻¹⁴ |    5.97 × 10⁻¹³ | 4.26 × 10⁻¹⁴<sup>f</sup> |
+| Random intercept                | Random intercept variance    |                      – |                3.25 × 10⁻¹⁴ |    4.23 × 10⁻¹² | 2.93 × 10⁻¹⁴<sup>f</sup> |
+| Random slope                    | Null model ICC               |                      – |                 4.2 × 10⁻¹⁶ |    1.33 × 10⁻¹³ | 9.99 × 10⁻¹⁶<sup>f</sup> |
+| Random slope                    | Intercept                    |           2.05 × 10⁻¹⁴ |                           – |               0 | 8.53 × 10⁻¹⁴<sup>f</sup> |
+| Random slope                    | Slope                        |           3.99 × 10⁻¹⁵ |                           – |    7.11 × 10⁻¹⁵ |            0<sup>f</sup> |
+| Random slope                    | Intercept SE                 |           1.94 × 10⁻¹⁴ |                           – |     4.05 × 10⁻⁵ |  1.6 × 10⁻¹⁴<sup>f</sup> |
+| Random slope                    | Slope SE                     |           6.95 × 10⁻¹⁵ |                           – |     6.15 × 10⁻⁶ | 5.77 × 10⁻¹⁵<sup>f</sup> |
+| Random slope                    | Log likelihood               |           8.48 × 10⁻¹⁴ |                           – |     1.32 × 10⁻⁹ |            0<sup>f</sup> |
+| Random slope                    | Residual variance            |           6.22 × 10⁻¹³ |                           – |         0.00138 | 3.41 × 10⁻¹³<sup>f</sup> |
+| Random slope                    | Random intercept variance    |           1.01 × 10⁻¹³ |                           – |          0.0104 | 2.27 × 10⁻¹³<sup>f</sup> |
+| Random slope                    | Random slope variance        |           4.79 × 10⁻¹⁴ |                           – |     3.59 × 10⁻⁴ | 1.07 × 10⁻¹³<sup>f</sup> |
+| Random slope                    | Intercept–slope covariance   |           3.29 × 10⁻¹⁵ |                           – |          0.0017 | 3.38 × 10⁻¹⁴<sup>f</sup> |
+| Simple mediation                | a                            |           1.88 × 10⁻¹⁷ |                           – |    3.33 × 10⁻¹⁶ |                        – |
+| Simple mediation                | b                            |            2.2 × 10⁻¹⁶ |                           – |    5.55 × 10⁻¹⁶ |                        – |
+| Simple mediation                | Direct effect                |           6.45 × 10⁻¹⁸ |                           – |    2.78 × 10⁻¹⁶ |                        – |
+| Simple mediation                | Indirect effect              |           1.64 × 10⁻¹⁶ |                           – |    3.05 × 10⁻¹⁶ |                        – |
+| Simple mediation                | Total effect                 |            1.2 × 10⁻¹⁶ |                           – |    3.33 × 10⁻¹⁶ |                        – |
+| Parallel mediation              | Indirect effect              |                      – |                 7.5 × 10⁻¹⁷ |               0 |                        – |
+| Parallel mediation              | SE                           |                      – |                3.68 × 10⁻¹⁸ |    3.47 × 10⁻¹⁷ |                        – |
+| Parallel mediation              | Lower limit                  |                      – |                4.23 × 10⁻¹⁷ |    8.33 × 10⁻¹⁷ |                        – |
+| Parallel mediation              | Upper limit                  |                      – |                1.49 × 10⁻¹⁶ |    5.55 × 10⁻¹⁷ |                        – |
+| Moderation                      | Slope                        |           2.38 × 10⁻¹⁶ |                           – |    1.94 × 10⁻¹⁵ |                        – |
+| Moderation                      | Slope SE                     |           1.61 × 10⁻¹⁷ |                           – |    1.67 × 10⁻¹⁶ |                        – |
+| Moderated mediation             | Index of moderated mediation |                      – |                1.19 × 10⁻¹⁶ |    6.66 × 10⁻¹⁶ |                        – |
+| Moderated mediation             | SE                           |                      – |                3.13 × 10⁻¹⁷ |    8.33 × 10⁻¹⁷ |                        – |
+| Moderated mediation             | Lower limit                  |                      – |                4.03 × 10⁻¹⁷ |    2.98 × 10⁻¹⁶ |                        – |
+| Moderated mediation             | Upper limit                  |                      – |                1.27 × 10⁻¹⁶ |    2.22 × 10⁻¹⁵ |                        – |
+| ICC                             | ICC1                         |           9.77 × 10⁻¹⁷ |                           – |    4.44 × 10⁻¹⁶ |                        – |
+| ICC                             | ICC2                         |           1.33 × 10⁻¹⁶ |                           – |    5.55 × 10⁻¹⁶ |                        – |
+| ICC                             | ICC3                         |            1.3 × 10⁻¹⁶ |                           – |    5.55 × 10⁻¹⁶ |                        – |
+| ICC                             | ICC1k                        |           1.09 × 10⁻¹⁶ |                           – |    1.11 × 10⁻¹⁶ |                        – |
+| ICC                             | ICC2k                        |            7.2 × 10⁻¹⁷ |                           – |    2.22 × 10⁻¹⁶ |                        – |
+| ICC                             | ICC3k                        |           6.53 × 10⁻¹⁷ |                           – |    2.22 × 10⁻¹⁶ |                        – |
+| Cohen’s κ                       | κ                            |           2.48 × 10⁻¹⁶ |                           – |    4.16 × 10⁻¹⁷ |                        – |
+| Cohen’s κ                       | SE                           |           7.21 × 10⁻¹⁸ |                           – |               0 |                        – |
+| Cohen’s κ                       | Lower limit                  |                      – |                2.07 × 10⁻¹⁶ |    1.39 × 10⁻¹⁷ |                        – |
+| Cohen’s κ                       | Upper limit                  |                      – |                2.89 × 10⁻¹⁶ |    5.55 × 10⁻¹⁷ |                        – |
+| Weighted κ                      | Linear κ                     |           1.61 × 10⁻¹⁶ |                           – |    1.67 × 10⁻¹⁶ |                        – |
+| Weighted κ                      | Linear κ SE                  |           3.53 × 10⁻¹⁸ |                           – |    1.39 × 10⁻¹⁷ |                        – |
+| Weighted κ                      | Linear κ Lower limit         |                      – |                 2.3 × 10⁻¹⁶ |    2.22 × 10⁻¹⁶ |                        – |
+| Weighted κ                      | Linear κ Upper limit         |                      – |                1.19 × 10⁻¹⁶ |    1.67 × 10⁻¹⁶ |                        – |
+| Weighted κ                      | Quadratic κ                  |           8.54 × 10⁻¹⁷ |                           – |               0 |                        – |
+| Weighted κ                      | Quadratic κ SE               |           1.72 × 10⁻¹⁸ |                           – |    1.39 × 10⁻¹⁷ |                        – |
+| Weighted κ                      | Quadratic κ Lower limit      |                      – |                1.55 × 10⁻¹⁶ |               0 |                        – |
+| Weighted κ                      | Quadratic κ Upper limit      |                      – |                4.03 × 10⁻¹⁷ |               0 |                        – |
+| Item analysis                   | α                            |           1.35 × 10⁻¹⁶ |                           – |    1.89 × 10⁻¹⁵ |                        – |
+| Item analysis                   | Mean                         |           3.48 × 10⁻¹⁶ |                           – |    3.55 × 10⁻¹⁵ |                        – |
+| Item analysis                   | SD                           |           5.55 × 10⁻¹⁶ |                           – |    1.33 × 10⁻¹⁴ |                        – |
+| Item analysis                   | Corrected item–total r       |           5.24 × 10⁻¹⁵ |                           – |    1.15 × 10⁻¹⁴ |                        – |
+| Item analysis                   | α if deleted                 |           5.33 × 10⁻¹⁵ |                           – |    6.88 × 10⁻¹⁵ |                        – |
+| Reverse scoring & item analysis | α                            |           5.03 × 10⁻¹⁷ |                           – |    3.33 × 10⁻¹⁶ |                        – |
+| Reverse scoring & item analysis | Mean                         |           2.39 × 10⁻¹⁶ |                           – |               0 |                        – |
+| Reverse scoring & item analysis | SD                           |           4.47 × 10⁻¹⁷ |                           – |    2.22 × 10⁻¹⁵ |                        – |
+| Reverse scoring & item analysis | Corrected item–total r       |           1.22 × 10⁻¹⁵ |                           – |    8.88 × 10⁻¹⁶ |                        – |
+| Reverse scoring & item analysis | Discrimination               |           1.28 × 10⁻¹⁶ |                           – |    1.11 × 10⁻¹⁶ |                        – |
+| Test–retest                     | r                            |           1.05 × 10⁻¹⁶ |                           – |    2.22 × 10⁻¹⁶ |                        – |
+| Split-half                      | Spearman–Brown               |           1.27 × 10⁻¹⁶ |                           – |    2.66 × 10⁻¹⁵ |                        – |
+| Cronbach’s α                    | α                            |           1.35 × 10⁻¹⁶ |                           – |    1.89 × 10⁻¹⁵ |                        – |
+| Binary items, Cronbach’s α      | α                            |           4.61 × 10⁻¹⁷ |                           – |               0 |                        – |
+| McDonald’s ω                    | ω                            |                      – |                2.35 × 10⁻¹⁷ |     8.85 × 10⁻⁸ | 2.41 × 10⁻¹⁰<sup>e</sup> |
+| EFA                             | KMO                          |           4.69 × 10⁻¹⁷ |                           – |    3.11 × 10⁻¹⁵ |                        – |
+| EFA                             | χ²                           |           1.74 × 10⁻¹³ |                           – |    1.19 × 10⁻¹⁰ |                        – |
+| EFA                             | Loading                      |                      – |                1.53 × 10⁻¹⁶ |     7.67 × 10⁻⁷ | 1.17 × 10⁻¹⁰<sup>d</sup> |
+| EFA                             | Eigenvalue                   |                      – |                4.73 × 10⁻¹⁶ |    1.78 × 10⁻¹⁴ |                        – |
+| EFA                             | Suggested factors            |                      – |                           0 |               0 |                        – |
+| CFA (ML)                        | χ²                           |                      – |                4.59 × 10⁻¹³ |    1.79 × 10⁻¹⁰ |                        – |
+| CFA (ML)                        | df                           |                      0 |                           – |               0 |                        – |
+| CFA (ML)                        | p                            |                      – |                1.46 × 10⁻²¹ |    5.69 × 10⁻¹⁹ |                        – |
+| CFA (ML)                        | CFI                          |                      – |                5.27 × 10⁻¹⁶ |    2.02 × 10⁻¹³ |                        – |
+| CFA (ML)                        | TLI                          |                      – |                7.91 × 10⁻¹⁶ |    3.04 × 10⁻¹³ |                        – |
+| CFA (ML)                        | RMSEA                        |                      – |                3.41 × 10⁻¹⁶ |    1.34 × 10⁻¹³ |                        – |
+| CFA (ML)                        | Standardized loading         |                      – |                6.78 × 10⁻¹⁰ |     3.44 × 10⁻⁷ |                        – |
+| CFA (ML)                        | Unstandardized loading       |                      – |                6.48 × 10⁻¹⁰ |     6.29 × 10⁻⁷ |                        – |
+| CFA (ML)                        | Loading SE                   |                      – |                1.41 × 10⁻¹⁰ |      1.3 × 10⁻⁷ |                        – |
+| CFA (MLR)                       | Scaled χ²                    |                      – |                8.31 × 10⁻¹³ |     9.52 × 10⁻⁶ |                        – |
+| CFA (MLR)                       | df                           |                      0 |                           – |               0 |                        – |
+| CFA (MLR)                       | p                            |                      – |                1.36 × 10⁻²¹ |    1.54 × 10⁻¹⁴ |                        – |
+| CFA (MLR)                       | CFI                          |                      – |                1.08 × 10⁻¹⁵ |     1.13 × 10⁻⁸ |                        – |
+| CFA (MLR)                       | TLI                          |                      – |                1.63 × 10⁻¹⁵ |     1.69 × 10⁻⁸ |                        – |
+| CFA (MLR)                       | RMSEA                        |                      – |                6.19 × 10⁻¹⁶ |     7.05 × 10⁻⁹ |                        – |
+| CFA (MLR)                       | Standardized loading         |                      – |                4.07 × 10⁻¹⁴ |     3.44 × 10⁻⁷ |                        – |
+| CFA (MLR)                       | Unstandardized loading       |                      – |                 6.6 × 10⁻¹⁴ |     6.29 × 10⁻⁷ |                        – |
+| CFA (MLR)                       | Loading SE                   |                      – |                2.55 × 10⁻¹⁴ |     2.59 × 10⁻⁷ |                        – |
+| CFA (FIML)                      | Scaled χ²                    |                      – |                4.16 × 10⁻¹¹ |     2.91 × 10⁻⁵ |                        – |
+| CFA (FIML)                      | df                           |                      0 |                           – |               0 |                        – |
+| CFA (FIML)                      | p                            |                      – |                2.75 × 10⁻⁷⁸ |    1.92 × 10⁻⁷² |                        – |
+| CFA (FIML)                      | CFI                          |                      – |                1.52 × 10⁻¹⁴ |     4.26 × 10⁻⁸ |                        – |
+| CFA (FIML)                      | TLI                          |                      – |                3.04 × 10⁻¹⁴ |     8.53 × 10⁻⁸ |                        – |
+| CFA (FIML)                      | RMSEA                        |                      – |                9.86 × 10⁻¹⁵ |     6.89 × 10⁻⁹ |                        – |
+| CFA (FIML)                      | SRMR                         |                      – |                3.99 × 10⁻¹⁶ |      1.2 × 10⁻⁹ |                        – |
+| CFA (FIML)                      | AIC                          |                      – |                1.16 × 10⁻¹⁰ |    2.84 × 10⁻¹⁰ |                        – |
+| CFA (FIML)                      | BIC                          |                      – |                1.14 × 10⁻¹⁰ |    2.84 × 10⁻¹⁰ |                        – |
+| CFA (FIML)                      | Standardized loading         |                      – |                7.33 × 10⁻¹⁴ |     7.13 × 10⁻⁸ |                        – |
+| CFA (FIML)                      | Unstandardized loading       |                      – |                1.54 × 10⁻¹³ |     1.46 × 10⁻⁷ |                        – |
+| CFA (FIML)                      | Loading SE                   |                      – |                4.21 × 10⁻¹⁵ |     3.05 × 10⁻⁹ |                        – |
+| CFA (WLSMV)                     | Scaled χ²                    |                      – |                 1.2 × 10⁻¹⁰ |     3.83 × 10⁻⁶ |                        – |
+| CFA (WLSMV)                     | df                           |                      0 |                           – |               0 |                        – |
+| CFA (WLSMV)                     | p                            |                      – |               2.32 × 10⁻¹²⁶ |   7.39 × 10⁻¹²² |                        – |
+| CFA (WLSMV)                     | CFI                          |                      – |                6.12 × 10⁻¹⁵ |    1.91 × 10⁻¹⁰ |                        – |
+| CFA (WLSMV)                     | TLI                          |                      – |                1.21 × 10⁻¹⁴ |    3.81 × 10⁻¹⁰ |                        – |
+| CFA (WLSMV)                     | RMSEA                        |                      – |                2.22 × 10⁻¹⁴ |    7.09 × 10⁻¹⁰ |                        – |
+| CFA (WLSMV)                     | SRMR                         |                      – |                3.21 × 10⁻¹⁴ |    9.97 × 10⁻¹¹ |                        – |
+| CFA (WLSMV)                     | Standardized loading         |                      – |                3.33 × 10⁻¹³ |     2.06 × 10⁻⁹ |                        – |
+| Path analysis                   | a                            |           5.36 × 10⁻¹⁶ |                           – |               0 |                        – |
+| Path analysis                   | Direct effect                |           1.38 × 10⁻¹⁵ |                           – |    8.88 × 10⁻¹⁶ |                        – |
+| Path analysis                   | b                            |           1.39 × 10⁻¹⁵ |                           – |    7.77 × 10⁻¹⁶ |                        – |
+| Path analysis                   | Path a SE                    |           1.67 × 10⁻¹⁷ |                           – |    6.94 × 10⁻¹⁸ |                        – |
+| Path analysis                   | Direct effect SE             |           4.74 × 10⁻¹⁷ |                           – |    1.25 × 10⁻¹⁶ |                        – |
+| Path analysis                   | Path b SE                    |           4.25 × 10⁻¹⁷ |                           – |    6.94 × 10⁻¹⁷ |                        – |
+| Path analysis                   | Indirect effect              |           8.35 × 10⁻¹⁶ |                           – |    5.55 × 10⁻¹⁶ |                        – |
+| Path analysis                   | Total effect                 |           5.47 × 10⁻¹⁶ |                           – |    3.33 × 10⁻¹⁶ |                        – |
+| Latent profiles                 | Log likelihood               |                      – |                1.02 × 10⁻¹⁴ |     3.77 × 10⁻⁹ |                        – |
+| Latent profiles                 | AIC                          |                      – |                2.03 × 10⁻¹⁴ |     7.53 × 10⁻⁹ |                        – |
+| Latent profiles                 | BIC                          |                      – |                2.04 × 10⁻¹³ |     7.53 × 10⁻⁹ |                        – |
+| Latent profiles                 | Entropy                      |                      – |                 6.7 × 10⁻¹⁴ |     4.83 × 10⁻⁸ |                        – |
+
+**Adjusted R settings**
+
+- <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
+- <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
+- <sup>c</sup> Multinomial logistic regression, `nnet::multinom` with `reltol = 1e-12`.
+- <sup>d</sup> Single-factor ML loadings, `stats::factanal` with `control = list(opt = list(factr = 1000))`.
+- <sup>e</sup> Single-factor ω, MINRES with L-BFGS-B in `stats::optim` and `control = list(factr = 1000)`. A separate attempt with `factr = 1` failed to converge.
+- <sup>f</sup> Mixed models, `nlme::lme` with `lmeControl(niterEM = 100)`.
+
+The adjusted column reflects only the settings above. It excludes the extra Newton steps reported below. Timings use the defaults.
 
 ### Confirmatory factor analysis
 
@@ -45,37 +347,43 @@ The [extended comparison](../package-cfa.csv) covers 35 models, including the fo
 
 ### Mixed models
 
-In the sleepstudy random-slope model, PsychPen estimated the random intercept variance at 612.08994 ms² and R at 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate. The log likelihoods differed by 1.32 × 10⁻⁹.
+The largest difference in the sleepstudy random-slope model was in the random intercept variance. PsychPen estimated 612.08994 ms² and R estimated 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate.
 
-All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen matched this value to 12 decimal places, as did R with `lmeControl(niterEM = 100)`. With 100 initial EM iterations, the largest absolute difference between PsychPen and R across the six estimates was 3.41 × 10⁻¹³ ms² for the residual variance. The chart uses R’s defaults.
+All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen’s absolute error was 1.01 × 10⁻¹³ ms². Increasing R’s initial EM iterations to 100 reduced the difference between the two estimates to 2.27 × 10⁻¹³ ms².
+
+### Binary logistic regression
+
+For 242 NeuroCog participants, we predicted membership in the control group from processing speed and age. PsychPen’s largest absolute errors were 1.33 × 10⁻¹⁵ across the three coefficients and 2.08 × 10⁻¹⁶ across their standard errors.
+
+The intercept SE differed from R’s default by 2.35 × 10⁻⁵. Deviance can stabilize while coefficients are still changing, and `glm` uses the previous iteration’s weights for standard errors. Tightening the convergence tolerance in R reduced the difference to 1.02 × 10⁻⁹.
 
 ### Ordinal logistic regression
 
-The model used N1 and N2 to predict the six response levels of N5 in 2,694 complete bfi records. We independently solved the score equations derived from the category probabilities using 70 decimal digits of precision. Across the six estimates shown, the largest absolute difference from this solution was 2.61 × 10⁻¹⁵ for PsychPen and 1.13 × 10⁻⁵ for R at its default settings.
+The model predicted the six response levels of N5 from N1 and N2 in 2,694 complete bfi records. Across the five thresholds and the N1 coefficient, the largest absolute error was 2.61 × 10⁻¹⁵ for PsychPen and 1.13 × 10⁻⁵ for R at its defaults.
 
-Tightening the convergence tolerance in R’s `MASS::polr` to `reltol = 1e-12` reduced the largest absolute difference between PsychPen and R to 1.07 × 10⁻⁷. In a separate check, we took three Newton steps starting from the default `MASS::polr` estimates. The largest absolute difference from PsychPen was then 2.33 × 10⁻¹⁵. The chart retains R’s default estimates.
+Tightening the convergence tolerance in `MASS::polr` reduced the largest absolute difference from PsychPen to 1.07 × 10⁻⁷. In a separate check, three Newton steps from R’s default estimates brought the difference down to 2.33 × 10⁻¹⁵.
 
 ### Multinomial logistic regression
 
-The model predicted group membership from processing speed and age for 242 NeuroCog participants, with the control group as the reference. We independently solved the score equations using 70 decimal digits of precision.
+The model predicted group membership from processing speed and age for 242 NeuroCog participants, with the control group as the reference. The table compares both intercepts with the independent solution.
 
 | Intercept       | PsychPen absolute error | R absolute error at default settings |
 | --------------- | ----------------------: | -----------------------------------: |
 | Schizophrenia   |            7.59 × 10⁻¹⁶ |                          7.02 × 10⁻⁶ |
 | Schizoaffective |            1.05 × 10⁻¹⁵ |                          3.73 × 10⁻⁶ |
 
-Setting `reltol = 1e-12` in `nnet::multinom` reduced the largest absolute difference from PsychPen across the two intercepts to 2.00 × 10⁻⁷. In a separate check, three Newton steps from the default estimates reduced it to 2.66 × 10⁻¹⁴.
+Tightening the convergence tolerance in `nnet::multinom` reduced the largest absolute difference from PsychPen across the two intercepts to 2.00 × 10⁻⁷. In a separate check, three Newton steps from the default estimates reduced it to 2.66 × 10⁻¹⁴.
 
 ### Single-factor EFA and McDonald’s ω
 
-Across 2,694 complete responses to bfi items N1–N5, all five PsychPen loadings and ω were within 2 × 10⁻¹⁶ of the independent estimates. The independent calculation used 70 decimal digits of precision throughout, starting with the correlations between items. Maximum likelihood (ML) estimated loadings and uniquenesses jointly. Minimum residual estimation (MINRES) minimized the sum of squared off-diagonal residuals. We used the resulting communalities to calculate ω.
+For 2,694 complete responses to bfi items N1–N5, all five PsychPen loadings and ω were within 2 × 10⁻¹⁶ of their references. We estimated loadings by maximum likelihood (ML) and calculated ω from communalities estimated by minimum residuals (MINRES).
 
 | Statistic                                  | PsychPen absolute error | R absolute error at default settings |
 | ------------------------------------------ | ----------------------: | -----------------------------------: |
 | EFA, maximum error across five ML loadings |            1.53 × 10⁻¹⁶ |                          7.67 × 10⁻⁷ |
 | McDonald’s ω                               |            2.35 × 10⁻¹⁷ |                          8.85 × 10⁻⁸ |
 
-The R comparison retains the default convergence settings of `stats::factanal` for ML and of L-BFGS-B in `stats::optim` for the MINRES fit used to calculate ω. For interior solutions of single-factor models, PsychPen tries one Newton step. This took about 0.8 microseconds for these five items. Parallel analysis skips this step.
+R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES, both with default convergence settings. PsychPen tries one Newton step for interior solutions of single-factor models. This took about 0.8 microseconds for these five items. Parallel analysis skips this step.
 
 ## All results
 
@@ -129,7 +437,7 @@ Differences use the units of the original statistic. The [individual results](..
 | Quadratic trend · StressAnxiety             |    166 |      29.4× |          147× | 4.44 × 10⁻¹⁶ |
 | Forward selection · sat.act                 |    687 |      11.6× |         57.1× | 7.11 × 10⁻¹⁵ |
 | Blockwise regression · sat.act              |    687 |      17.5× |         87.5× | 1.14 × 10⁻¹³ |
-| Binary logistic · NeuroCog                  |    242 |      9.59× |         38.9× | 1.42 × 10⁻¹² |
+| Binary logistic · NeuroCog                  |    242 |      11.8× |           48× |  2.35 × 10⁻⁵ |
 | Ordinal logistic · bfi                      |  2,694 |      14.4× |         47.8× |  1.13 × 10⁻⁵ |
 | Multinomial logistic · NeuroCog             |    242 |      3.69× |         8.92× |  7.02 × 10⁻⁶ |
 | ROC curve · NeuroCog                        |    242 |      21.5× |          168× | 2.22 × 10⁻¹⁵ |
@@ -211,9 +519,21 @@ Timing includes fitting and extracting results. It excludes startup, loading pac
 
 Tests are two-sided where applicable, with 95% intervals. Power for the paired t test includes both rejection regions. Two-way ANOVA uses sum contrasts and Type III tests. Parallel and moderated mediation use 100 row resamples with replacement and seed 2026 to check draws and interval endpoints. Simple mediation and path analysis run without resampling.
 
-The chart uses ANOVA estimates for ICC and a one-factor minimum residual model for McDonald’s ω. Mixed models use nlme in R. A [separate check](../../tests/benchmarks/reliability.mjs) uses psych and lme4 and also covers ICC confidence intervals.
+The benchmark uses ANOVA estimates for ICC and a one-factor minimum residual model for McDonald’s ω. Mixed models use nlme in R. A [separate check](../../tests/benchmarks/reliability.mjs) uses psych and lme4 and also covers ICC confidence intervals.
 
 Exploratory factor analysis fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026. For CFA, both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly.
+
+### Independent references
+
+The [reference scripts](../../tests/benchmarks/precision/verify.py) read the same binary64 inputs as the benchmarks. We computed at 100 decimal digits and repeated at 150. The relative difference must be at most 10⁻³⁰ for nonzero results. Zeros must match exactly. Working precision does not guarantee 100 correct digits.
+
+- **Direct calculations** (`direct`) use formulas or finite enumeration. For example, the random intercept variance in sleepstudy has a closed-form REML solution. For one-dimensional K-means, we enumerated every partition of the vocabulary scores into three contiguous clusters and chose the one with the smallest within-cluster sum of squares.
+- **High-precision numerical solutions** (`numeric`) cover tail probabilities, quantiles and iterative fits. We solved the score equations independently for all three logistic models and derived binary logistic standard errors from the information matrix at the solution. For single-factor analysis we recomputed correlations from item responses and fitted ML and MINRES models separately.
+- **Resampling** uses fixed draws. For Shapiro–Wilk and Lilliefors we checked only the evaluation of the specified approximations. The latent profile reference checks a local solution.
+
+The Pearson and Spearman p values for Vocab fall below the smallest positive binary64 value, so PsychPen and R both return zero.
+
+PsychPen met the limit for all 224 results checked by direct calculation, so the [README](../../README.md#numerical-accuracy) omits those results and the corresponding column. It also omits 136 results where both programs met the limit against the high-precision solution and their default outputs differed by no more than that limit in the original units. The remaining 94 results form 34 rows grouped by method and statistic.
 
 ### Data and code
 
@@ -231,7 +551,15 @@ pnpm run build:lib
 node tests/packageBenchmark.mjs --check
 ```
 
-These commands install webR in a temporary directory, rerun the timings and regenerate the charts and tables in both languages.
+Rebuilding the [independent references and errors](../package-precision.csv) and adjusted R outputs requires Python 3 with `mpmath==1.3.0`. These commands keep the default outputs and timings intact and update the tables and performance chart in both languages.
+
+```sh
+node tests/benchmarks/precision/run.mjs
+node tests/benchmarks/report.mjs
+vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/en/benchmarks.md
+```
+
+To refresh timings and default outputs, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory.
 
 ```sh
 (
@@ -241,8 +569,6 @@ These commands install webR in a temporary directory, rerun the timings and rege
   npm install --prefix "$tools" webr@0.6.1
   export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
   NODE_PATH="$tools/node_modules" node tests/packageBenchmark.mjs
-  node tests/benchmarks/report.mjs
-  vp fmt docs/benchmarks.md docs/en/benchmarks.md
 )
 ```
 

@@ -1,19 +1,34 @@
-// Regenerate the Markdown tables and all four SVGs from the published CSVs.
+// Regenerate the bilingual tables and performance charts from the published CSVs.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { cfaSummary } from './cfa.mjs'
-import { agreementBars, bars, referenceMark } from './charts.mjs'
-import { agreement, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
+import { bars } from './charts.mjs'
+import { precisionResults, precisionTable } from './precision.mjs'
+import { cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
 
 const check = process.argv[2] === '--check'
 const rows = results('docs')
 const extended = cfaSummary(rows)
+const {
+  groups: precision,
+  summary: selected,
+  largeDifferences,
+  closer,
+  rPassed,
+  omittedDirect,
+  omittedAgreement,
+  exceptions,
+  direct,
+  numeric,
+} = precisionResults(rows)
 const all = Array.from(rows.values())
 const values = all.flatMap((row) => [...row.values.values()]).filter((v) => v.dr !== null)
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
-const { count: fields, ranked } = agreement(rows)
-const verified = ranked.filter(referenceMark).length
+const fields = values.length
+const passed = fields - exceptions.length
+const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
+const excluded = all.reduce((n, row) => n + row.values.size, 0) - fields
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
@@ -25,11 +40,13 @@ function speedup(engine) {
 }
 const read = (file) => readFileSync(file, 'utf8')
 const sameTable = (value) => value.replaceAll(/ +/g, ' ').replaceAll(/-{3,}/g, '---')
+const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量).*?(?:\n\|[^\n]*)+/m
 for (const lang of [0, 1]) {
   const base = lang ? 'readme/en/' : 'readme/'
   const file = lang ? 'docs/en/benchmarks.md' : 'docs/benchmarks.md'
   let source = read(file)
   for (const [pattern, markdown] of [
+    [precisionPattern, precisionTable(precision, lang)],
     [/^\| CFA · .*?(?:\n\|[^\n]*)+/m, cfaTable(rows, lang)],
     [/^\| (?:Method · dataset|方法 · 数据集).*?(?:\n\|[^\n]*)+/m, table(rows, lang)],
   ]) {
@@ -39,18 +56,19 @@ for (const lang of [0, 1]) {
     else source = source.replace(existing, markdown)
   }
   if (!check) writeFileSync(file, source)
-  const homepage = read(lang ? 'README.md' : 'README.zh-CN.md')
-  for (const [filename, chart] of [
-    ['performance.svg', bars],
-    ['agreement.svg', agreementBars],
-  ]) {
-    const path = base + filename,
-      content = chart(rows, lang)
-    if (check) {
-      assert(homepage.includes('](' + path + ')'), path)
-      assert.equal(read(path), content, path)
-    } else writeFileSync(path, content)
-  }
+  const home = lang ? 'README.md' : 'README.zh-CN.md'
+  const homepage = read(home)
+  const overview = homepage.match(precisionPattern)?.[0]
+  assert(overview, 'Missing precision table in ' + home)
+  const excerpt = precisionTable(selected, lang, { includeDirect: false })
+  if (check) assert.equal(sameTable(overview), sameTable(excerpt), home)
+  else writeFileSync(home, homepage.replace(overview, excerpt))
+  const path = base + 'performance.svg'
+  const content = bars(rows, lang)
+  if (check) {
+    assert(homepage.includes('](' + path + ')'), path)
+    assert.equal(read(path), content, path)
+  } else writeFileSync(path, content)
   if (check) {
     assert(source.includes(difference(peak)), file + ' missing ' + difference(peak))
     const details = source.split('package-cfa.csv)')[1]?.split('\n')[0]
@@ -61,23 +79,46 @@ for (const lang of [0, 1]) {
       difference(extended.chiGap),
     ])
       assert(details?.includes(String(value)), file + ' missing extended CFA value ' + value)
+    const precisionSection = source
+      .split(lang ? '## Numerical accuracy and comparison with R' : '## 数值精度与 R 对照')[1]
+      .split('\n|')[0]
+    for (const count of [
+      precision.length,
+      direct,
+      numeric,
+      exceptions.length,
+      largeDifferences,
+      close,
+      rate(close),
+    ]) {
+      assert(precisionSection.includes(String(count)), file + ' missing precision count ' + count)
+    }
     const summary = source.split('\n## ')[0]
     const readme = homepage
       .split(lang ? '## Performance' : '## 性能')[1]
       .split(lang ? '## Documentation' : '## 文档')[0]
-    for (const value of [
-      samples,
-      rows.size,
-      fields,
-      ranked.length,
-      verified,
-      close,
-      ((100 * close) / fields).toFixed(2) + '%',
-      wins,
-    ]) {
-      assert(readme.includes(String(value)), 'README missing ' + value)
+    const accuracy = readme
+      .split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
+      .split(precisionPattern)[0]
+    for (const count of [
+      direct,
+      numeric,
+      excluded,
+      exceptions.length,
+      omittedDirect,
+      omittedAgreement,
+    ])
+      assert(accuracy.includes(String(count)), home + ' missing precision count ' + count)
+    for (const count of [passed, rPassed]) {
+      const pair = lang ? count + ' (' + rate(count) + ')' : count + ' 项（' + rate(count) + '）'
+      assert(accuracy.includes(pair), home + ' missing ' + pair)
+      assert(summary.includes(pair), file + ' missing ' + pair)
+    }
+    for (const value of [samples, rows.size, wins, fields]) {
+      assert(readme.includes(String(value)), home + ' missing ' + value)
       assert(summary.includes(String(value)), file + ' missing ' + value)
     }
+    assert.equal(closer, largeDifferences, file + ' check which estimates are closer')
     for (const engine of ['R', 'webR']) {
       const speed = speedup(engine) + (lang ? '×' : ' 倍')
       assert(summary.includes(speed), file + ' missing ' + speed)
@@ -86,6 +127,7 @@ for (const lang of [0, 1]) {
   }
 }
 console.log(samples, 'datasets,', rows.size, 'cases,', fields, 'values, max |ΔR|', difference(peak))
+console.log('Within limits: PsychPen', passed, rate(passed), 'R', rPassed, rate(rPassed))
 console.log('Fastest', wins, 'Median speedup vs R', speedup('R'), 'vs webR', speedup('webR'))
 for (const phase of ['time', 'first']) {
   for (const engine of ['R', 'webR']) {
@@ -94,4 +136,31 @@ for (const phase of ['time', 'first']) {
   }
 }
 console.log('Fields within 1e-8 of R', close, 'Largest CFA loading difference', difference(loadGap))
+console.log(
+  largeDifferences,
+  'differences above 1e-6,',
+  closer,
+  'closer to the independent reference in PsychPen',
+)
 console.log('Extended CFA', extended.models, 'models,', extended.loadings, 'loadings')
+
+console.log(
+  direct,
+  'direct,',
+  numeric,
+  'numeric,',
+  precision.length,
+  'rows,',
+  exceptions.length,
+  'above limits',
+)
+console.log(
+  'README',
+  omittedDirect,
+  'direct passes omitted,',
+  omittedAgreement,
+  'agreements omitted,',
+  selected.length,
+  'rows',
+)
+console.log('Above limits:', exceptions.join(', '))

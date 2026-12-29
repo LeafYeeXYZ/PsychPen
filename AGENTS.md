@@ -9,4 +9,5 @@
 - Use only public datasets for README benchmarks. Document constructed edge cases separately in the benchmark guide.
 - Label the engines PsychPen, R and webR. Compare results with R and use webR only for timing. Name the statistics in each chart and keep the software defaults for the chosen model and estimator.
 - Lead reports, tool output and exports with results and their meaning. Omit implementation details. Explain only issues that affect interpretation.
+- Apply the [numerical accuracy and performance limits](docs/en/development.md#numerical-accuracy-and-performance) to statistical changes. Verify accuracy against independent references and benchmark performance with alternating runs.
 - Run `vp run ci` before release. See [Development](docs/en/development.md) for package checks.

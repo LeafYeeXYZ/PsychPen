@@ -8,6 +8,7 @@ const data = execFileSync('Rscript', ['--vanilla', 'tests/binaryReference.R'], {
   maxBuffer: 32 * 1024 ** 2,
 })
 const max = { coefficient: 0, likelihood: 0, probability: 0 }
+const defaults = { ...max }
 let models = 0,
   checked = 0,
   classifications = 0,
@@ -24,21 +25,23 @@ for (const line of data.trim().split(/\r?\n/)) {
     () => Promise.resolve(),
   )
   models++
-  const check = (key: keyof typeof max, values: number[]) => {
-    for (const value of values) {
-      const ref = row[at++]
-      const error = Math.abs(ref - value) / Math.max(1, Math.abs(ref))
-      if (!(error < 1e-9)) throw Error([key, models, at, ref, value, error].join(' '))
-      max[key] = Math.max(max[key], error)
-      checked++
+  const values = {
+    coefficient: result.test.flatMap((v) => v.slice(1)),
+    likelihood: result.likelihood,
+    probability: result.prediction.prob,
+  }
+  for (const errors of [defaults, max]) {
+    for (const key of ['coefficient', 'likelihood', 'probability'] as const) {
+      for (const value of values[key]) {
+        const ref = row[at++]
+        const error = Math.abs(ref - value) / Math.max(1, Math.abs(ref))
+        if (!Number.isFinite(error) || (errors === max && error >= 1e-9))
+          throw Error([key, models, at, ref, value, error].join(' '))
+        errors[key] = Math.max(errors[key], error)
+        if (errors === max) checked++
+      }
     }
   }
-  check(
-    'coefficient',
-    result.test.flatMap((values) => values.slice(1)),
-  )
-  check('likelihood', result.likelihood)
-  check('probability', result.prediction.prob)
   for (const value of result.prediction.counts.flat()) {
     if (value !== row[at++]) throw Error('分类计数不一致 ' + [models, value, row[at - 1]].join(' '))
     classifications++
@@ -47,4 +50,4 @@ for (const line of data.trim().split(/\r?\n/)) {
   if (result.prediction.counts.flat().some((v, i) => v !== raw[i])) ties++
   if (at !== row.length) throw Error('对照值个数不一致')
 }
-console.log({ models, checked, classifications, ties, max })
+console.log({ models, checked, classifications, ties, defaults, refined: max })

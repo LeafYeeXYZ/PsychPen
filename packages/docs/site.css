@@ -255,6 +255,21 @@ article a {
 article img {
   margin-inline: auto;
 }
+/* Keep the four reference columns identifiable throughout the full precision table. */
+@media screen {
+  :is([data-markdown='table-wrapper'], .table-wrap):has(> .precision) {
+    max-height: 75vh;
+  }
+  .precision th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+.precision [data-column] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 article:has(.benchmarks) > p > strong {
   white-space: nowrap;
 }
@@ -422,7 +437,7 @@ footer {
     color: var(--sub);
     font-size: 0.875rem;
   }
-  .benchmarks td:nth-child(2)::before {
+  .benchmarks:not(.precision) td:nth-child(2)::before {
     content: 'N = ';
   }
   .benchmarks [data-column]::before {
@@ -430,7 +445,16 @@ footer {
     margin-top: 0.35rem;
     content: attr(data-column);
   }
-  .benchmarks td:nth-child(6) {
+  .precision tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .precision [data-column]::before {
+    white-space: normal;
+  }
+  .precision td:nth-child(2) {
+    grid-column: span 2;
+  }
+  .benchmarks:not(.precision) td:nth-child(6) {
     grid-column: 2;
   }
 }

@@ -137,6 +137,7 @@ export function comparable(method, field) {
 
 // Absolute limits for reproducing the recorded outputs of each implementation.
 export function tolerance(method, key) {
+  if (method === 'Logistic') return 1e-12
   if (['CFA', 'CFAml', 'FIML', 'WLSMV'].includes(method)) return key === 'chiSquare' ? 5e-5 : 2e-6
   if (['Ordinal', 'Multinomial'].includes(method) && !['AIC', 'BIC'].includes(key)) return 2e-6
   if (['HLM', 'LMM'].includes(method)) return /Var|covariance/.test(key) ? 0.0001 : 1e-6
@@ -187,6 +188,13 @@ export function checkFit(method, field, a, b, n, reference) {
       return a >= 0 && b >= 0 && Math.abs(a - b) <= tolerance(method, field) * b
     if (field.toLowerCase().endsWith('se') && !(a > 0 && b > 0)) return false
     return Math.abs(a - b) <= 1e-5 * (1 + Math.abs(b))
+  }
+  // glm stops on deviance and uses the preceding weights for its standard errors.
+  // Each engine must still reproduce its own baseline to the tighter tolerance above.
+  if (method === 'Logistic') {
+    if (field.endsWith('SE')) return a > 0 && b > 0 && Math.abs(a - b) <= 5e-5 * b
+    if (['LR', 'AIC', 'BIC'].includes(field)) return Math.abs(a - b) / n <= 1e-12
+    return Math.abs(a - b) <= 1e-8 * Math.max(1, Math.abs(b))
   }
   if (method === 'Omega') return Math.abs(a - b) <= 1e-6
   return agrees(method, field, a, b)

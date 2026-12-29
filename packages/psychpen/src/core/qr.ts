@@ -2,7 +2,7 @@
 export type Checkpoint = () => Promise<void>
 
 // 每 16 项做一次补偿求和，减少 Bootstrap 内层循环开销，并限制长列累积误差造成的虚假残差。
-function product(x: Float64Array, y: Float64Array, start: number) {
+export function product(x: Float64Array, y: Float64Array, start: number) {
   let sum = 0,
     correction = 0
   for (let i = start; i < x.length;) {

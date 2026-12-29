@@ -19,15 +19,38 @@ const y = rows.map((r) => r.y),
 describe('二元 Logistic', () => {
   it('只有一个分类变量时，优势比、概率和分类表可以从频数直接核对', async () => {
     const fit = await binaryLogit(y, [g], 0, pause)
-    expect(fit.test[0][1]).toBeCloseTo(-Math.log(3), 9)
-    expect(Math.exp(fit.test[1][1])).toBeCloseTo(9, 8)
-    expect(fit.test[1][2]).toBeCloseTo(Math.sqrt(2 * (1 / 10 + 1 / 30)), 5)
+    expect(fit.test[0][1]).toBeCloseTo(-Math.log(3), 12)
+    expect(Math.exp(fit.test[1][1])).toBeCloseTo(9, 12)
+    expect(fit.test[1][2]).toBeCloseTo(Math.sqrt(2 * (1 / 10 + 1 / 30)), 12)
     expect(fit.likelihood[1]).toBe(1)
     expect(fit.prediction.prob[0]).toBeCloseTo(0.25, 10)
     expect(fit.prediction.counts).toEqual([
       [30, 10],
       [10, 30],
     ])
+  })
+  it('不均衡事件的系数和标准误均与分组解析解一致', async () => {
+    const group = Array.from({ length: 200 }, (_, i) => Number(i >= 120))
+    const event = group.map((_, i) => Number(i < 3 || i >= 137))
+    const fit = await binaryLogit(event, [group], 0, pause)
+    const a = Math.log(3 / 117)
+    const variance = 1 / 3 + 1 / 117
+    expect(fit.test[0][1]).toBeCloseTo(a, 12)
+    expect(fit.test[0][2]).toBeCloseTo(Math.sqrt(variance), 12)
+    expect(fit.test[1][1]).toBeCloseTo(Math.log(63 / 17) - a, 12)
+    expect(fit.test[1][2]).toBeCloseTo(Math.sqrt(variance + 1 / 63 + 1 / 17), 12)
+    const half = 1.959963984540054 * Math.sqrt(variance)
+    for (const [i, value] of [a, a - half, a + half].entries())
+      expect(fit.prediction.prob[i]).toBeCloseTo(1 / (1 + Math.exp(-value)), 12)
+  })
+  it('近共线时用加权 QR 保持预测和分类结果', async () => {
+    const fit = await binaryLogit(y, [x, g], 2, pause)
+    const near = await binaryLogit(y, [x, x.map((v, i) => v + g[i] / 1024)], 2, pause)
+    expect(near.test[2][1] / 1024).toBeCloseTo(fit.test[2][1], 10)
+    expect(near.test[2][2] / 1024).toBeCloseTo(fit.test[2][2], 10)
+    expect(near.prediction.counts).toEqual(fit.prediction.counts)
+    for (const [i, prob] of fit.prediction.prob.entries())
+      expect(near.prediction.prob[i]).toBeCloseTo(prob, 10)
   })
   it('重新选择事件和参照组，报告排除缺失行、编码、区间和记录来源', async () => {
     const data = [...rows, { g: 'C', y: undefined }, { g: undefined, y: 0 }]

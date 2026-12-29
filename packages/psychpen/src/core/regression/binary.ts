@@ -1,5 +1,32 @@
-import { project, solveUpper, type Checkpoint } from '../qr.ts'
+import { product, project, solveUpper, type Checkpoint } from '../qr.ts'
 import { coefficientTest, design, likelihood, rankError, sigmoid, unstable } from './logitBase.ts'
+
+// XᵀWX = RᵀR，前代求出与加权 QR 相同的右端项。
+// 若列接近线性相关，直接对原加权设计做 QR，避免正规方程放大舍入误差。
+function factorColumn(
+  matrix: Float64Array[],
+  factor: Float64Array[],
+  rhs: Float64Array,
+  j: number,
+) {
+  const x = matrix[j],
+    out = factor[j]
+  let value = product(x, matrix[factor.length], 0)
+  for (let k = 0; k <= j; k++) {
+    const dot = product(x, matrix[k], 0)
+    let residual = dot
+    for (let i = 0; i < k; i++) residual -= out[i] * factor[k][i]
+    if (j === k) {
+      if (!(residual > 1e-3 * dot)) return false
+      out[j] = Math.sqrt(residual)
+    } else {
+      out[k] = residual / factor[k][k]
+      value -= out[k] * rhs[k]
+    }
+  }
+  rhs[j] = value / out[j]
+  return true
+}
 
 export async function binaryLogit(
   y: number[],
@@ -13,61 +40,68 @@ export async function binaryLogit(
   const events = y.reduce((s, v) => s + v, 0)
   const matrix = Array.from({ length: p + 1 }, () => new Float64Array(n))
   const response = matrix[p]
-  // 与 glm.fit 的二项初值、相对离差收敛标准及最后一轮工作权重对齐。
-  const eta = new Float64Array(n),
-    probabilities = new Float64Array(n)
-  for (let i = 0; i < n; i++) {
-    eta[i] = (2 * y[i] - 1) * Math.log(3)
-    probabilities[i] = y[i] ? 0.75 : 0.25
-  }
-  let previous = -2 * n * Math.log(0.75)
+  const factor = Array.from({ length: p }, () => new Float64Array(p))
+  const rhs = new Float64Array(p)
+  const weights = matrix[0]
+  const batch = Math.max(1, Math.floor(3e5 / (n * p)))
+  let useQR = false
+  const eta = new Float64Array(n)
+  const b = new Float64Array(p)
+  // 以二项初值 0.25、0.75 的工作响应开始，首轮权重相同。
+  weights.fill(1)
+  const initial = Math.log(3) + 4 / 3
+  for (let i = 0; i < n; i++) response[i] = (2 * y[i] - 1) * initial
   for (let step = 0; step < 25; step++) {
-    for (let i = 0; i < n; i++) {
-      const prob = probabilities[i]
-      const w = Math.sqrt(prob * (1 - prob))
-      if (!(w > 0)) throw new Error(unstable())
-      matrix[0][i] = w
-      response[i] = eta[i] * w + (y[i] - prob) / w
+    for (let j = 0; j < p; j++) {
+      if (j % batch === 0) await pause()
+      if (j > 0) {
+        const x = columns[j - 1],
+          out = matrix[j]
+        for (let i = 0; i < n; i++) out[i] = weights[i] * x[i]
+      }
+      useQR ||= !factorColumn(matrix, factor, rhs, j)
     }
+    if (useQR && !(await project(matrix, p, pause)))
+      throw new Error(step ? unstable() : rankError())
+    const upper = useQR ? matrix : factor
+    const delta = solveUpper(upper, useQR ? response : rhs, p)
+    for (let j = 0; j < p; j++) b[j] += delta[j]
+    response.fill(delta[0])
     for (let j = 1; j < p; j++) {
       const x = columns[j - 1],
-        out = matrix[j]
-      for (let i = 0; i < n; i++) out[i] = matrix[0][i] * x[i]
-    }
-    if (!(await project(matrix, p, pause))) throw new Error(step ? unstable() : rankError())
-    const b = solveUpper(matrix, response, p)
-    response.fill(b[0])
-    for (let j = 1; j < p; j++) {
-      const x = columns[j - 1],
-        slope = b[j]
+        slope = delta[j]
       for (let i = 0; i < n; i++) response[i] += slope * x[i]
     }
-    let maxStep = 0,
-      deviance = 0,
-      correction = 0
+    // 离差先于系数趋稳。限制每条记录的 logit 变化，使估计标准误的工作权重也收敛到最终值。
+    let maxStep = 0
     for (let i = 0; i < n; i++) {
-      maxStep = Math.max(maxStep, Math.abs(response[i] - eta[i]))
-      eta[i] = response[i]
-      const z = y[i] ? -eta[i] : eta[i]
-      const t = Math.exp(-Math.abs(z))
-      probabilities[i] = sigmoid(eta[i], t)
-      const term = 2 * (Math.max(0, z) + Math.log1p(t)) - correction
-      const next = deviance + term
-      correction = next - deviance - term
-      deviance = next
+      maxStep = Math.max(maxStep, Math.abs(response[i]))
+      eta[i] += response[i]
     }
-    if (!Number.isFinite(deviance)) throw new Error(unstable())
-    // 准完全分离时，离差可能已稳定，但部分样本的 logit 每轮仍在明显增长。
-    if (maxStep > 0.1 || Math.abs(deviance - previous) >= 1e-8 * (0.1 + Math.abs(deviance))) {
-      previous = deviance
+    if (!Number.isFinite(maxStep)) throw new Error(unstable())
+    if (!step || maxStep > 1e-13) {
+      // 直接求 (y − π) / √w，避免 π 接近 1 时相减丢失精度。
+      for (let i = 0; i < n; i++) {
+        const sign = 2 * y[i] - 1
+        const t = Math.exp(-0.5 * sign * eta[i])
+        weights[i] = t / (1 + t * t)
+        response[i] = sign * t
+      }
       continue
     }
+    let deviance = 0,
+      correction = 0
     const counts = [
       [0, 0],
       [0, 0],
     ]
     for (let i = 0; i < n; i++) {
       if (Math.abs(eta[i]) > Math.log(1e10 - 1)) throw new Error(unstable())
+      const z = y[i] ? -eta[i] : eta[i]
+      const term = 2 * (Math.max(0, z) + Math.log1p(Math.exp(-Math.abs(z)))) - correction
+      const next = deviance + term
+      correction = next - deviance - term
+      deviance = next
       // 数学上恰为 0.5 时按事件计数，避免 QR 的舍入误差使整组翻转。
       counts[y[i]][Number(eta[i] >= -32 * Number.EPSILON)]++
     }
@@ -82,7 +116,7 @@ export async function binaryLogit(
     for (let j = 0; j < p; j++) {
       const unit = new Float64Array(p)
       unit[j] = 1
-      const v = solveUpper(matrix, unit, p)
+      const v = solveUpper(upper, unit, p)
       variance[0] += transform(v, 0) ** 2
       predictionVariance += transform(v, numeric) ** 2
       for (let k = 1; k <= j; k++) variance[k] += v[k] ** 2

@@ -1,0 +1,316 @@
+// One key per statistical quantity. Keep estimators, scales and interval endpoints distinct.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+import { labels } from './methods.mjs'
+import { difference } from './results.mjs'
+
+const names = {
+  mean: ['均值', 'Mean'],
+  sd: ['标准差', 'SD'],
+  median: ['中位数', 'Median'],
+  unique: ['不同取值数', 'Distinct values'],
+  mode: ['众数', 'Mode'],
+  min: ['最小值', 'Minimum'],
+  max: ['最大值', 'Maximum'],
+  whiskerLo: ['下须', 'Lower whisker'],
+  whiskerHi: ['上须', 'Upper whisker'],
+  outliers: ['离群值数', 'Outlier count'],
+  theory: ['理论分位数', 'Theoretical quantile'],
+  sample: ['样本分位数', 'Sample quantile'],
+  size: ['簇大小', 'Cluster size'],
+  center: ['簇中心', 'Cluster center'],
+  chiSquare: ['χ²', 'χ²'],
+  scaled: ['校正 χ²', 'Scaled χ²'],
+  exact: ['精确 p', 'Exact p'],
+  lower: ['区间下限', 'Lower limit'],
+  upper: ['区间上限', 'Upper limit'],
+  power: ['检验力', 'Power'],
+  n: ['样本量', 'Sample size'],
+  skewness: ['偏度', 'Skewness'],
+  excess: ['超额峰度', 'Excess kurtosis'],
+  skewZ: ['偏度 z', 'Skewness z'],
+  skewP: ['偏度 p', 'Skewness p'],
+  kurtZ: ['峰度 z', 'Kurtosis z'],
+  kurtP: ['峰度 p', 'Kurtosis p'],
+  diff: ['均值差', 'Mean difference'],
+  halfWidth: ['区间半宽', 'Interval half-width'],
+  holm: ['Holm 校正 p', 'Holm p'],
+  BH: ['BH 校正 p', 'BH p'],
+  rho: ['ρ', 'ρ'],
+  difference: ['相关系数差', 'Difference in r'],
+  intercept: ['截距', 'Intercept'],
+  interceptSE: ['截距标准误', 'Intercept SE'],
+  slope: ['斜率', 'Slope'],
+  slopeSE: ['斜率标准误', 'Slope SE'],
+  R2: ['R²', 'R²'],
+  adjustedR2: ['调整 R²', 'Adjusted R²'],
+  linear: ['一次项系数', 'Linear coefficient'],
+  quadratic: ['二次项系数', 'Quadratic coefficient'],
+  R2change: ['ΔR²', 'ΔR²'],
+  Fchange: ['ΔF', 'ΔF'],
+  selected: ['入选变量编号', 'Selected predictor index'],
+  cut: ['阈值', 'Threshold'],
+  LR: ['似然比 χ²', 'Likelihood ratio χ²'],
+  auc: ['AUC', 'AUC'],
+  se: ['标准误', 'SE'],
+  nullICC: ['零模型 ICC', 'Null model ICC'],
+  logLik: ['对数似然', 'Log likelihood'],
+  residualVar: ['残差方差', 'Residual variance'],
+  interceptVar: ['随机截距方差', 'Random intercept variance'],
+  slopeVar: ['随机斜率方差', 'Random slope variance'],
+  covariance: ['截距与斜率协方差', 'Intercept–slope covariance'],
+  direct: ['直接效应', 'Direct effect'],
+  indirect: ['间接效应', 'Indirect effect'],
+  total: ['总效应', 'Total effect'],
+  index: ['调节中介指数', 'Index of moderated mediation'],
+  alpha: ['α', 'α'],
+  kappa: ['κ', 'κ'],
+  citc: ['校正题总相关', 'Corrected item–total r'],
+  deleted: ['删除题目后的 α', 'α if deleted'],
+  discrimination: ['区分度', 'Discrimination'],
+  spearmanBrown: ['Spearman–Brown 系数', 'Spearman–Brown'],
+  omega: ['ω', 'ω'],
+  loading: ['载荷', 'Loading'],
+  eigenvalue: ['特征值', 'Eigenvalue'],
+  suggested: ['建议因子数', 'Suggested factors'],
+  standardized: ['标准化载荷', 'Standardized loading'],
+  raw: ['非标准化载荷', 'Unstandardized loading'],
+  loadingSE: ['载荷标准误', 'Loading SE'],
+  entropy: ['熵', 'Entropy'],
+  directSE: ['直接效应标准误', 'Direct effect SE'],
+  aSE: ['路径 a 标准误', 'Path a SE'],
+  bSE: ['路径 b 标准误', 'Path b SE'],
+}
+
+function quantity(method, f) {
+  if (method === 'Box' && ['lo', 'hi'].includes(f)) return f === 'lo' ? 'whiskerLo' : 'whiskerHi'
+  if (method === 'QQ') return f.startsWith('z') ? 'theory' : 'sample'
+  if (method === 'KMeans') return f.startsWith('n') ? 'size' : 'center'
+  if (['TwoWay', 'Jury', 'MixedANOVA'].includes(method)) return f.endsWith('F') ? 'F' : 'p'
+  if (['CFA', 'CFAml', 'FIML', 'WLSMV'].includes(method)) {
+    if (f === 'chiSquare' && method !== 'CFAml') return 'scaled'
+    if (f.startsWith('std.')) return 'standardized'
+    if (/^[xN]\d/.test(f)) return f.endsWith('SE') ? 'loadingSE' : 'raw'
+  }
+  if (method === 'Weighted') return f
+  if (method === 'Ordinal' && /^N\d/.test(f)) return 'slope'
+  if (method === 'CompareR' && /^r\d/.test(f)) return 'r'
+  if (
+    [
+      'Tukey',
+      'GamesHowell',
+      'Adjustment',
+      'Items',
+      'Reverse',
+      'Ordinal',
+      'EFA',
+      'Multinomial',
+    ].includes(method)
+  )
+    f = f.replace(/\d+$/, '')
+  if (/^(?:first|second|third)$/.test(f)) return 'selected'
+  if (/^(?:education|verbal|math|age|speed|days|SES|b\d+|(?:high|mean|low)B)$/.test(f))
+    return 'slope'
+  if (/^(?:(?:education|verbal|math|age|speed|days|high|mean|low)SE|SESse|se\d+)$/.test(f))
+    return 'slopeSE'
+  if (f === 'lo' || f === 'hi') return f === 'lo' ? 'lower' : 'upper'
+  return f
+}
+function statistic(method, key, lang) {
+  if (method === 'Weighted') {
+    const linear = key.startsWith('linear')
+    const suffix = key.replace(/^(linear|quadratic)/, '')
+    const term = linear ? ['线性加权 κ', 'Linear κ'] : ['二次加权 κ', 'Quadratic κ']
+    const extra = { SE: 'se', Lo: 'lower', Hi: 'upper' }[suffix]
+    return term[lang] + (extra ? ' ' + names[extra][lang] : '')
+  }
+  if (names[key]) return names[key][lang]
+  assert(
+    /^(?:Q[13]|df[12]?|[ptwVFqUHWDzrab]|Pillai|ICC[123]k?|KMO|CFI|TLI|RMSEA|SRMR|AIC|BIC)$/.test(
+      key,
+    ),
+    key,
+  )
+  return key
+}
+
+const notes = {
+  HLM: 'f',
+  LMM: 'f',
+  Ordinal: 'b',
+  Multinomial: 'c',
+  EFA: 'd',
+  Omega: 'e',
+  Logistic: 'a',
+}
+
+// Convert the input double exactly to an integer times a power of ten.
+// Subtracting two Numbers here would erase errors smaller than half an ulp.
+function decimalParts(x) {
+  if (x === 0) return [0n, 0]
+  const data = new DataView(new ArrayBuffer(8))
+  data.setFloat64(0, Math.abs(x))
+  const bits = data.getBigUint64(0)
+  const exponent = Number(bits >> 52n)
+  const unit = 1n << 52n
+  const mantissa = ((bits % unit) + (exponent ? unit : 0n)) * (x < 0 ? -1n : 1n)
+  const power = Math.max(1, exponent) - 1075
+  return power < 0 ? [mantissa * 5n ** BigInt(-power), power] : [mantissa << BigInt(power), 0]
+}
+
+function error(x, ref) {
+  const [a, i] = decimalParts(x)
+  const [m, e = '0'] = ref.split('e')
+  const b = BigInt(m.replace('.', ''))
+  const j = Number(e) - (m.split('.')[1]?.length ?? 0)
+  const exp = Math.min(i, j)
+  const d = a * 10n ** BigInt(i - exp) - b * 10n ** BigInt(j - exp)
+  return Number((d < 0n ? -d : d).toString() + 'e' + exp)
+}
+
+// Per-result policy in development.md. The R tolerances in methods.mjs serve a
+// separate purpose: detecting drift in either implementation's default output.
+function limit(method, field) {
+  if (
+    /^(unique|outliers|first|second|third|suggested|n[123]?)$/.test(field) ||
+    (/^df[12]?$/.test(field) && !['Welch', 'WelchANOVA', 'GamesHowell'].includes(method))
+  )
+    return 0
+  if (['HLM', 'LMM'].includes(method)) return 1e-10
+  if (['CFA', 'CFAml', 'WLSMV', 'FIML', 'SEM', 'LPA'].includes(method)) return 1e-8
+  return 1e-12
+}
+
+export function precisionResults(rows) {
+  const exceptions = []
+  let largeDifferences = 0,
+    closer = 0,
+    rPassed = 0,
+    direct = 0,
+    omittedDirect = 0,
+    omittedAgreement = 0
+  const [header, ...lines] = readFileSync('docs/package-precision.csv', 'utf8')
+    .trim()
+    .split(/\r?\n/)
+  assert.equal(header, 'method,field,psychpen,referenceType,reference,absError,adjustedR')
+  const detail = new Map()
+  for (const line of lines) {
+    const cells = line.split(',')
+    const [m, f, x, kind, ref, gap, adjusted] = cells
+    const k = m + '.' + f
+    const original = rows.get(m)?.values.get(f)
+    assert(cells.length === 7 && original && original.dr !== null && !detail.has(k), k)
+    assert(x && Number(x) === original.psychpen && ref && gap, k)
+    assert(['direct', 'numeric'].includes(kind), k)
+    const e = error(original.psychpen, ref)
+    assert(Number.isFinite(e) && Math.abs(e - Number(gap)) <= e * 1e-14, k)
+    if (kind === 'direct') direct++
+    const n = ['logLik', 'AIC', 'BIC'].includes(f) ? rows.get(m).n : 1
+    const scale = Math.max(n, Math.abs(Number(ref)))
+    const target = limit(m, f)
+    const bound = target * scale
+    const passed = e <= bound
+    if (!passed) exceptions.push(k)
+    // Screen individual results before aggregation. Compare the two default
+    // outputs in their original units, without scaling by the reference.
+    const omit = passed && kind === 'direct'
+    const rError = error(original.r, ref)
+    const rPass = rError <= bound
+    if (rPass) rPassed++
+    if (original.dr > 1e-6) {
+      largeDifferences++
+      if (e < rError) closer++
+    }
+    const agree = !omit && passed && rPass && original.dr <= target
+    if (omit) omittedDirect++
+    if (agree) omittedAgreement++
+    // The two very large samples have true p values below binary64 range.
+    if (Number(ref) === 0 && Number.parseFloat(ref.split('e')[0]) !== 0) {
+      assert.equal(original.psychpen, 0, k)
+      assert.equal(gap.split('e')[1], ref.split('e')[1], k)
+      assert.equal(Number(gap.split('e')[0]), Number(ref.split('e')[0]), k)
+    }
+    const tuned = notes[m] && (m !== 'EFA' || f.startsWith('loading'))
+    assert.equal(Boolean(adjusted), Boolean(tuned), k)
+    const dr = adjusted ? Math.abs(original.psychpen - Number(adjusted)) : null
+    assert(dr === null || Number.isFinite(dr), k)
+    detail.set(k, { kind, e, dr, show: !omit && !agree })
+  }
+  return {
+    groups: aggregate(rows, detail, false),
+    summary: aggregate(rows, detail, true),
+    largeDifferences,
+    closer,
+    rPassed,
+    exceptions,
+    direct,
+    numeric: detail.size - direct,
+    omittedDirect,
+    omittedAgreement,
+  }
+}
+
+function aggregate(rows, detail, summary) {
+  const groups = new Map()
+  for (const [id, label] of labels) {
+    for (const [field, v] of rows.get(id).values) {
+      if (v.dr === null) continue
+      const d = detail.get(id + '.' + field)
+      assert(d, id + '.' + field)
+      if (summary && !d.show) continue
+      const stat = quantity(id, field)
+      const key = label[1] + '.' + stat
+      if (!groups.has(key))
+        groups.set(key, { label, id, stat, kind: d.kind, gap: 0, defaultR: 0, adjustedR: d.dr })
+      const g = groups.get(key)
+      assert(g.kind === d.kind && (g.adjustedR === null) === (d.dr === null), key)
+      g.gap = Math.max(g.gap, d.e)
+      g.defaultR = Math.max(g.defaultR, v.dr)
+      if (d.dr !== null) g.adjustedR = Math.max(g.adjustedR, d.dr)
+    }
+  }
+  return [...groups.values()]
+}
+
+export function precisionTable(groups, lang, { includeDirect = true } = {}) {
+  const header = lang
+    ? [
+        'Method',
+        'Statistic',
+        'vs. direct calculation',
+        'vs. high-precision solution',
+        'vs. R (default)',
+        'vs. R (adjusted)',
+      ]
+    : [
+        '统计方法',
+        '统计量',
+        '与直接计算值之差',
+        '与高精度数值解之差',
+        '与 R（默认）之差',
+        '与 R（调整后）之差',
+      ]
+  const render = (cells) => {
+    if (!includeDirect) cells.splice(2, 1)
+    return '| ' + cells.join(' | ') + ' |'
+  }
+  const lines = [render(header), render(['---', '---', '---:', '---:', '---:', '---:'])]
+  for (const { label, id, stat, kind, gap, defaultR, adjustedR } of groups) {
+    assert(
+      includeDirect || kind === 'numeric',
+      'Missing direct calculation column for ' + id + '.' + stat,
+    )
+    lines.push(
+      render([
+        label[lang],
+        statistic(id, stat, lang),
+        kind === 'direct' ? difference(gap) : '–',
+        kind === 'numeric' ? difference(gap) : '–',
+        difference(defaultR),
+        adjustedR === null ? '–' : difference(adjustedR) + '<sup>' + notes[id] + '</sup>',
+      ]),
+    )
+  }
+  return lines.join('\n')
+}

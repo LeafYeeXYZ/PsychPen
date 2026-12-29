@@ -85,7 +85,7 @@ export function results(dir) {
 
 export const ratio = (value) => String(Number(value.toPrecision(3)))
 export const number = (value) => value.toLocaleString('en-US')
-export const superscript = (n) =>
+const superscript = (n) =>
   String(n)
     .split('')
     .map((x) => (x === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[x]))
@@ -164,18 +164,4 @@ export function cfaTable(rows, lang) {
     lines.push('| ' + row.join(' | ') + ' |')
   }
   return lines.join('\n')
-}
-
-// Rank individual statistics across models, keeping differences in their original units.
-export const gapExponent = -6
-export function agreement(rows) {
-  const ranked = []
-  let count = 0
-  for (const [id, { sample, values }] of rows)
-    for (const [field, value] of values) {
-      if (value.dr === null) continue
-      count++
-      if (value.dr > 10 ** gapExponent) ranked.push({ id, sample, field, ...value })
-    }
-  return { count, ranked: ranked.toSorted((a, b) => b.dr - a.dr) }
 }

@@ -134,9 +134,10 @@ function benchmarkTable(table) {
   const columns = [...table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(([, name]) => name)
   // The three-column intercept comparison has no sample-size column.
   if (columns.length === 3) return table.replaceAll('<th ', '<th scope="col" ')
-  if (![5, 7].includes(columns.length)) throw new Error('Unexpected benchmark columns')
+  if (![5, 6, 7].includes(columns.length)) throw new Error('Unexpected benchmark columns')
+  const style = columns.length === 6 ? 'benchmarks precision' : 'benchmarks'
   return table
-    .replace('<table ', '<table class="benchmarks" ')
+    .replace('<table ', `<table class="${style}" `)
     .replaceAll('<th ', '<th scope="col" ')
     .replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
       let index = 0
