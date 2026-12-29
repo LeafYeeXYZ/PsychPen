@@ -176,6 +176,52 @@ function arScore(
   return (2 * total) / d
 }
 
+// 在随机效应远大于残差时，直接相减会丢失有效数字。令 W 为白化矩阵，
+// B 为每列的条件随机效应，用 [W(X-ZB); L⁻¹B] 的交叉积计算同一二次型。
+function projectedGram(
+  info: number[][],
+  data: Design,
+  best: Float64Array,
+  rho: number,
+  a: number,
+  b: number,
+  c: number,
+) {
+  const {
+    columns,
+    groups: { order, begin, count },
+    random,
+    time,
+  } = data
+  const m = columns.length
+  const row = new Float64Array(m)
+  const add = () => {
+    for (let j = 0; j < m; j++) for (let k = 0; k <= j; k++) info[j][k] += row[j] * row[k]
+  }
+  for (let g = 0; g < count; g++) {
+    const u = 2 * g * m,
+      v = u + m
+    for (let j = 0; j < m; j++) row[j] = best[u + j] / a
+    add()
+    if (random) {
+      for (let j = 0; j < m; j++) row[j] = (best[v + j] - b * row[j]) / c
+      add()
+    }
+    for (let k = begin[g]; k < begin[g + 1]; k++) {
+      const i = order[k],
+        prev = k === begin[g] ? i : order[k - 1]
+      const r = time && k !== begin[g] ? rho ** (time[i] - time[prev]) : 0
+      const w = 1 / Math.sqrt((1 - r) * (1 + r))
+      const z = random ? random.x[i] - r * random.x[prev] : 0
+      for (let j = 0; j < m; j++) {
+        const col = columns[j]
+        row[j] = (col[i] - r * col[prev] - (1 - r) * best[u + j] - z * best[v + j]) * w
+      }
+      add()
+    }
+  }
+}
+
 export function profiler(data: Design) {
   const {
     random,
@@ -199,7 +245,14 @@ export function profiler(data: Design) {
       g01 = a * b,
       g11 = b * b + c * c,
       det = g00 * c * c
-    const info = cross.map((row) => row.slice())
+    // 仅在最终拟合时重算。AR(1) 白化或平均每组随机效应的方差比超过 64 时，
+    // Woodbury 相减可能损失六位以上的二进制精度。边界处不求 L 的逆。
+    const project =
+      diagnostics &&
+      (!!time || (g00 + g11) * data.n > 64 * count) &&
+      Math.abs(a) >= 1e-5 &&
+      (!random || Math.abs(c) >= 1e-5)
+    const info = project ? zeros(p + 1) : cross.map((row) => row.slice())
     let logdet = cache.logdet
     const m = p + 1
     const conditional = time && differentiate ? new Float64Array(3 * count) : undefined
@@ -231,10 +284,12 @@ export function profiler(data: Design) {
           best[2 * g * m + j] = e
           best[(2 * g + 1) * m + j] = f
         }
-        for (let k = 0; k <= j; k++)
-          info[j][k] -= e * local[u + k] + (random ? f * local[v + k] : 0)
+        if (!project)
+          for (let k = 0; k <= j; k++)
+            info[j][k] -= e * local[u + k] + (random ? f * local[v + k] : 0)
       }
     }
+    if (project && best) projectedGram(info, data, best, rho, a, b, c)
     const normal = positive(symmetric(p, (i, j) => info[i][j]))
     if (!normal) return
     const beta = normal.inverse.map((row) => dot(row, info[p]))

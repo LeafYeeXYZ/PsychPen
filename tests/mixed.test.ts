@@ -100,6 +100,66 @@ describe('混合模型的剖面梯度', () => {
     expect(model.components[5]).toBeCloseTo(-0.4, 11)
   })
 
+  it.each(['ML', 'REML'] as const)(
+    '%s 高组间方差下，平衡设计的截距方差和残差方差符合解析解',
+    (method) => {
+      const ids = Uint32Array.from({ length: 48 }, (_, i) => Math.floor(i / 3))
+      const time = Float64Array.from(ids, (_, i) => (i % 3) - 1)
+      const outcome = time.map(
+        (t, i) => 4 + 3 * t + (ids[i] % 2 ? 32 : -32) + (t === 0 ? -0.5 : 0.25),
+      )
+      const fit = mixedModel({ method, ids, outcome, fixed: [time], blocks: [0] })
+      const reml = Number(method === 'REML')
+      // 16 组各贡献 6/16 的残差平方和，REML 再扣除一个固定斜率自由度。
+      const residual = 6 / (32 - reml)
+      const between = (16 * 32 ** 2) / (16 - reml) - residual / 3
+      expect(Math.abs(fit.components[0] / between - 1)).toBeLessThanOrEqual(1e-12)
+      expect(Math.abs(fit.components[1] - residual)).toBeLessThanOrEqual(1e-12)
+      expect(Math.abs(fit.fixed[1][0] - 3)).toBeLessThanOrEqual(1e-12)
+    },
+  )
+
+  it.each([
+    [[0, 1, 2, 3, 4, 5], 32, null],
+    [[0, 1, 3, 4], 2, 0.7],
+    [[0, 1, 3, 4, 6, 7], 2, -0.7],
+  ] as const)(
+    '随机斜率 ML 解符合 10⁻¹² 上限（时间 %j，截距标准差 %i，AR 系数 %j）',
+    (visits, sd, rho) => {
+      // 正交对比构造单位方差的创新项，样本协方差恰好等于 ML 模型协方差。
+      const ids = Uint32Array.from({ length: 16 * visits.length }, (_, i) =>
+        Math.floor(i / visits.length),
+      )
+      const time = Float64Array.from(ids, (_, i) => visits[i % visits.length])
+      const outcome = new Float64Array(ids.length)
+      for (let id = 0; id < 16; id++) {
+        const sign = (mask: number) =>
+          [1, 2, 4, 8].reduce((v, bit) => (id & mask & bit ? -v : v), 1)
+        let e = 0
+        visits.forEach((t, j) => {
+          const r = j && rho !== null ? rho ** (t - visits[j - 1]) : 0
+          e = r * e + Math.sqrt(1 - r * r) * sign(3 + j)
+          outcome[id * visits.length + j] = sd * sign(1) + sign(2) * t + e
+        })
+      }
+      const model = mixedModel({
+        method: 'ML',
+        ids,
+        time: rho === null ? undefined : time,
+        outcome,
+        fixed: [time],
+        slope: time,
+        blocks: [0],
+      })
+      const expected = [sd ** 2, 1, 1, 0, 0]
+      if (rho !== null) expected.push(rho)
+      for (const [i, ref] of expected.entries())
+        expect(
+          Math.abs(model.components[i] - ref) / Math.max(1, Math.abs(ref)),
+        ).toBeLessThanOrEqual(1e-12)
+    },
+  )
+
   it('随机截距和斜率的相关不受因变量计量单位影响', () => {
     const time = Float64Array.from(data, (row) => row.t)
     const fit = (unit: number) =>

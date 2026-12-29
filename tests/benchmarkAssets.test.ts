@@ -11,10 +11,10 @@ it('公开基准的数值、双语精度表和性能图与 CSV 一致', () => {
   expect(output).toContain(
     '18 differences above 1e-6, 18 closer to the independent reference in PsychPen',
   )
-  expect(output).toContain('Within limits: PsychPen 468 100.00% R 370 79.06% adjusted R 383 81.84%')
+  expect(output).toContain('Within limits: PsychPen 468 100.00% R 369 78.85% adjusted R 383 81.84%')
   expect(output).toContain('Extended CFA 35 models, 260 loadings')
   expect(output).toContain('224 direct, 244 numeric, 298 rows, 0 above limits')
-  expect(output).toContain('Refitted 50 results: 15 to 28 within limits, 418 unchanged')
+  expect(output).toContain('Refitted 50 results: 14 to 28 within limits, 418 unchanged')
 })
 
 it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {

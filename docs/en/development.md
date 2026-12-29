@@ -35,12 +35,11 @@ Open `/tests/browser.html` on the development server. Run the ten-round check in
 
 Use one error limit per result on well-conditioned, ordinary inputs. For an estimate x and an independent reference r, check `|x − r| / max(1, |r|)` before rounding. The [public benchmarks](benchmarks.md#numerical-accuracy-and-comparison-with-r) check PsychPen and R at their defaults against the same references and limits. Report absolute differences between the two programs separately.
 
-| Statistic or method                                                                                                                                                                                                                                    | Error limit |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------: |
-| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices                                                                                                                                                                    |           0 |
-| Descriptive statistics, covariances, correlations, t tests, ANOVA, linear and logistic regression, distribution functions, quantiles, power, single-factor EFA, multifactor EFA, single-factor ω and other continuous statistics not listed separately |       10⁻¹² |
-| Mixed models                                                                                                                                                                                                                                           |       10⁻¹⁰ |
-| CFA, SEM and latent profile analysis                                                                                                                                                                                                                   |        10⁻⁸ |
+| Statistic or method                                                                                                                                                                                                                                                  | Error limit |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------: |
+| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices                                                                                                                                                                                  |           0 |
+| Descriptive statistics, covariances, correlations, t tests, ANOVA, linear and logistic regression, distribution functions, quantiles, power, single-factor EFA, multifactor EFA, single-factor ω, mixed models and other continuous statistics not listed separately |       10⁻¹² |
+| CFA, SEM and latent profile analysis                                                                                                                                                                                                                                 |        10⁻⁸ |
 
 ### Checking accuracy
 

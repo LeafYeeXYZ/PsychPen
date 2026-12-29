@@ -4,7 +4,7 @@
 
 After warm-up, PsychPen was **fastest in all 72 tests** across 21 public datasets. Median speedups were **21.1×** over R and **110×** over webR.
 
-**PsychPen met the accuracy targets for all 468 comparable results**. R met them for **370 (79.06%)** with default settings and **383 (81.84%)** after [adjusting the optimizer settings for selected models](#adjusted-r-settings).
+**PsychPen met the accuracy targets for all 468 selected results**. R met them for **369 (78.85%)** with default settings and **383 (81.84%)** after [adjusting the optimizer settings for selected models](#adjusted-r-settings).
 
 [Timings](../package-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [References and errors](../package-precision.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
@@ -15,6 +15,8 @@ The chart compares time per call after warm-up for PsychPen, R and webR across e
 [![Times and ratios for PsychPen, R and webR](../../readme/en/performance.svg)](../../readme/en/performance.svg)
 
 ## Numerical accuracy and comparison with R
+
+The [test script](../../tests/benchmarks/cases.mjs) specifies which statistics to check for each analysis. For example, the sleepstudy random-slope model contributes 10 results covering the null-model ICC, fixed effects and their standard errors, log likelihood, variances and covariance.
 
 **Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 224 results and high-precision numerical solutions for 244.
 
@@ -203,16 +205,16 @@ The table groups 468 results into 298 rows by method and statistic. The first tw
 | Random intercept                | Log likelihood               |                      – |                2.31 × 10⁻¹² |    7.28 × 10⁻¹² |            0<sup>f</sup> |
 | Random intercept                | Residual variance            |                      – |                2.55 × 10⁻¹⁴ |    5.97 × 10⁻¹³ | 4.26 × 10⁻¹⁴<sup>f</sup> |
 | Random intercept                | Random intercept variance    |                      – |                3.25 × 10⁻¹⁴ |    4.23 × 10⁻¹² | 2.93 × 10⁻¹⁴<sup>f</sup> |
-| Random slope                    | Null model ICC               |                      – |                 4.2 × 10⁻¹⁶ |    1.33 × 10⁻¹³ | 9.99 × 10⁻¹⁶<sup>f</sup> |
+| Random slope                    | Null model ICC               |                      – |                8.69 × 10⁻¹⁷ |    1.32 × 10⁻¹³ | 6.66 × 10⁻¹⁶<sup>f</sup> |
 | Random slope                    | Intercept                    |           2.05 × 10⁻¹⁴ |                           – |               0 | 8.53 × 10⁻¹⁴<sup>f</sup> |
 | Random slope                    | Slope                        |           3.99 × 10⁻¹⁵ |                           – |    7.11 × 10⁻¹⁵ |            0<sup>f</sup> |
-| Random slope                    | Intercept SE                 |           1.94 × 10⁻¹⁴ |                           – |     4.05 × 10⁻⁵ |  1.6 × 10⁻¹⁴<sup>f</sup> |
-| Random slope                    | Slope SE                     |           6.95 × 10⁻¹⁵ |                           – |     6.15 × 10⁻⁶ | 5.77 × 10⁻¹⁵<sup>f</sup> |
+| Random slope                    | Intercept SE                 |           7.17 × 10⁻¹⁶ |                           – |     4.05 × 10⁻⁵ | 2.66 × 10⁻¹⁵<sup>f</sup> |
+| Random slope                    | Slope SE                     |           2.51 × 10⁻¹⁵ |                           – |     6.15 × 10⁻⁶ | 1.33 × 10⁻¹⁵<sup>f</sup> |
 | Random slope                    | Log likelihood               |           8.48 × 10⁻¹⁴ |                           – |     1.32 × 10⁻⁹ |            0<sup>f</sup> |
-| Random slope                    | Residual variance            |           6.22 × 10⁻¹³ |                           – |         0.00138 | 3.41 × 10⁻¹³<sup>f</sup> |
-| Random slope                    | Random intercept variance    |           1.01 × 10⁻¹³ |                           – |          0.0104 | 2.27 × 10⁻¹³<sup>f</sup> |
+| Random slope                    | Residual variance            |           7.35 × 10⁻¹³ |                           – |         0.00138 | 4.55 × 10⁻¹³<sup>f</sup> |
+| Random slope                    | Random intercept variance    |           1.27 × 10⁻¹³ |                           – |          0.0104 |            0<sup>f</sup> |
 | Random slope                    | Random slope variance        |           4.79 × 10⁻¹⁴ |                           – |     3.59 × 10⁻⁴ | 1.07 × 10⁻¹³<sup>f</sup> |
-| Random slope                    | Intercept–slope covariance   |           3.29 × 10⁻¹⁵ |                           – |          0.0017 | 3.38 × 10⁻¹⁴<sup>f</sup> |
+| Random slope                    | Intercept–slope covariance   |            1.4 × 10⁻¹⁴ |                           – |          0.0017 | 2.31 × 10⁻¹⁴<sup>f</sup> |
 | Simple mediation                | a                            |           1.88 × 10⁻¹⁷ |                           – |    3.33 × 10⁻¹⁶ |                        – |
 | Simple mediation                | b                            |            2.2 × 10⁻¹⁶ |                           – |    5.55 × 10⁻¹⁶ |                        – |
 | Simple mediation                | Direct effect                |           6.45 × 10⁻¹⁸ |                           – |    2.78 × 10⁻¹⁶ |                        – |
@@ -327,7 +329,7 @@ The table groups 468 results into 298 rows by method and statistic. The first tw
 
 ### Adjusted R settings
 
-We refitted seven models in R with the [settings below](../../tests/benchmarks/precision/adjusted.R). Of the 50 results from these fits, 28 met the targets, up from 15 with default settings. Keeping the default values for the other 418 results brought the total to 383 (81.84%).
+We refitted seven models in R with the [settings below](../../tests/benchmarks/precision/adjusted.R). Of the 50 results from these fits, 28 met the targets, up from 14 with default settings. Keeping the default values for the other 418 results brought the total to 383 (81.84%).
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
@@ -357,7 +359,7 @@ The [extended comparison](../package-cfa.csv) covers 35 models, including the fo
 
 The largest difference in the sleepstudy random-slope model was in the random intercept variance. PsychPen estimated 612.08994 ms² and R estimated 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate.
 
-All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen’s absolute error was 1.01 × 10⁻¹³ ms². Increasing R’s initial EM iterations to 100 reduced the difference between the two estimates to 2.27 × 10⁻¹³ ms².
+All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen’s absolute error was 1.27 × 10⁻¹³ ms². Increasing R’s initial EM iterations to 100 gave the same estimate as PsychPen for this variance.
 
 ### Binary logistic regression
 
@@ -411,7 +413,7 @@ The [independent calculation](../../tests/benchmarks/precision/multifactor.py) r
 
 ## All results
 
-N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test. Zero means all comparable values matched.
+N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test. Zero means all selected values matched.
 
 Differences use the units of the original statistic. The [individual results](../package-accuracy.csv) give the statistic and both values.
 

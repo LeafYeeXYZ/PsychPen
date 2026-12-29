@@ -177,7 +177,6 @@ function limit(method, field) {
     (/^df[12]?$/.test(field) && !['Welch', 'WelchANOVA', 'GamesHowell'].includes(method))
   )
     return 0
-  if (['HLM', 'LMM'].includes(method)) return 1e-10
   if (['CFA', 'CFAml', 'WLSMV', 'FIML', 'SEM', 'LPA'].includes(method)) return 1e-8
   return 1e-12
 }

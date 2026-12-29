@@ -4,11 +4,11 @@ import { bounded, minimize } from '../optimize.ts'
 import type { Design } from './design.ts'
 import { profiler, type Profile } from './profile.ts'
 
-function gradient(profile: Profile, x: number[]) {
-  const fit = profile(x, false, true)
+function gradient(profile: Profile, x: number[], polish = false) {
+  const fit = profile(x, polish, true)
   if (!fit?.score) return
   const { value, score: g } = fit
-  return g.every(Number.isFinite) ? { value, gradient: g } : undefined
+  return g.every(Number.isFinite) ? { value, gradient: g, fit } : undefined
 }
 
 // 剖面曲率退化时保留边界拟合，同时标明方差参数的不确定性。
@@ -36,26 +36,54 @@ function refine(profile: Profile, start: number[], random: boolean) {
   const hessian = curvature(profile, start)
   if (!hessian) return { x: start, unreliable: true }
   let x = start
-  let fit = gradient(profile, x)
+  let current = gradient(profile, x, true)
   // 初值已收敛，复用局部曲率即可校正剩余的微小偏差。
-  for (let i = 0; fit && i < 3; i++) {
-    const g = fit.gradient
+  for (let i = 0; current && i < 3; i++) {
+    const g = current.gradient
     const delta = hessian.inverse.map((row) => dot(row, g))
     if (delta.every((v, j) => Math.abs(v) <= 4 * Number.EPSILON * (1 + Math.abs(x[j])))) break
     if (delta.some((v, j) => Math.abs(v) > 1e-3 * (1 + Math.abs(x[j])))) break
     const next = x.map((v, j) => v - delta[j])
     if (boundary(next) || next[0] * x[0] <= 0 || (random && next[2] * x[2] <= 0)) break
-    const trial = gradient(profile, next)
+    const trial = gradient(profile, next, true)
     if (
       !trial ||
-      trial.value > fit.value + 64 * Number.EPSILON * (1 + Math.abs(fit.value)) ||
+      trial.value > current.value + 64 * Number.EPSILON * (1 + Math.abs(current.value)) ||
       dot(trial.gradient, trial.gradient) >= dot(g, g)
     )
       break
     x = next
-    fit = trial
+    current = trial
   }
-  return { x, unreliable: false }
+  return { x, unreliable: false, fit: current?.fit }
+}
+
+// 各组设计相同且只有随机截距时，组均值和组内离差可独立拟合。
+// 固定斜率只消耗组内自由度。残差列已扣除 OLS 拟合值。
+function balancedIntercept({ groups: { order, begin, count }, columns, p, n, reml }: Design) {
+  const size = begin[1]
+  if (size * count !== n) return
+  const y = columns[p]
+  let within = 0,
+    between = 0
+  for (let g = 0; g < count; g++) {
+    const start = begin[g]
+    if (begin[g + 1] - start !== size) return
+    let sum = 0
+    for (let i = 0; i < size; i++) {
+      const k = order[start + i]
+      for (let j = 1; j < p; j++) if (columns[j][k] !== columns[j][order[i]]) return
+      sum += y[k]
+    }
+    const mean = sum / size
+    between += sum * mean
+    for (let i = 0; i < size; i++) within += (y[order[start + i]] - mean) ** 2
+  }
+  const residual = within / (n - count - (reml ? p - 1 : 0))
+  const total = between / (count - Number(reml))
+  // 超出原一维搜索范围时沿用原来的边界处理。
+  const ratio = (total / residual - 1) / size
+  if (residual > 0 && ratio <= Math.expm1(24)) return Math.sqrt(Math.max(0, ratio))
 }
 
 function intercept(profile: Profile) {
@@ -68,7 +96,8 @@ export function estimate(data: Design, initial?: number) {
   const { random, time } = data
   const profile = profiler(data)
   let start: number[]
-  if (!random && !time) start = [intercept(profile)]
+  const exact = !random && !time ? balancedIntercept(data) : undefined
+  if (!random && !time) start = [exact ?? intercept(profile)]
   else {
     const scale = Math.max(0.15, Math.min(initial ?? 1, 5))
     const base = random ? [scale, 0, 0.4] : [scale]
@@ -90,8 +119,14 @@ export function estimate(data: Design, initial?: number) {
       )
     start = best.x
   }
-  const { x, unreliable } = refine(profile, start, !!random)
-  const fit = profile(x, true)
+  const {
+    x,
+    unreliable,
+    fit: refined,
+  } = exact === undefined
+    ? refine(profile, start, !!random)
+    : { x: start, unreliable: exact < 1e-5, fit: undefined }
+  const fit = refined ?? profile(x, true)
   if (!fit)
     throw new Error(
       tx(
