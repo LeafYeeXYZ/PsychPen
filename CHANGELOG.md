@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.27.1
+
+- PsychPen met its accuracy targets for all 1,940 results across 77 tests on 21 public datasets. The error limit for all continuous statistics is now 10⁻¹². Six structural equation models cover 202 results, including latent mediation, serial mediation and tests of equal paths across groups.
+- This release improves numerical precision in multifactor EFA, mixed models, CFA, SEM and latent profile analysis. The 90% confidence intervals for RMSEA under MLR and WLSMV now follow lavaan’s conventions.
+
+[Benchmarks](https://psychpen.leaf.place/docs/en/benchmarks/) · [npm](https://www.npmjs.com/package/psychpen/v/3.27.1)
+
+PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达标。所有连续统计量的误差上限统一为 10⁻¹²。结构方程模型共核验 6 组、202 项，涵盖潜变量中介、串联中介和跨组路径相等检验。
+
+本版提高了多因子 EFA、混合模型、CFA、SEM 和潜在剖面分析的计算精度。MLR 和 WLSMV 的 RMSEA 90% 置信区间计算方式与 lavaan 一致。
+
+[性能与数值精度](https://psychpen.leaf.place/docs/benchmarks/) · [各组结果](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.27.1/docs/package-pass-rates.csv)
+
 ## 3.27.0
 
 - Single-group CFA with ML or MLR and listwise deletion now fits covariances only, matching lavaan’s default. This changes SRMR, AIC and BIC. Set `meanStructure: true` to reproduce earlier results. Multigroup CFA with continuous indicators and FIML retain item intercepts.
