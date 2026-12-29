@@ -105,7 +105,7 @@ const interval = fit.interval(3)
 
 ## Models and sample size
 
-Here, each record in `rows` contains M1–M3, E1–E3, x, m and y. The first item sets the scale of each CFA factor. The path model regresses m on x and y on both x and m.
+Here, each record in `rows` contains M1–M3, E1–E3, x, m and y. The first item sets the scale of each factor in single-group CFA. WLSMV uses Delta for single-group CFA and Theta with unit factor variances for identification in multigroup CFA. The path model regresses m on x and y on both x and m.
 
 ```ts
 import { power } from 'psychpen/power'

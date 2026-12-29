@@ -40,13 +40,17 @@ function split(cols: Float64Array[], start = 0) {
     cols.map((col) => col.filter((_, i) => i >= start && rows[i][2] === label)),
   )
 }
-it('有序 CFA 复核 WLSMV 的缩放统计量、RMSEA、区间、载荷与标准误', () => {
+it('单组有序 CFA 用 Delta 定标，复核 WLSMV 的缩放统计量、RMSEA、区间、载荷与标准误', () => {
   const result = cfa({ estimator: 'WLSMV' })
   close(
     result.fit,
     [2, 24.81284506, 19, 0.16679533, 0.99386145, 0.99095372, 0.03577821, 0, 0.07080783, 0.04210279],
   )
-  close(result.loadings[1], [1, 1, 2, 1.13992732, 0.21006916, 5.42643812], 4)
+  close(result.loadings[1], [1, 1, 2, 1.06118216, 0.08837736, 12.00739791], 4)
+  for (const row of result.loadings) {
+    const marker = result.loadings[row[1] === 1 ? 0 : 4]
+    expect(row[3]).toBeCloseTo(row[7] / marker[7], 12)
+  }
   close(result.quality[0], [1, 1, 0.83548369, 0.55953752, 0])
   expect(result.fit.slice(-2).every(Number.isNaN)).toBe(true)
 })

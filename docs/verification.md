@@ -6,8 +6,8 @@
 
 [统计性能与数值精度](benchmarks.md)列出 21 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
-- **核对计算精度**。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算，对 454 项可比结果逐项应用[误差上限](development.md#数值精度与性能)。另列的 14 项 CFA 原值不参与计算。
-- **核对达标率**。运行 `node tests/benchmarks/report.mjs --check`，分别核对 PsychPen、R 默认设置和 [R 调整设置](benchmarks.md#r-的调整设置)下的达标项数。调整后有 50 项使用重新拟合的结果，其余 404 项沿用 R 默认值。
+- **核对计算精度**。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算，对 462 项可比结果逐项应用[误差上限](development.md#数值精度与性能)。另列的 6 项 CFA 原值不参与计算。
+- **核对达标率**。运行 `node tests/benchmarks/report.mjs --check`，分别核对 PsychPen、R 默认设置和 [R 调整设置](benchmarks.md#r-的调整设置)下的达标项数。调整后有 50 项使用重新拟合的结果，其余 412 项沿用 R 默认值。
 - **核对默认结果**。构建统计库后运行 `node tests/packageBenchmark.mjs --check`。脚本分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的 4 组。
 
 安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node tests/benchmarks/reliability.mjs`。这组[独立对照](../tests/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
@@ -159,7 +159,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 | Bootstrap 标准误与百分位区间         |    375 |  2.94 × 10⁻⁶ |
 
 - 连续题覆盖 [ML、MLR 与 FIML](https://lavaan.ugent.be/tutorial/est.html)，核对不等组、不同量纲、反向题、部分缺失和组间载荷、截距与残差约束。检验组间差异时同时核对比较方向和 Holm 校正。
-- [有序题](https://lavaan.ugent.be/tutorial/cat.html)覆盖二分类、三分类、五级题及混合水平。用 [measEq.syntax](https://rdrr.io/cran/semTools/man/measEq.syntax.html) 核对多组模型的约束顺序。WLSMV 的 RMSEA 点估计用样本量减组数，90% 区间沿用下文的反演口径。
+- [有序题](https://lavaan.ugent.be/tutorial/cat.html)覆盖二分类、三分类、五级题及混合水平。单组 CFA 采用 lavaan 默认的 Delta 参数化，多组 CFA 采用 Theta 参数化。用 [measEq.syntax](https://rdrr.io/cran/semTools/man/measEq.syntax.html) 核对多组模型的约束顺序。WLSMV 的 RMSEA 点估计用样本量减组数，90% 区间沿用下文的反演口径。
 - 三组二分类强等价模型中，最大差异来自潜均值的 z 值。保留 lavaan 默认 nlminb 的结果，并以 BFGS 和更严格的停止条件复核。默认参照的该组潜均值容差为 3 × 10⁻⁴，BFGS 和重抽样为 10⁻⁵，其他数值为 10⁻⁴，样本量和有效次数要求完全相符。类别稀疏时可能弱识别，计算收敛也不保证潜均值稳定。
 - 有序测量指标和连续外生变量混合的 SEM 按随机外生变量联合估计，参照显式设 `fixed.x = FALSE` 和 `conditional.x = FALSE`。四组重抽样设计分别为单组路径、多组路径、带缺失的路径及潜变量 SEM，各抽取 100 次。
 

@@ -115,9 +115,21 @@ def tests():
 
     l = newton(score, [0.8, 0.8, 0.7, 0.6, 0.55])
     assert all(0 < x < 1 for x in l)
-    mp.cholesky(mp.jacobian(score, l))
+    hessian = mp.jacobian(score, l)
+    mp.cholesky(hessian)
     J = jacobian(l)
     U = weights - weights * J * (J.T * weights * J) ** -1 * J.T * weights
+
+    # Delta fixes each response variance at one. Divide by the marker loading
+    # and propagate uncertainty in both the marker and the other loadings.
+    def marker_loadings(*z):
+        return mp.matrix([v / z[0] for v in z[1:]])
+
+    # The observed information uses (n - 1) / n times the DWLS objective.
+    sensitivity = mp.jacobian(marker_loadings, l) * hessian**-1 * J.T * weights * n / (n - 1)
+    vcov = sensitivity * gamma * sensitivity.T / (n - 1)
+    mp.cholesky(vcov)
+    se = [mp.sqrt(vcov[i, i]) for i in range(p - 1)]
 
     def adjusted(r, df, M):
         raw = (n - 1) * mp.fdot(r, weights * r)
@@ -130,6 +142,12 @@ def tests():
     base = adjusted(mp.matrix(rho), 10, weights)
     record(
         "WLSMV",
-        [*indices(test, 5, base, 10, n - 1), mp.sqrt(mp.fdot(residual, residual) / 15), *l],
+        [
+            *indices(test, 5, base, 10, n - 1),
+            mp.sqrt(mp.fdot(residual, residual) / 15),
+            *l,
+            *marker_loadings(*l),
+            *se,
+        ],
         "all",
     )

@@ -70,7 +70,7 @@ function validateModel({ group, estimator, missing }: ModelOptions) {
     throw new RangeError(tx('请指定缺失值处理方式', 'Choose listwise or fiml'))
 }
 
-/** Fit a confirmatory factor model. The first indicator sets each factor's scale. */
+/** Single-group WLSMV uses Delta with marker items. Multigroup WLSMV uses Theta with unit factor variances for identification. */
 export function cfa<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
   options: CFAOptions,

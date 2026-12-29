@@ -105,7 +105,7 @@ const interval = fit.interval(3)
 
 ## 模型与样本量
 
-下面的 `rows` 为记录数组，含 M1 至 M3、E1 至 E3 和 x、m、y。CFA 每个因子的首题用于定标。SEM 的 `equations` 表示 x 预测 m，x 和 m 共同预测 y。
+下面的 `rows` 为记录数组，含 M1 至 M3、E1 至 E3 和 x、m、y。单组 CFA 以每个因子的首题定标。WLSMV 在单组 CFA 中采用 Delta 参数化，在多组 CFA 中采用 Theta 参数化和潜变量方差定标。SEM 的 `equations` 表示 x 预测 m，x 和 m 共同预测 y。
 
 ```ts
 import { power } from 'psychpen/power'

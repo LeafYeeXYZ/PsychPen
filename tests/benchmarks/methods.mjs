@@ -130,10 +130,8 @@ export const labels = new Map(
 
 // Keep both default outputs in the CSV even when the statistics have different definitions.
 // Complete-data CFA includes item means in PsychPen. The default lavaan fit omits them.
-// Ordinal CFA uses different latent response scales. Only standardized loadings share a scale.
 export function comparable(method, field) {
   if (method === 'CFA' || method === 'CFAml') return !['SRMR', 'AIC', 'BIC'].includes(field)
-  if (method === 'WLSMV') return !/^N\d+(?:SE)?$/.test(field)
   return true
 }
 

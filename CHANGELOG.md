@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Single-group ordinal CFA now uses Delta, the lavaan default. Refitting a WLSMV model can change unstandardized loadings, their standard errors and Wald tests. Standardized loadings and model fit remain equivalent for regular solutions. Multigroup ordinal CFA continues to use Theta.
+
+单组有序 CFA 改用 lavaan 默认的 Delta 参数化。用 WLSMV 复算旧模型时，非标准化载荷、标准误和 Wald 检验结果可能变化。模型正常收敛且解合理时，标准化载荷与拟合指标保持一致。多组有序 CFA 仍采用 Theta 参数化。
+
 ## 3.26.2
 
 - Ordinal and multinomial logistic regression now refine the final Newton step when it improves precision. Across 98 test models, the largest absolute coefficient or threshold difference from independently refined estimates fell from 1.62 × 10⁻¹² to 4.26 × 10⁻¹⁴.

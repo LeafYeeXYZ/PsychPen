@@ -101,6 +101,7 @@ describe('原生验证性因素分析', () => {
     )
     expect(one).toContain('恰好识别')
     expect(one).not.toContain('因子间允许相关')
+    expect(one).not.toContain('Delta 参数化')
   })
   it('多组 WLSMV 先检验阈值约束，二分类题联合约束，保留组序', async () => {
     const opts = { factors, group: 'g', estimator: 'WLSMV' as const, missing: 'listwise' as const }
@@ -113,7 +114,11 @@ describe('原生验证性因素分析', () => {
       ),
       g: r.g,
     }))
+    const single = await cfaReport(ordered, { ...opts, group: undefined }, signal)
+    expect(single).toContain('总方差固定为 1（Delta 参数化）')
     const report = await cfaReport(ordered, opts, signal)
+    expect(report).toContain('theta 参数化')
+    expect(report).not.toContain('Delta 参数化')
     expect(report).toContain('0 n = 239，1 n = 240')
     expect(report).toContain('阈值等价')
     expect(report).toContain('| 组别 | 因子 | 题目 |')

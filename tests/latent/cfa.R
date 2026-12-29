@@ -22,7 +22,7 @@ analyze <- function() {
     }
     lavaan::cfa(syntax, data = dat, estimator = estimator, missing = missingMethod,
       meanstructure = TRUE,
-      ordered = if (ordinal) items else NULL, parameterization = if (ordinal) "theta" else "delta",
+      ordered = if (ordinal) items else NULL,
       # lavaan 默认按首个观测出现的顺序分组，这里显式采用前端编码的顺序。
       group = if (grouped) "Grp" else NULL,
       group.label = if (grouped) levels(dat$Grp) else NULL, group.equal = equal)

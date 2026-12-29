@@ -90,16 +90,11 @@ For ordinary, well-conditioned data, PsychPen sets one error limit per type of s
 | Multifactor EFA and mixed models                                                                                                               | 10⁻¹⁰ |
 | CFA, SEM and latent profile analysis                                                                                                           |  10⁻⁸ |
 
-The 21 public datasets yielded 454 comparable results. We computed independent references at 100 decimal digits of working precision, using direct calculations (formulas or finite enumeration) for 224 results and high-precision numerical solutions for 230.
+The 21 public datasets yielded 462 comparable results. We computed independent references at 100 decimal digits of working precision, using direct calculations (formulas or finite enumeration) for 224 results and high-precision numerical solutions for 238.
 
-**PsychPen met these targets for all 454 results, while R met them for only 356 (78.41%) with default settings**. [Adjusting R’s parameters](docs/en/benchmarks.md#adjusted-r-settings) raised its total to 369 (81.28%).
+**PsychPen met these targets for all 462 results, while R met them for only 364 (78.79%) with default settings**. [Adjusting R’s parameters](docs/en/benchmarks.md#adjusted-r-settings) raised its total to 377 (81.60%).
 
-_The table below lists 14 additional CFA results excluded from the 454 comparisons because the programs use different scales or definitions._
-
-| Dataset · Estimator | Excluded statistics                                         | Count | Reason                                                                                                            |
-| ------------------- | ----------------------------------------------------------- | ----: | ----------------------------------------------------------------------------------------------------------------- |
-| HS1939 · ML, MLR    | SRMR, AIC and BIC for each model                            |     6 | PsychPen estimates item intercepts. R’s lavaan omits them by default.                                             |
-| bfi · WLSMV         | Unstandardized loadings for N2–N5 and their standard errors |     8 | For each underlying response, PsychPen fixes the residual variance at 1 and lavaan fixes the total variance at 1. |
+_The comparison excludes 6 results from the HS1939 CFA models fitted with ML and MLR. PsychPen estimates item intercepts and lavaan omits them by default, affecting SRMR, AIC and BIC in each model._
 
 [Accuracy and performance guidelines](docs/en/development.md#numerical-accuracy-and-performance) · [Full table and data sources](docs/en/benchmarks.md#numerical-accuracy-and-comparison-with-r) · [Individual references and errors](docs/package-precision.csv) · [Default outputs](docs/package-accuracy.csv)
 

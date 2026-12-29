@@ -67,8 +67,7 @@ function starting(
   sample: Moments,
   items: number[][],
   parents: number[][],
-  theta: boolean,
-  unit: boolean,
+  groupedOrdinal: boolean,
 ) {
   const { cov, mean } = sample,
     p = cov.length,
@@ -91,10 +90,10 @@ function starting(
       const base =
         average > 0.03 ? (Math.sqrt(average / (block.length - 1)) * sums[k]) / average : 0.5
       const lambda = sign[k] * Math.min(0.95, Math.max(0.25, base))
-      const loading = theta ? lambda / Math.sqrt(1 - lambda ** 2) : lambda * sd[i]
-      if (i === root) sd[a] = unit ? 1 : loading
+      const loading = groupedOrdinal ? lambda / Math.sqrt(1 - lambda ** 2) : lambda * sd[i]
+      if (i === root) sd[a] = groupedOrdinal ? 1 : loading
       load[i] = loading / sd[a]
-      psi[i] = theta ? 1 : sd[i] ** 2 * (1 - lambda ** 2)
+      psi[i] = groupedOrdinal ? 1 : sd[i] ** 2 * (1 - lambda ** 2)
       score[a][i] = sign[k] / sd[i]
       weight += Math.abs(lambda)
     }
@@ -139,8 +138,8 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   const itemCount = items.flat().length
   const cfa = input.kind === 'cfa',
     ordered = input.estimator === 'WLSMV'
-  const theta = cfa && ordered,
-    unit = theta && samples.length > 1
+  // 单组有序模型用 Delta 和首题定标。多组 CFA 用 Theta 和单位因子方差起步，逐层施加等价约束。
+  const groupedOrdinal = cfa && ordered && samples.length > 1
   const metric = !cfa || step >= (ordered ? 2 : 1),
     scalar = cfa && step >= (ordered ? 3 : 2),
     strict = cfa && step >= (ordered ? 4 : 3)
@@ -179,21 +178,21 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       parameters.push(a)
       return a
     }
-    const { psi, load, beta, proxy, mu } = starting(sample, items, parents, theta, unit)
+    const { psi, load, beta, proxy, mu } = starting(sample, items, parents, groupedOrdinal)
     const paths = edges.map(([i, j]) => param('path', i, j, beta[i][j], step > 0))
     const loadings = items.flatMap((block, f) =>
-      block.map((i, k) => param('path', i, p + f, load[i], metric, k === 0 && !unit)),
+      block.map((i, k) => param('path', i, p + f, load[i], metric, k === 0 && !groupedOrdinal)),
     )
     for (let i = 0; i < d; i++) {
       if (i < itemCount && ordered) {
-        if (theta) param('residual', i, i, 1, false, !g || step === 0 || strict)
+        if (groupedOrdinal) param('residual', i, i, 1, false, !g || step === 0 || strict)
         if (g && step > 0 && !scalar && sample.cuts[i].length > 1) param('mean', i, 0, 0)
         for (const [k, t] of sample.cuts[i].entries()) {
-          const sd = theta ? Math.sqrt(1 + load[i] ** 2 * psi[parents[i][0]]) : 1
+          const sd = groupedOrdinal ? Math.sqrt(1 + load[i] ** 2 * psi[parents[i][0]]) : 1
           param('cut', i, k, t * sd, step > 0)
         }
       } else {
-        const fixed = unit && i >= p && (!metric || !g)
+        const fixed = groupedOrdinal && i >= p && (!metric || !g)
         param('residual', i, i, fixed ? 1 : psi[i], i < itemCount && strict, fixed)
         if (i < p) param('mean', i, 0, mu[i], scalar)
       }
@@ -211,7 +210,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       covariances,
       means,
       cuts: sample.cuts,
-      delta: ordered && !theta ? itemCount : 0,
+      delta: ordered && !groupedOrdinal ? itemCount : 0,
     }
   })
   const k = initial.length

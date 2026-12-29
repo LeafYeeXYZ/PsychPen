@@ -108,6 +108,14 @@ export async function cfaReport(
           'Each first loading is fixed to 1. {0}Residuals are uncorrelated.',
           factors.length > 1 ? tx('因子间允许相关，', 'Factors may correlate. ') : '',
         ),
+    ...(ordinal && !orderedGroups
+      ? [
+          tx(
+            '每道题潜在反应的总方差固定为 1（Delta 参数化）。',
+            'Each underlying item response has a total variance of 1 (Delta parameterization).',
+          ),
+        ]
+      : []),
     tx('### 拟合指标', '### Model fit'),
     table([tx('模型', 'Model'), tx('状态', 'Status'), ...metrics.headers], fits),
   ]
