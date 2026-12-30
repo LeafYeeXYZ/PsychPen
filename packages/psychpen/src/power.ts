@@ -5,8 +5,11 @@ import { choice, checkpoint } from './validation.ts'
 
 /**
  * Solve for power, minimum detectable effect or sample size.
- * Independent t tests and ANOVA return `n` per group.
- * 计算检验力、最小可检测效应量或样本量。独立样本 t 检验和方差分析的 `n` 为每组样本量。
+ * For independent t tests and ANOVA, `number`, `n` and `recruit` are per group.
+ * In size mode, `loss` is the expected attrition percentage used to calculate `recruit`.
+ *
+ * 计算检验力、最小可检测效应量或样本量。独立样本 t 检验和方差分析的输入人数 `number`、
+ * 样本量 `n` 和招募人数 `recruit` 均按每组计算。估算样本量时，按预计流失率 `loss`（百分数）计算招募人数。
  */
 export async function power(options: PowerOptions) {
   choice(options.kind, ['independent', 'paired', 'one', 'correlation', 'anova', 'regression'])

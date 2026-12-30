@@ -4,7 +4,7 @@ import { tx } from '../locale'
 import type { Entry } from '../records/archive'
 import type { ResultTable } from './table'
 
-export interface CoefficientChart {
+interface CoefficientChart {
   title: string
   n?: number
   coefficients: { name: string; b: number; low: number; high: number }[]

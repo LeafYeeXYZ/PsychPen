@@ -4,6 +4,13 @@ import { centerGroups, checkSumOfSquares } from '../center.ts'
 import { f2p, p2t, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 
+/**
+ * Compare independent group means without assuming equal variances. Supply one array per group,
+ * each with at least two distinct values. Use `compare(i, j)` for a Games–Howell comparison by zero-based group index.
+ *
+ * 用 Welch 方差分析比较独立组的均值，允许各组方差不同。每组传入一个数组，至少含两个不同的值。
+ * 调用 `compare(i, j)` 可对第 i 组和第 j 组做 Games–Howell 比较，组号从 0 开始。
+ */
 export function welchAnova(samples: number[][]) {
   const k = samples.length
   if (k < 2) throw new Error(tx('至少需要两个有效组别', 'At least two valid groups are required'))

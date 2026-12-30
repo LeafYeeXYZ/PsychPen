@@ -6,7 +6,7 @@ import type { DataRow } from '../../types'
 import { numericColumns } from '../calculates/groups'
 import { tx } from '../locale'
 import { barGroups, qqDotCount } from './columns'
-import { normalAxis, regressionLabels } from './options'
+import { defaultDotSize, normalAxis, regressionLabels } from './options'
 import {
   axes,
   dashes,
@@ -103,7 +103,7 @@ export function scatterFigure(
       points.length,
       (k) => [a.X(points[k][0]), a.Y(points[k][1])],
       i,
-      (opts.dotSize ?? 7) / 2,
+      (opts.dotSize ?? defaultDotSize) / 2,
       i % 2 === 1,
     )
     p.table.push([
@@ -161,7 +161,7 @@ export function qqFigure(p: Paper, rows: DataRow[], opts: Options<typeof P.QQ_PL
   p.dots(
     points.map(([x, y]) => [a.X(x), a.Y(y)]),
     0,
-    (opts.dotSize ?? 7) / 2,
+    (opts.dotSize ?? defaultDotSize) / 2,
   )
   p.notes.unshift(
     'n = ' +

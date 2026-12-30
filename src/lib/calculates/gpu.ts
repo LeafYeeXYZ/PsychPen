@@ -17,7 +17,7 @@ async function timed<T>(pending: Promise<T>, ms: number) {
 }
 
 // One device per analysis Worker. No probing during page load or small jobs.
-export async function gpuSession() {
+async function gpuSession() {
   if (!globalThis.navigator?.gpu) return
   const adapter = await timed(navigator.gpu.requestAdapter(), 1500)
   if (!adapter || adapter.info?.isFallbackAdapter) return

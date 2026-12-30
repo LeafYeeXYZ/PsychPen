@@ -1,103 +1,150 @@
-[项目首页](../../README.zh-CN.md) · [English](../api.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen) · [性能对照](benchmarks.md)
+[项目首页](../../README.zh-CN.md) · [English](../api.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen) · [性能对照](benchmarks.md)
 
-# PsychPen 统计库参数与返回值
-
-用 `npm install psychpen` 安装。支持 Node.js 20 及以上版本和支持 ES2023 的浏览器。主入口为 `psychpen`，子模块路径为 `psychpen/<模块名>`。
-
-## 输入和返回值
-
-- 数值变量每列用一个 `number[]`。多个预测变量按列组成二维数组，同一位置对应同一条观测。独立样本比较时各组长度可以不同。
-- 传入有限数值。含缺失的配对数据先按行剔除。CFA 和 SEM 接收记录数组，默认按整行剔除缺失，连续变量使用 ML 或 MLR 时可设 `missing: 'fiml'`。
-- 数组、预测变量和题目索引从 0 开始。分组标签使用字符串或数值。Logistic 默认按升序编码，通过 `levels` 指定顺序。
-- t 检验默认假设均值或均值差 `mu` 为 0，显著性水平 `alpha` 为 .05，检验方向 `alternative` 为 `'two.sided'`。单侧方向为 `'less'` 或 `'greater'`。结果使用未舍入数值，区间按下限、上限排列。
-- 参数名后的 `?` 表示可选。异步方法返回 Promise。计算量大的同步模型可在 Worker 中运行，避免阻塞网页操作。
-- `setMessageLanguage` 设置当前线程的提示语言，支持 `en`（默认）和 `zh`。
+# PsychPen API 参考
 
 ## 方法
 
-| 模块            | 函数                           | 参数                                       | 输入与结果                                                                                                                                |
-| --------------- | ------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `descriptive`   | `describe`                     | `values`                                   | 样本量、四分位数、均值和样本标准差。                                                                                                      |
-| `descriptive`   | `kmeans1d`                     | `values`、`k`                              | 从 3.25.0 起可用。按原顺序返回一维聚类组号，最低组为 0，相同值归入同一组。                                                                |
-| `categorical`   | `frequencies`                  | `values`、`weights?`                       | 按首次出现顺序返回 Map。频数用非负整数。                                                                                                  |
-| `categorical`   | `goodnessOfFit`                | `observed`、`weights?`                     | χ² 拟合优度检验，默认各类别期望比例相同。                                                                                                 |
-| `categorical`   | `chiSquare`                    | `observed`                                 | 独立性检验。2 × 2 表还返回 φ 和 Fisher 双侧 p 值。                                                                                        |
-| `categorical`   | `mcnemar`                      | `b`、`c`                                   | 传入两个方向的不一致对数。两者均为零时返回 null。                                                                                         |
-| `tests`         | `oneSampleTTest`               | `x`、`options?`                            | 用 mu 指定假设均值，默认 0。                                                                                                              |
-| `tests`         | `independentTTest`             | `x`、`y`、`options?`                       | 等方差独立样本检验，差值为 x 组均值减 y 组均值。                                                                                          |
-| `tests`         | `pairedTTest`                  | `x`、`y`、`options?`                       | 检验 x − y 的均值，两列按被试对齐。                                                                                                       |
-| `tests`         | `welchTTest`                   | `x`、`y`、`options?`                       | 异方差两组比较，采用 Welch–Satterthwaite 自由度。                                                                                         |
-| `tests`         | `shapiroWilk`                  | `x`                                        | Shapiro–Wilk 正态性检验，接受 3 至 5,000 个数值。                                                                                         |
-| `tests`         | `kolmogorovSmirnov`            | `x`、`alpha?`                              | 带 Lilliefors 校正的正态性检验。                                                                                                          |
-| `tests`         | `kurtosisTest`、`skewnessTest` | `x`                                        | 峰度与偏度的标准化检验。                                                                                                                  |
-| `tests`         | `levene`                       | `values`、`groups`、`center?`              | 方差齐性检验。组内中心可选 mean 或 median。                                                                                               |
-| `anova`         | `oneWayAnova`                  | `values`、`groups`                         | 单因素方差分析，每条观测有一个数值和一个组别。                                                                                            |
-| `anova`         | `welchAnova`                   | `samples`                                  | 异方差方差分析，按组传入样本。用 `compare` 做 Games–Howell 比较。                                                                         |
-| `anova`         | `repeatedMeasuresAnova`        | `samples`                                  | 每列一个条件，返回配对比较，三个及以上条件同时返回球形性结果。                                                                            |
-| `anova`         | `twoWayAnova`（异步）          | `values`、`factorA`、`factorB`             | main 为两个主效应和交互作用，simple 为简单效应。                                                                                          |
-| `anova`         | `mixedAnova`（异步）           | `samples`、`group`                         | 混合设计。一个被试间因素和一个被试内因素。                                                                                                |
-| `anova`         | `ancova`（异步）               | `y`、`groups`、`controls`                  | 协方差分析，返回校正后的组均值和检验。                                                                                                    |
-| `anova`         | `manova`（异步）               | `outcomes`、`groups`、`controls?`          | mult 为多元检验，uni 为单变量检验。添加协变量可做 MANCOVA。                                                                               |
-| `ranks`         | `mannWhitney`、`wilcoxon`      | `x`、`y`、`alternative?`                   | 前者检验独立样本，后者检验配对差。第三个参数可指定检验方向。                                                                              |
-| `ranks`         | `kruskalWallis`、`friedman`    | `samples`                                  | Kruskal–Wallis 按独立组传入样本，Friedman 按条件传入配对列。                                                                              |
-| `correlation`   | `pearson`                      | `x`、`y`、`alpha?`                         | 返回 Pearson 相关系数 `r` 和双侧 `p`，Fisher 区间至少需要四对数据。                                                                       |
-| `correlation`   | `spearman`                     | `x`、`y`                                   | 返回 Spearman 相关系数 `rho` 和双侧 `p`，并列值取平均秩。                                                                                 |
-| `correlation`   | `partialCorrelation`           | `x`、`y`、`controls`                       | 控制一列或多列后的偏相关。                                                                                                                |
-| `correlation`   | `compareCorrelations`          | `first`、`second`                          | 两组各传入一对配对列。用 Fisher z 比较独立组相关系数，第一组减第二组。                                                                    |
-| `regression`    | `linearRegression`             | `x`、`y`                                   | `x` 可以是一列或多列自变量。系数按截距、自变量顺序排列。`calc` 给出预测，`diagnostics` 返回 HC3 标准误和影响诊断。                        |
-| `regression`    | `hierarchicalRegression`       | `blocks`、`y`                              | 按顺序纳入自变量区块。models 为各步模型，r2Changes 为 R² 增量。                                                                           |
-| `regression`    | `stepwiseRegression`           | `predictors`、`y`、`method?`、`threshold?` | 可选 forward、backward、both。默认双向，阈值 .05。                                                                                        |
-| `logistic`      | `logisticRegression`（异步）   | `x`、`y`、`options?`                       | 二元模型将第二个水平视为事件。通过 kind 和 levels 指定有序或多项模型。                                                                    |
-| `logistic`      | `roc`                          | `scores`、`events`、`options?`             | 事件编码 1，对照编码 0。返回 AUC、DeLong 标准误和约登指数对应的阈值。                                                                     |
-| `mediation`     | `mediation`                    | `x`、`m`、`y`、`options?`                  | 返回直接、间接和总效应。指定 bootstrap 可计算百分位区间。                                                                                 |
-| `mediation`     | `multipleMediation`            | `x`、`mediators`、`y`、`options?`          | 默认平行中介，serial 设为 true 可做链式中介，用 group 比较组间效应。                                                                      |
-| `regression`    | `moderation`                   | `x`、`w`、`y`、`options?`                  | 返回简单斜率，连续调节变量同时返回 Johnson–Neyman 区间。                                                                                  |
-| `mediation`     | `moderatedMediation`           | `x`、`m`、`y`、`w`、`options?`             | 用 stage 指定 first 或 second，返回有调节的中介指数和条件间接效应。                                                                       |
-| `mixed`         | `linearMixedModel`             | `y`、`group`、`options?`                   | 按 `group` 建立随机截距。`fixed` 指定固定效应列，`randomSlope` 为随机斜率列索引，`ar1Time` 为时间列。返回固定效应、方差成分和零模型 ICC。 |
-| `reliability`   | `icc`                          | `ratings`                                  | 依次返回模型 1、2、3 的单次值和平均值。                                                                                                   |
-| `reliability`   | `kappa`                        | `counts`、`weight?`                        | 列联表两轴使用相同类别顺序。                                                                                                              |
-| `reliability`   | `itemAnalysis`                 | `data`、`options`                          | 用 `lower`、`upper` 指定量表上下界。可选项 `reverse` 为从 0 开始的反向题索引。                                                            |
-| `reliability`   | `testRetest`                   | `x`、`y`                                   | 重测信度。                                                                                                                                |
-| `reliability`   | `splitHalf`                    | `x`、`y`                                   | 经 Spearman–Brown 校正的分半信度。                                                                                                        |
-| `reliability`   | `cronbachAlpha`                | `items`                                    | Cronbach’s α。                                                                                                                            |
-| `factors`       | `omegaTotal`                   | `items`、`factors?`                        | value 为总 ω，keys 为题目方向。                                                                                                           |
-| `factors`       | `efa`                          | `items`、`options?`                        | 每题一列。指定 factors 或使用平行分析。载荷矩阵的行是题目，列是因子。                                                                     |
-| `sem`           | `cfa`                          | `rows`、`options`                          | 返回拟合指标、载荷和测量质量。添加 group 可检验测量等价性。                                                                               |
-| `sem`           | `sem`                          | `rows`、`options`                          | 每条方程用因变量名指向预测变量名列表。省略 factors 即为观测变量路径分析。                                                                 |
-| `profiles`      | `latentProfiles`               | `data`、`options?`                         | 每行后验概率按输出类别顺序排列。membership 从 1 开始。                                                                                    |
-| `power`         | `power`（异步）                | `options`                                  | 求样本量、检验力或灵敏度。独立样本和方差分析的 n 为每组人数。                                                                             |
-| `distributions` | `adjustPValues`                | `values`、`method?`、`family?`             | 可选 bonferroni、holm、BH 或 none。                                                                                                       |
+### 描述统计与频数
+
+| 函数            | 用法                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| `describe`      | 汇总一列数据，得到样本量、均值、样本标准差和四分位数。                                                    |
+| `kmeans1d`      | 把一列数据分成 `k` 组，相同的值归入同一组。各组按均值升序编号，最小组号为 0。返回的组号与原数据逐项对应。 |
+| `frequencies`   | 按类别首次出现的顺序返回频数表（`Map`）。若指定权重，请用非负整数表示频数。                               |
+| `goodnessOfFit` | 用 Pearson χ² 检验各类别的实际频数是否符合预期比例。默认各类别比例相同，也可用正权重指定比例。            |
+| `chiSquare`     | 检验列联表中两个变量是否独立。对于 2 × 2 表，`association` 还包含 φ 系数和 Fisher 精确检验的双侧 p 值。   |
+| `mcnemar`       | 比较配对的二分类结果。分别统计由 0 变为 1 和由 1 变为 0 的次数。两者均为零时返回 `null`。                 |
+
+### 正态性与方差齐性
+
+| 函数                | 用法                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `shapiroWilk`       | 用 Shapiro–Wilk 检验正态性。需要 3 至 5,000 个观测值，且不能全部相同。                      |
+| `kolmogorovSmirnov` | 用 Lilliefors 校正的 Kolmogorov–Smirnov 检验判断样本是否来自正态总体。至少需要 5 个观测值。 |
+| `skewnessTest`      | 用双侧 z 检验判断偏度是否为零。                                                             |
+| `kurtosisTest`      | 用双侧 z 检验判断超额峰度是否为零。                                                         |
+| `levene`            | 检验各组方差是否相等。默认用组均值（`'mean'`）计算绝对偏差，也可改用中位数（`'median'`）。  |
+
+### 均值比较与秩检验
+
+t 检验用 `mu` 指定假设的均值或均值差，默认值为 0。显著性水平 `alpha` 默认为 0.05。`alternative` 默认为双侧（`'two.sided'`）。单侧检验可选 `'less'`（小于）或 `'greater'`（大于）。
+
+| 函数               | 用法                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `oneSampleTTest`   | 检验总体均值是否等于 `mu`。                                                       |
+| `independentTTest` | 假设两独立组方差相等，比较两组均值。差值为 `x` 组均值减去 `y` 组均值。            |
+| `welchTTest`       | 比较两个独立样本的均值，无需假设方差相等。自由度按 Welch–Satterthwaite 公式计算。 |
+| `pairedTTest`      | 检验配对差值 `x − y` 的均值。两列中的被试顺序须一致。                             |
+| `mannWhitney`      | 用第一组的 U 统计量比较两个独立样本。第三个参数可指定检验方向。                   |
+| `wilcoxon`         | 对配对差值 `x − y` 做符号秩检验，忽略零差值。第三个参数可指定检验方向。           |
+| `kruskalWallis`    | 比较多个独立组的秩次，每组传入一个数组。                                          |
+| `friedman`         | 在每名被试内排序，比较不同条件。每个条件传入一列数据。                            |
+
+### 方差分析与协方差分析
+
+| 函数                    | 用法                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `oneWayAnova`           | 用单因素方差分析比较组均值。每条观测提供一个数值和一个组别标签。                      |
+| `welchAnova`            | 方差不齐时，每组传入一个数组。调用结果中的 `compare(i, j)` 做 Games–Howell 两两比较。 |
+| `repeatedMeasuresAnova` | 每个条件一列，按被试对齐。结果包含两两配对比较，三个及以上条件还提供球形性检验。      |
+| `twoWayAnova`（异步）   | 查看两个因素的主效应和交互作用（`main`），以及各水平下的简单效应（`simple`）。        |
+| `mixedAnova`（异步）    | 分析一个被试间因素和一个被试内因素。每个测量时点一列，每名被试一个组别标签。          |
+| `ancova`（异步）        | 传入协变量列，得到校正后的各组均值和组间差异检验结果。                                |
+| `manova`（异步）        | 对多个因变量做联合检验（`mult`）和逐个检验（`uni`）。加入协变量列可做多元协方差分析。 |
+
+### 相关分析
+
+| 函数                  | 用法                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `pearson`             | 至少传入三对数据，得到 Pearson 相关系数 `r` 和双侧 p 值。Fisher 置信区间至少需要四对数据。        |
+| `spearman`            | 计算 Spearman 秩相关系数 `rho` 和双侧 p 值。并列值取平均秩。                                      |
+| `partialCorrelation`  | 计算控制一个或多个变量后的偏相关。每个控制变量占一列。                                            |
+| `compareCorrelations` | 用 Fisher z 变换比较两个独立组的相关系数。每组传入两列配对数据，差值为第一组的 r 减去第二组的 r。 |
+
+### 回归与混合模型
+
+| 函数                         | 用法                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `linearRegression`           | 每个自变量传入一个数组，各列观测顺序须一致。系数中第一项为截距，其余按自变量顺序排列。用 `calc` 预测，用 `diagnostics` 查看 HC3 标准误和影响诊断。                        |
+| `hierarchicalRegression`     | 按顺序分批加入自变量。`models` 保存每一步的模型，`r2Changes` 给出每一步的 R² 增量。                                                                                       |
+| `stepwiseRegression`         | 默认双向筛选自变量（`'both'`），也可前向选择（`'forward'`）或后向剔除（`'backward'`）。p 值阈值默认为 .05。                                                               |
+| `logisticRegression`（异步） | 默认拟合二元模型，第二个类别为事件。用 `kind` 选择有序（`'ordinal'`）或多项（`'multinomial'`）模型，类别默认按升序排列，可用 `levels` 指定顺序。                          |
+| `roc`                        | 事件编码为 1，对照编码为 0。结果包括 AUC 及其 DeLong 标准误，以及约登指数最大的阈值。                                                                                     |
+| `linearMixedModel`           | 为 `group` 中的每个组拟合随机截距。用 `randomSlope` 指定随机斜率在 `fixed` 中的列索引，用 `ar1Time` 指定 AR(1) 模型的观测时点。结果包括固定效应、方差成分和零模型的 ICC。 |
+
+### 中介与调节
+
+| 函数                 | 用法                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `mediation`          | 估计直接效应、间接效应和总效应。用 `bootstrap` 指定重抽样次数，计算百分位置信区间。                                   |
+| `multipleMediation`  | 默认拟合平行中介模型。设为 `serial: true` 可分析链式中介，传入 `group` 可比较组间效应。                               |
+| `moderation`         | 估计调节变量在不同取值下的简单斜率。调节变量连续时，还可得到 Johnson–Neyman 显著区间。                                |
+| `moderatedMediation` | 用 `stage` 指定调节发生在 X 到 M（默认 `'first'`）还是 M 到 Y（`'second'`）。结果包括条件间接效应和有调节的中介指数。 |
+
+### 信度与一致性
+
+| 函数            | 用法                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `itemAnalysis`  | 每题一列，用 `lower` 和 `upper` 指定计分上下限。在 `reverse` 中列出反向题的索引，从 0 开始。 |
+| `cronbachAlpha` | 先完成反向计分，再按题传入各列得分，计算未标准化的 Cronbach’s α。                            |
+| `omegaTotal`    | 估计总 ω（`value`），并给出每道题的计分方向（`keys`）。                                      |
+| `testRetest`    | 用同一批被试两次测量得分的相关系数估计重测信度。                                             |
+| `splitHalf`     | 对两半测验得分的相关系数做 Spearman–Brown 校正，得到分半信度。                               |
+| `icc`           | 每名评分者一列。先给出单次评分的三个 ICC，再给出平均评分的三个 ICC，均按模型 1 至 3 排列。   |
+| `kappa`         | 用列联表计算两名评分者的一致性。行和列须按相同顺序排列评分等级。                             |
+
+### 因素分析、结构方程与潜在剖面
+
+| 函数             | 用法                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `efa`            | 每题一列。用 `factors` 指定因子数，省略时由平行分析确定。载荷矩阵 `loadings` 的行是题目，列是因子。      |
+| `cfa`            | 查看模型拟合、因子载荷和测量质量。传入 `group` 可检验组间测量等价性。                                    |
+| `sem`            | 为每个因变量列出预测变量。只用观测变量做路径分析时，省略 `factors`。                                     |
+| `latentProfiles` | 每个指标一列。`membership` 中的类别从 1 编号，`posterior` 每行按类别顺序列出一名被试归入各类的后验概率。 |
+
+### 检验力与多重检验
+
+| 函数            | 用法                                                                                |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `adjustPValues` | 多重检验可用 `'bonferroni'`、`'holm'` 或 `'BH'` 校正 p 值。默认 `'none'` 保留原值。 |
+| `power`（异步） | 按[研究设计和计算目标](#检验力与样本量)估算样本量、检验力或最小可检出效应量。       |
 
 ## 绘图统计量
 
-统计包返回未舍入的数值，可在 Node.js 或浏览器使用。查看[绘图指南](plots.md)。
+[绘图指南](plots.md)介绍了如何在网页中绘制这些图。
 
-| 函数                                | 参数                          | 返回值与用法                                                                                                                                                                                                            |
-| ----------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meanSummary`                       | `sample`                      | 样本量、均值和样本标准差。                                                                                                                                                                                              |
-| `meanError`                         | `n`、`sd`、`kind`             | 误差棒半宽。`'ci'` 用双侧 95% t 区间，`'se'` 用一个标准误，正数表示标准差倍数。指定 0、样本少于 2 人或无标准差时半宽为 `undefined`。                                                                                    |
-| `boxSummary`                        | `values`                      | `box` 依次为下须、Q1、中位数、Q3、上须，`outliers` 为须外的值。                                                                                                                                                         |
-| `histogram`                         | `values`、`options?`          | 返回各箱的 `lower`、`upper`、`count`、`density`。自动分箱用 Freedman–Diaconis 规则，四分位距为零时用 Sturges，常数列只给一箱。手动设置 `bins` 或 `width`，最多 200 箱。                                                 |
-| `densityCurve`                      | `sample`、`bandwidth?`        | 高斯核密度，返回带宽和坐标。默认带宽用样本标准差与四分位距估计。常数列须指定正带宽。                                                                                                                                    |
-| `quantilePairs`                     | `a`、`b`、`count`、`scale`    | 返回 4 至 1,000 对分位点和四分位参考线。一个样本可设为 `null` 代表标准正态。`scale` 指定是否按样本标准差标准化。                                                                                                        |
-| `likertSummary`                     | `values`、`first?`、`levels?` | 各等级的得分、频数、比例和居中后的左右端点。默认 1 至 5 分，支持 2 至 9 个连续整数等级。                                                                                                                                |
-| `fitTrend`                          | `x`、`y`、`method?`           | 可选 `linear`（默认）、`logarithmic`、`exponential`、`polynomial`（二次）。返回系数、数值原点 `x0` 和 `y0` 及预测函数。指数曲线以 Y 加权拟合 log Y。仅线性拟合且 n > 2 时，`interval` 给出均值响应的逐点 95% 置信区间。 |
-| `LinearRegressionOne`.slopeInterval | `alpha?`                      | 从 `psychpen/regression` 导入。返回斜率的双侧 t 区间，默认 α = .05。完全拟合时为 `undefined`。                                                                                                                          |
+| 函数                                | 用法                                                                                                                                                                                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meanSummary`                       | 计算样本量、均值和样本标准差。只有一个观测值时，`sd` 为 `undefined`。                                                                                                                                                                                                                       |
+| `meanError`                         | 计算均值误差棒的半宽。用 `'ci'` 表示双侧 95% t 置信区间，`'se'` 表示一个标准误，正数表示标准差的倍数。倍数为 0、观测不足两个或未提供标准差时返回 `undefined`。                                                                                                                              |
+| `boxSummary`                        | 数组 `box` 依次给出下须、第一四分位数、中位数、第三四分位数和上须。`outliers` 列出须外的值。                                                                                                                                                                                                |
+| `histogram`                         | 每箱给出下界（`lower`）、上界（`upper`）、频数（`count`）和密度（`density`）。可指定箱数 `bins` 或箱宽 `width`，最多 200 箱。默认按 Freedman–Diaconis 规则分箱，四分位距为零时改用 Sturges 规则。所有值相同时只分一箱。                                                                     |
+| `densityCurve`                      | 计算高斯核密度曲线的带宽和坐标。默认用样本标准差和四分位距估计带宽。所有值相同时须指定正带宽。                                                                                                                                                                                              |
+| `quantilePairs`                     | 为 Q–Q 图生成 4 至 1,000 对分位点和通过上下四分位点的参考线。将一个样本设为 `null` 可与标准正态分布比较。用 `scale` 控制是否标准化样本。                                                                                                                                                    |
+| `likertSummary`                     | 计算每个等级的分值、频数、比例和居中后条形的左右端点。可设 2 至 9 个连续整数等级，默认为 1 至 5 分。                                                                                                                                                                                        |
+| `fitTrend`                          | 默认拟合直线（`'linear'`），也可拟合二次曲线（`'polynomial'`）、对数曲线（`'logarithmic'`）或指数曲线（`'exponential'`，以 Y 为权重拟合 log Y）。结果包括系数、坐标原点 `x0` 和 `y0` 及预测函数 `predict`。仅在线性拟合且至少有三个观测值时，`interval` 才给出平均响应的逐点 95% 置信区间。 |
+| `LinearRegressionOne.slopeInterval` | 从 `psychpen/regression` 导入这个类。该方法计算斜率的双侧 t 置信区间，默认 α = .05。完全拟合时返回 `undefined`。                                                                                                                                                                            |
 
-## 模型选项
+## CFA 和 SEM 的模型选项
 
-CFA 和 SEM 用 `factors` 指定各因子及其指标列。单组 CFA 以每个因子的首题定标。WLSMV 在单组 CFA 中采用 Delta 参数化，在多组 CFA 中采用 Theta 参数化和潜变量方差定标。
+`cfa` 和 `sem` 接收由记录组成的数组，每人一条记录。用 `factors` 列出每个因子对应的题目。两个函数默认采用 MLR 估计，剔除所用变量中有缺失的记录。连续变量采用 ML 或 MLR 时，设 `missing: 'fiml'` 可利用记录中已有的数据。
 
-单组 CFA 使用 ML 或 MLR 并整行剔除缺失值时，默认只拟合协方差。设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的 CFA 均保留均值结构。WLSMV 使用阈值，请省略该选项。
-
-CFA 和 SEM 默认使用 MLR。WLSMV 用于有序指标。SEM 路径重抽样使用 ML，次数为 100 至 10,000，设为 0 关闭。结果中 `paths` 对应回归路径，`effects` 包含间接和总效应。Bootstrap 区间按 `kind` 和 `nodes` 标识对应的路径或效应。
+- 单组 CFA 用每个因子的首题定标。采用 ML 或 MLR 并整行删除缺失记录时，默认只拟合协方差，设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的模型都包含均值结构。
+- 选择 `estimator: 'WLSMV'` 时，模型估计题目阈值，请省略 `meanStructure`。单组 CFA 采用 Delta 参数化，多组 CFA 采用 Theta 参数化，初始模型将各因子的方差固定为 1。SEM 使用 WLSMV 时只支持含潜变量的单组模型，缺失值按整行删除。
+- 在 SEM 结果中，从 `paths` 读取回归路径，从 `effects` 读取间接效应和总效应。要计算 Bootstrap 置信区间，请使用 ML，并把 `bootstrap` 设为 100 至 10,000 之间的整数。默认值为 0，表示不重抽样。用 `kind` 和 `nodes` 匹配各条路径或效应的区间。
 
 ## 检验力与样本量
 
-`power` 用 `kind` 指定研究设计，`alpha` 指定显著性水平，`mode` 选择计算目标。返回值包括样本量 `n`、检验力 `power`、效应量 `effect` 和预计招募人数 `recruit`。
+`power` 的三种模式都需要指定研究设计 `kind` 和显著性水平 `alpha`。
 
-| 模式          | 输入参数           | 结果                       |
-| ------------- | ------------------ | -------------------------- |
-| `size`        | `effect`、`target` | 满足目标检验力的最小样本量 |
-| `power`       | `effect`、`number` | 指定样本量下的检验力       |
-| `sensitivity` | `target`、`number` | 最小可检出效应量           |
+| 要计算的量                | `mode`          | 还需提供                              |
+| ------------------------- | --------------- | ------------------------------------- |
+| 最小样本量 `n`            | `'size'`        | 效应量 `effect` 和目标检验力 `target` |
+| 检验力 `power`            | `'power'`       | 效应量 `effect` 和样本量 `number`     |
+| 最小可检出效应量 `effect` | `'sensitivity'` | 目标检验力 `target` 和样本量 `number` |
+
+独立样本 t 检验和方差分析的样本量 `number`、`n` 和招募人数 `recruit` 均按每组计算。估算样本量时，`loss` 表示预计流失率，按百分数填写。
+
+## 提示语言
+
+提示信息默认为英文。用 [`setMessageLanguage`](https://psychpen.leaf.place/docs/zh-CN/api/functions/locale.setMessageLanguage/) 切换语言时，需在每个 Worker 中单独设置。

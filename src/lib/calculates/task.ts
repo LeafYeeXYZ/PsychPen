@@ -11,7 +11,7 @@ export function trackTask(signal: AbortSignal, report: (label: string) => void) 
   return () => reporters.delete(signal)
 }
 
-export function progressFor(signal: AbortSignal) {
+function progressFor(signal: AbortSignal) {
   return reporters.get(signal)
 }
 

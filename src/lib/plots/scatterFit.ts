@@ -67,10 +67,3 @@ export function scatterCurve(points: number[][], method: Trend, digits?: number)
         : `${format(b)}${term}${signed(a)}`
   return { ...fit, expression: `${shifted('y', fit.y0)} = ${formula}` }
 }
-export function fitScatter(points: number[][], method: Trend) {
-  const { predict, expression } = scatterCurve(points, method)
-  return {
-    points: points.map(([x]) => [x, predict(x)]).toSorted((a, b) => a[0] - b[0]),
-    expression,
-  }
-}

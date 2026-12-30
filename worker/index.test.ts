@@ -10,11 +10,26 @@ describe('静态资源未命中时的 Worker 响应', () => {
     ['methods/', 'statistics/'],
     ['en/methods/index.html', 'statistics/'],
     ['zh-CN/methods', 'zh-CN/statistics/'],
+    ['basic-statistics/', 'statistics/'],
+    ['en/anova/index.html', 'statistics/'],
+    ['zh-CN/regression', 'zh-CN/statistics/'],
+    ['cluster-models', 'statistics/'],
+    ['zh-CN/factors/', 'zh-CN/statistics/'],
+    ['study/', 'variables/'],
+    ['zh-CN/study/index.html', 'zh-CN/variables/'],
+    ['records', 'reports/'],
+    ['zh-CN/publication/', 'zh-CN/reports/'],
+    ['library/', 'api/'],
+    ['en/library/index.html', 'api/'],
+    ['zh-CN/library', 'zh-CN/api/'],
+    ['zh-CN/library/', 'zh-CN/api/'],
   ])('文档旧地址 %s 直接跳到对应语言的现有页面', (from, to) => {
     const base = 'https://psychpen.leaf.place/docs/'
-    const response = worker.fetch(new Request(base + from + '?lang=auto'))
-    expect(response.status).toBe(301)
-    expect(response.headers.get('location')).toBe(base + to + '?lang=auto')
+    for (const method of ['GET', 'HEAD']) {
+      const response = worker.fetch(new Request(base + from + '?lang=auto', { method }))
+      expect(response.status).toBe(301)
+      expect(response.headers.get('location')).toBe(base + to + '?lang=auto')
+    }
   })
 
   it.each([

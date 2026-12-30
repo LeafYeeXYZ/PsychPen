@@ -1,51 +1,125 @@
-[User guide](README.md) · [简体中文](zh-CN/plots.md)
+[User guide](README.md) · [简体中文](zh-CN/plots.md) · [Reports](reports.md)
 
 # Plots
 
-In **Plots**, search for a plot by name, select the variables and choose **Plot**. Select **View figure data** below the plot to check sample sizes, statistics and interval limits.
+## Overview
 
-Use a **Grouped line chart** to compare trends over time. With one row per participant and one column per occasion, choose **By variable**, select the measures in chronological order and specify the grouping column. If you show confidence intervals, each interval describes a single group mean at one occasion. To compare changes between groups, test the group-by-time interaction in a mixed ANOVA.
+1. Open the menu at the top left of **Plots** and choose a category or search by name. When **Variable layout** appears, choose **By variable** for repeated measurements and add columns in horizontal axis order. Choose **By group** to compare a numeric variable across categories in a grouping column.
+2. In **Layout and notes**, set the title, width, decimal places, legend position and note. The default width is 150 mm, adjustable from 80 to 220 mm. Numeric groups appear in ascending order and text labels follow Chinese natural sort order. To customize the order, select the groups you want first. The rest keep their default order.
+3. Select **Plot**. Symbols, line styles and shading distinguish groups. Open **View figure data** below the plot to check sample sizes, statistics and interval limits. Dense points can overlap, but summaries use all valid observations.
 
-## Choose a figure
+For means, error bars can show a multiple of the sample SD, one SE or a 95% confidence interval based on the t distribution with n − 1 degrees of freedom. A group with one observation has no sample SD or error bar.
 
-Symbols, line styles and shading distinguish groups.
+**Save image** offers SVG, PNG 300 dpi and PNG 600 dpi. SVG preserves text and embeds the fonts used in the figure. Numbers and Latin letters use Maple Mono. Chinese labels use Chill Round Gothic. Check labels if the preview warns of missing characters. Choose PNG for editors that ignore embedded SVG fonts.
 
-| Question                                         | Plot                 | Variables and settings                                                                                                                                                                     |
-| ------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| How does a summary change?                       | Line chart           | Select the measures in chronological order. Choose mean, median, count, minimum, maximum or sum.                                                                                           |
-| Do groups follow different trends?               | Grouped line chart   | Select the measures and a grouping column. Searching for “stacked line” still finds this option.                                                                                           |
-| How does each participant change?                | Paired plot          | Use one row per participant and 2–16 ordered measures. Select ID to check for duplicates among complete cases. Thin lines connect observations. The thick line connects means.             |
-| How do profiles vary across variables?           | Parallel coordinates | Select at least two columns in axis order. Each axis has its own scale. Slopes between axes have no common unit.                                                                           |
-| How do means compare?                            | Bar chart            | Choose **By group**. Use a categorical variable on X and a numeric variable on Y. Labels can show the mean and SD.                                                                         |
-| How do several measures compare by group?        | Grouped bar chart    | Select a grouping column and several numeric columns. All selected values must be present for a row to contribute.                                                                         |
-| How are two variables related?                   | Scatter plot         | Select one numeric column for each axis. Fit separate curves for up to four groups.                                                                                                        |
-| Which patterns recur across pairs?               | Scatterplot matrix   | Select 2–6 numeric columns. Each cell uses the same complete cases. Read X by column and Y by row.                                                                                         |
-| How strong are the correlations?                 | Correlation heatmap  | Select 2–20 numeric columns. Choose Pearson or Spearman and a correction for multiple testing.                                                                                             |
-| How do values vary across two categories?        | Grouped heatmap      | Use categorical variables for rows and columns. Each cell shows a summary such as the mean of a numeric variable. A dash marks a cell without valid observations.                          |
-| Where do observations concentrate?               | Histogram            | Select one numeric column. Use automatic bins or specify a count or width. On the density scale, add a kernel density curve.                                                               |
-| How do medians and spreads differ?               | Box plot             | Compare several numeric columns or one numeric column across groups. Add raw observations with reproducible horizontal offsets.                                                            |
-| What shape does each distribution have?          | Violin plot          | Choose **By group** and select a grouping column and a numeric column. Choose **Raincloud with individual points** for a half density, box plot and raw observations.                      |
-| How closely do quantiles agree?                  | Q–Q plot             | Compare one numeric column with the standard normal or compare two columns. Optionally standardize the samples. The reference line joins the corresponding quartiles.                      |
-| How precise are several estimates?               | Forest plot          | Supply a separate table of labels, estimates and lower and upper limits. A common reference is 0 for differences or 1 for ratios. The plot draws the supplied intervals without pooling.   |
-| Where does a conditional slope differ from zero? | Johnson-Neyman plot  | Select predictor X, continuous moderator W and outcome Y. Inside the observed range of W, cutoffs mark where a confidence limit crosses zero.                                              |
-| How do response distributions vary?              | Likert chart         | Select items scored with consecutive integers. Enter the lowest score and number of levels. Percentages use valid responses for each item. An odd scale centers the middle option on zero. |
-| What share belongs to each category?             | Pie chart            | Select a categorical variable. Counts and percentages follow legend order clockwise from the top. Use up to eight categories.                                                              |
+Select **Add to report** to [arrange figures](reports.md) on their own or with saved analyses. Export Word or Markdown before refreshing, closing the tab or changing the data. Standalone figures belong to the current page and data version.
 
-For data previously shown in 3D, use a grouped heatmap for two categorical dimensions and a value, or a scatterplot matrix for three continuous variables.
+Switching plot types preserves drafts in the current tab. After editing settings, regenerate the plot or select **Undo changes** before saving or adding it to a report. Changes to data, filters, missing values or imputation require a new plot.
 
-## Samples, uncertainty and fits
+## Lines
 
-**By variable** compares columns in selection order. **By group** uses a category and a numeric column. Line charts summarize available values at each occasion by default. Choose **Use complete cases across occasions** for a fixed sample. Missing means leave gaps. Paired plots require complete measurements.
+![Grouped line chart](../readme/en/figures/line.png)
 
-- **Error bars** can show a multiple of the sample SD, one SE or a 95% t interval for a mean with n − 1 degrees of freedom. A single observation has no sample SD or error bar. Bar charts retain the zero baseline.
-- **Trend lines** can be linear, logarithmic, exponential or quadratic. Logarithmic fits require positive X. Exponential fits require positive Y. With at least three pairs per group, a linear fit can show a pointwise 95% confidence band for the mean response. A prediction interval for one new observation is usually wider.
-- **Correlation heatmaps** use the same complete cases and unrounded values as the corresponding analysis. Darker cells show greater absolute correlation. Stars mark p < .05 using the selected correction (none, Holm, Bonferroni or BH).
-- **Distributions** use boxes spanning the middle 50% and whiskers ending at the most extreme observations within 1.5 interquartile ranges of the box. Violin widths scale to each group's peak density. Histogram bins include their lower boundary. Only the final bin includes its upper boundary.
+### Line chart
 
-## Layout, export and reports
+Select measurement columns in time or condition order to track the mean, count, median, maximum, minimum or sum. Each occasion uses its available observations by default. Choose **Use complete cases across occasions** to keep the same participants throughout. A missing mean leaves a gap in the line.
 
-- In **Layout and notes**, set a title, width, decimal places, legend position and note. Width defaults to 150 mm and accepts 80–220 mm. Selected categories come first. Others retain their default order.
-- Choose SVG, PNG 300 dpi or PNG 600 dpi and select **Save image**. Latin letters and numbers use Maple Mono. Chinese labels use Chill Round Gothic. SVG preserves text and embeds the font subsets used by the figure. Choose PNG for editors that ignore embedded SVG fonts. Check the on-screen warning if the local fonts lack a character. Dense points can overlap or merge on screen. Summary statistics retain all valid observations.
-- After changing settings, regenerate or undo before saving or adding a figure to a report. Switching plot types preserves drafts in the current tab. Changes to data, filters, missing values or imputation require a new plot.
-- Some results open a plot with the variables already selected. Pearson correlations open a heatmap and mixed ANOVA opens a grouped line chart. Simple, multiple and hierarchical linear regression results can show unstandardized coefficients and 95% confidence intervals, excluding the intercept.
-- **Add to report** lets you arrange figures alone or with saved analyses. Export Word or Markdown before changing the data, refreshing or closing the tab. Standalone figures belong to the current page and data version.
+### Grouped line chart
+
+To compare trends over time, use one row per participant and one column per occasion. Choose **By variable**, select the measures in chronological order and specify a grouping column. Each line represents one group. Searching for “stacked line” also finds this chart.
+
+Each confidence interval describes one group mean at one occasion. To test whether changes differ across groups, use the group-by-time interaction in mixed ANOVA under [Statistics](statistics.md). You can also open a grouped line chart from the mixed ANOVA results.
+
+### Paired plot
+
+Use one row per participant and select 2–16 measurement columns in chronological order. The plot includes only participants with complete measurements. Choose an ID column to check for duplicate IDs among those participants. Thin lines connect each participant’s scores. The thick line connects the means.
+
+### Parallel coordinates
+
+Select at least two columns in axis order. Each line connects the values from one row. Each axis has its own scale, so slopes between axes cannot measure differences in the original units.
+
+## Scatter
+
+![Scatter plot](../readme/en/figures/point.png)
+
+### Scatter plot
+
+Choose a numeric column for each axis. You can fit separate curves for up to four groups. Choose a linear, logarithmic, exponential or quadratic fit. Logarithmic fits require positive X values and exponential fits require positive Y values.
+
+With at least three pairs per group, a linear fit can show a pointwise 95% confidence band for the mean of Y at each X. A prediction interval for one new observation is usually wider.
+
+### Scatterplot matrix
+
+Select 2–6 numeric columns to inspect pairwise relationships. Each panel takes X from its column and Y from its row. All panels use the same complete cases, so adding a variable can reduce the sample size.
+
+## Bars
+
+![Grouped bar chart](../readme/en/figures/bar.png)
+
+### Bar chart
+
+To compare group means, choose **By group**. Select a categorical variable for X and a numeric variable for Y. Labels can show the mean and SD. Bar charts keep a zero baseline.
+
+### Grouped bar chart
+
+Select a grouping column and 1–8 numeric columns. The bars show the means side by side within each group. Each row must have a valid group and all selected measurements to contribute.
+
+## Distribution
+
+![Violin plot](../readme/en/figures/rain.png)
+
+### Box plot
+
+Compare several numeric columns or one numeric column across groups. The line in the box marks the median. The box spans the first and third quartiles. Each whisker ends at the most extreme observation within 1.5 interquartile ranges of the corresponding edge. You can overlay individual observations with small horizontal offsets that stay the same when you redraw the plot.
+
+### Q–Q plot
+
+Compare the quantiles of one numeric column with the standard normal distribution or compare two numeric columns. You can select **Standardize samples**. The dashed reference line joins the corresponding first and third quartiles. Systematic departures at the ends indicate differences in the tails.
+
+### Histogram
+
+Select one continuous variable. Leave both bin settings blank for automatic bins or specify either a count or a width. The limit is 200 bins. Each bin includes its lower boundary. Only the final bin includes its upper boundary. Select **Use a density scale** to add a kernel density curve.
+
+### Violin plot
+
+Choose **By group** and select a grouping column and a numeric column. Each violin scales to its own peak density, so the maximum width cannot tell you the group size. Choose **Raincloud with individual points** to see a half violin, a box plot and the individual observations together.
+
+## Composition
+
+![Likert chart](../readme/en/figures/likert.png)
+
+### Pie chart
+
+Select a categorical variable with up to eight categories. Show counts, percentages or both. Slices follow the legend order clockwise from the top.
+
+### Likert chart
+
+Select items scored with consecutive integers. Enter the first score and the number of levels. For a 1–5 scale, enter 1 and 5. Percentages use the valid responses to each item. With an odd number of levels, the middle response straddles zero symmetrically.
+
+## Heatmaps
+
+![Correlation heatmap](../readme/en/figures/corr.png)
+
+### Correlation heatmap
+
+Select 2–20 numeric columns and choose Pearson or Spearman. You can also open a heatmap from Pearson or Spearman correlation results. All variables share the same complete cases. The plot uses the unrounded coefficients and p-values from the corresponding analysis.
+
+The sign indicates direction. Darker cells show larger absolute correlations. Stars mark p < .05. If you select Holm, Bonferroni or BH, the stars use adjusted p-values.
+
+### Grouped heatmap
+
+Select one categorical variable for the rows, another for the columns and a numeric variable to summarize. For example, put grades in rows and classes in columns to compare mean test scores across classes within each grade. A dash marks a combination with no valid observations.
+
+## Effects
+
+![Johnson-Neyman plot](../readme/en/figures/jn.png)
+
+### Forest plot
+
+Supply four columns for item labels, estimates, lower limits and upper limits, with one estimate per row. A common reference value is 0 for differences or 1 for ratios. The plot shows the supplied estimates and intervals without pooling effects.
+
+Simple, multiple and hierarchical linear regression results can also generate a coefficient plot. It shows unstandardized coefficients and their 95% confidence intervals and omits the intercept.
+
+### Johnson-Neyman plot
+
+Select a predictor X, a continuous moderator W and an outcome Y. Add covariates if needed. The horizontal axis shows W. Shading shows the pointwise 95% confidence interval for the slope of Y on X. Johnson–Neyman cutoffs mark where a confidence limit crosses zero. Within the observed range of W, the slope differs significantly from zero wherever the interval excludes zero.

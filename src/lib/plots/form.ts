@@ -1,6 +1,6 @@
 import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
 import { tx } from '../locale'
-import { normalAxis } from './options'
+import { defaultDotSize, normalAxis } from './options'
 import { plotSchema, layoutSchema, type PlotSpec } from './schema'
 
 export const groupField: Partial<Record<P, string>> = {
@@ -54,9 +54,9 @@ export function plotDefaults(page: P): PlotValues {
     case P.PARALLEL_LINE_PLOT:
       return { layout, lineWidth: 2, lineColor: '#151515' }
     case P.BASIC_SCATTER_PLOT:
-      return { layout, dotSize: 7, regression: 'none', formula: false, band: false }
+      return { layout, dotSize: defaultDotSize, regression: 'none', formula: false, band: false }
     case P.QQ_PLOT:
-      return { layout, dotSize: 7, xVar: normalAxis, standardize: false }
+      return { layout, dotSize: defaultDotSize, xVar: normalAxis, standardize: false }
     case P.HISTOGRAM:
       return { layout, density: false, kernel: false }
     case P.CORRELATION_MAP:

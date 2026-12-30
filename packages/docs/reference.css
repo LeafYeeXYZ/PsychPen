@@ -59,6 +59,34 @@ footer,
 .tsd-comment {
   overflow-wrap: anywhere;
 }
+.tsd-typography table {
+  width: 100%;
+  text-align: left;
+}
+.tsd-typography td {
+  vertical-align: top;
+}
+.tsd-typography td:first-child:has(> a) {
+  width: 36%;
+  overflow-wrap: normal;
+}
+@media (max-width: 36rem) {
+  .tsd-typography table:has(th:nth-child(2):last-child) {
+    & thead {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    & td {
+      display: block;
+      width: auto;
+      border: none;
+      overflow-wrap: anywhere;
+    }
+    & td + td {
+      padding-top: 0;
+    }
+  }
+}
 @media (max-width: 769px) {
   .site-menu {
     display: contents;

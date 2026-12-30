@@ -32,8 +32,11 @@ function interval(row: number[]) {
 }
 
 /**
- * Fit a simple mediation model with optional seeded percentile bootstrap intervals.
- * 拟合简单中介模型，可指定种子计算百分位 Bootstrap 置信区间。
+ * Estimate direct, indirect and total effects with one mediator and at least four complete observations.
+ *
+ * 用至少四条完整观测估计单一中介模型的直接效应、间接效应和总效应。
+ * @param options - Set `bootstrap` to 100–100,000 for percentile intervals. The interval for the indirect effect is `intervals.ab`.
+ * 将 `bootstrap` 设为 100 至 100,000 次可计算百分位置信区间，其中 `intervals.ab` 是间接效应的区间。
  */
 export function mediation(
   x: number[],
@@ -61,8 +64,11 @@ export interface MultipleMediationOptions extends BootstrapOptions {
 }
 
 /**
- * Fit parallel or serial mediation. Paths index X as 0, mediators as 1 through k and Y as k + 1.
- * 拟合并行或链式中介模型。路径中 X 的索引为 0，中介变量为 1 至 k，Y 为 k + 1。
+ * Estimate each indirect effect in a parallel model by default. Set `serial: true` to link up to eight
+ * mediators in input order. Paths index X as 0, mediators as 1 through k and Y as k + 1.
+ *
+ * 默认按平行中介模型估计各条路径的间接效应。设 `serial: true` 可按输入顺序拟合链式中介模型，
+ * 最多支持八个中介变量。路径中 X 的索引为 0，中介变量为 1 至 k，Y 为 k + 1。
  */
 export function multipleMediation(
   x: number[],
@@ -128,6 +134,14 @@ export interface ModeratedMediationOptions extends BootstrapOptions {
   reference?: number
 }
 
+/**
+ * Estimate how the indirect effect changes with W. By default W moderates X → M.
+ * Set `stage: 'second'` for M → Y. For binary W, specify the reference group in `reference`.
+ * `index` gives the change in the indirect effect per unit increase in W.
+ *
+ * 估计间接效应如何随 W 变化。默认由 W 调节 X → M 路径，设 `stage: 'second'` 可改为调节 M → Y 路径。
+ * W 为二分类变量时，用 `reference` 指定参照组。`index` 表示 W 每增加一个单位，间接效应改变多少。
+ */
 export function moderatedMediation(
   x: number[],
   m: number[],

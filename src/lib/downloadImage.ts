@@ -9,7 +9,7 @@ export type ImageFormat = 'svg' | 300 | 600
  * Set the PNG print resolution in DPI without resampling pixels.
  * 设置 PNG 打印分辨率（DPI），保持像素不变。
  */
-export async function pngResolution(png: Blob, dpi: number) {
+async function pngResolution(png: Blob, dpi: number) {
   const bytes = new Uint8Array(await png.arrayBuffer())
   const header = new DataView(bytes.buffer)
   const physical = new Uint8Array(21)

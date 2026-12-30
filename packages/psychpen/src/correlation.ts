@@ -10,8 +10,13 @@ import { tx } from './locale.ts'
 import { checkAlpha, columns } from './validation.ts'
 
 /**
- * Pearson’s r with a two-sided t test. The Fisher confidence interval requires n ≥ 4.
- * 报告 Pearson 相关系数和双侧 t 检验结果。Fisher 置信区间要求 n ≥ 4。
+ * Compute Pearson’s `r` and the two-sided p-value for testing whether the population correlation is zero.
+ * Pair `x[i]` with `y[i]`. Supply at least three complete pairs with variation in both columns.
+ * With three pairs, `ci` is `undefined`. With four or more, it gives the Fisher confidence interval (95% by default).
+ *
+ * 计算 Pearson 相关系数 `r`，并给出检验总体相关系数是否为零的双侧 `p` 值。
+ * `x[i]` 与 `y[i]` 配成一对，至少需要三对完整观测，两列都要有变异。
+ * 只有三对时，`ci` 为 `undefined`。有四对及以上时，`ci` 给出基于 Fisher 变换的置信区间（默认 95%）。
  */
 export function pearson(x: number[], y: number[], alpha = 0.05) {
   columns([x, y], 2, 3)
@@ -20,8 +25,11 @@ export function pearson(x: number[], y: number[], alpha = 0.05) {
 }
 
 /**
- * Spearman’s ρ uses average ranks for ties. The two-sided p-value is exact for n ≤ 9 without ties.
- * Spearman 秩相关对并列值取平均秩。无并列且 n ≤ 9 时给出精确双侧 p 值。
+ * Compute Spearman’s ρ from at least three pairs, assigning average ranks to ties.
+ * The two-sided p-value is exact for up to nine pairs without ties.
+ *
+ * 用至少三对观测计算 Spearman 秩相关系数 ρ，并列值取平均秩。
+ * 不超过九对且没有并列值时，返回精确的双侧 p 值。
  */
 export function spearman(x: number[], y: number[]) {
   columns([x, y], 2, 3)
@@ -43,6 +51,13 @@ export function partialTest(first: Float64Array, second: Float64Array, df: numbe
   return { r, t, df, p: t2p(t, df), ci }
 }
 
+/**
+ * Measure the correlation between `x` and `y` after adjusting both for the same variables.
+ * Supply one column per control in matching row order. For k controls, use at least k + 3 observations.
+ *
+ * 控制相同的变量后，计算 `x` 和 `y` 的偏相关系数。
+ * 每个控制变量占一列，各列观测顺序须一致。控制 k 个变量时，至少需要 k + 3 条观测。
+ */
 export function partialCorrelation(x: number[], y: number[], controls: number[][]) {
   const n = columns([x, y, ...controls], 3, controls.length + 3)
   const basis: Float64Array[] = []
@@ -59,8 +74,13 @@ export function partialCorrelation(x: number[], y: number[], controls: number[][
 }
 
 /**
- * Compare independent correlations using Fisher’s z. The difference is the first r minus the second.
- * 用 Fisher z 变换比较两独立组的相关系数。差值为第一组的 r 减去第二组的 r。
+ * Compare Pearson correlations in two independent groups using Fisher’s z.
+ * Each group needs at least four pairs and a correlation strictly between −1 and 1.
+ * `difference` is the first group’s correlation minus the second’s.
+ *
+ * 用 Fisher z 变换比较两个独立组的 Pearson 相关系数。
+ * 每组至少需要四对观测，且相关系数不能等于 ±1。
+ * `difference` 是第一组的相关系数减去第二组的相关系数。
  */
 export function compareCorrelations(first: [number[], number[]], second: [number[], number[]]) {
   const groups = [first, second].map(([x, y]) => {

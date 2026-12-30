@@ -16,7 +16,7 @@ export function sourceFigure(svg: SVGSVGElement) {
   if (!figure) throw new Error(tx('请重新生成图表。', 'Regenerate the figure.'))
   return figure
 }
-export function labelParts(label: string, size: number) {
+function labelParts(label: string, size: number) {
   return label
     .split(/([₀-₉]+)/u)
     .filter(Boolean)
@@ -29,7 +29,7 @@ export function labelParts(label: string, size: number) {
       }
     })
 }
-export const fontFamily = '"Maple Mono", "Chill Round Gothic", sans-serif'
+const fontFamily = '"Maple Mono", "Chill Round Gothic", sans-serif'
 export function figureSVG(figure: Figure) {
   const { width, height, mm, marks, title, description } = figure
   const svg = element('svg', {

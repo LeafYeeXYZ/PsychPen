@@ -10,8 +10,11 @@ import { countTotal, tableTotal } from './validation.ts'
 export { countTotal } from './validation.ts'
 
 /**
- * Count categories in order of first appearance. Weights must be nonnegative integer frequencies.
- * 按类别首次出现的顺序统计频数。权重须为非负整数频数。
+ * Return a `Map` of category counts in order of first appearance.
+ * Each observation counts once unless you supply a nonnegative integer frequency for each value.
+ *
+ * 按类别首次出现的顺序返回各类别的频数表（`Map`）。
+ * 默认每个观测值计一次。若数据已经汇总，可用非负整数指定每个值出现的次数。
  */
 export function frequencies<T extends string | number>(values: readonly T[], weights?: number[]) {
   if (!values.length || (weights && weights.length !== values.length))
@@ -25,8 +28,11 @@ export function frequencies<T extends string | number>(values: readonly T[], wei
 }
 
 /**
- * Pearson goodness-of-fit test. Expected weights must be positive and default to equal weights.
- * Pearson 拟合优度检验。期望权重须为正数，默认为等权。
+ * Test whether observed counts follow the expected proportions using Pearson’s chi-square test.
+ * Supply a positive weight for each category or omit the weights for equal proportions.
+ *
+ * 用 Pearson 卡方检验判断各类别的观测频数是否符合预期比例。
+ * 每个类别的期望权重须为正数，省略权重时各类别的期望比例相同。
  */
 export function goodnessOfFit(observed: number[], weights?: number[]) {
   if (observed.length < 2)
@@ -60,9 +66,13 @@ export function goodnessOfFit(observed: number[], weights?: number[]) {
 }
 
 /**
- * Pearson test of independence without continuity correction. For 2×2 tables, also report φ
- * and Fisher’s exact p-value. The odds ratio requires positive counts in all four cells.
- * Pearson 独立性检验不作连续性校正。2×2 表另给出 φ 系数和 Fisher 精确检验的 p 值，四格频数均为正时才报告优势比。
+ * Test independence in a contingency table using Pearson’s chi-square test without continuity correction.
+ * Remove rows and columns with zero totals. For 2 × 2 tables, `association` includes φ and Fisher’s two-sided
+ * exact p-value. The odds ratio requires positive counts in all four cells.
+ *
+ * 用 Pearson 卡方检验判断列联表中的两个变量是否独立，不做连续性校正。
+ * 请先删除总频数为零的行和列。对于 2 × 2 表，`association` 还给出 φ 系数和 Fisher 精确检验的双侧 p 值。
+ * 四格频数都大于零时才返回优势比。
  */
 export function chiSquare(observed: number[][]) {
   const n = tableTotal(observed)

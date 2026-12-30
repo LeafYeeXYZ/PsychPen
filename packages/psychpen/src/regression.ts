@@ -11,8 +11,11 @@ import { tx } from './locale.ts'
 import { checkAlpha, choice, columns, vector, isMatrix } from './validation.ts'
 
 /**
- * Fit an intercept and one predictor vector or several predictor columns.
- * 拟合含截距的线性模型，可传入单个预测变量向量或多列预测变量。
+ * Fit a linear regression with one array per predictor. With k predictors, supply at least k + 2 observations.
+ * `coefficients` lists the intercept first, then the slopes in input order.
+ *
+ * 拟合线性回归。每个自变量传入一列数据，k 个自变量至少需要 k + 2 条观测。
+ * `coefficients` 的第一项是截距，之后是按输入顺序排列的各自变量的回归系数。
  */
 export function linearRegression(x: number[] | number[][], y: number[]) {
   const predictors = isMatrix(x) ? x : [x]
@@ -21,8 +24,10 @@ export function linearRegression(x: number[] | number[][], y: number[]) {
 }
 
 /**
- * Enter blocks in order, adding all predictor columns in each block together.
- * 按顺序引入各区块，同一区块的预测变量列同时进入模型。
+ * Add one block of predictors at a time. Each block contains one or more columns.
+ * `r2Changes` gives the increase in R² at each step.
+ *
+ * 分层回归按顺序逐组加入自变量，每组至少包含一列。`r2Changes` 给出每一步的 R² 增量。
  */
 export function hierarchicalRegression(blocks: number[][][], y: number[]) {
   const predictors = blocks.flat()
@@ -34,6 +39,14 @@ export function hierarchicalRegression(blocks: number[][][], y: number[]) {
   )
 }
 
+/**
+ * Select predictors by p-value, using bidirectional selection by default.
+ * `selectedVariables` lists the zero-based indices of the retained columns.
+ * For prediction, pass all original predictors to `calc` in their original order.
+ *
+ * 按 p 值筛选自变量，默认采用双向逐步回归。`selectedVariables` 列出入选自变量的列索引，从 0 开始。
+ * 用 `calc` 预测时仍须按原顺序传入全部自变量。
+ */
 export function stepwiseRegression(
   predictors: number[][],
   y: number[],
@@ -149,8 +162,11 @@ export function moderationFit(
 }
 
 /**
- * Fit X, W and X × W with optional control columns. W may be continuous or categorical.
- * 拟合含 X、W 和交互项 X × W 的回归模型，可加入控制变量列。W 可为连续变量或分类变量。
+ * Test whether the slope of Y on X varies with W. For continuous W, `points` sets the values
+ * at which to estimate simple slopes. Set `categorical: true` for a slope per group (up to 30 groups).
+ *
+ * 检验 X 对 Y 的回归斜率是否随 W 变化。W 连续时，用 `points` 指定在哪些取值上估计简单斜率。
+ * W 为分类变量时，设 `categorical: true` 分组估计简单斜率，最多支持 30 组。
  */
 export function moderation(
   x: number[],

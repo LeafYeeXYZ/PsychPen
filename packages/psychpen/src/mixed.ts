@@ -22,7 +22,14 @@ export interface MixedOptions {
   onProgress?: (message: string) => void
 }
 
-/** Fit a linear mixed model with a random intercept for each group. 拟合各组具有随机截距的线性混合模型。 */
+/**
+ * Fit a linear mixed model with a random intercept for each group. Supply one group ID per
+ * observation and at least three groups. `icc` is the fraction of variance between groups
+ * in the model without predictors.
+ *
+ * 拟合线性混合模型，允许各组的截距随机变化。每条观测对应一个组别，至少要有三组。
+ * `icc` 表示在不含预测变量的模型中，组间方差占总方差的比例。
+ */
 export function linearMixedModel(y: number[], group: Group[], options: MixedOptions = {}) {
   const {
     fixed = [],

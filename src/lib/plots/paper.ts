@@ -90,7 +90,7 @@ export function numberLabel(n: number, digits = 2, fixed = false) {
   return fixed ? result : String(Number(result))
 }
 
-export function symbol([x, y]: Point, r: number, kind = 0) {
+function symbol([x, y]: Point, r: number, kind = 0) {
   switch (kind % 4) {
     case 1:
       return 'M' + xy([x - r, y - r]) + 'h' + 2 * r + 'v' + 2 * r + 'h-' + 2 * r + 'Z'
@@ -132,7 +132,7 @@ export function symbol([x, y]: Point, r: number, kind = 0) {
   }
 }
 
-export type Legend = {
+type Legend = {
   label: string
   index: number
   kind?: 'bar' | 'point' | 'line' | 'curve'
@@ -391,7 +391,7 @@ export function scale(
   }
   return { lo, hi, ticks, ratio: (v: number) => (v - lo) / (hi - lo) }
 }
-export type Scale = ReturnType<typeof scale>
+type Scale = ReturnType<typeof scale>
 export function extent(values: Iterable<number>) {
   let lo = Infinity,
     hi = -Infinity

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { pieSlices, qqDotCount } from '../src/lib/plots/columns'
+import { plotFields } from '../src/lib/plots/fields'
 import { normalAxis } from '../src/lib/plots/options'
-import { fitScatter, scatterPoints } from '../src/lib/plots/scatterFit'
+import { scatterCurve, scatterPoints } from '../src/lib/plots/scatterFit'
 import { plotTool } from '../src/tools/plots'
-import { plotFields } from '../src/tools/plots/execute'
 import type { DataRow, Variable } from '../src/types'
 
 const cols: Variable[] = [
@@ -87,8 +87,8 @@ describe('助手绘图的变量、选项与有效样本', () => {
     (method) => {
       const observed = [1, 3, 2, 4, 7, 5, 8, 8]
       const points = [1, 2, 4, 5, 6, 8, 9, 10].map((x, i) => [x * 10000, observed[i]])
-      const fit = fitScatter(points, method)
-      if (method === 'linear') expect(fit.points.at(-1)?.[1]).toBeCloseTo(8.021996615905245, 12)
+      const fit = scatterCurve(points, method)
+      if (method === 'linear') expect(fit.predict(100000)).toBeCloseTo(8.021996615905245, 12)
       const pattern = {
         linear: /^y = (.+)x \+ (.+)$/,
         logarithmic: /^y = (.+)ln\(x\) − (.+)$/,
@@ -97,14 +97,14 @@ describe('助手绘图的变量、选项与有效样本', () => {
       }[method]
       expect(fit.expression).toMatch(pattern)
       const [a, b, c] = pattern.exec(fit.expression)?.slice(1).map(Number) ?? []
-      for (const [x, y] of fit.points) {
+      for (const [x] of points) {
         const predicted = {
           linear: a * x + b,
           logarithmic: a * Math.log(x) - b,
           exponential: a * Math.exp(b * x),
           polynomial: a * x * x + b * x + c,
         }[method]
-        expect(predicted).toBeCloseTo(y, 12)
+        expect(predicted).toBeCloseTo(fit.predict(x), 12)
       }
     },
   )
@@ -122,15 +122,12 @@ describe('助手绘图的变量、选项与有效样本', () => {
           logarithmic: 1 + 3 * time * Math.log1p(i / time),
         }[method],
       ])
-      const fit = fitScatter(points.toReversed(), method)
+      const fit = scatterCurve(points.toReversed(), method)
       expect(fit.expression).toContain(
         method === 'logarithmic' ? `ln(x / ${time})` : `(x − ${time})`,
       )
       expect(fit.expression).not.toMatch(/NaN|Infinity/)
-      for (const [index, [x, y]] of fit.points.entries()) {
-        expect(x).toBe(points[index][0])
-        expect(y).toBeCloseTo(points[index][1], 8)
-      }
+      for (const [x, y] of points) expect(fit.predict(x)).toBeCloseTo(y, 8)
     },
   )
 
@@ -141,9 +138,11 @@ describe('助手绘图的变量、选项与有效样本', () => {
       [1, time + 2],
       [2, time + 4],
     ]
-    expect(fitScatter(points, 'linear')).toEqual({ points, expression: `(y − ${time}) = 2x + 0` })
+    const fit = scatterCurve(points, 'linear')
+    expect(fit.expression).toBe(`(y − ${time}) = 2x + 0`)
+    for (const [x, y] of points) expect(fit.predict(x)).toBe(y)
     expect(
-      fitScatter(
+      scatterCurve(
         [
           [1, 3],
           [2, 5],

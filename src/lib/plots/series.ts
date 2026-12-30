@@ -28,7 +28,7 @@ import {
   type GroupedBarOptions,
 } from './seriesData'
 
-export function errorDescription(kind: ErrorSize) {
+function errorDescription(kind: ErrorSize) {
   if (kind === 'ci') return tx('各均值的 95% 置信区间', '95% CI for each mean')
   if (kind === 'se') return '±1 SE'
   return '±' + kind + ' SD'

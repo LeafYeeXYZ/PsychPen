@@ -29,7 +29,7 @@ export const fullSharing: Sharing = { filter: true, reports: true }
 export function limited(s: Sharing) {
   return !!s.variables || !s.filter || !s.reports
 }
-export const privatePrompt =
+const privatePrompt =
   '你是 PsychPen 心理统计助手。仅根据对话和获准的工作区摘要回答。用户只分享了部分信息，工具已关闭。按界面语言回答，引用用英文。保留数据原文，未执行的操作和未计算的数值不得虚构。'
 export function replyPrompt(privateMode: boolean) {
   const prompt = privateMode ? privatePrompt : systemPrompt

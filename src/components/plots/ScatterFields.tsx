@@ -2,21 +2,14 @@ import type { ReactNode } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
-import { normalAxis } from '../../lib/plots/options'
+import { defaultDotSize, normalAxis } from '../../lib/plots/options'
 import { Field } from '../controls/Form'
 import { differentFrom } from '../controls/formStore'
 import { Input, NumberInput } from '../controls/Inputs'
 import { Select } from '../controls/Select'
 import { VariableSelect } from '../widgets/VariableSelect'
 
-export type ScatterOptions = {
-  xVar: string
-  yVar: string
-  xLabel?: string
-  yLabel?: string
-  dotSize: number
-}
-export const dotSizes = { scatter: 7, qq: 7 }
+type PlotKind = 'scatter' | 'qq'
 
 function QuantileSelect(props: React.ComponentProps<typeof Select>) {
   const tr = useText()
@@ -37,7 +30,7 @@ function QuantileSelect(props: React.ComponentProps<typeof Select>) {
   )
 }
 
-export function AxisFields({ kind }: { kind: keyof typeof dotSizes }) {
+function AxisFields({ kind }: { kind: PlotKind }) {
   const tr = useText()
 
   const axes = ['x', 'y']
@@ -82,13 +75,7 @@ export function AxisFields({ kind }: { kind: keyof typeof dotSizes }) {
   )
 }
 
-export function ScatterFields({
-  kind,
-  children,
-}: {
-  kind: keyof typeof dotSizes
-  children?: ReactNode
-}) {
+export function ScatterFields({ kind, children }: { kind: PlotKind; children?: ReactNode }) {
   const tr = useText()
 
   return (
@@ -102,7 +89,7 @@ export function ScatterFields({
       >
         <NumberInput
           className="w-full!"
-          placeholder={tr('默认{0}', 'Default: {0}', dotSizes[kind])}
+          placeholder={tr('默认{0}', 'Default: {0}', defaultDotSize)}
           min={1}
           max={30}
           step={1}

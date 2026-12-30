@@ -1,5 +1,5 @@
 import { catalog, STATISTICS_SUB_PAGES_LABELS } from './catalog.ts'
-export { STATISTICS_SUB_PAGES_LABELS, STATISTICS_SUB_PAGES_MAP } from './catalog.ts'
+export { STATISTICS_SUB_PAGES_LABELS }
 
 interface MethodInfo {
   group: string

@@ -81,8 +81,14 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
 }
 
 /**
- * Use one numeric column per item. Indices in `reverse` start at 0.
- * 每道题一列数值，`reverse` 中的反向题索引从 0 开始。
+ * Estimate scale reliability and item discrimination. Each item's `citc` is its correlation
+ * with the sum of the other items.
+ *
+ * 估计量表信度和各题的区分度。每题的 `citc` 是该题得分与其余题目总分的相关系数。
+ * @param data - One column per item, with at least two items and three complete cases.
+ * 每题一列，至少两题、三条完整记录。
+ * @param options - Set the score bounds in `lower` and `upper`. Indices in `reverse` start at 0.
+ * 用 `lower` 和 `upper` 指定计分上下限。`reverse` 中的反向题索引从 0 开始。
  */
 export function itemAnalysis(
   data: number[][],
@@ -210,6 +216,12 @@ export function cronbachAlpha(items: number[][]) {
   return new AlphaReliability(items).alpha[0]
 }
 
+/**
+ * Estimate test–retest reliability as the Pearson correlation between two sets of scores.
+ * Keep participants in the same order. Scores must vary on both occasions.
+ *
+ * 用两次得分的 Pearson 相关系数估计重测信度。两列的被试顺序须一致，且每列得分都要有变异。
+ */
 export function testRetest(x: number[], y: number[]) {
   columns([x, y], 2, 2)
   return pairedCorrelation(x, y)
@@ -223,7 +235,13 @@ export function splitHalf(x: number[], y: number[]) {
   return spearmanBrown(testRetest(x, y))
 }
 
-/** Use one column per rater, with subjects in the same order. 每名评分者一列，各列的被试顺序须一致。 */
+/**
+ * Estimate interrater reliability from one column per rater, with subjects in the same order.
+ * The six ICCs cover models 1–3 for single ratings, then models 1–3 for mean ratings.
+ *
+ * 估计评分者间信度。每名评分者一列，各列的评分对象顺序须一致。
+ * 前三个组内相关系数对应单次评分，后三个对应平均评分，均按模型 1、2、3 排列。
+ */
 export function icc(ratings: number[][]) {
   columns(ratings, 2, 3)
   return intraclass(ratings)

@@ -8,7 +8,7 @@ import { barGroups } from './columns'
 import { checkRange, checkDistinct, type barLabels, type statistics } from './options'
 import { limitGroups } from './paper'
 
-export type Statistic = keyof ReturnType<typeof statistics>
+type Statistic = keyof ReturnType<typeof statistics>
 export interface Samples {
   type: 'peer' | 'independent'
   variables?: string[]
@@ -41,12 +41,6 @@ export interface GroupedBarOptions extends BarSettings {
   variables: string[]
   gLabel?: string[]
   iLabel?: string[]
-}
-
-// Keep rounded labels out of coordinate and error bar calculations.
-export function formatPlotValue(value: number | null | undefined) {
-  if (value == null) return '—'
-  return value && Math.abs(value) < 0.0001 ? value.toExponential(3) : String(+value.toFixed(4))
 }
 
 export function summarize(values: number[], statistic: Statistic) {

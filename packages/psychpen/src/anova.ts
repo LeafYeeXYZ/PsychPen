@@ -13,13 +13,26 @@ import { pairedDifference, sphericity } from './core/anova/repeated.ts'
 import { tx } from './locale.ts'
 import { checkpoint, columns, groupCodes, vector, type Group } from './validation.ts'
 
+/**
+ * Compare the means of two or more independent groups. Supply one group label per observation.
+ * `groupsMean` lists the means in the order of the sorted labels in `groups`.
+ *
+ * 用单因素方差分析比较两个或更多独立组的均值。每条观测对应一个组别标签。
+ * `groupsMean` 按 `groups` 中排序后的标签顺序列出各组均值。
+ */
 export function oneWayAnova(values: number[], groups: Group[]) {
   vector(values, 3)
   groupCodes(groups, values.length)
   return new OneWayAnova(values, groups)
 }
 
-/** Use one column per condition, with participants in the same order. 每个条件一列，各列的被试顺序须一致。 */
+/**
+ * Compare means across repeated measurements. Supply one column per condition in the same participant order.
+ * `pairs` gives unadjusted pairwise tests. With three or more conditions, `sphericity` includes sphericity corrections.
+ *
+ * 比较同一批被试在不同条件下的均值。每个条件一列，各列被试顺序须一致。
+ * `pairs` 给出未经多重比较校正的两两检验结果。有三个或更多条件时，`sphericity` 还会给出球形性校正结果。
+ */
 export function repeatedMeasuresAnova(samples: number[][]) {
   columns(samples, 2, 2)
   const model = new PeerAnova(samples)
@@ -45,6 +58,13 @@ function checkSize(k: number, m: number) {
     throw new RangeError(tx('两两比较超过 10000 对', 'Over 10,000 pairwise comparisons'))
 }
 
+/**
+ * Test two main effects and their interaction. Every combination of factor levels needs data,
+ * and the residual degrees of freedom must be positive. `simple` gives the simple effects.
+ *
+ * 检验两个因素的主效应及其交互作用。两个因素的每种水平组合都要有观测值，且残差自由度须大于零。
+ * `simple` 给出简单效应检验结果。
+ */
 export async function twoWayAnova(values: number[], factorA: Group[], factorB: Group[]) {
   vector(values)
   const a = groupCodes(factorA, values.length),
@@ -67,8 +87,11 @@ export async function twoWayAnova(values: number[], factorA: Group[], factorB: G
 }
 
 /**
- * Fit one between-subjects factor and one within-subjects factor, with one column per occasion.
- * 混合设计方差分析包含一个被试间因素和一个被试内因素，每个测量时点一列。
+ * Test whether changes across conditions differ by group. Supply one column per condition,
+ * with participants in the same order, and one group label per participant. Each group needs at least two participants.
+ *
+ * 用混合设计方差分析检验各组在不同条件下的变化是否有差异。每个条件一列，各列被试顺序须一致。
+ * 每名被试对应一个组别标签，每组至少两人。
  */
 export async function mixedAnova(samples: number[][], group: Group[]) {
   const n = columns(samples, 2, 2)
@@ -81,6 +104,13 @@ export async function mixedAnova(samples: number[][], group: Group[]) {
   return { levels, ...(await factorial(cells, true, checkpoint, samples[0][0])) }
 }
 
+/**
+ * Compare group means after adjusting for one or more covariates. Supply one column per covariate.
+ * `means` gives each group’s raw mean and its adjusted mean at the overall covariate means.
+ *
+ * 控制一个或多个协变量后比较各组均值。每个协变量占一列。
+ * `means` 给出各组的原始均值，以及将各协变量固定在全样本均值时的校正均值。
+ */
 export async function ancova(y: number[], groups: Group[], controls: number[][]) {
   const n = columns([y, ...controls], 2, 3)
   const { levels, codes } = groupCodes(groups, n)
@@ -88,7 +118,13 @@ export async function ancova(y: number[], groups: Group[], controls: number[][])
   return { levels, ...(await fitA(codes, levels.length, controls, y, checkpoint)) }
 }
 
-/** Supply covariate columns for MANCOVA. 传入协变量列可进行多元协方差分析。 */
+/**
+ * Compare groups on at least two outcomes, one column per outcome. Add covariate columns for MANCOVA.
+ * `mult` gives the joint tests and `uni` gives the test for each outcome.
+ *
+ * 同时比较各组在至少两个因变量上的差异，每个因变量占一列。传入协变量列可做多元协方差分析。
+ * `mult` 给出联合检验结果，`uni` 给出各因变量的单独检验结果。
+ */
 export async function manova(outcomes: number[][], groups: Group[], controls: number[][] = []) {
   const n = columns(outcomes, 2, 3)
   columns([...outcomes, ...controls])

@@ -1,6 +1,6 @@
-# PsychPen 使用手册
+# 快速开始（网页应用）
 
-[English](../README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../../README.zh-CN.md) · [开发和部署](development.md) · [参数与返回值](api.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能对照](benchmarks.md) · [更新记录](../../CHANGELOG.md)
+[English](../README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../../README.zh-CN.md) · [开发和部署](development.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能与精度](benchmarks.md) · [更新记录](../../CHANGELOG.md)
 
 ## 第一次使用
 
@@ -19,22 +19,15 @@
 
 ## 按任务查找
 
-| 任务                 | 操作说明                                                                                  |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| 准备数据             | [文件格式、导出、清除和隐私](data.md) · [缺失值、变量转换、筛选和表达式](variables.md)    |
-| 编排报告             | [Word、Markdown 与电子表格](publication.md)                                               |
-| 整理问卷             | [SAV 标签、量表计分、追踪核查与宽长表转换](study.md)                                      |
-| 绘图                 | [18 种统计图、误差棒、版式与导出](plots.md)                                               |
-| 回看与复算           | [恢复参数、批量复算和步骤迁移](records.md)                                                |
-| 选择统计方法         | [按研究问题选择方法](statistics.md)                                                       |
-| 比较频数、均值或秩   | [描述、χ²、Fisher、t 检验、秩检验与前提检验](basic-statistics.md)                         |
-| 比较多个条件和时间点 | [单因素、重复测量、混合设计、协方差与多元方差分析](anova.md)                              |
-| 解释变量关系         | [相关、回归、调节与中介](regression.md) · [路径与结构方程](factors.md#路径与结构方程模型) |
-| 分析嵌套或追踪数据   | [多层线性模型与线性混合效应模型](cluster-models.md)                                       |
-| 识别个体剖面         | [潜在剖面分析、类别比较与后验概率](cluster-models.md#潜在剖面分析)                        |
-| 检查量表             | [项目分析、评分一致性、信度、探索性因素分析、验证性因素分析与测量等价性](factors.md)      |
-| 不导入数据试用       | [样本量估计、统计量换算和抽样演示](tools.md)                                              |
-| 让助手协助分析       | [服务设置、隐私和分析请求](assistant.md)                                                  |
+| 使用指南                | 操作                                       |
+| ----------------------- | ------------------------------------------ |
+| [数据](data.md)         | 导入文件、核对数据、导出筛选后的记录       |
+| [AI 助手](assistant.md) | 配置服务、预览发送内容、核对引用来源       |
+| [变量](variables.md)    | 处理缺失值、量表计分、宽长转换、筛选数据   |
+| [统计](statistics.md)   | 选择方法、设置参数、解读结果               |
+| [绘图](plots.md)        | 选择图形、核对图表数据、保存图片           |
+| [工具](tools.md)        | 估算样本量、观察抽样分布、换算统计量和概率 |
+| [报告](reports.md)      | 对照结果、复算、编排和导出图表             |
 
 ## 在其他网址继续分析
 

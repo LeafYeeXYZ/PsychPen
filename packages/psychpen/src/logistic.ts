@@ -6,9 +6,13 @@ import { tx } from './locale.ts'
 import { choice, columns } from './validation.ts'
 
 /**
- * Estimate the ROC curve, DeLong standard error of the AUC and cutoff maximizing Youden’s J.
- * Code events as 1 and controls as 0. Tied pairs contribute 0.5 to the AUC numerator.
- * 估计 ROC 曲线、AUC 的 DeLong 标准误和约登指数最大的阈值。事件编码为 1，对照编码为 0。计算 AUC 时，每对同分配对在分子中计 0.5。
+ * Estimate the ROC curve, AUC, its DeLong standard error and the cutoff that maximizes Youden’s J.
+ * Code events as 1 and controls as 0, with at least two observations per class.
+ * Set `direction: 'low'` if lower scores indicate an event. Tied pairs contribute 0.5 to the AUC numerator.
+ *
+ * 估计 ROC 曲线、AUC 及其 DeLong 标准误，并找出约登指数最大的阈值。
+ * 事件记为 1，对照记为 0，每类至少两条观测。若得分越低越可能发生事件，设 `direction: 'low'`。
+ * 计算 AUC 时，若一例事件与一例对照得分相同，分子加 0.5。
  */
 export function roc(
   scores: number[],
@@ -114,8 +118,11 @@ export interface LogisticOptions {
 }
 
 /**
- * Supply predictor columns without an intercept. Binary models treat the second level as the event.
- * 按列传入预测变量，无需截距列。二元模型将第二个水平视为事件。
+ * Fit binary (default), ordinal or multinomial logistic regression and estimate odds ratios.
+ * Supply one column per predictor without an intercept. Binary models treat the second level as the event.
+ *
+ * 拟合二元（默认）、有序或多项逻辑回归，估计比值比。每个自变量传入一列，无需添加截距列。
+ * 二元模型将因变量的第二个水平视为事件。
  */
 export async function logisticRegression(
   x: number[] | number[][],

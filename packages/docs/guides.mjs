@@ -19,37 +19,25 @@ function navigation(lang) {
   const t = tr(lang)
   const base = prefix(lang)
   const groups = [
-    ['', [['', t('快速开始', 'Quick start')]]],
+    [
+      '',
+      [
+        ['', t('快速开始（网页应用）', 'Quick start (Web)')],
+        ['quick-start-library', t('快速开始（统计库）', 'Quick start (Library)')],
+        ['api', t('API 参考', 'API reference')],
+        ['benchmarks', t('性能与精度', 'Speed and accuracy')],
+      ],
+    ],
     [
       t('使用指南', 'User guide'),
       [
-        ['data', t('数据导入与导出', 'Import and export')],
-        ['variables', t('变量与数据处理', 'Prepare variables')],
-        ['study', t('问卷计分与追踪', 'Scoring and follow-up')],
-        ['plots', t('绘图', 'Plots')],
-        ['records', t('分析记录与复算', 'History and reruns')],
-        ['publication', t('报告编排与导出', 'Build and export reports')],
-        ['tools', t('实用工具', 'Statistical tools')],
+        ['data', t('数据', 'Data')],
         ['assistant', t('AI 助手', 'AI assistant')],
-      ],
-    ],
-    [
-      t('统计方法', 'Statistics'),
-      [
-        ['statistics', t('如何选择统计方法', 'Choose a method')],
-        ['basic-statistics', t('描述、差异和前提检验', 'Counts and tests')],
-        ['anova', t('方差分析', 'Analysis of variance')],
-        ['regression', t('相关、回归、中介与调节', 'Correlation and regression')],
-        ['cluster-models', t('多层、追踪与潜在剖面', 'Multilevel and profiles')],
-        ['factors', t('信度与因素分析', 'Reliability and factors')],
-      ],
-    ],
-    [
-      t('开发与参考', 'Library and reference'),
-      [
-        ['library', t('参数与返回值', 'Parameters and results')],
-        ['api', t('API 参考', 'API reference')],
-        ['benchmarks', t('性能与精度', 'Speed and accuracy')],
+        ['variables', t('变量', 'Variables')],
+        ['statistics', t('统计', 'Statistics')],
+        ['plots', t('绘图', 'Plots')],
+        ['tools', t('工具', 'Tools')],
+        ['reports', t('报告', 'Reports')],
       ],
     ],
   ]
@@ -57,8 +45,7 @@ function navigation(lang) {
     group,
     items: entries.map(([name, label]) => {
       const suffix = name ? name + '/' : ''
-      const stem = name === 'library' ? 'api' : name || 'README'
-      const file = name === 'api' ? null : base.slice(1) + stem + '.md'
+      const file = base.slice(1) + (name || 'README') + '.md'
       return { label, file, href: base + suffix, other: prefix(sibling(lang)) + suffix }
     }),
   }))
@@ -75,7 +62,7 @@ for (const [label, { title }] of Object.entries(catalog)) {
 }
 
 // The first link row serves GitHub readers. The site has its own localized header.
-function articleSource(file) {
+export function articleSource(file) {
   const blocks = readFileSync(join(root, file), 'utf8').trim().split(/\n\n+/)
   const navIndex = blocks[0].startsWith('# ') ? 1 : 0
   const links = blocks[navIndex]?.split(' · ') ?? []
@@ -115,22 +102,6 @@ function localLink(out, file, url, attribute) {
   return repo + (path === 'public/licenses' ? '/tree/main/' : '/blob/main/') + path + anchor
 }
 
-// Link API members in the library guide to the routes actually emitted by TypeDoc.
-function linkMembers(out, base, html) {
-  const links = new Map()
-  for (const kind of ['functions', 'classes']) {
-    const folder = base + 'api/' + kind + '/'
-    for (const name of readdirSync(join(out, folder.slice('/docs/'.length)))) {
-      const member = name.split('.').at(-1)
-      links.set(member, links.has(member) ? null : folder + name + '/')
-    }
-  }
-  return html.replace(/<code data-markdown="code">(\w+)<\/code>/g, (code, name) => {
-    const href = links.get(name)
-    return href ? `<a href="${href}">${code}</a>` : code
-  })
-}
-
 // Narrow screens group timings and absolute differences under each method.
 // Derive the labels from the same table headings in both languages.
 function benchmarkTable(table) {
@@ -151,7 +122,7 @@ function benchmarkTable(table) {
     })
 }
 
-function render(out, file, homeTitle) {
+function render(out, file, isHome) {
   const slug = new Slugger()
   const sections = []
   const headings = []
@@ -167,7 +138,7 @@ function render(out, file, homeTitle) {
     let title = ''
     // The repository needs its own task directory. On the site the chapter list replaces it.
     const source = articleSource(file)
-    const markdown = homeTitle
+    const markdown = isHome
       ? source.replace(/^## (?:按任务查找|Find a task)\n[\s\S]*?(?=^## )/m, '')
       : source
     const html = renderer
@@ -175,10 +146,7 @@ function render(out, file, homeTitle) {
       .html.replace(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/g, (_, level, content) => {
         const text = content.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')
         const id = slug.slug(text)
-        if (level === '1') {
-          title = homeTitle || text
-          return `<h1 id="${id}">${homeTitle || content}</h1>`
-        }
+        if (level === '1') title = text
         if (level === '2' || level === '3') headings.push([id, text])
         if (level === '2') sections.push([id, text])
         return `<h${level} id="${id}">${content}</h${level}>`
@@ -188,7 +156,6 @@ function render(out, file, homeTitle) {
     if (!title) throw new Error('Missing title in ' + file)
     const base = posix.dirname(file) + '/'
     let content = html
-    if (file === base + 'api.md') content = linkMembers(out, '/' + base, html)
     if (file === base + 'benchmarks.md')
       content = html.replace(/<table\b[\s\S]*?<\/table>/g, benchmarkTable)
     return { html: content, sections, headings, title }
@@ -263,6 +230,9 @@ ${toc}
 function apiEntries(out, href) {
   const folder = join(out, href.slice('/docs/'.length))
   const entries = []
+  const home = readFileSync(join(folder, 'index.html'), 'utf8')
+  for (const [, id, title] of home.matchAll(/<h[23] id="([^"]+)"[^>]*>([^<]+)<a /g))
+    entries.push([title, 'API', href + '#' + id])
   for (const kind of readdirSync(folder, { withFileTypes: true })) {
     if (!kind.isDirectory() || kind.name === 'assets') continue
     for (const name of readdirSync(join(folder, kind.name))) {
@@ -276,18 +246,16 @@ export function guides(out) {
   for (const lang of languages) {
     const groups = navigation(lang)
     const items = groups.flatMap((section) => section.items)
-    for (const { file, href } of items) {
-      if (file) pages.set(file, href)
-    }
+    for (const { file, href } of items) pages.set(file, href)
     const index = []
     for (const item of items) {
       const { label, file, href } = item
       index.push([label, '', href])
-      if (!file) {
+      if (href === prefix(lang) + 'api/') {
         index.push(...apiEntries(out, href))
         continue
       }
-      const content = render(out, file, href === prefix(lang) ? label : '')
+      const content = render(out, file, href === prefix(lang))
       for (const [id, text] of content.headings)
         index.push([methodNames.get(text) ?? text, label, href + '#' + id])
       const dest = join(out, href.slice('/docs/'.length))
@@ -299,5 +267,5 @@ export function guides(out) {
       JSON.stringify(index),
     )
   }
-  console.log(`Guides · ${pages.size} Markdown pages`)
+  console.log(`Guides · ${pages.size} chapters`)
 }

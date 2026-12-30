@@ -4,19 +4,21 @@ import { useData } from '../src/hooks/useData'
 import { PLOTS_SUB_PAGES_LABELS as P, useNav } from '../src/hooks/useNav'
 import { requestPlot, usePlotRequest } from '../src/hooks/usePlotRequest'
 import { splitGroups } from '../src/lib/calculates/groups'
+import { plotFields } from '../src/lib/plots/fields'
+import { numberLabel } from '../src/lib/plots/paper'
+import { plotSchemas } from '../src/lib/plots/schema'
 import {
   barData,
   matrixData,
-  formatPlotValue,
   lineData,
   summarize,
   type LineOptions,
 } from '../src/lib/plots/seriesData'
 import { prepareAction } from '../src/tools/dataActions'
 import { Funcs } from '../src/tools/enum'
-import { plotSchemas, plotTool } from '../src/tools/plots'
+import { plotTool } from '../src/tools/plots'
 import { currentPlot, preparePlot } from '../src/tools/plots/current'
-import { executePlot, plotFields } from '../src/tools/plots/execute'
+import { executePlot } from '../src/tools/plots/execute'
 import type { DataRow, Variable } from '../src/types'
 
 const cols: Variable[] = [
@@ -310,9 +312,9 @@ describe('绘图数据', () => {
     expect(series[0].bars[0].mean).toBe(2e-8)
     expect(series[0].bars[0].sd).toBeGreaterThan(0)
     expect(summarize([1e-8, 3e-8], 'mean')).toBe(2e-8)
-    expect(formatPlotValue(2e-8)).toBe('2.000e-8')
-    expect(formatPlotValue(Math.sqrt(8))).toBe('2.8284')
-    expect(formatPlotValue(undefined)).toBe('—')
+    expect(numberLabel(2e-8, 3)).toBe('2.000e-8')
+    expect(numberLabel(Math.sqrt(8), 4)).toBe('2.8284')
+    expect(numberLabel(NaN)).toBe('—')
   })
   it('空样本、重复变量、异常标签和错误的坐标轴范围明确报错', () => {
     expect(() => barData([], { type: 'peer', ...paired, label: 'both', error: 1 })).toThrow('完整')

@@ -8,8 +8,11 @@ import { spread } from './core/moments.ts'
 import { vector } from './validation.ts'
 
 /**
- * Sample variance uses n − 1 as the divisor. Quartiles use linear interpolation.
- * 样本方差以 n − 1 为分母，四分位数采用线性插值。
+ * Summarize one column of finite values. Quartiles use linear interpolation.
+ * Sample variance uses n − 1 as the divisor. With one observation, both `variance` and `sd` are `NaN`.
+ *
+ * 汇总一列有限数值，按线性插值计算四分位数。样本方差以 n − 1 为分母。
+ * 只有一个观测值时，方差 `variance` 和标准差 `sd` 均为 `NaN`。
  */
 export function describe(values: number[]) {
   vector(values)

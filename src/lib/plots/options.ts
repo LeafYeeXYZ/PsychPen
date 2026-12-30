@@ -17,6 +17,7 @@ export const barLabels = (tr: Translate = tx) =>
     none: tr('隐藏数据标签', 'Hide data labels'),
   }) as const
 
+export const defaultDotSize = 7
 export const errorMultipliers = [1.96, 2.58, 3, 2, 1, 0] as const
 
 export const statisticOptions = (tr: Translate) =>

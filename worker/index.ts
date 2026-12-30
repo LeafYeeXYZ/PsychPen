@@ -1,3 +1,17 @@
+const chapterRedirects = new Map([
+  ['guide', ''],
+  ['library', 'api/'],
+  ['study', 'variables/'],
+  ['methods', 'statistics/'],
+  ['basic-statistics', 'statistics/'],
+  ['anova', 'statistics/'],
+  ['regression', 'statistics/'],
+  ['cluster-models', 'statistics/'],
+  ['factors', 'statistics/'],
+  ['records', 'reports/'],
+  ['publication', 'reports/'],
+])
+
 // Only asset misses reach the Worker. A 404 must never inherit the asset cache lifetime.
 export default {
   fetch(request: Request) {
@@ -5,8 +19,13 @@ export default {
     if (request.method === 'GET' || request.method === 'HEAD') {
       const path = url.pathname
         .replace(/^\/docs\/en(?:\/|$)/, '/docs/')
-        .replace(/^(\/docs\/(?:zh-CN\/)?)guide(?:\/index\.html|\/)?$/, '$1')
-        .replace(/^(\/docs\/(?:zh-CN\/)?)methods(?:\/index\.html|\/)?$/, '$1statistics/')
+        .replace(
+          /^(\/docs\/(?:zh-CN\/)?)([a-z-]+)(?:\/index\.html|\/)?$/,
+          (original, base, chapter) => {
+            const target = chapterRedirects.get(chapter)
+            return target === undefined ? original : base + target
+          },
+        )
       const old =
         /^\/docs\/(zh-CN\/)?(performance|verification|development)(?:\/index\.html|\/)?$/.exec(path)
       if (old) {

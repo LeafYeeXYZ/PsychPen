@@ -121,7 +121,7 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 ## 文档
 
-在 `packages/docs/guides.mjs` 登记手册章节，在 `docs/` 编辑英文 Markdown，在 `docs/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。[API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[参数与返回值](api.md)。
+在 `packages/docs/guides.mjs` 登记手册章节，在 `docs/` 编辑英文 Markdown，在 `docs/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。修改 API 时同步更新中英文 [API 首页](api.md)。TypeDoc 根据首页、`packages/psychpen` 的公开导出和 JSDoc 生成 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
 
 开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
 

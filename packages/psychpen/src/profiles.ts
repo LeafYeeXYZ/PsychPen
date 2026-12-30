@@ -15,8 +15,13 @@ export interface ProfileOptions {
 }
 
 /**
- * Fit Gaussian latent profiles with diagonal within-class covariance matrices. Class labels start at 1.
- * 拟合类内协方差矩阵为对角阵的高斯潜在剖面模型。类别编号从 1 开始。
+ * Fit Gaussian latent profiles with uncorrelated indicators within each class. Supply one
+ * column per indicator. Set `selected` to choose the class count or omit it to minimize BIC.
+ * Each row of `posterior` gives one person’s class probabilities. `membership` starts at 1.
+ *
+ * 拟合高斯潜在剖面模型。每个指标一列，假定同一类别内各指标互不相关。
+ * 用 `selected` 指定类别数，省略时选取 BIC 最小的模型。
+ * `posterior` 的每一行给出一个人属于各类的概率。`membership` 中的类别编号从 1 开始。
  */
 export function latentProfiles(data: number[][], options: ProfileOptions = {}) {
   const {

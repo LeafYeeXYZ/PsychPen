@@ -80,9 +80,13 @@ function validateModel({ group, estimator, missing }: ModelOptions) {
 }
 
 /**
- * Single-group WLSMV uses Delta parameterization with marker indicators.
- * Multigroup WLSMV uses Theta and initially fixes factor variances to 1 for identification.
- * 单组 WLSMV 采用 Delta 参数化，以标记指标识别模型。多组 WLSMV 采用 Theta 参数化，初始模型将因子方差固定为 1 以识别模型。
+ * Fit a confirmatory factor model to one record per participant. Set `group` to the grouping
+ * column name to test measurement invariance. With WLSMV, a single group uses Delta with
+ * marker indicators. Multiple groups use Theta with factor variances initially fixed at 1.
+ *
+ * 做验证性因素分析时，每名被试传入一条记录。用 `group` 指定分组列名，可检验组间测量等价性。
+ * 使用 WLSMV 时，单组模型采用 Delta 参数化，以每个因子的首题定标。
+ * 多组模型采用 Theta 参数化，初始模型将各因子的方差固定为 1。
  */
 export function cfa<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
@@ -166,7 +170,11 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
 
 /**
  * Fit a path model for observed variables or a structural equation model with latent variables.
+ * In `equations`, list the predictors for each outcome. `paths` gives regression coefficients
+ * and `effects` gives indirect and total effects.
+ *
  * 拟合观测变量路径模型或含潜变量的结构方程模型。
+ * 在 `equations` 中为每个因变量列出预测变量。`paths` 给出回归系数，`effects` 给出间接效应和总效应。
  */
 export function sem<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],

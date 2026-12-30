@@ -6,8 +6,11 @@ import { choice } from './validation.ts'
 export type Correction = 'none' | 'bonferroni' | 'holm' | 'BH'
 
 /**
- * Adjust p-values for multiple tests. With `family: 'valid'`, count only finite p-values.
- * 校正多重检验的 p 值。设为 `family: 'valid'` 时，仅将有限的 p 值计入检验总数。
+ * Adjust p-values in input order. The default method (`'none'`) leaves them unchanged.
+ * Corrections count all planned tests unless you pass `'valid'` to count only finite p-values.
+ *
+ * 按输入顺序返回多重检验校正后的 p 值。默认不校正（`'none'`）。
+ * 校正时默认按计划检验总数计算。第三个参数传入 `'valid'` 时，只计入 p 值为有限数的检验。
  */
 export function adjustPValues(
   values: number[],

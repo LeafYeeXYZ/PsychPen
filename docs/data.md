@@ -1,6 +1,6 @@
 [User guide](README.md) · [简体中文](zh-CN/data.md)
 
-# Import and export data
+# Data
 
 Use **Import data** or drop a file onto the opening screen.
 
@@ -20,7 +20,7 @@ Check row and column counts before analysis. Look for numbers imported as text a
 
 ## Save or replace a dataset
 
-**Export data** saves the processed rows that pass the current filter. Choose XLSX, CSV, Numbers or JSON. Keep the original file for [rerunning analyses](records.md).
+**Export data** saves the processed rows that pass the current filter. Choose XLSX, CSV, Numbers or JSON. Keep the original file for [rerunning analyses](reports.md#analysis-history).
 
 Clearing or replacing a dataset removes its settings and analysis history. Export the results you need first.
 

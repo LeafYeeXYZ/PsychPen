@@ -91,7 +91,7 @@ Run `node packages/psychpen/tests/plotReference.ts` with local R to compare the 
 
 ## Documentation
 
-Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `docs/` and Simplified Chinese Markdown in `docs/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/api/) from public entry points and JSDoc in `packages/psychpen`. Keep [parameters and results](api.md) in sync with the API.
+Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `docs/` and Simplified Chinese Markdown in `docs/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. Edit the [API overview](api.md) in both languages. TypeDoc combines it with the public exports and JSDoc in `packages/psychpen` to build the [API reference](https://psychpen.leaf.place/docs/api/).
 
 Development and release checks stay in the repository. `pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
 

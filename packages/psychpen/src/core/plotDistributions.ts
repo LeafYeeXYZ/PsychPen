@@ -3,6 +3,11 @@ import { vector } from '../validation.ts'
 import { mean, quantile, sortedCopy, std } from './base.ts'
 import { p2t, p2z } from './distribution/index.ts'
 
+/**
+ * Return the sample size, mean and sample standard deviation. For a single observation, `sd` is `undefined`.
+ *
+ * 返回样本量、均值和样本标准差。只有一个观测值时，`sd` 为 `undefined`。
+ */
 export function meanSummary(sample: number[]) {
   vector(sample)
   const n = sample.length
@@ -33,6 +38,13 @@ export function meanError(n: number, sd: number | undefined, kind: ErrorSize) {
   return (sd / Math.sqrt(n)) * (kind === 'ci' ? p2t(0.05, n - 1) : 1)
 }
 
+/**
+ * Return the lower whisker, Q1, median, Q3 and upper whisker in `box`.
+ * Whiskers stop at the outermost observations within 1.5 IQR of the box. Values beyond them appear in `outliers`.
+ *
+ * `box` 依次给出下须端点、第一四分位数、中位数、第三四分位数和上须端点。
+ * 从箱体两端向外各延伸 1.5 倍四分位距，范围内的最小值和最大值为须的端点，范围外的值列入 `outliers`。
+ */
 export function boxSummary(values: number[]) {
   if (!values.length || !values.every(Number.isFinite))
     throw new Error(
@@ -53,6 +65,15 @@ export function boxSummary(values: number[]) {
   }
 }
 
+/**
+ * Return 4 to 1,000 points for a Q–Q plot and two quartile pairs for its reference line.
+ * Each sample needs at least two observations. Pass `null` for one axis to use standard normal quantiles.
+ *
+ * 返回 Q–Q 图上的 4 至 1,000 个点，以及确定参考线的两对四分位数。
+ * 每个样本至少需要两个观测值。将其中一个样本设为 `null`，该轴就使用标准正态分布的分位数。
+ * @param scale - Standardize each sample using its mean and sample SD. Requires positive SD.
+ * 设为 `true` 时，按各样本的均值和样本标准差分别做标准化。此时标准差须大于零。
+ */
 export function quantilePairs(
   a: number[] | null,
   b: number[] | null,
@@ -90,7 +111,10 @@ export function quantilePairs(
 
 /**
  * Return counts and densities for equal-width, left-closed bins. Only the last includes its right endpoint.
+ * Set either `bins` or `width`, or omit both for automatic binning. The limit is 200 bins.
+ *
  * 返回等宽分箱的频数和密度。各箱均包含左端点，仅最后一箱包含右端点。
+ * 可指定箱数 `bins` 或组距 `width`，两者都省略时自动分箱。最多分 200 箱。
  */
 export function histogram(values: number[], options: { bins?: number; width?: number } = {}) {
   vector(values)
@@ -158,8 +182,10 @@ export function histogram(values: number[], options: { bins?: number; width?: nu
 }
 
 /**
- * Estimate density with a Gaussian kernel. The default bandwidth uses a robust normal reference rule.
- * 用高斯核估计密度。默认按稳健的正态参考法选取带宽。
+ * Estimate a Gaussian kernel density from at least two observations. The default bandwidth
+ * uses the sample SD and interquartile range. Supply a positive bandwidth if all values are equal.
+ *
+ * 用至少两个观测值做高斯核密度估计。默认根据样本标准差和四分位距选取带宽。所有值相同时，须指定正带宽。
  */
 export function densityCurve(sample: number[], bandwidth?: number) {
   vector(sample, 2)
@@ -217,8 +243,11 @@ export function densityCurve(sample: number[], bandwidth?: number) {
 
 /**
  * Return response proportions and bar endpoints for a diverging Likert chart.
+ * Use 2 to 9 consecutive integer scores, defaulting to 1 through 5.
  * With an odd number of levels, the middle category straddles zero symmetrically.
- * 返回李克特量表发散条形图的各级应答比例和条形端点。等级数为奇数时，中间等级在零点两侧各占一半。
+ *
+ * 返回李克特量表发散条形图中各等级的作答比例和条形端点。
+ * 量表可设 2 至 9 个等级，按连续整数计分，默认为 1 至 5 分。等级数为奇数时，中间等级在零点两侧各占一半。
  */
 export function likertSummary(values: number[], first = 1, levels = 5) {
   vector(values)

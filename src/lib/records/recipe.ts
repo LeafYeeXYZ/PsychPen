@@ -58,7 +58,7 @@ async function sourceDigest(data: DataRow[], names: string[]) {
   }
   return digest(JSON.stringify([names, parts]))
 }
-export function settings(cols: Variable[]): ColumnSetting[] {
+function settings(cols: Variable[]): ColumnSetting[] {
   return cols
     .filter(
       (c) =>

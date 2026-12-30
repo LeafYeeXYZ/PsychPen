@@ -4,7 +4,8 @@ import { join, resolve } from 'node:path'
 
 import { Application, Comment } from 'typedoc'
 
-import { alternate, library, pkg, prefix, repo, root, sibling, tools, tr } from './paths.mjs'
+import { articleSource } from './guides.mjs'
+import { alternate, library, pkg, prefix, repo, root, sibling, site, tools, tr } from './paths.mjs'
 
 function revision() {
   try {
@@ -16,6 +17,25 @@ function revision() {
   } catch {
     return 'main'
   }
+}
+
+// Link the function names in the tables to the routes actually emitted by TypeDoc.
+function linkMembers(folder, html) {
+  const links = new Map()
+  for (const kind of ['functions', 'classes']) {
+    for (const name of readdirSync(join(folder, kind))) {
+      const member = name.split('.').at(-1)
+      links.set(member, links.has(member) ? null : kind + '/' + name + '/')
+    }
+  }
+  // Option names such as "mode" can also be function names.
+  return html.replace(/(<tr>\s*<td>)<code>(\w+)(?:\.(\w+))?<\/code>/g, (_, cell, name, method) => {
+    const href = links.get(name)
+    if (!href) throw new Error('Unknown or ambiguous API member: ' + name)
+    const anchor = method ? '#' + method.toLowerCase() : ''
+    const label = method ? name + '.' + method : name
+    return `${cell}<a href="${href}${anchor}"><code>${label}</code></a>`
+  })
 }
 
 export async function reference(out, lang) {
@@ -33,26 +53,15 @@ export async function reference(out, lang) {
     disableGit: true,
     gitRevision: revision(),
     sourceLinkTemplate: repo + '/blob/{gitRevision}/packages/psychpen/src/{path}#L{line}',
-    // Localize navigation and controls, keeping TypeDoc's API terminology in English.
-    lang: lang === 'zh' ? 'zh-CN' : 'en',
+    lang,
     locales: {
-      'zh-CN': {
-        theme_settings: '设置',
+      zh: {
+        theme_returns: '返回值',
+        theme_on_this_page: '本页目录',
         theme_theme: '主题',
         theme_os: '跟随系统',
-        theme_light: '浅色',
-        theme_dark: '深色',
-        theme_on_this_page: '本页目录',
-        theme_copy: '复制',
-        theme_copied: '已复制',
-        theme_menu: '菜单',
-        theme_permalink: '永久链接',
-        theme_loading: '加载中…',
-        theme_search: '搜索',
-        theme_search_placeholder: '搜索文档',
         theme_preparing_search_index: '正在准备搜索索引…',
-        theme_search_index_not_available: '搜索索引不可用',
-        theme_search_no_results_found_for_0: '未找到与 {0} 匹配的结果',
+        theme_loading: '加载中…',
       },
     },
     includeHierarchySummary: false,
@@ -72,7 +81,10 @@ export async function reference(out, lang) {
   })
   const project = await app.convert()
   if (!project) throw new Error('TypeDoc conversion failed')
-  const introduction = readFileSync(join(tools, `api.${lang}.md`), 'utf8')
+  const introduction = articleSource(base.slice(1) + 'api.md')
+    .replace(/^# .+\n+/, '')
+    .replaceAll(site + path, path)
+    .replaceAll('](plots.md)', `](${base}plots/)`)
   project.comment = new Comment([{ kind: 'text', text: introduction }])
   app.validate(project)
   const entries = Object.keys(pkg.exports).map((key) => (key === '.' ? pkg.name : key.slice(2)))
@@ -116,7 +128,7 @@ export async function reference(out, lang) {
         '</head>',
         `<link rel="icon" href="/psychpen.svg">${alternate(lang, path + route, other + route)}</head>`,
       )
-    writeFileSync(file, html)
+    writeFileSync(file, route ? html : linkMembers(folder, html))
     pages++
   }
   if (script) writeFileSync(join(out, 'assets/typedoc-theme.js'), script)

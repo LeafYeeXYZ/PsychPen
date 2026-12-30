@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { plotSchema } from '../../lib/plots/schema'
 import { defineTool } from '../defineTool'
 import { Funcs } from '../enum'
-export { plotSchemas } from '../../lib/plots/schema'
+
 export const plotTool = defineTool(
   Funcs.CREATE_PLOT,
   '绘制图表',

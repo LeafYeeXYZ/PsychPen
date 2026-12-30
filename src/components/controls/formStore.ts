@@ -2,7 +2,7 @@ import { tx } from '../../lib/locale'
 
 type Key = string | number
 export type Name = Key | readonly Key[]
-export type ReadField = (name: Name) => unknown
+type ReadField = (name: Name) => unknown
 
 export interface Rule {
   required?: boolean

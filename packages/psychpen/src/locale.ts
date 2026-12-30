@@ -3,7 +3,11 @@ export type Translate = (zh: string, en: string, ...values: unknown[]) => string
 
 let current: Language = 'en'
 
-/** Set the diagnostic language for this JavaScript realm. 设置当前 JavaScript 运行环境的诊断消息语言。 */
+/**
+ * Messages default to English. Pass `'zh'` for Chinese. Set the language separately in each Worker.
+ *
+ * 提示信息默认用英文。传入 `'zh'` 可切换为中文。每个 Worker 需单独设置。
+ */
 export function setMessageLanguage(language: Language) {
   current = language
 }

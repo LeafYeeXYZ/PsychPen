@@ -14,7 +14,7 @@ interface Draft {
   applied?: PlotValues
   dirty: boolean
 }
-export type PlotSource = Pick<
+type PlotSource = Pick<
   Entry,
   'recipe' | 'study' | 'revision' | 'created' | 'app' | 'columns' | 'inputRows' | 'complete'
 > & { page: Page }

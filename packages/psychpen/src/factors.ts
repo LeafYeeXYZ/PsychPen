@@ -18,8 +18,11 @@ export interface EFAOptions {
 }
 
 /**
- * Use one column per item. Omit `factors` to select the factor count by parallel analysis.
- * 每道题一列。省略 `factors` 时用平行分析确定因子数。
+ * Run exploratory factor analysis on one column per item. Omit `factors` to select the count
+ * by parallel analysis. Each row of `loadings` gives one item's loadings across factors.
+ *
+ * 做探索性因素分析时，每道题传入一列得分。省略 `factors` 时用平行分析确定因子数。
+ * `loadings` 的每一行给出一道题在各因子上的载荷。
  */
 export function efa(items: number[][], options: EFAOptions = {}) {
   columns(items, 3, items.length + 1)
@@ -60,6 +63,13 @@ export function efa(items: number[][], options: EFAOptions = {}) {
   return { ...result, loadings: result.items.map((row) => row.slice(3)) }
 }
 
+/**
+ * Estimate McDonald’s total ω from at least three item columns, with more complete cases than items.
+ * `value` is the reliability estimate. A −1 in `keys` means the model reversed that item.
+ *
+ * 估计 McDonald 总 ω 系数。每题一列，至少三题，完整作答人数须多于题数。
+ * `value` 是信度估计值，`keys` 中的 −1 表示模型将该题按反向计分处理。
+ */
 export function omegaTotal(items: number[][], factors?: number) {
   columns(items, 3, items.length + 1)
   if (factors !== undefined && !Number.isInteger(factors))

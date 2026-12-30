@@ -90,7 +90,7 @@ function value(cell: Cell | undefined) {
   return undefined
 }
 
-export function correlationTable(
+function correlationTable(
   p: Paper,
   pairs: ResultTable,
   variables: string[],

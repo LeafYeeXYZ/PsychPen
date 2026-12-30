@@ -1,103 +1,150 @@
-[Home](../README.md) · [简体中文](zh-CN/api.md) · [API reference](https://psychpen.leaf.place/docs/api/) · [npm](https://www.npmjs.com/package/psychpen) · [Benchmarks](benchmarks.md)
+[Home](../README.md) · [简体中文](zh-CN/api.md) · [Quick start (Library)](quick-start-library.md) · [API reference](https://psychpen.leaf.place/docs/api/) · [npm](https://www.npmjs.com/package/psychpen) · [Benchmarks](benchmarks.md)
 
-# PsychPen parameters and results
-
-Install with `npm install psychpen`. The library supports Node.js 20+ and browsers with ES2023 support. The root entry point is `psychpen`. Submodule paths use `psychpen/<module>`.
-
-## Inputs and results
-
-- Each numeric variable is a `number[]`. Multiple predictors use one array per column. Match observations by index. Independent samples can have different lengths.
-- Supply finite numbers. Drop incomplete pairs together. CFA and SEM accept arrays of records and use listwise deletion by default. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
-- Predictor and item indices start at zero. Group labels are strings or numbers. Logistic regression uses ascending order unless you specify `levels`.
-- The t-test defaults are `mu` = 0, `alpha` = .05 and `alternative` = `'two.sided'`. Use `'less'` or `'greater'` for one-sided tests. Results use unrounded numbers. Intervals list the lower bound first.
-- A trailing `?` indicates an optional parameter. Async functions return a Promise. Run large synchronous models in a Worker to keep a browser interface responsive.
-- `setMessageLanguage` controls diagnostic messages for the current thread. Supported languages are `en` (default) and `zh`.
+# PsychPen API reference
 
 ## Methods
 
-| Module          | Function                       | Parameters                                 | Inputs and results                                                                                                                                                                  |
-| --------------- | ------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `descriptive`   | `describe`                     | `values`                                   | Sample size, missing-free numeric summaries, quartiles, mean and sample SD.                                                                                                         |
-| `descriptive`   | `kmeans1d`                     | `values`, `k`                              | Since 3.25.0. Returns group labels in input order, with 0 for the lowest group. Equal values stay together.                                                                         |
-| `categorical`   | `frequencies`                  | `values`, `weights?`                       | Returns a Map in order of first occurrence. Counts are nonnegative integers.                                                                                                        |
-| `categorical`   | `goodnessOfFit`                | `observed`, `weights?`                     | Pearson goodness of fit. Expected proportions default to equal weights.                                                                                                             |
-| `categorical`   | `chiSquare`                    | `observed`                                 | Tests independence. For 2 × 2 tables, association includes φ and the two-sided Fisher p-value.                                                                                      |
-| `categorical`   | `mcnemar`                      | `b`, `c`                                   | Enter the two discordant counts. Returns null if both are zero.                                                                                                                     |
-| `tests`         | `oneSampleTTest`               | `x`, `options?`                            | Use mu for the null mean. Default 0.                                                                                                                                                |
-| `tests`         | `independentTTest`             | `x`, `y`, `options?`                       | Pooled variance. The difference is the mean of x minus the mean of y.                                                                                                               |
-| `tests`         | `pairedTTest`                  | `x`, `y`, `options?`                       | Tests the mean of x − y. Keep participants in the same order.                                                                                                                       |
-| `tests`         | `welchTTest`                   | `x`, `y`, `options?`                       | Unequal variances with Welch–Satterthwaite degrees of freedom.                                                                                                                      |
-| `tests`         | `shapiroWilk`                  | `x`                                        | Shapiro–Wilk normality test for 3–5,000 observations.                                                                                                                               |
-| `tests`         | `kolmogorovSmirnov`            | `x`, `alpha?`                              | Normality test with the Lilliefors correction.                                                                                                                                      |
-| `tests`         | `kurtosisTest`, `skewnessTest` | `x`                                        | Standardized tests of kurtosis and skewness.                                                                                                                                        |
-| `tests`         | `levene`                       | `values`, `groups`, `center?`              | Use mean or median for the group center.                                                                                                                                            |
-| `anova`         | `oneWayAnova`                  | `values`, `groups`                         | One numeric outcome and one group label per observation.                                                                                                                            |
-| `anova`         | `welchAnova`                   | `samples`                                  | Independent group samples. Use `compare` for Games–Howell.                                                                                                                          |
-| `anova`         | `repeatedMeasuresAnova`        | `samples`                                  | One column per condition. Returns pairs and, for three or more waves, sphericity results.                                                                                           |
-| `anova`         | `twoWayAnova` (async)          | `values`, `factorA`, `factorB`             | Main effects and interaction in main, simple effects in simple.                                                                                                                     |
-| `anova`         | `mixedAnova` (async)           | `samples`, `group`                         | One between-subjects factor, one within-subjects factor.                                                                                                                            |
-| `anova`         | `ancova` (async)               | `y`, `groups`, `controls`                  | Covariate-adjusted group means and tests.                                                                                                                                           |
-| `anova`         | `manova` (async)               | `outcomes`, `groups`, `controls?`          | Multivariate tests in mult and univariate tests in uni. Add covariates for MANCOVA.                                                                                                 |
-| `ranks`         | `mannWhitney`, `wilcoxon`      | `x`, `y`, `alternative?`                   | Independent U and paired signed-rank tests. The optional third argument sets the alternative.                                                                                       |
-| `ranks`         | `kruskalWallis`, `friedman`    | `samples`                                  | Use separate samples for Kruskal–Wallis and paired columns for Friedman.                                                                                                            |
-| `correlation`   | `pearson`                      | `x`, `y`, `alpha?`                         | Pearson `r` and two-sided `p`. The Fisher interval requires at least four pairs.                                                                                                    |
-| `correlation`   | `spearman`                     | `x`, `y`                                   | Spearman `rho` and two-sided `p`. Ties receive average ranks.                                                                                                                       |
-| `correlation`   | `partialCorrelation`           | `x`, `y`, `controls`                       | Partial r controlling for one or more columns.                                                                                                                                      |
-| `correlation`   | `compareCorrelations`          | `first`, `second`                          | Each group supplies two paired columns. Fisher’s z compares the independent correlations, first minus second.                                                                       |
-| `regression`    | `linearRegression`             | `x`, `y`                                   | `x` accepts one or more predictor columns. Coefficients list the intercept first. `calc` predicts responses. `diagnostics` provides HC3 standard errors and influence measures.     |
-| `regression`    | `hierarchicalRegression`       | `blocks`, `y`                              | Enter predictor blocks in order. Read models and r2Changes.                                                                                                                         |
-| `regression`    | `stepwiseRegression`           | `predictors`, `y`, `method?`, `threshold?` | Choose forward, backward or both. Default is both at .05.                                                                                                                           |
-| `logistic`      | `logisticRegression` (async)   | `x`, `y`, `options?`                       | The second level is the binary event. Use kind and levels for ordinal or multinomial models.                                                                                        |
-| `logistic`      | `roc`                          | `scores`, `events`, `options?`             | Code events as 1, controls as 0. Returns AUC, DeLong SE and Youden cutoff.                                                                                                          |
-| `mediation`     | `mediation`                    | `x`, `m`, `y`, `options?`                  | Returns direct, indirect and total effects. Set bootstrap for percentile intervals.                                                                                                 |
-| `mediation`     | `multipleMediation`            | `x`, `mediators`, `y`, `options?`          | Parallel by default. Set serial to true for ordered paths or group for contrasts.                                                                                                   |
-| `regression`    | `moderation`                   | `x`, `w`, `y`, `options?`                  | Returns simple slopes and Johnson–Neyman regions for continuous moderators.                                                                                                         |
-| `mediation`     | `moderatedMediation`           | `x`, `m`, `y`, `w`, `options?`             | Set stage to first or second. Read the index and conditional indirect effects.                                                                                                      |
-| `mixed`         | `linearMixedModel`             | `y`, `group`, `options?`                   | `group` identifies clusters with a random intercept. Options include `fixed`, `randomSlope`, `ar1Time` and `method`. Returns fixed effects, variance components and null-model ICC. |
-| `reliability`   | `icc`                          | `ratings`                                  | Single and average measures for ICC models 1, 2 and 3.                                                                                                                              |
-| `reliability`   | `kappa`                        | `counts`, `weight?`                        | Use the same category order in both margins of the count table.                                                                                                                     |
-| `reliability`   | `itemAnalysis`                 | `data`, `options`                          | Set scale bounds in `lower` and `upper`. Optional `reverse` lists zero-based reverse item indices.                                                                                  |
-| `reliability`   | `testRetest`                   | `x`, `y`                                   | Test–retest reliability coefficient.                                                                                                                                                |
-| `reliability`   | `splitHalf`                    | `x`, `y`                                   | Spearman–Brown corrected reliability.                                                                                                                                               |
-| `reliability`   | `cronbachAlpha`                | `items`                                    | Cronbach’s α.                                                                                                                                                                       |
-| `factors`       | `omegaTotal`                   | `items`, `factors?`                        | Read value for total ω and keys for item directions.                                                                                                                                |
-| `factors`       | `efa`                          | `items`, `options?`                        | One column per item. Set factors or use parallel analysis. Loadings are arranged by item and factor.                                                                                |
-| `sem`           | `cfa`                          | `rows`, `options`                          | Returns fit, loadings and measurement quality. Add group to test invariance.                                                                                                        |
-| `sem`           | `sem`                          | `rows`, `options`                          | Each equation maps one outcome to its predictors. Omit factors for observed-variable path analysis.                                                                                 |
-| `profiles`      | `latentProfiles`               | `data`, `options?`                         | Each posterior row follows the displayed class order. Membership starts at 1.                                                                                                       |
-| `power`         | `power` (async)                | `options`                                  | Solve for size, power or sensitivity. Independent tests and ANOVA return n per group.                                                                                               |
-| `distributions` | `adjustPValues`                | `values`, `method?`, `family?`             | Choose bonferroni, holm, BH or none.                                                                                                                                                |
+### Descriptive statistics and counts
+
+| Function        | Usage                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `describe`      | Summarize one column with the sample size, mean, sample standard deviation and quartiles.                                                            |
+| `kmeans1d`      | Split one variable into `k` groups without separating ties. Labels start at 0 for the lowest group mean and follow the input order.                  |
+| `frequencies`   | Count categories in a `Map` in order of first appearance. Optional weights must be nonnegative integer counts.                                       |
+| `goodnessOfFit` | Compare observed counts with expected proportions using Pearson’s χ². Categories have equal expected proportions unless you supply positive weights. |
+| `chiSquare`     | Test independence in a contingency table. For a 2 × 2 table, `association` also includes φ and Fisher’s two-sided exact p-value.                     |
+| `mcnemar`       | For paired binary outcomes, count changes in each direction separately. If neither occurs, the test returns `null`.                                  |
+
+### Normality and equal variances
+
+| Function            | Usage                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `shapiroWilk`       | Test normality with 3–5,000 observations. The values must not all be equal.                              |
+| `kolmogorovSmirnov` | Test normality with the Lilliefors correction. Requires at least five observations.                      |
+| `skewnessTest`      | Test whether skewness is zero with a two-sided z test.                                                   |
+| `kurtosisTest`      | Test whether excess kurtosis is zero with a two-sided z test.                                            |
+| `levene`            | Compare group variances using deviations from the group mean (`'mean'`, default) or median (`'median'`). |
+
+### Mean comparisons and rank tests
+
+The t tests compare a mean or mean difference with `mu` (default 0) at significance level `alpha` (default 0.05). The default `alternative` is `'two.sided'`. Use `'less'` or `'greater'` for a one-sided test.
+
+| Function           | Usage                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `oneSampleTTest`   | Test the population mean against `mu`.                                                                                     |
+| `independentTTest` | Compare two independent groups assuming equal variances. The difference is the mean of `x` minus the mean of `y`.          |
+| `welchTTest`       | Compare independent means without assuming equal variances. The test uses Welch–Satterthwaite degrees of freedom.          |
+| `pairedTTest`      | Test the mean of the paired differences `x − y`. Keep participants in the same order in both columns.                      |
+| `mannWhitney`      | Compare two independent groups using the first group’s U statistic. The third argument sets the test direction.            |
+| `wilcoxon`         | Test paired differences `x − y` using signed ranks. Zero differences drop out. The third argument sets the test direction. |
+| `kruskalWallis`    | Compare ranks across independent groups. Pass one array per group.                                                         |
+| `friedman`         | Compare conditions using ranks within each participant. Pass one column per condition.                                     |
+
+### Analysis of variance and covariance
+
+| Function                | Usage                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `oneWayAnova`           | Compare group means with one numeric outcome and one group label per observation.                                                 |
+| `welchAnova`            | For unequal variances, pass one array per group. Call `compare(i, j)` on the result for a Games–Howell comparison.                |
+| `repeatedMeasuresAnova` | Pass one column per condition for paired comparisons. With three or more conditions, the result also includes a sphericity test.  |
+| `twoWayAnova` (async)   | Find both main effects and their interaction in `main`, and simple effects in `simple`.                                           |
+| `mixedAnova` (async)    | Fit one between-subjects factor and one within-subjects factor. Pass one column per occasion and one group label per participant. |
+| `ancova` (async)        | Supply covariate columns to obtain adjusted group means and tests of group differences.                                           |
+| `manova` (async)        | Test outcomes jointly (`mult`) and separately (`uni`). Add covariate columns for MANCOVA.                                         |
+
+### Correlation
+
+| Function              | Usage                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pearson`             | Get Pearson’s `r` and a two-sided p-value from at least three pairs. The Fisher confidence interval requires four or more pairs.                      |
+| `spearman`            | Get Spearman’s `rho` and a two-sided p-value. Ties receive average ranks.                                                                             |
+| `partialCorrelation`  | Estimate the correlation between two variables after controlling for one or more other variables, one per column.                                     |
+| `compareCorrelations` | Compare two independent correlations using Fisher’s z. Supply two paired columns per group. The difference is the first group’s r minus the second’s. |
+
+### Regression and mixed models
+
+| Function                     | Usage                                                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `linearRegression`           | Supply one array per predictor in the same row order. Coefficients start with the intercept. Use `calc` for predictions and `diagnostics` for HC3 standard errors and influence measures.                          |
+| `hierarchicalRegression`     | Add predictors one block at a time. Each step yields a model in `models` and a gain in R² in `r2Changes`.                                                                                                          |
+| `stepwiseRegression`         | Select predictors in both directions (`'both'`, default), forward (`'forward'`) or backward (`'backward'`). The default p-value threshold is .05.                                                                  |
+| `logisticRegression` (async) | The default binary model treats the second level as the event. Set `kind` to `'ordinal'` or `'multinomial'` for other outcomes. Categories follow ascending order unless you specify `levels`.                     |
+| `roc`                        | Code events as 1 and controls as 0. The result includes the AUC, its DeLong standard error and the cutoff that maximizes Youden’s J.                                                                               |
+| `linearMixedModel`           | Fit a random intercept per `group`. Use `randomSlope` to select a column in `fixed` by index and `ar1Time` for AR(1) observation times. Results include fixed effects, variance components and the null-model ICC. |
+
+### Mediation and moderation
+
+| Function             | Usage                                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mediation`          | Estimate direct, indirect and total effects. Set `bootstrap` to the number of resamples for percentile confidence intervals.                                               |
+| `multipleMediation`  | Fit parallel mediators by default. Set `serial: true` for a chain or supply `group` to compare effects across groups.                                                      |
+| `moderation`         | Estimate simple slopes at selected moderator values. Continuous moderators also allow Johnson–Neyman regions of significance.                                              |
+| `moderatedMediation` | Use `stage` to moderate the path from X to M (`'first'`, default) or M to Y (`'second'`). Compare conditional indirect effects and check the index of moderated mediation. |
+
+### Reliability and agreement
+
+| Function        | Usage                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `itemAnalysis`  | Pass one column per item and set score limits with `lower` and `upper`. List reverse-scored items in `reverse`, counting from 0. |
+| `cronbachAlpha` | Compute raw Cronbach’s α from item columns after reverse scoring.                                                                |
+| `omegaTotal`    | Estimate total ω (`value`) and identify each item’s scoring direction (`keys`).                                                  |
+| `testRetest`    | Estimate test–retest reliability by correlating the same participants’ scores on two occasions.                                  |
+| `splitHalf`     | Apply the Spearman–Brown correction to the correlation between the two halves of a test.                                         |
+| `icc`           | Pass one column per rater. Results give ICC models 1–3 for single ratings, then models 1–3 for average ratings.                  |
+| `kappa`         | Measure agreement between two raters. Keep categories in the same order across rows and columns of the count table.              |
+
+### Factor analysis, structural equations and latent profiles
+
+| Function         | Usage                                                                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `efa`            | Pass one column per item. Set `factors` or let parallel analysis choose the factor count. In `loadings`, rows are items and columns are factors.      |
+| `cfa`            | Check model fit, factor loadings and measurement quality. Supply `group` to test measurement invariance.                                              |
+| `sem`            | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
+| `latentProfiles` | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
+
+### Power and multiple testing
+
+| Function        | Usage                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `adjustPValues` | Adjust p-values for multiple tests with `'bonferroni'`, `'holm'` or `'BH'`. The default `'none'` keeps the original values. |
+| `power` (async) | Estimate sample size, power or the minimum detectable effect for the [selected design and mode](#power-and-sample-size).    |
 
 ## Figure statistics
 
-Use the unrounded results in Node.js or a browser. The [plot guide](plots.md) shows the same quantities in the app.
+See the [plot guide](plots.md) to draw these charts in the app.
 
-| Function                            | Parameters                    | Result                                                                                                                                                                                                                                                                                                               |
-| ----------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meanSummary`                       | `sample`                      | Sample size, mean and sample SD.                                                                                                                                                                                                                                                                                     |
-| `meanError`                         | `n`, `sd`, `kind`             | Error bar half-width. Use `'ci'` for a two-sided 95% t interval, `'se'` for one SE or a positive SD multiplier. A zero multiplier, n < 2 or an absent SD gives `undefined`.                                                                                                                                          |
-| `boxSummary`                        | `values`                      | The `box` array holds lower whisker, Q1, median, Q3 and upper whisker. Values beyond the whiskers appear in `outliers`.                                                                                                                                                                                              |
-| `histogram`                         | `values`, `options?`          | Returns `lower`, `upper`, `count` and `density` per bin. Automatic bins use Freedman–Diaconis, Sturges when the IQR is zero and a single bin for a constant sample. Supply either `bins` or `width`, up to 200 bins.                                                                                                 |
-| `densityCurve`                      | `sample`, `bandwidth?`        | Returns a Gaussian kernel bandwidth and coordinates. The default bandwidth uses the sample SD and IQR. A constant sample requires a positive bandwidth.                                                                                                                                                              |
-| `quantilePairs`                     | `a`, `b`, `count`, `scale`    | Returns 4–1,000 pairs and quartile reference points. Use `null` for a standard normal axis. Set `scale` to standardize the samples.                                                                                                                                                                                  |
-| `likertSummary`                     | `values`, `first?`, `levels?` | Scores, counts, proportions and centered segment limits. The default is 1–5. Choose 2–9 consecutive integer levels.                                                                                                                                                                                                  |
-| `fitTrend`                          | `x`, `y`, `method?`           | Choose `linear` (default), `logarithmic`, `exponential` or `polynomial` (quadratic). Returns coefficients, numeric origins `x0` and `y0`, and a predictor. Exponential fits use Y weights for log Y. Only a linear fit with n > 2 supplies a pointwise 95% confidence interval for the mean response via `interval`. |
-| `LinearRegressionOne`.slopeInterval | `alpha?`                      | Import from `psychpen/regression`. Returns a two-sided t interval for the slope at α = .05 by default, or `undefined` for a perfect fit.                                                                                                                                                                             |
+| Function                            | Usage                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meanSummary`                       | Get the sample size, mean and sample standard deviation. With one observation, `sd` is `undefined`.                                                                                                                                                                                                                                                                                |
+| `meanError`                         | Get the error bar half-width for a two-sided 95% t interval (`'ci'`), one standard error (`'se'`) or a positive multiple of the SD. A zero multiplier, fewer than two observations or a missing SD gives `undefined`.                                                                                                                                                              |
+| `boxSummary`                        | Read the lower whisker, Q1, median, Q3 and upper whisker in order from `box`. Values beyond the whiskers appear in `outliers`.                                                                                                                                                                                                                                                     |
+| `histogram`                         | Each bin has bounds (`lower`, `upper`), a frequency (`count`) and a density (`density`). Set either `bins` or `width` for up to 200 bins. Automatic binning uses Freedman–Diaconis, Sturges for zero IQR and one bin for constant values.                                                                                                                                          |
+| `densityCurve`                      | Get the bandwidth and coordinates of a Gaussian kernel density curve. The default bandwidth uses the sample SD and interquartile range. For constant data, supply a positive bandwidth.                                                                                                                                                                                            |
+| `quantilePairs`                     | Choose 4–1,000 quantile pairs for a Q–Q plot. The reference line passes through the quartiles. Use `null` on one axis for standard normal quantiles and `scale` to standardize the samples.                                                                                                                                                                                        |
+| `likertSummary`                     | Get the score, count, proportion and centered bar endpoints for each response level. Use 2–9 consecutive integer scores, default 1–5.                                                                                                                                                                                                                                              |
+| `fitTrend`                          | Fit a line (`'linear'`, default), a quadratic (`'polynomial'`), a logarithmic curve (`'logarithmic'`) or an exponential curve (`'exponential'`, fitting log Y with weights Y). Results include coefficients, origins `x0` and `y0`, and `predict`. Only linear fits with at least three observations give pointwise 95% confidence intervals for the mean response via `interval`. |
+| `LinearRegressionOne.slopeInterval` | Import the class from `psychpen/regression`. This method returns a two-sided t interval for the slope (default α = .05) or `undefined` for a perfect fit.                                                                                                                                                                                                                          |
 
-## Model options
+## CFA and SEM options
 
-In CFA and SEM, `factors` maps factor names to indicator columns. In single-group CFA, the first item sets each factor’s scale. WLSMV uses Delta for single-group CFA and Theta with unit factor variances for identification in multigroup CFA.
+Pass `cfa` and `sem` an array of records, one per participant. List each factor’s items in `factors`. Both functions default to MLR and drop records with missing values in any model variable. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
 
-Single-group CFA with ML or MLR and listwise deletion fits covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and FIML require a mean structure. WLSMV uses thresholds, so omit this option.
-
-CFA and SEM default to MLR. Use WLSMV for ordinal indicators. SEM bootstrapping uses ML with 100–10,000 draws or 0 to turn it off. Read regression paths in `paths` and indirect and total effects in `effects`. Bootstrap intervals identify each path or effect by `kind` and `nodes`.
+- In single-group CFA, the first item sets each factor’s scale. With listwise deletion, single-group ML and MLR fit covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and all FIML models include a mean structure.
+- With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV in SEM requires a single group, latent variables and listwise deletion.
+- In SEM results, read regression paths in `paths` and indirect and total effects in `effects`. For bootstrap confidence intervals, use ML and set `bootstrap` to an integer from 100 to 10,000. The default of 0 disables resampling. Match intervals to paths or effects by `kind` and `nodes`.
 
 ## Power and sample size
 
-For `power`, `kind` identifies the study design. Set `alpha` and select `mode`. The result includes sample size `n`, power `power`, effect size `effect` and recruitment target `recruit`.
+All three modes of `power` require a study design (`kind`) and significance level (`alpha`).
 
-| Mode          | Inputs             | Result                                   |
-| ------------- | ------------------ | ---------------------------------------- |
-| `size`        | `effect`, `target` | Minimum sample size for the target power |
-| `power`       | `effect`, `number` | Power at the specified sample size       |
-| `sensitivity` | `target`, `number` | Minimum detectable effect                |
+| Quantity                           | `mode`          | Required inputs                                |
+| ---------------------------------- | --------------- | ---------------------------------------------- |
+| Minimum sample size `n`            | `'size'`        | Effect size `effect` and target power `target` |
+| Power `power`                      | `'power'`       | Effect size `effect` and sample size `number`  |
+| Minimum detectable effect `effect` | `'sensitivity'` | Target power `target` and sample size `number` |
+
+For independent t tests and ANOVA, `number`, `n` and the recruitment target `recruit` are per group. When estimating sample size, enter expected attrition as a percentage in `loss`.
+
+## Message language
+
+Messages default to English. Set the language separately in each Worker with [`setMessageLanguage`](https://psychpen.leaf.place/docs/api/functions/locale.setMessageLanguage/).
