@@ -35,8 +35,7 @@ describe('AI 助手', () => {
       }
       for (const guide of guides) expect(guide()).not.toMatch(/\p{Script=Han}|\{\d+\}/u)
       expect(captureWorkspace().page).toBe('Data')
-      expect(replyPrompt(true)).toContain('Reply concisely in English')
-      expect(replyPrompt(false)).toContain('Reply concisely in English')
+      expect(replyPrompt()).toContain('Reply concisely in English')
     } finally {
       setLanguage('zh')
     }

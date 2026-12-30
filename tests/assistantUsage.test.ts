@@ -58,9 +58,9 @@ describe('助手用量反馈', () => {
     [12_350, '12.4'],
     [400_000, '400'],
   ])('将 %i 个输入 token 以 K 为单位显示', (tokens, amount) => {
-    expect(describeUsage(recordUsage(undefined, { promptTokens: tokens }))).toStrictEqual({
-      input: amount + ' / 400 K',
-    })
+    const stats = describeUsage(recordUsage(undefined, { promptTokens: tokens }))
+    expect(stats?.input).toBe(amount + ' / 400 K')
+    expect(stats?.fraction).toBe(tokens / 400_000)
   })
 
   it('只显示最近一次请求的输入与命中率，实测值优先于估算', () => {
@@ -71,6 +71,8 @@ describe('助手用量反馈', () => {
       cachedTokens: 60_000,
     })
     expect(describeUsage(usage)).toStrictEqual({
+      fraction: 0.2,
+      title: '上下文占用 20%',
       input: '80 / 400 K',
       cache: '缓存命中 75%',
     })
@@ -80,7 +82,10 @@ describe('助手用量反馈', () => {
   it('估算输入不能用于计算命中率或累计用量', () => {
     const usage = recordUsage(first, { estimatedPromptTokens: 12_300, cachedTokens: 5_000 })
     expect(describeUsage(usage)).toStrictEqual({
+      fraction: 0.03075,
+      title: '上下文占用 约 3.1%',
       input: '约 12.3 / 400 K',
+      cache: undefined,
     })
     expect(usage.reportedTotal).toBe(first.reportedTotal)
   })

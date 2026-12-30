@@ -9,18 +9,10 @@ import { captureWorkspace } from '../tools/workspace'
 import { complete, type Connection, type Message } from './completion'
 import type { CompletionUsage } from './completionState'
 import { applyModelSummary, prepareHistory, checkToolBatch } from './history'
-import {
-  fullSharing,
-  limited,
-  replyPrompt,
-  type Sharing,
-  systemPrompt,
-  workspaceSnapshot,
-} from './prompt'
+import { replyPrompt, systemPrompt, workspaceSnapshot } from './prompt'
 import { summaryInstruction } from './summary'
 
 interface Options {
-  sharing?: Sharing
   ai: Connection
   messages: Message[]
   input: string
@@ -84,28 +76,10 @@ function failure(error: unknown) {
 }
 
 /**
- * Capture the workspace fields allowed by the current sharing settings.
- * 按当前分享设置提取可共享的工作区字段。
- */
-export function sharedSnapshot(sharing: Sharing, workspace = captureWorkspace()) {
-  const { revision, data, dataRows, dataCols, filterExpression } = useData.getState()
-  return workspaceSnapshot({
-    revision,
-    sharing,
-    page: workspace.page,
-    currentResult: workspace.currentResult,
-    vars: dataCols,
-    filterExpression,
-    totalCount: data?.length ?? 0,
-    usableCount: dataRows.length,
-  })
-}
-/**
  * Process tool calls in order and record one result per call, including skipped calls.
  * 按顺序处理工具调用，每次调用都记录一条回执，包括跳过的调用。
  */
 export async function runTurn({
-  sharing = fullSharing,
   ai,
   messages,
   input,
@@ -124,7 +98,16 @@ export async function runTurn({
       signal.throwIfAborted()
       checkRevision(revision)
       const workspace = captureWorkspace()
-      const snapshot = sharedSnapshot(sharing, workspace)
+      const { data, dataRows, dataCols, filterExpression } = useData.getState()
+      const snapshot = workspaceSnapshot({
+        revision,
+        page: workspace.page,
+        currentResult: workspace.currentResult,
+        vars: dataCols,
+        filterExpression,
+        totalCount: data?.length ?? 0,
+        usableCount: dataRows.length,
+      })
       const id = shortId()
       let prepared = prepareHistory(history, snapshot)
       if (prepared.archive) {
@@ -147,7 +130,7 @@ export async function runTurn({
       onMessages(history)
       const { content, calls } = await complete(
         ai,
-        replyPrompt(limited(sharing)),
+        replyPrompt(),
         prepared.messages,
         signal,
         (text) => {
@@ -162,14 +145,9 @@ export async function runTurn({
               : usage,
           )
         },
-        limited(sharing) ? 'private' : 'reply',
       )
       signal.throwIfAborted()
       checkRevision(revision)
-      if (limited(sharing) && calls.length)
-        throw new Error(
-          tx('当前分享范围已关闭工具，未执行请求', 'Current sharing settings disable tools.'),
-        )
       if (!calls.length) {
         onMessages([...history, { role: 'assistant', id, content, promptTokens }])
         return

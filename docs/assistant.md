@@ -4,9 +4,7 @@
 
 Use the assistant to run an analysis, explain a result or prepare a plot. Open the AI panel to choose a provider and model.
 
-## Review what you share
-
-Check the request preview for messages, variable summaries, settings and tool results before sending them to your chosen provider. Limiting the shared context disables tools for that turn. Review any proposed change to data or file download before confirming.
+Review any proposed change to data or file download before confirming.
 
 For local Ollama, include `https://psychpen.leaf.place` in [OLLAMA_ORIGINS](https://ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) when using the main site.
 

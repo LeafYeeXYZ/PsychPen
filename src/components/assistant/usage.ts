@@ -37,15 +37,12 @@ export function describeUsage({ last }: ConversationUsage) {
   if (tokens === undefined) return
   const estimated = promptTokens === undefined
   const amount = tokens > 0 && tokens < 100 ? '<0.1' : thousands.format(tokens / 1000)
-  const input =
-    (estimated ? tx('约 ', '≈ ') : '') +
-    amount +
-    ' / ' +
-    thousands.format(contextLimit / 1000) +
-    ' K'
+  const prefix = estimated ? tx('约 ', '≈ ') : ''
+  const input = prefix + amount + ' / ' + thousands.format(contextLimit / 1000) + ' K'
+  const title = tx('上下文占用 {0}', 'Context used {0}', prefix + rate(tokens, contextLimit))
   const cache =
     promptTokens && cachedTokens !== undefined
       ? tx('缓存命中 {0}', 'Cache hit: {0}', rate(cachedTokens, promptTokens))
       : undefined
-  return { input, ...(cache && { cache }) }
+  return { fraction: Math.min(tokens / contextLimit, 1), title, input, cache }
 }

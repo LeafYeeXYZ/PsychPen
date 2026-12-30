@@ -73,6 +73,7 @@
   cursor: not-allowed;
 }
 .agent-compose {
+  position: relative;
   flex: none;
   container: composer / inline-size;
   margin: 0 var(--agent-inset) var(--agent-inset);
@@ -94,7 +95,6 @@
 }
 .agent-toolbar {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
@@ -105,33 +105,28 @@
 }
 .agent-usage {
   display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  font-size: 0.75rem;
-  color: var(--muted);
-  white-space: nowrap;
+  margin-inline-end: auto;
   font-variant-numeric: tabular-nums;
+}
+.agent-usage button span {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  mask-image: radial-gradient(farthest-side, transparent 67%, #000 74%);
+}
+.agent-usage .info-popup {
+  position: absolute;
+  inset: auto auto calc(100% + 0.5rem) 0;
+  width: max-content;
+  max-width: 100%;
 }
 .agent-send:enabled {
   background: var(--line);
   color: var(--surface);
 }
-@container composer (width < 34rem) {
-  .agent-toolbar {
-    flex-wrap: wrap;
-  }
-  .agent-usage {
-    flex-basis: 100%;
-  }
-}
 @container composer (width < 26rem) {
   .agent-toolbar {
     gap: 0.25rem;
-  }
-  .agent-usage {
-    margin-bottom: 0.25rem;
   }
   .agent-clear {
     width: 2rem;

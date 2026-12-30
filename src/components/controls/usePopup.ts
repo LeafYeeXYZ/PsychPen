@@ -1,13 +1,40 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 
+export function useDismiss(open: boolean, close: () => void) {
+  const anchor = useRef<HTMLDivElement>(null)
+  const dismiss = useEffectEvent(close)
+  useLayoutEffect(() => {
+    if (!open) return
+    const host = anchor.current
+    const events = new AbortController()
+    const signal = events.signal
+    function outside(event: Event) {
+      if (host && !event.composedPath().includes(host)) dismiss()
+    }
+    document.addEventListener('pointerdown', outside, { capture: true, signal })
+    document.addEventListener('focusin', outside, { signal })
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
+          event.preventDefault()
+          dismiss()
+        }
+      },
+      { signal },
+    )
+    return () => events.abort()
+  }, [open])
+  return anchor
+}
+
 /**
  * Anchors a popup above scrolling panels within the dialog’s focus scope.
  * 将弹层定位在滚动面板上方，保持在对话框的焦点范围内。
  */
 export function usePopup(open: boolean, close: () => void, fitWidth = false) {
-  const anchor = useRef<HTMLDivElement>(null)
+  const anchor = useDismiss(open, close)
   const panel = useRef<HTMLDivElement>(null)
-  const dismiss = useEffectEvent(close)
   useLayoutEffect(() => {
     const host = anchor.current
     const box = panel.current
@@ -32,9 +59,6 @@ export function usePopup(open: boolean, close: () => void, fitWidth = false) {
       box.style.left = Math.max(left, Math.min(rect.left, right - box.offsetWidth)) + 'px'
       box.style.top = (up ? rect.top - 4 - box.offsetHeight : rect.bottom + 4) + 'px'
     }
-    function outside(event: Event) {
-      if (host && !event.composedPath().includes(host)) dismiss()
-    }
     position()
     const resize = new ResizeObserver(position)
     resize.observe(host)
@@ -43,23 +67,11 @@ export function usePopup(open: boolean, close: () => void, fitWidth = false) {
     window.addEventListener('scroll', position, { capture: true, passive: true, signal })
     viewport?.addEventListener('resize', position, { signal })
     viewport?.addEventListener('scroll', position, { signal })
-    document.addEventListener('pointerdown', outside, { capture: true, signal })
-    document.addEventListener('focusin', outside, { signal })
-    document.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
-          event.preventDefault()
-          dismiss()
-        }
-      },
-      { signal },
-    )
     return () => {
       events.abort()
       resize.disconnect()
       if (box.isConnected) box.hidePopover?.()
     }
-  }, [open, fitWidth])
+  }, [anchor, open, fitWidth])
   return { anchor, panel }
 }

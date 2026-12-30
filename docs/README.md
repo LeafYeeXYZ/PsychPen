@@ -22,7 +22,7 @@ The language and theme initially follow your browser settings. Use the language 
 | Guide                        | Tasks                                                               |
 | ---------------------------- | ------------------------------------------------------------------- |
 | [Data](data.md)              | Import files, check the data and export filtered rows               |
-| [AI assistant](assistant.md) | Choose a service, review what you share and check sources           |
+| [AI assistant](assistant.md) | Choose a service and check sources                                  |
 | [Variables](variables.md)    | Define missing values, score items, reshape data and filter rows    |
 | [Statistics](statistics.md)  | Choose a method, set up the analysis and interpret results          |
 | [Plots](plots.md)            | Choose a chart, check the values and save the figure                |

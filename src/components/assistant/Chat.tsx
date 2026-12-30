@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  ShieldCheck,
   BotMessageSquare,
   ChartNoAxesCombined,
   Download,
@@ -11,10 +10,9 @@ import {
   Trash2,
   Waypoints,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import type { Message } from '../../agent/completion'
-import { limited, type Sharing } from '../../agent/prompt'
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
@@ -22,15 +20,54 @@ import { useText } from '../../hooks/useLanguage'
 import { usePlotRequest } from '../../hooks/usePlotRequest'
 import { useStates } from '../../hooks/useStates'
 import { menuName } from '../../lib/menu'
+import { useDismiss } from '../controls/usePopup'
 import { ConfigAI } from './ConfigAI'
-import { ContextPreview } from './ContextPreview'
 import { Messages } from './Messages'
 import type { Pending } from './ToolCall'
 import { describeUsage, type ConversationUsage } from './usage'
 
+function ContextUsage({ usage }: { usage: ConversationUsage }) {
+  const id = useId()
+  const [open, setOpen] = useState<'hover' | 'pinned'>()
+  const stats = describeUsage(usage)
+  const anchor = useDismiss(!!open && !!stats, () => setOpen(undefined))
+  if (!stats) return null
+  return (
+    <div className="agent-usage" ref={anchor}>
+      <button
+        type="button"
+        className="agent-small"
+        aria-label={stats.title}
+        aria-expanded={!!open}
+        aria-describedby={open ? id : undefined}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse' && !open) setOpen('hover')
+        }}
+        onPointerLeave={() => {
+          if (open === 'hover') setOpen(undefined)
+        }}
+        onClick={() => setOpen(open === 'pinned' ? undefined : 'pinned')}
+      >
+        <span
+          style={{
+            background: `conic-gradient(currentColor ${stats.fraction}turn, var(--rule) 0)`,
+          }}
+        />
+      </button>
+      {open && (
+        <div className="control-popup info-popup" role="tooltip">
+          <strong>{stats.title}</strong>
+          <div id={id}>
+            <div>{stats.input} tokens</div>
+            {stats.cache && <div>{stats.cache}</div>}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 interface Props {
-  sharing: Sharing
-  onShare: (s: Sharing) => void
   pending?: Pending
   close: () => void
   input: string
@@ -46,8 +83,6 @@ interface Props {
 }
 
 export function Chat({
-  sharing,
-  onShare,
   pending,
   close,
   input,
@@ -70,12 +105,10 @@ export function Chat({
   const numeric = useData((s) => s.dataCols.find((c) => c.type === '等距或等比数据')?.name)
   const drawing = usePlotRequest((s) => Boolean(s.pending))
   const disabled = useStates((s) => s.disabled) || drawing
-  const [preview, setPreview] = useState(false)
   const [editing, setEditing] = useState(false)
   const textarea = useRef<HTMLTextAreaElement>(null)
-  const privateMode = limited(sharing)
   const suggestions = [
-    ...(hasReport && !privateMode
+    ...(hasReport
       ? [
           {
             title: tr('解读当前报告', 'Explain this report'),
@@ -87,7 +120,7 @@ export function Chat({
           },
         ]
       : []),
-    ...(currentPlot && !privateMode
+    ...(currentPlot
       ? [
           {
             title: tr('调整当前图表', 'Adjust the plot'),
@@ -105,7 +138,7 @@ export function Chat({
       message: tr('你能为我做什么', 'How can you help me?'),
       icon: BotMessageSquare,
     },
-    ...(numeric && !privateMode
+    ...(numeric
       ? [
           {
             title: tr('筛选数据', 'Filter rows'),
@@ -146,34 +179,32 @@ export function Chat({
       message: tr('我想体验 t 分布动态演示', 'Show me the t distribution simulation.'),
       icon: Waypoints,
     },
-    ...(privateMode
-      ? []
-      : hasData
-        ? [
-            {
-              title: tr('导出数据', 'Export data'),
-              message: tr('帮我将当前数据导出为 Excel 工作簿', 'Export the current data to Excel.'),
-              icon: Download,
-            },
-          ]
-        : [
-            {
-              title: tr('打开公开数据集', 'Open public dataset'),
-              message: tr(
-                '请打开大五人格量表（bfi）并介绍其中的变量',
-                'Open the Big Five personality dataset (bfi) and describe its variables.',
-              ),
-              icon: BotMessageSquare,
-            },
-            {
-              title: tr('换算 P 值', 'Calculate a p value'),
-              message: tr(
-                '双尾 t 检验，t = 2.3，自由度 30，P 值是多少',
-                'What is the two-tailed p value for t = 2.3 with 30 degrees of freedom?',
-              ),
-              icon: ChartNoAxesCombined,
-            },
-          ]),
+    ...(hasData
+      ? [
+          {
+            title: tr('导出数据', 'Export data'),
+            message: tr('帮我将当前数据导出为 Excel 工作簿', 'Export the current data to Excel.'),
+            icon: Download,
+          },
+        ]
+      : [
+          {
+            title: tr('打开公开数据集', 'Open public dataset'),
+            message: tr(
+              '请打开大五人格量表（bfi）并介绍其中的变量',
+              'Open the Big Five personality dataset (bfi) and describe its variables.',
+            ),
+            icon: BotMessageSquare,
+          },
+          {
+            title: tr('换算 P 值', 'Calculate a p value'),
+            message: tr(
+              '双尾 t 检验，t = 2.3，自由度 30，P 值是多少',
+              'What is the two-tailed p value for t = 2.3 with 30 degrees of freedom?',
+            ),
+            icon: ChartNoAxesCombined,
+          },
+        ]),
   ]
   function edit(text: string) {
     setInput(text)
@@ -197,26 +228,8 @@ export function Chat({
         <ConfigAI onSaved={() => setEditing(false)} />
       </div>
     )
-  const stats = messages.length > 0 && usage && describeUsage(usage)
   return (
     <div className="agent-chat">
-      {preview && (
-        <ContextPreview
-          input={input}
-          messages={messages}
-          sharing={sharing}
-          apply={onShare}
-          close={() => setPreview(false)}
-        />
-      )}
-      {privateMode && (
-        <p className="sheet-warning">
-          {tr(
-            '限量分享中 · 仅按已选摘要与对话回答，工具已关闭',
-            'Limited sharing · Selected summaries and chat only · Tools off',
-          )}
-        </p>
-      )}
       {messages.length === 0 ? (
         <div className="agent-intro">
           <BotMessageSquare size={38} strokeWidth={1.4} />
@@ -226,20 +239,15 @@ export function Chat({
               : tr('想了解哪种统计方法', 'Which method would you like to explore?')}
           </h2>
           <p>
-            {privateMode
+            {hasData
               ? tr(
-                  '可根据所选摘要解释统计方法',
-                  'Ask about a method using the summaries you selected.',
+                  '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认',
+                  'Prepare variables, draw plots, analyze data or interpret results. Data changes and exports require confirmation.',
                 )
-              : hasData
-                ? tr(
-                    '我可以帮你整理变量、绘图、运行分析和解读统计结果。修改数据或导出文件前，会请你确认',
-                    'Prepare variables, draw plots, analyze data or interpret results. Data changes and exports require confirmation.',
-                  )
-                : tr(
-                    '可以直接换算 P 值、演示分布或提问。要分析数据，请先导入文件或打开公开数据集',
-                    'Calculate p values, explore distributions or ask a question. Import a file or open a public dataset to analyze data.',
-                  )}
+              : tr(
+                  '可以直接换算 P 值、演示分布或提问。要分析数据，请先导入文件或打开公开数据集',
+                  'Calculate p values, explore distributions or ask a question. Import a file or open a public dataset to analyze data.',
+                )}
           </p>
           <ul
             className="mt-3 flex flex-wrap justify-center gap-2"
@@ -283,14 +291,7 @@ export function Chat({
           placeholder={tr('按 Shift + Enter 发送消息', 'Shift + Enter to send')}
         />
         <div className="agent-toolbar">
-          {stats && (
-            <div className="agent-usage">
-              <span>
-                {tr('上下文', 'Context')} {stats.input}
-              </span>
-              {stats.cache && <span>{stats.cache}</span>}
-            </div>
-          )}
+          {messages.length > 0 && usage && <ContextUsage usage={usage} />}
           {messages.length > 0 && (
             <button
               disabled={loading}
@@ -303,15 +304,6 @@ export function Chat({
               <span>{tr('清空对话', 'Clear conversation')}</span>
             </button>
           )}
-          <button
-            className="bd agent-small"
-            disabled={loading}
-            onClick={() => setPreview(true)}
-            aria-haspopup="dialog"
-          >
-            <ShieldCheck size={14} />
-            {tr('发送预览', 'Preview request')}
-          </button>
           <button className="bd agent-small" disabled={loading} onClick={() => setEditing(true)}>
             <Settings2 size={14} />
             {tr('设置', 'Settings')}
