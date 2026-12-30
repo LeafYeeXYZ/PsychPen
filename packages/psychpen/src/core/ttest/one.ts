@@ -9,11 +9,6 @@ export class OneSampleTTest {
    * @param alternative - Test direction relative to `mu` (default `two.sided`). 相对于 `mu` 的检验方向，默认双侧。
    * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
    *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
-   * @example
-   * ```ts
-   * const result = new OneSampleTTest([1, 2, 3, 4, 5], 3)
-   * console.log(result.t, result.p, result.ci)
-   * ```
    */
   constructor(data: number[], mu: number, alternative: Alternative = 'two.sided', alpha = 0.05) {
     const n = data.length

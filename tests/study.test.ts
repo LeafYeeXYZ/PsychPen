@@ -21,7 +21,7 @@ const data = useData.getState
 const original = prepareRows(
   (
     await parseSheet(
-      Uint8Array.from(await readFile('public/datasets/questionnaire.csv')).buffer,
+      Uint8Array.from(await readFile('tests/fixtures/questionnaire.csv')).buffer,
       'csv',
     )
   ).rows,

@@ -2,56 +2,8 @@ import { readFile } from 'node:fs/promises'
 
 import { it, describe, expect } from 'vite-plus/test'
 
-import { estimateProfiles } from '../packages/psychpen/src/core/profiles'
-import { demoCsv } from '../scripts/demo'
-import { longitudinalDesign, multilevelDesign } from '../src/lib/calculates/mixedDesign'
 import { prepareRows } from '../src/lib/calculates/pipeline'
-import { profileInput } from '../src/lib/calculates/profileReport'
 import { exportSheet, parseSheet, ExportTypes, ImportTypes } from '../src/lib/sheet'
-
-async function readExample(name: string) {
-  const file = await readFile(new URL('../public/datasets/' + name + '.csv', import.meta.url))
-  return prepareRows((await parseSheet(Uint8Array.from(file).buffer, ImportTypes.CSV)).rows).data
-}
-it('内置示例通过实际 CSV 导入后可按手册复现追踪、多层和剖面示例', async () => {
-  expect(await readExample('demo')).toHaveLength(300)
-  const mixed = await readExample('mixed')
-  expect(mixed).toHaveLength(169)
-  const design = longitudinalDesign(mixed, {
-    subject: '被试',
-    time: '时间',
-    group: '组别',
-    y: '表现',
-    controls: ['投入'],
-    reference: '对照组',
-  })
-  expect(design.counts).toHaveLength(36)
-  expect(design.trajectory.grid).toEqual([0, 1, 2, 3, 4])
-  expect(
-    multilevelDesign(mixed, {
-      y: '表现',
-      cluster: '被试',
-      within: ['投入'],
-      between: ['基础'],
-      moderator: '基础',
-      interaction: '投入',
-    }).terms,
-  ).toHaveLength(4)
-  const profiles = await readExample('profiles')
-  expect(profiles).toHaveLength(180)
-  const fit = estimateProfiles(
-    profileInput(profiles, {
-      variables: ['动机', '效能'],
-      scale: 'raw',
-      variance: 'equal',
-      starts: 12,
-      seed: 80,
-      maxClasses: 2,
-    }),
-  )
-  expect(fit.chosen.k).toBe(2)
-  expect(fit.candidates[1].ll).toBeCloseTo(-515.66203, 4)
-})
 
 const rows = [
   { 分组: '甲', 分数: 1 },
@@ -76,13 +28,12 @@ describe('表格适配器', () => {
   it('拒绝非记录类型的 JSON', async () => {
     await expect(parseSheet(bytes('[{"a":1},null]'), ImportTypes.JSON)).rejects.toThrow('JSON')
   })
-  it('综合示例可从固定种子重建，含 300 行 18 个字段', async () => {
-    const raw = await readFile('public/datasets/demo.csv')
+  it('CSV 导入保留中文列名、分组和数值', async () => {
+    const raw = await readFile('tests/fixtures/demo.csv')
     const { data, cols } = prepareRows(
       (await parseSheet(Uint8Array.from(raw).buffer, ImportTypes.CSV)).rows,
     )
     expect(data).toHaveLength(300)
-    expect(raw.toString()).toBe(demoCsv())
     expect(cols).toHaveLength(18)
     expect(data[0]).toMatchObject({ 阅读兴趣: 50.5, 自主支持: 55.1, 组别: '自主阅读' })
   })

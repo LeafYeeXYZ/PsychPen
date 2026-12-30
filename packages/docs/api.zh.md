@@ -23,5 +23,3 @@ const { r, p } = pearson(x, y)
 - [线性回归](functions/regression.linearRegression/) · [中介分析](modules/mediation/) · [混合模型](modules/mixed/)
 - [信度](modules/reliability/) · [因素分析](modules/factors/) · [结构方程](modules/sem/)
 - [检验力与样本量](functions/power.power/)
-
-[48 种统计方法](/docs/zh-CN/methods/)

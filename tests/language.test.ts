@@ -13,7 +13,7 @@ import { prepareVariableChange } from '../src/lib/calculates/variableActions'
 import { getLanguage, setLanguage, subscribeLanguage, tx, translators } from '../src/lib/locale'
 import { menuName } from '../src/lib/menu'
 import { scaleSchema } from '../src/lib/records/transfer'
-import { englishExample } from '../src/lib/sheet/exampleText'
+import { loadRows } from '../src/lib/sheet/load'
 import { alignPosterior } from '../src/lib/study/posterior'
 import { posteriorHeader } from '../src/lib/study/posteriorHeader'
 import { addScale, scorer, type ScaleRule } from '../src/lib/study/score'
@@ -75,11 +75,12 @@ it('语言切换可取消订阅，方法编号与分组保留原值', () => {
   expect(events).toEqual(['en'])
 })
 
-it('内置示例用独立的英文副本，保留原表与数值', () => {
-  const source = [{ 组别: '对照', 动机1: 4, 时间: 0, Q3: '-99' }]
-  const copy = englishExample(source)
-  expect(copy).toEqual([{ Group: 'Control', Motivation1: 4, Time: 0, Q3: '-99' }])
-  expect(source[0].组别).toBe('对照')
+it('切换语言不改变用户文件的列名和内容，保留用户的 rownames 列', async () => {
+  const file = new File(['rownames,组别,动机1,Q3\n1,对照,4,-99'], 'bfi.csv')
+  const { rows } = await loadRows(file)
+  expect(rows).toEqual([{ rownames: '1', 组别: '对照', 动机1: '4', Q3: '-99' }])
+  setLanguage('en')
+  expect((await loadRows(file)).rows).toEqual(rows)
 })
 
 it('子变量沿用创建时的后缀，跨语言复算后名称和数值保持一致', () => {

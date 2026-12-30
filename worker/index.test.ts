@@ -4,6 +4,20 @@ import worker from './index'
 
 describe('静态资源未命中时的 Worker 响应', () => {
   it.each([
+    ['guide', ''],
+    ['en/guide/', ''],
+    ['zh-CN/guide/index.html', 'zh-CN/'],
+    ['methods/', 'statistics/'],
+    ['en/methods/index.html', 'statistics/'],
+    ['zh-CN/methods', 'zh-CN/statistics/'],
+  ])('文档旧地址 %s 直接跳到对应语言的现有页面', (from, to) => {
+    const base = 'https://psychpen.leaf.place/docs/'
+    const response = worker.fetch(new Request(base + from + '?lang=auto'))
+    expect(response.status).toBe(301)
+    expect(response.headers.get('location')).toBe(base + to + '?lang=auto')
+  })
+
+  it.each([
     ['performance/', '/docs/benchmarks/'],
     ['verification', '/docs/benchmarks/'],
     ['en/performance/index.html', '/docs/benchmarks/'],

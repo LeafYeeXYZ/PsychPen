@@ -316,7 +316,20 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
-  packages/psychpen: {}
+  packages/psychpen:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vite-plus:
+        specifier: ^1.11.0
+        version: 1.11.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1)
 
 packages:
 

@@ -15,8 +15,10 @@
 | `src/lib/calculates`                      | 数据清洗、表达式、统计报告、换算和计算 Worker    |
 | `src/agent`、`src/tools`                  | 流式对话、工具校验执行、逐项确认与自定义导出沙箱 |
 | `worker/index.ts`、`cloudflare.config.ts` | Cloudflare Worker 入口与静态资源配置             |
-| `scripts`、`public/_headers`              | 构建插件、示例生成、体积统计及响应头             |
-| `tests`                                   | 数据处理、文件格式、统计结果及 AI 协议测试       |
+| `scripts`、`public/_headers`              | 构建插件、体积统计及响应头                       |
+| `tests`                                   | 前端、Worker 和集成测试                          |
+| `packages/psychpen/tests`                 | 统计库单元测试、测试数据和独立参考脚本           |
+| `packages/psychpen/benchmarks`            | 统计基准、固定版本的公开数据集和参考结果         |
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../../public/licenses/sheetjs.txt) 和 [savvy 许可](../../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
@@ -49,14 +51,14 @@ pnpm run dev
 
 - 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
 - 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、Worker、报告和导出留在应用层。
-- `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，编译无 DOM 和 Node 类型的独立示例，运行全部方法。`node scripts/package-size.mjs` 测量按需导入的体积。
+- `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，检查无 DOM 和 Node 类型时的编译结果、公开入口和运行时依赖。`node scripts/package-size.mjs` 测量按需导入的体积。
 - 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
 
 ### 中英文界面
 
 菜单和复算文件使用固定标识。界面用 `useText()` 或 `menuName`，计算和导出用 `tx`。列名、原始值、表达式和历史报告保持原文。通过占位符插入用户输入，按语言调整语序。新建计算 Worker 时使用 `psychpen-` 加当前语言，浏览器测试覆盖两种语言的报告及导出。
 
-新增方法时同步维护中英文名称、摘要、数据要求和操作说明。运行 `pnpm run methods` 更新[中文](methods.md)和[英文](../methods.md)示例。发布时同步更新两个 README 的英文引用和 [CITATION.cff](../../CITATION.cff) 中的版本、日期及链接。
+新增方法时同步维护中英文名称、摘要、数据要求和操作说明。发布时同步更新两个 README 的英文引用和 [CITATION.cff](../../CITATION.cff) 中的版本、日期及链接。
 
 ### 写作规范
 
@@ -75,15 +77,15 @@ pnpm run dev
 
 见[发布前检查](verification.md)和[性能对照](benchmarks.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
 
-[统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态与练习参数。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。`tests/methods.test.ts` 用示例验证工具、复算和表格契约。用 `node scripts/demo.ts` 可重建 300 行综合示例。可用 `node scripts/practice.ts` 重建 240 行练习数据。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
+[统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
 48 个统计入口和检验力工具均在浏览器中使用 TypeScript。简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
 
 CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`packages/psychpen/src/core/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
 
-`tests/mixed.test.ts` 对照 R 的 `nlme`，覆盖零模型、跨层交互、时间随机斜率及 AR(1) 联合检验。`tests/profiles.test.ts` 用 R `optim` 直接极大化的结果复核两种方差约束，另测分类行号、后验概率归一化和任务释放。`tests/sheet.test.ts` 直接读取两份公开模拟 CSV。`tests/study.test.ts` 用 12 行问卷和 SAV 固定样本检查计分、数据重排、复算与标识对齐。
+统计库自带测试配置和测试数据。在 `packages/psychpen` 内运行 `pnpm test`，无需前端代码。前端通过统计库的公开入口调用算法。跨模块测试放在 `tests/*.integration.test.ts`。
 
-`pnpm test` 最多并行执行三个测试文件，包含 48 个入口的示例、报告、助手参数和数值回归测试。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
+在仓库根目录用 `pnpm run test:lib`、`pnpm run test:web`、`pnpm run test:integration` 和 `pnpm run test:docs` 分别运行统计库、前端、集成和文档测试。`pnpm test` 运行全部测试，最多并行执行三个文件。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node packages/psychpen/tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
 
 ### 数值精度与性能
 
@@ -115,11 +117,11 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 分箱、密度、区间和趋势拟合属于统计包。网页在 `src/lib/plots` 校验选列，生成图形和表格，预览和导出共用坐标与文字。图表下方的数据表和导出文件使用相同的数值。历史报告通过 `src/lib/publication/chart.ts` 使用同一绘图逻辑。
 
-运行 `node tests/plotReference.ts` 与本机 R 对照。在两个浏览器引擎中运行 `/tests/browser.html`，核对中文、英文、旧图保护、嵌入字体、PNG 尺寸、报告导出和切页后的资源释放。
+运行 `node packages/psychpen/tests/plotReference.ts` 与本机 R 对照。在两个浏览器引擎中运行 `/tests/browser.html`，核对中文、英文、旧图保护、嵌入字体、PNG 尺寸、报告导出和切页后的资源释放。
 
 ## 文档
 
-在 `packages/docs/guides.mjs` 登记手册章节，在 `docs/` 编辑英文 Markdown，在 `docs/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。[API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[调用示例](api.md)。
+在 `packages/docs/guides.mjs` 登记手册章节，在 `docs/` 编辑英文 Markdown，在 `docs/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。[API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)由 TypeDoc 从 `packages/psychpen` 的公开入口和 JSDoc 生成。修改 API 时同步更新[参数与返回值](api.md)。
 
 开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
 
@@ -144,4 +146,4 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 首次连接仓库或轮换凭据时，在 Worker 的「设置 → 构建 → API 令牌」中选择有效的[用户 API 令牌](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)。Workers Builds 目前不支持账户所有的令牌。若构建在安装依赖前提示令牌失效，更新令牌后可在构建记录中重试原提交。无需将密钥写入仓库或 GitHub Actions。
 
-部署后检查首页示例数据和 `/build/missing.js` 的 404 响应。执行 `node scripts/size.ts` 核对入口体积及旧运行时目录是否残留。AI 导出沙箱由构建插件生成，保留对应的静态文件与内容安全策略。
+部署后检查首页公开数据集和 `/build/missing.js` 的 404 响应。执行 `node scripts/size.ts` 核对入口体积及旧运行时目录是否残留。AI 导出沙箱由构建插件生成，保留对应的静态文件与内容安全策略。

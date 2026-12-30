@@ -12,11 +12,6 @@ export class PeerAnova {
    * @param group - Condition labels in array order. 与数组一一对应的条件标签。
    * @throws If there are fewer than two conditions, lengths differ or residual variation is negligible.
    * 少于两个条件、数组长度不等或残差变异小到可忽略时抛出错误。
-   * @example
-   * ```ts
-   * const anova = new PeerAnova([[1, 2, 3], [2, 3, 5], [3, 4, 5]])
-   * console.log(anova.f, anova.p)
-   * ```
    */
   constructor(values: number[][], group?: string[]) {
     const k = values.length

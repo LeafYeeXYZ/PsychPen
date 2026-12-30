@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { sum } from '../packages/psychpen/src/core'
 import {
   accumulate,
   drawTrial,
@@ -29,8 +28,8 @@ describe('分布演示', () => {
     expect(all.scores[10]).toBe(1)
     expect(all.scores[15]).toBe(1)
     expect(all.scores).not.toEqual(all.values)
-    expect(sum(all.scores)).toBe(2)
-    expect(sum(all.values)).toBe(2)
+    expect(all.scores.reduce((total, count) => total + count, 0)).toBe(2)
+    expect(all.values.reduce((total, count) => total + count, 0)).toBe(2)
     expect(intervals(tAxis)[10]).toMatchObject({ label: '0', range: '[-0.2, 0.2)' })
   })
   it('正常分箱区间随总体参数变化，尾部极端值也参与计数', () => {
@@ -41,7 +40,7 @@ describe('分布演示', () => {
     expect(summary.values[0]).toBe(1)
     expect(summary.values.at(-1)).toBe(1)
     expect(summary.values[10]).toBe(2)
-    expect(sum(summary.values)).toBe(5)
+    expect(summary.values.reduce((total, count) => total + count, 0)).toBe(5)
     expect(intervals(valueAxis(population))[10].range).toBe('[29.5, 30.5)')
   })
 })

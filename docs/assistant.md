@@ -10,11 +10,13 @@ Check the request preview for messages, variable summaries, settings and tool re
 
 For local Ollama, include `https://psychpen.leaf.place` in [OLLAMA_ORIGINS](https://ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) when using the main site.
 
-## Try an analysis
+## Request an analysis
 
-With the [statistics practice data](methods.md) open, ask the assistant to compare Posttest between groups while controlling for Pretest. Review the outcome, factor, covariate and included sample before interpreting the group difference.
+If you have no data loaded, ask the assistant to open a public dataset by name. Check the dataset in **Open public dataset** before confirming.
 
-To compare changes, ask for a mixed ANOVA of Pretest, Midtest and Posttest by Group. Inspect the interaction and the corresponding group means.
+Describe the comparison and name the columns in your data. For a group comparison adjusted for baseline scores, identify the outcome, grouping factor and baseline covariate. Check which participants the analysis includes before interpreting the adjusted difference.
+
+To compare changes across groups with a mixed ANOVA, specify the grouping column and list the measurement columns in chronological order. Inspect the time-by-group interaction and the corresponding means.
 
 ## Check the sources
 

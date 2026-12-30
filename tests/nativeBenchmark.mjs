@@ -5,8 +5,6 @@ import { createRequire } from 'node:module'
 import { resolve, extname, join, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-import { practiceCsv } from '../scripts/practice.ts'
-
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
 // Two post-migration builds should return the same report without any runtime downloads.
 const nativeBaseline = process.env.NATIVE_BASELINE === '1'
@@ -437,7 +435,9 @@ async function measure(src, key, version, round) {
       },
       {
         cluster: useMixed,
-        raw: useMixed ? readFileSync('public/datasets/mixed.csv', 'utf8') : practiceCsv(),
+        raw: useMixed
+          ? readFileSync('tests/fixtures/mixed.csv', 'utf8')
+          : readFileSync('tests/fixtures/practice.csv', 'utf8'),
         method: key,
         entry: exportName(key),
         url: src.entries[key],

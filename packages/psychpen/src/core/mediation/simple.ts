@@ -12,11 +12,6 @@ export class SimpleMediationModel {
    * @param m - Mediator. 中介变量。
    * @param y - Outcome. 因变量。
    * @throws `TypeError` if the column lengths differ. 各列长度不同时抛出 `TypeError`。
-   * @example
-   * ```ts
-   * const model = new SimpleMediationModel([1, 2, 3, 4, 5], [3, 2, 4, 6, 5], [1, 3, 5, 7, 6])
-   * console.log(model.ab, model.cPrime)
-   * ```
    */
   constructor(x: number[], m: number[], y: number[]) {
     const n = x.length

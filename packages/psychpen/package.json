@@ -138,7 +138,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "prepack": "pnpm run build"
+    "prepack": "tsc -p tsconfig.json",
+    "test": "vp test run",
+    "test:package": "tsc -p tsconfig.json && node tests/check-package.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fflate": "0.8.4",
+    "typescript": "~7.1.2",
+    "vite-plus": "^1.11.0"
   },
   "engines": {
     "node": ">=20"

@@ -6,7 +6,7 @@
 
 PsychPen 在 **79 组测试中的 2,130 项结果全部通过**。R 在默认设置下有 **61 组**全部通过，[调整设置](#r-的调整设置)后有 **62 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**84.36%** 和 **85.97%**。
 
-[前 77 组耗时](../package-benchmarks.csv) · [BIG5 耗时](../gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
+[前 77 组耗时](../../packages/psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../packages/psychpen/benchmarks/results/gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../packages/psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
 
 ## 计算速度
 
@@ -20,9 +20,9 @@ PsychPen 在 **79 组测试中的 2,130 项结果全部通过**。R 在默认设
 
 从 [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/) 中保留全部 50 题作答有效的 19,718 人。WLSMV 模型包含 E、N、A 三个相关因子，每个因子 10 题。潜在剖面分析先反向计分，再将五个分量表总分标准化，拟合一类和两类等方差模型。拟合两类模型时，PsychPen 和 R 均用 20 个起点。PsychPen 的随机种子为 1234。R 用 lavaan 0.7-4 拟合 WLSMV，用项目原有的 BFGS 方法拟合潜在剖面，两类的初始均值对称设置，幅度从 0.2 到 1 等距取值。
 
-[逐轮耗时](../gpu-benchmarks.csv)不含数据加载、设备初始化和报告生成。各版本均用第 0 轮预热，图中显示随后 7 轮的中位数。CPU 与 GPU 交替运行，每轮逐项核对输出，包括个体分类。R 另行运行并检查收敛和各轮结果的一致性。[逐项核验](../big5-precision.csv)中，CPU 和 GPU 的 159 项 WLSMV 结果和 31 项潜在剖面结果均通过独立参考值验证。两种运行方式的最大标准化误差均为 WLSMV 2.75 × 10⁻¹³、潜在剖面 4.04 × 10⁻¹⁴。汇总时每项只计一次，采用 CPU 结果。
+[逐轮耗时](../../packages/psychpen/benchmarks/results/gpu-benchmarks.csv)不含数据加载、设备初始化和报告生成。各版本均用第 0 轮预热，图中显示随后 7 轮的中位数。CPU 与 GPU 交替运行，每轮逐项核对输出，包括个体分类。R 另行运行并检查收敛和各轮结果的一致性。[逐项核验](../../packages/psychpen/benchmarks/results/big5-precision.csv)中，CPU 和 GPU 的 159 项 WLSMV 结果和 31 项潜在剖面结果均通过独立参考值验证。两种运行方式的最大标准化误差均为 WLSMV 2.75 × 10⁻¹³、潜在剖面 4.04 × 10⁻¹⁴。汇总时每项只计一次，采用 CPU 结果。
 
-复现时安装 Chrome、R 和[基准脚本](../../tests/packageBenchmark.R)所需的 R 包，确保 Node 可加载 Playwright。在项目根目录依次运行 `node tests/benchmarks/gpu.mjs` 和 `node tests/benchmarks/report.mjs`。[计时脚本](../../tests/benchmarks/gpu.mjs)从 `public/datasets` 读取 BIG5.zip、bfi.csv 和 NeuroCog.csv，校验文件哈希，并要求硬件 WebGPU 适配器。
+复现时安装 Chrome、R 和[基准脚本](../../packages/psychpen/benchmarks/run.R)所需的 R 包，确保 Node 可加载 Playwright。在项目根目录依次运行 `node packages/psychpen/benchmarks/gpu.mjs` 和 `node packages/psychpen/benchmarks/report.mjs --docs`。[计时脚本](../../packages/psychpen/benchmarks/gpu.mjs)从 `packages/psychpen/benchmarks/datasets/` 读取 BIG5.zip、bfi.csv 和 NeuroCog.csv，校验文件哈希，并要求硬件 WebGPU 适配器。
 
 ## 数值精度与 R 对照
 
@@ -30,15 +30,15 @@ PsychPen 在 **79 组测试中的 2,130 项结果全部通过**。R 在默认设
 
 计数、样本量、整数自由度和确定的离散选择须完全一致。所有连续统计量的误差上限均为 10⁻¹²。
 
-[各组结果](../package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 2,130 项，R 默认设置下通过 1,650 项，调整后通过 1,690 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
+[各组结果](../../packages/psychpen/benchmarks/results/package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 2,130 项，R 默认设置下通过 1,650 项，调整后通过 1,690 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
 
-共核验 726 项主要结果和 1,404 项扩展结果。前 77 组包含[计时脚本选取的 631 项](../../tests/benchmarks/cases.mjs)和[另行提取的 1,309 项](../package-expanded.csv)。[BIG5](../big5-precision.csv) 两组各项按 `section` 区分，主要结果和扩展结果各 95 项。扩展结果包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，重复字段和对称矩阵的镜像元素只计一次。
+共核验 726 项主要结果和 1,404 项扩展结果。前 77 组包含[计时脚本选取的 631 项](../../packages/psychpen/benchmarks/cases.mjs)和[另行提取的 1,309 项](../../packages/psychpen/benchmarks/results/package-expanded.csv)。[BIG5](../../packages/psychpen/benchmarks/results/big5-precision.csv) 两组各项按 `section` 区分，主要结果和扩展结果各 95 项。扩展结果包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，重复字段和对称矩阵的镜像元素只计一次。
 
-扩展结果中，`rSource` 标明 R 的结果来源。`output` 表示模型或标准汇总直接返回的值，`formula` 表示用原始数据或拟合参数按[公式计算](../../tests/benchmarks/expanded/expanded.R)的值。`adjustedR` 留空时沿用默认结果。[独立参考值](../../tests/benchmarks/expanded/reference.py)与计时部分采用相同的复核标准。
+扩展结果中，`rSource` 标明 R 的结果来源。`output` 表示模型或标准汇总直接返回的值，`formula` 表示用原始数据或拟合参数按[公式计算](../../packages/psychpen/benchmarks/expanded/expanded.R)的值。`adjustedR` 留空时沿用默认结果。[独立参考值](../../packages/psychpen/benchmarks/expanded/reference.py)与计时部分采用相同的复核标准。
 
 ### 计时脚本中的 726 项结果
 
-PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），调整后通过 474 项（65.29%）。逐项参考值和误差见[前 77 组](../package-precision.csv)和 [BIG5 两组](../big5-precision.csv)。
+PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），调整后通过 474 项（65.29%）。逐项参考值和误差见[前 77 组](../../packages/psychpen/benchmarks/results/package-precision.csv)和 [BIG5 两组](../../packages/psychpen/benchmarks/results/big5-precision.csv)。
 
 **计算精度**以独立参考值为准。对同一统计量，PsychPen 和 R 采用[相同的误差上限](development.md#数值精度与性能)。参考值包括 345 项直接计算值和 381 项高精度数值解。
 
@@ -46,7 +46,7 @@ PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），�
 
 下表按统计方法和统计量将 726 项结果合并为 353 行。前两列数值是 PsychPen 相对独立参考值的绝对误差，后两列是 PsychPen 与 R 的绝对差。**每列分别取最大值**，保留原单位，最后再舍入。各列最大值可能来自不同参数、题目或数据集。横线表示该列不适用或未调整 R 设置，0 表示数值相等。
 
-[前 77 组默认结果](../package-accuracy.csv) · [BIG5 逐项结果](../big5-precision.csv) · [独立参考值的计算方法](#独立参考值)
+[前 77 组默认结果](../../packages/psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 逐项结果](../../packages/psychpen/benchmarks/results/big5-precision.csv) · [独立参考值的计算方法](#独立参考值)
 
 | 统计方法                   | 统计量              | 与直接计算值之差 | 与高精度数值解之差 | 与 R（默认）之差 |       与 R（调整后）之差 |
 | -------------------------- | ------------------- | ---------------: | -----------------: | ---------------: | -----------------------: |
@@ -406,7 +406,7 @@ PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），�
 
 ### R 的调整设置
 
-按[前 77 组](../../tests/benchmarks/precision/adjusted.R)和 [BIG5](../../tests/benchmarks/precision/big5.R) 的调整设置重新拟合 9 组模型。2,130 项中有 367 项取自调整后的运行，另 1,763 项沿用默认值。726 项主要结果中有 145 项取自调整后的运行，达标数由 16 项增至 33 项，其余 581 项沿用默认值。
+按[前 77 组](../../packages/psychpen/benchmarks/precision/adjusted.R)和 [BIG5](../../packages/psychpen/benchmarks/precision/big5.R) 的调整设置重新拟合 9 组模型。2,130 项中有 367 项取自调整后的运行，另 1,763 项沿用默认值。726 项主要结果中有 145 项取自调整后的运行，达标数由 16 项增至 33 项，其余 581 项沿用默认值。
 
 - <sup>a</sup> 二元 Logistic 用 `stats::glm`，设置 `glm.control(epsilon = 1e-14)`。
 - <sup>b</sup> 有序 Logistic 用 `MASS::polr`，设置 `control = list(reltol = 1e-12)`。
@@ -435,7 +435,7 @@ PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），�
 
 在 bfi 的 WLSMV 模型中，PsychPen 和 lavaan 均将每道题潜在反应的总方差固定为 1（Delta 参数化）。N2–N5 的非标准化载荷最多相差 2.26 × 10⁻⁹，标准误最多相差 4.02 × 10⁻¹¹。
 
-[扩展对照](../package-cfa.csv)涵盖 35 组模型，包含上表前 4 组。260 个标准化载荷最多相差 **1.04 × 10⁻⁵**，χ² 最多相差 **0.00119**，均出现在 bfi 的 15 题三因子模型中。各模型的样本量和自由度完全一致。
+[扩展对照](../../packages/psychpen/benchmarks/results/package-cfa.csv)涵盖 35 组模型，包含上表前 4 组。260 个标准化载荷最多相差 **1.04 × 10⁻⁵**，χ² 最多相差 **0.00119**，均出现在 bfi 的 15 题三因子模型中。各模型的样本量和自由度完全一致。
 
 ### 结构方程模型
 
@@ -448,7 +448,7 @@ PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），�
 | NeuroCog、VocabGrowth | 各一个含直接路径的串联中介模型           |       68 |
 | NeuroCog              | 两组路径系数自由估计与跨组相等的模型对照 |       51 |
 
-[独立计算](../../tests/benchmarks/precision/structural.py)从因子协方差推导潜变量路径，用条件回归求观测变量路径。核验内容包括估计值、标准化效应、标准误、z 值、χ² 和自由度。潜变量模型中的 A、B、C 分别为视觉、语言和速度因子。串联中介依次使用加工速度、注意、记忆、言语成绩，或八至十一年级的词汇成绩。多组模型按性别分组。
+[独立计算](../../packages/psychpen/benchmarks/precision/structural.py)从因子协方差推导潜变量路径，用条件回归求观测变量路径。核验内容包括估计值、标准化效应、标准误、z 值、χ² 和自由度。潜变量模型中的 A、B、C 分别为视觉、语言和速度因子。串联中介依次使用加工速度、注意、记忆、言语成绩，或八至十一年级的词汇成绩。多组模型按性别分组。
 
 ### 混合模型
 
@@ -504,13 +504,13 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 7 个相关矩阵各用 MINRES、主轴法和 ML 提取因子，分别检查不旋转、Varimax、Promax、Oblimin 和 Geomin Q。固定因子数后，核对 KMO、Bartlett 检验、观测特征值、载荷、共同度、独特性、结构矩阵、因子相关、解释方差和拟合指标。误差按 `|估计值 − 参考值| / max(1, |参考值|)` 计算。平行分析的模拟分位数不计入上表。
 
-[独立复核](../../tests/benchmarks/precision/multifactor.py)用 100 位和 150 位十进制精度重算相关矩阵并求解局部最优条件。内点解处，主轴法的共同度不再变化，满足 MINRES 的驻点方程。运行 `node tests/benchmarks/precision/multifactor.mjs` 可复算上表。
+[独立复核](../../packages/psychpen/benchmarks/precision/multifactor.py)用 100 位和 150 位十进制精度重算相关矩阵并求解局部最优条件。内点解处，主轴法的共同度不再变化，满足 MINRES 的驻点方程。运行 `node packages/psychpen/benchmarks/precision/multifactor.mjs` 可复算上表。
 
 ## 全部结果
 
 N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 726 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
 
-每项差值保留原统计量的单位。[前 77 组](../package-accuracy.csv)和 [BIG5 两组](../big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
+每项差值保留原统计量的单位。[前 77 组](../../packages/psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../packages/psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
 
 | 方法 · 数据集                    |      N | 相对 R | 相对 webR |           ΔR |
 | -------------------------------- | -----: | -----: | --------: | -----------: |
@@ -643,50 +643,50 @@ Apple M3，macOS 27.3.1，arm64。前 77 组的 PsychPen 和 webR 0.6.1 在 Node
 
 首次调用可能复用先前加载的函数。webR 的时钟精度约为 1 毫秒，短时计算请参考多轮结果。
 
-计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 77 组中，R 与 webR 运行同一份 [R 脚本](../../tests/packageBenchmark.R)。webR 只参与计时。
+计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 77 组中，R 与 webR 运行同一份 [R 脚本](../../packages/psychpen/benchmarks/run.R)。webR 只参与计时。
 
 ### 统计设置
 
 检验默认双侧，区间为 95%。配对 t 检验的功效计入两侧拒绝域。双因素方差分析采用和为零的对比与 III 型检验。平行中介和调节中介按行有放回抽样 100 次，种子为 2026，用于核对重抽样序列与区间端点。简单中介和路径分析不重抽样。
 
-ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。混合模型与 R 的 nlme 对照。[独立复核](../../tests/benchmarks/reliability.mjs)使用 psych 和 lme4，另查 ICC 的置信区间。
+ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。混合模型与 R 的 nlme 对照。[独立复核](../../packages/psychpen/benchmarks/reliability.mjs)使用 psych 和 lme4，另查 ICC 的置信区间。
 
 主表的探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。RMSEA 的 90% 区间直接与 lavaan 默认输出对照。MLR（含 FIML）用原始 χ² 和校正自由度反演，WLSMV 用平移缩放后的 χ² 反演，样本量减去组数。
 
 ### 独立参考值
 
-[复核脚本](../../tests/benchmarks/precision/verify.py)读取与基准相同的双精度数据，用 100 位十进制精度计算，再用 150 位复算。两次计算的非零结果相对差不得超过 10⁻³⁰，零值须完全一致。工作精度不代表结果有 100 位正确数字。
+[复核脚本](../../packages/psychpen/benchmarks/precision/verify.py)读取与基准相同的双精度数据，用 100 位十进制精度计算，再用 150 位复算。两次计算的非零结果相对差不得超过 10⁻³⁰，零值须完全一致。工作精度不代表结果有 100 位正确数字。
 
 - **直接计算值**（`direct`）由公式或有限枚举得到。例如，sleepstudy 的随机截距方差有 REML 解析解。一维 K-means 则枚举将词汇得分分成三个连续区间的所有方式，选取组内平方和最小的划分。
 - **高精度数值解**（`numeric`）用于核验尾概率、分位数和迭代拟合结果。三类 Logistic 回归独立求解得分方程，二元模型的标准误由解处的信息矩阵求得。单因子分析从原始答题数据重算相关矩阵，分别拟合 ML 和 MINRES 模型。
 - **重抽样**固定抽样序列。Shapiro–Wilk 和 Lilliefors 只核对指定近似公式的求值精度。潜在剖面分析核对局部解。
 
-对 Friendly 的三组数据，[复核脚本](../../tests/benchmarks/precision/anova.py)用角度积分和学生化极差的密度积分交叉核验 Tukey HSD 和 Games–Howell 的右尾概率与临界值。R 的默认对照保留 `ptukey` 和 `qtukey` 的结果。
+对 Friendly 的三组数据，[复核脚本](../../packages/psychpen/benchmarks/precision/anova.py)用角度积分和学生化极差的密度积分交叉核验 Tukey HSD 和 Games–Howell 的右尾概率与临界值。R 的默认对照保留 `ptukey` 和 `qtukey` 的结果。
 
 Vocab 的 Pearson 和 Spearman 检验、BIG5 的校正 χ² 检验和 27 个载荷检验，另有 8 项检验，共 38 个 p 值小于双精度能表示的最小正数。CSV 保留非零参考值。
 
 ### 数据与代码
 
-20 份 CSV 来自[固定版本的 Rdatasets](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv)，HS1939 来自 lavaan。[数据清单](../../tests/benchmarks/data.mjs)核验 SHA-256 和行数。[BIG5](https://openpsychometrics.org/_rawdata/BIG5.zip) 来自 Open-Source Psychometrics Project，复核时另行校验压缩包的 SHA-256。
+20 份 CSV 来自[固定版本的 Rdatasets](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv)，HS1939 来自 lavaan。[数据清单](../../packages/psychpen/benchmarks/data.mjs)核验 SHA-256 和行数。[BIG5](https://openpsychometrics.org/_rawdata/BIG5.zip) 来自 Open-Source Psychometrics Project，复核时另行校验压缩包的 SHA-256。
 
-[扩展 CFA](../../tests/benchmarks/cfa.R)使用 bfi 的五个人格维度、HS1939 的认知测验、small.msq 的情绪题和 ADHD_df 的行为题。各模型按所选题目筛选样本，单独核对载荷、χ²、CFI、TLI 和 RMSEA。扩展结果不计入速度和一致性汇总。
+[扩展 CFA](../../packages/psychpen/benchmarks/cfa.R)使用 bfi 的五个人格维度、HS1939 的认知测验、small.msq 的情绪题和 ADHD_df 的行为题。各模型按所选题目筛选样本，单独核对载荷、χ²、CFI、TLI 和 RMSEA。扩展结果不计入速度和一致性汇总。
 
-[变量筛选](../../tests/benchmarks/data.R) · [逐项计算](../../tests/benchmarks/cases.mjs) · [复核标准](../../tests/benchmarks/methods.mjs)
+[变量筛选](../../packages/psychpen/benchmarks/data.R) · [逐项计算](../../packages/psychpen/benchmarks/cases.mjs) · [复核标准](../../packages/psychpen/benchmarks/methods.mjs)
 
-安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 77 组的数值。脚本与「示例数据」共用 `public/datasets` 中的文件。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
+安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 77 组的数值。基准脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据，结果保存在 `packages/psychpen/benchmarks/results/`。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build:lib
-node tests/packageBenchmark.mjs --check
+node packages/psychpen/benchmarks/run.mjs --check
 ```
 
-重建前 77 组的[独立参考值和误差](../package-precision.csv)及调整后的 R 结果需要 Python 3 和 `mpmath==1.3.0`。以下命令保留默认结果和计时，更新中英文基准表和性能图。按脚本输出核对两份 README 和本文开头的汇总数字。
+重建前 77 组的[独立参考值和误差](../../packages/psychpen/benchmarks/results/package-precision.csv)及调整后的 R 结果需要 Python 3 和 `mpmath==1.3.0`。以下命令保留默认结果和计时，更新中英文基准表和性能图。按脚本输出核对两份 README 和本文开头的汇总数字。
 
 ```sh
-node tests/benchmarks/precision/run.mjs
-node tests/benchmarks/expanded/run.mjs
-node tests/benchmarks/report.mjs
+node packages/psychpen/benchmarks/precision/run.mjs
+node packages/psychpen/benchmarks/expanded/run.mjs
+node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/zh-CN/benchmarks.md
 ```
 
@@ -699,35 +699,35 @@ vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/zh-CN/benchmarks.md
   trap 'rm -rf "$tools"' EXIT
   npm install --prefix "$tools" webr@0.6.1
   export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-  NODE_PATH="$tools/node_modules" node tests/packageBenchmark.mjs
+  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs
 )
 ```
 
 ### 复核 BIG5
 
-[独立复核脚本](../../tests/benchmarks/precision/big5.py)直接读取原始答卷，在 100 位和 150 位十进制精度下分别求解。WLSMV 从 435 个题目对的列联表估计多分相关，重建渐近协方差矩阵，求解三因子模型并计算校正 χ² 和稳健标准误。潜在剖面分析用多个 EM 起点选择初值，再用牛顿法求解得分方程，检查观测信息矩阵正定，按外向性均值排列类别。两次求解的非零结果最大相对差为 2.46 × 10⁻⁴⁶。
+[独立复核脚本](../../packages/psychpen/benchmarks/precision/big5.py)直接读取原始答卷，在 100 位和 150 位十进制精度下分别求解。WLSMV 从 435 个题目对的列联表估计多分相关，重建渐近协方差矩阵，求解三因子模型并计算校正 χ² 和稳健标准误。潜在剖面分析用多个 EM 起点选择初值，再用牛顿法求解得分方程，检查观测信息矩阵正定，按外向性均值排列类别。两次求解的非零结果最大相对差为 2.46 × 10⁻⁴⁶。
 
-按[大样本 WebGPU 对照](#大样本-webgpu-对照)准备数据和运行环境。Python 复核使用 `mpmath==1.3.0`、`numpy==2.6.0` 和 `gmpy2==2.3.2`。以下命令单独提取 CPU、GPU 和 [R](../../tests/benchmarks/precision/big5.R) 的结果，保留原计时。两种精度的参考值一致且 CPU、GPU 全部达标后，脚本才会生成 CSV。
+按[大样本 WebGPU 对照](#大样本-webgpu-对照)准备数据和运行环境。Python 复核使用 `mpmath==1.3.0`、`numpy==2.6.0` 和 `gmpy2==2.3.2`。以下命令单独提取 CPU、GPU 和 [R](../../packages/psychpen/benchmarks/precision/big5.R) 的结果，保留原计时。两种精度的参考值一致且 CPU、GPU 全部达标后，脚本才会生成 CSV。
 
 ```sh
 work=$(mktemp -d)
-node tests/benchmarks/gpu.mjs --precision "$work"
-python3 tests/benchmarks/precision/big5.py "$work"
-cp "$work/big5-precision.csv" docs/
-node tests/benchmarks/report.mjs
+node packages/psychpen/benchmarks/gpu.mjs --precision "$work"
+python3 packages/psychpen/benchmarks/precision/big5.py "$work"
+cp "$work/big5-precision.csv" packages/psychpen/benchmarks/results/
+node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md docs/benchmarks.md docs/zh-CN/benchmarks.md
 ```
 
 ### 边界测试
 
-[多因子 EFA 测试](../../tests/nativeFactors.test.ts)用正交列构造 20 题、5 因子的完全拟合模型，检验样本量为 2,048 时 χ² 与零的差值。另用独特性触及下界的模型核对约束解。
+[多因子 EFA 测试](../../packages/psychpen/tests/nativeFactors.test.ts)用正交列构造 20 题、5 因子的完全拟合模型，检验样本量为 2,048 时 χ² 与零的差值。另用独特性触及下界的模型核对约束解。
 
-[因子提取压力测试](../../tests/benchmarks/precision/factorStress.mjs)用 100 组模拟数据分别拟合 MINRES、ML 和主轴法，因子数为 2、3、5、8 或 12。296 个内点解的驻点方程残差均小于 10⁻¹³。另有 3 组解的最小独特性不超过 0.005，1 组主轴法未收敛。方程残差与上表的独立参考值误差分开报告。
+[因子提取压力测试](../../packages/psychpen/tests/precision/factorStress.mjs)用 100 组模拟数据分别拟合 MINRES、ML 和主轴法，因子数为 2、3、5、8 或 12。296 个内点解的驻点方程残差均小于 10⁻¹³。另有 3 组解的最小独特性不超过 0.005，1 组主轴法未收敛。方程残差与上表的独立参考值误差分开报告。
 
-[学生化极差测试](../../tests/nativeStatistics.test.ts)覆盖 2 至 141 组、小数自由度、大样本和极小尾概率。运行 `python3 tests/benchmarks/precision/studentized_range.py` 可复算[独立参考值](../../tests/benchmarks/precision/studentized_range.py)。运行 `node tests/rangeReference.ts` 可另行比较 R 的默认结果。
+[学生化极差测试](../../packages/psychpen/tests/nativeStatistics.test.ts)覆盖 2 至 141 组、小数自由度、大样本和极小尾概率。运行 `python3 packages/psychpen/tests/precision/studentized_range.py` 可复算[独立参考值](../../packages/psychpen/tests/precision/studentized_range.py)。运行 `node packages/psychpen/tests/rangeReference.ts` 可另行比较 R 的默认结果。
 
 在 141 组、自由度为 2.001 的边界测试中，95% 临界值的独立参考解为 23.32115237。PsychPen 与参考解的绝对误差为 2.50 × 10⁻¹⁴，R 4.6.2 默认得到 22.69387848。
 
-[大样本测试](../../tests/acceleration.test.ts)用 100,002 个 ID、每个 ID 5 次测量的平衡数据，按解析解核对多层模型和追踪模型的固定效应及方差分量。另用 50,001 人的单类剖面模型检查样本量处理，并验证 WLSMV 跨分块的计算和 WebGPU 不可用时的 CPU 回退。
+[大样本测试](../../packages/psychpen/tests/acceleration.test.ts)用 100,002 个 ID、每个 ID 5 次测量的平衡数据，按解析解核对多层模型和追踪模型的固定效应及方差分量。另用 50,001 人的单类剖面模型检查样本量处理，并验证 WLSMV 跨分块的计算和 WebGPU 不可用时的 CPU 回退。
 
-[本地构建数据](../../tests/numericalEdges.test.ts)专测极小尾概率、并列切点和量尺平移等情况。[混合模型测试](../../tests/mixed.test.ts)另查缺测时点与零方差边界。这些结果不计入上述统计和图表。
+[本地构建数据](../../packages/psychpen/tests/numericalEdges.test.ts)专测极小尾概率、并列切点和量尺平移等情况。[混合模型测试](../../packages/psychpen/tests/mixed.test.ts)另查缺测时点与零方差边界。这些结果不计入上述统计和图表。

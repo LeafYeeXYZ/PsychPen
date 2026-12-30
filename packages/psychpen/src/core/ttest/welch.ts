@@ -14,11 +14,6 @@ export class WelchTTest {
    * @param mu - Hypothesized mean difference (A − B, default 0). 原假设下的均值差（A − B），默认为 0。
    * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
    *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
-   * @example
-   * ```ts
-   * const result = new WelchTTest([1, 2, 3], [2, 5, 9, 12])
-   * console.log(result.t, result.p, result.ci)
-   * ```
    */
   constructor(
     a: number[],

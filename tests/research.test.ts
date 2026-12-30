@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { LinearRegressionStandard } from '../packages/psychpen/src/core'
 import { useAnalysisState } from '../src/hooks/useAnalysis'
 import { useNav } from '../src/hooks/useNav'
-import { adjust } from '../src/lib/calculates/adjust'
 import { pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import {
   mcnemarReport,
@@ -41,22 +39,7 @@ const pairs = Array.from({ length: 71 }, (_, i) => ({
 }))
 
 describe('统计方法与分析报告', () => {
-  it('HC3、Cook 距离与本机 R 矩阵公式一致', () => {
-    const fit = new LinearRegressionStandard(
-      data.map(({ x, z }) => [x, z]),
-      data.map(({ y }) => y),
-    )
-    const d = fit.diagnostics()
-    ;[0.16104759327, 0.128672756153, 0.139576585147].forEach((v, i) =>
-      expect(d?.errors[i]).toBeCloseTo(v, 10),
-    )
-    expect(d?.observations[44].cook).toBeCloseTo(0.0845603488615, 10)
-  })
   it('控制相关矩阵的多重比较族', () => {
-    const ps = [0.04, 0.01, 0.6, 0.04]
-    expect(adjust(ps, 'holm')).toEqual([0.12, 0.04, 0.6, 0.12])
-    expect(adjust(ps, 'BH')[0]).toBeCloseTo(0.053333333)
-    expect(adjust(ps, 'bonferroni')).toEqual([0.16, 0.04, 1, 0.16])
     expect(
       pearsonAnalysis(data, { variable: ['x', 'y', 'z'], alpha: 0.05, correction: 'holm' }).report,
     ).toContain('Holm p')

@@ -96,15 +96,6 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
     (compute
       ? !expression || !name.trim() || !!conflict
       : expression === filterExpression && (!random || chosenSeed === savedSeed))
-  const numeric = dataCols.find((c) => c.mean !== undefined)
-  const column = ':::' + (numeric ?? dataCols[0])?.name + ':::'
-  const example = numeric
-    ? compute
-      ? column + ' - mean(' + column + ')'
-      : column + ' >= mean(' + column + ')'
-    : compute
-      ? tr('{0} + "组"', '{0} + " group"', column)
-      : column + ' !== ""'
 
   function insert(value: string) {
     const el = input.current
@@ -365,20 +356,6 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
           <p>
             {tr('列统计量', 'Column statistics')} <code>min, max, mean, std, mode, q1, q2, q3</code>
           </p>
-          <button
-            type="button"
-            className="formula-example"
-            disabled={disabled}
-            onClick={() => {
-              setText(example)
-              input.current?.focus()
-            }}
-          >
-            <span>
-              {text ? tr('替换为示例', 'Replace with example') : tr('填入示例', 'Insert example')}
-            </span>
-            <code>{example}</code>
-          </button>
         </section>
       </div>
     </div>

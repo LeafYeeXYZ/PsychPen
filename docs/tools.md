@@ -6,9 +6,7 @@ Open **Tools** to work without importing a dataset.
 
 ## Power and sample size
 
-For a two-sided independent t test with equal groups, enter d = .5, α = .05 and target power .80. The example requires 64 valid observations per group. Allowing 10% attrition gives 72 recruits per group.
-
-For a two-sided Pearson correlation with |ρ| = .30 and the same α and power, the calculation gives 85 valid pairs. With 10% attrition, recruit 95 people.
+Choose a test and specify the effect size, significance level and target power. The result shows the minimum sample size and the number to recruit after allowing for expected attrition.
 
 With a fixed sample size, use sensitivity analysis for the minimum detectable effect or calculate power at a specified effect. For balanced designs enter the number per group.
 

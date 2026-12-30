@@ -5,12 +5,12 @@ import { usePlotRequest } from '../hooks/usePlotRequest'
 import { downloadFile, downloadReport } from '../lib/download'
 import { tx } from '../lib/locale'
 import { menuName } from '../lib/menu'
-import { examples } from '../lib/sheet/examples'
+import { datasets } from '../lib/sheet/datasets'
 import { loadRows, downloadSheet } from '../lib/sheet/load'
 import { Funcs } from './enum'
 import { custom_export } from './funcs/data/custom_export'
 import { export_data } from './funcs/data/export_data'
-import { openExample, exportResult } from './funcs/data/workspace'
+import { openPublicDataset, exportResult } from './funcs/data/workspace'
 import { prepareVariableAction } from './variableActions'
 
 interface Action {
@@ -22,24 +22,24 @@ interface Action {
 
 export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Action {
   const { dataRows, dataCols } = useData.getState()
-  if (fn === Funcs.OPEN_EXAMPLE) {
-    const { example = 'demo' } = openExample.schema.parse(raw)
+  if (fn === Funcs.OPEN_PUBLIC_DATASET) {
+    const { dataset = 'bfi' } = openPublicDataset.schema.parse(raw)
     if (useData.getState().data)
       throw new Error(
-        tx('已有数据，请勿覆盖', 'Clear the current dataset before opening an example.'),
+        tx('已有数据，请勿覆盖', 'Clear the current data before opening a public dataset.'),
       )
     return {
       summary: tx(
-        '加载并在本机保存「{0}」数据，然后将示例的变量摘要发给所选 AI 服务继续分析。',
+        '加载并在本机保存「{0}」数据，然后将变量摘要发给所选 AI 服务继续分析。',
         'Save “{0}” on this device and send its variable summaries to the selected AI service.',
-        tx(examples[example].label, examples[example].enLabel),
+        tx(datasets[dataset].label, datasets[dataset].enLabel),
       ),
       async run() {
-        const { rows, large } = await loadRows(undefined, signal, example)
+        const { rows, large } = await loadRows(dataset, signal)
         signal.throwIfAborted()
         if (useData.getState().data)
           throw new Error(
-            tx('已有数据，请勿覆盖', 'Clear the current dataset before opening an example.'),
+            tx('已有数据，请勿覆盖', 'Clear the current data before opening a public dataset.'),
           )
         await useData.getState().setData(rows, large)
         useNav.getState().setMainPage('数据')

@@ -6,8 +6,6 @@ import { resolve as resolvePath } from 'node:path'
 
 import { build } from 'vite-plus'
 
-import { practiceCsv } from '../scripts/practice.ts'
-
 const { chromium } = createRequire(import.meta.url)('playwright')
 const models = process.argv[2] === '3.21'
 if (process.argv[2] && !models && process.argv[2] !== '3.19')
@@ -60,8 +58,7 @@ const server = createServer((req, res) => {
   res.end(body)
 })
 function sample(name) {
-  const csv =
-    name === 'practice' ? practiceCsv() : readFileSync('public/datasets/' + name + '.csv', 'utf8')
+  const csv = readFileSync('tests/fixtures/' + name + '.csv', 'utf8')
   const [header, ...rows] = csv
     .trim()
     .split(/\r?\n/)

@@ -1,5 +1,4 @@
 {
-  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "declaration": true,
     "module": "NodeNext",
@@ -12,7 +11,15 @@
     "noEmitOnError": true,
     "rootDir": "src",
     "outDir": "dist",
-    "skipLibCheck": false
+    "skipLibCheck": false,
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "moduleDetection": "force"
   },
   "include": ["src"]
 }

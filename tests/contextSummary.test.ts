@@ -180,7 +180,7 @@ describe('本地过往摘要', () => {
       user('最初的研究问题'),
       user('不要下载数据，必须保留原始行。'),
       tool({ kind: 'declined', label: '下载' }),
-      tool({ kind: 'skipped', label: '打开示例' }),
+      tool({ kind: 'skipped', label: '打开公开数据集' }),
       tool({ kind: 'error', label: '分组' }),
       tool({ kind: 'action', label: '新增变量', revision: 42 }),
       ...Array.from({ length: 1000 }, (_, i) => user(`较早问题 ${i}`)),

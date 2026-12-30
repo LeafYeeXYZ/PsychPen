@@ -189,14 +189,6 @@ export class LinearRegressionSequential extends RegressionData {
    * for k predictors.
    * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    *
-   * @example
-   * ```ts
-   * const iv = [[1, 2], [2, 3], [3, 4], [4, 1], [5, 6]]
-   * const dv = [10, 22, 31, 38, 50]
-   * const lr = new LinearRegressionSequential(iv, dv)
-   * console.log(lr.model.coefficients)
-   * console.log(lr.calc([6, 7]))
-   * ```
    */
   constructor(iv: Predictors, dv: number[], blockSizes?: number[]) {
     super(iv, dv)
@@ -289,14 +281,6 @@ export class LinearRegressionStepwise extends RegressionData {
    * for k predictors.
    * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    *
-   * @example
-   * ```ts
-   * const iv = [[1, 2], [2, 3], [3, 4], [4, 1], [5, 6]]
-   * const dv = [10, 22, 31, 38, 50]
-   * const lr = new LinearRegressionStepwise(iv, dv)
-   * console.log(lr.coefficients)
-   * console.log(lr.calc([6, 7]))
-   * ```
    */
   constructor(
     iv: Predictors,
@@ -604,14 +588,6 @@ export class LinearRegressionStandard extends RegressionData {
    * for k predictors.
    * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    *
-   * @example
-   * ```ts
-   * const iv = [[1, 2], [2, 3], [3, 4], [4, 1], [5, 6]]
-   * const dv = [10, 22, 31, 38, 50]
-   * const lr = new LinearRegressionStandard(iv, dv)
-   * console.log(lr.coefficients)
-   * console.log(lr.calc([6, 7]))
-   * ```
    */
   constructor(iv: Predictors, dv: number[]) {
     super(iv, dv)
@@ -777,14 +753,6 @@ export class LinearRegressionOne {
    * @throws TypeError for unequal lengths or fewer than three pairs.
    * 两组数据长度不同或不足三对时抛出 TypeError。
    *
-   * @example
-   * ```ts
-   * const x = [1, 2, 3, 4, 5]
-   * const y = [2, 3, 4, 5, 6]
-   * const lr = new LinearRegressionOne(x, y)
-   * console.log(lr.b0, lr.b1)
-   * console.log(lr.calc(6))
-   * ```
    */
   constructor(x: number[], y: number[]) {
     if (x.length !== y.length)

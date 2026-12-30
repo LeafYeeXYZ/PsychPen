@@ -20,7 +20,11 @@ export default defineConfig({
     !process.env.VITEST && cloudflare(),
   ],
   ssr: { resolve: { conditions: ['psychpen-source', ...defaultServerConditions] } },
-  test: { maxWorkers: 3, setupFiles: ['./tests/setup.ts'] },
+  test: {
+    include: ['tests/**/*.test.ts', 'worker/**/*.test.ts'],
+    maxWorkers: 3,
+    setupFiles: ['./tests/setup.ts'],
+  },
   worker: { format: 'es' },
   staged: {
     '*': 'vp check --fix',

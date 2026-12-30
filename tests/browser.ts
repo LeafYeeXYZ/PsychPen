@@ -1,6 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate'
 
-import { practiceCsv } from '../scripts/practice'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
 import { cfaReport } from '../src/lib/calculates/cfaReport'
@@ -24,7 +23,7 @@ import { activeWorkers, trackTask } from '../src/lib/calculates/task'
 import { chartFile } from '../src/lib/downloadImage'
 import { getLanguage, setLanguage } from '../src/lib/locale'
 import { renderMarkdown } from '../src/lib/markdown'
-import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
+import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
 import { drawPlot } from '../src/lib/plots/draw'
 import { generateFigure } from '../src/lib/plots/generate'
 import { figureSVG, readyFonts } from '../src/lib/plots/svg'
@@ -35,10 +34,14 @@ import { generateBook } from '../src/lib/publication/export'
 import { entryOf, type Entry } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
 import { reportTables } from '../src/lib/reportMarkdown'
-import { exampleText } from '../src/lib/sheet/exampleText'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
+import { methodCases } from './fixtures/methods'
+import mixedCsv from './fixtures/mixed.csv?raw'
+import practiceCsv from './fixtures/practice.csv?raw'
+import profilesCsv from './fixtures/profiles.csv?raw'
+import { translateFixture } from './fixtures/translate'
 
 function get<T>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
@@ -67,9 +70,10 @@ async function cancel(job: (signal: AbortSignal) => Promise<unknown>) {
     if (error !== controller.signal.reason) throw error
   }
 }
-function practiceSheet(signal: AbortSignal) {
-  const csv = practiceCsv()
-  const contents = getLanguage() === 'en' ? exampleText(csv) : csv
+const fixtures = { practice: practiceCsv, mixed: mixedCsv, profiles: profilesCsv }
+function fixtureSheet(signal: AbortSignal, name: keyof typeof fixtures = 'practice') {
+  const csv = fixtures[name]
+  const contents = getLanguage() === 'en' ? translateFixture(csv) : csv
   return loadRows(new File([contents], 'test.csv'), signal)
 }
 async function fileRoundTrip(signal: AbortSignal) {
@@ -147,7 +151,7 @@ function checkReport() {
 }
 
 async function checkFigures(signal: AbortSignal) {
-  const { cols, data } = prepareRows((await practiceSheet(signal)).rows)
+  const { cols, data } = prepareRows((await fixtureSheet(signal)).rows)
   const { dataRows: rows, dataCols } = calculate(cols, data)
   const spec = {
     page: P.STACK_LINE_PLOT,
@@ -299,7 +303,7 @@ async function checkFigures(signal: AbortSignal) {
 }
 
 async function checkNative(signal: AbortSignal) {
-  const rows = prepareRows((await practiceSheet(signal)).rows).data
+  const rows = prepareRows((await fixtureSheet(signal)).rows).data
   const mc = mcnemarReport(rows, { variables: ['首次达标', '再次达标'] }, signal)
   const partial = await partialAnalysis(
     rows,
@@ -468,30 +472,27 @@ async function checkNative(signal: AbortSignal) {
 const clean = (text: string) =>
   !/TypeScript|WebAssembly|webR|Worker|原生\s*TS/i.test(text) &&
   (getLanguage() === 'en' ? !/\p{Script=Han}/u.test(text) : !/不能|不代表/.test(text))
-async function checkExamples(signal: AbortSignal) {
+async function checkReports(signal: AbortSignal) {
   const template = document.createElement('template')
   let count = 0,
     tables = 0
   for (const sample of ['practice', 'mixed', 'profiles'] as const) {
-    const sheet =
-      sample === 'practice'
-        ? await practiceSheet(signal)
-        : await loadRows(undefined, signal, sample)
+    const sheet = await fixtureSheet(signal, sample)
     const { cols, data } = prepareRows(sheet.rows)
     const { dataCols, dataRows } = calculate(cols, data)
     const study = await newStudy(data, dataCols)
     const entries: Entry[] = []
     for (const label of Object.values(labels)) {
-      const method = statistics[label]
+      const method = methodCases[label]
       if (method.sample !== sample) continue
       signal.throwIfAborted()
       const tool = analysisTools.find(
         (t) => t.method === label && t.schema.safeParse(method.parameters).success,
       )
-      if (!tool) throw Error('缺少示例入口 ' + label)
+      if (!tool) throw Error('缺少分析工具 ' + label)
       const params: unknown =
         getLanguage() === 'en'
-          ? JSON.parse(exampleText(JSON.stringify(method.parameters)))
+          ? JSON.parse(translateFixture(JSON.stringify(method.parameters)))
           : method.parameters
       const { columns } = tool.resolve(params, dataCols)
       const result = await tool.execute(params, {
@@ -550,12 +551,12 @@ async function checkExamples(signal: AbortSignal) {
       }
     check(!activeWorkers(), '导出任务未释放')
   }
-  check(count === 48, '示例数量变动')
+  check(count === Object.keys(methodCases).length, '统计报告检查不完整')
   note(
     getLanguage() +
       ' · ' +
       count +
-      ' 个统计示例，渲染 ' +
+      ' 份统计报告，渲染 ' +
       tables +
       ' 张表，Markdown 与 Word 导出通过',
   )
@@ -567,7 +568,7 @@ async function run(signal: AbortSignal) {
   await checkFigures(signal)
   await fileRoundTrip(signal)
   await largeFile(signal)
-  const practice = prepareRows((await practiceSheet(signal)).rows).data
+  const practice = prepareRows((await fixtureSheet(signal)).rows).data
   const variables = ['动机1', '动机2', '动机3', '动机4', '效能1', '效能2', '效能3', '效能4']
   const omega = (s: AbortSignal) =>
     homoReliabilityReport(practice, { variables, calculateOmega: true }, s)
@@ -584,8 +585,8 @@ async function run(signal: AbortSignal) {
       },
       s,
     )
-  const mixed = prepareRows((await loadRows(undefined, signal, 'mixed')).rows).data
-  const profiles = prepareRows((await loadRows(undefined, signal, 'profiles')).rows).data
+  const mixed = prepareRows((await fixtureSheet(signal, 'mixed')).rows).data
+  const profiles = prepareRows((await fixtureSheet(signal, 'profiles')).rows).data
   const hlm = (s: AbortSignal) => multilevelReport(mixed, { y: '表现', cluster: '被试' }, s)
   const lmm = (s: AbortSignal) =>
     longitudinalReport(
@@ -720,10 +721,10 @@ async function run(signal: AbortSignal) {
     note(`第 ${round} 轮　HLM ${duration} ms，后台任务 0，图表 0${heap}`)
     start = performance.now()
   }
-  await checkExamples(signal)
+  await checkReports(signal)
   try {
     setLanguage('en', false)
-    await checkExamples(signal)
+    await checkReports(signal)
   } finally {
     setLanguage('zh', false)
   }

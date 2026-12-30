@@ -23,11 +23,6 @@ export class PearsonCorrTest {
    * @param alpha - Significance level for the interval only. 显著性水平，仅用于计算置信区间。
    * @throws If lengths differ, fewer than three pairs remain, or either variable is constant.
    * 两列长度不同、完整观测不足三对或任一变量为常量时抛出错误。
-   * @example
-   * ```ts
-   * const test = new PearsonCorrTest([1, 2, 3, 4, 5], [3, 5, 4, 8, 7])
-   * console.log(test.r, test.p, test.ci)
-   * ```
    */
   constructor(x: Sample, y: Sample, alpha = 0.05) {
     const n = Array.isArray(x) ? x.length : x.values.length

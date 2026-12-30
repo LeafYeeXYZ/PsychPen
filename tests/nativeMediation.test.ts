@@ -1,8 +1,5 @@
 import { describe, it, expect, vi } from 'vite-plus/test'
 
-import { multiple } from '../packages/psychpen/src/core/mediation/multiple'
-import { mediationPaths } from '../packages/psychpen/src/core/mediation/paths'
-import { rowSampler } from '../packages/psychpen/src/core/mediation/sample'
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { rankData } from './fixtures/rankData'
@@ -16,7 +13,7 @@ const sample = Array.from({ length: 160 }, (_, i) => {
     b = 0.5 * a + 0.45 * x + Math.sin(i * 0.27)
   return { x, z, a, b, y: 0.6 * b + 0.5 * a - 0.3 * x + Math.cos(i * 0.7), g: i % 2 }
 })
-describe('多重中介的整行重抽样', () => {
+describe('中介分析报告和参数校验', () => {
   it('中介模型检查组内常数和重复控制变量', async () => {
     const options = {
       x: 'a',
@@ -60,47 +57,6 @@ describe('多重中介的整行重抽样', () => {
     expect(parallel).toContain('x → a → y')
   })
 
-  it('同一任务内继续 R 的抽样序列，重启后复现', () => {
-    const idx = new Uint32Array(240)
-    const draw = rowSampler(42)
-    draw(idx)
-    expect(Array.from(idx.slice(0, 10))).toEqual([48, 228, 64, 152, 73, 227, 145, 121, 48, 127])
-    const first = idx.slice()
-    draw(idx)
-    expect(idx).not.toEqual(first)
-    rowSampler(42)(idx)
-    expect(idx).toEqual(first)
-  })
-  it('两组估计和组间 Bootstrap 差值保持抽样配对，路径方向与量纲一致', () => {
-    const group = (['x', 'a', 'b', 'y', 'z'] as const).map((key) =>
-      Float64Array.from(sample, (r) => r[key]),
-    )
-    const job = {
-      groups: [group, group],
-      ...mediationPaths(2, 1, true),
-      serial: true,
-      nM: 2,
-      B: 200,
-      seed: 0,
-    }
-    const result = multiple(job)
-    expect(result.attempts).toEqual([200, 200])
-    for (const [point, se, low, high] of result.differences[1][0]) {
-      expect(point).toBe(0)
-      expect(se).toBeGreaterThan(0)
-      expect(low).toBeLessThan(0)
-      expect(high).toBeGreaterThan(0)
-    }
-    const other = multiple({
-      ...job,
-      groups: [group.map((col, i) => col.map((v) => v * (i === 0 ? 0.001 : 1) + 500))],
-    })
-    result.estimates[0].forEach((row, i) => expect(other.estimates[0][i][4]).toBeCloseTo(row[4], 8))
-    expect(other.estimates[0].at(-1)?.[0]).toBeCloseTo(
-      (result.estimates[0].at(-1)?.[0] ?? 0) * 1000,
-      5,
-    )
-  })
   it('按完整行取数，组内常数、共线、完全拟合和内存上限均有提示', async () => {
     const job = {
       x: 'x',

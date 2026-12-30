@@ -20,12 +20,8 @@ K-means assigns labels from 0 in ascending order and leaves missing cells blank.
 
 ## Filter rows
 
-With the reading example open, enter `:::ReadingInterest::: >= mean(:::ReadingInterest:::)`. Inspect the first five records, then apply the filter. It retains 149 rows. A missing value in a referenced column excludes that row. The filter affects analyses, plots and exports.
-
-![Preview a filter](../readme/en/filter.png)
+In `HS1939`, the filter `:::x1::: >= mean(:::x1:::)` keeps rows where `x1` is at or above its mean. Check the preview before applying the filter. A missing value in a referenced column excludes that row. The filter affects analyses, plots and exports.
 
 ## Compute a column
 
-With **Reading and learning**, name a column `Change` and enter `:::Posttest::: - :::Pretest:::`. The new column stores values for all rows at the time you create it. For questionnaire items, use [scale scoring](study.md) to align item directions and specify the minimum valid count.
-
-![Preview a computed column](../readme/en/compute.png)
+In `anorexia`, `:::Postwt::: - :::Prewt:::` calculates the change in weight from before to after treatment. The new column stores values for all rows at the time you create it. For questionnaire items, use [scale scoring](study.md) to align item directions and specify the minimum valid count.

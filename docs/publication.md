@@ -8,9 +8,9 @@ In **Analysis history**, select the results to include and choose **Build report
 
 In **Plots**, generate a figure and select **Add to report**. The figure belongs to the current dataset and session. Export before refreshing or changing the data. If the settings change, regenerate the figure or undo the changes.
 
-## Try a regression report
+## Pair tables with figures
 
-Import the [statistics practice data](methods.md). Fit a linear regression predicting Posttest from Pretest. Add a scatter plot with a linear trend. Check that both use the same variables and observations. In the report, place the coefficient table next to the figure and state the interval level in the caption.
+Place each table next to its corresponding figure. For simple linear regression, check that the coefficient table and fitted line in the scatter plot use the same variables and observations. State the confidence level in the caption when showing intervals.
 
 ## Choose a format
 

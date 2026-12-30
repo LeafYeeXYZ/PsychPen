@@ -4,12 +4,9 @@
 
 Use **Import data** or drop a file onto the opening screen.
 
-## Example data
+## Public datasets
 
-Select **Example data**, choose a category and search by name or description. Select a row to load the dataset.
-
-- **Simulated data** contains four datasets. Open **Reading and learning** for 300 students in three groups. Column names and labels use the language selected at import.
-- **Public datasets** contains the [22 benchmark datasets](benchmarks.md#data-and-models) with their original variable names and values. PsychPen omits the extra row index in Rdatasets files. The picker shows all rows before any exclusions. In BIG5, 0 indicates a skipped item.
+Select **Public datasets** and click a row to load one of the [22 datasets](benchmarks.md#data-and-models). The list shows row counts before filtering. PsychPen preserves the original variable names and values and omits the extra row index in Rdatasets files. In BIG5, 0 indicates a skipped item.
 
 ## Prepare a file
 
@@ -20,8 +17,6 @@ Select **Example data**, choose a category and search by name or description. Se
 ## Check the import
 
 Check row and column counts before analysis. Look for numbers imported as text and codes such as −99 that might be counted as scores. Define [missing values](variables.md) before calculating scores or fitting models.
-
-![Data grid and variable columns](../readme/en/data.png)
 
 ## Save or replace a dataset
 

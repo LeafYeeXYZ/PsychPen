@@ -59,6 +59,24 @@ footer,
 .tsd-comment {
   overflow-wrap: anywhere;
 }
+@media (max-width: 769px) {
+  .site-menu {
+    display: contents;
+  }
+  #tsd-sidebar-links {
+    order: -1;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #tsd-sidebar-links a {
+    width: auto;
+    margin: 0;
+    min-height: 2.75rem;
+    color: var(--color-link);
+  }
+}
 @media (max-width: 30rem) {
   .container {
     padding-inline: 1.25rem;

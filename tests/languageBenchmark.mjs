@@ -47,7 +47,7 @@ async function run(index, round) {
         )
         if (
           button &&
-          ['示例数据', '打开示例数据'].includes(button.textContent.trim()) &&
+          ['公开数据集', '示例数据', '打开示例数据'].includes(button.textContent.trim()) &&
           button.getBoundingClientRect().width > 0
         ) {
           performance.mark('home-layout')
@@ -70,19 +70,21 @@ async function run(index, round) {
         const result = await page.evaluate((lang) => {
           const label = lang === 'en' ? 'Switch to English' : '切换到中文'
           const expected =
-            lang === 'en' ? ['Example data', 'Open example'] : ['示例数据', '打开示例数据']
+            lang === 'en'
+              ? ['Public datasets', 'Example data', 'Open example']
+              : ['公开数据集', '示例数据', '打开示例数据']
           const button = document.querySelector('button[aria-label="' + label + '"]')
           const start = performance.now()
           return new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(Error('语言切换超时')), 3000)
             const observer = new MutationObserver(() => {
-              const example = document.querySelector(
+              const datasetButton = document.querySelector(
                 '.landing-actions > button[aria-haspopup="dialog"], .example-choice button',
               )
               if (
                 document.documentElement.lang !== lang ||
-                !expected.includes(example.textContent.trim()) ||
-                example.getBoundingClientRect().width <= 0
+                !expected.includes(datasetButton.textContent.trim()) ||
+                datasetButton.getBoundingClientRect().width <= 0
               )
                 return
               const time = performance.now() - start

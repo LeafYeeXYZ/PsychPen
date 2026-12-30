@@ -22,11 +22,6 @@ export class CorrReliability {
    * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
    * @throws If lengths differ or a group lacks two pairs or variation in either score.
    * 各列长度不同、任一组不足两对观测或任一列组内无变异时抛出错误。
-   * @example
-   * ```ts
-   * const result = new CorrReliability([1, 3, 2, 5], [2, 4, 3, 5])
-   * console.log(result.r[0])
-   * ```
    */
   constructor(x1: number[], x2: number[], group?: (number | string)[]) {
     if (x1.length !== x2.length || (group && x1.length !== group.length)) {

@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
-import { practiceCsv } from '../scripts/practice'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/hooks/useNav'
 import { descriptionAnalysis, pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import { buildMediationReport } from '../src/lib/calculates/mediationReport'
@@ -33,7 +34,12 @@ import { entryOf } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
 import { parseSheet } from '../src/lib/sheet'
 
-const input = (await parseSheet(new TextEncoder().encode(practiceCsv()).buffer, 'csv')).rows
+const input = (
+  await parseSheet(
+    new TextEncoder().encode(readFileSync('tests/fixtures/practice.csv', 'utf8')).buffer,
+    'csv',
+  )
+).rows
 const rows = input.map((r) => ({
   前测: Number(r.前测),
   后测: Number(r.后测),

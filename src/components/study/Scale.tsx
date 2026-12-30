@@ -22,16 +22,6 @@ import {
   words,
 } from './shared'
 
-const example: Omit<ScaleRule, 'name'> = {
-  items: ['Q1', 'Q2', 'Q3', 'Q4'],
-  reverse: ['Q2'],
-  lower: 1,
-  upper: 5,
-  minimum: 3,
-  missing: [-99],
-  aggregate: 'mean',
-}
-
 function defaults(cols: Variable[]): ScaleRule {
   const fields = useData.getState().study?.fields ?? []
   const roles = new Map(fields.map((f) => [f.name, f.role]))
@@ -280,15 +270,6 @@ export function Scale() {
               <Download size={14} />
               {tr('保存模板', 'Save template')}
             </button>
-            {example.items.every((n) => cols.some((c) => c.name === n)) && (
-              <button
-                type="button"
-                className="action-button"
-                onClick={() => choose({ ...example, name: tr('量表分', 'ScaleScore') })}
-              >
-                {tr('Q1–Q4 测试规则', 'Try the Q1–Q4 rule')}
-              </button>
-            )}
           </div>
           {message && <p role="status">{message}</p>}
           {!!saved.length && (

@@ -11,64 +11,67 @@ import { dirname, join, posix } from 'node:path'
 import { createHtmlRenderer, defaultUrlTransform, escapeHtml } from '@pierre/words/html'
 import Slugger from 'github-slugger'
 
+import { catalog } from '../../src/lib/catalog.ts'
 import { alternate, languages, pkg, prefix, repo, root, sibling, site, tr } from './paths.mjs'
 
 // Public chapters are explicit. Repository notes and future drafts stay out of the site.
-const chapters = {
-  guide: ['data', 'variables', 'study', 'records', 'publication', 'tools', 'assistant'],
-  methods: ['statistics', 'basic-statistics', 'anova', 'regression', 'cluster-models', 'factors'],
-  plots: [],
-  benchmarks: [],
-  library: [],
-}
-const pages = new Map()
-const topics = new Map()
-for (const lang of languages) {
-  const base = prefix(lang)
-  for (const [section, articles] of Object.entries(chapters)) {
-    for (const name of [section, ...articles]) {
-      const stem = name === 'guide' ? 'README' : name === 'library' ? 'api' : name
-      const file = base.slice(1) + stem + '.md'
-      const route = base + name + '/'
-      pages.set(file, route)
-      topics.set(route, { name, section, lang, file })
-    }
-  }
-}
-
 function navigation(lang) {
   const t = tr(lang)
-  return [
+  const base = prefix(lang)
+  const groups = [
+    ['', [['', t('快速开始', 'Quick start')]]],
     [
-      'guide',
-      t('使用手册', 'User guide'),
-      t('从导入数据到编排报告', 'Import data and prepare a report'),
+      t('使用指南', 'User guide'),
+      [
+        ['data', t('数据导入与导出', 'Import and export')],
+        ['variables', t('变量与数据处理', 'Prepare variables')],
+        ['study', t('问卷计分与追踪', 'Scoring and follow-up')],
+        ['plots', t('绘图', 'Plots')],
+        ['records', t('分析记录与复算', 'History and reruns')],
+        ['publication', t('报告编排与导出', 'Build and export reports')],
+        ['tools', t('实用工具', 'Statistical tools')],
+        ['assistant', t('AI 助手', 'AI assistant')],
+      ],
     ],
     [
-      'methods',
-      t('统计方法', 'Methods'),
-      t('选择分析方法，练习 48 个示例', 'Choose a method and try 48 examples'),
+      t('统计方法', 'Statistics'),
+      [
+        ['statistics', t('如何选择统计方法', 'Choose a method')],
+        ['basic-statistics', t('描述、差异和前提检验', 'Counts and tests')],
+        ['anova', t('方差分析', 'Analysis of variance')],
+        ['regression', t('相关、回归、中介与调节', 'Correlation and regression')],
+        ['cluster-models', t('多层、追踪与潜在剖面', 'Multilevel and profiles')],
+        ['factors', t('信度与因素分析', 'Reliability and factors')],
+      ],
     ],
     [
-      'plots',
-      t('绘图', 'Plots'),
-      t('选择图形、误差棒和导出尺寸', 'Choose plots, error bars and print size'),
-    ],
-    [
-      'library',
-      t('统计库', 'Library'),
-      t(
-        '安装 psychpen，在 TypeScript 中分析数据',
-        'Install psychpen and analyze data in TypeScript',
-      ),
-    ],
-    ['api', 'API', t('查找方法、类型定义和源码', 'Look up functions, types and source code')],
-    [
-      'benchmarks',
-      t('性能对照', 'Benchmarks'),
-      t('比较计算速度，用 R 核对结果', 'Compare speed and check results against R'),
+      t('开发与参考', 'Library and reference'),
+      [
+        ['library', t('参数与返回值', 'Parameters and results')],
+        ['api', t('API 参考', 'API reference')],
+        ['benchmarks', t('性能与精度', 'Speed and accuracy')],
+      ],
     ],
   ]
+  return groups.map(([group, entries]) => ({
+    group,
+    items: entries.map(([name, label]) => {
+      const suffix = name ? name + '/' : ''
+      const stem = name === 'library' ? 'api' : name || 'README'
+      const file = name === 'api' ? null : base.slice(1) + stem + '.md'
+      return { label, file, href: base + suffix, other: prefix(sibling(lang)) + suffix }
+    }),
+  }))
+}
+
+const pages = new Map()
+// Keep abbreviations such as CFA searchable without changing existing heading anchors.
+const methodNames = new Map()
+for (const [label, { title }] of Object.entries(catalog)) {
+  for (const name of [label, title]) {
+    const match = /^(.+) \([A-Z]+\)$/.exec(name)
+    if (match) methodNames.set(match[1], name)
+  }
 }
 
 // The first link row serves GitHub readers. The site has its own localized header.
@@ -97,8 +100,11 @@ function localLink(out, file, url, attribute) {
   if (pages.has(path)) return pages.get(path) + anchor
   if (path.startsWith('public/') && path !== 'public/licenses')
     return '/' + path.slice('public/'.length) + anchor
-  if (/^readme\/.+\.(?:png|svg)$/.test(path) || /^docs\/[^/]+\.csv$/.test(path)) {
-    const asset = path.slice(path.indexOf('/') + 1)
+  if (
+    /^readme\/.+\.(?:png|svg)$/.test(path) ||
+    /^(?:docs|packages\/psychpen\/benchmarks\/results)\/[^/]+\.csv$/.test(path)
+  ) {
+    const asset = path.endsWith('.csv') ? posix.basename(path) : path.slice(path.indexOf('/') + 1)
     const dest = join(out, 'assets', asset)
     if (!existsSync(dest)) {
       mkdirSync(dirname(dest), { recursive: true })
@@ -109,8 +115,8 @@ function localLink(out, file, url, attribute) {
   return repo + (path === 'public/licenses' ? '/tree/main/' : '/blob/main/') + path + anchor
 }
 
-// Link calls in the library guide to the routes actually emitted by TypeDoc.
-function linkCalls(out, base, html) {
+// Link API members in the library guide to the routes actually emitted by TypeDoc.
+function linkMembers(out, base, html) {
   const links = new Map()
   for (const kind of ['functions', 'classes']) {
     const folder = base + 'api/' + kind + '/'
@@ -119,13 +125,10 @@ function linkCalls(out, base, html) {
       links.set(member, links.has(member) ? null : folder + name + '/')
     }
   }
-  return html.replace(
-    /<code data-markdown="code">(?:await |new )?(\w+)\([^<]*<\/code>/g,
-    (code, name) => {
-      const href = links.get(name)
-      return href ? `<a href="${href}">${code}</a>` : code
-    },
-  )
+  return html.replace(/<code data-markdown="code">(\w+)<\/code>/g, (code, name) => {
+    const href = links.get(name)
+    return href ? `<a href="${href}">${code}</a>` : code
+  })
 }
 
 // Narrow screens group timings and absolute differences under each method.
@@ -148,9 +151,10 @@ function benchmarkTable(table) {
     })
 }
 
-function render(out, file) {
+function render(out, file, homeTitle) {
   const slug = new Slugger()
   const sections = []
+  const headings = []
   const renderer = createHtmlRenderer({
     cjk: true,
     math: false,
@@ -161,13 +165,21 @@ function render(out, file) {
   })
   try {
     let title = ''
-    const markdown = articleSource(file)
+    // The repository needs its own task directory. On the site the chapter list replaces it.
+    const source = articleSource(file)
+    const markdown = homeTitle
+      ? source.replace(/^## (?:按任务查找|Find a task)\n[\s\S]*?(?=^## )/m, '')
+      : source
     const html = renderer
       .render(markdown, false)
       .html.replace(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/g, (_, level, content) => {
         const text = content.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')
         const id = slug.slug(text)
-        if (level === '1') title = text
+        if (level === '1') {
+          title = homeTitle || text
+          return `<h1 id="${id}">${homeTitle || content}</h1>`
+        }
+        if (level === '2' || level === '3') headings.push([id, text])
         if (level === '2') sections.push([id, text])
         return `<h${level} id="${id}">${content}</h${level}>`
       })
@@ -176,100 +188,116 @@ function render(out, file) {
     if (!title) throw new Error('Missing title in ' + file)
     const base = posix.dirname(file) + '/'
     let content = html
-    if (file === base + 'api.md') content = linkCalls(out, '/' + base, html)
+    if (file === base + 'api.md') content = linkMembers(out, '/' + base, html)
     if (file === base + 'benchmarks.md')
       content = html.replace(/<table\b[\s\S]*?<\/table>/g, benchmarkTable)
-    return { html: content, sections, title }
+    return { html: content, sections, headings, title }
   } finally {
     renderer.dispose()
   }
 }
 
-function shell(lang, route, other, title, body) {
+function chapterList(groups, current) {
+  return groups
+    .map(({ group, items }) => {
+      const heading = group ? `<h2>${group}</h2>` : ''
+      return (
+        heading +
+        items
+          .map(
+            (item) =>
+              `<a href="${item.href}"${item === current ? ' aria-current="page"' : ''}>${item.label}</a>`,
+          )
+          .join('')
+      )
+    })
+    .join('')
+}
+
+function shell(lang, groups, current, content) {
   const base = prefix(lang)
   const t = tr(lang)
-  const current = topics.get(route)
-  const links = navigation(lang).map(([name, label]) => {
-    const selected =
-      current?.section === name ? (current.name === name ? 'page' : 'location') : null
-    return `<a href="${base}${name}/"${selected ? ` aria-current="${selected}"` : ''}>${label}</a>`
-  })
-  const nav = current
-    ? `<nav aria-label="${t('文档导航', 'Documentation')}">${links.join('')}</nav>`
-    : ''
+  const { href, other } = current
+  const { title, sections, html } = content
+  const chapters = t('全部章节', 'Chapters')
+  const outline = t('本页目录', 'On this page')
+  const search = t('搜索文档', 'Search docs')
+  const links = sections.map(([id, text]) => `<a href="#${id}">${escapeHtml(text)}</a>`).join('')
+  const toc =
+    sections.length < 3
+      ? ''
+      : `<details class="outline" open>
+<summary>${outline}</summary><nav aria-label="${outline}">${links}</nav></details>`
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)} · PsychPen</title>
-${alternate(lang, route, other)}<link rel="icon" href="/psychpen.svg">
+${alternate(lang, href, other)}<link rel="icon" href="/psychpen.svg">
 <link rel="stylesheet" href="/docs/assets/fonts.css"><link rel="stylesheet" href="/docs/assets/site.css">
-${current ? '<script src="/docs/assets/outline.js" defer></script>' : ''}</head>
+<script src="/docs/assets/outline.js" defer></script></head>
 <body>
 <a class="skip" href="#main">${t('跳到正文', 'Skip to content')}</a>
 <header><div class="frame bar">
-<a class="brand" href="${base}" aria-label="${t('PsychPen 文档首页', 'PsychPen documentation home')}"><img width="28" height="28" alt="" src="/psychpen.svg">PsychPen</a>
-${nav}
-<div class="tools"><a hreflang="${sibling(lang)}" href="${other}">${t('English', '简体中文')}</a><a class="button" href="/">${t('进入应用', 'Open app')} ↗</a></div>
+<a class="brand" href="${base}" aria-label="${t('PsychPen 文档首页', 'PsychPen documentation home')}">PsychPen<span>${t('文档', 'Docs')}</span></a>
+<button class="search" hidden aria-haspopup="dialog" aria-label="${search}">${t('搜索', 'Search')}<kbd>⌘ K</kbd></button>
+<a hreflang="${sibling(lang)}" href="${other}">${t('English', '简体中文')}</a>
+<a class="button" href="/">${t('进入应用', 'Open app')} ↗</a>
 </div></header>
-<main class="frame" id="main">${body}</main>
-<footer class="frame"><a href="${repo}">GitHub</a><a href="https://www.npmjs.com/package/psychpen">npm</a>${current ? `<a class="top" href="#main">${t('回到页首', 'Back to top')} ↑</a>` : ''}</footer>
+<dialog aria-label="${search}" data-index="${base}search.json">
+<div class="query"><input type="search" autofocus aria-label="${search}" placeholder="${t('搜索章节、方法或 API', 'Find a chapter, method or API')}"><button>${t('关闭', 'Close')}</button></div>
+<p role="status"></p><div class="results"></div>
+</dialog>
+<div class="frame reader">
+<div class="menus">
+<details class="chapters" id="${t('按任务查找', 'find-a-task')}" open>
+<summary>${chapters}</summary><nav aria-label="${chapters}">${chapterList(groups, current)}</nav></details>
+${toc}
+</div>
+<main id="main" tabindex="-1"><article>${html}</article>
+<footer><a href="${repo}">GitHub</a><a href="https://www.npmjs.com/package/psychpen">npm v${pkg.version}</a><a class="top" href="#main">${t('回到页首', 'Back to top')} ↑</a></footer>
+</main>
+</div>
 </body></html>`
 }
 
-function homeGroup(title, items) {
-  return `<section><h2>${title}</h2><ul>${items.join('')}</ul></section>`
-}
-
-function home(lang) {
-  const t = tr(lang)
-  const base = prefix(lang)
-  const links = navigation(lang).map(
-    ([route, title, text]) =>
-      `<li><a href="${base}${route}/">${title}<span aria-hidden="true"> →</span></a><p>${text}</p></li>`,
-  )
-  return `<div class="intro"><h1>${t('PsychPen 文档', 'PsychPen documentation')}</h1><span>v${pkg.version}</span></div>
-<div class="directory">${homeGroup(t('网页应用', 'Web app'), links.slice(0, 3))}${homeGroup('TypeScript', links.slice(3))}</div>`
+function apiEntries(out, href) {
+  const folder = join(out, href.slice('/docs/'.length))
+  const entries = []
+  for (const kind of readdirSync(folder, { withFileTypes: true })) {
+    if (!kind.isDirectory() || kind.name === 'assets') continue
+    for (const name of readdirSync(join(folder, kind.name))) {
+      entries.push([name, 'API', href + kind.name + '/' + name + '/'])
+    }
+  }
+  return entries
 }
 
 export function guides(out) {
-  function save(path, html) {
-    const dest = join(out, path.slice('/docs/'.length))
-    mkdirSync(dest, { recursive: true })
-    writeFileSync(join(dest, 'index.html'), html)
-  }
   for (const lang of languages) {
-    const base = prefix(lang)
-    const t = tr(lang)
-    save(base, shell(lang, base, prefix(sibling(lang)), t('文档', 'Documentation'), home(lang)))
+    const groups = navigation(lang)
+    const items = groups.flatMap((section) => section.items)
+    for (const { file, href } of items) {
+      if (file) pages.set(file, href)
+    }
+    const index = []
+    for (const item of items) {
+      const { label, file, href } = item
+      index.push([label, '', href])
+      if (!file) {
+        index.push(...apiEntries(out, href))
+        continue
+      }
+      const content = render(out, file, href === prefix(lang) ? label : '')
+      for (const [id, text] of content.headings)
+        index.push([methodNames.get(text) ?? text, label, href + '#' + id])
+      const dest = join(out, href.slice('/docs/'.length))
+      mkdirSync(dest, { recursive: true })
+      writeFileSync(join(dest, 'index.html'), shell(lang, groups, item, content))
+    }
+    writeFileSync(
+      join(out, prefix(lang).slice('/docs/'.length), 'search.json'),
+      JSON.stringify(index),
+    )
   }
-  const contents = new Map([...topics].map(([route, { file }]) => [route, render(out, file)]))
-  for (const [route, { lang, name, section }] of topics) {
-    const t = tr(lang)
-    const { html, sections, title } = contents.get(route)
-    const other = prefix(sibling(lang)) + name + '/'
-    const outline = sections
-      .map(([id, text]) => `<a href="#${id}">${escapeHtml(text)}</a>`)
-      .join('')
-    const related =
-      name === 'guide' || name === 'statistics' ? [] : chapters[section].filter((n) => n !== name)
-    const group =
-      section === 'guide' ? t('手册章节', 'Guide chapters') : t('方法详解', 'Choosing a method')
-    const siblings = related
-      .map((n) => {
-        const href = prefix(lang) + n + '/'
-        return `<a href="${href}">${escapeHtml(contents.get(href).title)}</a>`
-      })
-      .join('')
-    const right = siblings
-      ? `<details><summary>${group}</summary><nav aria-label="${group}">${siblings}</nav></details>`
-      : ''
-    const label = t('本页目录', 'On this page')
-    const body = `<div class="reader">
-${html.match(/<h1\b[^>]*>.*?<\/h1>/)[0]}
-<aside><details><summary>${label}</summary><nav aria-label="${label}">${outline}</nav></details>${right}</aside>
-<article>${html.replace(/<h1\b[^>]*>.*?<\/h1>/, '')}</article>
-</div>`
-    save(route, shell(lang, route, other, title, body))
-  }
-  console.log(`Guides · ${pages.size} Markdown pages · ${languages.length} indexes`)
+  console.log(`Guides · ${pages.size} Markdown pages`)
 }

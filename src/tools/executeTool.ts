@@ -96,8 +96,8 @@ export async function executeTool(
         data
           ? tx('已打开数据页', 'Opened Data')
           : tx(
-              '已打开数据页，可由用户选择文件或打开示例数据。',
-              'Opened Data. Choose a file or example.',
+              '已打开数据页，可由用户选择文件或打开公开数据集。',
+              'Opened Data. Choose a file or a public dataset.',
             ),
       )
     case Funcs.NAV_TO_TOOLS_VIEW: {
@@ -136,8 +136,10 @@ export async function executeTool(
     case Funcs.SHOW_DISTRIBUTION:
       return workspace(executeUtility(fn, raw), 'utility')
   }
-  if (!data && fn !== Funcs.OPEN_EXAMPLE)
-    throw new Error(tx('请先导入数据或打开示例数据', 'Import a file or open an example first.'))
+  if (!data && fn !== Funcs.OPEN_PUBLIC_DATASET)
+    throw new Error(
+      tx('请先导入数据或打开公开数据集', 'Import a file or open a public dataset first.'),
+    )
   switch (fn) {
     case Funcs.GET_VARIABLE_INFO: {
       const result = variablePage(

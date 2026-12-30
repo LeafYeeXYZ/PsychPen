@@ -19,7 +19,7 @@ export const Funcs = {
   GET_VARIABLE_INFO: 'get_variable_info',
   GET_CURRENT_PLOT: 'get_current_plot',
   EXPORT_RESULT: 'export_result',
-  OPEN_EXAMPLE: 'open_example_data',
+  OPEN_PUBLIC_DATASET: 'open_public_dataset',
   CREATE_PLOT: 'create_plot',
   POWER: 'power_analysis',
   CONVERT_STATISTIC: 'convert_statistic',

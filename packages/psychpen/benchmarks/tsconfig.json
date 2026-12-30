@@ -1,0 +1,5 @@
+{
+  "extends": "../tests/tsconfig.json",
+  "compilerOptions": { "lib": ["ESNext", "DOM"] },
+  "include": ["**/*.ts"]
+}

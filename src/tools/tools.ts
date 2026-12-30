@@ -3,7 +3,7 @@ import { menuName } from '../lib/menu'
 import { custom_export } from './funcs/data/custom_export'
 import { export_data } from './funcs/data/export_data'
 import { get_user_stat_result } from './funcs/data/get_user_stat_result'
-import { openExample, getCurrentPlot, exportResult } from './funcs/data/workspace'
+import { openPublicDataset, getCurrentPlot, exportResult } from './funcs/data/workspace'
 import { nav_to_data_view } from './funcs/nav/nav_to_data_view'
 import { nav_to_plots_view } from './funcs/nav/nav_to_plots_view'
 import { nav_to_statistics_view } from './funcs/nav/nav_to_statistics_view'
@@ -30,7 +30,7 @@ const variableChanges = [
   clear_interpolate,
 ]
 export const dataChanges: ReadonlySet<string> = new Set(
-  [...variableChanges, openExample].map((func) => func.name),
+  [...variableChanges, openPublicDataset].map((func) => func.name),
 )
 
 // Check data and permissions at execution time because both can change after registration.
@@ -50,7 +50,7 @@ const funcs = [
   getCurrentPlot,
   exportResult,
   get_user_stat_result,
-  openExample,
+  openPublicDataset,
 ]
 export const funcsTools = funcs.map((func) => func.tool)
 export const funcsLabel: ReadonlyMap<string, string> = new Map(
@@ -64,7 +64,7 @@ const actions = new Map(
     打开变量页面: 'Open Variables',
     打开工具页面: 'Open Tools',
     打开数据页: 'Open Data',
-    打开示例数据: 'Open example',
+    打开公开数据集: 'Open public dataset',
     打开绘图页面: 'Open Plots',
     打开统计页面: 'Open Statistics',
     查看变量摘要: 'View variable summary',

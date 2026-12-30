@@ -18,5 +18,3 @@ Start with the research question and how the observations are related. In **Stat
 ## Before interpreting results
 
 Check the effective sample, the order of the variables, event coding and reference groups. Compare the estimate and its interval with a meaningful difference for your study. If you make several comparisons, identify the correction used in the report.
-
-To reproduce a worked example, open the named dataset in [Statistical methods and examples](methods.md).

@@ -1,7 +1,7 @@
 import { runWorker } from '../calculates/task'
 import { downloadFile } from '../download'
 import { tx, getLanguage } from '../locale'
-import { isPublicExample, type Example } from './examples'
+import type { PublicDataset } from './datasets'
 import { ImportTypes, type ExportTypes } from './formats'
 import type { Sheet } from './index'
 
@@ -16,22 +16,23 @@ function worker() {
   })
 }
 
-export async function loadRows(file?: File, signal?: AbortSignal, example: Example = 'demo') {
-  signal?.throwIfAborted()
-  const dataset = !file && isPublicExample(example)
-  const translateExample = !file && !dataset && getLanguage() === 'en'
-  if (!file) {
-    const name = example + '.csv'
-    const path = '/datasets/' + (example === 'BIG5' ? 'BIG5.zip' : name)
-    const response = await fetch(path, { signal })
-    if (!response.ok) throw new Error(tx('示例数据加载失败', 'Could not load the example'))
-    if (example === 'BIG5') {
-      const [{ unzipSync }, buffer] = await Promise.all([import('fflate'), response.arrayBuffer()])
-      signal?.throwIfAborted()
-      const csv = unzipSync(new Uint8Array(buffer))['BIG5/data.csv']
-      file = new File([csv], name)
-    } else file = new File([await response.blob()], name)
+async function datasetFile(dataset: PublicDataset, signal?: AbortSignal) {
+  const name = dataset + '.csv'
+  const path = '/datasets/' + (dataset === 'BIG5' ? 'BIG5.zip' : name)
+  const response = await fetch(path, { signal })
+  if (!response.ok) throw new Error(tx('公开数据集加载失败', 'Could not load the public dataset'))
+  if (dataset === 'BIG5') {
+    const [{ unzipSync }, buffer] = await Promise.all([import('fflate'), response.arrayBuffer()])
+    signal?.throwIfAborted()
+    const csv = unzipSync(new Uint8Array(buffer))['BIG5/data.csv']
+    return new File([csv], name)
   }
+  return new File([await response.blob()], name)
+}
+
+export async function loadRows(source: File | PublicDataset, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  const file = typeof source === 'string' ? await datasetFile(source, signal) : source
   const ext = file.name.split('.').pop()?.toLowerCase()
   const type = Object.values(ImportTypes).find((name) => name === ext)
   if (!type) throw new Error(tx('请选择下方列出的文件格式', 'Choose a file format listed below'))
@@ -43,13 +44,8 @@ export async function loadRows(file?: File, signal?: AbortSignal, example: Examp
     : await runWorker<Sheet>(worker, job, signal ?? new AbortController().signal)
   signal?.throwIfAborted()
   // Rdatasets adds a row index that is not a study variable.
-  if (dataset && sheet.rows[0] && Object.hasOwn(sheet.rows[0], 'rownames')) {
+  if (typeof source === 'string' && sheet.rows[0] && Object.hasOwn(sheet.rows[0], 'rownames')) {
     for (const row of sheet.rows) delete row.rownames
-  }
-  if (translateExample) {
-    const { englishExample } = await import('./exampleText')
-    signal?.throwIfAborted()
-    return { ...sheet, rows: englishExample(sheet.rows), large }
   }
   return { ...sheet, large }
 }

@@ -1,15 +1,15 @@
 import { z } from 'zod'
 
-import { exampleNames } from '../../../lib/sheet/examples'
+import { datasetNames } from '../../../lib/sheet/datasets'
 import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
 
-export const openExample = defineTool(
-  Funcs.OPEN_EXAMPLE,
-  '打开示例数据',
-  '无数据时确认后加载，默认 demo。前四项为阅读学习、多层追踪、剖面、计分，其余为公开数据集。',
+export const openPublicDataset = defineTool(
+  Funcs.OPEN_PUBLIC_DATASET,
+  '打开公开数据集',
+  '无数据时经用户确认后加载公开数据集，默认 bfi（大五人格量表）。',
   z.strictObject({
-    example: z.enum(exampleNames).optional(),
+    dataset: z.enum(datasetNames).optional(),
   }),
 )
 export const getCurrentPlot = defineTool(

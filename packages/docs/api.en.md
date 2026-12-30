@@ -23,5 +23,3 @@ Observations are paired by position. Here `r` is 0.8 and the two-sided `p` value
 - [Linear regression](functions/regression.linearRegression/) · [Mediation](modules/mediation/) · [Mixed models](modules/mixed/)
 - [Reliability](modules/reliability/) · [Factor analysis](modules/factors/) · [Structural equations](modules/sem/)
 - [Power and sample size](functions/power.power/)
-
-[48 statistical methods](/docs/methods/)

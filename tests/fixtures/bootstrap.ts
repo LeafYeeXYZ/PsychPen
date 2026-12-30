@@ -1,8 +1,4 @@
-import {
-  conditional,
-  type ConditionalJob,
-} from '../../packages/psychpen/src/core/mediation/conditional'
-import { multiple, type MultipleJob } from '../../packages/psychpen/src/core/mediation/multiple'
+import { conditional, multiple, type ConditionalJob, type MultipleJob } from 'psychpen/mediation'
 
 export function runConditional(job: ConditionalJob, signal: AbortSignal) {
   signal.throwIfAborted()

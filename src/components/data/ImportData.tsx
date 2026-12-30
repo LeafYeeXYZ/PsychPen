@@ -6,11 +6,11 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useNav, VARIABLE_SUB_PAGES_LABELS } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
-import { examples, type Example } from '../../lib/sheet/examples'
+import { datasets, type PublicDataset } from '../../lib/sheet/datasets'
 import { ImportTypes } from '../../lib/sheet/formats'
 import { loadRows } from '../../lib/sheet/load'
 import { Activity } from '../widgets/Activity'
-import { ExamplePicker } from './ExamplePicker'
+import { DatasetPicker } from './DatasetPicker'
 
 const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
@@ -32,10 +32,10 @@ export function ImportData() {
     },
     [],
   )
-  function sampleName(key: Example) {
-    return tr(examples[key].label, examples[key].enLabel)
+  function datasetLabel(key: PublicDataset) {
+    return tr(datasets[key].label, datasets[key].enLabel)
   }
-  async function load(file?: File, example: Example = 'demo') {
+  async function load(source: File | PublicDataset) {
     if (useStates.getState().disabled) return
     const controller = new AbortController()
     active.current = controller
@@ -45,14 +45,14 @@ export function ImportData() {
     setError('')
     setReading(true)
     setProgress(
-      file
-        ? tr('正在导入 {0}', 'Importing {0}', file.name)
-        : tr('正在加载{0}', 'Loading {0}', sampleName(example)),
+      typeof source === 'string'
+        ? tr('正在加载{0}', 'Loading {0}', datasetLabel(source))
+        : tr('正在导入 {0}', 'Importing {0}', source.name),
     )
     try {
       // Defer workspace modules until import starts to keep the landing page lightweight.
       const [{ rows, large, fields }] = await Promise.all([
-        loadRows(file, signal, example),
+        loadRows(source, signal),
         import('../../lib/calculates/pipeline'),
         import('../../lib/records/recipe'),
         import('../views/WorkspaceStyles'),
@@ -133,7 +133,16 @@ export function ImportData() {
               <FolderOpen size={18} />
               {tr('导入数据', 'Import data')}
             </button>
-            <ExamplePicker disabled={disabled} onSelect={(key) => void load(undefined, key)} />
+            <DatasetPicker disabled={disabled} onSelect={(key) => void load(key)} />
+            <a
+              className="paper-button"
+              href={tr('/docs/zh-CN/', '/docs/')}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <BookOpen size={18} aria-hidden />
+              {tr('使用手册', 'User guide')}
+            </a>
           </div>
           <div className="import-status" role="status">
             {progress ? (
@@ -176,12 +185,12 @@ export function ImportData() {
         </p>
       </div>
       <footer className="landing-footer">
-        <a href={tr('/docs/zh-CN/', '/docs/')} target="_blank" rel="noreferrer">
-          <BookOpen size={14} />
-          {tr('使用手册', 'User guide')}
-        </a>
         <a href={repo} title="GPL-3.0" target="_blank" rel="noreferrer">
-          GitHub v{version}
+          GitHub
+          <ArrowUpRight size={13} />
+        </a>
+        <a href="https://www.npmjs.com/package/psychpen" target="_blank" rel="noreferrer">
+          npm v{version}
           <ArrowUpRight size={13} />
         </a>
       </footer>

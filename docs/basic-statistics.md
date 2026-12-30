@@ -2,19 +2,17 @@
 
 # Counts, differences and assumptions
 
-Import the [statistics practice data](methods.md). It contains two groups, three grades and three measurements per participant.
-
 ## Counts and proportions
 
-Choose **Grade** for a one-way frequency table. To compare pass rates across groups, use Group for rows and PassedAgain for columns. Include the table margins when checking the expected counts. A 2 × 2 table also provides a two-sided Fisher exact test.
+Select one categorical variable for a frequency table. To compare proportions across groups, put the grouping variable in rows and the outcome in columns. Compare row percentages and check the expected counts against the table margins. A 2 × 2 table also provides a two-sided Fisher exact test.
 
-For two observations of the same people, select PassedFirst and PassedAgain in McNemar’s test. The discordant pairs determine the comparison.
+For two binary measurements of the same people, use McNemar’s test. Select one column per occasion with the same coding in both. The test compares the counts of participants who changed in each direction.
 
 ## Compare means
 
-- Use the one-sample t test to compare Pretest with a reference value such as 65.
-- Use an independent t test to compare Posttest between groups. Choose Welch when allowing unequal variances.
-- For a paired test, select Posttest first and Pretest second. A positive mean difference then indicates an increase.
+- **One-sample t test.** Select a numeric variable and enter the reference mean.
+- **Independent t test.** Select a numeric outcome and a grouping variable with two independent groups. Choose Welch to allow unequal variances.
+- **Paired t test.** Select two measurements in the order you want to subtract them. For change over time, select the later measurement first so a positive difference indicates an increase.
 
 Read the estimated difference, the interval and the number of observations together. In paired analyses the number of complete pairs matters.
 

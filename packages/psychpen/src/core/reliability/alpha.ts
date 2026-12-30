@@ -10,12 +10,6 @@ export class AlphaReliability {
    * 题目不足两道或各列长度不同时抛出错误。
    * @throws If a group has fewer than two participants or constant total scores.
    * 任一组被试不足两人或总分无变异时抛出错误。
-   * @example
-   * ```ts
-   * const items = [[1, 2, 3, 4], [2, 4, 3, 5], [1, 3, 2, 4]]
-   * const result = new AlphaReliability(items)
-   * console.log(result.alpha[0])
-   * ```
    */
   constructor(items: number[][], group?: (number | string)[]) {
     const k = items.length

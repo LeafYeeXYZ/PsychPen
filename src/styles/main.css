@@ -372,7 +372,7 @@
     font-size: 0.9375rem;
     box-shadow: none;
   }
-  .example-dialog {
+  .dataset-dialog {
     position: fixed;
     inset: 0;
     margin: auto;
@@ -384,98 +384,45 @@
     border: 1px solid var(--rule);
     box-shadow: 0 18px 64px rgb(2 6 23 / 0.18);
     text-align: start;
-    overflow: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
     padding: 1rem 1.5rem 1.5rem;
   }
-  .example-dialog[open] {
+  .dataset-dialog[open] {
     display: grid;
-    grid-template-rows: auto auto minmax(7rem, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.75rem;
   }
-  .example-dialog::backdrop {
+  .dataset-dialog::backdrop {
     background: rgb(2 6 23 / 0.45);
   }
-  .example-dialog header,
-  .example-toolbar,
-  .example-toolbar [role='group'],
-  .example-toolbar button,
-  .example-toolbar label {
+  .dataset-dialog header {
     display: flex;
     align-items: center;
-  }
-  .example-dialog header,
-  .example-toolbar {
     justify-content: space-between;
-  }
-  .example-dialog header {
     font-size: 1.25rem;
     font-weight: 700;
   }
-  .example-dialog header button {
+  .dataset-dialog header button {
     display: grid;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
     margin-inline-end: -0.625rem;
   }
-  .example-dialog button:hover,
-  .example-dialog button:focus-visible {
+  .dataset-dialog button:hover,
+  .dataset-dialog button:focus-visible {
     background: var(--soft);
     color: var(--accent);
   }
-  .example-dialog button:focus-visible {
+  .dataset-dialog button:focus-visible {
     outline-offset: -2px;
   }
-  .example-toolbar {
-    margin: 0.75rem 0 1rem;
-    gap: 0.75rem;
-  }
-  .example-toolbar [role='group'] {
-    border: 1px solid var(--line);
-  }
-  .example-toolbar button {
-    justify-content: center;
-    min-height: 2.5rem;
-    padding-inline: 1rem;
-    gap: 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-  .example-toolbar button[aria-pressed='true'] {
-    background: var(--line);
-    color: var(--surface);
-  }
-  .example-toolbar button span {
-    font-size: 0.8rem;
-    font-weight: 400;
-  }
-  .example-toolbar label {
-    border: 1px solid var(--field);
-    padding-inline: 0.75rem;
-    color: var(--muted);
-    gap: 0.5rem;
-    height: 2.625rem;
-    width: min(20rem, 40%);
-  }
-  .example-toolbar label:focus-within {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-  .example-toolbar input {
-    color: var(--line);
-    flex: 1;
-    min-width: 0;
-    font-size: 0.875rem;
-  }
-  .example-toolbar input::placeholder {
-    color: var(--muted);
-  }
-  .example-list {
+  .dataset-list {
     overflow: auto;
     overscroll-behavior: contain;
     scroll-padding-top: 2.5rem;
   }
-  .example-row {
+  .dataset-row {
     width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 2.15fr) 4.5rem 4rem 1rem;
@@ -488,7 +435,7 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
-  .example-head {
+  .dataset-head {
     position: sticky;
     top: 0;
     background: var(--soft);
@@ -497,87 +444,65 @@
     font-size: 0.8125rem;
     font-weight: 600;
   }
-  .example-row > span:nth-child(n + 3) {
+  .dataset-row > span:nth-child(n + 3) {
     text-align: end;
     font-variant-numeric: tabular-nums;
   }
-  .example-name {
+  .dataset-name {
     font-weight: 600;
     font-size: 0.975rem;
   }
-  .example-name small {
+  .dataset-name small {
     display: block;
     font-family: var(--font-mono);
     font-size: 0.8rem;
     margin-top: 0.125rem;
     font-weight: 400;
   }
-  .example-name small,
-  .example-description,
-  .example-row svg,
-  .example-list p {
+  .dataset-name small,
+  .dataset-description,
+  .dataset-row svg {
     color: var(--muted);
   }
-  .example-list p {
-    text-align: center;
-    padding: 3rem 0;
-  }
-  .example-unit {
+  .dataset-unit {
     @apply sr-only;
   }
   @media (width < 46rem) {
-    .example-dialog {
+    .dataset-dialog {
       width: calc(100vw - 1rem);
       max-width: none;
       height: calc(100dvh - 1rem);
       padding: 0.5rem 1rem 1rem;
     }
-    .example-toolbar {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      margin-block: 0.5rem 0.75rem;
-    }
-    .example-toolbar label {
-      width: 100%;
-    }
-    .example-toolbar input {
-      font-size: 1rem;
-    }
-    .example-toolbar button {
-      flex: 1;
-      font-size: 0.825rem;
-      padding-inline: 0.25rem;
-      gap: 0.25rem;
-    }
-    .example-list {
+    .dataset-list {
       scroll-padding-top: 0;
       border-top: 1px solid var(--rule);
     }
-    .example-head {
+    .dataset-head {
       display: none;
     }
-    button.example-row {
+    button.dataset-row {
       grid-template-columns: auto 1fr 1rem;
       gap: 0.25rem 0.75rem;
       padding-inline: 0.25rem;
       font-size: 0.8125rem;
     }
-    .example-name,
-    .example-description {
+    .dataset-name,
+    .dataset-description {
       grid-column: 1 / 3;
     }
-    .example-name small {
+    .dataset-name small {
       display: inline;
       margin-inline-start: 0.5rem;
     }
-    .example-row > span:nth-child(n + 3) {
+    .dataset-row > span:nth-child(n + 3) {
       text-align: start;
       color: var(--muted);
     }
-    .example-unit {
+    .dataset-unit {
       @apply not-sr-only;
     }
-    .example-row svg {
+    .dataset-row svg {
       grid-area: 1 / 3 / 4 / 4;
     }
   }
@@ -626,6 +551,10 @@
     font-size: 0.8rem;
     padding: 1rem 0 max(1.45rem, env(safe-area-inset-bottom));
   }
+  .landing-footer a {
+    min-height: 2.25rem;
+    white-space: nowrap;
+  }
   .landing-footer a:hover {
     color: var(--accent);
     text-decoration: underline;
@@ -643,7 +572,7 @@
         background-color 0.18s,
         color 0.18s;
     }
-    .paper-button:not(.landing-actions > button):hover {
+    .paper-button:not(.landing-actions > *):hover {
       transform: translateY(-2px);
     }
   }
@@ -674,9 +603,21 @@
       max-width: 21rem;
     }
   }
-  @media (width < 22rem) {
+  @media (width < 31rem) {
     .landing-actions {
       display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .landing-actions > .paper-button {
+      padding-inline: 0.25rem;
+    }
+    .landing-actions > a {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (width < 22rem) {
+    .landing-actions {
+      grid-template-columns: 1fr;
     }
   }
 }

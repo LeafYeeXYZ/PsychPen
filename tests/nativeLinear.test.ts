@@ -1,24 +1,21 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { ancova } from '../packages/psychpen/src/core/anova/ancova'
-import { manova } from '../packages/psychpen/src/core/anova/manova'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
 
 const signal = new AbortController().signal
-const pause = () => Promise.resolve()
 const cells = Array.from({ length: 25 }, (_, i) => {
   const g = Number(i > 13),
     h = i % 3
   return { g, h, y: g + h + Math.sin(i * 7), t2: g + Math.cos(i * 2), t3: 3 * g + Math.cos(i * 3) }
 })
 
-describe('原生方差分析', () => {
-  it('不平衡 2×3 组间设计使用 III 型平方和和共同误差项', async () => {
+describe('方差分析报告', () => {
+  it('组间设计报告显示检验结果和交互图，拒绝空单元格', async () => {
     const opt = { factorA: 'g', factorB: 'h', value: 'y', correction: 'holm' as const }
     const { report, chart } = await factorialReport(cells, opt, signal)
     expect(report).toContain('4.241')
-    expect(report).toContain('15.275') // Harmonic-mean weighting gives 15.275471623447.
+    expect(report).toContain('15.275')
     expect(report).toContain('.947')
     expect(chart.categories).toEqual(['0', '1', '2'])
     expect(chart.series).toHaveLength(2)
@@ -30,7 +27,7 @@ describe('原生方差分析', () => {
       ),
     ).rejects.toThrow('空单元格')
   })
-  it('混合设计的球形性、时间和交互项参考多元线性模型的正交对比', async () => {
+  it('混合设计报告显示各项检验，仅在三个以上测量时点显示球形性', async () => {
     const options = { group: 'g', variables: ['y', 't2', 't3'], correction: 'holm' as const }
     const { report } = await factorialReport(cells, options, signal)
     expect(report).toContain('69.234')
@@ -123,27 +120,11 @@ const v = codes.map((_, i) => Math.cos(i * 1.6) + i * 0.1)
 const rows = codes.map((g, i) => ({ g, x: x[i], w: w[i], y: y[i], z: z[i], v: v[i] }))
 const model = { group: 'g', value: 'y', controls: ['x'], correction: 'holm' as const }
 
-describe('协方差和多元模型与独立 R 结果对照', () => {
-  it('调整均值、共同斜率、条件差值和各自的置信区间', async () => {
-    const fit = await ancova(codes, 3, [x], y, pause)
-    expect(fit.main.f).toBeCloseTo(1.65086510387, 10)
-    expect(fit.slope?.p).toBeCloseTo(0.9842112907, 9)
-    expect(fit.means[0].value).toBeCloseTo(0.6298433884, 9)
-    expect(fit.means[0].low).toBeCloseTo(0.3007172543, 9)
-    expect(fit.pairs[1].se).toBeCloseTo(0.2324032474, 9)
-    expect(fit.pairs[1].high).toBeCloseTo(0.04329812096, 9)
-    expect(fit.simple).toHaveLength(9)
-    expect(fit.simple[3].point).toBeCloseTo(1.0191401923, 9)
-    expect(fit.simple[3].difference).toBeCloseTo(-0.2081314172, 9)
-    expect(fit.simple[3].low).toBeCloseTo(-0.6831495713, 9)
+describe('协方差和多元模型报告', () => {
+  it('报告显示调整后的组间比较结果', async () => {
     expect(await ancovaReport(rows, model, signal)).toContain('.224')
   })
-  it('多协变量联合交互检验与单变量后续检验使用相同的完整样本', async () => {
-    const fit = await ancova(codes, 3, [x, w], y, pause)
-    expect(fit.slope).toMatchObject({ df1: 4, df2: 51 })
-    expect(fit.slope?.f).toBeCloseTo(0.1235204341, 9)
-    expect(fit.main.f).toBeCloseTo(1.6238445935, 9)
-    expect(fit.simple).toEqual([])
+  it('多个协变量剔除缺失行，省略单协变量的重叠区间', async () => {
     const report = await ancovaReport(
       [...rows, { ...rows[0], w: NaN }],
       { ...model, controls: ['x', 'w'] },
@@ -151,8 +132,6 @@ describe('协方差和多元模型与独立 R 结果对照', () => {
     )
     expect(report).toContain('因缺失排除 1 条')
     expect(report).not.toContain('重叠区间')
-    const mult = await manova(codes, 3, [x, w], [y, z, v], pause)
-    expect(mult.uni[0]).toEqual(fit.main)
   })
   it('单组内协变量恒定时保留共同斜率，无重叠区间时省略条件差值', async () => {
     const singular = await ancovaReport(
@@ -170,7 +149,7 @@ describe('协方差和多元模型与独立 R 结果对照', () => {
     expect(disjoint).toContain('无可用的组间重叠区间')
     expect(disjoint).not.toContain('斜率齐性尚未验证')
   })
-  it('拒绝共线、无残差与过少的有效观测', async () => {
+  it('拒绝共线与过少的有效观测', async () => {
     await expect(
       ancovaReport(
         rows.map((r) => ({ ...r, x: r.g })),
@@ -186,63 +165,14 @@ describe('协方差和多元模型与独立 R 结果对照', () => {
       ),
     ).rejects.toThrow('共线')
     await expect(
-      manova(codes, 3, [x], [y, y.map((t, i) => 2 * t + codes[i] + x[i])], pause),
-    ).rejects.toThrow('残差秩')
-    await expect(
       manovaReport(
         rows.slice(0, 5),
         { group: 'g', variables: ['y', 'z'], controls: ['x'] },
         signal,
       ),
     ).rejects.toThrow('残差自由度')
-    const g = Array.from({ length: 12000 }, (_, i) => i % 3)
-    const u = g.map((_, i) => i % 11)
-    await expect(
-      ancova(
-        g,
-        3,
-        [u],
-        g.map((a, i) => 3 * u[i] + a + 2),
-        pause,
-      ),
-    ).rejects.toThrow('残差缺少变异')
   })
-  it('较大原点下保留均值差、条件差和标准误', async () => {
-    const g = codes.slice(1)
-    const predictor = g.map((_, i) => i % 11)
-    const response = g.map((a, i) => 3 * predictor[i] + a + 2 + (i % 7))
-    const fit = await ancova(g, 3, [predictor], response, pause)
-    const shifted = await ancova(
-      g,
-      3,
-      [predictor.map((t) => t + 1e15)],
-      response.map((t) => t - 1e15),
-      pause,
-    )
-    expect(shifted.pairs).toEqual(fit.pairs)
-    expect(shifted.simple.map((t) => [t.difference, t.se])).toEqual(
-      fit.simple.map((t) => [t.difference, t.se]),
-    )
-  })
-  it('四种多元检验、Holm 后续检验、协变量与量纲变换', async () => {
-    const plain = await manova(codes, 3, [], [y, z, v], pause)
-    const adjusted = await manova(codes, 3, [x, w], [y, z, v], pause)
-    const scaled = await manova(
-      codes,
-      3,
-      [x, w],
-      [z.map((t) => t * 1e-10), v, y.map((t) => t * 1e6)],
-      pause,
-    )
-    for (const [i, expected] of [0.7913657385, 0.7930278547, 0.7948789435, 0.3727035423].entries())
-      expect(plain.mult[i].p).toBeCloseTo(expected, 9)
-    for (const [i, expected] of [
-      0.05833680434, 0.94169805445, 0.06187448991, 0.06127033219,
-    ].entries()) {
-      expect(adjusted.mult[i].value).toBeCloseTo(expected, 9)
-      expect(scaled.mult[i].value).toBeCloseTo(expected, 9)
-      expect(scaled.mult[i].p).toBeCloseTo(adjusted.mult[i].p, 10)
-    }
+  it('多变量报告标记 MANCOVA 和 Holm 后续检验', async () => {
     const report = await manovaReport(
       rows,
       { group: 'g', variables: ['y', 'z', 'v'], controls: ['x', 'w'] },
@@ -251,10 +181,7 @@ describe('协方差和多元模型与独立 R 结果对照', () => {
     expect(report).toContain('MANCOVA')
     expect(report).toContain('.619')
   })
-  it('组别只有一个自由度时四个近似 F 相同，分母自由度不为正时不显示虚假检验', async () => {
-    const g = codes.map((a) => a % 2)
-    const fit = await manova(g, 2, [], [y, z, v], pause)
-    for (const row of fit.mult) expect(row.f).toBeCloseTo(fit.mult[0].f, 12)
+  it('分母自由度不为正时报告无法计算近似 F', async () => {
     const limited = await manovaReport(
       rows.slice(0, 5),
       { group: 'g', variables: ['y', 'z'] },

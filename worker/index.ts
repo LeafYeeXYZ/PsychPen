@@ -3,7 +3,10 @@ export default {
   fetch(request: Request) {
     const url = new URL(request.url)
     if (request.method === 'GET' || request.method === 'HEAD') {
-      const path = url.pathname.replace(/^\/docs\/en(?:\/|$)/, '/docs/')
+      const path = url.pathname
+        .replace(/^\/docs\/en(?:\/|$)/, '/docs/')
+        .replace(/^(\/docs\/(?:zh-CN\/)?)guide(?:\/index\.html|\/)?$/, '$1')
+        .replace(/^(\/docs\/(?:zh-CN\/)?)methods(?:\/index\.html|\/)?$/, '$1statistics/')
       const old =
         /^\/docs\/(zh-CN\/)?(performance|verification|development)(?:\/index\.html|\/)?$/.exec(path)
       if (old) {

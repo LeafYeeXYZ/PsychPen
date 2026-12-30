@@ -1,4 +1,5 @@
-import { exploratory, omega, type FactorInput } from '../../packages/psychpen/src/core/factors'
+import { exploratory, omega, type FactorInput } from 'psychpen/factors'
+
 export function runExploratory(input: FactorInput, signal: AbortSignal) {
   signal.throwIfAborted()
   return Promise.resolve(exploratory(input))

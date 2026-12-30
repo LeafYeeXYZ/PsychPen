@@ -60,8 +60,9 @@ export async function reference(out, lang) {
     router: 'kind-dir',
     readme: 'none',
     navigationLinks: {
-      [t('文档', 'Docs')]: base,
-      [t('调用示例', 'Examples')]: base + 'library/',
+      [t('返回文档', 'Back to docs')]: base,
+    },
+    sidebarLinks: {
       [t('English', '简体中文')]: other,
     },
     customCss: join(tools, 'reference.css'),

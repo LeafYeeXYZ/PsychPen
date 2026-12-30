@@ -30,10 +30,6 @@ export function sortedCopy(data: Sample) {
 
 /**
  * Return the sum, or zero for empty input. 返回总和，输入为空时返回 0。
- * @example
- * ```ts
- * console.log(sum([1, 2, 3, 4, 5])) // 15
- * ```
  */
 export function sum(n: Sample): number {
   // Neumaier compensation recovers low bits lost when magnitudes differ.
@@ -54,10 +50,6 @@ export function sum(n: Sample): number {
 
 /**
  * Return the arithmetic mean, or `NaN` for empty input. 返回算术平均值，输入为空时返回 `NaN`。
- * @example
- * ```ts
- * console.log(mean([1, 2, 3, 4, 5])) // 3
- * ```
  */
 export function mean(data: Sample): number {
   // Rounding the mean of a constant column can introduce spurious variance.
@@ -78,10 +70,6 @@ function midpoint(a: number, b: number) {
  * Return the median, averaging the two middle values for an even sample size.
  * 返回中位数。样本量为偶数时，取中间两个值的平均值。
  * @param sorted - Set to `true` only for ascending input. 仅当输入已按升序排列时设为 `true`。
- * @example
- * ```ts
- * console.log(median([1, 2, 3, 4, 5])) // 3
- * ```
  */
 export function median(data: Sample, sorted = false): number {
   const n = data.length
@@ -95,10 +83,6 @@ export function median(data: Sample, sorted = false): number {
  * 将样本按升序排列，从 0 开始计数，在索引 `q × (n − 1)` 处线性插值求分位数。
  * @param q - Probability in [0, 1]. 取值范围为 [0, 1] 的概率。
  * @param sorted - Set to `true` only for ascending input. 仅当输入已按升序排列时设为 `true`。
- * @example
- * ```ts
- * console.log(quantile([1, 2, 3, 4, 5], 0.5)) // 3
- * ```
  */
 export function quantile(data: Sample, q: number, sorted = false): number {
   const n = data.length
@@ -118,10 +102,6 @@ export function quantile(data: Sample, q: number, sorted = false): number {
  * Return the minimum observation. 返回最小观测值。
  * @param sorted - Set to `true` only for ascending input. 仅当输入已按升序排列时设为 `true`。
  * @throws If the input is empty. 输入为空时抛出异常。
- * @example
- * ```ts
- * console.log(min([1, 2, 3, 4, 5])) // 1
- * ```
  */
 export function min(data: number[], sorted = false): number {
   if (data.length === 0) {
@@ -143,10 +123,6 @@ export function min(data: number[], sorted = false): number {
  * Return the maximum observation. 返回最大观测值。
  * @param sorted - Set to `true` only for ascending input. 仅当输入已按升序排列时设为 `true`。
  * @throws If the input is empty. 输入为空时抛出异常。
- * @example
- * ```ts
- * console.log(max([1, 2, 3, 4, 5])) // 5
- * ```
  */
 export function max(data: number[], sorted = false): number {
   if (data.length === 0) {
@@ -168,10 +144,6 @@ export function max(data: number[], sorted = false): number {
  * Return the maximum minus the minimum. 返回极差，即最大值减去最小值。
  * @param sorted - Set to `true` only for ascending input. 仅当输入已按升序排列时设为 `true`。
  * @throws If the input is empty. 输入为空时抛出异常。
- * @example
- * ```ts
- * console.log(range([1, 2, 3, 4, 5])) // 4
- * ```
  */
 export function range(data: number[], sorted = false): number {
   return max(data, sorted) - min(data, sorted)
@@ -180,10 +152,6 @@ export function range(data: number[], sorted = false): number {
 /**
  * Sum the squared deviations from the mean. 计算离均差平方和。
  * @param _mean - Precomputed arithmetic mean. 预先计算的算术平均值。
- * @example
- * ```ts
- * console.log(ss([1, 2, 3, 4, 5])) // 10
- * ```
  */
 export function ss(data: Sample, _mean?: number): number {
   return _mean == null
@@ -194,10 +162,6 @@ export function ss(data: Sample, _mean?: number): number {
 /**
  * Sum the squared differences between paired observations. 计算配对观测值之差的平方和。
  * @throws If the input lengths differ. 两列长度不一致时抛出异常。
- * @example
- * ```ts
- * console.log(ssDiff([1, 2, 3], [4, 5, 6])) // 27
- * ```
  */
 export function ssDiff(a: number[], b: number[]): number {
   const n = a.length
@@ -216,10 +180,6 @@ export function ssDiff(a: number[], b: number[]): number {
  * 计算两列配对观测值的离均差乘积之和。
  * @param _mean - Precomputed means of `a` and `b`, in that order. 依次为 `a` 和 `b` 的预计算均值。
  * @throws If the input lengths differ. 两列长度不一致时抛出异常。
- * @example
- * ```ts
- * console.log(sp([1, 2, 3], [4, 5, 6])) // 2
- * ```
  */
 export function sp(a: Sample, b: Sample, _mean?: [number, number]): number {
   const n = a.length
@@ -237,10 +197,6 @@ export function sp(a: Sample, b: Sample, _mean?: [number, number]): number {
  * 默认以 n − 1 为分母，设为 `false` 时以 n 为分母。
  * @param _mean - Precomputed means of `a` and `b`, in that order. 依次为 `a` 和 `b` 的预计算均值。
  * @throws If the input lengths differ. 两列长度不一致时抛出异常。
- * @example
- * ```ts
- * console.log(cov([1, 2, 3], [4, 5, 6])) // 1
- * ```
  */
 export function cov(a: number[], b: number[], sample = true, _mean?: [number, number]): number {
   const n = a.length
@@ -255,10 +211,6 @@ export function cov(a: number[], b: number[], sample = true, _mean?: [number, nu
  * @param sample - Return excess kurtosis by default, or the fourth standardized moment if `false`.
  * 默认返回超额峰度，设为 `false` 时返回四阶标准化矩。
  * @param _mean - Precomputed arithmetic mean. 预先计算的算术平均值。
- * @example
- * ```ts
- * console.log(kurtosis([1, 2, 3, 4, 5]))
- * ```
  * @see https://en.wikipedia.org/wiki/Kurtosis
  */
 export function kurtosis(data: number[], sample = true, _mean?: number): number {
@@ -269,10 +221,6 @@ export function kurtosis(data: number[], sample = true, _mean?: number): number 
  * Return skewness as the third standardized moment. 返回偏度，即三阶标准化矩。
  * @param _sample - Both settings give the same result. 该参数不影响结果。
  * @param _mean - Precomputed arithmetic mean. 预先计算的算术平均值。
- * @example
- * ```ts
- * console.log(skewness([1, 2, 3, 4, 5]))
- * ```
  * @see https://en.wikipedia.org/wiki/Skewness
  */
 export function skewness(data: number[], _sample = true, _mean?: number): number {
@@ -284,10 +232,6 @@ export function skewness(data: number[], _sample = true, _mean?: number): number
  * @param sample - Use divisor n − 1 by default or n if `false`.
  * 默认以 n − 1 为分母，设为 `false` 时以 n 为分母。
  * @param _mean - Precomputed arithmetic mean. 预先计算的算术平均值。
- * @example
- * ```ts
- * console.log(vari([1, 2, 3, 4, 5])) // 2.5
- * ```
  */
 export function vari(data: Sample, sample = true, _mean?: number): number {
   return spread(data, sample, _mean).variance
@@ -298,10 +242,6 @@ export function vari(data: Sample, sample = true, _mean?: number): number {
  * @param sample - Use divisor n − 1 by default or n if `false`.
  * 默认以 n − 1 为分母，设为 `false` 时以 n 为分母。
  * @param _mean - Precomputed arithmetic mean. 预先计算的算术平均值。
- * @example
- * ```ts
- * console.log(std([1, 2, 3, 4, 5])) // 1.581...
- * ```
  */
 export function std(data: Sample, sample = true, _mean?: number): number {
   return spread(data, sample, _mean).sd
@@ -312,10 +252,6 @@ export function std(data: Sample, sample = true, _mean?: number): number {
  * 返回皮尔逊相关系数。任一列为常数时返回 `NaN`。
  * @param _mean - Precomputed means of `a` and `b`, in that order. 依次为 `a` 和 `b` 的预计算均值。
  * @throws If the input lengths differ. 两列长度不一致时抛出异常。
- * @example
- * ```ts
- * console.log(corr([1, 2, 3], [4, 5, 6])) // 1
- * ```
  */
 export function corr(a: number[], b: number[], _mean?: [number, number]): number {
   if (a.length !== b.length) {
@@ -398,10 +334,6 @@ export function mode(data: number[]): number | undefined {
  * @param stat - Center on the mean (default) or median. 以均值（默认）或中位数为中心。
  * @param abs - Return absolute deviations if `true`. 设为 `true` 时返回偏差的绝对值。
  * @param _stat - Precomputed center overriding `stat`. 指定已算出的中心值，优先于 `stat`。
- * @example
- * ```ts
- * console.log(centralize([1, 2, 3, 4, 5])) // [-2, -1, 0, 1, 2]
- * ```
  */
 export function centralize(
   data: number[],
@@ -424,10 +356,6 @@ export function centralize(
  * @param abs - Return absolute z-scores if `true`. 设为 `true` 时返回标准分数的绝对值。
  * @param _mean - Precomputed arithmetic mean. 预先计算的算术平均值。
  * @param _std - Precomputed SD overriding `sample`. 指定已算出的标准差，优先于 `sample`。
- * @example
- * ```ts
- * console.log(standardize([1, 2, 3], true, true)) // [1, 0, 1]
- * ```
  */
 export function standardize(
   data: number[],

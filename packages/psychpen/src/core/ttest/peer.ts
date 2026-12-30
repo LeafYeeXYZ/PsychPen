@@ -11,11 +11,6 @@ export class PeerSampleTTest {
    * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
    *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
    * @throws If the arrays differ in length or all paired differences are equal. 两数组长度不等或配对差值全相等时抛出异常。
-   * @example
-   * ```ts
-   * const result = new PeerSampleTTest([3, 5, 4], [2, 4, 5])
-   * console.log(result.t, result.p, result.ci)
-   * ```
    */
   constructor(
     a: number[],

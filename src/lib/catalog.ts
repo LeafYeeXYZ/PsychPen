@@ -1,6 +1,6 @@
 /**
- * Saved analyses and step files rely on stable keys. Key order determines menu and guide groups.
- * 分析记录与步骤文件依赖稳定的方法键。键的顺序决定菜单和手册的分组。
+ * Saved analyses and step files rely on stable keys. Key order sets the menu order.
+ * 分析记录与步骤文件依赖稳定的方法键。键的顺序决定菜单顺序。
  */
 export const STATISTICS_SUB_PAGES_LABELS = {
   DESCRIPTION: '描述统计',

@@ -1,12 +1,12 @@
 # PsychPen 使用说明
 
-[手册与文献](https://github.com/LeafYeeXYZ/PsychPen/tree/main/docs/zh-CN) · [Citation](https://github.com/LeafYeeXYZ/PsychPen#citation) · [示例](https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/zh-CN/statistics.md)
+[手册与文献](https://github.com/LeafYeeXYZ/PsychPen/tree/main/docs/zh-CN) · [Citation](https://github.com/LeafYeeXYZ/PsychPen#citation)
 
 统计、绘图左上角可搜用途或缩写。手动、助手和复算共用本地计算。星号 *, **, *** 分别表示 p < .05, .01, .001。
 
 ## 数据与设置
 
-首页选取或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet 或 JSON 对象数组。取首表、首行列名。无数据可确认打开内置示例。导出 xlsx、csv、numbers、json。仅清本站数据。存储不可用须刷新前导出。
+首页选取或拖放 xls、xlsx、csv、txt、numbers、dta、sav、parquet 或 JSON 对象数组。取首表、首行列名。未导入数据时，可在首页选择「公开数据集」，或由助手经用户确认后打开指定数据集。导出 xlsx、csv、numbers、json。仅清本站数据。存储不可用须刷新前导出。
 
 AI 默认关闭，顶部或对话设置可配置。本机 Ollama 地址 http://localhost:11434/v1，模型 qwen4:latest，免密钥。远程需 HTTPS 和密钥。预设 DeepSeek deepseek-flash、百炼 qwen4-max、OpenAI gpt-6.3-astra。官方 GPT-6 用 Responses，其余用 Chat Completions。所选服务接收对话、授权变量摘要、筛选条件和工具结果。换接口、模型或密钥清空对话。
 

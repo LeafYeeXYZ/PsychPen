@@ -98,7 +98,7 @@ function runner(confirm: Confirm = () => Promise.resolve(true)) {
   function checkPrefix() {
     const sent: SentMessage[][] = []
     for (const [i, [url]] of request.mock.calls.entries()) {
-      if (url === '/datasets/demo.csv') continue
+      if (typeof url === 'string' && url.startsWith('/datasets/')) continue
       const { messages, tools } = payload(i)
       expect(JSON.stringify(tools)).toBe(JSON.stringify(funcsTools))
       expect(messages[0].role).toBe('system')
@@ -243,12 +243,12 @@ describe('助手与软件集成', () => {
       executeTool(call(Funcs.CROSS_TAB, { row: 'x', column: 'x' }), signal, confirm),
     ).rejects.toThrow('不重复')
   })
-  it('每个统计页面均有计算入口，工具定义固定且示例入口排在最后', () => {
+  it('每个统计页面均有计算入口，工具定义固定且公开数据集入口排在最后', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
     expect(funcsTools).toHaveLength(75)
-    expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_EXAMPLE } })
+    expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_PUBLIC_DATASET } })
     for (const tool of funcsTools) {
       if (tool.type !== 'function') throw new Error('应为函数')
       const { parameters, strict } = tool.function
@@ -465,7 +465,7 @@ describe('助手与软件集成', () => {
       Funcs.SHOW_DISTRIBUTION,
       Funcs.NAV_TO_DATA_VIEW,
       Funcs.NAV_TO_TOOLS_VIEW,
-      Funcs.OPEN_EXAMPLE,
+      Funcs.OPEN_PUBLIC_DATASET,
     ])
     const confirm = vi.fn<Confirm>()
     const signal = new AbortController().signal
@@ -537,49 +537,54 @@ describe('助手与软件集成', () => {
       '没有统计结果',
     )
   })
-  it('助手只能在确认后打开预设的示例文件', async () => {
+  it('助手只能在确认后打开目录中的公开数据集', async () => {
     const confirm = vi.fn<Confirm>().mockResolvedValue(true)
     const { submit, request } = runner(confirm)
     await useData.getState().setData(null)
-    await expect(
-      executeTool(
-        call(Funcs.OPEN_EXAMPLE, { example: 'other' }),
-        new AbortController().signal,
-        confirm,
-      ),
-    ).rejects.toThrow()
+    const signal = new AbortController().signal
+    for (const dataset of ['demo', 'mixed', 'profiles', 'questionnaire', 'other']) {
+      await expect(
+        executeTool(call(Funcs.OPEN_PUBLIC_DATASET, { dataset }), signal, confirm),
+      ).rejects.toThrow()
+    }
     expect(confirm).not.toHaveBeenCalled()
+    expect(request).not.toHaveBeenCalled()
     request
-      .mockResolvedValueOnce(stream(call(Funcs.OPEN_EXAMPLE, { example: 'mixed' })))
-      .mockResolvedValueOnce(new Response('被试,时间,表现\n1,0,3\n1,1,5'))
+      .mockResolvedValueOnce(stream(call(Funcs.OPEN_PUBLIC_DATASET, { dataset: 'sleepstudy' })))
+      .mockResolvedValueOnce(
+        new Response('rownames,Reaction,Days,Subject\n1,249.56,0,308\n2,258.7047,1,308'),
+      )
       .mockResolvedValueOnce(stream())
     await submit()
-    expect(request.mock.calls[1][0]).toBe('/datasets/mixed.csv')
+    expect(request.mock.calls[1][0]).toBe('/datasets/sleepstudy.csv')
     expect(confirm).toHaveBeenCalledOnce()
-    expect(useData.getState().dataRows).toHaveLength(2)
+    expect(useData.getState().dataRows).toEqual([
+      { Reaction: 249.56, Days: 0, Subject: 308 },
+      { Reaction: 258.7047, Days: 1, Subject: 308 },
+    ])
     await useData.getState().setData(rows)
   })
-  it('确认加载示例后在同一对话中继续分析，工具与系统前缀不变，不能覆盖已有数据', async () => {
+  it('确认加载默认公开数据集后在同一对话中继续分析，工具与系统前缀不变，不能覆盖已有数据', async () => {
     const current = useData.getState().dataset
     const confirm = vi.fn<Confirm>().mockResolvedValue(true)
     const { submit, request, checkPrefix } = runner(confirm)
-    const sample = call(Funcs.OPEN_EXAMPLE)
-    await expect(executeTool(sample, new AbortController().signal, confirm)).rejects.toThrow(
+    const openDataset = call(Funcs.OPEN_PUBLIC_DATASET)
+    await expect(executeTool(openDataset, new AbortController().signal, confirm)).rejects.toThrow(
       '已有数据',
     )
     expect(confirm).not.toHaveBeenCalled()
     await useData.getState().setData(null)
     request
-      .mockResolvedValueOnce(stream(sample))
-      .mockResolvedValueOnce(new Response('x,示例独有列\n1,私有值甲\n3,私有值乙'))
+      .mockResolvedValueOnce(stream(openDataset))
+      .mockResolvedValueOnce(new Response('x,数据集独有列\n1,私有值甲\n3,私有值乙'))
       .mockResolvedValueOnce(stream(description))
       .mockResolvedValueOnce(stream())
     await submit()
     expect(confirm).toHaveBeenCalledOnce()
-    expect(request.mock.calls[1][0]).toBe('/datasets/demo.csv')
+    expect(request.mock.calls[1][0]).toBe('/datasets/bfi.csv')
     const [initial, imported, analyzed] = checkPrefix()
-    expect(JSON.stringify(initial)).not.toContain('示例独有列')
-    expect(imported.at(-1)?.content).toContain('示例独有列')
+    expect(JSON.stringify(initial)).not.toContain('数据集独有列')
+    expect(imported.at(-1)?.content).toContain('数据集独有列')
     expect(JSON.stringify(analyzed)).not.toContain('私有值')
     expect(analyzed.at(-1)?.content).toContain('| x | 2 |')
     expect(useData.getState().dataset).toBe(current + 1)

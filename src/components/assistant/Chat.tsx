@@ -158,10 +158,10 @@ export function Chat({
           ]
         : [
             {
-              title: tr('打开示例', 'Open example'),
+              title: tr('打开公开数据集', 'Open public dataset'),
               message: tr(
-                '请打开示例数据，并介绍其中的变量',
-                'Open an example and describe its variables.',
+                '请打开大五人格量表（bfi）并介绍其中的变量',
+                'Open the Big Five personality dataset (bfi) and describe its variables.',
               ),
               icon: BotMessageSquare,
             },
@@ -237,13 +237,13 @@ export function Chat({
                     'Prepare variables, draw plots, analyze data or interpret results. Data changes and exports require confirmation.',
                   )
                 : tr(
-                    '可以直接换算 P 值、演示分布或提问。要分析自己的数据，请先到数据页导入文件或打开示例',
-                    'Calculate p values, explore distributions or ask a question. Open an example or import a file to analyze data.',
+                    '可以直接换算 P 值、演示分布或提问。要分析数据，请先导入文件或打开公开数据集',
+                    'Calculate p values, explore distributions or ask a question. Import a file or open a public dataset to analyze data.',
                   )}
           </p>
           <ul
             className="mt-3 flex flex-wrap justify-center gap-2"
-            aria-label={tr('示例问题', 'Example questions')}
+            aria-label={tr('建议问题', 'Suggested questions')}
           >
             {suggestions.map(({ title, message, icon: Icon }) => (
               <li key={title}>

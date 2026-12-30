@@ -41,11 +41,6 @@ export class HalfReliability {
    * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
    * @throws If lengths differ, either half lacks variation, or the correction is undefined.
    * 各列长度不同、任一半测验的总分无变异或校正系数无定义时抛出错误。
-   * @example
-   * ```ts
-   * const result = new HalfReliability([3, 5, 4, 7], [4, 6, 5, 7])
-   * console.log(result.r[0])
-   * ```
    */
   constructor(
     firstHalf: number[] | number[][],

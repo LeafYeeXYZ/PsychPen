@@ -11,11 +11,6 @@ export class OneWayAnova {
    * @param group - Group labels in observation order. 与观测一一对应的组别标签。
    * @throws If lengths differ, fewer than two groups are present or within-group variation is negligible.
    * 两列长度不等、少于两组或组内变异小到可忽略时抛出错误。
-   * @example
-   * ```ts
-   * const anova = new OneWayAnova([1, 2, 3, 5], ['A', 'A', 'B', 'B'])
-   * console.log(anova.f, anova.p)
-   * ```
    */
   constructor(value: number[], group: (string | number)[]) {
     const n = value.length

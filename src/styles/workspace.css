@@ -582,23 +582,6 @@ table.three-line-table {
   color: var(--line);
   background: var(--soft);
 }
-.formula-example {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.8rem;
-  text-align: left;
-  color: var(--accent);
-  padding: 0.5rem 0.7rem;
-  border: 1px dashed var(--rule);
-  margin-top: 0.25rem;
-}
-.formula-example span {
-  font-weight: bold;
-}
-.formula-example:hover {
-  border-color: var(--accent);
-}
 .formula-tokens {
   display: flex;
   align-items: center;

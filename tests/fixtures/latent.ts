@@ -1,4 +1,4 @@
-import { latentModel, type LatentInput } from '../../packages/psychpen/src/core/latent'
+import { latentModel, type LatentInput } from 'psychpen/sem'
 
 export function runLatent(input: LatentInput, signal: AbortSignal) {
   signal.throwIfAborted()

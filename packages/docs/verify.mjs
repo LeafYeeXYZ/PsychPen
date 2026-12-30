@@ -19,12 +19,18 @@ export function verify(out) {
       throw new Error('Duplicate API home link in ' + path)
     if (html.includes('<article>') || bases.includes(path)) {
       const body = html.slice(html.indexOf('<body>'))
-      if (/<article>\s*<p[^>]*>\s*<a[^>]*>[^<]*<\/a>\s*·\s*<a/.test(body))
+      if (/<article>\s*<h1[^>]*>.*?<\/h1>\s*<p[^>]*>\s*<a[^>]*>[^<]*<\/a>\s*·\s*<a/.test(body))
         throw new Error('Repeated source navigation in ' + path)
-      const targets = [...body.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(
-        (m) => new URL(m[1], site + path).pathname,
+      const menu = body.match(/<details class="chapters"[^>]*>([\s\S]*?)<\/details>/)?.[1]
+      if (!menu || body.slice(0, body.indexOf('</header>')).includes('<nav'))
+        throw new Error('Expected one chapter menu in ' + path)
+      const targets = [...menu.matchAll(/<a href="([^"]+)"( aria-current="page")?>/g)]
+      if (targets.filter((m) => m[2]).length !== 1 || !targets.some((m) => m[1] === path && m[2]))
+        throw new Error('Incorrect current chapter in ' + path)
+      chapters.set(
+        path,
+        targets.map((m) => m[1]),
       )
-      chapters.set(path, targets)
     }
     const anchors = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
     if (new Set(anchors).size !== anchors.length) throw new Error('Duplicate anchor in ' + path)
@@ -42,16 +48,27 @@ export function verify(out) {
     }
   }
   const errors = []
-  for (const base of bases) {
-    const inLanguage = (path) => path.startsWith(prefix('zh')) === (base === prefix('zh'))
-    const reached = new Set([base])
-    for (const path of reached) {
-      for (const to of chapters.get(path) ?? []) {
-        if (chapters.has(to) && inLanguage(to)) reached.add(to)
-      }
+  for (const lang of languages) {
+    const base = prefix(lang)
+    const index = JSON.parse(
+      readFileSync(join(out, base.slice('/docs/'.length), 'search.json'), 'utf8'),
+    )
+    const pages = [...chapters.keys()].filter(
+      (path) => path.startsWith(prefix('zh')) === (lang === 'zh'),
+    )
+    const expected = new Set([...pages, base + 'api/'])
+    for (const page of pages) {
+      const targets = chapters.get(page)
+      if (
+        targets.length !== expected.size ||
+        ![...expected].every((path) => targets.includes(path))
+      )
+        errors.push('Incomplete chapter menu: ' + page)
     }
-    for (const page of chapters.keys())
-      if (inLanguage(page) && !reached.has(page)) errors.push('Unreachable chapter: ' + page)
+    for (const [, , url] of index) {
+      const [path, hash] = url.split('#')
+      links.push([base + 'search.json', path, hash])
+    }
   }
   for (const [from, path, hash] of links) {
     const anchors = ids.get(path)

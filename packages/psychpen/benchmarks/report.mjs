@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+import { cfaSummary } from './cfa.mjs'
+import { bars } from './charts.mjs'
+import { rateTable, summarize } from './expanded/summary.mjs'
+import { big5Precision, precisionResults, precisionTable } from './precision.mjs'
+import { addBig5Timings, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
+
+const check = process.argv.includes('--check')
+const rows = results(import.meta.dirname + '/results')
+const extended = cfaSummary(rows)
+addBig5Timings(rows)
+const big5 = big5Precision(rows)
+const {
+  detail,
+  groups: precision,
+  largeDifferences,
+  closer,
+  rPassed,
+  adjustedR,
+  exceptions,
+  direct,
+  numeric,
+} = precisionResults(rows, big5.primary)
+const full = summarize(rows, detail, big5.expanded)
+const passFile = new URL('./results/package-pass-rates.csv', import.meta.url)
+if (check) assert.equal(readFileSync(passFile, 'utf8'), full.csv, passFile)
+else writeFileSync(passFile, full.csv)
+const total = full.total.toLocaleString('en-US')
+const passPattern = /^\| \d+ (?:组测试|tests) +\|.*?(?:\n\|[^\n]*)+/m
+console.log(
+  full.total,
+  'results, all passed in',
+  full.scores.map((s) => s.strict).join('/'),
+  'cases',
+)
+console.log(rateTable(full, 0))
+const all = Array.from(rows.values())
+const values = all.flatMap((row) => [...row.values.values()])
+const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
+const fields = values.length
+const passed = fields - exceptions.length
+const adjustedPassed = rPassed - adjustedR.before + adjustedR.after
+const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
+const peak = Math.max(...all.map((r) => r.maxR))
+const samples = new Set(all.map((row) => row.sample)).size
+const close = values.filter((v) => v.dr <= 1e-8).length
+const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR ?? Infinity)).length
+function speedup(engine) {
+  const ratios = all
+    .filter(({ time }) => time[engine] !== undefined)
+    .map(({ time }) => time[engine] / time.psychpen)
+    .toSorted((a, b) => a - b)
+  const mid = ratios.length >> 1
+  return ratio(ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2)
+}
+const read = (file) => readFileSync(file, 'utf8')
+const sameTable = (value) => value.replaceAll(/ +/g, ' ').replaceAll(/-{3,}/g, '---')
+const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量).*?(?:\n\|[^\n]*)+/m
+if (process.argv.includes('--docs'))
+  for (const lang of [0, 1]) {
+    const base = lang ? 'readme/en/' : 'readme/'
+    const file = lang ? 'docs/benchmarks.md' : 'docs/zh-CN/benchmarks.md'
+    let source = read(file)
+    for (const [pattern, markdown] of [
+      [precisionPattern, precisionTable(precision, lang)],
+      [/^\| CFA · .*?(?:\n\|[^\n]*)+/m, cfaTable(rows, lang)],
+      [/^\| (?:Method · dataset|方法 · 数据集).*?(?:\n\|[^\n]*)+/m, table(rows, lang)],
+    ]) {
+      const existing = source.match(pattern)?.[0]
+      assert(existing, 'Missing results table in ' + file)
+      if (check) assert.equal(sameTable(existing), sameTable(markdown), file)
+      else source = source.replace(existing, markdown)
+    }
+    if (!check) writeFileSync(file, source)
+    const home = lang ? 'README.md' : 'README.zh-CN.md'
+    const rates = rateTable(full, lang)
+    const homepage = read(home)
+    const existingRates = homepage.match(passPattern)?.[0]
+    assert(existingRates, home)
+    if (check) assert.equal(sameTable(existingRates), sameTable(rates), home)
+    else writeFileSync(home, homepage.replace(existingRates, rates))
+    const path = base + 'performance.svg'
+    const content = bars(rows, lang)
+    if (check) {
+      assert(homepage.includes('](' + path + ')'), path)
+      assert.equal(read(path), content, path)
+    } else writeFileSync(path, content)
+    if (check) {
+      assert(source.includes(difference(peak)), file + ' missing ' + difference(peak))
+      const details = source.split('package-cfa.csv)')[1]?.split('\n')[0]
+      for (const value of [
+        extended.models,
+        extended.loadings,
+        difference(extended.loadGap),
+        difference(extended.chiGap),
+      ])
+        assert(details?.includes(String(value)), file + ' missing extended CFA value ' + value)
+      const precisionSection = source
+        .split(lang ? '## Numerical accuracy and comparison with R' : '## 数值精度与 R 对照')[1]
+        .split('\n|')[0]
+      for (const count of [
+        precision.length,
+        direct,
+        numeric,
+        ...(exceptions.length ? [exceptions.length] : []),
+        largeDifferences,
+        close,
+        rate(close),
+      ]) {
+        assert(precisionSection.includes(String(count)), file + ' missing precision count ' + count)
+      }
+      const summary = source.split('\n## ')[0]
+      const readme = homepage
+        .replace(/^## \[([^\]]+)\]\([^)]+\)$/gm, '## $1')
+        .split(lang ? '## Performance' : '## 性能')[1]
+        .split(lang ? '## License' : '## 许可')[0]
+      const accuracy = readme.split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
+      assert(accuracy.includes(total), home)
+      assert(accuracy.includes('/package-pass-rates.csv)'), home)
+      for (const [i, { strict, mean }] of full.scores.entries()) {
+        assert(summary.includes(String(strict)), file)
+        assert(summary.includes((mean * 100).toFixed(2) + '%'), file)
+        const count = full.groups.reduce((sum, g) => sum + g.passed[i], 0)
+        assert(precisionSection.includes(count.toLocaleString('en-US')), file)
+      }
+      for (const count of [fields, rPassed, adjustedPassed]) {
+        assert(precisionSection.includes(String(count)), file)
+      }
+      const heading = lang ? 'Adjusted R settings' : 'R 的调整设置'
+      const anchor = '#' + heading.toLowerCase().replaceAll(' ', '-')
+      assert(accuracy.includes('](' + file + anchor + ')'), home + ' missing ' + anchor)
+      const settings = source.split('### ' + heading + '\n')[1]?.split('\n- ')[0]
+      for (const count of [
+        adjustedR.count,
+        adjustedR.before,
+        adjustedR.after,
+        fields - adjustedR.count,
+      ])
+        assert(settings?.includes(String(count)), file + ' missing adjusted R count ' + count)
+      assert.equal(passed, fields, 'Review PsychPen pass rates in both languages')
+      assert.deepEqual(full.failures, [])
+      for (const value of [samples, rows.size, wins, total]) {
+        assert(readme.includes(String(value)), home + ' missing ' + value)
+        assert(summary.includes(String(value)), file + ' missing ' + value)
+      }
+      assert.equal(closer, largeDifferences, file + ' check which estimates are closer')
+      for (const engine of ['R', 'webR']) {
+        const speed = speedup(engine) + (lang ? '×' : ' 倍')
+        assert(summary.includes(speed), file + ' missing ' + speed)
+        assert(readme.includes(speed), 'README missing ' + speed)
+      }
+    }
+  }
+console.log(samples, 'datasets,', rows.size, 'cases,', fields, 'values, max |ΔR|', difference(peak))
+console.log(
+  'Within limits: PsychPen',
+  passed,
+  rate(passed),
+  'R',
+  rPassed,
+  rate(rPassed),
+  'adjusted R',
+  adjustedPassed,
+  rate(adjustedPassed),
+)
+console.log(
+  'Refitted',
+  adjustedR.count,
+  'results:',
+  adjustedR.before,
+  'to',
+  adjustedR.after,
+  'within limits,',
+  fields - adjustedR.count,
+  'unchanged',
+)
+console.log('Fastest', wins, 'Median speedup vs R', speedup('R'), 'vs webR', speedup('webR'))
+for (const phase of ['time', 'first']) {
+  for (const engine of ['R', 'webR']) {
+    const faster = [...rows].filter(([, r]) => r[phase][engine] < r[phase].psychpen)
+    if (faster.length) console.log(phase, engine, 'faster in', faster.length, 'cases')
+  }
+}
+console.log('Fields within 1e-8 of R', close, 'Largest CFA loading difference', difference(loadGap))
+console.log(
+  largeDifferences,
+  'differences above 1e-6,',
+  closer,
+  'closer to the independent reference in PsychPen',
+)
+console.log('Extended CFA', extended.models, 'models,', extended.loadings, 'loadings')
+
+console.log(
+  direct,
+  'direct,',
+  numeric,
+  'numeric,',
+  precision.length,
+  'rows,',
+  exceptions.length,
+  'above limits',
+)
+if (exceptions.length) console.log('Above limits:', exceptions.join(', '))

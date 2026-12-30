@@ -102,12 +102,12 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 ## 3.25.0
 
 - Use `kmeans1d(values, k)` from `psychpen` or `psychpen/descriptive` to split one variable into groups with the smallest within-group sum of squares. The web app labels groups from 0 in ascending order. Recomputing an older K-means variable can change its groups or labels.
-- The [documentation](https://psychpen.leaf.place/docs/) now includes worked examples for 48 methods, comparisons with R and webR, and a searchable [API reference](https://psychpen.leaf.place/docs/api/).
+- The [documentation](https://psychpen.leaf.place/docs/) now includes comparisons with R and webR and a searchable [API reference](https://psychpen.leaf.place/docs/api/).
 - Analysis forms now focus the first invalid field. Report previews and Word exports share one Markdown parser.
 
 网页中的 K-means 离散化和统计库的 `kmeans1d(values, k)` 都选择组内平方和最小的分组，按数值从低到高编号，从 0 开始。重新计算旧的 K-means 离散变量时，分组或组号可能改变。
 
-[文档](https://psychpen.leaf.place/docs/zh-CN/)提供 48 种统计方法的操作示例、与 R 和 webR 的性能对照，以及可搜索的 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。提交分析表单时会定位到首个错误。报告预览和 Word 导出共用同一个 Markdown parser。
+[文档](https://psychpen.leaf.place/docs/zh-CN/)提供与 R 和 webR 的性能对照，以及可搜索的 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。提交分析表单时会定位到首个错误。报告预览和 Word 导出共用同一个 Markdown parser。
 
 ## 3.24.0
 
@@ -137,7 +137,7 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 
 - Switch between English and Chinese beside the theme button. Analyses, plots, tools and exports use the selected language. Saved reports and source data retain their original text.
 - Compact navigation keeps the active label visible. Disabled tabs have a distinct background. Reports focus on the current analysis.
-- [User guide](docs/README.md) · [48 worked examples](docs/methods.md) · [Timing data](docs/language-benchmarks.csv)
+- [User guide](docs/README.md) · [Timing data](docs/language-benchmarks.csv)
 
 中英文切换覆盖界面、统计报告、绘图、工具和导出。原始数据和历史报告保留原文。窄屏仅显示当前页文字，禁用项用底色区分。精简报告和手册，统一英文引用。
 
