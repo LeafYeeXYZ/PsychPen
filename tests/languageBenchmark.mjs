@@ -42,9 +42,12 @@ async function run(index, round) {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.addInitScript(() => {
       const observer = new MutationObserver(() => {
-        const button = document.querySelector('.landing .example-choice button')
+        const button = document.querySelector(
+          '.landing-actions > button[aria-haspopup="dialog"], .example-choice button',
+        )
         if (
-          button?.textContent?.trim() === '打开示例数据' &&
+          button &&
+          ['示例数据', '打开示例数据'].includes(button.textContent.trim()) &&
           button.getBoundingClientRect().width > 0
         ) {
           performance.mark('home-layout')
@@ -66,16 +69,19 @@ async function run(index, round) {
       for (const target of ['en', 'zh-CN']) {
         const result = await page.evaluate((lang) => {
           const label = lang === 'en' ? 'Switch to English' : '切换到中文'
-          const expected = lang === 'en' ? 'Open example' : '打开示例数据'
+          const expected =
+            lang === 'en' ? ['Example data', 'Open example'] : ['示例数据', '打开示例数据']
           const button = document.querySelector('button[aria-label="' + label + '"]')
           const start = performance.now()
           return new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(Error('语言切换超时')), 3000)
             const observer = new MutationObserver(() => {
-              const example = document.querySelector('.landing .example-choice button')
+              const example = document.querySelector(
+                '.landing-actions > button[aria-haspopup="dialog"], .example-choice button',
+              )
               if (
                 document.documentElement.lang !== lang ||
-                example.textContent.trim() !== expected ||
+                !expected.includes(example.textContent.trim()) ||
                 example.getBoundingClientRect().width <= 0
               )
                 return

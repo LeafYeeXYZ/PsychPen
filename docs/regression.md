@@ -2,7 +2,7 @@
 
 # Correlation, regression and indirect effects
 
-The examples use **Statistics practice**. Check the direction of the outcome and the sample used in each model before comparing estimates.
+The examples use the [statistics practice data](methods.md). Check the direction of the outcome and the sample used in each model before comparing estimates.
 
 ## Correlations
 

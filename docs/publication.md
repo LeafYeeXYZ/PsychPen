@@ -10,7 +10,7 @@ In **Plots**, generate a figure and select **Add to report**. The figure belongs
 
 ## Try a regression report
 
-Open **Statistics practice**. Fit a linear regression predicting Posttest from Pretest. Add a scatter plot with a linear trend. Check that both use the same variables and observations. In the report, place the coefficient table next to the figure and state the interval level in the caption.
+Import the [statistics practice data](methods.md). Fit a linear regression predicting Posttest from Pretest. Add a scatter plot with a linear trend. Check that both use the same variables and observations. In the report, place the coefficient table next to the figure and state the interval level in the caption.
 
 ## Choose a format
 

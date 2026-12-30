@@ -46,7 +46,7 @@ add <- function(id, data, sizes, estimator = "MLR", group = NULL, steps = intege
   cases[[length(cases)+1L]] <<- list(id=id,params=params,groups=inputs,expected=output)
 }
 
-practice <- read.csv("public/practice.csv")
+practice <- read.csv(text = system2("node", "scripts/practice.ts", stdout = TRUE))
 x <- as.matrix(practice[17:24])
 g <- match(practice$组别,c("对照组","训练组"))
 for (est in c("ML","MLR")) {

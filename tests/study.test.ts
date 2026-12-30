@@ -19,8 +19,12 @@ import { uiText } from '../src/lib/uiText'
 
 const data = useData.getState
 const original = prepareRows(
-  (await parseSheet(Uint8Array.from(await readFile('public/questionnaire.csv')).buffer, 'csv'))
-    .rows,
+  (
+    await parseSheet(
+      Uint8Array.from(await readFile('public/datasets/questionnaire.csv')).buffer,
+      'csv',
+    )
+  ).rows,
 )
 const rule: ScaleRule = {
   name: '量表分',

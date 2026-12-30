@@ -10,7 +10,7 @@ import { profileInput } from '../src/lib/calculates/profileReport'
 import { exportSheet, parseSheet, ExportTypes, ImportTypes } from '../src/lib/sheet'
 
 async function readExample(name: string) {
-  const file = await readFile(new URL('../public/' + name + '.csv', import.meta.url))
+  const file = await readFile(new URL('../public/datasets/' + name + '.csv', import.meta.url))
   return prepareRows((await parseSheet(Uint8Array.from(file).buffer, ImportTypes.CSV)).rows).data
 }
 it('内置示例通过实际 CSV 导入后可按手册复现追踪、多层和剖面示例', async () => {
@@ -77,7 +77,7 @@ describe('表格适配器', () => {
     await expect(parseSheet(bytes('[{"a":1},null]'), ImportTypes.JSON)).rejects.toThrow('JSON')
   })
   it('综合示例可从固定种子重建，含 300 行 18 个字段', async () => {
-    const raw = await readFile('public/demo.csv')
+    const raw = await readFile('public/datasets/demo.csv')
     const { data, cols } = prepareRows(
       (await parseSheet(Uint8Array.from(raw).buffer, ImportTypes.CSV)).rows,
     )

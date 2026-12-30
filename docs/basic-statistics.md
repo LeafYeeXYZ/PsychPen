@@ -2,7 +2,7 @@
 
 # Counts, differences and assumptions
 
-Choose **Statistics practice**. It contains two groups, three grades and three measurements per participant.
+Import the [statistics practice data](methods.md). It contains two groups, three grades and three measurements per participant.
 
 ## Counts and proportions
 

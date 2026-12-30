@@ -41,4 +41,5 @@ export function demoCsv() {
   return rows.join('\n') + '\n'
 }
 
-if (import.meta.main) await writeFile(new URL('../public/demo.csv', import.meta.url), demoCsv())
+if (import.meta.main)
+  await writeFile(new URL('../public/datasets/demo.csv', import.meta.url), demoCsv())

@@ -1,6 +1,5 @@
-import { writeFile } from 'node:fs/promises'
-
 import { generator } from '../packages/psychpen/src/distributions.ts'
+import { exampleText } from '../src/lib/sheet/exampleText.ts'
 
 const average = (a: number[]) => a.reduce((sum, n) => sum + n, 0) / a.length
 const score = (z: number) => Math.min(100, Math.max(0, Math.round((65 + 9 * z) * 10) / 10))
@@ -59,5 +58,7 @@ export function practiceCsv() {
   }
   return rows.join('\n') + '\n'
 }
-if (import.meta.main)
-  await writeFile(new URL('../public/practice.csv', import.meta.url), practiceCsv())
+if (import.meta.main) {
+  const csv = practiceCsv()
+  process.stdout.write(process.argv.includes('--en') ? exampleText(csv) : csv)
+}

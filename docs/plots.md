@@ -2,7 +2,7 @@
 
 # Plots
 
-Open **Statistics practice** in English. In these 240 simulated records, the training group mean rises from 65.00 to 69.91. The control group mean changes from 65.62 to 65.29.
+Import the [statistics practice data](methods.md). In these 240 simulated records, the training group mean rises from 65.00 to 69.91. The control group mean changes from 65.62 to 65.29.
 
 1. In **Plots**, search for **Grouped line chart** and choose **By variable**.
 2. Select `Pretest`, `Midtest` and `Posttest` in order. Use `Group` to split the lines and enter “Mean score” as the Y-axis label.

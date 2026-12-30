@@ -2,7 +2,7 @@
 
 # Statistical methods and examples
 
-In Data, use the arrow beside **Open example** to select the dataset named below. Use English when opening the example so the column names match. Each example gives the variables to select and the question to test.
+For **Multilevel and longitudinal data** and **Latent profiles**, choose **Example data → Simulated data** in English. For **Statistics practice**, run `node scripts/practice.ts --en > classroom.csv` from the [project root](https://github.com/LeafYeeXYZ/PsychPen) with Node.js 24.22 or later, then import `classroom.csv`.
 
 **Statistics practice** has 240 simulated records across three grades, two groups and three waves. A pass is 1 and a fail is 0. Motivation and Efficacy each average four items scored from 1 to 5.
 

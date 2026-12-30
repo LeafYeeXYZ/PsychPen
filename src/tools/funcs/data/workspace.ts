@@ -1,13 +1,13 @@
 import { z } from 'zod'
 
-import { exampleNames } from '../../../lib/sheet/load'
+import { exampleNames } from '../../../lib/sheet/examples'
 import { defineTool } from '../../defineTool'
 import { Funcs } from '../../enum'
 
 export const openExample = defineTool(
   Funcs.OPEN_EXAMPLE,
   '打开示例数据',
-  '未导入数据时，确认后加载内置数据。demo 为阅读与学习综合模拟数据，mixed 为多层与追踪模拟长表，profiles 为潜在剖面，questionnaire 为量表计分与追踪，practice 为统计练习。',
+  '无数据时确认后加载，默认 demo。前四项为阅读学习、多层追踪、剖面、计分，其余为公开数据集。',
   z.strictObject({
     example: z.enum(exampleNames).optional(),
   }),

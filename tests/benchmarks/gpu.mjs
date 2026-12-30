@@ -12,7 +12,7 @@ import { build } from 'vite-plus'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 function source(file, hash) {
-  const bytes = readFileSync(join(process.env.PSYCHPEN_DATA ?? '.', file))
+  const bytes = readFileSync(join(process.env.PSYCHPEN_DATA ?? 'public/datasets', file))
   assert.equal(createHash('sha256').update(bytes).digest('hex'), hash, file)
   return bytes
 }

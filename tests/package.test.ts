@@ -25,8 +25,12 @@ import { LinearRegressionStandard } from 'psychpen/regression'
 import { cfa as confirmatory } from 'psychpen/sem'
 import { describe, it, expect } from 'vite-plus/test'
 
+import { practiceCsv } from '../scripts/practice'
+
 function data(name: string) {
-  return readFileSync('public/' + name + '.csv', 'utf8')
+  const csv =
+    name === 'practice' ? practiceCsv() : readFileSync('public/datasets/' + name + '.csv', 'utf8')
+  return csv
     .trim()
     .split(/\r?\n/)
     .slice(1)
@@ -151,7 +155,7 @@ describe('public statistics API', () => {
       const plain = cfa(rows, options)
       const means = cfa(rows, { ...options, meanStructure: true })
       expect(plain.fit).toEqual(cfa(rows, { ...options, meanStructure: false }).fit)
-      // lavaan 0.7-4, public/practice.csv, two correlated factors with four indicators each.
+      // lavaan 0.7-4, scripts/practice.ts, two correlated factors with four indicators each.
       expect(plain.fit.df).toBe(19)
       expect(plain.fit.srmr).toBeCloseTo(0.038948707, 6)
       expect(plain.fit.aic).toBeCloseTo(5118.583065, 5)

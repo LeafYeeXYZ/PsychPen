@@ -26,6 +26,6 @@ With the reading example open, enter `:::ReadingInterest::: >= mean(:::ReadingIn
 
 ## Compute a column
 
-With **Statistics practice**, name a column `Change` and enter `:::Posttest::: - :::Pretest:::`. The new column stores values for all rows at the time you create it. For questionnaire items, use [scale scoring](study.md) to align item directions and specify the minimum valid count.
+With **Reading and learning**, name a column `Change` and enter `:::Posttest::: - :::Pretest:::`. The new column stores values for all rows at the time you create it. For questionnaire items, use [scale scoring](study.md) to align item directions and specify the minimum valid count.
 
 ![Preview a computed column](../readme/en/compute.png)

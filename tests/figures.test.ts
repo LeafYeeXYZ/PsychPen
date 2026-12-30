@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-
 import {
   boxSummary,
   densityCurve,
@@ -11,6 +9,7 @@ import {
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { describe, expect, it } from 'vite-plus/test'
 
+import { practiceCsv } from '../scripts/practice'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { drawPlot } from '../src/lib/plots/draw'
 import { normalAxis, normalizePlotPage } from '../src/lib/plots/options'
@@ -19,7 +18,7 @@ import { plotSchema, type PlotSpec } from '../src/lib/plots/schema'
 import { reportFigure } from '../src/lib/publication/chart'
 import type { DataRow, Variable } from '../src/types'
 
-const [headers, ...input] = readFileSync('public/practice.csv', 'utf8')
+const [headers, ...input] = practiceCsv()
   .trim()
   .split(/\r?\n/)
   .map((line) => line.split(','))

@@ -7,6 +7,7 @@ import { extract } from '../packages/psychpen/src/core/factors/extract'
 import { correlation, dot } from '../packages/psychpen/src/core/matrix'
 import { bivariate, cells, polyMatrix } from '../packages/psychpen/src/core/ordinal'
 import { normalSampler } from '../packages/psychpen/src/core/random'
+import { practiceCsv } from '../scripts/practice'
 import { efaReport, possibleFactors } from '../src/lib/calculates/efaReport'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { rankData } from './fixtures/rankData'
@@ -125,7 +126,7 @@ describe('原生因子分析与 Omega', () => {
   })
 })
 
-const rows = readFileSync('public/practice.csv', 'utf8')
+const rows = practiceCsv()
   .trim()
   .split(/\r?\n/)
   .slice(1)
@@ -222,7 +223,7 @@ it.each([
   }
 })
 it('三因子 ML 和 Geomin Q 在斜交旋转后保留共同度', () => {
-  const demo = readFileSync('public/demo.csv', 'utf8')
+  const demo = readFileSync('public/datasets/demo.csv', 'utf8')
     .trim()
     .split(/\r?\n/)
     .slice(1)

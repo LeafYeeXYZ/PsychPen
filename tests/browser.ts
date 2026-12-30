@@ -1,5 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate'
 
+import { practiceCsv } from '../scripts/practice'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
 import { cfaReport } from '../src/lib/calculates/cfaReport'
@@ -65,6 +66,11 @@ async function cancel(job: (signal: AbortSignal) => Promise<unknown>) {
   } catch (error) {
     if (error !== controller.signal.reason) throw error
   }
+}
+function practiceSheet(signal: AbortSignal) {
+  const csv = practiceCsv()
+  const contents = getLanguage() === 'en' ? exampleText(csv) : csv
+  return loadRows(new File([contents], 'test.csv'), signal)
 }
 async function fileRoundTrip(signal: AbortSignal) {
   const rows = [
@@ -141,7 +147,7 @@ function checkReport() {
 }
 
 async function checkFigures(signal: AbortSignal) {
-  const { cols, data } = prepareRows((await loadRows(undefined, signal, 'practice')).rows)
+  const { cols, data } = prepareRows((await practiceSheet(signal)).rows)
   const { dataRows: rows, dataCols } = calculate(cols, data)
   const spec = {
     page: P.STACK_LINE_PLOT,
@@ -293,7 +299,7 @@ async function checkFigures(signal: AbortSignal) {
 }
 
 async function checkNative(signal: AbortSignal) {
-  const rows = prepareRows((await loadRows(undefined, signal, 'practice')).rows).data
+  const rows = prepareRows((await practiceSheet(signal)).rows).data
   const mc = mcnemarReport(rows, { variables: ['首次达标', '再次达标'] }, signal)
   const partial = await partialAnalysis(
     rows,
@@ -467,7 +473,11 @@ async function checkExamples(signal: AbortSignal) {
   let count = 0,
     tables = 0
   for (const sample of ['practice', 'mixed', 'profiles'] as const) {
-    const { cols, data } = prepareRows((await loadRows(undefined, signal, sample)).rows)
+    const sheet =
+      sample === 'practice'
+        ? await practiceSheet(signal)
+        : await loadRows(undefined, signal, sample)
+    const { cols, data } = prepareRows(sheet.rows)
     const { dataCols, dataRows } = calculate(cols, data)
     const study = await newStudy(data, dataCols)
     const entries: Entry[] = []
@@ -557,7 +567,7 @@ async function run(signal: AbortSignal) {
   await checkFigures(signal)
   await fileRoundTrip(signal)
   await largeFile(signal)
-  const practice = prepareRows((await loadRows(undefined, signal, 'practice')).rows).data
+  const practice = prepareRows((await practiceSheet(signal)).rows).data
   const variables = ['动机1', '动机2', '动机3', '动机4', '效能1', '效能2', '效能3', '效能4']
   const omega = (s: AbortSignal) =>
     homoReliabilityReport(practice, { variables, calculateOmega: true }, s)

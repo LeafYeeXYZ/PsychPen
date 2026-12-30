@@ -31,7 +31,7 @@ fitCase <- function(d, f, block, method, random, ar, label) {
        cols=t(cbind(d$y,as.integer(d$id)-1L,d$t,X[,-1,drop=FALSE])),
        blocks=as.list(block),predictions=as.vector(t(grid)),ref=out)
 }
-m <- read.csv("public/mixed.csv", fileEncoding="UTF-8")
+m <- read.csv("public/datasets/mixed.csv", fileEncoding="UTF-8")
 names(m) <- c("id","t","g","x","y","z")
 m$id <- factor(m$id)
 m$g <- factor(m$g,levels=c("对照组","训练组"))

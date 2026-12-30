@@ -380,70 +380,221 @@
     opacity: 0.6;
     cursor: wait;
   }
-  .landing-actions button {
+  .landing-actions > .paper-button {
     gap: 0.375rem;
     min-height: 2.75rem;
     padding: 0.5rem 1.15rem;
     font-size: 0.9375rem;
     box-shadow: none;
   }
-  .example-choice {
-    display: flex;
-  }
-  .example-choice .paper-button + button {
-    padding-inline: 0.6rem;
-    border-inline-start: none;
-  }
   .example-dialog {
     position: fixed;
     inset: 0;
     margin: auto;
-    width: min(23rem, calc(100vw - 2rem));
+    width: min(62rem, calc(100vw - 3rem));
+    height: min(39rem, calc(100dvh - 4rem));
+    max-height: none;
     color: var(--line);
     background: var(--surface);
     border: 1px solid var(--rule);
-    padding: 0.5rem;
+    box-shadow: 0 18px 64px rgb(2 6 23 / 0.18);
+    text-align: start;
+    overflow: auto;
     overscroll-behavior: contain;
+    padding: 1rem 1.5rem 1.5rem;
+  }
+  .example-dialog[open] {
+    display: grid;
+    grid-template-rows: auto auto minmax(7rem, 1fr);
   }
   .example-dialog::backdrop {
-    background: rgb(15 23 42 / 0.35);
+    background: rgb(2 6 23 / 0.45);
   }
   .example-dialog header,
-  .example-dialog button {
+  .example-toolbar,
+  .example-toolbar [role='group'],
+  .example-toolbar button,
+  .example-toolbar label {
     display: flex;
     align-items: center;
-    text-align: start;
+  }
+  .example-dialog header,
+  .example-toolbar {
+    justify-content: space-between;
   }
   .example-dialog header {
-    justify-content: space-between;
-    padding-inline-start: 0.875rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    padding-block-end: 0.375rem;
-    margin-block-end: 0.375rem;
-    border-bottom: 1px solid var(--rule);
   }
   .example-dialog header button {
+    display: grid;
+    place-items: center;
     width: 2.75rem;
-    padding: 0;
-    justify-content: center;
-  }
-  .example-dialog > button {
-    width: 100%;
-    gap: 0.875rem;
-    padding: 0.8rem 0.875rem;
-    font-weight: 600;
-  }
-  .example-dialog small {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: 0.78rem;
-    color: var(--muted);
-    font-weight: 400;
+    height: 2.75rem;
+    margin-inline-end: -0.625rem;
   }
   .example-dialog button:hover,
   .example-dialog button:focus-visible {
     background: var(--soft);
     color: var(--accent);
+  }
+  .example-dialog button:focus-visible {
+    outline-offset: -2px;
+  }
+  .example-toolbar {
+    margin: 0.75rem 0 1rem;
+    gap: 0.75rem;
+  }
+  .example-toolbar [role='group'] {
+    border: 1px solid var(--line);
+  }
+  .example-toolbar button {
+    justify-content: center;
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .example-toolbar button[aria-pressed='true'] {
+    background: var(--line);
+    color: var(--surface);
+  }
+  .example-toolbar button span {
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .example-toolbar label {
+    border: 1px solid var(--field);
+    padding-inline: 0.75rem;
+    color: var(--muted);
+    gap: 0.5rem;
+    height: 2.625rem;
+    width: min(20rem, 40%);
+  }
+  .example-toolbar label:focus-within {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .example-toolbar input {
+    color: var(--line);
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+  .example-toolbar input::placeholder {
+    color: var(--muted);
+  }
+  .example-list {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 2.5rem;
+  }
+  .example-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 2.15fr) 4.5rem 4rem 1rem;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 0.875rem 1rem;
+    text-align: start;
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .example-head {
+    position: sticky;
+    top: 0;
+    background: var(--soft);
+    padding-block: 0.625rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .example-row > span:nth-child(n + 3) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .example-name {
+    font-weight: 600;
+    font-size: 0.975rem;
+  }
+  .example-name small {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    margin-top: 0.125rem;
+    font-weight: 400;
+  }
+  .example-name small,
+  .example-description,
+  .example-row svg,
+  .example-list p {
+    color: var(--muted);
+  }
+  .example-list p {
+    text-align: center;
+    padding: 3rem 0;
+  }
+  .example-unit {
+    @apply sr-only;
+  }
+  @media (width < 46rem) {
+    .example-dialog {
+      width: calc(100vw - 1rem);
+      max-width: none;
+      height: calc(100dvh - 1rem);
+      padding: 0.5rem 1rem 1rem;
+    }
+    .example-toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      margin-block: 0.5rem 0.75rem;
+    }
+    .example-toolbar label {
+      width: 100%;
+    }
+    .example-toolbar input {
+      font-size: 1rem;
+    }
+    .example-toolbar button {
+      flex: 1;
+      font-size: 0.825rem;
+      padding-inline: 0.25rem;
+      gap: 0.25rem;
+    }
+    .example-list {
+      scroll-padding-top: 0;
+      border-top: 1px solid var(--rule);
+    }
+    .example-head {
+      display: none;
+    }
+    button.example-row {
+      grid-template-columns: auto 1fr 1rem;
+      gap: 0.25rem 0.75rem;
+      padding-inline: 0.25rem;
+      font-size: 0.8125rem;
+    }
+    .example-name,
+    .example-description {
+      grid-column: 1 / 3;
+    }
+    .example-name small {
+      display: inline;
+      margin-inline-start: 0.5rem;
+    }
+    .example-row > span:nth-child(n + 3) {
+      text-align: start;
+      color: var(--muted);
+    }
+    .example-unit {
+      @apply not-sr-only;
+    }
+    .example-row svg {
+      grid-area: 1 / 3 / 4 / 4;
+    }
   }
   .import-status {
     min-height: 1.5rem;
@@ -507,7 +658,7 @@
         background-color 0.18s,
         color 0.18s;
     }
-    .paper-button:hover {
+    .paper-button:not(.landing-actions > button):hover {
       transform: translateY(-2px);
     }
   }
@@ -518,7 +669,7 @@
     .landing-actions {
       gap: 0.5rem;
     }
-    .landing-actions button {
+    .landing-actions > .paper-button {
       font-size: 0.875rem;
       min-height: 3rem;
       padding-inline: 0.75rem;
@@ -541,9 +692,6 @@
   @media (width < 22rem) {
     .landing-actions {
       display: grid;
-    }
-    .example-choice button:first-child {
-      flex: 1;
     }
   }
 }

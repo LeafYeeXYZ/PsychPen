@@ -1,13 +1,4 @@
-import {
-  ArrowUpRight,
-  BookOpen,
-  FileSpreadsheet,
-  ChevronDown,
-  X,
-  FolderOpen,
-  LockKeyhole,
-  Upload,
-} from 'lucide-react'
+import { ArrowUpRight, BookOpen, FolderOpen, LockKeyhole, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
@@ -15,9 +6,11 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useNav, VARIABLE_SUB_PAGES_LABELS } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
+import { examples, type Example } from '../../lib/sheet/examples'
 import { ImportTypes } from '../../lib/sheet/formats'
-import { examples, exampleNames, type Example, loadRows } from '../../lib/sheet/load'
+import { loadRows } from '../../lib/sheet/load'
 import { Activity } from '../widgets/Activity'
+import { ExamplePicker } from './ExamplePicker'
 
 const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
@@ -32,7 +25,6 @@ export function ImportData() {
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
   const [reading, setReading] = useState(false)
-  const picker = useRef<HTMLDialogElement>(null)
   const active = useRef<AbortController | null>(null)
   useEffect(
     () => () => {
@@ -141,57 +133,7 @@ export function ImportData() {
               <FolderOpen size={18} />
               {tr('导入数据', 'Import data')}
             </button>
-            <div className="example-choice">
-              <button
-                type="button"
-                className="paper-button"
-                disabled={disabled}
-                onClick={() => void load()}
-              >
-                <FileSpreadsheet size={17} aria-hidden />
-                {tr('打开示例数据', 'Open example')}
-              </button>
-              <button
-                type="button"
-                className="paper-button"
-                disabled={disabled}
-                title={tr('选择示例数据', 'Choose an example')}
-                aria-label={tr('选择示例数据', 'Choose an example')}
-                aria-haspopup="dialog"
-                onClick={() => picker.current?.showModal()}
-              >
-                <ChevronDown size={17} aria-hidden />
-              </button>
-            </div>
-            <dialog ref={picker} aria-labelledby="example-title" className="example-dialog">
-              <header>
-                <h2 id="example-title">{tr('选择示例数据', 'Choose an example')}</h2>
-                <button
-                  type="button"
-                  aria-label={tr('关闭', 'Close')}
-                  onClick={() => picker.current?.close()}
-                >
-                  <X size={18} aria-hidden />
-                </button>
-              </header>
-              {exampleNames.map((key) => (
-                <button
-                  type="button"
-                  key={key}
-                  disabled={disabled}
-                  onClick={() => {
-                    picker.current?.close()
-                    void load(undefined, key)
-                  }}
-                >
-                  <FileSpreadsheet size={18} aria-hidden />
-                  <span>
-                    {sampleName(key)}
-                    <small>{tr(examples[key].hint, examples[key].enHint)}</small>
-                  </span>
-                </button>
-              ))}
-            </dialog>
+            <ExamplePicker disabled={disabled} onSelect={(key) => void load(undefined, key)} />
           </div>
           <div className="import-status" role="status">
             {progress ? (

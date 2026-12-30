@@ -24,7 +24,8 @@ names = [f"{dim}{i}" for dim in "ENACO" for i in range(1, 11)]
 
 
 def data():
-    raw = (Path(os.environ.get("PSYCHPEN_DATA", folder)) / "BIG5.zip").read_bytes()
+    datasets = Path(__file__).resolve().parents[3] / "public" / "datasets"
+    raw = (Path(os.environ.get("PSYCHPEN_DATA", datasets)) / "BIG5.zip").read_bytes()
     assert (
         hashlib.sha256(raw).hexdigest()
         == "67953298d75d3279d0486e7f4ec0195efc26a9e790b15e511cbcf4551751ba53"

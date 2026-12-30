@@ -6,17 +6,16 @@
 
 Choose the language icon beside the theme button. On your first visit PsychPen follows your browser language, using English for languages other than Chinese. It remembers your choice. On narrow screens the active tab keeps its label. The five workspaces are Data, Variables, Plots, Statistics and Tools.
 
-Select **Open example** for the reading dataset. Use the arrow beside it for the other examples. All five datasets are simulated.
+Select **Example data**. Choose **Simulated data** for the four exercises below or **Public datasets** for the [22 benchmark datasets](benchmarks.md#data-and-models). Select a row to load it.
 
 | Example                          | Rows | Try                                                                  |
 | -------------------------------- | ---: | -------------------------------------------------------------------- |
 | Reading and learning             |  300 | Spearman correlation between `ReadingInterest` and `AutonomySupport` |
-| Statistics practice              |  240 | Compare `Posttest` across grades or fit a two-factor model           |
 | Scoring and follow-up            |   12 | Reverse an item, check missing codes and resolve duplicate visits    |
 | Multilevel and longitudinal data |  169 | Fit a random-intercept model for 36 participants                     |
 | Latent profiles                  |  180 | Compare profiles using `Motivation` and `Efficacy`                   |
 
-Choose English before opening an example to get English column names. Switching languages later preserves the data, formulas and saved reports. New analyses and reruns use the selected language.
+Choose English before opening a simulated dataset to get English column names. Switching languages later preserves the data, formulas and saved reports. New analyses and reruns use the selected language.
 
 [Home](../readme/en/home.png) · [Mobile](../readme/en/mobile.png) · [Dark theme](../readme/en/dark.png)
 
@@ -59,7 +58,7 @@ In **Statistics** or **Plots**, open the method selector. Type a name or abbrevi
 
 - **Correlation.** With the reading example, select `ReadingInterest` and `AutonomySupport` for Spearman rank correlation. **Calculate** gives ρ = .436, two-tailed p < .001. Ties use average ranks. Untied samples of nine or fewer use exact permutations. Other samples use a t approximation.
 - **Repeated measurements.** Use the multilevel example. Select `Subject` as the level-2 ID and `Performance` as the outcome for a multilevel linear model. The null model gives ICC = .573. To model change over time, switch to a linear mixed model and add `Time`.
-- **Factor analysis.** In Statistics practice, assign Motivation1–4 and Efficacy1–4 to separate factors. Choose an estimator and check the loadings, fit and factor correlations. With standardized loadings λ, CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)] and AVE is the mean of λ². HTMT compares the mean absolute cross-factor item correlation with the geometric mean of the two within-factor means.
+- **Factor analysis.** In **Reading and learning**, assign Support1–3, Interest1–3 and Engagement1–3 to separate factors. Choose an estimator and check the loadings, fit and factor correlations. With standardized loadings λ, CR = (Σλ)² / [(Σλ)² + Σ(1 − λ²)] and AVE is the mean of λ². HTMT compares the mean absolute cross-factor item correlation with the geometric mean of the two within-factor means.
 - **Plots.** Choose from [18 plot types](plots.md). In the reading example, use `AutonomySupport` for X and `ReadingInterest` for Y. Choose a linear fit and its confidence band. Select **Plot**, then save SVG or PNG at 300 or 600 dpi.
 
 ![Scatter plot of reading interest against autonomy support](../readme/en/scatter.png)

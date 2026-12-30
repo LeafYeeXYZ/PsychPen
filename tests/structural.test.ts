@@ -146,7 +146,7 @@ it('自定义有向路径逐条分解，禁止循环、复用指标或重复指�
 })
 describe('原生结构方程', () => {
   it('内置样例 MLR 的 90% RMSEA 区间与 lavaan 的 scaled 区间一致', async () => {
-    const demo = readFileSync(new URL('../public/demo.csv', import.meta.url), 'utf8')
+    const demo = readFileSync(new URL('../public/datasets/demo.csv', import.meta.url), 'utf8')
       .trim()
       .split(/\r?\n/)
       .slice(1)

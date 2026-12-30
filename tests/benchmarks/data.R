@@ -73,4 +73,4 @@ choices <- c("Never Fun", "Fairly Often", "Very Often", "Always fun")
 stopifnot(!anyDuplicated(couples[c("Husband", "Wife")]))
 saveData("SexualFun", data.frame(h = match(couples$Husband, choices),
                                  w = match(couples$Wife, choices), count = couples$Freq))
-saveData("HS1939", lavaan::HolzingerSwineford1939[paste0("x", 1:9)])
+saveData("HS1939", input("HS1939")[paste0("x", 1:9)])

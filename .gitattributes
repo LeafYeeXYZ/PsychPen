@@ -1,0 +1,2 @@
+# Keep pinned CSV bytes identical across benchmark environments.
+public/datasets/*.csv text eol=lf

@@ -22,7 +22,7 @@ PsychPen 在 **79 组测试中的 2,130 项结果全部通过**。R 在默认设
 
 [逐轮耗时](../gpu-benchmarks.csv)不含数据加载、设备初始化和报告生成。各版本均用第 0 轮预热，图中显示随后 7 轮的中位数。CPU 与 GPU 交替运行，每轮逐项核对输出，包括个体分类。R 另行运行并检查收敛和各轮结果的一致性。[逐项核验](../big5-precision.csv)中，CPU 和 GPU 的 159 项 WLSMV 结果和 31 项潜在剖面结果均通过独立参考值验证。两种运行方式的最大标准化误差均为 WLSMV 2.75 × 10⁻¹³、潜在剖面 4.04 × 10⁻¹⁴。汇总时每项只计一次，采用 CPU 结果。
 
-复现时安装 Chrome、R 和[基准脚本](../../tests/packageBenchmark.R)所需的 R 包，确保 Node 可加载 Playwright。将 [BIG5.zip](https://openpsychometrics.org/_rawdata/BIG5.zip)、[bfi.csv](https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/psych/bfi.csv) 和 [NeuroCog.csv](https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/heplots/NeuroCog.csv) 放在同一目录，将环境变量 `PSYCHPEN_DATA` 指向该目录。在项目根目录依次运行 `node tests/benchmarks/gpu.mjs` 和 `node tests/benchmarks/report.mjs`。[计时脚本](../../tests/benchmarks/gpu.mjs)会校验文件哈希，并要求硬件 WebGPU 适配器。
+复现时安装 Chrome、R 和[基准脚本](../../tests/packageBenchmark.R)所需的 R 包，确保 Node 可加载 Playwright。在项目根目录依次运行 `node tests/benchmarks/gpu.mjs` 和 `node tests/benchmarks/report.mjs`。[计时脚本](../../tests/benchmarks/gpu.mjs)从 `public/datasets` 读取 BIG5.zip、bfi.csv 和 NeuroCog.csv，校验文件哈希，并要求硬件 WebGPU 适配器。
 
 ## 数值精度与 R 对照
 
@@ -667,13 +667,13 @@ Vocab 的 Pearson 和 Spearman 检验、BIG5 的校正 χ² 检验和 27 个载�
 
 ### 数据与代码
 
-20 份 CSV 来自[固定版本的 Rdatasets](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv)，HS1939 来自 lavaan。[数据清单](../../tests/benchmarks/data.mjs)核验 SHA-256 和行数。BIG5 来自 Open-Source Psychometrics Project，复核时另行校验压缩包的 SHA-256。
+20 份 CSV 来自[固定版本的 Rdatasets](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv)，HS1939 来自 lavaan。[数据清单](../../tests/benchmarks/data.mjs)核验 SHA-256 和行数。[BIG5](https://openpsychometrics.org/_rawdata/BIG5.zip) 来自 Open-Source Psychometrics Project，复核时另行校验压缩包的 SHA-256。
 
 [扩展 CFA](../../tests/benchmarks/cfa.R)使用 bfi 的五个人格维度、HS1939 的认知测验、small.msq 的情绪题和 ADHD_df 的行为题。各模型按所选题目筛选样本，单独核对载荷、χ²、CFI、TLI 和 RMSEA。扩展结果不计入速度和一致性汇总。
 
 [变量筛选](../../tests/benchmarks/data.R) · [逐项计算](../../tests/benchmarks/cases.mjs) · [复核标准](../../tests/benchmarks/methods.mjs)
 
-安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 77 组的数值。脚本默认联网下载数据，也可将 `PSYCHPEN_DATA` 指向原始 CSV 所在目录。
+安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 77 组的数值。脚本与「示例数据」共用 `public/datasets` 中的文件。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
 
 ```sh
 pnpm install --frozen-lockfile

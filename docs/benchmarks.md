@@ -22,7 +22,7 @@ We kept 19,718 records with valid responses to all 50 items from the [Open-Sourc
 
 The [timings](gpu-benchmarks.csv) exclude loading, device initialization and reporting. The chart shows medians over seven runs after a warm-up in round 0. CPU and GPU runs alternate their order. Each pair checks the GPU output against the CPU output, including classification. The separate R runs check convergence and consistency across rounds. Both CPU and GPU passed [all 159 WLSMV and 31 latent profile checks](big5-precision.csv) against independent references. For both, the maximum scaled errors were 2.75 × 10⁻¹³ for WLSMV and 4.04 × 10⁻¹⁴ for latent profiles. The summary counts each result once using the CPU value.
 
-To reproduce, install Chrome, R and the R packages used by the [benchmark script](../tests/packageBenchmark.R). Make Playwright available to Node. Put [BIG5.zip](https://openpsychometrics.org/_rawdata/BIG5.zip), [bfi.csv](https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/psych/bfi.csv) and [NeuroCog.csv](https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/heplots/NeuroCog.csv) in one directory and set `PSYCHPEN_DATA` to its path. Run `node tests/benchmarks/gpu.mjs` from the repository root, then `node tests/benchmarks/report.mjs`. The [script](../tests/benchmarks/gpu.mjs) checks the input hashes and requires a hardware WebGPU adapter.
+To reproduce, install Chrome, R and the R packages used by the [benchmark script](../tests/packageBenchmark.R). Make Playwright available to Node. From the repository root, run `node tests/benchmarks/gpu.mjs` and then `node tests/benchmarks/report.mjs`. The [GPU script](../tests/benchmarks/gpu.mjs) reads BIG5.zip, bfi.csv and NeuroCog.csv from `public/datasets`, checks their hashes and requires a hardware WebGPU adapter.
 
 ## Numerical accuracy and comparison with R
 
@@ -667,13 +667,13 @@ The CSVs retain nonzero references for 38 p values below the smallest positive b
 
 ### Data and code
 
-Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv). HS1939 comes from lavaan. The [manifest](../tests/benchmarks/data.mjs) checks SHA-256 digests and row counts. BIG5 comes from the Open-Source Psychometrics Project. The BIG5 script checks the archive’s SHA-256 digest separately.
+Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv). HS1939 comes from lavaan. The [manifest](../tests/benchmarks/data.mjs) checks SHA-256 digests and row counts. [BIG5](https://openpsychometrics.org/_rawdata/BIG5.zip) comes from the Open-Source Psychometrics Project. The BIG5 script checks the archive’s SHA-256 digest separately.
 
 The [extended CFA comparison](../tests/benchmarks/cfa.R) uses the five bfi personality scales, HS1939 cognitive tests, small.msq mood items and ADHD_df behavior items. Each model uses the sample available for its items. Checks cover loadings, χ², CFI, TLI and RMSEA. The timing and agreement summaries exclude this separate comparison.
 
 [Data preparation](../tests/benchmarks/data.R) · [Calculations](../tests/benchmarks/cases.mjs) · [Numerical checks](../tests/benchmarks/methods.mjs)
 
-Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values for the first 77 tests against fresh PsychPen and R results. The script downloads the data by default. Set `PSYCHPEN_DATA` to a directory of original CSVs to reuse local copies.
+Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values for the first 77 tests against fresh PsychPen and R results. The scripts and **Example data** share the files in `public/datasets`. Set `PSYCHPEN_DATA` to override the directory for the Rdatasets CSVs and BIG5 archive.
 
 ```sh
 pnpm install --frozen-lockfile

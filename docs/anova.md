@@ -2,7 +2,7 @@
 
 # Analysis of variance
 
-The examples use **Statistics practice**. Determine which factors vary across participants and which vary within a participant.
+The examples use the [statistics practice data](methods.md). Determine which factors vary across participants and which vary within a participant.
 
 ## One factor
 

@@ -80,6 +80,6 @@ for(ordered in c(TRUE,FALSE)) for(n in c(180,413,1080)) for(k in c(3,4,6,9)) for
   }
   check(d,x,ordered)
 }
-pr <- read.csv("public/practice.csv")
+pr <- read.csv(text = system2("node", "scripts/practice.ts", stdout = TRUE))
 check(pr$效能1-1,pr[c("前测","动机")],TRUE)
 check(match(pr$年级,c("高二","高三","高一"))-1,pr[c("前测","动机")],FALSE)

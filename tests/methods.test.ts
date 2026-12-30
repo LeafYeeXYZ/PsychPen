@@ -21,7 +21,6 @@ import { validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { parseSheet } from '../src/lib/sheet'
 import { englishExample, exampleText } from '../src/lib/sheet/exampleText'
-import { examples } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 
 // Node lacks browser Workers, so the fixtures invoke the same computations directly.
@@ -36,11 +35,12 @@ vi.mock(import('../src/lib/calculates/runProfiles'), () => ({
   profileReport: (rows, opt) => Promise.resolve(buildProfileReport(profileInput(rows, opt))),
 }))
 
-async function sample(name: keyof typeof examples, en = false) {
-  const sheet = await parseSheet(
-    Uint8Array.from(await readFile('public/' + name + '.csv')).buffer,
-    'csv',
-  )
+async function sample(name: 'practice' | 'mixed' | 'profiles', en = false) {
+  const bytes =
+    name === 'practice'
+      ? new TextEncoder().encode(practiceCsv())
+      : await readFile('public/datasets/' + name + '.csv')
+  const sheet = await parseSheet(Uint8Array.from(bytes).buffer, 'csv')
   const { cols, data } = prepareRows(en ? englishExample(sheet.rows) : sheet.rows)
   const { dataCols, dataRows } = calculate(cols, data)
   return { cols: dataCols, rows: dataRows, study: await newStudy(data, dataCols) }
@@ -61,7 +61,7 @@ it('目录、稳定编号、操作说明、示例数据和工具入口同步', a
     expect(article).not.toMatch(/`\{"|`[A-Z]+_[A-Z_]+`/)
   }
   expect(guide.replace('[中文]', '')).not.toMatch(/\p{Script=Han}/u)
-  expect(await readFile('public/practice.csv', 'utf8')).toBe(practiceCsv())
+  expect(data.practice.rows).toHaveLength(240)
   expect(Object.values(labels)).toHaveLength(48)
   expect(new Set(analysisTools.map((t) => t.method))).toEqual(new Set(Object.values(labels)))
   for (const label of Object.values(labels)) {

@@ -5,6 +5,8 @@ import { createRequire } from 'node:module'
 import { resolve, extname, join, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
+import { practiceCsv } from '../scripts/practice.ts'
+
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
 // Two post-migration builds should return the same report without any runtime downloads.
 const nativeBaseline = process.env.NATIVE_BASELINE === '1'
@@ -85,7 +87,7 @@ async function serve(root) {
       res.end('<!doctype html><title>PsychPen test</title>')
       return
     }
-    if (!/^\/(build\/|_webr\/|practice\.csv|mixed\.csv)/.test(url)) {
+    if (!/^\/(build\/|_webr\/)/.test(url)) {
       res.writeHead(404)
       res.end()
       return
@@ -108,7 +110,7 @@ async function serve(root) {
     }
     const { bytes, body } = cache.get(p)
     const type =
-      { '.js': 'text/javascript', '.wasm': 'application/wasm', '.csv': 'text/csv' }[extname(p)] ||
+      { '.js': 'text/javascript', '.wasm': 'application/wasm' }[extname(p)] ||
       'application/octet-stream'
     loads.push({ url, raw: bytes, gzip: body.length })
     res.writeHead(200, {
@@ -247,10 +249,9 @@ async function measure(src, key, version, round) {
     page.on('requestfailed', (r) => failures.push(r.url() + ' ' + r.failure()?.errorText))
     await page.goto(src.base)
     loads = []
+    const useMixed = ['multilevelReport', 'longitudinalReport'].includes(key)
     await page.evaluate(
-      async ({ method, entry, url, expand, rankTest, exact, linear }) => {
-        const cluster = ['multilevelReport', 'longitudinalReport'].includes(method)
-        const raw = await (await fetch(cluster ? '/mixed.csv' : '/practice.csv')).text()
+      async ({ method, entry, url, expand, rankTest, exact, linear, raw, cluster }) => {
         const [names, ...data] = raw
           .trim()
           .split(/\r?\n/)
@@ -435,6 +436,8 @@ async function measure(src, key, version, round) {
           : () => fn(method.startsWith('power') ? [] : d, opts[method], signal)
       },
       {
+        cluster: useMixed,
+        raw: useMixed ? readFileSync('public/datasets/mixed.csv', 'utf8') : practiceCsv(),
         method: key,
         entry: exportName(key),
         url: src.entries[key],
@@ -444,7 +447,7 @@ async function measure(src, key, version, round) {
         exact: mode === 'exact',
       },
     )
-    const modules = summarize(loads.filter((f) => !f.url.endsWith('.csv')))
+    const modules = summarize(loads)
     loads = []
     const result = await page.evaluate(
       async ({ warm, repeat }) => {

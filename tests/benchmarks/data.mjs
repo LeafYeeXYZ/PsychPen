@@ -2,13 +2,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const revision = '1dcc2bf5f955cc1224a3e1307256e1fe86b68dae'
-const base = 'https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/' + revision + '/csv/'
+const datasets = fileURLToPath(new URL('../../public/datasets/', import.meta.url))
 // Keys for the callbacks, dataset, package, complete rows, SHA-256 of the source.
-// HS1939 comes from the native lavaan installation. Pin its nine numeric columns.
 const manifest = [
   [
     'items',
@@ -150,7 +149,13 @@ const manifest = [
     16,
     'dc7da883596a3801475250545fd1c0667efb9cda7584664b7213d20ab5f30b57',
   ],
-  ['hs', 'HS1939', null, 301, 'ddb3ea7de5085364a3a0eda2c2a0e732df9f7005af9ff3dd5fea49f694a90964'],
+  [
+    'hs',
+    'HS1939',
+    'lavaan',
+    301,
+    '17eaf75bc8c6bcbcf1e7a9340b01709c791710c272557c8fdafeeeb1ce9dbcaf',
+  ],
 ]
 export const counts = Object.fromEntries(manifest.map(([, name, , n]) => [name, n]))
 // A published frequency table has 16 cells for 91 couples.
@@ -161,16 +166,11 @@ const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 export async function prepare(folder) {
   const source = join(folder, 'raw')
   mkdirSync(source)
-  for (const [, name, pkg, , hash] of manifest) {
-    if (!pkg) continue
+  for (const [, name, , , hash] of manifest) {
     const file = name + '.csv'
-    let bytes
-    if (process.env.PSYCHPEN_DATA) bytes = readFileSync(resolve(process.env.PSYCHPEN_DATA, file))
-    else {
-      const response = await fetch(base + pkg + '/' + file, { signal: AbortSignal.timeout(60000) })
-      if (!response.ok) throw Error(file + ' HTTP ' + response.status)
-      bytes = new Uint8Array(await response.arrayBuffer())
-    }
+    // Existing override directories only contain the 20 Rdatasets files.
+    const dir = name === 'HS1939' ? datasets : (process.env.PSYCHPEN_DATA ?? datasets)
+    const bytes = await readFile(resolve(dir, file))
     assert.equal(digest(bytes), hash, file)
     writeFileSync(join(source, file), bytes)
   }
@@ -203,11 +203,15 @@ export async function prepare(folder) {
     return { names, columns }
   }
   const data = {}
-  for (const [key, name, pkg, n, hash] of manifest) {
+  for (const [key, name, , n] of manifest) {
     const { names, columns } = load(name, n)
-    if (!pkg) {
+    if (name === 'HS1939') {
       assert.equal(names.join(','), 'x1,x2,x3,x4,x5,x6,x7,x8,x9')
-      assert.equal(digest(files[name + '.bin']), hash, name)
+      assert.equal(
+        digest(files[name + '.bin']),
+        'ddb3ea7de5085364a3a0eda2c2a0e732df9f7005af9ff3dd5fea49f694a90964',
+        name,
+      )
     }
     data[key] = columns
   }

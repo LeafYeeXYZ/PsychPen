@@ -1,7 +1,7 @@
 options(mc.cores = 1L, warn = -1)
 suppressPackageStartupMessages(library(psych))
 suppressPackageStartupMessages(library(GPArotation))
-sets <- list(read.csv("public/practice.csv")[17:24], read.csv("public/demo.csv")[10:18])
+sets <- list(read.csv(text = system2("node", "scripts/practice.ts", stdout = TRUE))[17:24], read.csv("public/datasets/demo.csv")[10:18])
 cases <- reliability <- icc <- list()
 # Keep the defaults for the agreement report. Separately compare converged
 # solutions using the same marginal thresholds and psych cell probabilities.

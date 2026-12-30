@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { STATISTICS_SUB_PAGES_LABELS } from '../src/lib/catalog.ts'
+import { practiceCsv } from './practice.ts'
 
 const project = fileURLToPath(new URL('../', import.meta.url))
 const pkg = join(project, 'packages/psychpen')
@@ -70,9 +71,11 @@ try {
     console.error(error.stdout)
     throw error
   }
-  const samples = Object.fromEntries(
-    ['practice', 'mixed', 'profiles'].map((k) => [k, read('public/' + k + '.csv')]),
-  )
+  const samples = {
+    practice: practiceCsv(),
+    mixed: read('public/datasets/mixed.csv'),
+    profiles: read('public/datasets/profiles.csv'),
+  }
   writeFileSync(join(scratch, 'samples.json'), JSON.stringify(samples))
   const imports = Object.keys(manifest.exports).map((key) => 'psychpen' + key.slice(1))
   const output = JSON.parse(

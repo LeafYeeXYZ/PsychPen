@@ -1,7 +1,7 @@
 options(digits=12)
 cat(R.version.string, "\nnlme", as.character(packageVersion("nlme")), "\n")
 library(nlme)
-m <- read.csv("public/mixed.csv", fileEncoding="UTF-8")
+m <- read.csv("public/datasets/mixed.csv", fileEncoding="UTF-8")
 names(m) <- c("id", "t", "g", "x", "y", "z")
 m$id <- factor(m$id)
 m$g <- factor(m$g, levels=c("对照组", "训练组"))
@@ -20,7 +20,7 @@ print(fixef(slope))
 print(anova(ar,type="marginal"))
 stopifnot(abs(icc-.5733515)<1e-5,abs(AIC(slope)-463.399)<.001,abs(AIC(ar)-477.150)<.001)
 
-p <- read.csv("public/profiles.csv",fileEncoding="UTF-8")
+p <- read.csv("public/datasets/profiles.csv",fileEncoding="UTF-8")
 x <- p[[2]]
 y <- p[[3]]
 f <- function(par) {
@@ -38,7 +38,7 @@ for(v in 1:2){
  print(c(l,-2*l+q*log(180),-2*l+2*q,-2*l+q*log(182/24),w,b[2:5],s,1+sum(z*log(z)+(1-z)*log(1-z))/180/log(2),sum(z>.5),z[1]))
 }
 
-practice <- read.csv("public/practice.csv", fileEncoding = "UTF-8")
+practice <- read.csv(text = system2("node", "scripts/practice.ts", stdout = TRUE))
 pair <- with(practice, cor.test(动机, 投入))
 slopes <- coef(lm(前测 ~ 后测, practice))
 increment <- anova(lm(投入 ~ 前测, practice), lm(投入 ~ 前测 + 动机 + 效能, practice))

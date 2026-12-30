@@ -2,7 +2,6 @@ import type { STATISTICS_SUB_PAGES_LABELS } from '../src/lib/catalog.ts'
 
 type Method = keyof typeof STATISTICS_SUB_PAGES_LABELS
 
-// Each exercise uses the columns and settings in the corresponding built-in example.
 export const exercises: Record<Method, [string, string]> = {
   DESCRIPTION: [
     '查看动机、效能、投入的人数、均值、标准差和极值。',

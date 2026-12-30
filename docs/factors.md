@@ -2,7 +2,7 @@
 
 # Reliability and factor analysis
 
-Use **Statistics practice** for these examples. Check the scoring direction and response range before interpreting an item correlation or reliability coefficient.
+Use the [statistics practice data](methods.md) for these examples. Check the scoring direction and response range before interpreting an item correlation or reliability coefficient.
 
 ## Items and agreement
 

@@ -98,7 +98,7 @@ function runner(confirm: Confirm = () => Promise.resolve(true)) {
   function checkPrefix() {
     const sent: SentMessage[][] = []
     for (const [i, [url]] of request.mock.calls.entries()) {
-      if (url === '/demo.csv') continue
+      if (url === '/datasets/demo.csv') continue
       const { messages, tools } = payload(i)
       expect(JSON.stringify(tools)).toBe(JSON.stringify(funcsTools))
       expect(messages[0].role).toBe('system')
@@ -554,7 +554,7 @@ describe('助手与软件集成', () => {
       .mockResolvedValueOnce(new Response('被试,时间,表现\n1,0,3\n1,1,5'))
       .mockResolvedValueOnce(stream())
     await submit()
-    expect(request.mock.calls[1][0]).toBe('/mixed.csv')
+    expect(request.mock.calls[1][0]).toBe('/datasets/mixed.csv')
     expect(confirm).toHaveBeenCalledOnce()
     expect(useData.getState().dataRows).toHaveLength(2)
     await useData.getState().setData(rows)
@@ -576,7 +576,7 @@ describe('助手与软件集成', () => {
       .mockResolvedValueOnce(stream())
     await submit()
     expect(confirm).toHaveBeenCalledOnce()
-    expect(request.mock.calls[1][0]).toBe('/demo.csv')
+    expect(request.mock.calls[1][0]).toBe('/datasets/demo.csv')
     const [initial, imported, analyzed] = checkPrefix()
     expect(JSON.stringify(initial)).not.toContain('示例独有列')
     expect(imported.at(-1)?.content).toContain('示例独有列')

@@ -43,6 +43,6 @@ for(n in c(80,221,1200)) for(p in c(0,1,3,6)) for(k in c(1,2,4)) for(i in 1:4) {
   event <- rbinom(n,1,plogis(z-.2))
   check(if(i%%2==0) 1-event else event,x,p)
 }
-pr <- read.csv("public/practice.csv")
+pr <- read.csv(text = system2("node", "scripts/practice.ts", stdout = TRUE))
 check(pr$再次达标,pr[c("前测","动机")],2)
 check(1-pr$再次达标,cbind(pr[c("前测","动机")],model.matrix(~年级,pr)[,-1]),2)

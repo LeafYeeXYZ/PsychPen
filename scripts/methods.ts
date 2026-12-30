@@ -20,13 +20,13 @@ export function methodIndex(language: Language = 'zh') {
     ? [
         '[User guide](README.md) · [中文](zh-CN/methods.md)',
         '# Statistical methods and examples',
-        'In Data, use the arrow beside **Open example** to select the dataset named below. Use English when opening the example so the column names match. Each example gives the variables to select and the question to test.',
+        'For **Multilevel and longitudinal data** and **Latent profiles**, choose **Example data → Simulated data** in English. For **Statistics practice**, run `node scripts/practice.ts --en > classroom.csv` from the [project root](https://github.com/LeafYeeXYZ/PsychPen) with Node.js 24.22 or later, then import `classroom.csv`.',
         '**Statistics practice** has 240 simulated records across three grades, two groups and three waves. A pass is 1 and a fail is 0. Motivation and Efficacy each average four items scored from 1 to 5.',
       ]
     : [
         '[统计方法](statistics.md) · [使用手册](README.md) · [English](../methods.md)',
         '# 统计方法与示例',
-        '在「数据」页点击「打开示例数据」右侧的箭头，选择各例标出的数据集。用中文打开，列名与本页一致。',
+        '「多层与追踪」和「潜在剖面」可在「示例数据 → 模拟数据」中打开。「统计练习」使用单独生成的课堂数据。在[项目根目录](https://github.com/LeafYeeXYZ/PsychPen)用 Node.js 24.22 或更高版本运行 `node scripts/practice.ts > classroom.csv`，再导入 `classroom.csv`。',
         '「统计练习」含 240 行模拟数据，覆盖三个年级、两个组别和三个时点。达标记 1，未达标记 0。动机和效能分别取对应四题的均分，每题 1 至 5 分。',
       ]
   let last = ''

@@ -12,7 +12,7 @@ For local Ollama, include `https://psychpen.leaf.place` in [OLLAMA_ORIGINS](http
 
 ## Try an analysis
 
-With **Statistics practice** open, ask the assistant to compare Posttest between groups while controlling for Pretest. Review the outcome, factor, covariate and included sample before interpreting the group difference.
+With the [statistics practice data](methods.md) open, ask the assistant to compare Posttest between groups while controlling for Pretest. Review the outcome, factor, covariate and included sample before interpreting the group difference.
 
 To compare changes, ask for a mixed ANOVA of Pretest, Midtest and Posttest by Group. Inspect the interaction and the corresponding group means.
 

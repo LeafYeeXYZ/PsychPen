@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-
 import { latentColumns, sem } from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
 
@@ -7,9 +5,10 @@ import { latentModel, type CfaInput } from '../packages/psychpen/src/core/latent
 import { admissible, design, implied } from '../packages/psychpen/src/core/latent/model'
 import { ordinalSample } from '../packages/psychpen/src/core/latent/ordinalSample'
 import { normalSample } from '../packages/psychpen/src/core/latent/patterns'
+import { practiceCsv } from '../scripts/practice'
 
 // Fixed outputs from tests/latentReference.R keep CI independent of R.
-const rows = readFileSync('public/practice.csv', 'utf8')
+const rows = practiceCsv()
   .trim()
   .split(/\r?\n/)
   .slice(1)
