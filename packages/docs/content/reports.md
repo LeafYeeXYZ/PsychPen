@@ -30,7 +30,7 @@ Choose **Export steps** and review the preview before downloading the JSON file.
 
 On the other device, import the **same original file**, then choose **Statistics → Analysis history → Import steps**. Column names, column order, row order, types and values must match. Review the plan before running it. Imported steps leave the current workspace settings in place.
 
-Reruns use the current language. Existing reports keep their original text. Check the [release notes](../CHANGELOG.md) for changes to estimators between versions. To reproduce a random sample drawn with `Math.random()`, keep the same seed, steps and row order. Older records without a seed can only restore the saved sample.
+Reruns use the current language. Existing reports keep their original text. Check the [release notes](../../../CHANGELOG.md) for changes to estimators between versions. To reproduce a random sample drawn with `Math.random()`, keep the same seed, steps and row order. Older records without a seed can only restore the saved sample.
 
 ## Build a report
 

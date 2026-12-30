@@ -1,6 +1,6 @@
 # 快速开始（网页应用）
 
-[English](../README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../../README.zh-CN.md) · [开发和部署](development.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能与精度](benchmarks.md) · [更新记录](../../CHANGELOG.md)
+[English](../README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../../../../README.zh-CN.md) · [开发和部署](development.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能与精度](benchmarks.md) · [更新记录](../../../../CHANGELOG.md)
 
 ## 第一次使用
 

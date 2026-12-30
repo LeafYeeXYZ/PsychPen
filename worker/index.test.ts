@@ -36,11 +36,14 @@ describe('静态资源未命中时的 Worker 响应', () => {
     ['performance/', '/docs/benchmarks/'],
     ['verification', '/docs/benchmarks/'],
     ['en/performance/index.html', '/docs/benchmarks/'],
-    ['en/development/', 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/development.md'],
+    [
+      'en/development/',
+      'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/development.md',
+    ],
     ['zh-CN/verification/', '/docs/zh-CN/benchmarks/'],
     [
       'zh-CN/development/',
-      'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/zh-CN/development.md',
+      'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/zh-CN/development.md',
     ],
   ])('旧文档地址 %s 只指向对应的公开入口', (path, destination) => {
     const base = 'https://psychpen.leaf.place'

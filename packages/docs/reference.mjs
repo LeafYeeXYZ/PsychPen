@@ -5,7 +5,19 @@ import { join, resolve } from 'node:path'
 import { Application, Comment } from 'typedoc'
 
 import { articleSource } from './guides.mjs'
-import { alternate, library, pkg, prefix, repo, root, sibling, site, tools, tr } from './paths.mjs'
+import {
+  alternate,
+  contentDir,
+  library,
+  pkg,
+  prefix,
+  repo,
+  root,
+  sibling,
+  site,
+  tools,
+  tr,
+} from './paths.mjs'
 
 function revision() {
   try {
@@ -81,7 +93,7 @@ export async function reference(out, lang) {
   })
   const project = await app.convert()
   if (!project) throw new Error('TypeDoc conversion failed')
-  const introduction = articleSource(base.slice(1) + 'api.md')
+  const introduction = articleSource(contentDir(lang) + '/api.md')
     .replace(/^# .+\n+/, '')
     .replaceAll(site + path, path)
     .replaceAll('](plots.md)', `](${base}plots/)`)

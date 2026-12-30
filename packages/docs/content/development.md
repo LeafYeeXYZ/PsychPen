@@ -1,4 +1,4 @@
-[User guide](README.md) · [中文开发文档](zh-CN/development.md) · [Repository](../README.md)
+[User guide](README.md) · [中文开发文档](zh-CN/development.md) · [Repository](../../../README.md)
 
 # Development
 
@@ -67,7 +67,7 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 - Keep method IDs and saved analysis settings stable. Use `menuName` for display, `useText()` in React and `tx` in report builders. Supply the Chinese and English text together. Use numbered placeholders for values.
 - Keep imported names, values, expressions and historical reports intact.
 - For new methods, add a title, summary, input requirements, instructions and sample settings to the catalog and method registry. Run `pnpm test` to check both languages against the same inputs and expected values.
-- Update the English software citation in both READMEs and [CITATION.cff](../CITATION.cff) for each release.
+- Update the English software citation in both READMEs and [CITATION.cff](../../../CITATION.cff) for each release.
 - Workers inherit the language selected when the task starts. End each task on completion, cancellation or failure.
 
 ## Writing
@@ -91,7 +91,7 @@ Run `node packages/psychpen/tests/plotReference.ts` with local R to compare the 
 
 ## Documentation
 
-Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `docs/` and Simplified Chinese Markdown in `docs/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. Edit the [API overview](api.md) in both languages. TypeDoc combines it with the public exports and JSDoc in `packages/psychpen` to build the [API reference](https://psychpen.leaf.place/docs/api/).
+Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `packages/docs/content/` and Simplified Chinese Markdown in `packages/docs/content/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. Edit the [API overview](api.md) in both languages. TypeDoc combines it with the public exports and JSDoc in `packages/psychpen` to build the [API reference](https://psychpen.leaf.place/docs/api/).
 
 Development and release checks stay in the repository. `pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
 
@@ -103,4 +103,4 @@ The Cloudflare Vite plugin produces `.cloudflare/output/v1`. The Worker serves s
 
 To deploy your own instance, configure the Worker name in `cloudflare.config.ts`, run `pnpm exec cf auth login`, check the target account and run `pnpm run deploy`.
 
-[GPL-3.0](../LICENSE) · [Third-party notices](../public/licenses)
+[GPL-3.0](../../../LICENSE) · [Third-party notices](../../../public/licenses)

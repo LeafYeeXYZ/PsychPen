@@ -33,4 +33,4 @@ The language and theme initially follow your browser settings. Use the language 
 
 Each domain has its own data, settings and analysis history. Export your data and reports on the original site before importing the data on the new site.
 
-[Software citation](../README.md#citation)
+[Software citation](../../../README.md#citation)

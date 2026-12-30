@@ -32,7 +32,9 @@ export default {
         const language = old[1] ?? ''
         const destination =
           old[2] === 'development'
-            ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/docs/' + language + 'development.md'
+            ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/' +
+              language +
+              'development.md'
             : new URL('/docs/' + language + 'benchmarks/', url).href
         return Response.redirect(destination, 301)
       }

@@ -18,7 +18,7 @@ Switching plot types preserves drafts in the current tab. After editing settings
 
 ## Lines
 
-![Grouped line chart](../readme/en/figures/line.png)
+![Grouped line chart](../../../readme/en/figures/line.png)
 
 ### Line chart
 
@@ -40,7 +40,7 @@ Select at least two columns in axis order. Each line connects the values from on
 
 ## Scatter
 
-![Scatter plot](../readme/en/figures/point.png)
+![Scatter plot](../../../readme/en/figures/point.png)
 
 ### Scatter plot
 
@@ -54,7 +54,7 @@ Select 2–6 numeric columns to inspect pairwise relationships. Each panel takes
 
 ## Bars
 
-![Grouped bar chart](../readme/en/figures/bar.png)
+![Grouped bar chart](../../../readme/en/figures/bar.png)
 
 ### Bar chart
 
@@ -66,7 +66,7 @@ Select a grouping column and 1–8 numeric columns. The bars show the means side
 
 ## Distribution
 
-![Violin plot](../readme/en/figures/rain.png)
+![Violin plot](../../../readme/en/figures/rain.png)
 
 ### Box plot
 
@@ -86,7 +86,7 @@ Choose **By group** and select a grouping column and a numeric column. Each viol
 
 ## Composition
 
-![Likert chart](../readme/en/figures/likert.png)
+![Likert chart](../../../readme/en/figures/likert.png)
 
 ### Pie chart
 
@@ -98,7 +98,7 @@ Select items scored with consecutive integers. Enter the first score and the num
 
 ## Heatmaps
 
-![Correlation heatmap](../readme/en/figures/corr.png)
+![Correlation heatmap](../../../readme/en/figures/corr.png)
 
 ### Correlation heatmap
 
@@ -112,7 +112,7 @@ Select one categorical variable for the rows, another for the columns and a nume
 
 ## Effects
 
-![Johnson-Neyman plot](../readme/en/figures/jn.png)
+![Johnson-Neyman plot](../../../readme/en/figures/jn.png)
 
 ### Forest plot
 

@@ -131,4 +131,4 @@
 | `&&`、`\|\|`、`!`             | 且、或、非。例如 `!(:::a::: > :::b:::)` 表示 a 不大于 b                   |
 | `? :`                         | 根据条件选择结果，例如 `:::a::: > :::b::: ? 'a大于b' : 'a小于等于b'`      |
 
-[支持的函数列表](../../src/lib/calculates/expression.ts) · [MDN Math reference](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Math)
+[支持的函数列表](../../../../src/lib/calculates/expression.ts) · [MDN Math reference](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Math)

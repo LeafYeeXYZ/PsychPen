@@ -111,89 +111,89 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 
 ## 3.24.0
 
-- Choose from [18 plot types](docs/plots.md), including histograms, paired plots, rainclouds, correlation heatmaps and forest plots. Set the print width and export SVG or PNG at 300 or 600 dpi. Grouped heatmaps and scatterplot matrices replace the 3D views.
+- Choose from [18 plot types](packages/docs/content/plots.md), including histograms, paired plots, rainclouds, correlation heatmaps and forest plots. Set the print width and export SVG or PNG at 300 or 600 dpi. Grouped heatmaps and scatterplot matrices replace the 3D views.
 - Add figures to Word and Markdown reports. Changing the data or settings blocks stale downloads. Regression results include coefficient plots with 95% confidence intervals.
-- Use the [figure statistics API](docs/api.md#figure-statistics) for bins, densities, quantiles, trend lines and intervals. The library has no runtime dependencies.
+- Use the [figure statistics API](packages/docs/content/api.md#figure-statistics) for bins, densities, quantiles, trend lines and intervals. The library has no runtime dependencies.
 
-[绘图](docs/zh-CN/plots.md)支持 18 种统计图，新增直方图、配对连线图、雨云图、相关热图、森林图等。分组热图和散点图矩阵替代三维图。
+[绘图](packages/docs/content/zh-CN/plots.md)支持 18 种统计图，新增直方图、配对连线图、雨云图、相关热图、森林图等。分组热图和散点图矩阵替代三维图。
 
 按毫米设置图宽，保存 SVG 或 300、600 dpi 的 PNG。图形可与统计表一起导出 Word 或 Markdown。改动变量或版式后，须重新生成或撤销更改才能保存。线性回归可查看带 95% 置信区间的系数图。
 
-[绘图统计量](docs/zh-CN/api.md#绘图统计量) · [数值与浏览器验证](docs/zh-CN/verification.md#3240-绘图验证) · [首页耗时](docs/figures-landing.csv)
+[绘图统计量](packages/docs/content/zh-CN/api.md#绘图统计量) · [数值与浏览器验证](packages/docs/content/zh-CN/verification.md#3240-绘图验证) · [首页耗时](packages/docs/content/figures-landing.csv)
 
 ## 3.23.0
 
 - Install [psychpen](https://www.npmjs.com/package/psychpen) with `npm install psychpen`. The typed, dependency-free ES modules cover all 48 statistical methods and power analysis. The web app shares the same source.
 - On 240 simulated observations, median warm CFA time was 1.70 ms in PsychPen, 113.75 ms in R and 373.00 ms in webR. The largest absolute difference across 95 unrounded values was below 8.04 × 10⁻⁷.
-- [API reference](docs/api.md) · [Benchmarks and numerical agreement](docs/benchmarks.md) · [Web app](https://psychpen.leaf.place)
+- [API reference](packages/docs/content/api.md) · [Benchmarks and numerical agreement](packages/docs/content/benchmarks.md) · [Web app](https://psychpen.leaf.place)
 
 通过 `npm install psychpen` 安装与网页版共用源码的 TypeScript 统计库。支持 48 种统计方法和检验力计算，提供完整类型声明，运行时零依赖。
 
-240 行模拟数据的 CFA 预热后耗时中位数为 PsychPen 1.70 ms、原生 R 113.75 ms、webR 373.00 ms。对照 95 个未舍入数值，最大绝对差小于 8.04 × 10⁻⁷。首页 JS/CSS gzip 增加 16 B，[首次布局](docs/package-landing.csv)中位数保持 37.1 ms。
+240 行模拟数据的 CFA 预热后耗时中位数为 PsychPen 1.70 ms、原生 R 113.75 ms、webR 373.00 ms。对照 95 个未舍入数值，最大绝对差小于 8.04 × 10⁻⁷。首页 JS/CSS gzip 增加 16 B，[首次布局](packages/docs/content/package-landing.csv)中位数保持 37.1 ms。
 
-[中文 API 参考](docs/zh-CN/api.md) · [性能与数值对照](docs/zh-CN/benchmarks.md)
+[中文 API 参考](packages/docs/content/zh-CN/api.md) · [性能与数值对照](packages/docs/content/zh-CN/benchmarks.md)
 
 ## 3.22.0
 
 - Switch between English and Chinese beside the theme button. Analyses, plots, tools and exports use the selected language. Saved reports and source data retain their original text.
 - Compact navigation keeps the active label visible. Disabled tabs have a distinct background. Reports focus on the current analysis.
-- [User guide](docs/README.md) · [Timing data](docs/language-benchmarks.csv)
+- [User guide](packages/docs/content/README.md) · [Timing data](packages/docs/content/language-benchmarks.csv)
 
 中英文切换覆盖界面、统计报告、绘图、工具和导出。原始数据和历史报告保留原文。窄屏仅显示当前页文字，禁用项用底色区分。精简报告和手册，统一英文引用。
 
-[中文手册](docs/zh-CN/README.md) · [验证记录](docs/zh-CN/verification.md#3220-双语界面与报告)
+[中文手册](packages/docs/content/zh-CN/README.md) · [验证记录](packages/docs/content/zh-CN/verification.md#3220-双语界面与报告)
 
 ## 3.21.0
 
 - 完成验证性因素分析和结构方程模型迁移，覆盖 ML、MLR、FIML、有序指标 WLSMV、多组测量等价性与路径重抽样。48 个统计入口和检验力工具均在浏览器内完成计算，移除 webR 与运行时下载的 R 包
 - 报告保留估计方法、样本、缺失处理、结果与必要提示，移除实现语言和引擎说明。CFA 与 SEM 报告省去单组中重复的组别列和 WLSMV 中不适用的信息准则。已归档的报告保留原文。统一报告编排的下拉框和退出键行为，使用模拟数据更新手册配图
-- 240 行连续 CFA 首次报告从 1,746.3 ms 降至 10.3 ms，两组有序 CFA 从 14,907.9 ms 降至 74.3 ms，潜变量 SEM 从 1,965.8 ms 降至 12.6 ms。独立使用 CFA 或 SEM 时，本站 gzip 资源均减少 99.82%。第三阶段累计减少静态文件 48.61 MB（87.72%），首页 JS/CSS gzip 减少 3,471 B，全部 JS/CSS gzip 增加 4,708 B。详见[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/zh-CN/verification.md#验证性因素分析与结构方程)
+- 240 行连续 CFA 首次报告从 1,746.3 ms 降至 10.3 ms，两组有序 CFA 从 14,907.9 ms 降至 74.3 ms，潜变量 SEM 从 1,965.8 ms 降至 12.6 ms。独立使用 CFA 或 SEM 时，本站 gzip 资源均减少 99.82%。第三阶段累计减少静态文件 48.61 MB（87.72%），首页 JS/CSS gzip 减少 3,471 B，全部 JS/CSS gzip 增加 4,708 B。详见[逐轮数据](packages/docs/content/native-benchmarks.csv)和[数值验证](packages/docs/content/zh-CN/verification.md#验证性因素分析与结构方程)
 
 ## 3.20.0
 
 - 用 TypeScript 在按需创建的 Worker 中运行探索性因素分析、总 Omega、多层线性模型和线性混合效应模型，46/48 个统计入口可完全脱离 webR。短量表自动减少默认因子数。混合模型按实际随访间距处理 AR(1)，不再为每个被试构造稠密相关矩阵
 - 默认示例换成 300 行模拟数据，去掉博客来源链接。首页移除大图，标题和网站图标共用单色线条笔尖。简单中介示意图复用 Mermaid，统一量表计分、变量核对与追踪设置中的下拉框
-- 240 行有序 EFA 首次报告从 4,757.9 ms 降到 50.3 ms，Omega 从 1,732.6 ms 降到 7.6 ms。169 行 HLM 和 LMM 首次均在 9 ms 内。四项单独使用的本站 gzip 资源减少约 99.89%，首页减少 1,339 B，全部 JS/CSS 增加 13,541 B。详见[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/zh-CN/verification.md#探索性因素分析总-omega-和-icc)
+- 240 行有序 EFA 首次报告从 4,757.9 ms 降到 50.3 ms，Omega 从 1,732.6 ms 降到 7.6 ms。169 行 HLM 和 LMM 首次均在 9 ms 内。四项单独使用的本站 gzip 资源减少约 99.89%，首页减少 1,339 B，全部 JS/CSS 增加 13,541 B。详见[逐轮数据](packages/docs/content/native-benchmarks.csv)和[数值验证](packages/docs/content/zh-CN/verification.md#探索性因素分析总-omega-和-icc)
 
 ## 3.19.0
 
 - 完成第二阶段。三种 Logistic 模型以及检验力与样本量的全部六种设计均使用 TypeScript。移除这两条计算路径的 R 脚本与 MASS、nnet 直接依赖。统计入口中 42/48（87.5%）可完全脱离 webR，另有独立的检验力工具
 - 修正多项 Logistic 整体似然比检验的自由度，扣除仅截距模型的参数。已保存的报告保留原值，按原参数复算可获得修正结果。用 R 核对有序和多项模型 98 个设计、4,808 个原值，以及 4,158 组非中心分布概率和 192 组样本量设计
 - 240 行有序与多项回归首次报告从 1,338.7–1,355.9 ms 降至 3.5–3.6 ms，五种检验力任务从 584.9–589.5 ms 降至 1.0–1.9 ms。单独调用时本站 gzip 资源分别减少 99.91% 和 99.94%。首页 gzip 减少 13 B，全部 JS/CSS 增加 2,015 B
-- 对照[主线程与 Worker](docs/worker-benchmarks.csv)的总耗时、回调等待与取消，保留三个中介入口和潜在剖面分析按次创建的 Worker。详见[逐轮数据](docs/native-benchmarks.csv)与[数值验证](docs/zh-CN/verification.md#有序与多项-logistic)
+- 对照[主线程与 Worker](packages/docs/content/worker-benchmarks.csv)的总耗时、回调等待与取消，保留三个中介入口和潜在剖面分析按次创建的 Worker。详见[逐轮数据](packages/docs/content/native-benchmarks.csv)与[数值验证](packages/docs/content/zh-CN/verification.md#有序与多项-logistic)
 
 ## 3.18.0
 
 - 二元 Logistic 改用 TypeScript，保留事件与分类参照组、优势比、区间、预测概率和分类表。有序与多项模式仍用 webR，完全原生入口维持 41/48
 - 与 R 核对 134 个模型的 3,706 项拟合及预测结果。分类阈值处平局归为事件，避免浮点舍入翻转整组预测，增加对准完全分离的检查
-- 240 行首次报告从约 778 ms 降至 2.1–2.6 ms，12,000 行复算耗时减少 90.4%–92.1%。单独使用所需的本站 gzip 资源从 13,387,222 B 降至 9,657 B，首页增加 28 B，全部 JS/CSS 增加 1,290 B。详见[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/zh-CN/verification.md#二元-logistic)
+- 240 行首次报告从约 778 ms 降至 2.1–2.6 ms，12,000 行复算耗时减少 90.4%–92.1%。单独使用所需的本站 gzip 资源从 13,387,222 B 降至 9,657 B，首页增加 28 B，全部 JS/CSS 增加 1,290 B。详见[逐轮数据](packages/docs/content/native-benchmarks.csv)和[数值验证](packages/docs/content/zh-CN/verification.md#二元-logistic)
 
 ## 3.17.0
 
 - 多重中介和有调节的中介改用 TypeScript Worker，支持并行与链式、组间差异、控制变量、模型 7 与 14。无需下载 lavaan 即可完成这两类分析，41/48 个统计入口可完全脱离 webR
 - 沿用 R 的种子和整行抽样顺序。对照 787,476 个抽样行号及 96 个模型的 14,808 个数值，剔除及补抽次数一致
-- 240 行重抽样 1,000 次，首次报告由 944.7–2,187.3 ms 降至 13.3–19.9 ms。单独调用的本站 gzip 资源减少 99.89%–99.92%，首页减少 13 B，全部 JS/CSS 增加 1,226 B。详见[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/zh-CN/verification.md#中介模型)
+- 240 行重抽样 1,000 次，首次报告由 944.7–2,187.3 ms 降至 13.3–19.9 ms。单独调用的本站 gzip 资源减少 99.89%–99.92%，首页减少 13 B，全部 JS/CSS 增加 1,226 B。详见[逐轮数据](packages/docs/content/native-benchmarks.csv)和[数值验证](packages/docs/content/zh-CN/verification.md#中介模型)
 
 ## 3.16.0
 
 - 两因素方差分析、混合设计方差分析、ANCOVA、MANOVA 和 MANCOVA 改用 TypeScript。保留 III 型平方和、球形性校正、简单效应与交互图、调整均值、条件比较、四项多元检验及单变量后续检验。可完全脱离 webR 的统计入口从 35/48 增至 39/48（81.3%）
 - 按单元格拟合两因素交互项，按组内残差估计共同斜率。完全拟合时避免将数值误差当作可检验的残差。球形性检验或部分多元近似 F 无法估计时给出提示
 - 240 行练习首次生成报告从 596.7–630.7 ms 降至 1.2–2.2 ms，12,000 行复算耗时减少 93.0%–96.9%。单独调用的 gzip 资源降至 12,486–12,709 B（减少 99.91%），首页减少 4 B，全部 JS/CSS 增加 1,573 B
-- 与 R 独立核对 358 个设计、65,590 个数值。两版 48 份练习报告、11 份结构化表格和 9 组绘图参数一致。详见[逐轮数据](docs/native-benchmarks.csv)和[数值验证](docs/zh-CN/verification.md)
+- 与 R 独立核对 358 个设计、65,590 个数值。两版 48 份练习报告、11 份结构化表格和 9 组绘图参数一致。详见[逐轮数据](packages/docs/content/native-benchmarks.csv)和[数值验证](packages/docs/content/zh-CN/verification.md)
 
 ## 3.15.0
 
 - Mann–Whitney U、Wilcoxon 符号秩、Kruskal–Wallis H 和 Friedman 改用 TypeScript。保留单双侧、并列秩、配对零差、精确分布、正态近似、效应量和三种多重比较校正
 - 48 个统计入口中，所有选项均无需 webR 的增至 35 个（72.9%），第一阶段比 3.12.0 增加 10 个。另有「工具」中的 Pearson 相关检验力
 - 240 行练习首次生成四种秩检验报告分别耗时 0.8–1.7 ms，旧版为 634.9–791.9 ms。12,000 行重复计算耗时减少 95.3%–99.8%
-- 单独运行任一秩检验，方法模块与首次计算共需的 gzip 响应体从 13,386,352 B 降到 11,136 B。首页 gzip 不变，全部 JS/CSS gzip 增加 1,059 B。附[逐轮数据](docs/native-benchmarks.csv)和[数值对照](docs/zh-CN/verification.md)
+- 单独运行任一秩检验，方法模块与首次计算共需的 gzip 响应体从 13,386,352 B 降到 11,136 B。首页 gzip 不变，全部 JS/CSS gzip 增加 1,059 B。附[逐轮数据](packages/docs/content/native-benchmarks.csv)和[数值对照](packages/docs/content/zh-CN/verification.md)
 
 ## 3.14.0
 
 - Shapiro–Wilk 正态性检验、六种组内相关系数 ICC 与重复测量方差分析的球形性检验、GG 和 HF 校正、配对 Holm 比较全部改用 TypeScript。可完全脱离 webR 的统计入口由 28 项增至 31 项，共 48 项
 - 评分与重复测量共用逐人累加的方差分解，ICC 不再下载 psych。对照两版 48 份练习，报告数值、结构化表格和绘图参数一致
 - 本机 240 行练习首次计算从 586.3–1,524.8 ms 降至 1.0–1.6 ms，单次冷启动省下约 13.38–13.73 MB 本站 gzip 资源。ICC 另省去包索引和扩展包的 6 次请求。12,000 行重复测量再次计算耗时减少 95.4%
-- 首页 gzip 减少 5 B，全部 JS/CSS gzip 增加 1,011 B。详见[数值复核](docs/zh-CN/verification.md)
+- 首页 gzip 减少 5 B，全部 JS/CSS gzip 增加 1,011 B。详见[数值复核](packages/docs/content/zh-CN/verification.md)
 
 ## 3.13.0
 
@@ -201,7 +201,7 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 - 「工具」中的 Pearson 相关可直接计算样本量、最小可检出效应和检验力，修复相关绝对值表头导致报告表格无法显示的问题
 - Tukey 和 Games–Howell 共用原生学生化极差分布，移除 jstat-esm 依赖。提高 t 分布临界值精度，部分回归区间及 Johnson–Neyman 边界末位可能变化。修复多重比较中无法检验的项目干扰其他 p 值校正的问题
 - 本机生产构建对测中，四项计算首次生成报告从 583.0–595.9 ms 降至 0.5–4.0 ms，每次独立冷启动约少传 13.38 MB（gzip）。12,000 行偏相关矩阵重复计算耗时减少 94.6%
-- 全部 JS/CSS 的 gzip 体积减少 440 B，首页增加 25 B，其他分析仍按需加载 webR。详见[数值对照](docs/zh-CN/verification.md)
+- 全部 JS/CSS 的 gzip 体积减少 440 B，首页增加 25 B，其他分析仍按需加载 webR。详见[数值对照](packages/docs/content/zh-CN/verification.md)
 
 ## 3.12.0
 
@@ -235,7 +235,7 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 ## 3.8.0
 
 - 新增变量核对、量表计分与模板。可确认 SAV 值标签、缺失编码和区间，逐行核对反向、有效题数、越界、直线作答和作答时长。
-- 支持按被试与时点检查重复、各波流失和组别变化，转换宽长表并保留源行号。内置 12 行合成问卷和[操作教程](docs/zh-CN/variables.md#追踪与宽长转换)。
+- 支持按被试与时点检查重复、各波流失和组别变化，转换宽长表并保留源行号。内置 12 行合成问卷和[操作教程](packages/docs/content/zh-CN/variables.md#追踪与宽长转换)。
 - 分析记录可对照两份报告，复算计分与转换步骤。潜在剖面后验概率可选择唯一标识在本地核对和导出。
 - 分析记录移至结果栏顶部，统一提示、说明和标签的段末标点。移除词云图、分词线程与相关依赖，保留 11 种图表。
 
@@ -311,7 +311,7 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 
 - 绘图和统计改为按类别浏览，支持用途提示、跨分类搜索、中英文别名和键盘导航。
 - 简单中介在直接与间接效应反向或总效应不稳定时提示谨慎解释中介比例。
-- 使用手册按任务拆分到 [docs](docs/zh-CN/README.md)，新增[统计方法和计算引擎对照表](docs/zh-CN/statistics.md)。项目首页末尾只保留最新版引用。
+- 使用手册按任务拆分到 [docs](packages/docs/content/zh-CN/README.md)，新增[统计方法和计算引擎对照表](packages/docs/content/zh-CN/statistics.md)。项目首页末尾只保留最新版引用。
 
 ## 3.2.0
 

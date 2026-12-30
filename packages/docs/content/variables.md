@@ -131,4 +131,4 @@ Use parentheses `()` to group operations. Square brackets and braces cannot serv
 | `&&`, `\|\|`, `!`             | AND, OR and NOT. For example, `!(:::a::: > :::b:::)` means a does not exceed b.                          |
 | `? :`                         | Choose between two results, as in `:::a::: > :::b::: ? 'a exceeds b' : 'a is at most b'`.                |
 
-[Supported functions](../src/lib/calculates/expression.ts) · [MDN Math reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math)
+[Supported functions](../../../src/lib/calculates/expression.ts) · [MDN Math reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math)

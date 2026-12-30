@@ -1,4 +1,4 @@
-[使用手册](README.md) · [项目首页](../../README.md)
+[使用手册](README.md) · [项目首页](../../../../README.md)
 
 # PsychPen 开发文档
 
@@ -20,9 +20,9 @@
 | `packages/psychpen/tests`                 | 统计库单元测试、测试数据和独立参考脚本           |
 | `packages/psychpen/benchmarks`            | 统计基准、固定版本的公开数据集和参考结果         |
 
-统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../../public/licenses/sheetjs.txt) 和 [savvy 许可](../../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
+统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../../../../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../../../../public/licenses/sheetjs.txt) 和 [savvy 许可](../../../../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
 
-Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[R 结果](verification.md)和[统计性能对照](benchmarks.md)。
+Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 中共用学生化极差分布，参考 jstat-esm 2.0.2，保留 [jStat 许可](../../../../public/licenses/jstat.txt)。t 分布分位数由同一套尾部概率反查。修改分布函数后请核对[R 结果](verification.md)和[统计性能对照](benchmarks.md)。
 
 `pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
 
@@ -58,7 +58,7 @@ pnpm run dev
 
 菜单和复算文件使用固定标识。界面用 `useText()` 或 `menuName`，计算和导出用 `tx`。列名、原始值、表达式和历史报告保持原文。通过占位符插入用户输入，按语言调整语序。新建计算 Worker 时使用 `psychpen-` 加当前语言，浏览器测试覆盖两种语言的报告及导出。
 
-新增方法时同步维护中英文名称、摘要、数据要求和操作说明。发布时同步更新两个 README 的英文引用和 [CITATION.cff](../../CITATION.cff) 中的版本、日期及链接。
+新增方法时同步维护中英文名称、摘要、数据要求和操作说明。发布时同步更新两个 README 的英文引用和 [CITATION.cff](../../../../CITATION.cff) 中的版本、日期及链接。
 
 ### 写作规范
 
@@ -121,7 +121,7 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 ## 文档
 
-在 `packages/docs/guides.mjs` 登记手册章节，在 `docs/` 编辑英文 Markdown，在 `docs/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。修改 API 时同步更新中英文 [API 首页](api.md)。TypeDoc 根据首页、`packages/psychpen` 的公开导出和 JSDoc 生成 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
+在 `packages/docs/guides.mjs` 登记手册章节，在 `packages/docs/content/` 编辑英文 Markdown，在 `packages/docs/content/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。修改 API 时同步更新中英文 [API 首页](api.md)。TypeDoc 根据首页、`packages/psychpen` 的公开导出和 JSDoc 生成 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
 
 开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
 

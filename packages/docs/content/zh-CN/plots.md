@@ -18,7 +18,7 @@
 
 ## 折线图
 
-![分组折线图](../../readme/figures/line.png)
+![分组折线图](../../../../readme/figures/line.png)
 
 ### 基础折线图
 
@@ -40,7 +40,7 @@
 
 ## 散点图
 
-![基础散点图](../../readme/figures/point.png)
+![基础散点图](../../../../readme/figures/point.png)
 
 ### 基础散点图
 
@@ -54,7 +54,7 @@ X、Y 轴各选一列数值，最多可按 4 组分别拟合。回归线可选�
 
 ## 柱状图
 
-![分组柱状图](../../readme/figures/bar.png)
+![分组柱状图](../../../../readme/figures/bar.png)
 
 ### 基础柱状图
 
@@ -66,7 +66,7 @@ X、Y 轴各选一列数值，最多可按 4 组分别拟合。回归线可选�
 
 ## 分布图
 
-![小提琴图](../../readme/figures/rain.png)
+![小提琴图](../../../../readme/figures/rain.png)
 
 ### 基础箱线图
 
@@ -86,7 +86,7 @@ X、Y 轴各选一列数值，最多可按 4 组分别拟合。回归线可选�
 
 ## 构成图
 
-![李克特分布图](../../readme/figures/likert.png)
+![李克特分布图](../../../../readme/figures/likert.png)
 
 ### 基础饼图
 
@@ -98,7 +98,7 @@ X、Y 轴各选一列数值，最多可按 4 组分别拟合。回归线可选�
 
 ## 热图
 
-![相关热图](../../readme/figures/corr.png)
+![相关热图](../../../../readme/figures/corr.png)
 
 ### 相关热图
 
@@ -112,7 +112,7 @@ X、Y 轴各选一列数值，最多可按 4 组分别拟合。回归线可选�
 
 ## 效应图
 
-![调节效应区间图](../../readme/figures/jn.png)
+![调节效应区间图](../../../../readme/figures/jn.png)
 
 ### 森林图
 

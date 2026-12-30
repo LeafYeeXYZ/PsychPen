@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
+import { contentDir, prefix, site } from '../../docs/paths.mjs'
 import { cfaSummary } from './cfa.mjs'
 import { bars } from './charts.mjs'
 import { rateTable, summarize } from './expanded/summary.mjs'
@@ -61,7 +62,7 @@ const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量
 if (process.argv.includes('--docs'))
   for (const lang of [0, 1]) {
     const base = lang ? 'readme/en/' : 'readme/'
-    const file = lang ? 'docs/benchmarks.md' : 'docs/zh-CN/benchmarks.md'
+    const file = contentDir(lang ? 'en' : 'zh') + '/benchmarks.md'
     let source = read(file)
     for (const [pattern, markdown] of [
       [precisionPattern, precisionTable(precision, lang)],
@@ -130,7 +131,8 @@ if (process.argv.includes('--docs'))
       }
       const heading = lang ? 'Adjusted R settings' : 'R 的调整设置'
       const anchor = '#' + heading.toLowerCase().replaceAll(' ', '-')
-      assert(accuracy.includes('](' + file + anchor + ')'), home + ' missing ' + anchor)
+      const url = site + prefix(lang ? 'en' : 'zh') + 'benchmarks/' + anchor
+      assert(accuracy.includes('](' + url + ')'), home + ' missing ' + anchor)
       const settings = source.split('### ' + heading + '\n')[1]?.split('\n- ')[0]
       for (const count of [
         adjustedR.count,

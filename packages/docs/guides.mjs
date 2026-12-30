@@ -12,7 +12,18 @@ import { createHtmlRenderer, defaultUrlTransform, escapeHtml } from '@pierre/wor
 import Slugger from 'github-slugger'
 
 import { catalog } from '../../src/lib/catalog.ts'
-import { alternate, languages, pkg, prefix, repo, root, sibling, site, tr } from './paths.mjs'
+import {
+  alternate,
+  languages,
+  pkg,
+  contentDir,
+  prefix,
+  repo,
+  root,
+  sibling,
+  site,
+  tr,
+} from './paths.mjs'
 
 // Public chapters are explicit. Repository notes and future drafts stay out of the site.
 function navigation(lang) {
@@ -45,7 +56,7 @@ function navigation(lang) {
     group,
     items: entries.map(([name, label]) => {
       const suffix = name ? name + '/' : ''
-      const file = base.slice(1) + (name || 'README') + '.md'
+      const file = contentDir(lang) + '/' + (name || 'README') + '.md'
       return { label, file, href: base + suffix, other: prefix(sibling(lang)) + suffix }
     }),
   }))
@@ -89,7 +100,7 @@ function localLink(out, file, url, attribute) {
     return '/' + path.slice('public/'.length) + anchor
   if (
     /^readme\/.+\.(?:png|svg)$/.test(path) ||
-    /^(?:docs|packages\/psychpen\/benchmarks\/results)\/[^/]+\.csv$/.test(path)
+    /^(?:packages\/docs\/content|packages\/psychpen\/benchmarks\/results)\/[^/]+\.csv$/.test(path)
   ) {
     const asset = path.endsWith('.csv') ? posix.basename(path) : path.slice(path.indexOf('/') + 1)
     const dest = join(out, 'assets', asset)

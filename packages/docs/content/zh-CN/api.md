@@ -1,4 +1,4 @@
-[项目首页](../../README.zh-CN.md) · [English](../api.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen) · [性能对照](benchmarks.md)
+[项目首页](../../../../README.zh-CN.md) · [English](../api.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen) · [性能对照](benchmarks.md)
 
 # PsychPen API 参考
 

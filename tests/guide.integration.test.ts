@@ -6,7 +6,7 @@ import { PLOTS_SUB_PAGES_MAP, STATISTICS_SUB_PAGES_MAP } from '../src/hooks/useN
 import { menuName } from '../src/lib/menu'
 
 for (const lang of ['en', 'zh'] as const) {
-  const folder = lang === 'zh' ? 'docs/zh-CN' : 'docs'
+  const folder = lang === 'zh' ? 'packages/docs/content/zh-CN' : 'packages/docs/content'
   for (const [chapter, groups] of [
     ['statistics', STATISTICS_SUB_PAGES_MAP],
     ['plots', PLOTS_SUB_PAGES_MAP],
