@@ -55,7 +55,7 @@ export function ImportData() {
         loadRows(file, signal, example),
         import('../../lib/calculates/pipeline'),
         import('../../lib/records/recipe'),
-        import('../views/Controls'),
+        import('../views/WorkspaceStyles'),
       ])
       signal.throwIfAborted()
       setReading(false)

@@ -1,10 +1,8 @@
 import { Check, CircleAlert, Info } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 
-import '../../styles/chill.css'
-import '../../styles/plots.css'
-import '../../styles/fields.css'
-import { useNotices, type Notice } from '../controls/notify'
+import { Activity } from '../widgets/Activity'
+import { useLoadingNotices, useNotices, type Notice } from './notify'
 
 function Message({ notice }: { notice: Notice }) {
   const { id, text, kind, seconds } = notice
@@ -23,31 +21,29 @@ function Message({ notice }: { notice: Notice }) {
   )
 }
 
-function Notices() {
+export function Notices() {
   const notices = useNotices()
+  const loading = useLoadingNotices()
+  const count = notices.length + loading.length
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = panel.current
-    if (!el || !notices.length) return
+    if (!el || !count) return
     el.showPopover?.()
     return () => {
       if (el.isConnected) el.hidePopover?.()
     }
-  }, [notices.length])
-  return notices.length ? (
+  }, [count])
+  return count ? (
     <div className="notices" popover="manual" ref={panel}>
       {notices.map((notice) => (
         <Message key={notice.id} notice={notice} />
       ))}
+      {loading.map(({ id, text }) => (
+        <div key={id} role="status" className="notice">
+          <Activity variant="inline" label={text} />
+        </div>
+      ))}
     </div>
   ) : null
-}
-
-export default function Controls({ children }: { children: ReactNode }) {
-  return (
-    <>
-      {children}
-      <Notices />
-    </>
-  )
 }

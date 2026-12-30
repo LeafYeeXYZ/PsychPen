@@ -286,25 +286,6 @@ textarea.text-control {
 .text-with-button button:hover {
   color: var(--accent);
 }
-.control-popup,
-.notices {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  color: var(--line);
-  font-size: 0.875rem;
-  text-align: start;
-  background: transparent;
-}
-.control-popup,
-.notice {
-  background: var(--surface);
-  border: 1px solid var(--field);
-  box-shadow: 0 6px 22px rgb(15 23 42 / 12%);
-}
 .control-popup {
   overflow: auto;
   overscroll-behavior: contain;
@@ -357,30 +338,6 @@ textarea.text-control {
 .info-popup strong {
   display: block;
   margin-bottom: 0.5rem;
-}
-.notices {
-  top: max(4.5rem, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(90vw, 36rem);
-  pointer-events: none;
-  overflow: visible;
-}
-.notice {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 0.95rem;
-  margin-bottom: 0.5rem;
-  overflow-wrap: anywhere;
-}
-.notice > svg {
-  flex: none;
-  color: var(--accent);
-}
-.notice[data-kind='error'] svg {
-  color: var(--danger);
 }
 .confirm-description {
   padding: 1.25rem;

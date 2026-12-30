@@ -279,21 +279,6 @@
       grid-template-areas: 'nav nav' 'context context';
     }
   }
-  .runtime-status {
-    position: fixed;
-    bottom: 1rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: calc(100% - 2rem);
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    box-shadow: 0 4px 20px rgb(15 23 42 / 0.12);
-    padding: 0.625rem 1rem;
-    font-size: 0.8125rem;
-    pointer-events: none;
-    z-index: 3;
-  }
   .landing {
     display: flex;
     flex-direction: column;

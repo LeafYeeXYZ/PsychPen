@@ -12,6 +12,8 @@ import {
 import { lazy, Suspense, useDeferredValue, useEffect, useState } from 'react'
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 
+import { Notices } from './components/controls/Notices'
+import { notify } from './components/controls/notify'
 import { ImportData } from './components/data/ImportData'
 import { MethodPicker } from './components/views/MethodPicker'
 import { ToolsView } from './components/views/ToolsView'
@@ -24,7 +26,7 @@ import { useStates, watchTheme } from './hooks/useStates'
 import { setLanguage } from './lib/locale'
 import { menuName } from './lib/menu'
 
-const Controls = lazy(() => import('./components/views/Controls'))
+const WorkspaceStyles = lazy(() => import('./components/views/WorkspaceStyles'))
 const PlotsView = lazy(() =>
   import('./components/views/PlotsView').then((m) => ({ default: m.PlotsView })),
 )
@@ -117,10 +119,16 @@ function Menu({ openAssistant }: { openAssistant: () => void }) {
         aria-label={tr('AI 助手', 'AI assistant')}
       >
         <BotMessageSquare size={16} />
-        <span>{tr('AI 助手', 'AI')}</span>
+        <span>AI</span>
       </button>
     </nav>
   )
+}
+
+function OpeningAssistant() {
+  const tr = useText()
+  useEffect(() => notify.loading(tr('正在打开 AI 助手', 'Opening AI assistant')), [tr])
+  return null
 }
 
 function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
@@ -151,8 +159,6 @@ export function App() {
   const screen = page === MAIN_PAGES_LABELS.DATA ? (hasData ? 'table' : 'landing') : view
   const ready = useDeferredValue(screen, 'landing')
   const waiting = ready !== screen
-  const [activated, activate] = useState(false)
-  if (!activated && (ready !== 'landing' || showAI !== null)) activate(true)
   const showTable = !waiting && screen === 'table'
   const Page = showTable ? PreviewData : sections[page][0]
   const revision = useData((s) => s.revision)
@@ -187,17 +193,11 @@ export function App() {
           )}
         </main>
       </div>
-      {showAI !== null && (
-        <Suspense
-          fallback={
-            <div className="runtime-status">
-              <Activity variant="inline" label={tr('正在打开 AI 助手', 'Opening AI assistant')} />
-            </div>
-          }
-        >
-          <AssistantDrawer open={showAI} close={() => setShowAI(false)} />
-        </Suspense>
-      )}
+      <Notices />
+      <Suspense fallback={showAI ? <OpeningAssistant /> : null}>
+        {(ready !== 'landing' || showAI !== null) && <WorkspaceStyles />}
+        {showAI !== null && <AssistantDrawer open={showAI} close={() => setShowAI(false)} />}
+      </Suspense>
     </>
   )
   return (
@@ -216,7 +216,7 @@ export function App() {
           </div>
         }
       >
-        {activated ? <Controls>{content}</Controls> : content}
+        {content}
       </Suspense>
     </ErrorBoundary>
   )
