@@ -36,8 +36,6 @@ console.table(loadings)
 
 网页版提供 22 份公开数据集，也支持导入自己的数据。可在浏览器中完成量表计分、统计建模和绘图，将结果导出为 Word 或 Markdown。
 
-网页版支持 [18 种统计图](https://psychpen.leaf.place/docs/zh-CN/plots/)，可导出为 SVG 或 300、600 dpi 的 PNG。
-
 ## [性能](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#计算速度)
 
 在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **79 组测试中均快于 R**，中位加速 **21.9 倍**。在与 webR 对照的 77 组（不含 BIG5）测试中，中位加速 **126 倍**。

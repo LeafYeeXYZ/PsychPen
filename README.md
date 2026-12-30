@@ -36,8 +36,6 @@ console.table(loadings)
 
 Import your own data or choose from 22 public datasets. Score questionnaires, fit models and create plots in the browser. Export results to Word or Markdown.
 
-The app supports [18 plot types](https://psychpen.leaf.place/docs/plots/) and exports figures as SVG or as PNG at 300 or 600 dpi.
-
 ## [Performance](https://psychpen.leaf.place/docs/benchmarks/#speed)
 
 After warm-up on an Apple M3, PsychPen was **faster than R in all 79 tests** across 22 public datasets, with a median speedup of **21.9×**. The median speedup over webR was **126×** across 77 tests (excluding BIG5).
