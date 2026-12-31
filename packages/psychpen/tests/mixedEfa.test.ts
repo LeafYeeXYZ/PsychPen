@@ -1,6 +1,8 @@
+import { efa } from 'psychpen/factors'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
-import { mixedMatrix, mixedMatrixPlan } from '../src/core/factors/mixed.ts'
+import { mixedMatrixPlan } from '../src/core/factors/mixed.ts'
+import { resampledMatrix } from '../src/core/factors/sample.ts'
 import * as jobs from '../src/core/parallel/jobs.ts'
 import { processor } from '../src/core/parallel/processor.ts'
 import sample from './precision/mixedEfa.json'
@@ -24,18 +26,30 @@ function check(matrix: number[][]) {
 }
 
 it('matches the independent Pearson, polyserial and polychoric references in input order', () => {
-  check(mixedMatrix(columns, [3, 1]))
+  const settings = {
+    ordinalItems: [3, 1],
+    factors: 1,
+    iterations: 10,
+    scores: 'regression' as const,
+  }
+  const fit = efa(sample.columns, settings)
+  check(fit.correlationMatrix)
+  const recoded = sample.columns.map((values, j) =>
+    settings.ordinalItems.includes(j) ? values.map((v) => v ** 3) : values,
+  )
+  expect(efa(recoded, settings)).toEqual(fit)
   const [x, binary, y, ordinal] = columns
   check(
-    mixedMatrix(
+    resampledMatrix(
       [x.map((v) => v + 1e14), binary, y.map((v) => v * 1e-200), ordinal.map((v) => v ** 3)],
+      false,
       [1, 3],
     ),
   )
 })
 
 it('preserves mixed correlations across out-of-order replies, retries and a serial fallback', () => {
-  const expected = mixedMatrix(columns, [1, 3])
+  const expected = resampledMatrix(columns, false, [1, 3])
   vi.spyOn(jobs, 'threads').mockReturnValue(3)
   const plan = mixedMatrixPlan(columns, [1, 3])
   const first = plan.next()
@@ -53,15 +67,17 @@ it('preserves mixed correlations across out-of-order replies, retries and a seri
   for (const reply of replies.toReversed()) reply()
   expect(plan.next()).toEqual({ done: true, value: expected })
   vi.stubGlobal('WebAssembly', undefined)
-  expect(mixedMatrix(columns, [1, 3])).toEqual(expected)
+  expect(resampledMatrix(columns, false, [1, 3])).toEqual(expected)
 })
 
 it('rejects invalid ordinal indices, constant items and separated pairs', () => {
   for (const invalid of [[], [0, 1, 2, 3], [3, 3], [-1], [1.5], [4], [NaN]])
-    expect(() => mixedMatrix(columns, invalid)).toThrow(RangeError)
+    expect(() => efa(sample.columns, { ordinalItems: invalid })).toThrow(RangeError)
+  const allOrdered = sample.columns.map((values) => values.map((v) => Math.floor(v / 2)))
+  expect(() => efa(allOrdered, { ordinal: true, ordinalItems: [1] })).toThrow(RangeError)
   const [x, binary, y] = columns
-  expect(() => mixedMatrix(columns, [0])).toThrow()
-  expect(() => mixedMatrix([x, binary, new Float64Array(x.length)], [1])).toThrow()
-  expect(() => mixedMatrix([x, binary, binary], [1, 2])).toThrow()
-  expect(() => mixedMatrix([x, binary, y.map((_, i) => i)], [1])).toThrow()
+  expect(() => efa(sample.columns, { ordinalItems: [0] })).toThrow()
+  expect(() => resampledMatrix([x, binary, new Float64Array(x.length)], false, [1])).toThrow()
+  expect(() => resampledMatrix([x, binary, binary], false, [1, 2])).toThrow()
+  expect(() => resampledMatrix([x, binary, y.map((_, i) => i)], false, [1])).toThrow()
 })

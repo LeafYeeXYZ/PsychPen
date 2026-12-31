@@ -2,7 +2,6 @@ import { tx } from '../../locale.ts'
 import { correlation, identity } from '../matrix.ts'
 import { standardizedGroups } from '../moments.ts'
 import { ordinalColumn, pairPlan, polychoricSolver, type PairJob } from '../ordinal.ts'
-import { remaining } from '../parallel/jobs.ts'
 
 export function* mixedMatrixPlan(columns: Float64Array[], ordinalItems: number[]) {
   const ordered = new Set(Array.isArray(ordinalItems) ? ordinalItems : [])
@@ -44,15 +43,4 @@ export function* mixedMatrixPlan(columns: Float64Array[], ordinalItems: number[]
     matrix[order[i]][order[j]] = matrix[order[j]][order[i]] = pair.value
   })
   return matrix
-}
-
-// A resample may already be running in a Worker.
-export function mixedMatrix(columns: Float64Array[], ordinalItems: number[]) {
-  const plan = mixedMatrixPlan(columns, ordinalItems)
-  let step = plan.next()
-  while (!step.done) {
-    remaining(step.value)
-    step = plan.next()
-  }
-  return step.value
 }
