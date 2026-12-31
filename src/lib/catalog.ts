@@ -39,6 +39,8 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   KRUSKAL_WALLIS: 'Kruskal–Wallis H 检验',
   FRIEDMAN: 'Friedman 检验',
   PEARSON_CORRELATION_TEST: 'Pearson 相关检验',
+  POINT_BISERIAL: '点二列相关',
+  PHI: 'φ 系数',
   SPEARMAN: 'Spearman 等级相关',
   KENDALL: 'Kendall τ-b 等级相关',
   PARTIAL_CORRELATION: '偏相关矩阵',
@@ -58,6 +60,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   HOMO_RELIABILITY: '同质性信度',
   HALF_RELIABILITY: '分半信度',
   CORR_RELIABILITY: '重测或复本信度',
+  KENDALL_W: 'Kendall 和谐系数 W',
   ICC: '组内相关系数 (ICC)',
   KAPPA: 'Cohen’s Kappa',
   EFA: '探索性因素分析 (EFA)',
@@ -141,7 +144,7 @@ export const catalog: Record<
     group: 'Z 与方差检验',
     summary: '检验正态总体的方差是否等于指定值',
     enSummary: 'Test a normal population variance against a positive value',
-    aliases: 'chi square variance 单样本方差',
+    aliases: 'chi square variance 单样本方差 方差卡方检验',
   },
   [labels.VARIANCE_RATIO]: {
     title: 'Variance ratio F test',
@@ -325,6 +328,20 @@ export const catalog: Record<
     aliases: '皮尔逊 零阶 积差',
     enSummary: 'Linear association between numeric variables',
   },
+  [labels.POINT_BISERIAL]: {
+    title: 'Point-biserial correlation',
+    group: '相关分析',
+    summary: '估计连续得分与二分类变量的关联',
+    enSummary: 'Relate a continuous score to binary group membership',
+    aliases: 'point biserial rpb 点双列相关 点二列相关系数',
+  },
+  [labels.PHI]: {
+    title: 'Phi coefficient',
+    group: '相关分析',
+    summary: '估计两个二分类变量的有向关联',
+    enSummary: 'Measure signed association between two binary variables',
+    aliases: 'phi φ ϕ 四格表 二分相关 Phi系数',
+  },
   [labels.SPEARMAN]: {
     title: 'Spearman rank correlation',
     group: '相关分析',
@@ -431,6 +448,13 @@ export const catalog: Record<
     aliases:
       'longitudinal linear mixed model 追踪 日记 重复测量 随机斜率 线性混合模型 时间 序列相关 AR(1)',
     enSummary: 'Compare trajectories across groups using long data',
+  },
+  [labels.KENDALL_W]: {
+    title: 'Kendall’s W',
+    group: '信度与一致性',
+    summary: '衡量多名评分者对同一批对象的排序一致性',
+    enSummary: 'Measure agreement in how raters rank the same targets',
+    aliases: 'kendallw concordance 肯德尔协调系数 肯德尔和谐系数 协同系数 排序一致性',
   },
   [labels.ICC]: {
     title: 'Intraclass correlation (ICC)',

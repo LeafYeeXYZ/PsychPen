@@ -97,7 +97,11 @@ def counts():
     v = int(sum(male))
     mass = [comb(u, k) * comb(n - u, v - k) for k in range(min(u, v) + 1)]
     observed = mass[int(mp.fdot(yes, male))]
-    record("Fisher", [mp.mpf(sum(t for t in mass if t <= observed)) / sum(mass)])
+    fisher = mp.mpf(sum(t for t in mass if t <= observed)) / sum(mass)
+    record("Fisher", [fisher])
+    phi = cor(male, yes)
+    stat = n * phi**2
+    record("Phi", [phi, stat, chi(stat, 1), fisher], ["p"])
     g, h, *_ = sample("NeuroCog")
     n = len(g)
     sizes = Counter(g)
@@ -211,6 +215,20 @@ def tests():
         t = r * mp.sqrt(d / (1 - r * r))
         limits = [mp.tanh(mp.atanh(r) + sign * zcrit() / mp.sqrt(d - 1)) for sign in [-1, 1]]
         record(name, [r, t, tp(t, d), *limits], ["p", "lower", "upper"])
+
+    _, binary, speed, *_ = sample("NeuroCog")
+    correlation("PointBiserial", cor(speed, binary), len(speed) - 2)
+
+    # Concordance is the ratio of rank-sum variation to its tie-adjusted maximum.
+    raters = sample("sleep_disorder_df")
+    subjects = len(raters[0])
+    center = mp.mpf(subjects + 1) / 2
+    centered = [[v - center for v in ranks(col)] for col in raters]
+    w = sum(sum(row)**2 for row in zip(*centered)) / (
+        len(raters) * sum(v**2 for col in centered for v in col)
+    )
+    stat = w * len(raters) * (subjects - 1)
+    record("KendallW", [w, stat, subjects - 1, chi(stat, subjects - 1)], ["p"])
 
     for suffix, (u, v) in [("", (verbal, math)), ("Large", sample("Vocab"))]:
         d = len(u) - 2

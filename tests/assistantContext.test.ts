@@ -177,7 +177,10 @@ describe('助手发送的上下文', () => {
     const result = prepareHistory([...start, ...second], snapshot)
     expect(result.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool'])
     expect(result.history.at(-1)?.compaction).toBeDefined()
-    expect(result.tokens).toBeLessThan(20000)
+    // The fixed system prompt and tool schemas grow with the method catalog.
+    const baseline = prepareHistory(turn('末批', '答案'), snapshot)
+    expect(result.tokens).toBeLessThan(baseline.tokens + 1000)
+    expect(result.tokens).toBeLessThanOrEqual(compactTarget)
   })
 
   it('单轮大量工具批次也按 200k 目标保留最近的多个完整批次', () => {

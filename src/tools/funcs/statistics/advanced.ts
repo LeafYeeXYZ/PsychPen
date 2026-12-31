@@ -25,6 +25,7 @@ const parametric = () => import('../../../lib/calculates/parametricReports')
 function byVariable<T extends { variable: string }>(values: T) {
   return { values, numeric: [values.variable] }
 }
+const associations = () => import('../../../lib/calculates/associationShortcuts')
 const ranks = () => import('../../../lib/calculates/rankReports')
 const anova = () => import('../../../lib/calculates/factorialReport')
 const regression = () => import('../../../lib/calculates/regressionReports')
@@ -115,6 +116,30 @@ export const additionalTools = [
     z.strictObject({ variables: z.array(column).min(3), event: column }),
     (values) => ({ values, numeric: [], groups: values.variables }),
     async (values, { rows }) => (await omnibus()).cochranReport(rows, values),
+  ),
+  analysis(
+    Funcs.POINT_BISERIAL,
+    methods.POINT_BISERIAL,
+    '连续得分与二分类变量的 Pearson 相关。报告编码和两组均值。',
+    z.strictObject({ ...independent, alpha: testOptions.alpha }),
+    byGroup,
+    async (values, { rows }) => (await associations()).pointBiserialReport(rows, values),
+  ),
+  analysis(
+    Funcs.PHI,
+    methods.PHI,
+    '两个二分类变量，每行一对观测。返回有向 φ、Pearson 卡方和 Fisher 双侧检验。',
+    z.strictObject({ row: column, column }),
+    (values) => ({ values, numeric: [], groups: [values.row, values.column] }),
+    async (values, { rows }) => (await associations()).phiReport(rows, values),
+  ),
+  analysis(
+    Funcs.KENDALL_W,
+    methods.KENDALL_W,
+    '每行一个对象，每列一名评分者，比较多名评分者的排序一致性。',
+    z.strictObject({ variables: z.array(column).min(2) }),
+    byVariables,
+    async (values, { rows }) => (await associations()).kendallWReport(rows, values),
   ),
   analysis(
     Funcs.FREQUENCY,

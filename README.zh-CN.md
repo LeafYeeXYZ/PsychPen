@@ -38,7 +38,7 @@ console.table(loadings)
 
 ## 性能
 
-在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **93 组测试中均快于 R**，中位加速 **19.9 倍**。在与 webR 对照的 91 组（不含 BIG5）测试中，中位加速 **114 倍**。
+在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R**，中位加速 **20.4 倍**。在与 webR 对照的 94 组（不含 BIG5）测试中，中位加速 **113 倍**。
 
 在大样本数据与支持的环境中，PsychPen 自动启用 [**GPU 加速**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#大样本-webgpu-对照)。N = 19,718（BIG5）时，相比无 GPU 加速，有序题 CFA（WLSMV）加速 **3.55 倍**，潜在剖面分析加速 **2.10 倍**。
 
@@ -48,16 +48,16 @@ console.table(loadings)
 
 PsychPen 在设计时为所有连续统计量规定了 **10⁻¹² 的误差上限**。
 
-在 22 个公开数据集的 93 组测试共得到 2,264 项统计结果。PsychPen 与[**独立参考值**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#独立参考值)（通过公式、有限枚举或数值求解得到，十进制精度 100 位计算 + 150 位复核）相比，所有结果的误差**均未超过上限**。
+在 22 个公开数据集的 96 组测试共得到 2,277 项统计结果。PsychPen 与[**独立参考值**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#独立参考值)（通过公式、有限枚举或数值求解得到，十进制精度 100 位计算 + 150 位复核）相比，所有结果的误差**均未超过上限**。
 
 下表按相同标准比较 PsychPen 和 R 的[通过率](packages/psychpen/benchmarks/results/package-pass-rates.csv)：
 
-| 93 组测试      | PsychPen | R（默认） | R（调整后） |
+| 96 组测试      | PsychPen | R（默认） | R（调整后） |
 | -------------- | -------: | --------: | ----------: |
-| 整组通过率     |  100.00% |    79.57% |      80.65% |
-| 组内通过率均值 |  100.00% |    86.69% |      88.06% |
+| 整组通过率     |  100.00% |    80.21% |      81.25% |
+| 组内通过率均值 |  100.00% |    87.11% |      88.43% |
 
-若直接比较 PsychPen 和 R 的默认结果，**98.23%**（2,224 项）的绝对差不超过 **0.00005**。[调整 R 的设置](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#r-的调整设置)提高拟合精度后，仅 BIG5 有序题 CFA 的校正 χ² 仍超过该值，为 0.000491。
+若直接比较 PsychPen 和 R 的默认结果，**98.24%**（2,237 项）的绝对差不超过 **0.00005**。[调整 R 的设置](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#r-的调整设置)提高拟合精度后，仅 BIG5 有序题 CFA 的校正 χ² 仍超过该值，为 0.000491。
 
 ## 许可
 

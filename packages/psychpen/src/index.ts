@@ -25,6 +25,12 @@ export {
   mcnemar,
 } from './categorical.ts'
 export {
+  pointBiserial,
+  phiCorrelation,
+  kendallW,
+  type PointBiserialResult,
+  type PhiCorrelationResult,
+  type KendallWResult,
   kendall,
   type KendallResult,
   pearson,

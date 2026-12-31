@@ -30,15 +30,15 @@
 
 ### Mean comparisons and rank tests
 
-The t tests compare a mean or mean difference with `mu` (default 0) at significance level `alpha` (default 0.05). The default `alternative` is `'two.sided'`. Use `'less'` or `'greater'` for a one-sided test.
+The t and Z tests compare a mean or mean difference with `mu` (default 0) at significance level `alpha` (default 0.05). The default `alternative` is `'two.sided'`. Use `'less'` or `'greater'` for a one-sided test.
 
 | Function            | Usage                                                                                                                                          |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `oneSampleZTest`    | Supply a sample and known population SD. Set mu for the null mean.                                                                             |
-| `independentZTest`  | Supply two samples followed by their known population SDs. Set mu for the null difference.                                                     |
+| `oneSampleZTest`    | Supply a sample and known population SD. Set `mu` for the null mean.                                                                           |
+| `independentZTest`  | Supply two samples followed by their known population SDs. Set `mu` for the null difference.                                                   |
 | `varianceTest`      | Supply a normal sample and null variance for χ², p and the variance interval.                                                                  |
 | `varianceRatioTest` | Compare two independent normal samples. The first variance is the numerator. The null ratio defaults to 1.                                     |
-| `medianTest`        | Pass one array per group. Handle ties with below, above or omit.                                                                               |
+| `medianTest`        | Pass one array per group. Handle ties with `'below'`, `'above'` or `'omit'`.                                                                   |
 | `cochranQ`          | Supply one 0/1 column per condition with rows aligned by participant.                                                                          |
 | `twoSampleKS`       | Compare two independent empirical distributions. Returns D, p and an exact-test flag.                                                          |
 | `oneSampleTTest`    | Test the population mean against `mu`.                                                                                                         |
@@ -124,10 +124,26 @@ const mixed = await factorialRepeatedMeasuresAnova(
 | Function              | Usage                                                                                                                                                 |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pearson`             | Get Pearson’s `r` and a two-sided p-value from at least three pairs. The Fisher confidence interval requires four or more pairs.                      |
+| `pointBiserial`       | Pass scores and a 0/1 column for Pearson inference, counts and means in code order.                                                                   |
+| `phiCorrelation`      | Supply two 0/1 columns for signed φ, the table, Pearson χ² and a two-sided Fisher test.                                                               |
 | `spearman`            | Get Spearman’s `rho` and a two-sided p-value. Ties receive average ranks.                                                                             |
+| `kendallW`            | Pass one column per rater in matching target order for W, mean ranks and the tie-corrected Friedman test.                                             |
 | `kendall`             | Compute Kendall’s τ-b from at least two pairs. The two-sided p-value is exact for fewer than 50 pairs without ties.                                   |
 | `partialCorrelation`  | Estimate the correlation between two variables after controlling for one or more other variables, one per column.                                     |
 | `compareCorrelations` | Compare two independent correlations using Fisher’s z. Supply two paired columns per group. The difference is the first group’s r minus the second’s. |
+
+```ts
+import { pointBiserial, phiCorrelation, kendallW } from 'psychpen/correlation'
+
+const attended = [0, 1, 1, 0]
+pointBiserial([65, 81, 74, 58], attended)
+phiCorrelation(attended, [1, 1, 1, 0])
+kendallW([
+  [6, 9, 8, 7],
+  [7, 10, 9, 7],
+  [5, 9, 7, 6],
+])
+```
 
 ### Regression and mixed models
 

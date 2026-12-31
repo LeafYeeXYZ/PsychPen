@@ -2,11 +2,15 @@ import type { STATISTICS_SUB_PAGES_LABELS } from '../../src/lib/catalog'
 
 type Method = keyof typeof STATISTICS_SUB_PAGES_LABELS
 type Api = keyof typeof import('psychpen')
-type Coverage = [benchmark: string | { reason: string }, api: Api, ...otherApis: Api[]]
+type Coverage = [
+  benchmark: string | [string, ...string[]] | { reason: string },
+  api: Api,
+  ...otherApis: Api[],
+]
 
 // Use saved method IDs so a display-name change cannot silently drop coverage.
 export const methodCoverage: Record<Method, Coverage> = {
-  DESCRIPTION: ['Describe', 'describe', 'extendedDescriptives'],
+  DESCRIPTION: [['Describe', 'Extended'], 'describe', 'extendedDescriptives'],
   FREQUENCY: ['Frequency', 'frequencies', 'goodnessOfFit'],
   BINOMIAL: ['Binomial', 'binomialTest'],
   TWO_PROPORTIONS: ['Proportions', 'twoProportionTest'],
@@ -42,6 +46,8 @@ export const methodCoverage: Record<Method, Coverage> = {
   KRUSKAL_WALLIS: ['Kruskal', 'kruskalWallis'],
   FRIEDMAN: ['Friedman', 'friedman'],
   PEARSON_CORRELATION_TEST: ['Pearson', 'pearson'],
+  POINT_BISERIAL: ['PointBiserial', 'pointBiserial'],
+  PHI: ['Phi', 'phiCorrelation'],
   SPEARMAN: ['Spearman', 'spearman'],
   KENDALL: ['Kendall', 'kendall'],
   PARTIAL_CORRELATION: ['Partial', 'partialCorrelation'],
@@ -61,6 +67,7 @@ export const methodCoverage: Record<Method, Coverage> = {
   HOMO_RELIABILITY: ['Alpha', 'cronbachAlpha', 'omegaTotal'],
   HALF_RELIABILITY: ['Split', 'splitHalf'],
   CORR_RELIABILITY: ['Retest', 'testRetest'],
+  KENDALL_W: ['KendallW', 'kendallW'],
   ICC: ['ICC', 'icc'],
   KAPPA: ['Kappa', 'kappa'],
   EFA: ['EFA', 'efa'],

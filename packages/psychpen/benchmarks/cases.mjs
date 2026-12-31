@@ -290,6 +290,15 @@ export function cases(p, data) {
     const v = p.levene(x, group)
     return [v.w, v.dfB, v.dfW, v.p]
   })
+  add('PointBiserial', 'NeuroCog', 'r t p lower upper', () => corr(p.pointBiserial(x, male)))
+  add('Phi', 'VerbAgg', 'phi chiSquare p fisherP', () => {
+    const v = p.phiCorrelation(sex, response)
+    return [v.phi, v.chiSquare, v.p, v.fisherP]
+  })
+  add('KendallW', 'sleep_disorder_df', 'W chiSquare df p', () => {
+    const v = p.kendallW(data.sleep)
+    return [v.w, v.statistic, v.df, v.p]
+  })
   add('Pearson', 'sat.act', 'r t p lower upper', () => corr(p.pearson(verbal, math)))
   add('Kendall', 'NeuroCog', 'tau p', () => {
     const v = p.kendall(x, m)

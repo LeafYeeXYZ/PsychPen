@@ -64,8 +64,11 @@ it('每个统计入口都有公开 API、双语 API 说明和公开基准或豁�
       .map((row) => row.split(',')[0]),
   )
   for (const [id, [benchmark, ...apis]] of Object.entries(methodCoverage)) {
-    if (typeof benchmark === 'string') expect(benchmarks, id).toContain(benchmark)
-    else expect(benchmark.reason.trim(), id).not.toBe('')
+    if (typeof benchmark === 'object' && 'reason' in benchmark) {
+      expect(benchmark.reason.trim(), id).not.toBe('')
+    } else {
+      for (const name of [benchmark].flat()) expect(benchmarks, id).toContain(name)
+    }
     for (const api of apis) expect(typeof psychpen[api], id + ' · ' + api).toBe('function')
   }
   for (const path of ['api.md', 'zh-CN/api.md']) {

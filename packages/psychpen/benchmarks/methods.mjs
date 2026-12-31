@@ -70,6 +70,9 @@ export const groups = [
     '相关与线性回归',
     'Correlations & OLS',
     [
+      ['PointBiserial', '点二列相关', 'Point-biserial correlation'],
+      ['Phi', 'φ 系数', 'Phi coefficient'],
+      ['KendallW', 'Kendall 和谐系数 W', 'Kendall’s W'],
       ['Pearson', 'Pearson 相关', 'Pearson'],
       ['PearsonLarge', 'Pearson 相关', 'Pearson'],
       ['Kendall', 'Kendall 等级相关', 'Kendall’s τ-b'],

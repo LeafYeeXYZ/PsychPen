@@ -15,6 +15,8 @@ const names = {
   estimate: ['均值或均值差', 'Mean or mean difference'],
   variance: ['样本方差', 'Sample variance'],
   ratio: ['方差比', 'Variance ratio'],
+  phi: ['φ 系数', 'Phi coefficient'],
+  fisherP: ['Fisher 双侧 p 值', 'Fisher’s two-sided p'],
   tau: ['τ-b', 'τ-b'],
   ss: ['效应平方和', 'Effect SS'],
   ms: ['效应均方', 'Effect MS'],

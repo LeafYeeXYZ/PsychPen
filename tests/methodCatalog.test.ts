@@ -38,6 +38,15 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, '方差齐性检验')).toContain(stat.LEVENE_TEST)
     expect(searchMethods(stats, '正态分布检验')).toContain(stat.KOLMOGOROV_SMIRNOV_TEST)
   })
+  it('用常用简称优先找到对应的相关或一致性入口', () => {
+    expect(searchMethods(stats, 'Phi')[0]).toBe(stat.PHI)
+    expect(searchMethods(stats, 'φ')[0]).toBe(stat.PHI)
+    expect(searchMethods(stats, '点双列相关')[0]).toBe(stat.POINT_BISERIAL)
+    expect(searchMethods(stats, 'point-biserial')[0]).toBe(stat.POINT_BISERIAL)
+    expect(searchMethods(stats, 'Kendall W')[0]).toBe(stat.KENDALL_W)
+    expect(searchMethods(stats, 'KendallW')[0]).toBe(stat.KENDALL_W)
+    expect(searchMethods(stats, 'Kendall τ-b')[0]).toBe(stat.KENDALL)
+  })
   it('优先展示本机最新的五种不同方法，分类搜索仍只命中一次', () => {
     expect(recentMethods([])).toEqual([])
     const recent = recentMethods([
@@ -63,7 +72,12 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, 'Johnson Neyman')).toContain(stat.MODERATION)
     expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])
     expect(searchMethods(stats, 'Wilcoxon')[0]).toBe(stat.WILCOXON)
-    expect(searchMethods(stats, '卡方')).toEqual([stat.FREQUENCY, stat.CROSS_TAB, stat.MCNEMAR])
+    expect(searchMethods(stats, '卡方')).toEqual([
+      stat.FREQUENCY,
+      stat.CROSS_TAB,
+      stat.MCNEMAR,
+      stat.VARIANCE_TEST,
+    ])
     expect(searchMethods(stats, 'mixed ANOVA')).toEqual([stat.MIXED_ANOVA])
     expect(searchMethods(stats, '分层回归')).toEqual([stat.BLOCK_REGRESSION])
     expect(searchMethods(stats, 'hierarchical regression')[0]).toBe(stat.BLOCK_REGRESSION)

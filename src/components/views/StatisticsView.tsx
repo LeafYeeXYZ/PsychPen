@@ -60,6 +60,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
     research().then((m) => ({ default: m.McNemar })),
   ),
   [STATISTICS_SUB_PAGES_LABELS.KAPPA]: lazy(() => research().then((m) => ({ default: m.Kappa }))),
+  [STATISTICS_SUB_PAGES_LABELS.KENDALL_W]: lazy(() =>
+    import('../statistics/AssociationShortcuts').then((m) => ({ default: m.KendallW })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.ICC]: lazy(() => research().then((m) => ({ default: m.ICC }))),
   [STATISTICS_SUB_PAGES_LABELS.ITEM_ANALYSIS]: lazy(() =>
     research().then((m) => ({ default: m.Items })),
@@ -68,6 +71,12 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
     research().then((m) => ({ default: m.Logistic })),
   ),
   [STATISTICS_SUB_PAGES_LABELS.ROC]: lazy(() => research().then((m) => ({ default: m.ROC }))),
+  [STATISTICS_SUB_PAGES_LABELS.POINT_BISERIAL]: lazy(() =>
+    import('../statistics/AssociationShortcuts').then((m) => ({ default: m.PointBiserial })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.PHI]: lazy(() =>
+    import('../statistics/AssociationShortcuts').then((m) => ({ default: m.Phi })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.SPEARMAN]: lazy(() =>
     group().then((m) => ({ default: m.Spearman })),
   ),

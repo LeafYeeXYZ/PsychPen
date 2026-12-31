@@ -301,6 +301,20 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     guide:
       '选择至少两个数值列，设置显著性水平。相关矩阵使用所选列均有值的完整记录。检验至少需要三条完整记录，置信区间至少需要四条。',
   },
+  [labels.POINT_BISERIAL]: {
+    ...catalog[labels.POINT_BISERIAL],
+    shape: '一个连续变量和一个二分类变量',
+    enShape: 'One continuous and one binary variable',
+    guide: '核对 0/1 编码。正相关表示 1 组均值更高。',
+    enGuide: 'Check the coding. A positive r means a higher mean in group 1.',
+  },
+  [labels.PHI]: {
+    ...catalog[labels.PHI],
+    shape: '两个二分类变量，每行一对观测',
+    enShape: 'Two binary columns, one pair per row',
+    guide: '先核对两个变量的编码，反转其中一个会改变符号。',
+    enGuide: 'Check both codes. Reversing one changes the sign of φ.',
+  },
   [labels.SPEARMAN]: {
     enGuide:
       'Select at least two columns with numeric ranks or ordered scores for a correlation matrix and two-sided tests.',
@@ -423,6 +437,13 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enShape: 'One measurement per row with ID, time and outcome',
     guide:
       '长表中每行一次测量。指定被试 ID、数值时间与连续结果。可比较时间与组别交互、设置随机斜率和 AR(1) 残差。',
+  },
+  [labels.KENDALL_W]: {
+    ...catalog[labels.KENDALL_W],
+    shape: '每行一个对象，每列一名评分者',
+    enShape: 'One row per target and one column per rater',
+    guide: '选择至少两名评分者的列，保持各列评分方向一致。',
+    enGuide: 'Select at least two rater columns scored in the same direction.',
   },
   [labels.ICC]: {
     enGuide: 'Use one row per subject and select at least two numeric rating columns.',

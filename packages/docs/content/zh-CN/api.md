@@ -30,15 +30,15 @@
 
 ### 均值比较与秩检验
 
-t 检验用 `mu` 指定假设的均值或均值差，默认值为 0。显著性水平 `alpha` 默认为 0.05。`alternative` 默认为双侧（`'two.sided'`）。单侧检验可选 `'less'`（小于）或 `'greater'`（大于）。
+t 检验和 Z 检验用 `mu` 指定假设的均值或均值差，默认值为 0。显著性水平 `alpha` 默认为 0.05。`alternative` 默认为双侧（`'two.sided'`）。单侧检验可选 `'less'`（小于）或 `'greater'`（大于）。
 
 | 函数                | 用法                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------- |
-| `oneSampleZTest`    | 输入样本和已知总体标准差，选项 mu 指定假设均值。                                               |
-| `independentZTest`  | 输入两个样本和各自已知的总体标准差，mu 指定假设均值差。                                        |
+| `oneSampleZTest`    | 输入样本和已知总体标准差，选项 `mu` 指定假设均值。                                             |
+| `independentZTest`  | 输入两个样本和各自已知的总体标准差，`mu` 指定假设均值差。                                      |
 | `varianceTest`      | 传入正态样本和假设方差，返回 χ²、p 值和方差区间。                                              |
 | `varianceRatioTest` | 比较两个独立正态样本的方差。ratio 默认为 1，第一组作分子。                                     |
-| `medianTest`        | 每组一个数组。并列值处理可选 below、above 或 omit。                                            |
+| `medianTest`        | 每组一个数组。并列值处理可选 `'below'`、`'above'` 或 `'omit'`。                                |
 | `cochranQ`          | 每个条件传入一列 0/1 数据，行按被试对齐。                                                      |
 | `twoSampleKS`       | 比较两个独立样本的经验分布，返回 D、p 值和精确计算标记。                                       |
 | `oneSampleTTest`    | 检验总体均值是否等于 `mu`。                                                                    |
@@ -124,10 +124,26 @@ const mixed = await factorialRepeatedMeasuresAnova(
 | 函数                  | 用法                                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------- |
 | `pearson`             | 至少传入三对数据，得到 Pearson 相关系数 `r` 和双侧 p 值。Fisher 置信区间至少需要四对数据。        |
+| `pointBiserial`       | 传入数值列和 0/1 列，返回 Pearson 相关检验及按 0、1 排列的人数和均值。                            |
+| `phiCorrelation`      | 传入两列 0/1 数据，返回有向 φ、列联表、Pearson χ² 和双侧 Fisher 精确检验。                        |
 | `spearman`            | 计算 Spearman 秩相关系数 `rho` 和双侧 p 值。并列值取平均秩。                                      |
+| `kendallW`            | 每名评分者传入一列，行按对象对齐，返回 W、平均秩和校正并列值的 Friedman 检验。                    |
 | `kendall`             | 用至少两对观测计算 Kendall τ-b。无并列且少于 50 对时返回精确双侧 p 值。                           |
 | `partialCorrelation`  | 计算控制一个或多个变量后的偏相关。每个控制变量占一列。                                            |
 | `compareCorrelations` | 用 Fisher z 变换比较两个独立组的相关系数。每组传入两列配对数据，差值为第一组的 r 减去第二组的 r。 |
+
+```ts
+import { pointBiserial, phiCorrelation, kendallW } from 'psychpen/correlation'
+
+const attended = [0, 1, 1, 0]
+pointBiserial([65, 81, 74, 58], attended)
+phiCorrelation(attended, [1, 1, 1, 0])
+kendallW([
+  [6, 9, 8, 7],
+  [7, 10, 9, 7],
+  [5, 9, 7, 6],
+])
+```
 
 ### 回归与混合模型
 

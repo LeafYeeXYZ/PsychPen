@@ -511,6 +511,15 @@ models <- function() {
       c(moment(mean(z^3), sqrt(6/n)), moment(mean(z^4)-3, sqrt(24/n)))
     },
     Levene = function() fTest(oneway.test(abs(x - ave(x,g)) ~ g, var.equal = TRUE)),
+    PointBiserial = function() pearson(x, d$male),
+    Phi = function() {
+      fit <- chisq.test(binary, correct=FALSE)
+      c(cor(responses$male, responses$yes), rankTest(fit), fisher.test(binary)$p.value)
+    },
+    KendallW = function() {
+      fit <- friedman.test(t(psg))
+      c(fit$statistic / (ncol(psg)*fit$parameter), fTest(fit))
+    },
     Pearson = function() pearson(s$SATV, s$SATQ),
     Kendall = function() {
       fit <- cor.test(x, m, method="kendall")

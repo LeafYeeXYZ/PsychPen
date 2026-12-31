@@ -186,6 +186,11 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: { variables: ['Attention', 'Verbal', 'Visual'], alpha: 0.05, correction: 'holm' },
   },
+  [labels.POINT_BISERIAL]: {
+    sample: 'NeuroCog',
+    parameters: { value: 'Speed', group: 'Sex', alpha: 0.05 },
+  },
+  [labels.PHI]: { sample: 'ADHD_df', parameters: { row: 'distract', column: 'forget' } },
   [labels.SPEARMAN]: {
     sample: 'NeuroCog',
     parameters: { variables: ['Attention', 'Verbal', 'Visual'], correction: 'holm' },
@@ -251,6 +256,10 @@ export const methodCases = {
   [labels.LINEAR_MIXED_MODEL]: {
     sample: 'sleepstudy',
     parameters: { subject: 'Subject', time: 'Days', y: 'Reaction', random: 'slope' },
+  },
+  [labels.KENDALL_W]: {
+    sample: 'sleep_disorder_df',
+    parameters: { variables: ['manual', 'automated', 'partial'] },
   },
   [labels.ICC]: {
     sample: 'sleep_disorder_df',

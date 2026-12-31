@@ -10,6 +10,9 @@ import {
   medianTest,
   cochranQ,
   twoSampleKS,
+  pointBiserial,
+  phiCorrelation,
+  kendallW,
   signTest,
   binomialTest,
   factorialAnova,
@@ -35,6 +38,12 @@ import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { cfa, sem } from 'psychpen/sem'
 
 export const foundations = [
+  pointBiserial([1, 2, 3], [0, 1, 1]).n,
+  phiCorrelation([0, 1], [1, 0]).phi,
+  kendallW([
+    [1, 2, 3],
+    [3, 2, 1],
+  ]).w,
   twoProportionTest([5, 2], [10, 10]).difference,
   kendall([1, 2, 3], [3, 2, 1]).tau,
   oneSampleZTest([1, 3], 1).estimate,

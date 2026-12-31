@@ -213,17 +213,25 @@ For several independent groups, select a numeric outcome and a grouping column. 
 
 ### Friedman test
 
-Select one column per condition. The test ranks conditions within each participant using complete rows. Check Kendall’s W and the pairwise Wilcoxon comparisons.
+Select one column per condition. The test ranks conditions within each participant using complete rows. Check Kendall’s W and the pairwise Wilcoxon comparisons. If columns represent raters and rows represent targets, use **Kendall’s W** under **Reliability and agreement** to rank targets within each rater.
 
 For both Kruskal–Wallis and Friedman comparisons, choose Holm, Bonferroni or Benjamini–Hochberg correction. A pair with no testable difference appears as “—” and still counts toward the planned comparisons.
 
 ## Correlation
 
-Select at least two numeric columns. A correlation matrix uses rows complete across the selected columns. Adding another variable can change the sample for every pair.
+For a correlation matrix, select at least two numeric columns. Only rows complete across those columns are used. Adding another variable can change the sample for every pair.
 
 ### Pearson correlation
 
 Use Pearson’s r for a linear association. Select the significance level and inspect each coefficient, p-value and confidence interval. A [scatter plot](plots.md#scatter) can reveal curvature or influential observations.
+
+### Point-biserial correlation
+
+Select a continuous score and a binary variable, such as exam score and tutoring attendance. Check the 0/1 coding, counts and group means. The coefficient equals the Pearson correlation with that coding. A positive r means a higher mean in group 1. Reversing the codes reverses the sign. Use at least three complete pairs. Fisher intervals require four or more.
+
+### Phi coefficient
+
+Select two binary variables, such as tutoring attendance and exam success, with one row per person. Check both 0/1 assignments. Positive φ means the two events coded 1 occur together more often than expected under independence. Reversing one column reverses the sign. Read the 2 × 2 table, uncorrected Pearson χ² and two-sided Fisher exact test. Prefer the exact test for sparse expected counts. Use Crosstabs for summarized counts.
 
 ### Spearman rank correlation
 
@@ -334,6 +342,10 @@ Assign equal numbers of items to the two halves, for example by odd and even ite
 ### Test–retest or parallel forms
 
 Select paired scores from the same people at two times or on two parallel forms. If an intervention occurred between measurements, genuine change may affect the test–retest correlation.
+
+### Kendall’s W
+
+For example, let three teachers score the same essays. Use one row per essay and one column per teacher, with higher scores indicating the same direction. Select at least two columns. Only complete rows are used. Scores are ranked within each rater, averaging ties. W near 1 indicates similar ordering even if raters systematically assign different scores. The report includes the tie-corrected Friedman χ² and its asymptotic p-value. For agreement in score levels, consider an absolute-agreement ICC. For rank correlation between two variables, use Kendall’s τ-b.
 
 ### Intraclass correlation (ICC)
 
