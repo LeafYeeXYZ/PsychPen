@@ -67,11 +67,11 @@ pnpm run dev
 ### Wasm 并行计算
 
 - 每个 Worker 使用独立的 Wasm 实例和线性内存。网页无需开启跨源隔离。
-- 根据计算量、可用核心数和内存自动选择线程数，每项分析最多使用 8 个计算线程。Bootstrap 计入生成抽样索引的线程。潜在剖面分析（LPA）按并行拟合随机起点的线程数计，协调线程在此期间等待结果。
+- 根据计算量、可用核心数和内存自动选择线程数，每项分析最多使用 8 个计算线程。协调线程生成 Bootstrap 索引或推进 EFA 随机数序列时也计入总数。等待 WLSMV 分块计算或潜在剖面拟合时，只计实际计算的 Worker。
 - 网页由分析任务的 Worker 调度子线程。统计包保留同步 API，运行环境支持时使用内置的 `worker_threads`，在浏览器中直接调用同步 API 时使用单线程。并行执行失败时回退到单线程。
-- 保持随机数序列不变，按原抽样顺序或起点顺序汇总结果。在同一运行环境中固定种子，核对多线程和单线程的结果完全一致。
+- 保持随机数序列不变，按原抽样、起点或分块顺序汇总结果。在同一运行环境中固定种子，核对多线程和单线程的结果完全一致。
 
-统计包内置已编译的 Wasm SIMD 模块。修改 `packages/psychpen/wasm` 下的 C 源码后，将 Zig 0.14.1 加入 PATH，运行 `node packages/psychpen/wasm/build.mjs`，一并提交包内重新生成的 `src/core/kernels.ts`。保留 TypeScript 回退实现，并核对启用和禁用 WebAssembly 时的结果。
+统计包内置已编译的 Wasm SIMD 模块。修改 `packages/psychpen/wasm` 下的 C 源码或头文件后，将 Zig 0.14.1 加入 PATH，运行 `node packages/psychpen/wasm/build.mjs`，一并提交包内重新生成的 `src/core/kernels.ts`。保留 TypeScript 回退实现，并核对启用和禁用 WebAssembly 时的结果。
 
 ### 中英文界面
 

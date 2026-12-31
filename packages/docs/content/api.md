@@ -68,16 +68,17 @@ The t and Z tests compare a mean or mean difference with `mu` (default 0) at sig
 
 ### Correlation
 
-| Function              | Usage                                                                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pearson`             | Get Pearson’s `r` and a two-sided p-value from at least three pairs. The Fisher confidence interval requires four or more pairs.                      |
-| `pointBiserial`       | Pass scores and a 0/1 column for Pearson inference, counts and means in code order.                                                                   |
-| `phiCorrelation`      | Supply two 0/1 columns for signed φ, the table, Pearson χ² and a two-sided Fisher test.                                                               |
-| `spearman`            | Get Spearman’s `rho` and a two-sided p-value. Ties receive average ranks.                                                                             |
-| `kendallW`            | Pass one column per rater in matching target order for W, mean ranks and the tie-corrected Friedman test.                                             |
-| `kendall`             | Compute Kendall’s τ-b from at least two pairs. The two-sided p-value is exact for fewer than 50 pairs without ties.                                   |
-| `partialCorrelation`  | Estimate the correlation between two variables after controlling for one or more other variables, one per column.                                     |
-| `compareCorrelations` | Compare two independent correlations using Fisher’s z. Supply two paired columns per group. The difference is the first group’s r minus the second’s. |
+| Function                | Usage                                                                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pearson`               | Get Pearson’s `r` and a two-sided p-value from at least three pairs. The Fisher confidence interval requires four or more pairs.                      |
+| `PearsonCorrTest.pairs` | Import `PearsonCorrTest` from `psychpen/correlation`. Pass complete columns to iterate over tests for all pairs with zero-based indices `i < j`.      |
+| `pointBiserial`         | Pass scores and a 0/1 column for Pearson inference, counts and means in code order.                                                                   |
+| `phiCorrelation`        | Supply two 0/1 columns for signed φ, the table, Pearson χ² and a two-sided Fisher test.                                                               |
+| `spearman`              | Get Spearman’s `rho` and a two-sided p-value. Ties receive average ranks.                                                                             |
+| `kendallW`              | Pass one column per rater in matching target order for W, mean ranks and the tie-corrected Friedman test.                                             |
+| `kendall`               | Compute Kendall’s τ-b from at least two pairs. The two-sided p-value is exact for fewer than 50 pairs without ties.                                   |
+| `partialCorrelation`    | Estimate the correlation between two variables after controlling for one or more other variables, one per column.                                     |
+| `compareCorrelations`   | Compare two independent correlations using Fisher’s z. Supply two paired columns per group. The difference is the first group’s r minus the second’s. |
 
 ### Regression and mixed models
 

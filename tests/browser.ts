@@ -1,4 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate'
+import { exploratory, type FactorInput } from 'psychpen/factors'
+import { latentModel, prepareSem, type CfaInput } from 'psychpen/sem'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
@@ -7,6 +9,7 @@ import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { efaReport } from '../src/lib/calculates/efaReport'
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
+import { numericColumns } from '../src/lib/calculates/groups'
 import { logisticReport } from '../src/lib/calculates/logistic'
 import { iccReport } from '../src/lib/calculates/measurement'
 import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
@@ -18,6 +21,8 @@ import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { reportLabel } from '../src/lib/calculates/reportLabel'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { runFactorial } from '../src/lib/calculates/runFactorial'
+import { runExploratory } from '../src/lib/calculates/runFactors'
+import { runLatent } from '../src/lib/calculates/runLatent'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
@@ -67,6 +72,63 @@ async function cancel(job: (signal: AbortSignal) => Promise<unknown>) {
     if (error !== controller.signal.reason) throw error
   }
 }
+async function checkParallel(columns: number[][], signal: AbortSignal) {
+  const factors: FactorInput = {
+    columns: columns.map((c) => Float64Array.from(c)),
+    ordinal: false,
+    requested: 5,
+    compare: [],
+    extraction: 'minres',
+    rotation: 'oblimin',
+    iterations: 100,
+    seed: 2026,
+  }
+  const expected = exploratory(factors)
+  check(
+    JSON.stringify(await runExploratory(factors, signal)) === JSON.stringify(expected),
+    'EFA 并行抽样或旋转结果不一致',
+  )
+  // Repeat the rows to cross the WLSMV panel boundary without changing the item margins.
+  const ordinal: CfaInput = {
+    kind: 'cfa',
+    groups: [
+      columns.map((c) => Float64Array.from({ length: 5 * c.length }, (_, i) => c[i % c.length])),
+    ],
+    sizes: [5, 5, 5, 5, 5],
+    estimator: 'WLSMV',
+    fiml: false,
+    compare: false,
+    steps: [],
+  }
+  const fit = latentModel(ordinal)
+  check(
+    JSON.stringify(await runLatent(ordinal, signal)) === JSON.stringify(fit),
+    'WLSMV 分块结果不一致',
+  )
+  const hs = prepareRows((await fixtureSheet(signal, 'HS1939')).rows).data
+  const { input } = prepareSem(hs, {
+    factors: ['A', 'B', 'C'].map((name, i) => ({
+      name,
+      items: [1, 2, 3].map((j) => 'x' + (i * 3 + j)),
+    })),
+    equations: [
+      { outcome: 'B', predictors: ['A'] },
+      { outcome: 'C', predictors: ['B', 'A'] },
+    ],
+    estimator: 'ML',
+    missing: 'listwise',
+    B: 2500,
+    seed: 2026,
+  })
+  const reference = latentModel(input)
+  check(
+    JSON.stringify(await runLatent(input, signal)) === JSON.stringify(reference),
+    'SEM 并行重抽样结果不一致',
+  )
+  check(!activeWorkers(), '并行任务未释放')
+  note('EFA、WLSMV 和 SEM 重抽样与单线程结果一致')
+}
+
 async function fixtureSheet(signal: AbortSignal, name: string) {
   const response = await fetch('/packages/psychpen/benchmarks/datasets/' + name + '.csv', {
     signal,
@@ -592,6 +654,8 @@ async function run(signal: AbortSignal) {
   await fileRoundTrip(signal)
   await largeFile(signal)
   const items = prepareRows((await fixtureSheet(signal, 'bfi')).rows).data
+  const names = Array.from('ACENO').flatMap((key) => [1, 2, 3, 4, 5].map((j) => key + j))
+  await checkParallel(numericColumns(items, names), signal)
   const variables = ['N1', 'N2', 'N3', 'N4', 'E1', 'E2', 'E3', 'E4']
   const omega = (s: AbortSignal) =>
     homoReliabilityReport(items, { variables: variables.slice(0, 4), calculateOmega: true }, s)

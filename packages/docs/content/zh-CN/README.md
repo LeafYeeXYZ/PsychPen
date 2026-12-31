@@ -23,7 +23,7 @@
 
 ## 统计库
 
-PsychPen 使用 ES 模块，可在 Node.js 20 及以上版本或兼容 ES2023 的浏览器中运行。WLSMV、潜在剖面分析和 Bootstrap 重抽样可使用 WebAssembly SIMD 加速，不支持时自动使用 JavaScript。
+PsychPen 使用 ES 模块，可在 Node.js 20 及以上版本或兼容 ES2023 的浏览器中运行。相关矩阵、回归、方差分析、因子分析、混合模型、结构方程模型、潜在剖面分析和 Bootstrap 可使用 WebAssembly SIMD 加速。不支持时自动使用 JavaScript。
 
 ```sh
 npm install psychpen
