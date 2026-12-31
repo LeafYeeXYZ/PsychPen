@@ -89,6 +89,9 @@ it.each(['zh', 'en'] as const)(
             'Rotation targets',
           ]
     for (const text of [entry.report, markdown, xml]) {
+      expect(text).toContain('√2')
+      const plain = text.replace(/<\/?[a-z][^>]*>/gi, '').replaceAll('&lt;', '<')
+      expect(plain).toMatch(/Bartlett[^\n]*?p <\.001/)
       for (const name of [...required, 'Tucker', '90%', 'MAP', 'EKC', 'VSS 2', 'Bootstrap'])
         expect(text).toContain(name)
       expect(text).not.toMatch(/undefined|NaN|row,F1,F2/)

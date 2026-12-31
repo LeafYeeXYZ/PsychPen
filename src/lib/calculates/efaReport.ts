@@ -127,11 +127,12 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       rotationLabels()[k === 1 ? 'none' : rotation],
     ),
     tx(
-      'KMO = {0}。Bartlett 球形检验 χ²({1}) = {2}，p = {3}。',
-      'KMO = {0}. Bartlett’s test of sphericity: χ²({1}) = {2}, p = {3}.',
+      'KMO = {0}。Bartlett 球形检验 χ²({1}) = {2}，p {3}{4}。',
+      'KMO = {0}. Bartlett’s test of sphericity gives χ²({1}) = {2}, p {3}{4}.',
       stat(kmo),
       df,
       stat(chi),
+      pValue < 0.001 ? '' : '= ',
       probability(pValue),
     ),
     ...(ordinal
@@ -170,6 +171,10 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         probability(pv),
         ...metrics.map(stat),
       ]),
+    ),
+    tx(
+      'RMSR 采用 psych::fa 的相关矩阵输入口径。按不重复题对计算的残差均方根等于表中 RMSR × √2。',
+      'RMSR follows psych::fa with a correlation matrix as input. Multiply it by √2 for the root mean square residual over distinct item pairs.',
     ),
     ...retentionReport(result, !!ordinal),
     tx('### 模式矩阵与共同度', '### Pattern matrix and communalities'),

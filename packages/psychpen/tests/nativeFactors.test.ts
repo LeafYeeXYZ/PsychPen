@@ -1,4 +1,4 @@
-import { possibleFactors } from 'psychpen/factors'
+import { efa, possibleFactors } from 'psychpen/factors'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { exploratory, omega, type FactorInput } from '../src/core/factors'
@@ -9,6 +9,21 @@ import { normalSampler } from '../src/core/random'
 import { numericRows } from './datasets'
 
 describe('原生因子分析与 Omega', () => {
+  it('RMSR 沿用相关矩阵输入的分母，并可换算为不重复题对的均方根', () => {
+    const rows = numericRows(
+      'HS1939',
+      Array.from({ length: 9 }, (_, i) => 'x' + (i + 1)),
+    )
+    const columns = rows[0].map((_, i) => rows.map((row) => row[i]))
+    const { fit, loadings } = efa(columns, { factors: 2, iterations: 10, rotation: 'none' })
+    const r = correlation(columns)
+    const residuals = r.flatMap((row, i) =>
+      row.slice(0, i).map((value, j) => value - dot(loadings[i], loadings[j])),
+    )
+    const rms = Math.hypot(...residuals) / Math.sqrt(residuals.length)
+    expect(residuals).toHaveLength(36)
+    expect(fit[0][7] * Math.SQRT2).toBeCloseTo(rms, 14)
+  })
   it('允许的因子数满足模型自由度约束', () => {
     expect(possibleFactors(3)).toEqual([1])
     expect(possibleFactors(6)).toEqual([1, 2, 3])

@@ -294,6 +294,16 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     scores: input.scores ? factorScores(input, inverse, load, structure, base.h) : undefined,
     suggested,
     k,
+    /**
+     * Rows contain the factor count, χ², df, p, RMSEA, CFI, TLI and RMSR.
+     * As in psych::fa with correlation input, RMSR divides the sum of squared
+     * residuals over distinct pairs by p(p − 1) before taking the square root.
+     * Here p is the number of items.
+     *
+     * 每行依次为因子数、χ²、自由度、p 值、RMSEA、CFI、TLI 和 RMSR。
+     * RMSR 与 psych::fa 输入相关矩阵时一致，将不重复题对的残差平方和
+     * 除以 p(p − 1) 后开方，p 为题数。
+     */
     fit,
     items,
     phi,
