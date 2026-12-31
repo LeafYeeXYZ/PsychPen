@@ -197,8 +197,8 @@ function diagnostics(model: Fit) {
     parts.push(
       tx('#### 相等约束的 Score 检验', '#### Score tests for equality constraints'),
       tx(
-        '每行只解除该参数的相等约束，保留其余约束。',
-        'Each row releases one parameter from its equality constraint and retains the other constraints.',
+        '每行仅释放一项，保留其余约束。若仅两项共用标签，释放任一项的检验等价，只列参数表中的第二项。',
+        'Each row frees one parameter while retaining all other constraints. When only two parameters share a label, either release gives the same test, so only the second parameter is listed.',
       ),
       table(
         [tx('释放参数', 'Released parameter'), tx('标签', 'Label'), 'χ²', 'df', 'p'],

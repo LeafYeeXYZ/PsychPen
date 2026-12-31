@@ -118,10 +118,11 @@ export interface SemDiagnostics {
     standardizedEpc: number
   })[]
   /**
-   * ML score tests detaching each occurrence after the first from its shared label.
-   * All other restrictions remain in force.
+   * ML score tests for identifiable single-parameter releases within each shared label.
+   * For a pair, only the second parameter is listed because either release gives the same test.
    *
-   * 对同名参数中首项之后的每一项分别解除相等约束的 ML 得分检验。保留其余约束。
+   * 对同标签参数逐项解除相等约束，报告可识别的 ML 得分检验。
+   * 若仅两项共用标签，释放任一项的检验等价，只列第二项。
    */
   scores?: (Target & {
     /**
@@ -166,10 +167,14 @@ function* candidates(group: Design): Generator<Candidate> {
     for (const k of ancestors[j]) ancestors[i].add(k)
     edges.add(i * d + j)
   }
+  const counts = new Uint32Array(parameters.length)
+  for (const { id } of parameters) if (id >= 0) counts[id]++
   const seen = new Set<number>()
   for (const t of parameters) {
     if (t.kind === 'residual') pairs.add(Math.min(t.i, t.j) * d + Math.max(t.i, t.j))
-    if (t.id < 0 || seen.has(t.id)) yield { ...t, loading: group.loadings.includes(t) }
+    // With three or more equal terms, freeing the first leaves a distinct restriction.
+    if (t.id < 0 || counts[t.id] > 2 || seen.has(t.id))
+      yield { ...t, loading: group.loadings.includes(t) }
     seen.add(t.id)
   }
   for (let i = 0; i < d; i++)

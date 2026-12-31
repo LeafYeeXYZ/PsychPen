@@ -76,6 +76,14 @@ it.each(['zh', 'en'] as const)(
       expect(text).not.toMatch(/undefined|NaN/)
     }
     const tables = reportTables(markdown)
+    expect(entry.report).toContain(
+      language === 'zh' ? '只列参数表中的第二项' : 'only the second parameter is listed',
+    )
+    const score = tables.find((t) =>
+      t.header.includes(language === 'zh' ? '释放参数' : 'Released parameter'),
+    )
+    expect(score?.rows).toHaveLength(1)
+    expect(score?.rows[0][0]).toContain('F1 → nervous')
     checkDifference(tables, '.002', '.961')
     expect(tables.filter((t) => t.header.includes('MI'))).toHaveLength(2)
     const matrices = tables.filter((t) => t.header.includes('anxious'))
@@ -165,4 +173,35 @@ it('Heywood 解指出方差异常变量，省略修正指数', async () => {
   const text = await advancedSemReport([], { models, moments }, signal)
   expect(text).toContain('Heywood 情况。x')
   expect(text).not.toContain('#### 修正指数')
+})
+
+it.each(['zh', 'en'] as const)('三个载荷共用标签时列出所有单项释放检验（%s）', async (language) => {
+  setLanguage(language)
+  const items = ['a', 'b', 'c', 'd']
+  const moments = JSON.stringify({
+    variables: items,
+    n: 60,
+    covariance: [
+      [1, 0.72, 0.34, 0.33],
+      [0.72, 1, 0.36, 0.34],
+      [0.34, 0.36, 1, 0.25],
+      [0.33, 0.34, 0.25, 1],
+    ],
+  })
+  const models = JSON.stringify([
+    {
+      estimator: 'ML',
+      factors: { F: items },
+      terms: items.slice(1).map((rhs) => ({ lhs: 'F', op: '=~', rhs, label: 'eq' })),
+    },
+  ])
+  const text = await advancedSemReport([], { models, moments }, signal)
+  const score = reportTables(text).find((t) =>
+    t.header.includes(language === 'zh' ? '释放参数' : 'Released parameter'),
+  )
+  expect(score?.rows).toHaveLength(3)
+  const first = score?.rows.find((row) => row[0].includes('F → b'))
+  expect(first?.[1]).toBe('eq')
+  expect(first?.[2]).toContain('9.349')
+  expect(first?.[4]).toContain('.002')
 })

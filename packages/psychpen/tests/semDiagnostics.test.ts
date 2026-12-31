@@ -52,6 +52,39 @@ it('逐项释放固定载荷、残差协方差和载荷相等约束，符合独�
   check(d.scores?.[0].p, 0.1164990068204864)
 })
 
+it('三个载荷相等时逐项释放，重排题目不改变各项得分检验', () => {
+  const variables = ['a', 'b', 'c', 'd']
+  const covariance = [
+    [2, 1.15, 0.95, 0.95],
+    [1.15, 3.3, 1.15, 1.3],
+    [0.95, 1.15, 1.9, 0.75],
+    [0.95, 1.3, 0.75, 2.9],
+  ]
+  // Independent one-at-a-time likelihood derivatives from precision/semDiagnostics.py.
+  const reference = [
+    ['b', 4.695652173913044, 0.03023902101614864],
+    ['c', 1.7142857142857142, 0.1904302638255241],
+    ['d', 0.5217391304347826, 0.4701007598741287],
+  ] as const
+  for (const items of [variables, ['a', 'c', 'd', 'b'], ['a', 'd', 'b', 'c']]) {
+    const { diagnostics } = fitSem(
+      { variables, covariance, n: 200, divisor: 'n' },
+      {
+        estimator: 'ML',
+        factors: { F: items },
+        terms: variables.slice(1).map((rhs) => ({ lhs: 'F', op: '=~', rhs, label: 'eq' })),
+      },
+    )
+    expect(diagnostics.scores).toHaveLength(3)
+    for (const [rhs, chi, p] of reference) {
+      const test = diagnostics.scores?.find((t) => t.rhs === rhs)
+      expect(test).toMatchObject({ lhs: 'F', op: '=~', label: 'eq', df: 1 })
+      check(test?.chi, chi)
+      check(test?.p, p)
+    }
+  }
+})
+
 it('省略直接路径的检验等于偏回归得分检验，排除反向成环路径', () => {
   const { diagnostics: d } = fitSem(
     {
