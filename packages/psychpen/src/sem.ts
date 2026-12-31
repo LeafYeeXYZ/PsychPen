@@ -475,6 +475,16 @@ export {
 export type { MeasurementValidity } from './core/latent/validity.ts'
 export { fitEsem, type EsemOptions, type EsemFit } from './core/latent/esem.ts'
 export {
+  longitudinalInvariance,
+  type LongitudinalOptions,
+  type LongitudinalFit,
+} from './core/latent/longitudinal.ts'
+export {
+  secondOrderInvariance,
+  type SecondOrderOptions,
+  type SecondOrderFit,
+} from './core/latent/secondOrder.ts'
+export {
   fitLatentInteraction,
   type LatentInteractionOptions,
   type LatentInteractionFit,
