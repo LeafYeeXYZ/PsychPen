@@ -37,6 +37,7 @@ import {
   maxBytes,
   maxRecords,
   momentInput,
+  recordColumns,
   sampleLabel,
   type Entry,
   type Plan,
@@ -57,6 +58,12 @@ type Failure = { job: Job; message: string }
 
 function countChange(before: number | undefined, after: number) {
   return before != null && before !== after ? before + ' → ' + after : after
+}
+
+function RecordVariables({ item }: { item: Entry }) {
+  const tr = useText()
+  const names = recordColumns(item).join(tr('、', ', '))
+  return <span title={names}>{names || tr('见报告', 'See report')}</span>
 }
 
 function RowCounts({ item, comparePrevious = false }: { item: Entry; comparePrevious?: boolean }) {
@@ -84,7 +91,7 @@ function RowCounts({ item, comparePrevious = false }: { item: Entry; comparePrev
 function Summary({ item }: { item: Entry }) {
   const tr = useText()
 
-  const steps = describeSteps(item.recipe)
+  const steps = momentInput(item) ? [] : describeSteps(item.recipe)
   return (
     <details className="record-info">
       <summary>
@@ -129,11 +136,13 @@ function Comparison({ items }: { items: Entry[] }) {
   const tr = useText()
   const language = useLanguage()
 
-  const steps = items.map((item) => describeSteps(item.recipe))
+  const steps = items.some(momentInput)
+    ? undefined
+    : items.map((item) => describeSteps(item.recipe))
   return (
     <div className="comparison" aria-label={tr('两条分析对照', 'Compare two analyses')}>
       {items.map((item, i) => {
-        const changes = steps[i].filter((s, k) => steps[1 - i][k] !== s)
+        const changes = steps?.[i].filter((s, k) => steps[1 - i][k] !== s)
         return (
           <section
             key={item.id}
@@ -147,22 +156,24 @@ function Comparison({ items }: { items: Entry[] }) {
               </h3>
               <p>
                 {new Date(item.created).toLocaleString(language)} ·{' '}
-                {item.columns.join(tr('、', ', ')) || tr('见报告', 'See report')}
+                {recordColumns(item).join(tr('、', ', ')) || tr('见报告', 'See report')}
               </p>
               <RowCounts item={item} />
-              {changes.length ? (
-                changes.map((s, k) => (
-                  <p className="comparison-change" key={k}>
-                    {s}
+              {steps &&
+                changes &&
+                (changes.length ? (
+                  changes.map((s, k) => (
+                    <p className="comparison-change" key={k}>
+                      {s}
+                    </p>
+                  ))
+                ) : (
+                  <p>
+                    {steps[i].length === steps[1 - i].length
+                      ? tr('处理步骤相同', 'Identical processing steps')
+                      : tr('无其他处理步骤', 'No other steps')}
                   </p>
-                ))
-              ) : (
-                <p>
-                  {steps[i].length === steps[1 - i].length
-                    ? tr('处理步骤相同', 'Identical processing steps')
-                    : tr('无其他处理步骤', 'No other steps')}
-                </p>
-              )}
+                ))}
               <Summary item={item} />
             </div>
             <div className="record-result">
@@ -668,9 +679,7 @@ export function RecordBook({
                   <strong title={menuName(methods[x.method], language)}>
                     {menuName(methods[x.method], language)}
                   </strong>
-                  <span title={x.columns.join(tr('、', ', '))}>
-                    {x.columns.join(tr('、', ', ')) || tr('见报告', 'See report')}
-                  </span>
+                  <RecordVariables item={x} />
                   <small>
                     {isCurrent(x, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}
                     {sampleLabel(x)} · {new Date(x.created).toLocaleTimeString(language)}
@@ -732,7 +741,7 @@ export function RecordBook({
                       )}
                 </p>
                 <RowCounts item={item} comparePrevious />
-                {item.recipe.filter && (
+                {!momentInput(item) && item.recipe.filter && (
                   <p>
                     {tr('筛选', 'Filter')}　{item.recipe.filter}
                   </p>

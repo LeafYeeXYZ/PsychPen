@@ -1,3 +1,5 @@
+import type { SemMoments } from 'psychpen/sem'
+
 import { version } from '../../../package.json'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
 import type { DataRow } from '../../types'
@@ -38,12 +40,34 @@ export interface Completed extends AnalysisOutput {
   method: Method
   values: object
 }
-export function momentInput(source: Pick<Entry, 'inputRows'> | Pick<Plan, 'method' | 'values'>) {
-  if (!('method' in source) || source.method !== 'ADVANCED_SEM') return
+type SampleInput = Partial<Pick<Entry, 'method' | 'values' | 'inputRows'>>
+export function momentInput(source: SampleInput) {
+  if (source.method !== 'ADVANCED_SEM' || !source.values) return
   const { values } = source
   return 'moments' in values && typeof values.moments === 'string'
     ? values.moments.trim() || undefined
     : undefined
+}
+
+const matrices = new WeakMap<
+  SampleInput,
+  Pick<SemMoments, 'n' | 'variables'> & { raw: string; key: string }
+>()
+export function matrixInfo(source: SampleInput) {
+  const raw = momentInput(source)
+  if (!raw) return
+  // Search and each table in a report reuse the same saved matrix.
+  const cached = matrices.get(source)
+  if (cached?.raw === raw) return cached
+  const { variables, covariance, n, divisor = 'n-1', means }: SemMoments = JSON.parse(raw)
+  const key = JSON.stringify([variables, covariance, n, divisor, means])
+  const info = { raw, key, n, variables }
+  matrices.set(source, info)
+  return info
+}
+
+export function recordColumns(source: Pick<Entry, 'columns'> & SampleInput) {
+  return matrixInfo(source)?.variables ?? source.columns
 }
 
 export function sampleLabel(source: Pick<Entry, 'inputRows'>) {
@@ -62,16 +86,17 @@ export function entryOf(
 ): Entry {
   const { report, chart, tables, values, method } = result
   const id = methodId(method)
-  const moments = momentInput({ method: id, values })
+  const moments = matrixInfo({ method: id, values })
   // An analysis fitted to supplied moments never uses the active sheet's row count.
-  const inputRows = moments ? Number(JSON.parse(moments).n) : rows.length
-  const complete = columns.length
-    ? rows.reduce(
-        (sum, row) =>
-          sum + Number(columns.every((c) => Object.hasOwn(row, c) && row[c] !== undefined)),
-        0,
-      )
-    : undefined
+  const inputRows = moments?.n ?? rows.length
+  const complete =
+    !moments && columns.length
+      ? rows.reduce(
+          (sum, row) =>
+            sum + Number(columns.every((c) => Object.hasOwn(row, c) && row[c] !== undefined)),
+          0,
+        )
+      : undefined
   return {
     id: shortId(),
     study: study.id,
@@ -104,14 +129,21 @@ export function filterEntries<T extends Pick<Entry, 'method' | 'columns'>>(
   const terms = query.normalize('NFKC').trim().toLowerCase().split(/\s+/)
   if (!terms[0]) return list
   return list.filter((x) => {
-    const words = [labels[x.method], menuName(labels[x.method], 'en'), ...x.columns].map((v) =>
-      v.normalize('NFKC').toLowerCase(),
+    const words = [labels[x.method], menuName(labels[x.method], 'en'), ...recordColumns(x)].map(
+      (v) => v.normalize('NFKC').toLowerCase(),
     )
     return terms.every((q) => words.some((w) => w.includes(q)))
   })
 }
-export function isCurrent(entry: Pick<Entry, 'study' | 'revision'>, study: Study | null) {
-  return !!study && entry.study === study.id && entry.revision === study.revision
+export function isCurrent(
+  entry: Pick<Entry, 'study' | 'revision'> & SampleInput,
+  study: Study | null,
+) {
+  return (
+    !!study &&
+    entry.study === study.id &&
+    (entry.revision === study.revision || !!momentInput(entry))
+  )
 }
 export const maxRecords = 60
 export const maxBytes = 8 * 1024 * 1024

@@ -3,7 +3,7 @@ import type { SavedPlot } from '../../hooks/usePlotDrafts'
 import { reportLabel } from '../calculates/reportLabel'
 import { tx } from '../locale'
 import { menuName } from '../menu'
-import { isCurrent, momentInput, type Entry } from '../records/archive'
+import { isCurrent, matrixInfo, momentInput, type Entry } from '../records/archive'
 import { sameRecipe, type Recipe, type Study } from '../records/recipe'
 import { coefficientChart, type PublicationChart } from './linked'
 import { display, tableMarkdown, type Cell, type ResultTable, type TableStyle } from './table'
@@ -105,27 +105,14 @@ function filterKey(r: Recipe) {
       .map((f) => [f.filter, f.filter.includes('random') ? f.seed : 0]),
   )
 }
-export function checks(items: BookItem[], study: Study | null) {
-  const active = items.filter((i) => i.included)
-  const entries = Array.from(new Set(active.map((i) => i.source)))
+function sourceKey(entry: BookItem['source']) {
+  return matrixInfo(entry)?.key ?? JSON.stringify([entry.study, entry.recipe.source.digest])
+}
+
+function sheetChecks(entries: BookItem['source'][]) {
+  if (entries.length < 2) return []
   const first = entries[0]
-  if (!first) return []
   const result: string[] = []
-  const historical = entries.filter((e) => !isCurrent(e, study))
-  if (historical.length)
-    result.push(tx('含 {0} 条历史记录', 'Historical results: {0}', historical.length))
-  const unchanged = result.length
-  if (entries.some((e) => e.app !== first.app))
-    result.push(tx('软件版本不同', 'Software versions differ'))
-  if (
-    entries.some(
-      (e) =>
-        e.study !== first.study ||
-        e.recipe.source.digest !== first.recipe.source.digest ||
-        momentInput(e) !== momentInput(first),
-    )
-  )
-    result.push(tx('数据来源不同', 'Data sources differ'))
   if (entries.some((e) => filterKey(e.recipe) !== filterKey(first.recipe)))
     result.push(tx('筛选条件或种子不同', 'Filters or seeds differ'))
   for (const [kind, message] of [
@@ -150,8 +137,25 @@ export function checks(items: BookItem[], study: Study | null) {
     result.push(
       tx('筛选后行数或所选列完整数不同', 'Filtered row counts or complete-case counts differ'),
     )
-  if (entries.some((e) => !sameRecipe(e.recipe, first.recipe)) && result.length === unchanged)
+  if (entries.some((e) => !sameRecipe(e.recipe, first.recipe)) && !result.length)
     result.push(tx('数据处理步骤不同', 'Data processing steps differ'))
+  return result
+}
+
+export function checks(items: BookItem[], study: Study | null) {
+  const active = items.filter((i) => i.included)
+  const entries = Array.from(new Set(active.map((i) => i.source)))
+  const first = entries[0]
+  if (!first) return []
+  const result: string[] = []
+  const historical = entries.filter((e) => !isCurrent(e, study))
+  if (historical.length)
+    result.push(tx('含 {0} 条历史记录', 'Historical results: {0}', historical.length))
+  if (entries.some((e) => e.app !== first.app))
+    result.push(tx('软件版本不同', 'Software versions differ'))
+  if (new Set(entries.map(sourceKey)).size > 1)
+    result.push(tx('数据来源不同', 'Data sources differ'))
+  result.push(...sheetChecks(entries.filter((entry) => !momentInput(entry))))
   if (active.some((i) => i.kind === 'original'))
     result.push(
       tx(

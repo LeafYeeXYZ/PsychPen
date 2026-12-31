@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { remember, rerun } from '../src/hooks/records'
 import { useData } from '../src/hooks/useData'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/hooks/useNav'
+import { bookItems, checks, initialSettings, sections } from '../src/lib/publication/book'
 import {
   entryOf,
   filterEntries,
@@ -11,6 +12,7 @@ import {
   maxRecords,
   methodId,
   prepend,
+  recordColumns,
   type MethodId,
 } from '../src/lib/records/archive'
 import { parameters, validateForm } from '../src/lib/records/parameters'
@@ -272,19 +274,16 @@ describe('本机分析记录', () => {
     expect(storage.size).toBe(0)
     expect(state().records).toHaveLength(0)
   })
-  it('协方差模型复算不受工作表筛选影响，保留矩阵样本量', async () => {
-    const variables = ['a', 'b', 'c']
+  it('协方差模型按矩阵变量检索，复算及报告来源不受工作表设置和 JSON 排版影响', async () => {
+    const variables = ['item1', 'item2', 'item3']
+    const covariance = [
+      [1, 0.5, 0.4],
+      [0.5, 1, 0.5],
+      [0.4, 0.5, 1],
+    ]
     const values = {
       models: JSON.stringify([{ estimator: 'ML', factors: { F: variables } }]),
-      moments: JSON.stringify({
-        n: 200,
-        variables,
-        covariance: [
-          [1, 0.5, 0.4],
-          [0.5, 1, 0.5],
-          [0.4, 0.5, 1],
-        ],
-      }),
+      moments: JSON.stringify({ n: 200, variables, covariance }),
     }
     const study = state().study
     if (!study) throw new Error('未加载测试数据')
@@ -294,15 +293,37 @@ describe('本机分析记录', () => {
       signal(),
     )
     const [plan] = readSteps(writeSteps([first]), study.recipe.source)
+    expect(plan.values).toMatchObject({ moments: values.moments })
+    await state().updateData(
+      state().dataCols.map((c) => (c.name === 'x' ? { ...c, missingValues: [2] } : c)),
+    )
     await state().setFilterExpression(':::x::: > 9')
     expect(state().dataRows).toHaveLength(0)
-    const replay = await rerun(plan, false, signal(), first)
+    const original = await rerun(plan, true, signal())
+    expect(original).toMatchObject({ report: first.report, values: first.values, inputRows: 200 })
+    const moments = JSON.stringify({ variables, covariance, divisor: 'n-1', n: 200 }, null, 2)
+    const replay = await rerun(
+      { ...plan, values: { ...plan.values, moments } },
+      false,
+      signal(),
+      first,
+    )
     expect(replay).toMatchObject({
       columns: [],
       inputRows: 200,
       report: first.report,
       previous: { inputRows: 200 },
     })
+    expect(recordColumns(first)).toEqual(variables)
+    expect(filterEntries(state().records, 'ＩＴＥＭ１ item3')).toEqual([replay, original, first])
+    expect(isCurrent(first, state().study)).toBe(true)
+    const items = bookItems([first, replay])
+    expect(checks(items, state().study)).toEqual(checks(bookItems([first]), study))
+    const notes = sections(items, initialSettings, state().study)
+      .flatMap((item) => item.notes)
+      .join(' ')
+    expect(notes).toContain('样本协方差矩阵，N = 200')
+    expect(notes).not.toMatch(/历史结果|筛选后/)
   })
   it('导入时阻止数据被替换、值类型变化、行序变化、未知方法与不兼容结构', async () => {
     remember(report, 'assistant', signal())

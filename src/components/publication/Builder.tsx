@@ -26,7 +26,13 @@ import {
 } from '../../lib/publication/book'
 import { generateBook, saveBook } from '../../lib/publication/export'
 import { display, type ResultTable } from '../../lib/publication/table'
-import { isCurrent, momentInput, sampleLabel, type Entry } from '../../lib/records/archive'
+import {
+  isCurrent,
+  momentInput,
+  recordColumns,
+  sampleLabel,
+  type Entry,
+} from '../../lib/records/archive'
 import { uiText } from '../../lib/uiText'
 import { errorMessage, ResultGrid, StudySelect } from '../study/shared'
 import { Activity } from '../widgets/Activity'
@@ -279,7 +285,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 <strong>
                   {i + 1}　{v.title.trim() || bookItemName(v)}
                 </strong>
-                <span>{v.source.columns.join(tr('、', ', ')) || bookItemName(v)}</span>
+                <span>{recordColumns(v.source).join(tr('、', ', ')) || bookItemName(v)}</span>
                 <small>
                   {kinds[v.kind]} ·{' '}
                   {isCurrent(v.source, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}

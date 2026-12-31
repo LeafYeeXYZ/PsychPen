@@ -22,11 +22,13 @@ Open **Data and settings** to check the software version, variable order, group 
 - **Rerun now** uses the current settings and filter. **Rerun original steps** applies the saved processing steps to the source data without changing the workspace.
 - Check the rows left after filtering and the complete cases for the selected columns. Pairwise deletion, grouping and full information maximum likelihood can lead to different sample sizes. Use the sample size reported for each estimate.
 
+If you supplied a covariance matrix, search by its variable names. Both rerun options use the saved matrix and sample size. Changing the worksheet filter or preprocessing settings leaves these results current.
+
 ## Batch reruns and transfer
 
 Selected analyses run one at a time, oldest first. You can retry a failed analysis separately. Closing the window stops the remaining jobs. Canceling keeps completed results.
 
-Choose **Export steps** and review the preview before downloading the JSON file. It contains column names, a summary of the source data, preprocessing rules and analysis settings. Formulas, group labels and filter constants can reveal sensitive information. The file omits individual rows, reports, factor scores, posterior probabilities, conversations and API keys.
+Choose **Export steps** and review the preview before downloading the JSON file. It contains column names, a summary of the source data, preprocessing rules and analysis settings, including any covariance matrix and means you supplied. Formulas, group labels and filter constants can reveal sensitive information. The file omits individual rows, reports, factor scores, posterior probabilities, conversations and API keys.
 
 On the other device, import the **same original file**, then choose **Statistics → Analysis history → Import steps**. Column names, column order, row order, types and values must match. Review the plan before running it. Imported steps leave the current workspace settings in place.
 

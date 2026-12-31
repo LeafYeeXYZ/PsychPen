@@ -173,6 +173,55 @@ it('编排只调整副本，按勾选顺序编号，逐表说明与历史版本�
   expect(moveItem(list, list[0].key, -1)).toBe(list)
 })
 
+it('编排区分样本矩的实质差异，混排时仅在工作表记录之间比较筛选和行数', () => {
+  const sample = {
+    variables: ['a', 'b'],
+    covariance: [
+      [1, 0.5],
+      [0.5, 1],
+    ],
+    n: 200,
+    means: [1, 2],
+  }
+  function matrix(changes = {}) {
+    const values = { moments: JSON.stringify({ ...sample, ...changes }) }
+    return entryOf(
+      { method: labels.ADVANCED_SEM, values, report: 'SEM' },
+      [],
+      study,
+      rows,
+      'manual',
+    )
+  }
+  const first = matrix()
+  for (const change of [
+    { variables: ['b', 'a'] },
+    {
+      covariance: [
+        [1, 0.6],
+        [0.6, 1],
+      ],
+    },
+    { n: 201 },
+    { divisor: 'n' },
+    { means: [2, 1] },
+  ]) {
+    const warnings = checks(bookItems([first, matrix(change)]), study)
+    expect(warnings).toContain('数据来源不同')
+    expect(warnings.join('')).not.toMatch(/筛选|行数/)
+  }
+  const filtered = structuredClone(entry)
+  filtered.id = 'filtered'
+  filtered.recipe.filter = ':::Memory::: > 0'
+  filtered.inputRows -= 4
+  const mixed = checks(bookItems([first, filtered]), study)
+  expect(mixed).toContain('数据来源不同')
+  expect(mixed.join('')).not.toMatch(/筛选|行数|数据处理/)
+  const warnings = checks(bookItems([first, filtered, entry]), study).join(' ')
+  expect(warnings).toContain('筛选条件')
+  expect(warnings).toContain('行数')
+})
+
 it('屏幕、Markdown、制表符与原生 Word 同源，Word 支持中文编辑、跨页表头、文末说明和内嵌图', async () => {
   const settings = { ...style, title: '社会支持 & <投入>', note: '样本说明', stars: false }
   const parts = sections(items, settings, study)
