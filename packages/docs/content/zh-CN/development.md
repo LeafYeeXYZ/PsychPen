@@ -58,9 +58,11 @@ pnpm run dev
 ### 工作区与发布
 
 - 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
+- [CHANGELOG.md](../../../../CHANGELOG.md) 用英文逐版撰写，最新版本在前。版本号链接到 GitHub 版本对比页，后接发布日期（`YYYY-MM-DD`）。GitHub Release 复用对应版本的内容。
+- 有不兼容变更时，先在 **Breaking changes** 中说明迁移步骤。其余影响用户的变化按需归入 **Added**、**Changed**、**Fixed** 或 **Removed**。复算结果可能变化时，说明适用条件和影响。省略提交清单、内部重构和重复的导航链接。
 - 统计计算和[公开 API](https://psychpen.leaf.place/docs/zh-CN/api/)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、浏览器 Worker、报告和导出留在应用层。
 - `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，检查无 DOM 和 Node 类型时的编译结果、公开入口和运行时依赖。`node scripts/package-size.mjs` 测量按需导入的体积。
-- 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的许可文件版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
+- 同步更新根目录和统计包的版本、包内 README 的许可文件版本链接、英文引用及双语文档。为发布提交创建与两处版本一致的附注标签 `vX.Y.Z`。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
 
 ### Wasm 并行计算
 

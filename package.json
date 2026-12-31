@@ -32,7 +32,6 @@
     "ci:bench": "node --conditions=psychpen-source packages/psychpen/benchmarks/compare.mjs",
     "ci:release": "node scripts/check-release.mjs && pnpm run ci && pnpm run ci:browser && pnpm run ci:accuracy && pnpm run ci:bench && cf deploy --dry-run --prebuilt --mode production",
     "docs:build": "node packages/docs/build.mjs",
-    "release:create": "commit-and-tag-version",
     "release:push": "git push --follow-tags origin main",
     "deploy:check": "vp build && cf deploy --dry-run --prebuilt --mode production",
     "deploy": "vp build && cf deploy --prebuilt --mode production",
@@ -73,7 +72,6 @@
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "cf": "^1.1.0",
-    "commit-and-tag-version": "^13.6.0",
     "openai": "^7.77.0",
     "playwright": "1.62.1",
     "tailwindcss": "^4.3.5",
@@ -84,29 +82,5 @@
   "engines": {
     "node": ">=24.22.0"
   },
-  "packageManager": "pnpm@12.29.0",
-  "commit-and-tag-version": {
-    "types": [
-      {
-        "type": "feat",
-        "section": "Features"
-      },
-      {
-        "type": "fix",
-        "section": "Bug Fixes"
-      },
-      {
-        "type": "refactor",
-        "section": "Refactoring"
-      },
-      {
-        "type": "perf",
-        "section": "Improvements"
-      }
-    ],
-    "bumpFiles": [
-      "package.json",
-      "packages/psychpen/package.json"
-    ]
-  }
+  "packageManager": "pnpm@12.29.0"
 }

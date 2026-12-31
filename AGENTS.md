@@ -3,7 +3,7 @@
 - Write commit subjects and bodies in English. Use Conventional Commits with an optional scope, e.g. `feat(stats): add a public correlation API`.
 - Keep statistical algorithms in `packages/psychpen`. The web app handles interface state, browser Workers, reports and exports.
 - Follow the [Wasm parallelism rules](packages/docs/content/development.md#wasm-parallelism). Give each Worker its own Wasm instance and linear memory. Choose up to 8 compute threads per analysis based on workload, available cores and memory. Preserve synchronous APIs, seeded results and single-threaded fallbacks.
-- Keep the web interface and user documentation bilingual. Use English for citations.
+- Keep the web interface and user documentation bilingual. Use English for citations and [release notes](packages/docs/content/development.md#workspace-and-releases).
 - [Write for the reader](packages/docs/content/development.md#writing). Cut repetition, filler, boilerplate disclaimers and work logs. Introduce core capabilities in READMEs. Put operating instructions in the guide.
 - Link READMEs to the online guides. Maintain [documentation navigation](packages/docs/content/development.md#documentation) only on the site.
 - Generate the API reference solely from public exports and JSDoc. Keep the index concise. Document every public API, member, overload, parameter and type parameter, including callback parameters.

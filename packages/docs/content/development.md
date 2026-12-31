@@ -11,9 +11,11 @@ pnpm run dev
 ## Workspace and releases
 
 - Write commit subjects and bodies in English. Follow Conventional Commits, for example `feat(stats): add a public correlation API`.
+- Write [CHANGELOG.md](../../../CHANGELOG.md) entries by hand in English, newest first. Link each version to its GitHub comparison and append the release date (`YYYY-MM-DD`). Reuse the entry for the GitHub Release.
+- List any **Breaking changes** first, with migration steps. Group other user-facing changes under **Added**, **Changed**, **Fixed** or **Removed** as needed. Explain when rerunning an analysis can change results. Omit commit lists, internal refactors and repeated navigation links.
 - Keep numerical code and [public entry points](https://psychpen.leaf.place/docs/api/) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, browser Workers, reports and exports stay in the app.
 - Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and verifies public exports and runtime dependencies. `node scripts/package-size.mjs` measures minified imports.
-- Keep both package versions and the Git tag in sync. Update the versioned license links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
+- Update both package versions, the versioned license links in the package README, the English citation and the bilingual documentation. Tag the release commit with an annotated `vX.Y.Z` tag matching both versions. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
 
 ### Wasm parallelism
 
