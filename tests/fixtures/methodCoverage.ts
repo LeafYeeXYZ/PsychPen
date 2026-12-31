@@ -8,6 +8,9 @@ type Coverage = [
   ...otherApis: Api[],
 ]
 
+// The library-only bootstrap callback has no fixed estimator for a public benchmark.
+// See packages/psychpen/tests/precision/bootstrap.py for fixed-draw checks.
+
 // Use saved method IDs so a display-name change cannot silently drop coverage.
 export const methodCoverage: Record<Method, Coverage> = {
   DESCRIPTION: [['Describe', 'Extended'], 'describe', 'extendedDescriptives'],

@@ -26,6 +26,7 @@ export {
   standardize,
 } from './core/base.ts'
 
+export { bootstrap, type BootstrapOptions, type BootstrapResult } from './core/bootstrap.ts'
 export { uniqueVariables, encodeGroups, sortGroupLabels, type Observation } from './core/groups.ts'
 export { kmeans1d } from './core/kmeans.ts'
 

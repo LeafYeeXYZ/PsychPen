@@ -129,6 +129,12 @@ export function seedValue(seed: number) {
   return seed
 }
 
+export function checkBootstrap(B: number, seed: number) {
+  seedValue(seed)
+  if (!Number.isInteger(B) || B < 100 || B > 100000)
+    throw new RangeError(tx('重抽样次数应为 100 至 100000', 'Use 100–100,000 bootstrap samples'))
+}
+
 export function isMatrix(data: number[] | number[][]): data is number[][] {
   return Array.isArray(data[0])
 }

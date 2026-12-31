@@ -1,5 +1,8 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import {
+  bootstrap,
+  mean,
+  type BootstrapResult,
   twoProportionTest,
   kendall,
   extendedDescriptives,
@@ -25,6 +28,7 @@ import {
 } from 'psychpen'
 import { factorialRepeatedMeasuresAnova, type FactorialOptions } from 'psychpen/anova'
 import {
+  type BootstrapOptions,
   boxSummary,
   densityCurve,
   histogram,
@@ -36,6 +40,13 @@ import {
 } from 'psychpen/descriptive'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { cfa, sem } from 'psychpen/sem'
+
+const bootstrapOptions: BootstrapOptions = { samples: 200, seed: 3, confidence: 0.9, method: 'bca' }
+export const interval: BootstrapResult = bootstrap(
+  [1, 2, 4, 8, 16, 32, 64, 128],
+  mean,
+  bootstrapOptions,
+)
 
 export const foundations = [
   pointBiserial([1, 2, 3], [0, 1, 1]).n,

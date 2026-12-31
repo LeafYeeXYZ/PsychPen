@@ -36,6 +36,27 @@ const { mean, sd } = describe([72, 78, 84])
 console.log(mean, sd)
 ```
 
+Use `bootstrap` for a mean or a custom statistic. The default is a 95% percentile interval from 1,000 resamples. This example uses 5,000 resamples for a BCa interval around the mean change. Each row holds one person’s measurements, keeping the pair together during resampling.
+
+```js
+import { bootstrap, mean } from 'psychpen'
+
+const pairs = [
+  [12, 15],
+  [11, 10],
+  [8, 12],
+  [9, 11],
+  [14, 15],
+  [10, 16],
+]
+const { estimate, se, bias, ci } = bootstrap(
+  pairs,
+  (sample) => mean(sample.map(([before, after]) => after - before)),
+  { samples: 5000, confidence: 0.95, method: 'bca', seed: 2026 },
+)
+console.log(estimate, se, bias, ci)
+```
+
 Import common functions directly from [`psychpen`](https://psychpen.leaf.place/docs/api/modules/psychpen/). See the [API reference](api.md) for module paths, parameters and return values.
 
 [Software citation](../../../README.md#citation)

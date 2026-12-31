@@ -10,6 +10,7 @@
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `describe`             | Summarize one column with the sample size, mean, sample standard deviation and quartiles.                                                                                |
 | `extendedDescriptives` | Use `percentiles` (0–100) for quantiles and `scores` for percentile ranks. Also returns the mean SE and t interval, IQR, CV, unscaled MAD, skewness and excess kurtosis. |
+| `bootstrap`            | Get the estimate, standard error, bias and two-sided interval for a custom statistic. Use the percentile (default), basic or BCa method.                                 |
 | `kmeans1d`             | Split one variable into `k` groups without separating ties. Labels start at 0 for the lowest group mean and follow the input order.                                      |
 | `frequencies`          | Count categories in a `Map` in order of first appearance. Optional weights must be nonnegative integer counts.                                                           |
 | `goodnessOfFit`        | Compare observed counts with expected proportions using Pearson’s χ². Categories have equal expected proportions unless you supply positive weights.                     |

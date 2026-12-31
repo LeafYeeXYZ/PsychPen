@@ -18,7 +18,14 @@ import { mediationPaths } from './core/mediation/paths.ts'
 import { SimpleMediationModel } from './core/mediation/simple.ts'
 import { generator } from './distributions.ts'
 import { tx } from './locale.ts'
-import { checkAlpha, columns, groupCodes, seedValue, type Group, vector } from './validation.ts'
+import {
+  checkAlpha,
+  checkBootstrap,
+  columns,
+  groupCodes,
+  type Group,
+  vector,
+} from './validation.ts'
 
 /**
  * Covariates and resampling settings shared by multiple and moderated mediation.
@@ -52,11 +59,6 @@ interface BootstrapOptions {
   onProgress?: (done: number, total: number) => void
 }
 
-function draws(B: number, seed: number) {
-  seedValue(seed)
-  if (!Number.isInteger(B) || B < 100 || B > 100000)
-    throw new RangeError(tx('重抽样次数应为 100 至 100000', 'Use 100–100,000 bootstrap samples'))
-}
 function estimateCI([estimate, se, low, high]: number[]) {
   const ci: [number, number] = [low, high]
   return { estimate, se, ci }
@@ -105,7 +107,7 @@ export function mediation(
 ) {
   columns([x, m, y], 3, 4)
   checkAlpha(alpha)
-  if (bootstrap !== 0) draws(bootstrap, seed)
+  if (bootstrap !== 0) checkBootstrap(bootstrap, seed)
   const model = new SimpleMediationModel(x, m, y)
   return {
     a: model.a,
@@ -158,7 +160,7 @@ export function multipleMediation(
     seed = 2026,
     onProgress,
   } = options
-  draws(B, seed)
+  checkBootstrap(B, seed)
   const nM = mediators.length
   if (!nM || (serial && nM > 8))
     throw new RangeError(
@@ -249,7 +251,7 @@ export function moderatedMediation(
     reference,
     onProgress,
   } = options
-  draws(B, seed)
+  checkBootstrap(B, seed)
   if (stage !== 'first' && stage !== 'second')
     throw new RangeError(tx('请选择调节阶段', 'Choose first or second stage'))
   const first = stage === 'first'

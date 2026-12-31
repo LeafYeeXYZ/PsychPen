@@ -46,6 +46,9 @@ export {
   compareCorrelations,
 } from './correlation.ts'
 export {
+  bootstrap,
+  type BootstrapOptions,
+  type BootstrapResult,
   extendedDescriptives,
   type ExtendedDescriptiveOptions,
   describe,
