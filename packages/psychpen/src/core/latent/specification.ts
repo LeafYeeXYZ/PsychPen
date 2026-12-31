@@ -383,7 +383,14 @@ export function compile(spec: Specification, variables: string[], sample: Moment
     for (const [k, i] of block.entries()) {
       const base: SemTerm = { lhs: names[a], op: '=~', rhs: names[i] }
       if (!unit && k === 0) base.fixed = 1
-      loadings.push(add(base, 'path', i, a, seen.has(i) ? 0 : starts.load[i] * scale))
+      // A fully overlapping orthogonal factor cannot move from all-zero loadings.
+      // Split the starting variance on the item's scale, respecting explicit starts.
+      let initialLoading = seen.has(i) ? 0 : starts.load[i] * scale
+      if (unit && model.orthogonal && parents[i].length > 1) {
+        const sign = sample.cov[i][block[0]] < 0 ? -1 : 1
+        initialLoading = sign * Math.sqrt(sample.cov[i][i]) * (seen.has(i) ? 0.35 : 0.55)
+      }
+      loadings.push(add(base, 'path', i, a, initialLoading))
       seen.add(i)
     }
   }

@@ -375,3 +375,4 @@ export {
 } from './core/latent/advanced.ts'
 export type { SemModel, SemTerm } from './core/latent/specification.ts'
 export type { SemDiagnostics } from './core/latent/diagnostics.ts'
+export { measurementModel, type MeasurementOptions } from './core/latent/measurement.ts'

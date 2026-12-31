@@ -133,6 +133,8 @@ export {
   sem,
   fitSem,
   compareSem,
+  measurementModel,
+  type MeasurementOptions,
   type SemDiagnostics,
   type SemModel,
   type SemTerm,
