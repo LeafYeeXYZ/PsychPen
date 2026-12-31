@@ -36,6 +36,12 @@ Select a categorical variable to see counts and percentages. Leave the frequency
 
 To test a proposed distribution, choose equal proportions or specify a positive weight for each category. For a 1∶2∶1 ratio, enter 1, 2 and 1. Include expected categories with no observations. Inspect the expected counts and Pearson residuals to see which categories contribute most to χ². Cohen’s w describes the size of the discrepancy.
 
+### Exact binomial test
+
+To test whether a pass rate exceeds 60%, select the binary outcome, enter the raw value for a pass, set the null proportion to 0.6 and choose the right tail. Leave the count column blank for individual records. Use nonnegative integer counts for aggregated data. You can enter an unobserved target value if nobody passed.
+
+The report gives the event count, proportion, exact p-value and Clopper–Pearson confidence interval. The two-sided test sums the probabilities of outcomes no more likely than the observed count under the null. The two-sided interval uses equal tails, so the two criteria can disagree near the cutoff. See [R: binom.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html).
+
 ### Crosstabs and χ² test of independence
 
 Put the grouping variable in rows and the outcome in columns. For example, read row percentages to compare pass rates across groups. Check the observed and expected counts alongside Pearson’s χ² and Cramér’s V.
@@ -151,6 +157,12 @@ Tied observations receive average ranks. A difference in ranks can reflect diffe
 ### Mann–Whitney U test
 
 Select a numeric outcome and a grouping column for two independent groups. U refers to the first group, A. A positive rank-biserial correlation means that observations in A tend to be higher. The test uses the exact distribution when both groups have fewer than 50 observations.
+
+### Sign test
+
+Compare one column with a fixed value or select two paired columns. With posttest first and pretest second, positive signs indicate increases and negative signs indicate decreases. Only complete cases enter the counts. Ties are counted separately. Choose the right tail to test whether increases are more frequent.
+
+The test uses direction alone. The proportion and its interval refer to positive signs among nonzero differences, with a null proportion of 0.5. If all observations tie, no differences remain to test.
 
 ### Wilcoxon signed-rank test
 

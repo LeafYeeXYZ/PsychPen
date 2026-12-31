@@ -29,6 +29,25 @@ from common import (
 from mpmath import mp
 
 
+def binomial(x, n, p):
+    # Enumerate masses with integer weights, including all equally likely outcomes.
+    a, b = p.as_integer_ratio()
+    weights = [comb(n, i) * a**i * (b - a)**(n - i) for i in range(n + 1)]
+    prob = mp.mpf(sum(w for w in weights if w <= weights[x])) / b**n
+
+    def lower(k):
+        lo, hi = mp.mpf(0), mp.mpf(1)
+        for _ in range(mp.prec):
+            mid = (lo + hi) / 2
+            if mp.betainc(k, n - k + 1, 0, mid, regularized=True) < mp.mpf(".025"):
+                lo = mid
+            else:
+                hi = mid
+        return (lo + hi) / 2
+
+    return [mp.mpf(x) / n, prob, lower(x), 1 - lower(n - x)]
+
+
 def counts():
     _, v = sample("Vocab")
     c = Counter(v)
@@ -82,6 +101,7 @@ def counts():
     g, h, *_ = sample("NeuroCog")
     n = len(g)
     sizes = Counter(g)
+    record("Binomial", binomial(int(sum(h)), n, 0.6), ["lower", "upper"])
     sex = Counter(h)
     f = sum(mp.mpf(3 * k - n) ** 2 / (3 * n) for k in sizes.values())
     table = Counter(zip(g, h))
@@ -137,6 +157,9 @@ def tests():
     s = mp.sqrt(mp.mpf(m * n) / 12 * (m + n + 1 - mp.mpf(ties(a + b)) / ((n + m) * (n + m - 1))))
     record("MannWhitney", [U, normalp((abs(U - mp.mpf(n * m) / 2) - mp.mpf(".5")) / s)], ["p"])
     vals = [y for y in diff(*sample("WordMemory")) if y]
+    positives = sum(v > 0 for v in vals)
+    signs = [positives, len(vals) - positives, len(sample("WordMemory")[0]) - len(vals)]
+    record("Sign", signs + binomial(positives, len(vals), 0.5), ["lower", "upper"])
     rank = [int(2 * i) for i in ranks(list(map(abs, vals)))]
     pos = sum(i for i, y in zip(rank, vals) if y > 0)
     sums = [0]

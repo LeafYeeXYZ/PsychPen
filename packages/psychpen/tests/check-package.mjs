@@ -70,13 +70,14 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
+  for (const p of output.exactTests) assert(Math.abs(p - 0.125) < 1e-12)
   assert.deepEqual(output.anova, [
     [4, 4, 4],
     [2, 2, 2],

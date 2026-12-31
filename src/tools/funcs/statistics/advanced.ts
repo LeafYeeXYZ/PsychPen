@@ -15,6 +15,7 @@ import { analysis, column } from './analysis'
 
 const correction = z.enum(adjustments).default('holm')
 const alternative = z.enum(alternatives).default('two.sided')
+const exactOptions = { alternative, alpha: z.number().gt(0).lt(1).default(0.05) }
 const count = column.optional().describe('汇总表指定非负整数频数列，原始记录省略')
 const controls = z.array(column).optional().describe('数值型协变量，分类控制变量应先做虚拟编码')
 const seed = z.number().int().min(0).max(2147483647).default(2026)
@@ -57,6 +58,32 @@ export const additionalTools = [
     }),
     (values) => ({ values, numeric: values.count ? [values.count] : [], group: values.variable }),
     async (values, { rows }) => (await categorical()).frequencyReport(rows, values),
+  ),
+  analysis(
+    Funcs.BINOMIAL,
+    methods.BINOMIAL,
+    '二分类结果的单样本比例精确检验。event 填目标类别的原始值，proportion 填假设比例。',
+    z.strictObject({
+      variable: column,
+      event: column,
+      count,
+      proportion: z.number().min(0).max(1).default(0.5),
+      ...exactOptions,
+    }),
+    (values) => ({ values, numeric: values.count ? [values.count] : [], group: values.variable }),
+    async (values, { rows }) => (await categorical()).binomialReport(rows, values),
+  ),
+  analysis(
+    Funcs.SIGN_TEST,
+    methods.SIGN_TEST,
+    '一列与检验值 expect 比较，或配对两列按第一列减第二列比较。剔除相等的记录。',
+    z.strictObject({
+      variables: z.array(column).min(1).max(2),
+      expect: z.number().optional(),
+      ...exactOptions,
+    }),
+    byVariables,
+    async (values, { rows }) => (await categorical()).signReport(rows, values),
   ),
   analysis(
     Funcs.CROSS_TAB,

@@ -5,6 +5,7 @@
 export const STATISTICS_SUB_PAGES_LABELS = {
   DESCRIPTION: '描述统计',
   FREQUENCY: '频数与 χ² 拟合优度检验',
+  BINOMIAL: '精确二项检验',
   CROSS_TAB: '交叉表与 χ² 独立性检验',
   MCNEMAR: 'McNemar 配对检验',
   SHAPIRO: 'Shapiro–Wilk 正态性检验',
@@ -25,6 +26,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   ANCOVA: '协方差分析 (ANCOVA)',
   MANOVA: '多元方差分析 (MANOVA)',
   MANN_WHITNEY: 'Mann–Whitney U 检验',
+  SIGN_TEST: '符号检验',
   WILCOXON: 'Wilcoxon 符号秩检验',
   KRUSKAL_WALLIS: 'Kruskal–Wallis H 检验',
   FRIEDMAN: 'Friedman 检验',
@@ -75,6 +77,13 @@ export const catalog: Record<
     summary: '类别占比与预期分布',
     aliases: 'frequency 卡方 chi square 拟合优度',
     enSummary: 'Compare counts with an expected distribution',
+  },
+  [labels.BINOMIAL]: {
+    title: 'Exact binomial test',
+    group: '描述与频数',
+    summary: '检验二分类结果中某一类的比例',
+    aliases: '单样本比例检验 通过率 成功率 binom.test proportion',
+    enSummary: 'Compare a binary event rate with a specified proportion',
   },
   [labels.CROSS_TAB]: {
     title: 'Crosstabs and χ² test of independence',
@@ -187,6 +196,13 @@ export const catalog: Record<
     summary: '两个独立样本的秩和检验',
     aliases: '两独立 非参数 wilcoxon',
     enSummary: 'Compare ranks in two independent groups',
+  },
+  [labels.SIGN_TEST]: {
+    title: 'Sign test',
+    group: '秩检验',
+    summary: '比较高于和低于检验值的人数，或配对变化的方向',
+    aliases: '单样本 配对 正负号 非参数 前后测',
+    enSummary: 'Compare counts above and below a value or count paired increases and decreases',
   },
   [labels.WILCOXON]: {
     title: 'Wilcoxon signed-rank test',

@@ -107,6 +107,11 @@ export function cases(p, data) {
     return [v.chiSquare, v.df, v.p, v.cramersV]
   })
   add('Fisher', 'VerbAgg', 'p', () => [p.fisherExact(binary)])
+  const successes = male.reduce((a, b) => a + b)
+  add('Binomial', 'NeuroCog', 'proportion p lower upper', () => {
+    const v = p.binomialTest(successes, male.length, 0.6)
+    return [v.proportion, v.p, ...v.ci]
+  })
   add('McNemar', 'schizophrenia2', 'chiSquare p exact', () => {
     const v = p.mcnemar(paired[0][1], paired[1][0])
     return [v.chi, v.p, v.exact]
@@ -214,6 +219,10 @@ export function cases(p, data) {
     return [v.value, ...fTest(v)]
   })
   add('MannWhitney', 'NeuroCog', 'U p', () => rank(p.mannWhitney(controls, patients)))
+  add('Sign', 'WordMemory', 'positive negative zero proportion p lower upper', () => {
+    const { positive, negative, ties, test } = p.signTest(common, rare)
+    return [positive, negative, ties, test.proportion, test.p, ...test.ci]
+  })
   add('Wilcoxon', 'WordMemory', 'V p', () => rank(p.wilcoxon(common, rare)))
   add('Kruskal', 'NeuroCog', 'H p', () => rank(p.kruskalWallis(byGroup)))
   add('Friedman', 'VocabGrowth', 'chiSquare p', () => rank(p.friedman(growth)))

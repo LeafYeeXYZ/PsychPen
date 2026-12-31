@@ -1,3 +1,4 @@
+export { signTest, type SignTestResult } from './core/nonparam/binomial.ts'
 import { fisherExact as exactTable } from './core/nonparam/rank.ts'
 export { ranks, spearman as spearmanRanks } from './core/nonparam/rank.ts'
 export * from './core/nonparam/rankTests.ts'

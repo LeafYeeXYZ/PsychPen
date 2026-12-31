@@ -47,27 +47,34 @@ export function TestInputs() {
       >
         <NumberInput className="w-full!" placeholder={tr('请输入检验值', 'Enter the test value')} />
       </Field>
-      <Field label={tr('检验方向和显著性水平', 'Alternative and significance level')}>
-        <div className="field-row">
-          <Field
-            compact
-            name="alternative"
-            rules={[{ required: true, message: tr('请选择检验方向', 'Choose the test direction') }]}
-          >
-            <Select
-              placeholder={tr('请选择检验方向', 'Choose the test direction')}
-              aria-label={tr('检验方向', 'Alternative')}
-              options={[
-                { value: 'two.sided', label: tr('双尾检验', 'Two-tailed') },
-                { value: 'less', label: tr('左尾（＜）', 'Left-tailed (<)') },
-                { value: 'greater', label: tr('右尾（＞）', 'Right-tailed (>)') },
-              ]}
-            />
-          </Field>
-          <span className="field-addon text-nowrap">α =</span>
-          <SignificanceInput />
-        </div>
-      </Field>
+      <TestDirection />
     </>
+  )
+}
+
+export function TestDirection() {
+  const tr = useText()
+  return (
+    <Field label={tr('检验方向和显著性水平', 'Alternative and significance level')}>
+      <div className="field-row">
+        <Field
+          compact
+          name="alternative"
+          rules={[{ required: true, message: tr('请选择检验方向', 'Choose the test direction') }]}
+        >
+          <Select
+            placeholder={tr('请选择检验方向', 'Choose the test direction')}
+            aria-label={tr('检验方向', 'Alternative')}
+            options={[
+              { value: 'two.sided', label: tr('双尾检验', 'Two-tailed') },
+              { value: 'less', label: tr('左尾（＜）', 'Left-tailed (<)') },
+              { value: 'greater', label: tr('右尾（＞）', 'Right-tailed (>)') },
+            ]}
+          />
+        </Field>
+        <span className="field-addon text-nowrap">α =</span>
+        <SignificanceInput />
+      </div>
+    </Field>
   )
 }

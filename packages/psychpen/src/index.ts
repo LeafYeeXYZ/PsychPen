@@ -13,7 +13,14 @@ export {
   ancova,
   manova,
 } from './anova.ts'
-export { frequencies, goodnessOfFit, chiSquare, mcnemar } from './categorical.ts'
+export {
+  binomialTest,
+  type BinomialTestResult,
+  frequencies,
+  goodnessOfFit,
+  chiSquare,
+  mcnemar,
+} from './categorical.ts'
 export { pearson, spearman, partialCorrelation, compareCorrelations } from './correlation.ts'
 export {
   describe,
@@ -68,7 +75,16 @@ export {
 export { linearMixedModel, type MixedOptions } from './mixed.ts'
 export { power, type PowerOptions } from './power.ts'
 export { latentProfiles, type ProfileOptions } from './profiles.ts'
-export { mannWhitney, wilcoxon, kruskalWallis, friedman, ranks, fisherExact } from './ranks.ts'
+export {
+  signTest,
+  type SignTestResult,
+  mannWhitney,
+  wilcoxon,
+  kruskalWallis,
+  friedman,
+  ranks,
+  fisherExact,
+} from './ranks.ts'
 export {
   linearRegression,
   fitTrend,

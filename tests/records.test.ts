@@ -63,6 +63,8 @@ const examples: Record<MethodId, object> = {
   SHAPIRO: pair,
   PARTIAL_CORRELATION: { ...pair, controls: ['w'] },
   CORRELATION_DIFFERENCE: { x: 'x', y: 'y', group: 'g' },
+  BINOMIAL: { variable: 'g', event: '1', proportion: 0.4 },
+  SIGN_TEST: pair,
   MCNEMAR: pair,
   KAPPA: pair,
   ICC: pair,

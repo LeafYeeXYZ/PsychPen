@@ -44,6 +44,12 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.CORRELATION_DIFFERENCE]: lazy(() =>
     research().then((m) => ({ default: m.CorrelationDifference })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.BINOMIAL]: lazy(() =>
+    group().then((m) => ({ default: m.Binomial })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.SIGN_TEST]: lazy(() =>
+    group().then((m) => ({ default: m.SignTest })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.MCNEMAR]: lazy(() =>
     research().then((m) => ({ default: m.McNemar })),
   ),

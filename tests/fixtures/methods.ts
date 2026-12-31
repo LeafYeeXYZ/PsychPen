@@ -22,6 +22,10 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: { variable: 'Dx', kind: 'uniform' },
   },
+  [labels.BINOMIAL]: {
+    sample: 'NeuroCog',
+    parameters: { variable: 'Sex', event: 'Male', proportion: 0.6 },
+  },
   [labels.CROSS_TAB]: {
     sample: 'NeuroCog',
     parameters: { row: 'Sex', column: 'Dx' },
@@ -101,6 +105,10 @@ export const methodCases = {
   [labels.MANN_WHITNEY]: {
     sample: 'NeuroCog',
     parameters: { value: 'Memory', group: 'Sex' },
+  },
+  [labels.SIGN_TEST]: {
+    sample: 'VocabGrowth',
+    parameters: { variables: ['grade9', 'grade8'] },
   },
   [labels.WILCOXON]: {
     sample: 'VocabGrowth',

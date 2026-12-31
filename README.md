@@ -38,7 +38,7 @@ In the [web app](https://psychpen.leaf.place), import your own data or choose fr
 
 ## Performance
 
-After warm-up on an Apple M3, PsychPen was **faster than R in all 81 tests** across 22 public datasets, with a median speedup of **21.9×**. The median speedup over webR was **126×** across 79 tests (excluding BIG5).
+After warm-up on an Apple M3, PsychPen was **faster than R in all 83 tests** across 22 public datasets, with a median speedup of **21.6×**. The median speedup over webR was **116×** across 81 tests (excluding BIG5).
 
 PsychPen automatically enables [**GPU acceleration**](https://psychpen.leaf.place/docs/benchmarks/#webgpu-on-large-samples) for large samples when supported. On BIG5 (N = 19,718), enabling GPU acceleration yielded speedups of **3.55×** for ordinal CFA (WLSMV) and **2.10×** for latent profile analysis.
 
@@ -48,16 +48,16 @@ PsychPen automatically enables [**GPU acceleration**](https://psychpen.leaf.plac
 
 PsychPen sets an **error limit of 10⁻¹²** for all continuous statistics.
 
-The 81 tests across 22 public datasets yielded 2,202 statistical results. **Every PsychPen result met its error limit** when compared with [**independent reference values**](https://psychpen.leaf.place/docs/benchmarks/#independent-references). We computed these values using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits.
+The 83 tests across 22 public datasets yielded 2,213 statistical results. **Every PsychPen result met its error limit** when compared with [**independent reference values**](https://psychpen.leaf.place/docs/benchmarks/#independent-references). We computed these values using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits.
 
 The table below compares [pass rates](packages/psychpen/benchmarks/results/package-pass-rates.csv) for PsychPen and R using the same limits.
 
-| 81 tests           | PsychPen | R (default) | R (adjusted) |
+| 83 tests           | PsychPen | R (default) | R (adjusted) |
 | ------------------ | -------: | ----------: | -----------: |
-| All results passed |  100.00% |      76.54% |       77.78% |
-| Mean pass rate     |  100.00% |      84.72% |       86.29% |
+| All results passed |  100.00% |      77.11% |       78.31% |
+| Mean pass rate     |  100.00% |      85.09% |       86.62% |
 
-With default settings, **98.18%** of results (2,162 of 2,202) differed by at most **0.00005** between PsychPen and R. After we [adjusted R’s settings](https://psychpen.leaf.place/docs/benchmarks/#adjusted-r-settings) to improve fitting accuracy, only one absolute difference remained above this threshold (0.000491 for the scaled and shifted χ² in ordinal CFA on BIG5).
+With default settings, **98.19%** of results (2,173 of 2,213) differed by at most **0.00005** between PsychPen and R. After we [adjusted R’s settings](https://psychpen.leaf.place/docs/benchmarks/#adjusted-r-settings) to improve fitting accuracy, only one absolute difference remained above this threshold (0.000491 for the scaled and shifted χ² in ordinal CFA on BIG5).
 
 ## License
 

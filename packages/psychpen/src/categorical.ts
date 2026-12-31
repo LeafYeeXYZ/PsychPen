@@ -1,3 +1,4 @@
+export { binomialTest, type BinomialTestResult } from './core/nonparam/binomial.ts'
 export * from './core/nonparam/mcnemar.ts'
 
 import { sum } from './core/base.ts'

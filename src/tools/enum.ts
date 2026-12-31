@@ -10,6 +10,8 @@ export const Funcs = {
   SHAPIRO: 'shapiro',
   PARTIAL_CORRELATION: 'partial_correlation',
   CORRELATION_DIFFERENCE: 'correlation_difference',
+  BINOMIAL: 'binomial_test',
+  SIGN_TEST: 'sign_test',
   MCNEMAR: 'mcnemar',
   KAPPA: 'kappa',
   ICC: 'icc',

@@ -1,5 +1,13 @@
-import { countTotal, frequencies, chiSquare, goodnessOfFit } from 'psychpen/categorical'
-import { ranks, spearmanRanks } from 'psychpen/ranks'
+import {
+  type BinomialTestResult,
+  binomialTest,
+  countTotal,
+  frequencies,
+  chiSquare,
+  goodnessOfFit,
+} from 'psychpen/categorical'
+import { ranks, signTest, spearmanRanks } from 'psychpen/ranks'
+import type { Alternative } from 'psychpen/tests'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -112,6 +120,119 @@ function observations(rows: DataRow[], groups: string[], count?: string) {
         )
       : '')
   return { valid, weights, n, description }
+}
+
+type ExactOptions = { alternative?: Alternative; alpha?: number }
+
+function exactTable(
+  result: BinomialTestResult,
+  nullValue: number,
+  alternative: Alternative,
+  alpha: number,
+) {
+  const direction = { 'two.sided': '≠', less: '＜', greater: '＞' }[alternative]
+  return table(
+    [
+      'n',
+      tx('观测比例', 'Observed proportion'),
+      tx('备择假设', 'Alternative'),
+      tx('精确 p', 'Exact p'),
+      'Clopper–Pearson ' + Number((100 * (1 - alpha)).toPrecision(12)) + '% CI',
+    ],
+    [
+      [
+        result.n,
+        stat(result.proportion),
+        'π ' + direction + ' ' + nullValue,
+        probability(result.p),
+        interval(...result.ci),
+      ],
+    ],
+  )
+}
+
+export function binomialReport(
+  rows: DataRow[],
+  {
+    variable,
+    event,
+    count,
+    proportion = 0.5,
+    alternative = 'two.sided',
+    alpha = 0.05,
+  }: ExactOptions & { variable: string; event: string; count?: string; proportion?: number },
+) {
+  const { valid, weights, n, description } = observations(rows, [variable], count)
+  const counts = frequencies(
+    valid.map((row) => String(row[variable])),
+    weights,
+  )
+  if (!event || counts.size > 2 || (counts.size === 2 && !counts.has(event)))
+    throw new Error(
+      tx(
+        '请选择二分类变量，并核对目标事件的原始值。',
+        'Choose a binary variable and check the raw target value.',
+      ),
+    )
+  const successes = counts.get(event) ?? 0
+  const result = binomialTest(successes, n, proportion, alternative, alpha)
+  return [
+    tx('## 精确二项检验', '## Exact binomial test'),
+    tx(
+      '“{0}”中，{1} 次观测有 {2} 次为“{3}”，占 {4}%。',
+      'For “{0}”, {2} of {1} observations were “{3}” ({4}%).',
+      reportLabel(variable),
+      n,
+      successes,
+      reportLabel(event),
+      (result.proportion * 100).toFixed(2),
+    ),
+    exactTable(result, proportion, alternative, alpha),
+    description.trimEnd(),
+  ].join('\n\n')
+}
+
+export function signReport(
+  rows: DataRow[],
+  {
+    variables,
+    expect = 0,
+    alternative = 'two.sided',
+    alpha = 0.05,
+  }: ExactOptions & { variables: string[]; expect?: number },
+) {
+  if (variables.length < 1 || variables.length > 2)
+    throw new Error(tx('请选择一列或两列配对数据。', 'Select one column or two paired columns.'))
+  uniqueVariables(variables)
+  const [x, y] = numericColumns(rows, variables)
+  const { positive, negative, ties, test } = signTest(x, y ?? expect, alternative, alpha)
+  return [
+    tx('## 符号检验', '## Sign test'),
+    tx(
+      '“{0}”高于{1}的有 {2} 条，低于的有 {3} 条，相等的有 {4} 条。',
+      '“{0}” was higher than {1} in {2} cases, lower in {3} and equal in {4}.',
+      reportLabel(variables[0]),
+      y ? '“' + reportLabel(variables[1]) + '”' : expect,
+      positive,
+      negative,
+      ties,
+    ),
+    ...(test
+      ? [
+          exactTable(test, 0.5, alternative, alpha),
+          tx(
+            '剔除相等值后，检验正差值比例是否为 0.5。',
+            'The test compares the proportion of positive differences among nonzero differences with 0.5.',
+          ),
+        ]
+      : [
+          tx(
+            '所有差值均为零，无法进行符号检验。',
+            'All differences are zero. No signs remain to test.',
+          ),
+        ]),
+    sampleSize(x.length, rows.length).trimEnd(),
+  ].join('\n\n')
 }
 
 function sparseNote(expected: number[]) {

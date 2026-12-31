@@ -269,6 +269,7 @@ models <- function() {
   w <- d$Verbal
   age <- d$Age
   g <- factor(d$group)
+  successes <- sum(d$male)
   h <- factor(d$male)
   contrasts(g) <- contr.sum(nlevels(g))
   contrasts(h) <- contr.sum(nlevels(h))
@@ -388,6 +389,10 @@ models <- function() {
       c(fTest(test), sqrt(test$statistic / sum(cross)))
     },
     Fisher = function() fisher.test(binary)$p.value,
+    Binomial = function() {
+      fit <- binom.test(successes, length(x), p = .6)
+      c(fit$estimate, fit$p.value, fit$conf.int)
+    },
     McNemar = function() {
       test <- mcnemar.test(paired)
       c(rankTest(test), binom.test(paired[1,2], sum(paired[row(paired) != col(paired)]))$p.value)
@@ -447,6 +452,12 @@ models <- function() {
     Grades = function() summary(manova(cbind(depression, anxiety) ~ grade, data = health,
                                        contrasts = list(grade = "contr.sum")), test = "Pillai")$stats[1,2:6],
     MannWhitney = function() rankTest(wilcox.test(a,b)),
+    Sign = function() {
+      pos <- sum(words$common > words$rare)
+      neg <- sum(words$common < words$rare)
+      fit <- binom.test(pos, pos + neg)
+      c(pos, neg, nrow(words) - pos - neg, fit$estimate, fit$p.value, fit$conf.int)
+    },
     Wilcoxon = function() {
       diff <- words$common - words$rare
       rankTest(wilcox.test(diff[diff != 0]))

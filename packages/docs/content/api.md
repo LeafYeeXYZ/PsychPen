@@ -12,6 +12,7 @@
 | `kmeans1d`      | Split one variable into `k` groups without separating ties. Labels start at 0 for the lowest group mean and follow the input order.                  |
 | `frequencies`   | Count categories in a `Map` in order of first appearance. Optional weights must be nonnegative integer counts.                                       |
 | `goodnessOfFit` | Compare observed counts with expected proportions using Pearson’s χ². Categories have equal expected proportions unless you supply positive weights. |
+| `binomialTest`  | Supply the event count, total and null proportion (default 0.5). Returns the observed proportion, exact p-value and Clopper–Pearson interval.        |
 | `chiSquare`     | Test independence in a contingency table. For a 2 × 2 table, `association` also includes φ and Fisher’s two-sided exact p-value.                     |
 | `mcnemar`       | For paired binary outcomes, count changes in each direction separately. If neither occurs, the test returns `null`.                                  |
 
@@ -29,16 +30,24 @@
 
 The t tests compare a mean or mean difference with `mu` (default 0) at significance level `alpha` (default 0.05). The default `alternative` is `'two.sided'`. Use `'less'` or `'greater'` for a one-sided test.
 
-| Function           | Usage                                                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `oneSampleTTest`   | Test the population mean against `mu`.                                                                                     |
-| `independentTTest` | Compare two independent groups assuming equal variances. The difference is the mean of `x` minus the mean of `y`.          |
-| `welchTTest`       | Compare independent means without assuming equal variances. The test uses Welch–Satterthwaite degrees of freedom.          |
-| `pairedTTest`      | Test the mean of the paired differences `x − y`. Keep participants in the same order in both columns.                      |
-| `mannWhitney`      | Compare two independent groups using the first group’s U statistic. The third argument sets the test direction.            |
-| `wilcoxon`         | Test paired differences `x − y` using signed ranks. Zero differences drop out. The third argument sets the test direction. |
-| `kruskalWallis`    | Compare ranks across independent groups. Pass one array per group.                                                         |
-| `friedman`         | Compare conditions using ranks within each participant. Pass one column per condition.                                     |
+| Function           | Usage                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oneSampleTTest`   | Test the population mean against `mu`.                                                                                                         |
+| `independentTTest` | Compare two independent groups assuming equal variances. The difference is the mean of `x` minus the mean of `y`.                              |
+| `welchTTest`       | Compare independent means without assuming equal variances. The test uses Welch–Satterthwaite degrees of freedom.                              |
+| `pairedTTest`      | Test the mean of the paired differences `x − y`. Keep participants in the same order in both columns.                                          |
+| `mannWhitney`      | Compare two independent groups using the first group’s U statistic. The third argument sets the test direction.                                |
+| `signTest`         | Compare a column with a constant (default 0) or a paired column. Returns positive, negative and tied counts. With only ties, `test` is `null`. |
+| `wilcoxon`         | Test paired differences `x − y` using signed ranks. Zero differences drop out. The third argument sets the test direction.                     |
+| `kruskalWallis`    | Compare ranks across independent groups. Pass one array per group.                                                                             |
+| `friedman`         | Compare conditions using ranks within each participant. Pass one column per condition.                                                         |
+
+```ts
+import { binomialTest, signTest } from 'psychpen'
+
+const passRate = binomialTest(18, 24, 0.6, 'greater')
+const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
+```
 
 ### Analysis of variance and covariance
 

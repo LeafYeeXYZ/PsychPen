@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useId } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
@@ -6,6 +7,8 @@ import { useNav, STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNa
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { rankDirections } from '../../lib/calculates/analysisOptions'
 import {
+  binomialReport,
+  signReport,
   crossReport,
   frequencyReport,
   spearmanAnalysis,
@@ -20,6 +23,7 @@ import { rankReport, type RankOptions, type RankKind } from '../../lib/calculate
 import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
 import { Input, NumberInput } from '../controls/Inputs'
 import { FieldAction } from '../widgets/FieldAction'
+import { TestDirection } from '../widgets/TestInputs'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function Spearman() {
@@ -157,6 +161,105 @@ export function Frequency() {
         }}
       />
       <Expectations />
+    </AnalysisForm>
+  )
+}
+
+function TargetEvent() {
+  const tr = useText()
+  const id = useId()
+  const variable = useWatch<string>('variable')
+  const rows = useData((s) => s.dataRows)
+  const levels = new Set<string>()
+  if (variable) {
+    for (const row of rows) {
+      if (row[variable] !== undefined) levels.add(String(row[variable]))
+      if (levels.size > 2) break
+    }
+  }
+  return (
+    <Field
+      name="event"
+      label={tr('目标事件', 'Target event')}
+      rules={[{ required: true, message: tr('请填写目标类别', 'Enter the target category') }]}
+    >
+      <Input
+        list={id}
+        placeholder={tr('选择或输入类别原值', 'Select or enter the raw category value')}
+      />
+      <datalist id={id}>
+        {levels.size <= 2 &&
+          Array.from(levels, (value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+      </datalist>
+    </Field>
+  )
+}
+
+export function Binomial() {
+  const tr = useText()
+  return (
+    <AnalysisForm
+      calculate={binomialReport}
+      defaults={{ proportion: 0.5, alternative: 'two.sided', alpha: 0.05 }}
+    >
+      <VariableField name="variable" label={tr('二分类变量', 'Binary variable')} kind="group" />
+      <TargetEvent />
+      <Counts />
+      <Field
+        name="proportion"
+        label={tr('假设比例', 'Null proportion')}
+        rules={[{ required: true }]}
+      >
+        <NumberInput className="w-full!" min={0} max={1} step={0.01} />
+      </Field>
+      <TestDirection />
+    </AnalysisForm>
+  )
+}
+
+function SignReference() {
+  const tr = useText()
+  const variables = useWatch<string[]>('variables')
+  if (variables?.length === 2)
+    return (
+      <p className="field-note">
+        {tr(
+          '第一列大于第二列时记为正号。相等的记录不参与检验。',
+          'A positive sign means the first value exceeds the second. Ties are excluded.',
+        )}
+      </p>
+    )
+  return (
+    <Field
+      clearOnUnmount
+      name="expect"
+      label={tr('检验值', 'Test value')}
+      rules={[{ required: true }]}
+    >
+      <NumberInput className="w-full!" />
+    </Field>
+  )
+}
+
+export function SignTest() {
+  const tr = useText()
+  return (
+    <AnalysisForm
+      calculate={signReport}
+      defaults={{ expect: 0, alternative: 'two.sided', alpha: 0.05 }}
+    >
+      <VariableField
+        name="variables"
+        label={tr('单个变量或两列配对测量', 'One variable or two paired measurements')}
+        multiple
+        limit={2}
+      />
+      <SignReference />
+      <TestDirection />
     </AnalysisForm>
   )
 }

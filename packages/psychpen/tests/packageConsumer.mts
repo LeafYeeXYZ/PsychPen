@@ -1,5 +1,7 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import {
+  signTest,
+  binomialTest,
   factorialAnova,
   type RepeatedDesign,
   linearRegression,
@@ -21,6 +23,8 @@ import {
 } from 'psychpen/descriptive'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { cfa, sem } from 'psychpen/sem'
+
+export const exactTests = [binomialTest(0, 4).p, signTest([3, 4, 5, 6], 2).test?.p]
 
 export async function factorialModels() {
   const options: FactorialOptions = { marginal: ['a'] }

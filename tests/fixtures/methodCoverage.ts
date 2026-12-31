@@ -8,6 +8,7 @@ type Coverage = [benchmark: string | { reason: string }, api: Api, ...otherApis:
 export const methodCoverage: Record<Method, Coverage> = {
   DESCRIPTION: ['Describe', 'describe'],
   FREQUENCY: ['Frequency', 'frequencies', 'goodnessOfFit'],
+  BINOMIAL: ['Binomial', 'binomialTest'],
   CROSS_TAB: ['Independence', 'chiSquare'],
   MCNEMAR: ['McNemar', 'mcnemar'],
   SHAPIRO: ['Shapiro', 'shapiroWilk'],
@@ -28,6 +29,7 @@ export const methodCoverage: Record<Method, Coverage> = {
   ANCOVA: ['ANCOVA', 'ancova'],
   MANOVA: ['MANOVA', 'manova'],
   MANN_WHITNEY: ['MannWhitney', 'mannWhitney'],
+  SIGN_TEST: ['Sign', 'signTest'],
   WILCOXON: ['Wilcoxon', 'wilcoxon'],
   KRUSKAL_WALLIS: ['Kruskal', 'kruskalWallis'],
   FRIEDMAN: ['Friedman', 'friedman'],

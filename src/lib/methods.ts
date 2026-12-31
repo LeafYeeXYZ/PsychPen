@@ -31,6 +31,14 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enShape: 'One categorical column, with optional counts',
     guide: '选择分类变量，逐行数据留空频数列。可只看频数或按等比例、自定义权重做卡方拟合优度检验。',
   },
+  [labels.BINOMIAL]: {
+    ...catalog[labels.BINOMIAL],
+    shape: '一个二分类变量，可另选频数列',
+    enShape: 'One binary variable with optional counts',
+    guide: '选择二分类变量，指定目标事件和假设比例。汇总数据另选频数列。',
+    enGuide:
+      'Choose a binary column, the target event and the null proportion. Add a count column for aggregated data.',
+  },
   [labels.CROSS_TAB]: {
     enGuide:
       'Choose row and column categories. Add counts for aggregated data. A 2 × 2 table includes a two-sided Fisher exact test.',
@@ -160,6 +168,14 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     shape: '两独立组与一列有序数值',
     enShape: 'A two-level group and an ordinal or numeric outcome',
     guide: '选择一个数值列与一个有两组的分类变量，设定检验方向。',
+  },
+  [labels.SIGN_TEST]: {
+    ...catalog[labels.SIGN_TEST],
+    shape: '一列数值与检验值，或两列配对数值',
+    enShape: 'One numeric column and a test value, or two paired columns',
+    guide: '选一列与指定值比较，或按顺序选两列比较第一列与第二列。相等的记录不参与检验。',
+    enGuide:
+      'Compare one column with a test value or the first column with the second. Ties are excluded.',
   },
   [labels.WILCOXON]: {
     enGuide: 'Select two paired columns in subtraction order and specify the alternative.',
