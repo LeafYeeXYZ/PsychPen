@@ -170,110 +170,110 @@
 <g font-family="Bench, system-ui, sans-serif" style="font-variant-numeric:tabular-nums">
 <rect x="22" y="19" width="18" height="11" rx="2" fill="#1e40af"/>
 <text x="48" y="30" text-anchor="start" fill="#172554" font-size="17" font-weight="600">PsychPen</text>
-<rect x="160" y="19" width="18" height="11" rx="2" fill="#64748b"/>
+<rect x="160" y="19" width="18" height="11" rx="2" fill="#8292a8"/>
 <text x="186" y="30" text-anchor="start" fill="#172554" font-size="17" font-weight="600">R</text>
 <rect x="232" y="19" width="18" height="11" rx="2" fill="#b6c2d1"/>
 <text x="258" y="30" text-anchor="start" fill="#172554" font-size="17" font-weight="600">webR</text>
-<g><title>探索性因子分析 · bfi</title>
+<g><title>混合设计方差分析 · anorexia</title>
 <path d="M22 49L938 49" stroke="#e2e8f0"/>
-<text x="22" y="82" text-anchor="start" fill="#172554" font-size="17" font-weight="600">探索性因子分析</text>
-<text x="22" y="105" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
-<g><title>PsychPen · 2.79ms (1x)</title>
-<rect x="238" y="61" width="24.722" height="12" rx="2" fill="#1e40af"/>
-<text x="271.722" y="72.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2.79ms (1x)</text>
+<text x="22" y="82" text-anchor="start" fill="#172554" font-size="17" font-weight="600">混合设计方差分析</text>
+<text x="22" y="105" text-anchor="start" fill="#475569" font-size="15" font-weight="450">anorexia · N = 72</text>
+<g><title>PsychPen · 0.0128ms (1x)</title>
+<rect x="238" y="61" width="0.969" height="12" rx="2" fill="#1e40af"/>
+<text x="247.969" y="72.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0128ms (1x)</text>
 </g>
-<g><title>R · 8.98ms (3.22x)</title>
-<rect x="238" y="82" width="79.657" height="12" rx="2" fill="#64748b"/>
-<text x="326.657" y="93.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8.98ms (3.22x)</text>
+<g><title>R · 1.24ms (96.3x)</title>
+<rect x="238" y="82" width="93.351" height="12" rx="2" fill="#8292a8"/>
+<text x="340.351" y="93.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">1.24ms (96.3x)</text>
 </g>
-<g><title>webR · 63ms (22.6x)</title>
+<g><title>webR · 7.4ms (577x)</title>
 <rect x="238" y="103" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="114.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">63ms (22.6x)</text>
+<text x="806" y="114.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">7.4ms (577x)</text>
 </g>
 </g>
-<g><title>随机截距模型 · MathAchieve</title>
+<g><title>有序 Logistic · bfi</title>
 <path d="M22 127L938 127" stroke="#e2e8f0"/>
-<text x="22" y="160" text-anchor="start" fill="#172554" font-size="17" font-weight="600">随机截距模型</text>
-<text x="22" y="183" text-anchor="start" fill="#475569" font-size="15" font-weight="450">MathAchieve · N = 7,185</text>
-<g><title>PsychPen · 0.99ms (1x)</title>
-<rect x="238" y="139" width="7.904" height="12" rx="2" fill="#1e40af"/>
-<text x="254.904" y="150.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.99ms (1x)</text>
+<text x="22" y="160" text-anchor="start" fill="#172554" font-size="17" font-weight="600">有序 Logistic</text>
+<text x="22" y="183" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,694</text>
+<g><title>PsychPen · 1.39ms (1x)</title>
+<rect x="238" y="139" width="12.551" height="12" rx="2" fill="#1e40af"/>
+<text x="259.551" y="150.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1.39ms (1x)</text>
 </g>
-<g><title>R · 38ms (38.4x)</title>
-<rect x="238" y="160" width="303.305" height="12" rx="2" fill="#64748b"/>
-<text x="550.305" y="171.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">38ms (38.4x)</text>
+<g><title>R · 19ms (13.6x)</title>
+<rect x="238" y="160" width="170.889" height="12" rx="2" fill="#8292a8"/>
+<text x="417.889" y="171.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">19ms (13.6x)</text>
 </g>
-<g><title>webR · 70ms (70.7x)</title>
+<g><title>webR · 62ms (44.5x)</title>
 <rect x="238" y="181" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="192.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">70ms (70.7x)</text>
+<text x="806" y="192.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">62ms (44.5x)</text>
+</g>
+</g>
+<g><title>随机斜率模型 · sleepstudy</title>
+<path d="M22 205L938 205" stroke="#e2e8f0"/>
+<text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">随机斜率模型</text>
+<text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">sleepstudy · N = 180</text>
+<g><title>PsychPen · 0.0865ms (1x)</title>
+<rect x="238" y="217" width="2.014" height="12" rx="2" fill="#1e40af"/>
+<text x="249.014" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0865ms (1x)</text>
+</g>
+<g><title>R · 7.11ms (82.2x)</title>
+<rect x="238" y="238" width="165.635" height="12" rx="2" fill="#8292a8"/>
+<text x="412.635" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">7.11ms (82.2x)</text>
+</g>
+<g><title>webR · 24ms (278x)</title>
+<rect x="238" y="259" width="559" height="12" rx="2" fill="#b6c2d1"/>
+<text x="806" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">24ms (278x)</text>
 </g>
 </g>
 <g><title>调节中介 · Garcia</title>
-<path d="M22 205L938 205" stroke="#e2e8f0"/>
-<text x="22" y="238" text-anchor="start" fill="#172554" font-size="17" font-weight="600">调节中介</text>
-<text x="22" y="261" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Garcia · N = 129</text>
+<path d="M22 283L938 283" stroke="#e2e8f0"/>
+<text x="22" y="316" text-anchor="start" fill="#172554" font-size="17" font-weight="600">调节中介</text>
+<text x="22" y="339" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Garcia · N = 129</text>
 <g><title>PsychPen · 0.292ms (1x)</title>
-<rect x="238" y="217" width="10.524" height="12" rx="2" fill="#1e40af"/>
-<text x="257.524" y="228.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.292ms (1x)</text>
+<rect x="238" y="295" width="10.524" height="12" rx="2" fill="#1e40af"/>
+<text x="257.524" y="306.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.292ms (1x)</text>
 </g>
 <g><title>R · 4.03ms (13.8x)</title>
-<rect x="238" y="238" width="145.329" height="12" rx="2" fill="#64748b"/>
-<text x="392.329" y="249.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">4.03ms (13.8x)</text>
+<rect x="238" y="316" width="145.329" height="12" rx="2" fill="#8292a8"/>
+<text x="392.329" y="327.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">4.03ms (13.8x)</text>
 </g>
 <g><title>webR · 15.5ms (53.1x)</title>
-<rect x="238" y="259" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="270.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">15.5ms (53.1x)</text>
-</g>
-</g>
-<g><title>Spearman 相关 · Vocab</title>
-<path d="M22 283L938 283" stroke="#e2e8f0"/>
-<text x="22" y="316" text-anchor="start" fill="#172554" font-size="17" font-weight="600">Spearman 相关</text>
-<text x="22" y="339" text-anchor="start" fill="#475569" font-size="15" font-weight="450">Vocab · N = 30,351</text>
-<g><title>PsychPen · 0.429ms (1x)</title>
-<rect x="238" y="295" width="16.348" height="12" rx="2" fill="#1e40af"/>
-<text x="263.348" y="306.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.429ms (1x)</text>
-</g>
-<g><title>R · 6.35ms (14.8x)</title>
-<rect x="238" y="316" width="242.083" height="12" rx="2" fill="#64748b"/>
-<text x="489.083" y="327.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">6.35ms (14.8x)</text>
-</g>
-<g><title>webR · 14.7ms (34.2x)</title>
 <rect x="238" y="337" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="348.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">14.7ms (34.2x)</text>
+<text x="806" y="348.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">15.5ms (53.1x)</text>
 </g>
 </g>
-<g><title>路径分析 · NeuroCog</title>
+<g><title>多组路径分析 · NeuroCog</title>
 <path d="M22 361L938 361" stroke="#e2e8f0"/>
-<text x="22" y="394" text-anchor="start" fill="#172554" font-size="17" font-weight="600">路径分析</text>
+<text x="22" y="394" text-anchor="start" fill="#172554" font-size="17" font-weight="600">多组路径分析</text>
 <text x="22" y="417" text-anchor="start" fill="#475569" font-size="15" font-weight="450">NeuroCog · N = 242</text>
-<g><title>PsychPen · 0.0734ms (1x)</title>
-<rect x="238" y="373" width="0.54" height="12" rx="2" fill="#1e40af"/>
-<text x="247.54" y="384.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0734ms (1x)</text>
+<g><title>PsychPen · 0.256ms (1x)</title>
+<rect x="238" y="373" width="0.491" height="12" rx="2" fill="#1e40af"/>
+<text x="247.491" y="384.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.256ms (1x)</text>
 </g>
-<g><title>R · 18.1ms (246x)</title>
-<rect x="238" y="394" width="132.766" height="12" rx="2" fill="#64748b"/>
-<text x="379.766" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">18.1ms (246x)</text>
+<g><title>R · 72.5ms (284x)</title>
+<rect x="238" y="394" width="139.289" height="12" rx="2" fill="#8292a8"/>
+<text x="386.289" y="405.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">72.5ms (284x)</text>
 </g>
-<g><title>webR · 76ms (1040x)</title>
+<g><title>webR · 291ms (1140x)</title>
 <rect x="238" y="415" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="426.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">76ms (1040x)</text>
+<text x="806" y="426.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">291ms (1140x)</text>
 </g>
 </g>
-<g><title>混合设计方差分析 · anorexia</title>
+<g><title>缺失数据 CFA（FIML） · bfi</title>
 <path d="M22 439L938 439" stroke="#e2e8f0"/>
-<text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">混合设计方差分析</text>
-<text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">anorexia · N = 72</text>
-<g><title>PsychPen · 0.0128ms (1x)</title>
-<rect x="238" y="451" width="0.969" height="12" rx="2" fill="#1e40af"/>
-<text x="247.969" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">0.0128ms (1x)</text>
+<text x="22" y="472" text-anchor="start" fill="#172554" font-size="17" font-weight="600">缺失数据 CFA（FIML）</text>
+<text x="22" y="495" text-anchor="start" fill="#475569" font-size="15" font-weight="450">bfi · N = 2,800</text>
+<g><title>PsychPen · 2.44ms (1x)</title>
+<rect x="238" y="451" width="1.927" height="12" rx="2" fill="#1e40af"/>
+<text x="248.927" y="462.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">2.44ms (1x)</text>
 </g>
-<g><title>R · 1.24ms (96.3x)</title>
-<rect x="238" y="472" width="93.351" height="12" rx="2" fill="#64748b"/>
-<text x="340.351" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">1.24ms (96.3x)</text>
+<g><title>R · 180ms (73.8x)</title>
+<rect x="238" y="472" width="142.234" height="12" rx="2" fill="#8292a8"/>
+<text x="389.234" y="483.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">180ms (73.8x)</text>
 </g>
-<g><title>webR · 7.4ms (577x)</title>
+<g><title>webR · 709ms (290x)</title>
 <rect x="238" y="493" width="559" height="12" rx="2" fill="#b6c2d1"/>
-<text x="806" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">7.4ms (577x)</text>
+<text x="806" y="504.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">709ms (290x)</text>
 </g>
 </g>
 <g><title>有序题 CFA（WLSMV） · BIG5</title>
@@ -285,7 +285,7 @@
 <text x="265.585" y="540.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">500ms (1x)</text>
 </g>
 <g><title>R · 8040ms (16.1x)</title>
-<rect x="238" y="550" width="299.095" height="12" rx="2" fill="#64748b"/>
+<rect x="238" y="550" width="299.095" height="12" rx="2" fill="#8292a8"/>
 <text x="546.095" y="561.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">8040ms (16.1x)</text>
 </g>
 <g><title>webR · 15000ms (30.1x)</title>
@@ -302,7 +302,7 @@
 <text x="303.742" y="618.5" text-anchor="start" fill="#1e40af" font-size="16" font-weight="700">1150ms (1x)</text>
 </g>
 <g><title>R · 4840ms (4.2x)</title>
-<rect x="238" y="628" width="238.305" height="12" rx="2" fill="#64748b"/>
+<rect x="238" y="628" width="238.305" height="12" rx="2" fill="#8292a8"/>
 <text x="485.305" y="639.5" text-anchor="start" fill="#475569" font-size="16" font-weight="400">4840ms (4.2x)</text>
 </g>
 <g><title>webR · 11400ms (9.85x)</title>

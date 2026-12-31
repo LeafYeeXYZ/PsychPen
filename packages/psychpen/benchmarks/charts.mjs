@@ -8,7 +8,7 @@ const blue = '#1e40af'
 const ink = '#172554',
   muted = '#475569',
   grid = '#e2e8f0'
-const colors = [blue, '#64748b', '#b6c2d1']
+const colors = [blue, '#8292a8', '#b6c2d1']
 const xml = (value) =>
   String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const px = (x) => Number(x.toFixed(3))
@@ -40,12 +40,12 @@ function svg(lang, title, desc, height, body) {
 
 // Keep the same research examples across languages and benchmark runs.
 const examples = [
-  'EFA',
-  'HLM',
-  'Conditional',
-  'SpearmanLarge',
-  'SEM',
   'MixedANOVA',
+  'Ordinal',
+  'LMM',
+  'Conditional',
+  'SEMGroups',
+  'FIML',
   'WLSMVBig5',
   'LPABig5',
 ]
