@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { completeHS, counts, totalBfi } from './data.mjs'
+import { big5Header } from './gpuData.mjs'
 import { checkFit, labels } from './methods.mjs'
 
 const engines = ['psychpen', 'R', 'webR']
@@ -85,7 +86,7 @@ export function addBig5Timings(rows) {
   )
     .trim()
     .split('\n')
-  assert.equal(header, 'method,dataset,n,round,cpuMs,gpuMs,rMs')
+  assert.equal(header, big5Header)
   assert.equal(lines.length, 16)
   for (const [index, id] of ['WLSMV', 'LPA'].entries()) {
     const rounds = lines
@@ -93,7 +94,7 @@ export function addBig5Timings(rows) {
       .map((record, i) => {
         const [method, sample, n, round, ...ms] = record.split(',')
         assert.deepEqual([method, sample, n, round], [id, 'BIG5', '19718', String(i)])
-        assert(ms.length === 3 && ms.every((x) => Number.isFinite(+x) && +x > 0))
+        assert(ms.length === 4 && ms.every((x) => Number.isFinite(+x) && +x > 0))
         return ms.map(Number)
       })
       .slice(1)
@@ -104,7 +105,7 @@ export function addBig5Timings(rows) {
       first: {},
       n: 19718,
       sample: 'BIG5',
-      time: { psychpen: median(0), gpu: median(1), R: median(2) },
+      time: { psychpen: median(0), gpu: median(1), R: median(2), webR: median(3) },
     })
   }
 }
@@ -137,7 +138,7 @@ export function table(rows, lang) {
       label[lang] + ' · ' + sample,
       number(n),
       ratio(time.R / time.psychpen) + '×',
-      time.webR ? ratio(time.webR / time.psychpen) + '×' : '—',
+      ratio(time.webR / time.psychpen) + '×',
       difference(maxR),
     ]
     lines.push('| ' + row.join(' | ') + ' |')

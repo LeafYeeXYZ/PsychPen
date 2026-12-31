@@ -11,6 +11,7 @@ import { addBig5Timings, cfaRows, cfaTable, difference, ratio, results, table } 
 const check = process.argv.includes('--check')
 const rows = results(import.meta.dirname + '/results')
 const extended = cfaSummary(rows)
+const packageCount = rows.size
 addBig5Timings(rows)
 const big5 = big5Precision(rows)
 const {
@@ -50,13 +51,9 @@ const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
-const webCount = all.filter(({ time }) => time.webR !== undefined).length
-const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR ?? Infinity)).length
+const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR)).length
 function speedup(engine) {
-  const ratios = all
-    .filter(({ time }) => time[engine] !== undefined)
-    .map(({ time }) => time[engine] / time.psychpen)
-    .toSorted((a, b) => a - b)
+  const ratios = all.map(({ time }) => time[engine] / time.psychpen).toSorted((a, b) => a - b)
   const mid = ratios.length >> 1
   return ratio(ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2)
 }
@@ -70,7 +67,7 @@ if (process.argv.includes('--docs') && check) {
   for (const value of [
     total + ' 项',
     rows.size + ' 组结果',
-    '前 ' + webCount + ' 组',
+    '前 ' + packageCount + ' 组',
     fields - big5.primary.length + ' 项',
   ])
     assert(checklist.includes(value), 'verification.md missing ' + value)
@@ -160,9 +157,7 @@ if (process.argv.includes('--docs'))
         assert(settings?.includes(String(count)), file + ' missing adjusted R count ' + count)
       assert.equal(passed, fields, 'Review PsychPen pass rates in both languages')
       assert.deepEqual(full.failures, [])
-      const webTests = webCount + (lang ? ' tests' : ' 组')
-      assert(summary.includes(webTests) && readme.includes(webTests), home + ' missing ' + webTests)
-      for (const value of [samples, rows.size, wins, total]) {
+      for (const value of [samples, rows.size + (lang ? ' tests' : ' 组'), wins, total, 'webR']) {
         assert(readme.includes(String(value)), home + ' missing ' + value)
         assert(summary.includes(String(value)), file + ' missing ' + value)
       }

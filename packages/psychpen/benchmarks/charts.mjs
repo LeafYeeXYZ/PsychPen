@@ -62,21 +62,22 @@ export function bars(rows, lang) {
     )
   }
   const start = 238,
-    span = lang ? 571 : 559,
-    step = 78
-  for (const [i, { id, n, sample, time }] of cases.entries()) {
-    const top = 49 + i * step
+    span = lang ? 571 : 559
+  let top = 49
+  for (const { id, n, sample, time } of cases) {
     const name = labels.get(id.replace(/Big5$/, ''))[lang]
-    const values = [time.psychpen, time.R, time.gpu ?? time.webR]
-    const longest = Math.max(...values)
+    const values = [time.psychpen, time.R, time.webR, time.gpu]
+    const order = time.gpu ? [3, 0, 1, 2] : [0, 1, 2]
+    const height = 15 + 21 * order.length
+    const longest = Math.max(...order.map((j) => values[j]))
     body.push(
       '<g><title>' + xml(name + ' · ' + sample) + '</title>',
       line(22, top, 938, top),
-      text(22, top + 33, name, 'start', ink, 600, 17),
-      text(22, top + 56, sample + ' · N = ' + number(n), 'start', muted, 450, 15),
+      text(22, top + height / 2 - 6, name, 'start', ink, 600, 17),
+      text(22, top + height / 2 + 17, sample + ' · N = ' + number(n), 'start', muted, 450, 15),
     )
-    for (const [index, value] of values.entries()) {
-      const j = time.gpu && index === 2 ? 3 : index
+    for (const [index, j] of order.entries()) {
+      const value = values[j]
       const width = (span * value) / longest
       const label = ratio(value) + 'ms (' + ratio(value / time.psychpen) + 'x)'
       const y = top + 18 + index * 21
@@ -96,14 +97,15 @@ export function bars(rows, lang) {
       )
     }
     body.push('</g>')
+    top += height
   }
   return svg(
     lang,
     lang ? 'Warm time per call' : '预热后的单次耗时',
     lang
-      ? 'Median milliseconds per call for PsychPen and R, with webR in the first six rows and PsychPen (GPU) in the two BIG5 rows. Each ratio is relative to PsychPen on the CPU in the same row. Bars start at zero.'
-      : '八组均比较 PsychPen 和 R 的耗时中位数。第三根柱在前六组表示 webR，在后两组 BIG5 中表示 PsychPen (GPU)。柱长从零开始，括号内为相对同组 PsychPen CPU 耗时的倍数。',
-    51 + cases.length * step,
+      ? 'Median milliseconds per call for PsychPen, R and webR. The two BIG5 rows also show PsychPen (GPU). Each ratio is relative to PsychPen on the CPU in the same row. Bars start at zero.'
+      : '八组均比较 PsychPen、R 和 webR 的耗时中位数。BIG5 两组还显示 PsychPen (GPU) 的耗时。柱长从零开始，括号内为相对同组 PsychPen CPU 耗时的倍数。',
+    top + 2,
     body,
   )
 }

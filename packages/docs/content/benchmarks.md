@@ -2,7 +2,7 @@
 
 # Performance and numerical accuracy
 
-After warm-up on an Apple M3, PsychPen on the CPU **outperformed R in all 96 tests** across 22 public datasets, with a median speedup of **20.4×**. It also outperformed webR in all 94 tests that included webR, with a median speedup of **113×**.
+After warm-up on an Apple M3, PsychPen on the CPU was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **111×** over webR.
 
 PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 tests** with default settings and **78** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **87.11%** and **88.43%**, respectively.
 
@@ -10,19 +10,19 @@ PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 t
 
 ## Speed
 
-The chart compares median times per call after warm-up for eight analyses. PsychPen on the CPU is the 1× baseline in every row, followed by R. The third bar shows webR in the first six rows and PsychPen (GPU) in the last two. Each row has its own scale. Shorter bars indicate faster computation.
+The chart compares median times per call after warm-up for PsychPen, R and webR. Each row has its own scale, with PsychPen on the CPU as the 1× baseline. The two BIG5 rows also show GPU times. Shorter bars indicate faster computation.
 
 [![Times per call for eight analyses, with ratios relative to PsychPen on the CPU](../../../readme/en/performance.svg)](../../../readme/en/performance.svg)
 
 ### WebGPU on large samples
 
-For the last two rows, we timed PsychPen in Chrome 159 and R 4.6.2 separately on the same Apple M3. WebGPU reduced median time from **2,052.3 to 577.5 ms** for ordinal CFA (3.55×) and from **1,649.3 to 783.8 ms** for latent profiles (2.10×). Median times in R were 8,258.2 and 4,986.7 ms, respectively (4.02× and 3.02× the PsychPen CPU times). The median paired changes from CPU to GPU were −71.88% and −52.57%, with median absolute deviations of 0.20 percentage points for both. Both tests contribute to the R comparison. We did not time webR on BIG5.
+In Chrome 159, WebGPU reduced median time from **2,032.1 to 555.8 ms** for ordinal CFA (3.66×) and from **1,634.3 to 770.7 ms** for latent profiles (2.12×). The median paired changes from CPU to GPU were −72.69% and −52.82%, with median absolute deviations of 0.30 and 0.17 percentage points, respectively.
 
-We kept 19,718 records with valid responses to all 50 items from the [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/). The WLSMV model has three correlated factors with ten indicators each (E, N and A). The profile model uses five standardized scale totals after reverse scoring, equal variances, and one or two classes. Both programs use 20 starts for the two-class model. PsychPen uses seed 1234. R uses lavaan 0.7-4 for WLSMV and the benchmark’s BFGS routine for latent profiles, with symmetric initial class means at 20 equally spaced magnitudes from 0.2 to 1.
+We kept 19,718 records with valid responses to all 50 items from the [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/). The WLSMV model has three correlated factors with ten indicators each (E, N and A). The profile model uses five standardized scale totals after reverse scoring, equal variances, and one or two classes. All engines use 20 starts for the two-class model. PsychPen uses seed 1234. R and webR use lavaan for WLSMV and the benchmark’s BFGS routine for latent profiles, with symmetric initial class means at 20 equally spaced magnitudes from 0.2 to 1.
 
-The [timings](../../psychpen/benchmarks/results/gpu-benchmarks.csv) exclude loading, device initialization and reporting. The chart shows medians over seven runs after a warm-up in round 0. CPU and GPU runs alternate their order. Each pair checks the GPU output against the CPU output, including classification. The separate R runs check convergence and consistency across rounds. Both CPU and GPU passed [all 159 WLSMV and 31 latent profile checks](../../psychpen/benchmarks/results/big5-precision.csv) against independent references. For both, the maximum scaled errors were 2.75 × 10⁻¹³ for WLSMV and 4.04 × 10⁻¹⁴ for latent profiles. The summary counts each result once using the CPU value.
+The [timings](../../psychpen/benchmarks/results/gpu-benchmarks.csv) exclude loading, device initialization and reporting. The chart shows medians over seven runs after a warm-up in round 0. CPU and GPU runs alternate their order. Each pair checks the GPU output against the CPU output, including classification. R and webR run the same [timing script](../../psychpen/benchmarks/gpu.R) separately, checking convergence and consistency across rounds. Both CPU and GPU passed [all 159 WLSMV and 31 latent profile checks](../../psychpen/benchmarks/results/big5-precision.csv) against independent references. For both, the maximum scaled errors were 2.75 × 10⁻¹³ for WLSMV and 4.04 × 10⁻¹⁴ for latent profiles. The summary counts each result once using the CPU value.
 
-To reproduce, install Chrome, R and the R packages used by the [benchmark script](../../psychpen/benchmarks/run.R). Make Playwright available to Node. From the repository root, run `node packages/psychpen/benchmarks/gpu.mjs` and then `node packages/psychpen/benchmarks/report.mjs --docs`. The [GPU script](../../psychpen/benchmarks/gpu.mjs) reads BIG5.zip, bfi.csv and NeuroCog.csv from `packages/psychpen/benchmarks/datasets/`, checks their hashes and requires a hardware WebGPU adapter.
+[Timing BIG5](../../psychpen/benchmarks/gpu.mjs) requires Chrome, Playwright and a hardware WebGPU adapter. The script verifies the hashes of BIG5.zip, bfi.csv and NeuroCog.csv. See [Reproduction](#reproduction) for the commands.
 
 ## Numerical accuracy and comparison with R
 
@@ -605,7 +605,7 @@ The [independent calculation](../../psychpen/benchmarks/precision/multifactor.py
 
 N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 873 results from timed calls. Zero means all selected values matched.
 
-Differences use the units of the original statistic. The [first 94 tests](../../psychpen/benchmarks/results/package-accuracy.csv) and [two BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) give the statistic and both values. A dash indicates that we did not time webR.
+Differences use the units of the original statistic. The [first 94 tests](../../psychpen/benchmarks/results/package-accuracy.csv) and [two BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) give the statistic and both values.
 
 | Method · dataset                               |      N | Speed vs R | Speed vs webR |           ΔR |
 | ---------------------------------------------- | -----: | ---------: | ------------: | -----------: |
@@ -703,8 +703,8 @@ Differences use the units of the original statistic. The [first 94 tests](../../
 | Serial mediation (vocabulary) · VocabGrowth    |     64 |       319× |         1230× | 1.99 × 10⁻¹³ |
 | Multigroup paths · NeuroCog                    |    242 |       279× |         1120× | 7.59 × 10⁻¹³ |
 | Latent profiles · NeuroCog                     |    242 |      8.19× |         41.6× |  4.83 × 10⁻⁸ |
-| CFA (WLSMV) · BIG5                             | 19,718 |      4.02× |             — |      0.00178 |
-| Latent profiles · BIG5                         | 19,718 |      3.02× |             — |  3.62 × 10⁻⁶ |
+| CFA (WLSMV) · BIG5                             | 19,718 |      3.96× |          7.4× |      0.00178 |
+| Latent profiles · BIG5                         | 19,718 |      2.96× |         6.95× |  3.62 × 10⁻⁶ |
 
 ## Data and models
 
@@ -749,13 +749,13 @@ The engines read the same double-precision values in the same row order. We kept
 
 ### Timing
 
-The run used an Apple M3, macOS 27.3.1 and arm64. In the first 94 tests, PsychPen and webR 0.6.1 ran in Node.js 26.15.1. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
+The run used an Apple M3, macOS 27.3.1 and arm64. webR 0.6.1 ran in Node.js 26.15.1. PsychPen ran in Chrome 159 for BIG5 and the same version of Node.js for the other tests. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
 
-For the first 94 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. The two BIG5 tests followed the [WebGPU timing procedure](#webgpu-on-large-samples). We divided the median time for each comparison engine by the median PsychPen CPU time per test, then took the median of 96 ratios for R and 94 for webR.
+For the first 94 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. The two BIG5 tests followed the [WebGPU timing procedure](#webgpu-on-large-samples). We divided the median time for each comparison engine by the median PsychPen CPU time per test, then took the median of the 96 ratios for each engine.
 
 First calls can reuse functions initialized by earlier tests. The webR clock resolves about 1 ms, so use batch timings for short computations.
 
-Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. In the first 94 tests, R and webR run the same [R script](../../psychpen/benchmarks/run.R). Only timing comparisons include webR.
+Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. R and webR share the same [model code](../../psychpen/benchmarks/run.R). Only timing comparisons include webR.
 
 ### Statistical settings
 
@@ -804,7 +804,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-To refresh timings and default outputs for the first 94 tests, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory. To update selected cases, append `--only Factorial FactorialRM` to the command ending in `run.mjs`, substituting the relevant method IDs. All other timing and default output rows stay unchanged.
+These commands install webR in a temporary directory and time all 96 tests, including the [WebGPU runs on BIG5](#webgpu-on-large-samples). To update selected cases, append `--only` and the case IDs to `run.mjs`, for example `--only Factorial FactorialRM` or `--only BIG5`. Then rebuild the references and tables as above.
 
 ```sh
 (

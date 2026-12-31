@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 import { build } from 'vite-plus'
 
-import { source, columns, big5Data } from './gpuData.mjs'
+import { source, columns, big5Data, big5Timings } from './gpuData.mjs'
+import { big5WebR } from './webr.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const directory = fileURLToPath(new URL('./', import.meta.url))
@@ -140,16 +141,9 @@ try {
     })
       .trim()
       .split(/\r?\n/)
-    assert.equal(native.length, timings.length)
-    const rows = ['method,dataset,n,round,cpuMs,gpuMs,rMs']
-    for (const [i, row] of timings.entries()) {
-      const [method, round, ms] = native[i].split(',')
-      assert.equal(method, row[0])
-      assert.equal(round, String(row[3]))
-      assert(Number.isFinite(+ms) && +ms > 0)
-      rows.push([...row, ms].join(','))
-    }
-    writeFileSync(join(results, 'gpu-benchmarks.csv'), rows.join('\n') + '\n')
+    const wasm = await big5WebR(files.get('/big'))
+    const rows = big5Timings(timings, native, wasm)
+    writeFileSync(join(process.argv[2] ?? results, 'gpu-benchmarks.csv'), rows.join('\n') + '\n')
   }
 } finally {
   server.close()

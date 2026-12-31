@@ -2,9 +2,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { cpus, tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { cases } from './cases.mjs'
 import { cfaFile, publicCfa } from './cfa.mjs'
@@ -12,8 +11,8 @@ import { counts, prepare } from './data.mjs'
 import { agrees, checkFit, labels, tolerance } from './methods.mjs'
 import { offlineData } from './offlineData.mjs'
 import { accuracyHeader, results as readResults } from './results.mjs'
+import { withWebR } from './webr.mjs'
 
-const require = createRequire(import.meta.url)
 const read = (name) => readFileSync(name, 'utf8')
 const args = process.argv.slice(2)
 const check = args[0] === '--check'
@@ -21,6 +20,8 @@ const destination = !check && args[0] && !args[0].startsWith('--') ? args.shift(
 const only = args[0] === '--only' ? new Set(args.slice(1)) : null
 if (args.length && !(check && args.length === 1) && !only?.size)
   throw new Error('Usage: run.mjs --check | [output] [--only ID ...]')
+const includeBig5 = !check && (!only || only.has('BIG5'))
+only?.delete('BIG5')
 if (only) for (const id of only) assert(labels.has(id), 'Unknown benchmark: ' + id)
 const selection = only
   ? ', only = c(' + [...only].map((id) => JSON.stringify(id)).join(',') + ')'
@@ -83,36 +84,15 @@ function nativeBench() {
     'R',
   )
 }
-async function wasmBench(files) {
-  const { WebR } = require('webr')
-  const version = JSON.parse(
-    read(join(dirname(require.resolve('webr')), '..', 'package.json')),
-  ).version
-  const r = new WebR({ interactive: false })
-  let timer
-  async function run() {
-    await r.init()
-    await r.installPackages(['nlme', 'lavaan', 'nortest', 'MASS', 'nnet', 'Ckmeans.1d.dp'], {
-      quiet: true,
-    })
-    for (const [name, bytes] of Object.entries(files))
-      await r.FS.writeFile('/tmp/' + name, new Uint8Array(bytes))
-    await r.evalRVoid('setwd("/tmp")\n' + rSource)
+function wasmBench(files) {
+  return withWebR(files, async (r, version) => {
+    await r.evalRVoid(rSource)
     return parseR(
       await r.evalRString('runAll(includeValues = FALSE' + selection + ')'),
       'webR ' + version,
       true,
     )
-  }
-  try {
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('webR timed out')), 600000)
-    })
-    return await Promise.race([run(), timeout])
-  } finally {
-    clearTimeout(timer)
-    r.close()
-  }
+  })
 }
 
 const methodOf = (line) => line.split(',', 1)[0]
@@ -206,7 +186,7 @@ function report(tests, engines, cfaResults, ids) {
   }
 }
 
-try {
+async function runPackage() {
   console.log(
     cpus()[0].model,
     process.platform,
@@ -232,6 +212,14 @@ try {
       : null
   console.log(check ? 'Method dataset N max_diff_R' : 'Method dataset N vs_R vs_webR max_diff_R')
   report(tests, engines, cfaResults, ids)
+}
+
+try {
+  if (!only || only.size) await runPackage()
+  if (includeBig5)
+    execFileSync(process.execPath, [join(import.meta.dirname, 'gpu.mjs'), output], {
+      stdio: 'inherit',
+    })
 } finally {
   rmSync(folder, { recursive: true, force: true })
 }

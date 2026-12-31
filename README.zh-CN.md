@@ -38,9 +38,9 @@ console.table(loadings)
 
 ## 性能
 
-在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R**，中位加速 **20.4 倍**。在与 webR 对照的 94 组（不含 BIG5）测试中，中位加速 **113 倍**。
+在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **111 倍**。
 
-在大样本数据与支持的环境中，PsychPen 自动启用 [**GPU 加速**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#大样本-webgpu-对照)。N = 19,718（BIG5）时，相比无 GPU 加速，有序题 CFA（WLSMV）加速 **3.55 倍**，潜在剖面分析加速 **2.10 倍**。
+在大样本数据与支持的环境中，PsychPen 自动启用 [**GPU 加速**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#大样本-webgpu-对照)。N = 19,718（BIG5）时，相比无 GPU 加速，有序题 CFA（WLSMV）加速 **3.66 倍**，潜在剖面分析加速 **2.12 倍**。
 
 ![八组统计分析的单次耗时与相对 PsychPen CPU 版的耗时倍数](readme/performance.svg)
 

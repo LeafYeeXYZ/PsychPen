@@ -2,7 +2,7 @@
 source("run.R")
 message("R ", getRversion(), ", lavaan ", packageVersion("lavaan"))
 n <- 19718L
-input <- file("stdin", "rb")
+input <- file(Sys.getenv("BIG5_INPUT", "stdin"), "rb")
 values <- readBin(input, "double", n * 50L, endian = "little")
 close(input)
 stopifnot(length(values) == n * 50L, all(values %in% 1:5))

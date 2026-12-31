@@ -14,17 +14,20 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
   for (const dir of ['readme/', 'readme/en/']) {
     const bars = readFileSync(dir + 'performance.svg', 'utf8')
     expect(bars.match(/ms \(1x\)<\/text>/g)).toHaveLength(8)
-    expect(bars.match(/ms \([\d.]+x\)<\/text>/g)).toHaveLength(24)
+    expect(bars.match(/ms \([\d.]+x\)<\/text>/g)).toHaveLength(26)
     expect(bars.match(/<title>R · /g)).toHaveLength(8)
-    expect(bars.match(/<title>webR · /g)).toHaveLength(6)
+    expect(bars.match(/<title>webR · /g)).toHaveLength(8)
     expect(bars).not.toMatch(/WLSMV\) · bfi|(?:潜在剖面分析|Latent profiles) · NeuroCog/)
     const big = bars.split(' · BIG5</title>').slice(1)
     expect(big).toHaveLength(2)
     for (const row of big) {
       expect(row).toMatch(/<title>PsychPen · [\d.]+ms \(1x\)<\/title>/)
-      expect(row).toContain('<title>R · ')
-      expect(row).toContain('<title>PsychPen (GPU) · ')
-      expect(row).not.toContain('<title>webR · ')
+      expect(row.match(/<title>[^<]+? · /g)).toEqual([
+        '<title>PsychPen (GPU) · ',
+        '<title>PsychPen · ',
+        '<title>R · ',
+        '<title>webR · ',
+      ])
     }
     expect(bars).toContain('>PsychPen (GPU)</text>')
     expect(bars.match(/<title>PsychPen \(GPU\) · /g)).toHaveLength(2)

@@ -43,3 +43,20 @@ export function big5Data() {
     19718,
   )
 }
+
+export const big5Header = 'method,dataset,n,round,cpuMs,gpuMs,rMs,webRMs'
+
+export function big5Timings(timings, native, wasm) {
+  assert.equal(timings.length, 16)
+  for (const lines of [native, wasm]) {
+    assert.equal(lines.length, timings.length)
+    for (const [i, line] of lines.entries()) {
+      const [method, round, ms] = line.split(',')
+      assert.equal(method, timings[i][0])
+      assert.equal(round, String(timings[i][3]))
+      assert(Number.isFinite(+ms) && +ms > 0)
+      timings[i].push(ms)
+    }
+  }
+  return [big5Header, ...timings.map((row) => row.join(','))]
+}

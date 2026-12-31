@@ -2,7 +2,7 @@
 
 # 统计性能与数值精度
 
-在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **96 组测试中均快于 R**，中位加速 **20.4 倍**。在有 webR 对照的 94 组测试中，PsychPen 均快于 webR，中位加速 **113 倍**。
+在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **111 倍**。
 
 PsychPen 在 **96 组测试中的 2,277 项结果全部通过**。R 在默认设置下有 **77 组**全部通过，[调整设置](#r-的调整设置)后有 **78 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**87.11%** 和 **88.43%**。
 
@@ -10,19 +10,19 @@ PsychPen 在 **96 组测试中的 2,277 项结果全部通过**。R 在默认设
 
 ## 计算速度
 
-下图比较 8 种统计分析预热后的单次耗时。每组都以 PsychPen CPU 版为 1 倍，第二根柱为 R。第三根柱在前六组表示 webR，在后两组表示 PsychPen (GPU)。每组单独设定刻度，柱子越短，计算越快。
+下图比较 8 种统计分析预热后的单次耗时中位数。每组都以 PsychPen CPU 版为 1 倍，与 R 和 webR 对照。BIG5 两组还列出 GPU 耗时。每组单独设定刻度，柱子越短，计算越快。
 
 [![八组统计分析的单次耗时与相对 PsychPen CPU 版的耗时倍数](../../../../readme/performance.svg)](../../../../readme/performance.svg)
 
 ### 大样本 WebGPU 对照
 
-图中最后两组使用同一台 Apple M3，PsychPen 在 Chrome 159 中运行，R 4.6.2 在本机单独计时。启用 WebGPU 后，有序题 CFA 的耗时中位数从 **2,052.3 降至 577.5 毫秒**（加速 3.55 倍），潜在剖面分析从 **1,649.3 降至 783.8 毫秒**（加速 2.10 倍）。R 的耗时中位数分别为 8,258.2 和 4,986.7 毫秒，分别是 PsychPen CPU 版的 4.02 倍和 3.02 倍。GPU 相对 CPU 的逐轮配对耗时变化的中位数分别为 −71.88% 和 −52.57%，两组的中位绝对偏差均为 0.20 个百分点。这两组计入与 R 的对照，未测试 webR。
+在 Chrome 159 中启用 WebGPU 后，有序题 CFA 的耗时中位数从 **2,032.1 降至 555.8 毫秒**（加速 3.66 倍），潜在剖面分析从 **1,634.3 降至 770.7 毫秒**（加速 2.12 倍）。GPU 相对 CPU 的逐轮配对耗时变化的中位数分别为 −72.69% 和 −52.82%，中位绝对偏差分别为 0.30 和 0.17 个百分点。
 
-从 [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/) 中保留全部 50 题作答有效的 19,718 人。WLSMV 模型包含 E、N、A 三个相关因子，每个因子 10 题。潜在剖面分析先反向计分，再将五个分量表总分标准化，拟合一类和两类等方差模型。拟合两类模型时，PsychPen 和 R 均用 20 个起点。PsychPen 的随机种子为 1234。R 用 lavaan 0.7-4 拟合 WLSMV，用项目原有的 BFGS 方法拟合潜在剖面，两类的初始均值对称设置，幅度从 0.2 到 1 等距取值。
+从 [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/) 中保留全部 50 题作答有效的 19,718 人。WLSMV 模型包含 E、N、A 三个相关因子，每个因子 10 题。潜在剖面分析先反向计分，再将五个分量表总分标准化，拟合一类和两类等方差模型。各引擎拟合两类模型时均用 20 个起点。PsychPen 的随机种子为 1234。R 和 webR 用 lavaan 拟合 WLSMV，用 BFGS 方法拟合潜在剖面，两类的初始均值对称设置，幅度从 0.2 到 1 等距取值。
 
-[逐轮耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv)不含数据加载、设备初始化和报告生成。各版本均用第 0 轮预热，图中显示随后 7 轮的中位数。CPU 与 GPU 交替运行，每轮逐项核对输出，包括个体分类。R 另行运行并检查收敛和各轮结果的一致性。[逐项核验](../../../psychpen/benchmarks/results/big5-precision.csv)中，CPU 和 GPU 的 159 项 WLSMV 结果和 31 项潜在剖面结果均通过独立参考值验证。两种运行方式的最大标准化误差均为 WLSMV 2.75 × 10⁻¹³、潜在剖面 4.04 × 10⁻¹⁴。汇总时每项只计一次，采用 CPU 结果。
+[逐轮耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv)不含数据加载、设备初始化和报告生成。各版本均用第 0 轮预热，图中显示随后 7 轮的中位数。CPU 与 GPU 交替运行，每轮逐项核对输出，包括个体分类。R 和 webR 分别运行同一份[计时脚本](../../../psychpen/benchmarks/gpu.R)，检查模型收敛和各轮结果的一致性。[逐项核验](../../../psychpen/benchmarks/results/big5-precision.csv)中，CPU 和 GPU 的 159 项 WLSMV 结果和 31 项潜在剖面结果均通过独立参考值验证。两种运行方式的最大标准化误差均为 WLSMV 2.75 × 10⁻¹³、潜在剖面 4.04 × 10⁻¹⁴。汇总时每项只计一次，采用 CPU 结果。
 
-复现时安装 Chrome、R 和[基准脚本](../../../psychpen/benchmarks/run.R)所需的 R 包，确保 Node 可加载 Playwright。在项目根目录依次运行 `node packages/psychpen/benchmarks/gpu.mjs` 和 `node packages/psychpen/benchmarks/report.mjs --docs`。[计时脚本](../../../psychpen/benchmarks/gpu.mjs)从 `packages/psychpen/benchmarks/datasets/` 读取 BIG5.zip、bfi.csv 和 NeuroCog.csv，校验文件哈希，并要求硬件 WebGPU 适配器。
+[BIG5 计时](../../../psychpen/benchmarks/gpu.mjs)需要 Chrome、Playwright 和硬件 WebGPU 适配器。脚本会校验 BIG5.zip、bfi.csv 和 NeuroCog.csv 的哈希值。运行命令见[复核方法](#复核方法)。
 
 ## 数值精度与 R 对照
 
@@ -605,7 +605,7 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 873 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
 
-每项差值保留原统计量的单位。[前 94 组](../../../psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
+每项差值保留原统计量的单位。[前 94 组](../../../psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。
 
 | 方法 · 数据集                          |      N | 相对 R | 相对 webR |           ΔR |
 | -------------------------------------- | -----: | -----: | --------: | -----------: |
@@ -703,8 +703,8 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 | 词汇测验串联中介 · VocabGrowth         |     64 |   319× |     1230× | 1.99 × 10⁻¹³ |
 | 多组路径分析 · NeuroCog                |    242 |   279× |     1120× | 7.59 × 10⁻¹³ |
 | 潜在剖面分析 · NeuroCog                |    242 |  8.19× |     41.6× |  4.83 × 10⁻⁸ |
-| 有序题 CFA（WLSMV） · BIG5             | 19,718 |  4.02× |         — |      0.00178 |
-| 潜在剖面分析 · BIG5                    | 19,718 |  3.02× |         — |  3.62 × 10⁻⁶ |
+| 有序题 CFA（WLSMV） · BIG5             | 19,718 |  3.96× |      7.4× |      0.00178 |
+| 潜在剖面分析 · BIG5                    | 19,718 |  2.96× |     6.95× |  3.62 × 10⁻⁶ |
 
 ## 数据与模型
 
@@ -749,13 +749,13 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 
 ### 计时
 
-Apple M3，macOS 27.3.1，arm64。前 94 组的 PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 中运行。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
+Apple M3，macOS 27.3.1，arm64。webR 0.6.1 在 Node.js 26.15.1 中运行。PsychPen 在 BIG5 上使用 Chrome 159，其余测试使用同一版本的 Node.js。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
 
-前 94 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别对 R 的 96 组比值和 webR 的 94 组比值取中位数。
+前 94 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别取 96 组比值的中位数。
 
 首次调用可能复用先前加载的函数。webR 的时钟精度约为 1 毫秒，短时计算请参考多轮结果。
 
-计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 94 组中，R 与 webR 运行同一份 [R 脚本](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
+计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。R 和 webR 共用[模型代码](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
 
 ### 统计设置
 
@@ -804,7 +804,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-如需为前 94 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。只更新指定用例时，在下方以 `run.mjs` 结尾的命令后追加 `--only Factorial FactorialRM`，按需替换方法编号。其他用例的计时和默认结果保持不变。
+以下命令在临时目录中安装 webR，为全部 96 组测试重新计时，包括 [BIG5 的 WebGPU 对照](#大样本-webgpu-对照)。只更新部分用例时，在 `run.mjs` 后追加 `--only` 和用例编号，例如 `--only Factorial FactorialRM` 或 `--only BIG5`。计时后按上一步重建参考值和表格。
 
 ```sh
 (
