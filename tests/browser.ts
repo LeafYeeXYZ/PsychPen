@@ -15,7 +15,6 @@ import {
   type CfaInput,
 } from 'psychpen/sem'
 
-import verification from '../packages/docs/internal/verification.md?raw'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
 import { cfaReport } from '../src/lib/calculates/cfaReport'
@@ -676,8 +675,8 @@ const clean = (text: string) =>
   (getLanguage() === 'en' ? !/\p{Script=Han}/u.test(text) : !/不能|不代表/.test(text))
 async function checkReports(signal: AbortSignal) {
   const template = document.createElement('template')
-  let count = 0,
-    tables = 0
+  const tableCounts = new Map<string, number>()
+  let tables = 0
   for (const sample of samples) {
     const sheet = await fixtureSheet(signal, sample)
     const { cols, data } = prepareRows(sheet.rows)
@@ -724,7 +723,7 @@ async function checkReports(signal: AbortSignal) {
       check(!activeWorkers(), '报告任务未释放 ' + label)
       entries.push(entry)
       tables += rendered.length
-      count++
+      tableCounts.set(label, rendered.length)
     }
     const content = sections(bookItems(entries), initialSettings, study)
     const output = (kind: 'md' | 'docx') =>
@@ -750,19 +749,11 @@ async function checkReports(signal: AbortSignal) {
       }
     check(!activeWorkers(), '导出任务未释放')
   }
-  check(count === Object.keys(methodCases).length, '统计报告检查不完整')
-  check(
-    verification.includes(`${count} reports and ${tables} tables`),
-    `请更新验证指南中的报告和表格数量（${count} 份报告，${tables} 张表）`,
-  )
+  check(tableCounts.size === Object.keys(methodCases).length, '统计报告检查不完整')
   note(
-    getLanguage() +
-      ' · ' +
-      count +
-      ' 份统计报告，渲染 ' +
-      tables +
-      ' 张表，Markdown 与 Word 导出通过',
+    `${getLanguage()} · ${tableCounts.size} 份统计报告，渲染 ${tables} 张表，Markdown 与 Word 导出通过`,
   )
+  return tableCounts
 }
 
 async function run(signal: AbortSignal) {
@@ -919,10 +910,12 @@ async function run(signal: AbortSignal) {
     note(`第 ${round} 轮　HLM ${duration} ms，后台任务 0，图表 0${heap}`)
     start = performance.now()
   }
-  await checkReports(signal)
+  const zh = await checkReports(signal)
   try {
     setLanguage('en', false)
-    await checkReports(signal)
+    const en = await checkReports(signal)
+    for (const [label, count] of zh)
+      check(en.get(label) === count, '中英文报告表格数量不一致 ' + label)
   } finally {
     setLanguage('zh', false)
   }

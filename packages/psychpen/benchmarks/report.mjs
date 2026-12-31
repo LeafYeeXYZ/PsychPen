@@ -97,18 +97,6 @@ function syncTables(file, tables) {
   if (!check) writeFileSync(file, source)
   return source
 }
-if (process.argv.includes('--docs') && check) {
-  const checklist = read('packages/docs/internal/verification.md')
-    .split('## Public data checks')[1]
-    .split('## ')[0]
-  for (const value of [
-    total + ' results',
-    rows.size + ' tests',
-    'first ' + packageCount + ' tests',
-    fields - big5.primary.length + ' results',
-  ])
-    assert(checklist.includes(value), 'verification.md missing ' + value)
-}
 if (process.argv.includes('--docs'))
   for (const lang of [0, 1]) {
     const base = lang ? 'readme/en/' : 'readme/'
@@ -145,6 +133,8 @@ if (process.argv.includes('--docs'))
         .split(lang ? '## Numerical accuracy and comparison with R' : '## 数值精度与 R 对照')[1]
         .split('\n|')[0]
       for (const count of [
+        packageCount + (lang ? ' tests' : ' 组'),
+        fields - big5.primary.length + (lang ? ' results' : ' 项'),
         precision.length,
         direct,
         numeric,
