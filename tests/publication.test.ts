@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-
 import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
@@ -32,27 +30,11 @@ import {
 import { createWord, splitGrid } from '../src/lib/publication/word'
 import { entryOf } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
-import { parseSheet } from '../src/lib/sheet'
+import { dataset } from './fixtures/datasets'
 
-const input = (
-  await parseSheet(
-    new TextEncoder().encode(readFileSync('tests/fixtures/practice.csv', 'utf8')).buffer,
-    'csv',
-  )
-).rows
-const rows = input.map((r) => ({
-  前测: Number(r.前测),
-  后测: Number(r.后测),
-  动机: Number(r.动机),
-  效能: Number(r.效能),
-  投入: Number(r.投入),
-  支持: Number(r.支持),
-}))
-const study = await newStudy(
-  rows,
-  Object.keys(rows[0]).map((name) => ({ name })),
-)
-const variable = ['动机', '效能', '投入']
+const { data: rows, cols } = await dataset('NeuroCog')
+const study = await newStudy(rows, cols)
+const variable = ['Attention', 'Visual', 'Memory']
 const correlation = pearsonAnalysis(rows, { variable, alpha: 0.05, correction: 'holm' })
 const entry = entryOf(
   { ...correlation, method: labels.PEARSON_CORRELATION_TEST, values: { variable, alpha: 0.05 } },
@@ -70,62 +52,66 @@ afterEach(() => {
 })
 
 it('同一批样本的有效数、均值、标准差、Pearson 方向及 Fisher 区间与独立 R 结果相符', () => {
-  const t = descriptionAnalysis([...rows, { 动机: undefined, 投入: 70 }], {
+  const t = descriptionAnalysis([...rows, { Attention: undefined, Memory: 70 }], {
     type: 'peer',
-    variables: ['动机', '投入'],
+    variables: ['Attention', 'Memory'],
     statistic: ['count', 'mean', 'std'],
   }).tables[0]
-  expect(t.counts).toEqual([240, 241])
+  expect(t.counts).toEqual([242, 243])
   expect(t.rows[0]).toMatchObject([
-    '动机',
-    240,
-    { value: expect.closeTo(3.00625, 11) },
-    { value: expect.closeTo(0.84923205526052, 10) },
+    'Attention',
+    242,
+    { value: expect.closeTo(39.75206611570248, 11) },
+    { value: expect.closeTo(13.49613806247623, 10) },
   ])
   const [pairs, matrix] = correlation.tables
-  expect(pairs).toMatchObject({ n: 240, confidence: 95, correction: 'Holm' })
+  expect(pairs).toMatchObject({ n: 242, confidence: 95, correction: 'Holm' })
   expect(pairs.rows[1].slice(0, 3)).toMatchObject([
-    '动机',
-    '投入',
-    { value: expect.closeTo(0.48055598751856, 11) },
+    'Attention',
+    'Memory',
+    { value: expect.closeTo(0.64858442276865, 11) },
   ])
   expect(pairs.rows[1][4]).toMatchObject({
-    lower: expect.closeTo(0.37685898603534, 6),
-    upper: expect.closeTo(0.57235642954062, 6),
+    lower: expect.closeTo(0.5690196257488035, 6),
+    upper: expect.closeTo(0.7161181090494663, 6),
   })
   expect(matrix.headers).toEqual(['', ...variable])
   expect(matrix.rows[0][3]).toEqual(matrix.rows[2][1])
-  expect(content[0].notes.join('')).toContain('N = 240')
+  expect(content[0].notes.join('')).toContain('N = 242')
   expect(content[0].notes.join('')).toContain('Holm')
 })
 
 it('t 临界值与 R 的普通区间、HC3 区间和 Johnson–Neyman 两根相符', () => {
-  const { tables } = blockReport(rows, { y: '后测', blocks: [['前测'], ['动机', '效能']] })
-  expect(tables[2].rows[0][3]).toMatchObject({ lower: expect.closeTo(20.66839660817122, 10) })
-  expect(tables[3].rows[0][3]).toMatchObject({ lower: expect.closeTo(20.43187653265667, 10) })
-  const { region } = moderation(rows, { x: '动机', w: '支持', y: '投入', kind: 'continuous' })
-  expect(region?.borders[0]).toBeCloseTo(-263.079190918146, 8)
-  expect(region?.borders[1]).toBeCloseTo(48.206819247945, 10)
+  const { tables } = blockReport(rows, {
+    y: 'Verbal',
+    blocks: [['Speed'], ['Attention', 'Visual']],
+  })
+  expect(tables[2].rows[0][3]).toMatchObject({ lower: expect.closeTo(10.0751695254112, 10) })
+  expect(tables[3].rows[0][3]).toMatchObject({ lower: expect.closeTo(10.55953470673255, 10) })
+  const { region } = moderation(rows, { x: 'Attention', w: 'Age', y: 'Memory', kind: 'continuous' })
+  expect(region?.borders[0]).toBeCloseTo(-5.929007349217989, 8)
+  expect(region?.borders[1]).toBeCloseTo(210.28563953113303, 10)
 })
 
 it('回归系数与增量 F 保留完整精度，Bootstrap 保留方向、有效次数和区间上下限', () => {
-  const model = oneLinearAnalysis(rows, { x: '后测', y: '前测' }).tables[0]
-  expect(model.rows[0][1]).toMatchObject({ value: expect.closeTo(0.41992902118395, 11) })
-  const blocks = blockReport(rows, { y: '投入', blocks: [['前测'], ['动机', '效能']] }).tables[0]
-  expect(blocks.rows[1][9]).toMatchObject({ value: expect.closeTo(65.34394, 5) })
+  const model = oneLinearAnalysis(rows, { x: 'Verbal', y: 'Speed' }).tables[0]
+  expect(model.rows[0][1]).toMatchObject({ value: expect.closeTo(0.7264717469904922, 11) })
+  const blocks = blockReport(rows, { y: 'Memory', blocks: [['Speed'], ['Attention', 'Visual']] })
+    .tables[0]
+  expect(blocks.rows[1][9]).toMatchObject({ value: expect.closeTo(32.03891519985312, 5) })
   const mediation = buildMediationReport({
-    x: '支持',
-    m: '动机',
-    y: '投入',
-    xData: rows.map((r) => r.支持),
-    mData: rows.map((r) => r.动机),
-    yData: rows.map((r) => r.投入),
+    x: 'Age',
+    m: 'Attention',
+    y: 'Memory',
+    xData: rows.map((r) => Number(r.Age)),
+    mData: rows.map((r) => Number(r.Attention)),
+    yData: rows.map((r) => Number(r.Memory)),
     N: rows.length,
     B: 1000,
     seed: 2026,
   })
   const effects = mediation.tables[0]
-  expect(effects.rows[4][1]).toMatchObject({ value: expect.closeTo(0.14286442032029, 10) })
+  expect(effects.rows[4][1]).toMatchObject({ value: expect.closeTo(-0.0281610733794869, 10) })
   expect(effects.rows[4][4]).toMatchObject({ kind: 'interval' })
   expect(effects.notes?.join('')).toContain('1000')
   const sheet = sheetText(effects, style, true).split('\n')
@@ -166,9 +152,9 @@ it('编排只调整副本，按勾选顺序编号，逐表说明与历史版本�
   old.id = 'old'
   old.revision = 0
   old.app = '3.7.0'
-  old.recipe.filter = ':::投入::: > 0'
-  old.recipe.steps = [{ kind: 'settings', columns: [{ name: '投入', missingValues: [-99] }] }]
-  old.inputRows = 236
+  old.recipe.filter = ':::Memory::: > 0'
+  old.recipe.steps = [{ kind: 'settings', columns: [{ name: 'Memory', missingValues: [-99] }] }]
+  old.inputRows = rows.length - 4
   const list = bookItems([entry, old])
   const warnings = checks(list, study).join(' ')
   for (const k of ['历史', '软件版本', '筛选条件', '缺失', '行数']) expect(warnings).toContain(k)

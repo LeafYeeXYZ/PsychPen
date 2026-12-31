@@ -1,10 +1,11 @@
 // Use the same production build settings for both entries to isolate scheduling overhead.
-import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { resolve as resolvePath } from 'node:path'
 
 import { build } from 'vite-plus'
+
+import { benchmarkRows } from './fixtures/benchmarkRows.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const models = process.argv[2] === '3.21'
@@ -57,22 +58,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'public,max-age=3600' })
   res.end(body)
 })
-function sample(name) {
-  const csv = readFileSync('tests/fixtures/' + name + '.csv', 'utf8')
-  const [header, ...rows] = csv
-    .trim()
-    .split(/\r?\n/)
-    .map((s) => s.split(','))
-  return rows.map((row) =>
-    Object.fromEntries(row.map((v, j) => [header[j], Number.isNaN(+v) ? v : +v])),
-  )
-}
-async function measure({ task, B, n, rounds, data, cancel }) {
-  const rows = Array.from({ length: n }, (_, i) => {
-    const row = { ...data[i % data.length] }
-    if (task === 'hlm' || task === 'lmm') row.被试 += 36 * Math.floor(i / data.length)
-    return row
-  })
+async function measure({ task, B, rows, rounds, cancel }) {
   const record = { worker: [], direct: [] }
   let reference
   for (let round = -1; round < rounds; round++) {
@@ -130,42 +116,37 @@ try {
     }
   })
   console.log('Chromium', browser.version(), process.version, process.arch)
-  const practice = sample('practice'),
-    profiles = sample('profiles'),
-    mixed = sample('mixed')
   const cases = models
     ? [
-        ...[240, 12000].flatMap((n) => [
-          ['omega', 0, n],
-          ['efa', 100, n],
-          ['cfa', 0, n],
-          ['cfaOrdinal', 0, n],
-          ['sem', 0, n],
-          ['semBootstrap', 100, n],
+        ...[1, 20].flatMap((copies) => [
+          ['omega', 0, 'bfi', copies],
+          ['efa', 100, 'bfi', copies],
+          ['cfa', 0, 'bfi', copies],
+          ['cfaOrdinal', 0, 'bfi', copies],
+          ['sem', 0, 'bfi', copies],
+          ['semBootstrap', 100, 'NeuroCog', copies],
         ]),
-        ...[169, 5070].flatMap((n) => [
-          ['hlm', 0, n],
-          ['lmm', 0, n],
-        ]),
-        ['cfaOrdinal', 0, 12000, true],
-        ['semBootstrap', 10000, 240, true],
+        ['hlm', 0, 'MathAchieve', 1],
+        ['hlm', 0, 'MathAchieve', 2],
+        ['lmm', 0, 'sleepstudy', 1],
+        ['lmm', 0, 'sleepstudy', 30],
+        ['cfaOrdinal', 0, 'bfi', 20, true],
+        ['semBootstrap', 10000, 'NeuroCog', 1, true],
       ]
     : [
-        ['parallel', 100, 240],
-        ['simple', 5000, 240],
-        ['parallel', 5000, 240],
-        ['model7', 5000, 240],
-        ['profiles', 0, 180],
-        ['parallel', 5000, 12000],
-        ['parallel', 50000, 240, true],
+        ['parallel', 100, 'NeuroCog', 1],
+        ['simple', 5000, 'NeuroCog', 1],
+        ['parallel', 5000, 'NeuroCog', 1],
+        ['model7', 5000, 'NeuroCog', 1],
+        ['profiles', 0, 'NeuroCog', 1],
+        ['parallel', 5000, 'NeuroCog', 50],
+        ['parallel', 50000, 'NeuroCog', 1, true],
       ]
-  for (const [task, B, n, cancel] of cases) {
-    const data =
-      task === 'profiles' ? profiles : task === 'hlm' || task === 'lmm' ? mixed : practice
-    if (n % data.length) throw Error('示例行数变动')
+  for (const [task, B, dataset, copies, cancel] of cases) {
+    const rows = benchmarkRows(dataset, copies)
     const rounds = cancel ? 3 : 7
     closed.length = 0
-    const measures = await page.evaluate(measure, { task, B, n, rounds, data, cancel })
+    const measures = await page.evaluate(measure, { task, B, rows, rounds, cancel })
     await Promise.all(closed)
     if (closed.length !== rounds + 1 || page.workers().length) throw Error('Worker 数量异常')
     for (const [route, times] of Object.entries(measures)) {
@@ -174,7 +155,8 @@ try {
         JSON.stringify({
           task,
           B,
-          n,
+          dataset,
+          n: rows.length,
           route,
           cancel: !!cancel,
           ms: median(0),

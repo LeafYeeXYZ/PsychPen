@@ -18,14 +18,16 @@ import { observations, reshape, wavesReport, type WideStep } from '../src/lib/st
 import { uiText } from '../src/lib/uiText'
 
 const data = useData.getState
-const original = prepareRows(
-  (
-    await parseSheet(
-      Uint8Array.from(await readFile('tests/fixtures/questionnaire.csv')).buffer,
-      'csv',
-    )
-  ).rows,
-)
+const original = prepareRows([
+  { 被试: 'A', 组别: '甲', 时点: 0, Q1: 4, Q2: 2, Q3: 4, Q4: 4 },
+  { 被试: 'A', 组别: '甲', 时点: 1, Q1: 4, Q2: 2, Q3: 4 },
+  { 被试: 'B', 组别: '乙', 时点: 0, Q1: 3, Q2: -99, Q3: 4, Q4: 2 },
+  { 被试: 'B', 组别: '乙', 时点: 1, Q1: 3, Q2: 2, Q3: 4, Q4: 6 },
+  { 被试: 'C', 组别: '乙', 时点: 0, Q1: 2, Q2: 4, Q3: -99 },
+  { 被试: 'D', 组别: '甲', 时点: 0, Q1: 1, Q2: 4, Q3: 2, Q4: 3 },
+  { 被试: 'D', 组别: '甲', 时点: 0, Q1: 5, Q2: 4, Q3: 2, Q4: 3 },
+  { 被试: 'C', 组别: '乙', 时点: 1, Q1: 2, Q2: 3, Q3: 2, Q4: 3 },
+])
 const rule: ScaleRule = {
   name: '量表分',
   items: ['Q1', 'Q2', 'Q3', 'Q4'],
@@ -54,24 +56,24 @@ function preview(minimum: number) {
   }
 }
 describe('量表计分和追踪', () => {
-  it('12 条问卷，缺失不反向，越界挂起，重复观测暂缓后核对样本', () => {
+  it('缺失不反向，越界挂起，重复观测暂缓后核对样本', () => {
     const { scores, info } = preview(3)
-    expect(scores).toEqual([4, 4.5, 3, 5, undefined, 2.5, 1.25, undefined, 3.25, 3.5, 3, 4])
-    expect(scores.filter((x) => x !== undefined)).toHaveLength(10)
+    expect(scores).toEqual([4, 4, 3, undefined, undefined, 2, 3, 2.5])
+    expect(scores.filter((x) => x !== undefined)).toHaveLength(6)
     expect(info).toMatchObject({
-      usable: 8,
-      people: 5,
-      complete: 3,
-      duplicates: [{ person: 'S05', wave: 0, indices: [9, 10] }],
+      usable: 4,
+      people: 3,
+      complete: 1,
+      duplicates: [{ person: 'D', wave: 0, indices: [6, 7] }],
       changed: [],
     })
     expect(info.summary).toEqual([
-      { wave: 0, n: 4, lost: 0, added: 0 },
-      { wave: 1, n: 4, lost: 1, added: 1 },
+      { wave: 0, n: 2, lost: 0, added: 0 },
+      { wave: 1, n: 2, lost: 1, added: 1 },
     ])
     const second = preview(4)
-    expect(second.scores.filter((x) => x !== undefined)).toHaveLength(8)
-    expect(second.info).toMatchObject({ usable: 6, people: 4, complete: 2 })
+    expect(second.scores.filter((x) => x !== undefined)).toHaveLength(4)
+    expect(second.info).toMatchObject({ usable: 2, people: 2, complete: 0 })
   })
   it('合计按有效题计分，显式直线与时长提示不自动删行', () => {
     const c = scorer([...original.cols, { name: '耗时' }], {
@@ -90,7 +92,7 @@ describe('量表计分和追踪', () => {
       score: 8,
       notes: ['可能直线作答', '时长超出设置范围'],
     })
-    expect(c(original.data[7]).invalid).toEqual(['Q4'])
+    expect(c(original.data[3]).invalid).toEqual(['Q4'])
     expect(c(original.data[4]).notes).toContain('有效题不足')
   })
   it('检查量程、题目去重与二次反向', () => {
@@ -123,16 +125,16 @@ describe('量表计分和追踪', () => {
     expect(() => reshape(source, cols, { ...wide, policy: 'ask' })).toThrow('处理方式')
     const first = reshape(source, cols, { ...wide, policy: 'first' })
     const last = reshape(source, cols, { ...wide, policy: 'last' })
-    expect(first.data.find((r) => r.被试 === 'S05')?.['记录@0']).toBe('R09')
-    expect(last.data.find((r) => r.被试 === 'S05')?.['记录@0']).toBe('R10')
+    expect(first.data.find((r) => r.被试 === 'D')?.['Q1@0']).toBe(1)
+    expect(last.data.find((r) => r.被试 === 'D')?.['Q1@0']).toBe(5)
     const pivot = reshape(source, cols, wide)
-    expect(pivot.data).toHaveLength(5)
+    expect(pivot.data).toHaveLength(3)
     if (!pivot.inverse) throw new Error('无法还原')
     const mapping = pivot.inverse
     const broken = pivot.data.map((r, i) => (i === 0 ? { ...r, '源行号@0': undefined } : r))
     expect(() => reshape(broken, pivot.columns, mapping)).toThrow('源行号')
     const long = reshape(pivot.data.toReversed(), pivot.columns, pivot.inverse)
-    expect(long.data.map((r) => r.源行号)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 11, 12])
+    expect(long.data.map((r) => r.源行号)).toEqual([1, 2, 3, 4, 5, 8])
     for (const row of long.data) expect(row).toMatchObject(source[Number(row.源行号) - 1])
     const check = wavesReport(
       observations(
@@ -190,18 +192,18 @@ describe('与数据修订和分析记录联动', () => {
       signal(),
     )
     const old = data().records[0]
-    expect(old.complete).toBe(10)
+    expect(old.complete).toBe(6)
     await data().applyScale({ ...rule, minimum: 4 }, true)
     expect(isCurrent(old, data().study)).toBe(false)
-    expect((await rerun(old, false, signal(), old)).complete).toBe(8)
+    expect((await rerun(old, false, signal(), old)).complete).toBe(4)
     await data().convert(wide)
     const first = await rerun(old, true, signal(), old)
-    expect(first.complete).toBe(10)
-    expect(data().data).toHaveLength(5)
+    expect(first.complete).toBe(6)
+    expect(data().data).toHaveLength(3)
     const inv = data().study?.inverse
     if (!inv) throw new Error('未保存还原映射')
     await data().convert(inv)
-    expect(data().data).toHaveLength(10)
+    expect(data().data).toHaveLength(6)
     remember(
       {
         method: methods.DESCRIPTION,
@@ -217,7 +219,7 @@ describe('与数据修订和分析记录联动', () => {
     await data().restoreSource()
     expect(data().data).toEqual(original.data)
     expect(data().base).toBeNull()
-    expect((await rerun(plan, true, signal())).complete).toBe(6)
+    expect((await rerun(plan, true, signal())).complete).toBe(2)
   })
   it('计分读取原始答卷与已确认的缺失设置，不采用插值', async () => {
     await data().updateData(

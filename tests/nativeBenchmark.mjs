@@ -5,6 +5,8 @@ import { createRequire } from 'node:module'
 import { resolve, extname, join, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
+import { benchmarkRows } from './fixtures/benchmarkRows.mjs'
+
 const [baseline, mode = 'small', target = '3.13'] = process.argv.slice(2)
 // Two post-migration builds should return the same report without any runtime downloads.
 const nativeBaseline = process.env.NATIVE_BASELINE === '1'
@@ -145,7 +147,7 @@ function modelRows({ key, version, report }) {
       const lines = block.split('\n')
       if (single && lines[0].startsWith('| 组别 | ')) {
         return lines.map((line, i) => {
-          const prefix = '| ' + (i === 0 ? '组别' : i === 1 ? ':---:' : '全样本') + ' | '
+          const prefix = '| ' + (i === 0 ? 'Sex' : i === 1 ? ':---:' : '全样本') + ' | '
           if (!line.startsWith(prefix)) throw Error('组别列不符 ' + key)
           return '| ' + line.slice(prefix.length)
         })
@@ -187,8 +189,8 @@ function categoryLayout(report, values) {
 // The legacy multinomial likelihood-ratio test counted intercepts in its degrees of freedom.
 function checkCategory(key, oldReport, report) {
   if (key === 'multinomial') {
-    const old = large ? ' | 6 | <i><.001***</i> |' : ' | 6 | <i>.353</i> |'
-    const current = large ? ' | 4 | <i><.001***</i> |' : ' | 4 | <i>.155</i> |'
+    const old = ' | 6 | <i><.001***</i> |'
+    const current = ' | 4 | <i><.001***</i> |'
     if (!oldReport.includes(old) || !report.includes(current)) throw Error('多项模型似然比检验异常')
     oldReport = oldReport.replace(old, current)
   }
@@ -204,6 +206,36 @@ function checkCategory(key, oldReport, report) {
   if (changes.some((delta, i) => delta > a[i].tolerance + 1e-10))
     throw Error('分类模型差异超过显示精度范围')
   console.log('report', key, 'changed', changes.filter(Boolean).length, 'max', Math.max(...changes))
+}
+
+function sample(key) {
+  if (key.startsWith('power')) return { dataset: null, rows: [] }
+  const dataset =
+    {
+      mcnemarReport: 'schizophrenia2',
+      iccReport: 'sleep_disorder_df',
+      repeatedAnalysis: 'VocabGrowth',
+      friedman: 'VocabGrowth',
+      wilcoxon: 'VocabGrowth',
+      multilevelReport: 'MathAchieve',
+      longitudinalReport: 'sleepstudy',
+      ordinal: 'bfi',
+      partialAnalysis: large ? 'bfi' : 'NeuroCog',
+    }[key] ?? (models && key !== 'semBootstrap' ? 'bfi' : 'NeuroCog')
+  if (key === 'cfaFiml') return { dataset, rows: benchmarkRows(dataset, large ? 20 : 1, true) }
+  const rows = benchmarkRows(dataset)
+  if (mode === 'exact') {
+    if (dataset === 'NeuroCog') {
+      const groups = [...new Set(rows.map((r) => r.Dx))]
+      return { dataset, rows: groups.flatMap((dx) => rows.filter((r) => r.Dx === dx).slice(0, 8)) }
+    }
+    return { dataset, rows: rows.slice(0, 24) }
+  }
+  if (!large) return { dataset, rows }
+  if (dataset === 'sleepstudy') return { dataset, rows: benchmarkRows(dataset, 30) }
+  if (dataset === 'MathAchieve') return { dataset, rows: benchmarkRows(dataset, 2) }
+  const n = key === 'shapiroReport' ? 5000 : 12000
+  return { dataset, rows: benchmarkRows(dataset, Math.ceil(n / rows.length)).slice(0, n) }
 }
 
 async function measure(src, key, version, round) {
@@ -247,21 +279,11 @@ async function measure(src, key, version, round) {
     page.on('requestfailed', (r) => failures.push(r.url() + ' ' + r.failure()?.errorText))
     await page.goto(src.base)
     loads = []
-    const useMixed = ['multilevelReport', 'longitudinalReport'].includes(key)
+    const { dataset, rows } = sample(key)
     await page.evaluate(
-      async ({ method, entry, url, expand, rankTest, exact, linear, raw, cluster }) => {
-        const [names, ...data] = raw
-          .trim()
-          .split(/\r?\n/)
-          .map((s) => s.split(','))
-        const rows = data.map((lines) =>
-          Object.fromEntries(
-            lines.map((x, i) => [names[i], Number.isNaN(Number(x)) ? x : Number(x)]),
-          ),
-        )
-        if (rows.length !== (cluster ? 169 : 240)) throw Error('练习数据的行数已改变')
+      async ({ method, entry, url, expand, rankTest, d }) => {
         const fn = (await import(url))[entry]
-        const boot = { x: '支持', y: '投入', B: expand ? 100 : 1000, seed: 2026 }
+        const boot = { x: 'Speed', y: 'Memory', B: expand ? 100 : 1000, seed: 2026 }
         const power = {
           mode: 'size',
           alpha: 0.05,
@@ -270,7 +292,7 @@ async function measure(src, key, version, round) {
           alternative: 'two',
           effect: 0.5,
         }
-        const items = names.slice(16)
+        const items = ['N1', 'N2', 'N3', 'N4', 'A2', 'A3', 'A4', 'A5']
         const factors = [
           { name: 'F1', items: items.slice(0, 4) },
           { name: 'F2', items: items.slice(4) },
@@ -279,25 +301,25 @@ async function measure(src, key, version, round) {
         const sem = {
           ...cfa,
           equations: [
-            { outcome: 'F1', predictors: ['支持'] },
+            { outcome: 'F1', predictors: ['E4'] },
             { outcome: 'F2', predictors: ['F1'] },
-            { outcome: '投入', predictors: ['F2', '支持'] },
+            { outcome: 'E2', predictors: ['F2', 'E4'] },
           ],
         }
         const opts = {
           cfaReport: cfa,
           cfaFiml: { ...cfa, missing: 'fiml' },
-          cfaOrdinal: { ...cfa, estimator: 'WLSMV', group: '组别', invariance: 'strict' },
+          cfaOrdinal: { ...cfa, estimator: 'WLSMV', group: 'gender', invariance: 'strict' },
           structuralReport: sem,
-          semGroup: { ...sem, group: '组别' },
+          semGroup: { ...sem, group: 'gender' },
           semBootstrap: {
             estimator: 'ML',
             missing: 'listwise',
             B: 100,
             seed: 2026,
             equations: [
-              { outcome: '动机', predictors: ['支持'] },
-              { outcome: '投入', predictors: ['动机', '支持'] },
+              { outcome: 'Attention', predictors: ['Speed'] },
+              { outcome: 'Memory', predictors: ['Attention', 'Speed'] },
             ],
           },
 
@@ -313,77 +335,78 @@ async function measure(src, key, version, round) {
             seed: 2026,
           },
           multilevelReport: {
-            cluster: '被试',
-            within: ['投入'],
-            between: ['基础'],
-            interaction: '投入',
-            moderator: '基础',
-            y: '表现',
+            cluster: 'School',
+            center: 'grand',
+            within: ['SES'],
+            between: ['MEANSES'],
+            interaction: 'SES',
+            moderator: 'MEANSES',
+            y: 'MathAch',
           },
           longitudinalReport: {
-            subject: '被试',
-            time: '时间',
-            group: '组别',
-            reference: '对照组',
-            controls: ['投入'],
-            y: '表现',
+            subject: 'Subject',
+            time: 'Days',
+            group: 'Day0Group',
+            reference: 'Faster',
+            controls: ['Day1'],
+            y: 'Reaction',
             random: 'slope',
           },
-          ordinal: { kind: 'ordinal', y: '效能1', x: ['前测', '动机'] },
-          multinomial: { kind: 'multinomial', y: '年级', x: ['前测', '动机'] },
+          ordinal: { kind: 'ordinal', y: 'N1', x: ['E4', 'A2'] },
+          multinomial: { kind: 'multinomial', y: 'Dx', x: ['Speed', 'Attention'] },
           powerIndependent: { ...power, kind: 'independent' },
           powerPaired: { ...power, kind: 'paired', mode: 'sensitivity', number: 34 },
           powerOne: { ...power, kind: 'one', mode: 'power', alternative: 'one', number: 34 },
           powerAnova: { ...power, kind: 'anova', groups: 3, effect: 0.25 },
           powerRegression: { ...power, kind: 'regression', predictors: 4, tested: 1, effect: 0.15 },
-          binary: { kind: 'binary', y: '再次达标', x: ['前测', '动机'], event: '1' },
+          binary: { kind: 'binary', y: 'Sex', x: ['Visual', 'Attention'], event: 'Male' },
           binaryFactor: {
             kind: 'binary',
-            y: '再次达标',
-            x: ['前测', '动机'],
-            factor: '年级',
-            reference: '高二',
-            event: '0',
+            y: 'Sex',
+            x: ['Visual', 'Attention'],
+            factor: 'Dx',
+            reference: 'Control',
+            event: 'Female',
           },
-          model7: { ...boot, m: '动机', w: '效能', kind: 'continuous', stage: 'first' },
+          model7: { ...boot, m: 'Attention', w: 'Verbal', kind: 'continuous', stage: 'first' },
           model14: {
             ...boot,
-            m: '动机',
-            w: '组别',
+            m: 'Attention',
+            w: 'Sex',
             kind: 'categorical',
             stage: 'second',
-            controls: ['前测'],
+            controls: ['Visual'],
           },
-          parallel: { ...boot, mediators: ['动机', '效能'], model: 'parallel' },
+          parallel: { ...boot, mediators: ['Attention', 'Verbal'], model: 'parallel' },
           serialGroup: {
             ...boot,
-            mediators: ['动机', '效能'],
+            mediators: ['Attention', 'Verbal'],
             model: 'serial',
-            group: '组别',
-            controls: ['前测'],
+            group: 'Sex',
+            controls: ['Visual'],
           },
-          mcnemarReport: { variables: ['首次达标', '再次达标'] },
+          mcnemarReport: { variables: ['month0', 'month10'] },
           partialAnalysis: {
-            variables: ['动机', '效能', '投入'],
-            controls: ['前测'],
+            variables: ['Attention', 'Verbal', 'Memory'],
+            controls: ['Visual'],
             correction: 'holm',
           },
-          welchAnalysis: { value: '后测', group: '年级' },
-          shapiroReport: { variables: ['前测', '后测'] },
-          repeatedAnalysis: { value: ['前测', '中测', '后测'] },
-          iccReport: { variables: ['评分甲', '评分乙'] },
-          mann: { value: '后测', group: '组别' },
-          wilcoxon: { variables: ['前测', '后测'] },
-          kruskal: { value: '后测', group: '年级' },
-          friedman: { variables: ['前测', '中测', '后测'] },
-          twoWay: { value: '后测', factorA: '年级', factorB: '组别', correction: 'holm' },
-          mixed: { group: '组别', variables: ['前测', '中测', '后测'], correction: 'holm' },
-          ancovaReport: { value: '后测', group: '组别', controls: ['前测'], correction: 'holm' },
-          manovaReport: { group: '组别', variables: ['后测', '投入'] },
+          welchAnalysis: { value: 'Speed', group: 'Dx' },
+          shapiroReport: { variables: ['Visual', 'Speed'] },
+          repeatedAnalysis: { value: ['grade8', 'grade9', 'grade10'] },
+          iccReport: { variables: ['manual', 'automated'] },
+          mann: { value: 'Speed', group: 'Sex' },
+          wilcoxon: { variables: ['grade8', 'grade10'] },
+          kruskal: { value: 'Speed', group: 'Dx' },
+          friedman: { variables: ['grade8', 'grade9', 'grade10'] },
+          twoWay: { value: 'Speed', factorA: 'Dx', factorB: 'Sex', correction: 'holm' },
+          mixed: { group: 'Sex', variables: ['Visual', 'ProbSolv', 'Speed'], correction: 'holm' },
+          ancovaReport: { value: 'Speed', group: 'Sex', controls: ['Visual'], correction: 'holm' },
+          manovaReport: { group: 'Sex', variables: ['Speed', 'Memory'] },
           mancova: {
-            group: '年级',
-            variables: ['后测', '投入', '效能'],
-            controls: ['前测', '中测'],
+            group: 'Dx',
+            variables: ['Speed', 'Memory', 'Verbal'],
+            controls: ['Visual', 'ProbSolv'],
           },
           powerReport: {
             kind: 'correlation',
@@ -394,57 +417,26 @@ async function measure(src, key, version, round) {
             alternative: 'two',
           },
         }
-        let d = rows
-        if (exact) {
-          d = rows.slice(0, 24)
-          for (const row of d)
-            for (const name of opts.friedman.variables) row[name] = Math.round(row[name] / 5)
-        } else if (expand && cluster) {
-          d = Array.from({ length: rows.length * 30 }, (_, i) => ({
-            ...rows[i % rows.length],
-            被试: rows[i % rows.length].被试 + 36 * Math.floor(i / rows.length),
-          }))
-        } else if (expand && (rankTest || linear)) {
-          d = Array.from({ length: 12000 }, (_, i) => ({ ...rows[i % rows.length] }))
-        } else if (expand) {
-          let seed = 313
-          const random = () => {
-            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-            return seed / 4294967296
-          }
-          const fields = Array.from({ length: 20 }, (_, i) => 'v' + i)
-          d = Array.from({ length: method === 'shapiroReport' ? 5000 : 12000 }, (_, i) => ({
-            ...rows[i % rows.length],
-            ...Object.fromEntries(fields.map((n) => [n, random()])),
-          }))
+        if (expand && method === 'partialAnalysis') {
+          const fields = Object.keys(d[0]).filter((name) => /^[ACEN][1-5]$/.test(name))
           opts.partialAnalysis = {
             variables: fields.slice(0, 16),
             controls: fields.slice(16),
             correction: 'holm',
           }
         }
-        if (method === 'cfaFiml')
-          d.forEach((row, i) => {
-            if (i % 11 === 0) row[items[3]] = undefined
-            if (i % 7 === 1) row[items[5]] = undefined
-          })
         const signal = new AbortController().signal
         window.work = rankTest
           ? () => fn(d, opts[method], method, signal)
           : () => fn(method.startsWith('power') ? [] : d, opts[method], signal)
       },
       {
-        cluster: useMixed,
-        raw: useMixed
-          ? readFileSync('tests/fixtures/mixed.csv', 'utf8')
-          : readFileSync('tests/fixtures/practice.csv', 'utf8'),
+        d: rows,
         method: key,
         entry: exportName(key),
         url: src.entries[key],
         expand: large,
         rankTest: rank,
-        linear: target === '3.16' || threaded || target === '3.18' || target === '3.19',
-        exact: mode === 'exact',
       },
     )
     const modules = summarize(loads)
@@ -526,6 +518,8 @@ async function measure(src, key, version, round) {
       key,
       version,
       round,
+      dataset,
+      n: rows.length,
       cold: result.cold,
       warm: round < 0 ? 0 : median(result.timings),
       worker,
@@ -609,7 +603,7 @@ try {
     for (const version of [0, 1]) {
       const rows = pair.filter((row) => row.version === version)
       if (!rows.length) continue
-      const { modules, calls, worker, hash, packageBytes, packageRequests } = rows[0]
+      const { dataset, n, modules, calls, worker, hash, packageBytes, packageRequests } = rows[0]
       if (
         rows.some(
           (row) =>
@@ -628,6 +622,8 @@ try {
         JSON.stringify({
           key,
           version,
+          dataset,
+          n,
           coldMs: median(cold),
           warmMs: median(warm),
           modules,

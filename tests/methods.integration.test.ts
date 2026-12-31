@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { buildMediationReport } from '../src/lib/calculates/mediationReport'
-import { prepareRows, calculate } from '../src/lib/calculates/pipeline'
+import { calculate } from '../src/lib/calculates/pipeline'
 import { buildProfileReport, profileInput } from '../src/lib/calculates/profileReport'
 import { setLanguage } from '../src/lib/locale'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
@@ -17,10 +17,10 @@ import { tableMarkdown } from '../src/lib/publication/table'
 import { entryOf } from '../src/lib/records/archive'
 import { validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
-import { parseSheet } from '../src/lib/sheet'
 import { analysisTools } from '../src/tools/funcs/statistics'
-import { methodCases } from './fixtures/methods'
-import { englishRows, translateFixture } from './fixtures/translate'
+import { dataset } from './fixtures/datasets'
+import { methodCoverage } from './fixtures/methodCoverage'
+import { methodCases, samples } from './fixtures/methods'
 
 // Node lacks browser Workers, so the fixtures invoke the same computations directly.
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
@@ -34,22 +34,52 @@ vi.mock(import('../src/lib/calculates/runProfiles'), () => ({
   profileReport: (rows, opt) => Promise.resolve(buildProfileReport(profileInput(rows, opt))),
 }))
 
-async function sample(name: 'practice' | 'mixed' | 'profiles', en = false) {
-  const bytes = await readFile('tests/fixtures/' + name + '.csv')
-  const sheet = await parseSheet(Uint8Array.from(bytes).buffer, 'csv')
-  const { cols, data } = prepareRows(en ? englishRows(sheet.rows) : sheet.rows)
-  const { dataCols, dataRows } = calculate(cols, data)
-  return { cols: dataCols, rows: dataRows, study: await newStudy(data, dataCols) }
-}
+const datasets = Object.fromEntries(
+  await Promise.all(
+    Array.from(samples, async (name) => {
+      const { cols, data } = await dataset(name)
+      const { dataCols, dataRows } = calculate(cols, data)
+      return [
+        name,
+        { cols: dataCols, rows: dataRows, study: await newStudy(data, dataCols) },
+      ] as const
+    }),
+  ),
+)
 
-const data = {
-  practice: await sample('practice'),
-  mixed: await sample('mixed'),
-  profiles: await sample('profiles'),
-}
+it('每个统计入口都有公开 API、双语 API 说明和公开基准或豁免理由', async () => {
+  const psychpen = await import('psychpen')
+  expect(Object.keys(methodCoverage).toSorted()).toEqual(Object.keys(labels).toSorted())
+  const readme = await readFile('packages/psychpen/README.md', 'utf8')
+  expect(Number(readme.match(/(\d+) statistical methods\b/)?.[1])).toBe(Object.keys(labels).length)
+  const rates = await readFile(
+    'packages/psychpen/benchmarks/results/package-pass-rates.csv',
+    'utf8',
+  )
+  const benchmarks = new Set(
+    rates
+      .trim()
+      .split('\n')
+      .slice(1)
+      .map((row) => row.split(',')[0]),
+  )
+  for (const [id, [benchmark, ...apis]] of Object.entries(methodCoverage)) {
+    if (typeof benchmark === 'string') expect(benchmarks, id).toContain(benchmark)
+    else expect(benchmark.reason.trim(), id).not.toBe('')
+    for (const api of apis) expect(typeof psychpen[api], id + ' · ' + api).toBe('function')
+  }
+  for (const path of ['api.md', 'zh-CN/api.md']) {
+    const guide = await readFile('packages/docs/content/' + path, 'utf8')
+    const documented = new Set(
+      [...guide.matchAll(/^\| +`(\w+)`[^|\n]*\| *[^\s|]/gm)].map((m) => m[1]),
+    )
+    for (const [id, [, ...apis]] of Object.entries(methodCoverage))
+      for (const api of apis) expect(documented, path + ' · ' + id).toContain(api)
+  }
+})
+
 it('目录、稳定编号、操作说明和工具入口同步', () => {
-  expect(data.practice.rows).toHaveLength(240)
-  expect(Object.values(labels)).toHaveLength(50)
+  expect(Object.keys(methodCases).toSorted()).toEqual(Object.values(labels).toSorted())
   expect(new Set(analysisTools.map((t) => t.method))).toEqual(new Set(Object.values(labels)))
   for (const label of Object.values(labels)) {
     const m = statistics[label]
@@ -62,7 +92,7 @@ it('目录、稳定编号、操作说明和工具入口同步', () => {
       (t) => t.method === label && t.schema.safeParse(fixture.parameters).success,
     )
     expect(tools, label).toHaveLength(1)
-    const cols = data[fixture.sample].cols
+    const cols = datasets[fixture.sample].cols
     const resolved = tools[0].resolve(fixture.parameters, cols)
     expect(validateForm(label, resolved.values, cols)).toEqual(resolved)
   }
@@ -105,7 +135,7 @@ describe('逐项验证统计分析与报告', () => {
     it(
       label,
       async () => {
-        const { rows, cols, study } = data[m.sample]
+        const { rows, cols, study } = datasets[m.sample]
         const tool = analysisTools.find(
           (t) => t.method === label && t.schema.safeParse(m.parameters).success,
         )
@@ -150,20 +180,14 @@ describe('逐项验证统计分析与报告', () => {
   }
 })
 
-const english = {
-  practice: await sample('practice', true),
-  mixed: await sample('mixed', true),
-  profiles: await sample('profiles', true),
-}
-
 describe('相同输入下切换报告语言', () => {
   for (const [id, label] of Object.entries(labels)) {
     it(
       label,
       async () => {
         const m = methodCases[label]
-        const input: unknown = JSON.parse(translateFixture(JSON.stringify(m.parameters)))
-        const { rows, cols, study } = english[m.sample]
+        const input = m.parameters
+        const { rows, cols, study } = datasets[m.sample]
         const tool = analysisTools.find(
           (t) => t.method === label && t.schema.safeParse(input).success,
         )

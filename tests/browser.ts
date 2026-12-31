@@ -38,11 +38,7 @@ import { reportTables } from '../src/lib/reportMarkdown'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
-import { methodCases } from './fixtures/methods'
-import mixedCsv from './fixtures/mixed.csv?raw'
-import practiceCsv from './fixtures/practice.csv?raw'
-import profilesCsv from './fixtures/profiles.csv?raw'
-import { translateFixture } from './fixtures/translate'
+import { methodCases, samples } from './fixtures/methods'
 
 function get<T>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
@@ -71,11 +67,12 @@ async function cancel(job: (signal: AbortSignal) => Promise<unknown>) {
     if (error !== controller.signal.reason) throw error
   }
 }
-const fixtures = { practice: practiceCsv, mixed: mixedCsv, profiles: profilesCsv }
-function fixtureSheet(signal: AbortSignal, name: keyof typeof fixtures = 'practice') {
-  const csv = fixtures[name]
-  const contents = getLanguage() === 'en' ? translateFixture(csv) : csv
-  return loadRows(new File([contents], 'test.csv'), signal)
+async function fixtureSheet(signal: AbortSignal, name: string) {
+  const response = await fetch('/packages/psychpen/benchmarks/datasets/' + name + '.csv', {
+    signal,
+  })
+  if (!response.ok) throw new Error(name + ': ' + response.status)
+  return loadRows(new File([await response.blob()], name + '.csv'), signal)
 }
 async function fileRoundTrip(signal: AbortSignal) {
   const rows = [
@@ -152,12 +149,12 @@ function checkReport() {
 }
 
 async function checkFigures(signal: AbortSignal) {
-  const { cols, data } = prepareRows((await fixtureSheet(signal)).rows)
+  const { cols, data } = prepareRows((await fixtureSheet(signal, 'NeuroCog')).rows)
   const { dataRows: rows, dataCols } = calculate(cols, data)
   const spec = {
     page: P.STACK_LINE_PLOT,
-    stackVar: '组别',
-    variables: ['前测', '中测', '后测'],
+    stackVar: 'Sex',
+    variables: ['Speed', 'Attention', 'Memory'],
     layout: { note: 'α β χ² η² x₁ X₂ −1 <script> & test' },
   }
   const figure = drawPlot(spec, rows, dataCols)
@@ -179,7 +176,7 @@ async function checkFigures(signal: AbortSignal) {
         getComputedStyle(svg).pointerEvents === 'none',
       '统计图包含交互元素',
     )
-    check(svg.textContent?.includes('69.91') && svg.querySelector('tspan'), '均值或下标排版异常')
+    check(svg.textContent?.includes('40.43') && svg.querySelector('tspan'), '均值或下标排版异常')
     const saved = await (await chartFile(host.id, 'svg', signal)).text()
     check(
       saved.includes('font/woff2;base64,') &&
@@ -239,7 +236,7 @@ async function checkFigures(signal: AbortSignal) {
   const inputs = {
     spec: {
       page: P.CORRELATION_MAP,
-      variables: ['动机', '投入', '支持'],
+      variables: ['Attention', 'Visual', 'Speed'],
       correction: 'holm' as const,
     },
     rows,
@@ -247,7 +244,7 @@ async function checkFigures(signal: AbortSignal) {
   }
   await cancel((s) => generateFigure(inputs, s))
   const heat = await generateFigure(inputs, signal)
-  check(heat.table[1][2] === '0.481' && activeWorkers() === 0, '后台绘图结果或清理异常')
+  check(heat.table[1][2] === '0.501' && activeWorkers() === 0, '后台绘图结果或清理异常')
   note('静态 SVG、嵌入字体、300/600 dpi、过期图保护和相关热图通过')
 
   const study = await newStudy(data, dataCols)
@@ -264,7 +261,7 @@ async function checkFigures(signal: AbortSignal) {
   const plots = bookItems(
     [],
     [
-      { spec, title: '三次测量', source, revision: 1, key: 'chart-1' },
+      { spec, title: '认知测验', source, revision: 1, key: 'chart-1' },
       {
         spec: inputs.spec,
         title: '相关系数',
@@ -304,14 +301,16 @@ async function checkFigures(signal: AbortSignal) {
 }
 
 async function checkNative(signal: AbortSignal) {
-  const rows = prepareRows((await fixtureSheet(signal)).rows).data
-  const mc = mcnemarReport(rows, { variables: ['首次达标', '再次达标'] }, signal)
+  const rows = prepareRows((await fixtureSheet(signal, 'NeuroCog')).rows).data
+  const growth = prepareRows((await fixtureSheet(signal, 'VocabGrowth')).rows).data
+  const adhd = prepareRows((await fixtureSheet(signal, 'ADHD_df')).rows).data
+  const mc = mcnemarReport(adhd, { variables: ['distract', 'forget'] }, signal)
   const partial = await partialAnalysis(
     rows,
-    { variables: ['动机', '效能', '投入'], controls: ['前测'] },
+    { variables: ['Attention', 'Verbal', 'Visual'], controls: ['Age'] },
     signal,
   )
-  const welch = await welchAnalysis(rows, { value: '后测', group: '年级' }, signal)
+  const welch = await welchAnalysis(rows, { value: 'Memory', group: 'Dx' }, signal)
   const power = await powerReport(
     [],
     { kind: 'correlation', mode: 'size', alpha: 0.05, target: 0.8, effect: 0.3 },
@@ -321,51 +320,59 @@ async function checkNative(signal: AbortSignal) {
   template.innerHTML = renderMarkdown([mc, partial.report, welch, power].join('\n\n'))
   const tables = template.content.querySelectorAll('table')
   check(tables.length === 6 && tables[5].rows[0].cells[0].textContent === '|ρ|', '原生报告表格异常')
-  await cancel((s) => welchAnalysis(rows, { value: '后测', group: '年级' }, s))
-  const sw = await shapiroReport(rows, { variables: ['前测', '后测'] }, signal)
-  const icc = iccReport(rows, { variables: ['评分甲', '评分乙'] }, signal)
-  const measurements = { value: ['前测', '中测', '后测'] }
-  const repeated = await repeatedAnalysis(rows, measurements, signal)
+  await cancel((s) => welchAnalysis(rows, { value: 'Memory', group: 'Dx' }, s))
+  const sw = await shapiroReport(rows, { variables: ['Age', 'Memory'] }, signal)
+  const icc = iccReport(growth, { variables: ['grade8', 'grade9'] }, signal)
+  const measurements = { value: ['grade8', 'grade9', 'grade10'] }
+  const repeated = await repeatedAnalysis(growth, measurements, signal)
   template.innerHTML = renderMarkdown([sw, icc, repeated].join('\n\n'))
   const result = template.content.querySelectorAll('table')
   check(
     result[0].rows.length === 3 &&
       result[1].rows.length === 7 &&
       repeated.includes('Mauchly W') &&
-      repeated.includes('| 前测 | 中测 | <i>-1.563</i> | <i>.482</i>'),
+      repeated.includes('| grade8 | grade9 | <i>-1.404</i> | <i>.155</i>'),
     '正态性、评分或球形性结果异常',
   )
-  await cancel((s) => repeatedAnalysis(rows, measurements, s))
-  const mann = await rankReport(rows, { value: '后测', group: '组别' }, 'mann', signal)
-  const wilcoxon = await rankReport(rows, { variables: ['前测', '后测'] }, 'wilcoxon', signal)
-  const kruskal = await rankReport(rows, { value: '后测', group: '年级' }, 'kruskal', signal)
+  await cancel((s) => repeatedAnalysis(growth, measurements, s))
+  const mann = await rankReport(rows, { value: 'Memory', group: 'Sex' }, 'mann', signal)
+  const wilcoxon = await rankReport(growth, { variables: ['grade8', 'grade9'] }, 'wilcoxon', signal)
+  const kruskal = await rankReport(rows, { value: 'Memory', group: 'Dx' }, 'kruskal', signal)
   const waves = { variables: measurements.value }
-  const friedman = await rankReport(rows, waves, 'friedman', signal)
+  const friedman = await rankReport(growth, waves, 'friedman', signal)
   template.innerHTML = renderMarkdown([mann, wilcoxon, kruskal, friedman].join('\n\n'))
   check(
     template.content.querySelectorAll('table').length === 8 &&
-      mann.includes('5142.500') &&
-      wilcoxon.includes('9979.500') &&
-      kruskal.includes('1.951') &&
-      friedman.includes('13.490'),
+      mann.includes('6580.000') &&
+      wilcoxon.includes('99.000') &&
+      kruskal.includes('27.742') &&
+      friedman.includes('66.764'),
     '秩检验表格或统计量异常',
   )
-  const exact = await rankReport(rows.slice(0, 24), waves, 'friedman', signal)
+  const exact = await rankReport(growth.slice(0, 24), waves, 'friedman', signal)
   check((exact.match(/精确 \|/g) ?? []).length === 3, '小样本未使用精确分布')
-  await cancel((s) => rankReport(rows, waves, 'friedman', s))
-  const twoWay = { factorA: '年级', factorB: '组别', value: '后测', correction: 'holm' as const }
-  const mixed = { group: '组别', ...waves, correction: 'BH' as const }
+  await cancel((s) => rankReport(growth, waves, 'friedman', s))
+  const twoWay = { factorA: 'Dx', factorB: 'Sex', value: 'Memory', correction: 'holm' as const }
+  const mixed = {
+    group: 'Sex',
+    variables: ['Speed', 'Attention', 'Memory'],
+    correction: 'BH' as const,
+  }
   const covariate = {
-    group: '组别',
-    value: '后测',
-    controls: ['前测'],
+    group: 'Sex',
+    value: 'Memory',
+    controls: ['Age'],
     correction: 'bonferroni' as const,
   }
-  const mult = { group: '年级', variables: ['后测', '投入', '效能'], controls: ['前测', '中测'] }
+  const mult = {
+    group: 'Dx',
+    variables: ['Memory', 'Visual', 'Verbal'],
+    controls: ['Age', 'Speed'],
+  }
   const between = await factorialReport(rows, twoWay, signal)
   const within = await factorialReport(rows, mixed, signal)
   const ancova = await ancovaReport(rows, covariate, signal)
-  const manova = await manovaReport(rows, { group: '组别', variables: ['后测', '投入'] }, signal)
+  const manova = await manovaReport(rows, { group: 'Sex', variables: ['Memory', 'Visual'] }, signal)
   const mancova = await manovaReport(rows, mult, signal)
   template.innerHTML = renderMarkdown(
     [between.report, within.report, ancova, manova, mancova].join('\n\n'),
@@ -373,14 +380,14 @@ async function checkNative(signal: AbortSignal) {
   check(
     template.content.querySelectorAll('table').length === 16 &&
       between.chart.series.length === 3 &&
-      within.chart.categories?.join() === waves.variables.join() &&
-      within.report.includes('12.051') &&
+      within.chart.categories?.join() === mixed.variables.join() &&
+      within.report.includes('.701') &&
       ancova.includes('共同取值范围') &&
       manova.includes('Hotelling–Lawley') &&
-      mancova.includes('.784'),
+      mancova.includes('.952'),
     '一般线性模型报告、交互图或多元检验异常',
   )
-  await cancel((s) => runFactorial(rows, { between: ['年级', '组别'], value: '后测' }, s))
+  await cancel((s) => runFactorial(rows, { between: ['Dx', 'Sex'], value: 'Memory' }, s))
   await cancel((s) =>
     runFactorial(
       rows,
@@ -389,7 +396,7 @@ async function checkNative(signal: AbortSignal) {
           { name: 'A', levels: ['1', '2'] },
           { name: 'B', levels: ['1', '2'] },
         ],
-        variables: ['动机1', '动机2', '动机3', '动机4'],
+        variables: ['Speed', 'Attention', 'Memory', 'Verbal'],
       },
       s,
     ),
@@ -399,17 +406,17 @@ async function checkNative(signal: AbortSignal) {
   await cancel((s) => ancovaReport(rows, covariate, s))
   await cancel((s) => manovaReport(rows, mult, s))
   note('两因素、混合设计、ANCOVA、MANOVA 和 MANCOVA 的 16 张表及交互图数据通过')
-  const paths = { x: '支持', y: '投入', controls: ['前测'], seed: 2026, B: 100 }
+  const paths = { x: 'Speed', y: 'Visual', controls: ['Age'], seed: 2026, B: 100 }
   const multiple = {
     ...paths,
-    mediators: ['动机', '效能'],
+    mediators: ['Attention', 'Verbal'],
     model: 'serial' as const,
-    group: '组别',
+    group: 'Sex',
   }
   const conditional = {
     ...paths,
-    m: '动机',
-    w: '效能',
+    m: 'Attention',
+    w: 'Verbal',
     kind: 'continuous' as const,
     stage: 'second' as const,
   }
@@ -419,7 +426,7 @@ async function checkNative(signal: AbortSignal) {
   const moderated = await conditionalAnalysis(rows, conditional, signal)
   check(
     chain.tables.length === 5 &&
-      chain.report.includes('支持 → 动机 → 效能 → 投入') &&
+      chain.report.includes('Speed → Attention → Verbal → Visual') &&
       moderated.tables.length === 4 &&
       moderated.report.includes('100 / 100'),
     '中介效应表或重抽样次数异常',
@@ -427,31 +434,35 @@ async function checkNative(signal: AbortSignal) {
   note('中介分析 Worker 取消、分组链式路径和模型 14 复算通过')
   const binary = {
     kind: 'binary' as const,
-    y: '再次达标',
-    x: ['前测', '动机'],
-    factor: '年级',
-    reference: '高二',
-    event: '0',
+    y: 'Sex',
+    x: ['Age', 'Attention'],
+    factor: 'Dx',
+    reference: 'Schizoaffective',
+    event: 'Female',
   }
   await cancel((s) => logisticReport(rows, binary, s))
   const prediction = await logisticReport(rows, binary, signal)
   template.innerHTML = renderMarkdown(prediction)
   check(
-    prediction.includes('事件为 0') &&
-      prediction.includes('参照水平为 高二') &&
+    prediction.includes('事件为 Female') &&
+      prediction.includes('参照水平为 Schizoaffective') &&
       template.content.querySelectorAll('table').length === 3,
     '二元 Logistic 编码或输出异常',
   )
   note('二元 Logistic 取消、改选事件与参照水平、预测和分类通过')
-  const grade = { kind: 'multinomial' as const, y: '年级', x: ['前测', '动机'] }
-  const item = { kind: 'ordinal' as const, y: '效能1', x: ['前测', '动机'] }
-  for (const model of [grade, item]) {
-    await cancel((s) => logisticReport(rows, model, s))
-    const report = await logisticReport(rows, model, signal)
+  const diagnosis = { kind: 'multinomial' as const, y: 'Dx', x: ['Age', 'Attention'] }
+  const mood = prepareRows((await fixtureSheet(signal, 'small.msq')).rows).data
+  const item = { kind: 'ordinal' as const, y: 'anxious', x: ['jittery', 'calm'] }
+  for (const [model, input] of [
+    [diagnosis, rows],
+    [item, mood],
+  ] as const) {
+    await cancel((s) => logisticReport(input, model, s))
+    const report = await logisticReport(input, model, signal)
     template.innerHTML = renderMarkdown(report)
     check(
       report.includes(model.kind === 'ordinal' ? '阈值' : '相对风险比') &&
-        (model.kind === 'ordinal' || report.includes('| <i>6.668</i> | 4 | <i>.155</i> |')) &&
+        (model.kind === 'ordinal' || report.includes('| <i>34.148</i> | 4 | <i><.001***</i> |')) &&
         template.content.querySelectorAll('table').length === 2,
       '有序或多项 Logistic 表格异常',
     )
@@ -491,7 +502,7 @@ async function checkReports(signal: AbortSignal) {
   const template = document.createElement('template')
   let count = 0,
     tables = 0
-  for (const sample of ['practice', 'mixed', 'profiles'] as const) {
+  for (const sample of samples) {
     const sheet = await fixtureSheet(signal, sample)
     const { cols, data } = prepareRows(sheet.rows)
     const { dataCols, dataRows } = calculate(cols, data)
@@ -505,10 +516,7 @@ async function checkReports(signal: AbortSignal) {
         (t) => t.method === label && t.schema.safeParse(method.parameters).success,
       )
       if (!tool) throw Error('缺少分析工具 ' + label)
-      const params: unknown =
-        getLanguage() === 'en'
-          ? JSON.parse(translateFixture(JSON.stringify(method.parameters)))
-          : method.parameters
+      const params = method.parameters
       const { columns } = tool.resolve(params, dataCols)
       const result = await tool.execute(params, {
         rows: dataRows,
@@ -583,13 +591,13 @@ async function run(signal: AbortSignal) {
   await checkFigures(signal)
   await fileRoundTrip(signal)
   await largeFile(signal)
-  const practice = prepareRows((await fixtureSheet(signal)).rows).data
-  const variables = ['动机1', '动机2', '动机3', '动机4', '效能1', '效能2', '效能3', '效能4']
+  const items = prepareRows((await fixtureSheet(signal, 'bfi')).rows).data
+  const variables = ['N1', 'N2', 'N3', 'N4', 'E1', 'E2', 'E3', 'E4']
   const omega = (s: AbortSignal) =>
-    homoReliabilityReport(practice, { variables, calculateOmega: true }, s)
+    homoReliabilityReport(items, { variables: variables.slice(0, 4), calculateOmega: true }, s)
   const efa = (s: AbortSignal, iterations = 20) =>
     efaReport(
-      practice,
+      items,
       {
         variables,
         ordinal: true,
@@ -600,29 +608,22 @@ async function run(signal: AbortSignal) {
       },
       s,
     )
-  const mixed = prepareRows((await fixtureSheet(signal, 'mixed')).rows).data
-  const profiles = prepareRows((await fixtureSheet(signal, 'profiles')).rows).data
-  const hlm = (s: AbortSignal) => multilevelReport(mixed, { y: '表现', cluster: '被试' }, s)
+  const schools = prepareRows((await fixtureSheet(signal, 'MathAchieve')).rows).data
+  const sleep = prepareRows((await fixtureSheet(signal, 'sleepstudy')).rows).data
+  const neuro = prepareRows((await fixtureSheet(signal, 'NeuroCog')).rows).data
+  const hlm = (s: AbortSignal) => multilevelReport(schools, { y: 'MathAch', cluster: 'School' }, s)
   const lmm = (s: AbortSignal) =>
     longitudinalReport(
-      mixed,
-      {
-        subject: '被试',
-        time: '时间',
-        group: '组别',
-        reference: '对照组',
-        controls: ['投入'],
-        y: '表现',
-        random: 'slope',
-      },
+      sleep,
+      { subject: 'Subject', time: 'Days', y: 'Reaction', random: 'slope' },
       s,
     )
   const lpa = (s: AbortSignal) =>
     profileReport(
-      profiles,
+      neuro,
       {
-        variables: ['动机', '效能'],
-        scale: 'z',
+        variables: ['Speed', 'Attention'],
+        scale: 'raw',
         maxClasses: 4,
         starts: 20,
         seed: 1234,
@@ -635,18 +636,18 @@ async function run(signal: AbortSignal) {
     { name: 'B', items: variables.slice(4) },
   ]
   const cfa = (s: AbortSignal) =>
-    cfaReport(practice, { factors, estimator: 'WLSMV', missing: 'listwise', group: '组别' }, s)
+    cfaReport(items, { factors, estimator: 'WLSMV', missing: 'listwise', group: 'gender' }, s)
   const sem = (s: AbortSignal, B = 100) =>
     structuralReport(
-      practice,
+      neuro,
       {
         estimator: 'ML',
         missing: 'listwise',
         B,
         seed: 2026,
         equations: [
-          { outcome: '动机', predictors: ['支持'] },
-          { outcome: '投入', predictors: ['动机', '支持'] },
+          { outcome: 'Attention', predictors: ['Speed'] },
+          { outcome: 'Visual', predictors: ['Attention', 'Speed'] },
         ],
       },
       s,
@@ -675,11 +676,11 @@ async function run(signal: AbortSignal) {
     signal.throwIfAborted()
     const result = await hlm(signal)
     const duration = Math.round(performance.now() - start)
-    check(mixed.length === 169 && result.includes('ICC = <i>.573'), 'HLM 数值偏差')
-    check((await omega(signal)).includes('<i>.863</i>'), 'Omega 数值偏差')
+    check(schools.length === 7185 && result.includes('ICC = <i>.180'), 'HLM 数值偏差')
+    check((await omega(signal)).includes('<i>.818</i>'), 'Omega 数值偏差')
     const measurement = await cfa(signal)
     check(
-      measurement.includes('85.663') &&
+      measurement.includes('981.912') &&
         measurement.includes('潜均值差') &&
         !measurement.includes('拟合失败'),
       '有序 CFA 等价性异常',
@@ -693,17 +694,17 @@ async function run(signal: AbortSignal) {
     )
     const exploration = await efa(signal)
     check(
-      exploration.report.includes('平行分析建议 2 个因子') && exploration.chart.series.length === 3,
+      exploration.report.includes('平行分析建议 3 个因子') && exploration.chart.series.length === 3,
       'EFA 数值偏差',
     )
     const growth = await lmm(signal)
-    check(growth.report.includes('463.399') && growth.chart.series.length === 2, 'LMM 数值偏差')
+    check(growth.report.includes('1755.628') && growth.chart.series.length === 1, 'LMM 数值偏差')
     await cancel(lpa)
     const model = await lpa(signal)
     check(
-      profiles.length === 180 &&
-        model.report.includes('972.749') &&
-        model.report.includes('BIC 最小的是 2 类'),
+      neuro.length === 242 &&
+        model.report.includes('-1872.178') &&
+        model.report.includes('BIC 最小的是 3 类'),
       'LPA 数值偏差',
     )
     const count = document.body.childElementCount
@@ -753,8 +754,15 @@ function begin() {
   button.disabled = true
   stop.disabled = false
   log.textContent = ''
+  log.dataset.status = 'running'
   void run(current.signal)
-    .catch((reason) => note(current?.signal.aborted ? '已停止' : String(reason)))
+    .then(() => {
+      log.dataset.status = 'passed'
+    })
+    .catch((reason) => {
+      log.dataset.status = 'failed'
+      note(current?.signal.aborted ? '已停止' : String(reason))
+    })
     .finally(() => {
       current?.abort()
       current = undefined
@@ -763,6 +771,7 @@ function begin() {
     })
 }
 button.addEventListener('click', begin, { signal: listeners.signal })
+button.disabled = false
 function halt() {
   current?.abort()
 }

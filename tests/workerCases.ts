@@ -7,27 +7,27 @@ import type { DataRow } from '../src/types'
 export { activeWorkers } from '../src/lib/calculates/task'
 
 export function run(rows: DataRow[], task: string, B: number, signal: AbortSignal) {
-  const params = { x: '支持', m: '动机', y: '投入', B, seed: 2026 }
+  const params = { x: 'Speed', m: 'Attention', y: 'Memory', B, seed: 2026 }
   switch (task) {
     case 'simple':
       return mediationAnalysis(rows, params, signal)
     case 'parallel':
       return multipleMediationAnalysis(
         rows,
-        { ...params, mediators: ['动机', '效能'], model: 'parallel' },
+        { ...params, mediators: ['Attention', 'Verbal'], model: 'parallel' },
         signal,
       )
     case 'model7':
       return conditionalAnalysis(
         rows,
-        { ...params, w: '效能', kind: 'continuous', stage: 'first' },
+        { ...params, w: 'Verbal', kind: 'continuous', stage: 'first' },
         signal,
       )
     case 'profiles':
       return profileReport(
         rows,
         {
-          variables: ['动机', '效能'],
+          variables: ['Attention', 'Verbal'],
           maxClasses: 4,
           starts: 20,
           variance: 'equal',

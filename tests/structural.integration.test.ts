@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs'
-
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { moderation } from '../src/lib/calculates/regressionReports'
 import { structuralReport } from '../src/lib/calculates/structural'
+import { dataset } from './fixtures/datasets'
+
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
 vi.mock('../src/hooks/useStates', () => ({ useStates: { getState: () => ({ disabled: false }) } }))
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
@@ -114,28 +114,21 @@ const survey = Array.from({ length: 480 }, (_, i) => {
 
 describe('原生结构方程', () => {
   it('MLR 的 90% RMSEA 区间与 lavaan 的 scaled 区间一致', async () => {
-    const demo = readFileSync(new URL('./fixtures/demo.csv', import.meta.url), 'utf8')
-      .trim()
-      .split(/\r?\n/)
-      .slice(1)
-      .map((line) => {
-        const [m, x, y] = line.split(',').slice(1, 4).map(Number)
-        return { x, m, y }
-      })
+    const { data: observations } = await dataset('NeuroCog')
     const report = await structuralReport(
-      demo,
+      observations,
       {
         ...pathModel,
         equations: [
-          { outcome: 'm', predictors: ['x'] },
-          { outcome: 'y', predictors: ['m'] },
+          { outcome: 'Attention', predictors: ['Speed'] },
+          { outcome: 'Memory', predictors: ['Attention'] },
         ],
         estimator: 'MLR',
       },
       signal,
     )
-    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.000, .148]')
-    expect(report).toContain('1.204')
+    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.356, .553]')
+    expect(report).toContain('50.199')
   })
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {
     const report = await structuralReport(data, pathModel, signal)

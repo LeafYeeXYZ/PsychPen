@@ -1,252 +1,251 @@
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../../src/lib/catalog'
 
-const waves = ['前测', '中测', '后测']
-const pair = { variables: ['前测', '后测'] }
-const groups = { value: '后测', group: '年级' }
+const waves = ['grade8', 'grade9', 'grade10', 'grade11']
+const pair = { variables: ['grade8', 'grade9'] }
+const groups = { value: 'Memory', group: 'Dx' }
 const tTest = { alpha: 0.05, alternative: 'two.sided', expect: 0 }
-const between = { ...tTest, dataVar: '后测', groupVar: '组别' }
-const motivation = ['动机1', '动机2', '动机3', '动机4']
-const efficacy = ['效能1', '效能2', '效能3', '效能4']
-const path = { x: '支持', m: '动机', y: '投入' }
+const between = { ...tTest, dataVar: 'Memory', groupVar: 'Sex' }
+const anxiety = ['anxious', 'jittery', 'nervous']
+const calm = ['calm', 'relaxed', 'at.ease']
+const path = { x: 'Speed', m: 'Attention', y: 'Visual' }
 const bootstrap = { B: 1000, seed: 2026 }
 
-export const methodCases: Record<
-  labels,
-  { sample: 'practice' | 'mixed' | 'profiles'; parameters: object }
-> = {
+export const methodCases = {
   [labels.DESCRIPTION]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: {
-      variables: ['动机', '效能', '投入'],
+      variables: ['Attention', 'Verbal', 'Visual'],
       statistic: ['count', 'mean', 'std', 'min', 'max'],
     },
   },
   [labels.FREQUENCY]: {
-    sample: 'practice',
-    parameters: { variable: '年级', kind: 'uniform' },
+    sample: 'NeuroCog',
+    parameters: { variable: 'Dx', kind: 'uniform' },
   },
   [labels.CROSS_TAB]: {
-    sample: 'practice',
-    parameters: { row: '组别', column: '再次达标' },
+    sample: 'NeuroCog',
+    parameters: { row: 'Sex', column: 'Dx' },
   },
   [labels.MCNEMAR]: {
-    sample: 'practice',
-    parameters: { variables: ['首次达标', '再次达标'] },
+    sample: 'ADHD_df',
+    parameters: { variables: ['distract', 'forget'] },
   },
   [labels.ONE_SAMPLE_T_TEST]: {
-    sample: 'practice',
-    parameters: { ...tTest, variable: '前测', expect: 65 },
+    sample: 'NeuroCog',
+    parameters: { ...tTest, variable: 'Age', expect: 40 },
   },
   [labels.TWO_SAMPLE_T_TEST]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: between,
   },
   [labels.PEER_SAMPLE_T_TEST]: {
-    sample: 'practice',
-    parameters: { ...tTest, variable1: '后测', variable2: '前测' },
+    sample: 'VocabGrowth',
+    parameters: { ...tTest, variable1: 'grade9', variable2: 'grade8' },
   },
   [labels.WELCH_T_TEST]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: between,
   },
   [labels.ONE_WAY_ANOVA]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: { ...groups, method: ['Tukey'] },
   },
   [labels.WELCH_ANOVA]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: groups,
   },
   [labels.PEER_ANOVA]: {
-    sample: 'practice',
+    sample: 'VocabGrowth',
     parameters: { value: waves },
   },
   [labels.TWO_WAY_ANOVA]: {
-    sample: 'practice',
-    parameters: { value: '后测', factorA: '年级', factorB: '组别' },
+    sample: 'NeuroCog',
+    parameters: { value: 'Memory', factorA: 'Dx', factorB: 'Sex' },
   },
   [labels.FACTORIAL_ANOVA]: {
-    sample: 'practice',
+    sample: 'HS1939',
     parameters: {
-      value: '后测',
-      between: ['年级', '组别', '首次达标'],
-      test: ['组别'],
-      by: ['年级'],
-      facet: '首次达标',
+      value: 'x1',
+      between: ['school', 'sex', 'grade'],
+      test: ['sex'],
+      by: ['school'],
+      facet: 'grade',
     },
   },
   [labels.FACTORIAL_REPEATED_ANOVA]: {
-    sample: 'practice',
+    sample: 'small.msq',
     parameters: {
-      between: ['组别'],
+      between: ['gender'],
       within: [
         { name: 'Scale', levels: ['A', 'B'] },
-        { name: 'Item', levels: ['1', '2', '3', '4'] },
+        { name: 'Item', levels: ['1', '2', '3'] },
       ],
-      variables: [...motivation, ...efficacy],
+      variables: [...anxiety, ...calm],
       test: ['Item'],
       by: ['Scale'],
       facet: 'Item',
     },
   },
   [labels.MIXED_ANOVA]: {
-    sample: 'practice',
-    parameters: { variables: waves, group: '组别' },
+    sample: 'anorexia',
+    parameters: { variables: ['Prewt', 'Postwt'], group: 'Treat' },
   },
   [labels.ANCOVA]: {
-    sample: 'practice',
-    parameters: { value: '后测', group: '组别', controls: ['前测'] },
+    sample: 'NeuroCog',
+    parameters: { value: 'Memory', group: 'Sex', controls: ['Age'] },
   },
   [labels.MANOVA]: {
-    sample: 'practice',
-    parameters: { variables: ['后测', '投入'], group: '组别' },
+    sample: 'NeuroCog',
+    parameters: { variables: ['Memory', 'Visual'], group: 'Sex' },
   },
   [labels.MANN_WHITNEY]: {
-    sample: 'practice',
-    parameters: { value: '后测', group: '组别' },
+    sample: 'NeuroCog',
+    parameters: { value: 'Memory', group: 'Sex' },
   },
   [labels.WILCOXON]: {
-    sample: 'practice',
+    sample: 'VocabGrowth',
     parameters: pair,
   },
   [labels.KRUSKAL_WALLIS]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: groups,
   },
   [labels.FRIEDMAN]: {
-    sample: 'practice',
+    sample: 'VocabGrowth',
     parameters: { variables: waves },
   },
   [labels.SHAPIRO]: {
-    sample: 'practice',
-    parameters: { variables: ['前测', '后测'] },
+    sample: 'VocabGrowth',
+    parameters: pair,
   },
   [labels.KOLMOGOROV_SMIRNOV_TEST]: {
-    sample: 'practice',
+    sample: 'VocabGrowth',
     parameters: pair,
   },
   [labels.KURTOSIS_SKEWNESS]: {
-    sample: 'practice',
+    sample: 'VocabGrowth',
     parameters: pair,
   },
   [labels.LEVENE_TEST]: {
-    sample: 'practice',
-    parameters: { dataVar: '后测', groupVar: '组别', center: 'median' },
+    sample: 'NeuroCog',
+    parameters: { dataVar: 'Memory', groupVar: 'Sex', center: 'median' },
   },
   [labels.PEARSON_CORRELATION_TEST]: {
-    sample: 'practice',
-    parameters: { variables: ['动机', '效能', '投入'], alpha: 0.05, correction: 'holm' },
+    sample: 'NeuroCog',
+    parameters: { variables: ['Attention', 'Verbal', 'Visual'], alpha: 0.05, correction: 'holm' },
   },
   [labels.SPEARMAN]: {
-    sample: 'practice',
-    parameters: { variables: ['动机', '效能', '投入'], correction: 'holm' },
+    sample: 'NeuroCog',
+    parameters: { variables: ['Attention', 'Verbal', 'Visual'], correction: 'holm' },
   },
   [labels.PARTIAL_CORRELATION]: {
-    sample: 'practice',
-    parameters: { variables: ['动机', '效能', '投入'], controls: ['前测'] },
+    sample: 'NeuroCog',
+    parameters: { variables: ['Attention', 'Verbal', 'Visual'], controls: ['Age'] },
   },
   [labels.CORRELATION_DIFFERENCE]: {
-    sample: 'practice',
-    parameters: { x: '动机', y: '投入', group: '组别' },
+    sample: 'NeuroCog',
+    parameters: { x: 'Attention', y: 'Visual', group: 'Sex' },
   },
   [labels.LOGISTIC]: {
-    sample: 'practice',
-    parameters: { y: '再次达标', x: ['前测', '动机'], event: '1' },
+    sample: 'NeuroCog',
+    parameters: { y: 'Sex', x: ['Age', 'Attention'], event: 'Male' },
   },
   [labels.ROC]: {
-    sample: 'practice',
-    parameters: { y: '再次达标', score: '中测', event: '1' },
+    sample: 'NeuroCog',
+    parameters: { y: 'Sex', score: 'Speed', event: 'Male' },
   },
   [labels.ONE_LINEAR_REGRESSION]: {
-    sample: 'practice',
-    parameters: { independent_var: '前测', dependent_var: '后测' },
+    sample: 'NeuroCog',
+    parameters: { independent_var: 'Age', dependent_var: 'Memory' },
   },
   [labels.MULTI_LINEAR_REGRESSION]: {
-    sample: 'practice',
-    parameters: { x: ['前测', '动机', '效能'], y: '后测', method: 'standard' },
+    sample: 'NeuroCog',
+    parameters: { x: ['Age', 'Attention', 'Verbal'], y: 'Memory', method: 'standard' },
   },
   [labels.BLOCK_REGRESSION]: {
-    sample: 'practice',
-    parameters: { blocks: [['前测'], ['动机', '效能']], y: '后测' },
+    sample: 'NeuroCog',
+    parameters: { blocks: [['Age'], ['Attention', 'Verbal']], y: 'Memory' },
   },
   [labels.SIMPLE_MEDIATOR_TEST]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: { ...path, ...bootstrap },
   },
   [labels.MULTIPLE_MEDIATION]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: {
-      x: '支持',
-      mediators: ['动机', '效能'],
+      x: 'Speed',
+      mediators: ['Attention', 'Verbal'],
       model: 'parallel',
-      y: '投入',
+      y: 'Visual',
       ...bootstrap,
     },
   },
   [labels.MODERATION]: {
-    sample: 'practice',
-    parameters: { x: '动机', w: '支持', y: '投入', kind: 'continuous' },
+    sample: 'NeuroCog',
+    parameters: { x: 'Attention', w: 'Speed', y: 'Visual', kind: 'continuous' },
   },
   [labels.MODERATED_MEDIATION]: {
-    sample: 'practice',
-    parameters: { ...path, w: '效能', stage: 'first', ...bootstrap },
+    sample: 'NeuroCog',
+    parameters: { ...path, w: 'Verbal', stage: 'first', ...bootstrap },
   },
   [labels.MULTILEVEL_MODEL]: {
-    sample: 'mixed',
-    parameters: { cluster: '被试', within: ['投入'], y: '表现' },
+    sample: 'MathAchieve',
+    parameters: { cluster: 'School', within: ['SES'], y: 'MathAch' },
   },
   [labels.LINEAR_MIXED_MODEL]: {
-    sample: 'mixed',
-    parameters: { subject: '被试', time: '时间', group: '组别', reference: '对照组', y: '表现' },
+    sample: 'sleepstudy',
+    parameters: { subject: 'Subject', time: 'Days', y: 'Reaction', random: 'slope' },
   },
   [labels.ICC]: {
-    sample: 'practice',
-    parameters: { variables: ['评分甲', '评分乙'] },
+    sample: 'sleep_disorder_df',
+    parameters: { variables: ['manual', 'automated'] },
   },
   [labels.KAPPA]: {
-    sample: 'practice',
-    parameters: { variables: ['分类甲', '分类乙'] },
+    sample: 'ADHD_df',
+    parameters: { variables: ['distract', 'forget'] },
   },
   [labels.ITEM_ANALYSIS]: {
-    sample: 'practice',
-    parameters: { variables: motivation, lower: 1, upper: 5 },
+    sample: 'small.msq',
+    parameters: { variables: anxiety, lower: 0, upper: 3 },
   },
   [labels.CORR_RELIABILITY]: {
-    sample: 'practice',
+    sample: 'VocabGrowth',
     parameters: pair,
   },
   [labels.HALF_RELIABILITY]: {
-    sample: 'practice',
-    parameters: { variablesA: ['动机1', '动机3'], variablesB: ['动机2', '动机4'] },
+    sample: 'small.msq',
+    parameters: { variablesA: ['active', 'alert'], variablesB: ['aroused', 'jittery'] },
   },
   [labels.HOMO_RELIABILITY]: {
-    sample: 'practice',
-    parameters: { variables: motivation },
+    sample: 'small.msq',
+    parameters: { variables: anxiety },
   },
   [labels.EFA]: {
-    sample: 'practice',
-    parameters: { variables: [...motivation, ...efficacy], factors: 2, seed: 2026 },
+    sample: 'small.msq',
+    parameters: { variables: [...anxiety, ...calm], factors: 2, seed: 2026 },
   },
   [labels.CFA]: {
-    sample: 'practice',
+    sample: 'small.msq',
     parameters: {
       factors: [
-        { name: 'F1', items: motivation },
-        { name: 'F2', items: efficacy },
+        { name: 'F1', items: anxiety },
+        { name: 'F2', items: calm },
       ],
     },
   },
   [labels.STRUCTURAL_EQUATION_MODEL]: {
-    sample: 'practice',
+    sample: 'NeuroCog',
     parameters: {
       equations: [
-        { outcome: '动机', predictors: ['支持'] },
-        { outcome: '投入', predictors: ['动机', '支持'] },
+        { outcome: 'Attention', predictors: ['Speed'] },
+        { outcome: 'Visual', predictors: ['Attention', 'Speed'] },
       ],
     },
   },
   [labels.LATENT_PROFILE]: {
-    sample: 'profiles',
-    parameters: { variables: ['动机', '效能'] },
+    sample: 'NeuroCog',
+    parameters: { variables: ['Speed', 'Attention'] },
   },
-}
+} as const satisfies Record<labels, { sample: string; parameters: object }>
+
+export const samples = new Set(Object.values(methodCases).map((m) => m.sample))

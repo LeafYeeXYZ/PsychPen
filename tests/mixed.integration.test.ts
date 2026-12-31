@@ -1,81 +1,56 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
+import { hlm, lmm, schools, sleep } from './fixtures/longitudinal'
+
 vi.mock(import('../src/lib/calculates/runMixed'), () => import('./fixtures/mixed'))
 const signal = new AbortController().signal
-const data = Array.from({ length: 180 }, (_, i) => {
-  const id = Math.floor(i / 5),
-    t = i % 5,
-    g = id % 2,
-    z = Math.cos(id * 2.18)
-  const x = Math.sin(0.71 * i) + 0.45 * z
-  const y =
-    5 +
-    0.55 * x +
-    1.2 * g +
-    0.32 * t +
-    g * 0.43 * t +
-    Math.cos(0.23 * id) * 1.4 +
-    Math.sin(0.68 * id) * 0.39 * t +
-    Math.sin(3.61 * i) * 0.52 +
-    Math.cos(2.1 * i) * 0.53
-  return { id, t, g, x, y, z }
-}).filter((_, i) => i % 17 !== 0)
-const hlm = {
-  y: 'y',
-  cluster: 'id',
-  within: ['x'],
-  between: ['z'],
-  interaction: 'x',
-  moderator: 'z',
-}
-const lmm = { y: 'y', subject: 'id', time: 't', group: 'g', controls: ['x'] }
 
 describe('原生混合模型与独立 R 公式基准', () => {
   it('同一样本的零模型、分解与跨层交互', async () => {
-    const result = await multilevelReport([...data, { id: 1 }], hlm, signal)
+    const result = await multilevelReport([...schools, { School: 1 }], hlm, signal)
     expect(result).toContain('排除 1 条')
-    expect(result).toContain('ICC = <i>.573')
-    expect(result).toContain('x（组内） | <i>.645')
-    expect(result).toContain('x（组均值） | <i>.079')
-    expect(result).toContain('x（组内） × z | <i>-.149')
-    expect(result).toContain('622.828')
-    const baseline = await multilevelReport(data, { y: 'y', cluster: 'id' }, signal)
-    expect(baseline).toContain('629.694')
+    expect(result).toContain('ICC = <i>.180')
+    expect(result).toContain('SES（组内） | <i>2.189')
+    expect(result).toContain('SES（组均值） | <i>5.703')
+    expect(result).toContain('SES（组内） × fraction | <i>.396')
+    expect(result).toContain('46570.296')
+    const baseline = await multilevelReport(schools, { y: 'MathAch', cluster: 'School' }, signal)
+    expect(baseline).toContain('47122.793')
   })
-  it('不齐时间的随机斜率与组间轨迹，交换参照组后方向翻转', async () => {
+  it('随机斜率与组间轨迹，交换参照组后方向翻转', async () => {
     const opt = { ...lmm, random: 'slope' as const }
-    const { report, chart } = await longitudinalReport(data, opt, signal)
-    expect(report).toContain('463.399')
-    expect(report).toContain('t × g［1］ | <i>.376')
-    expect(report).toContain('随机斜率方差 | <i>.035')
-    expect(chart.series[0].data[0]).toEqual([0, expect.closeTo(5.12589, 4)])
-    const other = await longitudinalReport(data, { ...opt, reference: '1' }, signal)
-    expect(other.report).toContain('t × g［0］ | <i>-.376')
-    expect(other.chart.series[1].data[0]).toEqual([0, expect.closeTo(5.12589, 4)])
+    const { report, chart } = await longitudinalReport(sleep, opt, signal)
+    expect(report).toContain('1570.930')
+    expect(report).toContain('Days × slow［1］ | <i>3.312')
+    expect(report).toContain('随机斜率方差 | <i>41.427')
+    expect(chart.series[0].data[0]).toEqual([1, expect.closeTo(272.283866, 4)])
+    const other = await longitudinalReport(sleep, { ...opt, reference: '1' }, signal)
+    expect(other.report).toContain('Days × slow［0］ | <i>-3.312')
+    expect(other.chart.series[1].data[0]).toEqual([1, expect.closeTo(272.283866, 4)])
   })
-  it('分类时间、AR(1) 和 ML，交互检验匹配 anova.lme 的四自由度联合检验', async () => {
+  it('分类时间、AR(1) 和 ML，交互检验匹配 anova.lme 的八自由度联合检验', async () => {
     const { report } = await longitudinalReport(
-      data,
+      sleep,
       { ...lmm, timeMode: 'factor', method: 'ML', residual: 'ar1' },
       signal,
     )
-    expect(report).toContain('AR(1) 系数 | <i>-.038')
-    expect(report).toContain('t × g | 4 | 124 | <i>6.114')
-    expect(report).toContain('477.150')
+    expect(report).toContain('AR(1) 系数 | <i>.662')
+    expect(report).toContain('Days × slow | 8 | 128 | <i>1.309')
+    expect(report).toContain('1599.020')
     expect(report).not.toMatch(/NaN|undefined|Infinity/)
   })
   it('共线性和零残差设计不能发布虚假显著结果', async () => {
     await expect(
       longitudinalReport(
-        data.map((r) => ({ ...r, f: 2 * r.t })),
+        sleep.map((r) => ({ ...r, f: 2 * r.Days })),
         { ...lmm, controls: ['f'] },
         signal,
       ),
     ).rejects.toThrow('不满秩')
     await expect(
       longitudinalReport(
-        data.map((r) => ({ ...r, y: 2 * r.t + 1 })),
+        sleep.map((r) => ({ ...r, Reaction: 2 * r.Days + 1 })),
         lmm,
         signal,
       ),

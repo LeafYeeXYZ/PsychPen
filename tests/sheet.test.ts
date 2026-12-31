@@ -29,13 +29,10 @@ describe('表格适配器', () => {
     await expect(parseSheet(bytes('[{"a":1},null]'), ImportTypes.JSON)).rejects.toThrow('JSON')
   })
   it('CSV 导入保留中文列名、分组和数值', async () => {
-    const raw = await readFile('tests/fixtures/demo.csv')
-    const { data, cols } = prepareRows(
-      (await parseSheet(Uint8Array.from(raw).buffer, ImportTypes.CSV)).rows,
-    )
-    expect(data).toHaveLength(300)
-    expect(cols).toHaveLength(18)
-    expect(data[0]).toMatchObject({ 阅读兴趣: 50.5, 自主支持: 55.1, 组别: '自主阅读' })
+    const csv = bytes('分组,分数\n甲,1\n乙,2.5\n甲,-3')
+    const { data, cols } = prepareRows((await parseSheet(csv, ImportTypes.CSV)).rows)
+    expect(cols.map((c) => c.name)).toEqual(['分组', '分数'])
+    expect(data).toEqual(rows)
   })
   it('SAV 跨块中文保留原文，长变量名、值标签、系统和用户缺失码保持对应', async () => {
     const file = Uint8Array.from(await readFile('tests/fixtures/utf8.sav')).buffer

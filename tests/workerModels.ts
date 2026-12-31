@@ -7,7 +7,7 @@ import type { DataRow } from '../src/types'
 
 export { activeWorkers } from '../src/lib/calculates/task'
 
-const variables = ['动机1', '动机2', '动机3', '动机4', '效能1', '效能2', '效能3', '效能4']
+const variables = ['N1', 'N2', 'N3', 'N4', 'A2', 'A3', 'A4', 'A5']
 const factors = [
   { name: 'F1', items: variables.slice(0, 4) },
   { name: 'F2', items: variables.slice(4) },
@@ -40,12 +40,13 @@ export function run(rows: DataRow[], task: string, B: number, signal: AbortSigna
       return multilevelReport(
         rows,
         {
-          cluster: '被试',
-          within: ['投入'],
-          between: ['基础'],
-          interaction: '投入',
-          moderator: '基础',
-          y: '表现',
+          cluster: 'School',
+          center: 'grand',
+          within: ['SES'],
+          between: ['MEANSES'],
+          interaction: 'SES',
+          moderator: 'MEANSES',
+          y: 'MathAch',
         },
         signal,
       )
@@ -53,12 +54,12 @@ export function run(rows: DataRow[], task: string, B: number, signal: AbortSigna
       return longitudinalReport(
         rows,
         {
-          subject: '被试',
-          time: '时间',
-          group: '组别',
-          reference: '对照组',
-          controls: ['投入'],
-          y: '表现',
+          subject: 'Subject',
+          time: 'Days',
+          group: 'Day0Group',
+          reference: 'Faster',
+          controls: ['Day1'],
+          y: 'Reaction',
           random: 'slope',
         },
         signal,
@@ -68,7 +69,7 @@ export function run(rows: DataRow[], task: string, B: number, signal: AbortSigna
     case 'cfaOrdinal':
       return cfaReport(
         rows,
-        { factors, estimator: 'WLSMV', missing: 'listwise', group: '组别', invariance: 'strict' },
+        { factors, estimator: 'WLSMV', missing: 'listwise', group: 'gender', invariance: 'strict' },
         signal,
       )
     case 'sem':
@@ -79,9 +80,9 @@ export function run(rows: DataRow[], task: string, B: number, signal: AbortSigna
           estimator: 'MLR',
           missing: 'listwise',
           equations: [
-            { outcome: 'F1', predictors: ['支持'] },
+            { outcome: 'F1', predictors: ['E4'] },
             { outcome: 'F2', predictors: ['F1'] },
-            { outcome: '投入', predictors: ['F2', '支持'] },
+            { outcome: 'E2', predictors: ['F2', 'E4'] },
           ],
         },
         signal,
@@ -95,8 +96,8 @@ export function run(rows: DataRow[], task: string, B: number, signal: AbortSigna
           B,
           seed: 2026,
           equations: [
-            { outcome: '动机', predictors: ['支持'] },
-            { outcome: '投入', predictors: ['动机', '支持'] },
+            { outcome: 'Attention', predictors: ['Speed'] },
+            { outcome: 'Memory', predictors: ['Attention', 'Speed'] },
           ],
         },
         signal,
