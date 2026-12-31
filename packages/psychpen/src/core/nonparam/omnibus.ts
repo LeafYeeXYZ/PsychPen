@@ -5,12 +5,23 @@ import { c2p } from '../distribution/c.ts'
 import { alternatives, type Alternative } from '../ttest/inference.ts'
 
 /**
- * For Mood’s median test (uncorrected Pearson χ²), supply two or more independent groups, one array per group.
- * For ties at the pooled median, choose `'below'` (default), `'above'` or `'omit'`.
- * Expected counts are ordered above, then below.
+ * Compare independent groups with Mood’s median test using Pearson’s χ² without continuity correction.
  *
- * Mood 中位数检验采用未经连续性校正的 Pearson χ²。至少两个独立组，每组传入一个数组。
- * 等于合并中位数的观测可归入下方（默认 `'below'`）、归入上方（`'above'`）或剔除（`'omit'`）。期望频数先列上方，再列下方。
+ * 用 Mood 中位数检验比较独立组，采用未经连续性校正的 Pearson χ²。
+ *
+ * @param samples - One nonempty array per group, with at least two groups.
+ *
+ * 每组一个非空数组，至少两组。
+ *
+ * @param ties - Count ties at the pooled median as `'below'` (default) or `'above'`, or exclude them with
+ * `'omit'`. No group or side may be empty.
+ *
+ * 等于合并中位数的观测可归入下方（默认 `'below'`）、归入上方（`'above'`）或剔除（`'omit'`）。处理后每组和中位数两侧均须有观测。
+ *
+ * @returns The pooled median, group counts and χ² test. The rows of `expected` give expected counts above,
+ * then below the median.
+ *
+ * 合并中位数、各组频数和 χ² 检验结果。`expected` 的两行依次为中位数上方和下方的期望频数。
  */
 export function medianTest(samples: number[][], ties: 'below' | 'above' | 'omit' = 'below') {
   choice(ties, ['below', 'above', 'omit'])
@@ -62,11 +73,18 @@ export function medianTest(samples: number[][], ties: 'below' | 'above' | 'omit'
 }
 
 /**
- * Compare paired binary proportions with Cochran’s Q. Supply one column of
- * zeros and ones per condition, with at least two complete rows in matching order.
+ * Compare paired binary proportions with Cochran’s Q.
  *
- * 用 Cochran Q 检验比较配对的二分类比例。每个条件一列，以 0 和 1 编码，
- * 至少两行完整观测，各列的被试顺序须一致。
+ * 用 Cochran Q 检验比较配对的二分类比例。
+ *
+ * @param samples - One 0/1 column per condition, with at least two conditions and two participants in
+ * matching order. At least one participant’s response must vary across conditions.
+ *
+ * 每个条件一列 0/1 数据，至少两个条件、两名被试，各列按被试对齐。至少一名被试在不同条件下的反应须有变化。
+ *
+ * @returns Q, degrees of freedom, p-value, counts of ones by condition (`totals`) and participant count (`n`).
+ *
+ * Q 统计量、自由度、p 值、各条件下取值为 1 的人数（`totals`）和总人数（`n`）。
  */
 export function cochranQ(samples: number[][]) {
   const n = columns(samples, 2, 2)
@@ -140,11 +158,28 @@ function limitingKS(t: number, twoSided: boolean) {
 }
 
 /**
- * Compare two independent empirical distributions. `statistic` gives D, which is max(Fx − Fy) for `'greater'`.
- * If the product of the sample sizes is below 10,000, `exact` is true and `p` is the permutation probability
- * conditional on pooled ties. Otherwise `p` uses the limiting distribution.
+ * Compare two independent empirical distributions with the Kolmogorov–Smirnov test.
  *
- * 比较两个独立样本的经验分布。`statistic` 给出 D，选择 `'greater'` 时为 max(Fx − Fy)。
+ * 用 Kolmogorov–Smirnov 检验比较两个独立样本的经验分布。
+ *
+ * @param x - At least one finite observation from the first population.
+ *
+ * 第一个总体的样本，至少一个有限观测值。
+ *
+ * @param y - An independent sample of at least one finite observation from the second population.
+ *
+ * 第二个总体的独立样本，至少一个有限观测值。
+ *
+ * @param alternative - Use `'two.sided'` for the largest absolute gap between the empirical CDFs,
+ * `'greater'` for max(Fx − Fy) or `'less'` for max(Fy − Fx).
+ *
+ * 默认 `'two.sided'` 取两个经验分布函数之差的最大绝对值。`'greater'` 取 max(Fx − Fy)，`'less'` 取 max(Fy − Fx)。
+ *
+ * @returns D (`statistic`), p-value and flags for pooled ties and exact inference. For a sample size
+ * product below 10,000, `exact` is true and `p` is the permutation probability conditional on pooled ties.
+ * Otherwise `p` uses the limiting distribution.
+ *
+ * D 统计量（`statistic`）、p 值及并列值和精确计算标记。
  * 两组样本量之积小于 10,000 时，`exact` 为真，`p` 是固定合并样本中并列值的精确置换概率。否则按渐近分布计算 `p`。
  */
 export function twoSampleKS(x: number[], y: number[], alternative: Alternative = 'two.sided') {

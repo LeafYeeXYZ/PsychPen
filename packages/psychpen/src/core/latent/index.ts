@@ -19,7 +19,14 @@ export type { CfaInput, SemInput, LatentInput } from './data.ts'
  *
  * @inline
  */
-type Progress = (label: string) => void
+type Progress = (
+  /**
+   * Current model or hypothesis test.
+   *
+   * 当前拟合的模型或正在进行的假设检验。
+   */
+  label: string,
+) => void
 type Result<T> = T extends Plan<infer R> ? R : never
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
 function* prepare(input: LatentInput) {
@@ -285,21 +292,57 @@ export type CfaResult = Result<ReturnType<typeof cfa>>
 export type SemResult = Result<ReturnType<typeof sem>>
 
 /**
- * Fit the measurement model prepared by `prepareCfa` and run the requested invariance tests.
+ * Fit a measurement model and run the requested invariance tests.
  *
- * 拟合 `prepareCfa` 构建的测量模型，并按指定层级检验测量等价性。
+ * 拟合测量模型，并按指定层级检验测量等价性。
+ *
+ * @param input - The `input` from `prepareCfa`, including item columns grouped by sample.
+ *
+ * `prepareCfa` 返回的 `input`，含按组整理的题目列。
+ *
+ * @param progress - Optional callback receiving messages as fitting and invariance tests begin.
+ *
+ * 可选回调，在拟合与各级等价性检验开始时接收进度提示。
+ *
+ * @returns CFA fit, measurement estimates and invariance results with one-based group, factor and item indices.
+ *
+ * CFA 拟合指标、测量参数估计值及等价性检验结果。组别、因子和题目从 1 开始编号。
  */
 export function latentModel(input: CfaInput, progress?: Progress): CfaResult
 /**
- * Fit the structural model prepared by `prepareSem` and estimate direct, indirect and total effects.
+ * Fit a structural model and estimate direct, indirect and total effects.
  *
- * 拟合 `prepareSem` 构建的结构模型，估计直接效应、间接效应和总效应。
+ * 拟合结构模型，估计直接效应、间接效应和总效应。
+ *
+ * @param input - The `input` from `prepareSem`, including observed columns and indexed paths.
+ *
+ * `prepareSem` 返回的 `input`，含观测变量列和路径索引。
+ *
+ * @param progress - Optional callback receiving fitting and resampling progress messages.
+ *
+ * 可选回调，接收拟合与重抽样进度提示。
+ *
+ * @returns SEM fit and estimates with one-based group, path and effect indices.
+ *
+ * SEM 拟合指标和估计值。组别、路径和效应从 1 开始编号。
  */
 export function latentModel(input: SemInput, progress?: Progress): SemResult
 /**
- * Fit CFA or SEM according to `input.kind`. The optional callback receives progress messages.
+ * Fit CFA or SEM according to `input.kind`.
  *
- * 按 `input.kind` 拟合 CFA 或 SEM。可传入回调函数接收进度提示。
+ * 按 `input.kind` 拟合 CFA 或 SEM。
+ *
+ * @param input - Prepared model and grouped columns from `prepareCfa` or `prepareSem`.
+ *
+ * `prepareCfa` 或 `prepareSem` 整理的模型与分组列数据。
+ *
+ * @param progress - Optional callback receiving a message at each fitting stage.
+ *
+ * 可选回调，接收各拟合阶段的进度提示。
+ *
+ * @returns A `CfaResult` for `'cfa'` or a `SemResult` for `'sem'`.
+ *
+ * `'cfa'` 返回 `CfaResult`，`'sem'` 返回 `SemResult`。
  */
 export function latentModel(input: LatentInput, progress?: Progress): CfaResult | SemResult
 export function latentModel(input: LatentInput, progress?: Progress) {

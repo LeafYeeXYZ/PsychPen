@@ -7,6 +7,10 @@ import { p2t, p2z } from './distribution/index.ts'
  * Return the sample size, mean and sample standard deviation. For a single observation, `sd` is `undefined`.
  *
  * 返回样本量、均值和样本标准差。只有一个观测值时，`sd` 为 `undefined`。
+ *
+ * @param sample - A nonempty column of finite observations.
+ *
+ * 一列有限数值，至少有一个观测值。
  */
 export function meanSummary(sample: number[]) {
   vector(sample)
@@ -25,6 +29,14 @@ export type ErrorSize = number | 'se' | 'ci'
  * Return the half-width of an error bar around the mean.
  *
  * 返回均值误差棒的半宽。
+ *
+ * @param n - Number of observations, a nonnegative integer.
+ *
+ * 观测数，须为非负整数。
+ *
+ * @param sd - Nonnegative sample SD or `undefined` if unavailable.
+ *
+ * 样本标准差，须为非负数，无法计算时传入 `undefined`。
  *
  * @param kind - Nonnegative SD multiplier, `se` for one standard error, or `ci` for a two-sided 95% t interval.
  *
@@ -55,6 +67,10 @@ export function meanError(n: number, sd: number | undefined, kind: ErrorSize) {
  *
  * `box` 依次给出下须端点、第一四分位数、中位数、第三四分位数和上须端点。
  * 从箱体两端向外各延伸 1.5 倍四分位距，范围内的最小值和最大值为须的端点，范围外的值列入 `outliers`。
+ *
+ * @param values - At least one finite observation for a single box.
+ *
+ * 一个箱体的观测值，至少一个，且均为有限数值。
  */
 export function boxSummary(values: number[]) {
   if (!values.length || !values.every(Number.isFinite))
@@ -77,11 +93,21 @@ export function boxSummary(values: number[]) {
 }
 
 /**
- * Return 4 to 1,000 points for a Q–Q plot and two quartile pairs for its reference line.
- * Each sample needs at least two observations. Pass `null` for one axis to use standard normal quantiles.
+ * Return Q–Q plot coordinates and the quartile pairs defining the reference line. At least one axis needs a sample.
  *
- * 返回 Q–Q 图上的 4 至 1,000 个点，以及确定参考线的两对四分位数。
- * 每个样本至少需要两个观测值。将其中一个样本设为 `null`，该轴就使用标准正态分布的分位数。
+ * 返回 Q–Q 图坐标及确定参考线的两对四分位数。至少一个轴须提供样本。
+ *
+ * @param a - Horizontal axis. Supply at least two finite observations or `null` for standard normal quantiles.
+ *
+ * 横轴。传入至少两个有限观测值，或用 `null` 选取标准正态分位数。
+ *
+ * @param b - Vertical axis. Use the same input rules as for `a`. Sample sizes may differ.
+ *
+ * 纵轴。取值要求与 `a` 相同，两组样本量可不同。
+ *
+ * @param count - Number of quantile pairs, an integer from 4 to 1,000.
+ *
+ * 分位点的配对数量，取 4 至 1,000 之间的整数。
  *
  * @param scale - Standardize each sample using its mean and sample SD. Requires positive SD.
  *
@@ -124,12 +150,18 @@ export function quantilePairs(
 
 /**
  * Return counts and densities for equal-width, left-closed bins. Only the last includes its right endpoint.
- * Set either `bins` or `width` for up to 200 bins. Automatic binning uses the Freedman–Diaconis rule,
- * or Sturges’ rule when the IQR is zero. Constant values form one bin.
+ * Automatic binning uses the Freedman–Diaconis rule, or Sturges’ rule when the IQR is zero.
  *
  * 返回等宽分箱的频数和密度。各箱均包含左端点，仅最后一箱包含右端点。
- * 可指定箱数 `bins` 或组距 `width`，最多分 200 箱。默认按 Freedman–Diaconis 规则分箱，
- * 四分位距为零时改用 Sturges 规则。所有值相同时只分一箱。
+ * 自动分箱采用 Freedman–Diaconis 规则，四分位距为零时改用 Sturges 规则。
+ *
+ * @param values - One or more finite observations. Constant values form one bin.
+ *
+ * 至少一个有限观测值。所有值相同时只分一箱。
+ *
+ * @param options - Set either `bins` or `width` for up to 200 bins. Omit both for automatic binning.
+ *
+ * 可指定箱数 `bins` 或组距 `width`，最多分 200 箱。两者均省略时自动分箱。
  */
 export function histogram(
   values: number[],
@@ -213,10 +245,17 @@ export function histogram(
 }
 
 /**
- * Return the bandwidth and Gaussian kernel density points from at least two observations. The default bandwidth
- * uses the sample SD and interquartile range. Supply a positive bandwidth if all values are equal.
+ * Return the bandwidth and coordinates of a Gaussian kernel density curve.
  *
- * 用至少两个观测值估计高斯核密度，返回带宽和曲线坐标。默认根据样本标准差和四分位距选取带宽。所有值相同时，须指定正带宽。
+ * 返回高斯核密度曲线的带宽和坐标。
+ *
+ * @param sample - At least two finite observations.
+ *
+ * 至少两个有限观测值。
+ *
+ * @param bandwidth - Positive kernel width. The default uses the sample SD and IQR. Required for constant samples.
+ *
+ * 正带宽，默认根据样本标准差和四分位距估计。所有值相同时须指定带宽。
  */
 export function densityCurve(sample: number[], bandwidth?: number) {
   vector(sample, 2)
@@ -273,12 +312,23 @@ export function densityCurve(sample: number[], bandwidth?: number) {
 }
 
 /**
- * Return each score, count, proportion and bar endpoints for a diverging Likert chart.
- * Use 2 to 9 consecutive integer scores, defaulting to 1 through 5.
+ * Return the score, count, proportion and bar endpoints for each level of a diverging Likert chart.
  * With an odd number of levels, the middle category straddles zero symmetrically.
  *
  * 返回李克特量表发散条形图中各等级的分值、频数、比例和条形端点。
- * 量表可设 2 至 9 个等级，按连续整数计分，默认为 1 至 5 分。等级数为奇数时，中间等级在零点两侧各占一半。
+ * 等级数为奇数时，中间等级在零点两侧各占一半。
+ *
+ * @param values - One or more integer scores from `first` through `first + levels - 1`.
+ *
+ * 至少一个整数分值，范围从 `first` 到 `first + levels - 1`。
+ *
+ * @param first - Lowest score on the scale. Defaults to 1.
+ *
+ * 量表的最低分值，默认为 1。
+ *
+ * @param levels - Number of consecutive response levels, from 2 to 9. Defaults to 5.
+ *
+ * 连续的作答等级数，范围为 2 至 9，默认为 5。
  */
 export function likertSummary(values: number[], first = 1, levels = 5) {
   vector(values)

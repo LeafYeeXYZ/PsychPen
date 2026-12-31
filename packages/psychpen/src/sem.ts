@@ -75,6 +75,10 @@ interface ModelOptions {
    * Receive progress messages during model fitting.
    *
    * 拟合模型时接收进度提示。
+   *
+   * @param message - Current model, hypothesis test or bootstrap progress.
+   *
+   * 当前拟合的模型、正在进行的假设检验或重抽样进度。
    */
   onProgress?: (message: string) => void
 }
@@ -293,15 +297,28 @@ function validateModel({ group, estimator, missing }: ModelOptions) {
 }
 
 /**
- * Fit a confirmatory factor model to one record per participant. Inspect `fit`, `loadings`
- * and `quality` (composite reliability and average variance extracted). Set `group` to test
- * measurement invariance. In a single group, the first item sets each factor’s scale.
+ * Fit a confirmatory factor model. In a single group, the first item sets each factor’s scale.
  * WLSMV uses Delta for one group and Theta with initial unit factor variances for multiple groups.
  *
- * 每名被试传入一条记录，拟合验证性因素模型。`fit` 给出拟合指标，`loadings` 给出因子载荷，
- * `quality` 给出组合信度和平均方差提取量。用 `group` 指定分组列名可检验组间测量等价性。
- * 单组模型以每个因子的首题定标。WLSMV 在单组时采用 Delta 参数化，
+ * 拟合验证性因素模型。单组模型以每个因子的首题定标。WLSMV 在单组时采用 Delta 参数化，
  * 多组时采用 Theta 参数化并在初始模型中将各因子的方差固定为 1。
+ *
+ * @typeParam T - Participant record keyed by item and optional group column names.
+ *
+ * 以题目列名和可选分组列名为键的被试记录类型。
+ *
+ * @param rows - One record per participant. In each group, usable records must outnumber items.
+ *
+ * 每名被试一条记录。各组的有效记录数须大于题目数。
+ *
+ * @param options - List items by factor in `factors`. Set `group` to test measurement invariance.
+ *
+ * 在 `factors` 中按因子列出题目。指定 `group` 可检验组间测量等价性。
+ *
+ * @returns Fit statistics in `fit`, factor loadings in `loadings`, and composite reliability
+ * and average variance extracted in `quality`.
+ *
+ * `fit` 给出拟合指标，`loadings` 给出因子载荷，`quality` 给出组合信度和平均方差提取量。
  */
 export function cfa<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
@@ -392,21 +409,34 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
 }
 
 /**
- * Fit a path model or a structural equation model with latent variables. Supply one record per participant.
- * In `equations`, list the predictors for each outcome. `paths` gives regression coefficients
- * and `effects` gives indirect and total effects. With `equalPaths`, these describe the constrained
- * fit. `differences` and block Wald tests use the free model. `likelihoodRatio` compares the two.
+ * Fit a path model or a structural equation model with latent variables.
  * Standardized estimates and intervals account for variation in model-implied standard deviations.
  * WLSMV uses Theta with ordered outcomes or multiple groups and Delta otherwise. Multigroup
  * WLSMV assumes equal indicator loadings and thresholds, with marker loadings fixed to one.
  * Its `likelihoodRatio` field reports the Satorra (2000) adjusted difference test.
  *
- * 每名被试传入一条记录，拟合观测变量路径模型或含潜变量的结构方程模型。
- * 在 `equations` 中为每个因变量列出预测变量。`paths` 给出回归系数，`effects` 给出间接效应和总效应。
- * 使用 `equalPaths` 时，这些结果来自约束模型，`differences` 与各区块 Wald 检验使用自由模型，
- * `likelihoodRatio` 比较这两个模型。标准化估计的区间计入模型隐含标准差的抽样变异。
+ * 拟合观测变量路径模型或含潜变量的结构方程模型。标准化估计的区间计入模型隐含标准差的抽样变异。
  * WLSMV 在有序因变量或多组模型下采用 Theta 参数化，其余情况用 Delta。多组 WLSMV 假定
  * 题项载荷和阈值跨组相等，标记题载荷固定为 1。`likelihoodRatio` 给出 Satorra（2000）校正差异检验。
+ *
+ * @typeParam T - Participant record keyed by observed column names.
+ *
+ * 以观测列名为键的被试记录类型。
+ *
+ * @param rows - One record per participant. In each group, usable records must outnumber observed model variables.
+ *
+ * 每名被试一条记录。各组的有效记录数须大于模型中的观测变量数。
+ *
+ * @param options - List predictors by outcome in `equations`. Omit `factors` for observed-variable path analysis.
+ *
+ * 在 `equations` 中为每个因变量列出预测变量。仅用观测变量做路径分析时省略 `factors`。
+ *
+ * @returns Regression coefficients in `paths` and indirect and total effects in `effects`.
+ * With `equalPaths`, these describe the constrained fit. `differences` and block Wald tests
+ * use the free model. `likelihoodRatio` compares the two.
+ *
+ * `paths` 给出回归系数，`effects` 给出间接效应和总效应。使用 `equalPaths` 时，这些结果来自约束模型，
+ * `differences` 与各区块 Wald 检验使用自由模型，`likelihoodRatio` 比较这两个模型。
  */
 export function sem<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],

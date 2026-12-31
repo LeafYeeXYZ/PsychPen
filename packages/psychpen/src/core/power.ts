@@ -83,11 +83,18 @@ const integer = (v: number | undefined, min: number, max: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
 
 /**
- * Solve for sample size (`n`), power (`p`) or effect size (`e`). The search awaits `pause` between steps.
+ * Solve for sample size (`n`), power (`p`) or effect size (`e`).
  * For independent t tests and ANOVA, sample and recruitment counts are per group.
  *
- * 求解样本量（`n`）、检验力（`p`）或效应量（`e`）。搜索过程中会调用 `pause` 并等待其完成。
+ * 求解样本量（`n`）、检验力（`p`）或效应量（`e`）。
  * 独立样本 t 检验和方差分析的样本量与招募人数均按每组计算。
+ *
+ * @param v - Study design, significance level and known inputs for the selected calculation mode.
+ *
+ * 研究设计、显著性水平以及所选计算模式需要的已知量。
+ * @param pause - Callback awaited before calculation and between search steps.
+ *
+ * 计算前及各次搜索之间调用的回调函数，执行完毕后继续计算。
  */
 export async function calculatePower(v: PowerOptions, pause: Checkpoint) {
   const { kind, mode, alpha, target, number, effect, groups, tested, predictors } = v

@@ -60,9 +60,13 @@ function validTotal(n: number) {
 }
 
 /**
- * Sum nonnegative integer frequencies. The total must be a positive safe integer.
+ * Sum frequencies and check that the total is a positive safe integer.
  *
- * 汇总非负整数频数。总频数须为正的安全整数。
+ * 汇总频数并检查总频数是否为正的安全整数。
+ *
+ * @param counts - Nonnegative integer counts with at least one positive value.
+ *
+ * 各项频数须为非负整数，且至少一项大于零。
  */
 export function countTotal(counts: number[]) {
   return validTotal(countSum(counts))

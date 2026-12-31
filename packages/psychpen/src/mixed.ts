@@ -54,17 +54,30 @@ export interface MixedOptions {
    * Receive a message at each fitting stage.
    *
    * 在各拟合阶段接收进度提示。
+   *
+   * @param message - Indicates whether fitting the null model or estimating fixed effects and variance components.
+   *
+   * 提示当前正在拟合零模型，还是在估计固定效应与方差成分。
    */
   onProgress?: (message: string) => void
 }
 
 /**
- * Fit a linear mixed model with a random intercept for each group. Supply one group ID per
- * observation and at least three groups. Read fixed effects in `fixed` and variance components
+ * Fit a linear mixed model with a random intercept for each group. Read fixed effects in `fixed` and variance components
  * in `components`. `icc` is the fraction of variance between groups in the model without predictors.
  *
- * 拟合线性混合模型，允许各组的截距随机变化。每条观测对应一个组别，至少要有三组。
+ * 拟合线性混合模型，允许各组的截距随机变化。
  * `fixed` 给出固定效应，`components` 给出方差成分。`icc` 表示在不含预测变量的模型中，组间方差占总方差的比例。
+ *
+ * @param y - One finite response per observation, in the same order as the predictors.
+ *
+ * 每条观测对应一个有限的因变量值，顺序与预测变量一致。
+ * @param group - One ID per observation. Supply at least three groups and at least two more observations than groups.
+ *
+ * 每条观测对应一个组别编号。至少三组，观测总数须比组数至少多两个。
+ * @param options - Fixed effects, random slope, residual correlation and estimation method. Defaults to an intercept-only model fitted by REML.
+ *
+ * 设置固定效应、随机斜率、残差相关和估计方法。默认用 REML 拟合仅含截距的模型。
  */
 export function linearMixedModel(y: number[], group: Group[], options: MixedOptions = {}) {
   const {
@@ -156,10 +169,18 @@ export function linearMixedModel(y: number[], group: Group[], options: MixedOpti
 /**
  * Require variation in the random-slope predictor within at least three groups
  * and more than twice as many observations as groups.
- * Supply one group ID per observation and the number of distinct groups as `count`.
  *
  * 检查随机斜率对应的预测变量在至少三个组内有变异，且观测总数大于组数的两倍。
- * 每条观测提供一个组别编号，`count` 为组数。
+ *
+ * @param values - Observed values of the proposed random-slope predictor.
+ *
+ * 要检验的随机斜率预测变量，按观测顺序排列。
+ * @param ids - Group ID for each value, in observation order.
+ *
+ * 各观测值对应的组别编号，顺序与 `values` 一致。
+ * @param count - Number of distinct IDs.
+ *
+ * 不同组别编号的个数。
  */
 export function withinVariation(values: number[] | Float64Array, ids: number[], count: number) {
   const first = new Map<number, number>()

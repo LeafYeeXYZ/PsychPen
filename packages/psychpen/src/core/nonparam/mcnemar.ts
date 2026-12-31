@@ -3,9 +3,19 @@ import { c2p } from '../distribution/c.ts'
 import { ibeta } from '../distribution/utils.ts'
 
 /**
- * For paired binary responses, pass the counts of 0-to-1 and 1-to-0 changes. Returns `null` if both are zero.
+ * Run McNemar’s test on paired binary responses.
  *
- * 对配对的二分类结果做 McNemar 检验。分别传入从 0 变为 1 和从 1 变为 0 的次数。两者均为零时返回 `null`。
+ * 对配对的二分类结果做 McNemar 检验。
+ *
+ * @param b - Nonnegative integer count of changes from 0 to 1.
+ *
+ * 从 0 变为 1 的次数，须为非负整数。
+ * @param c - Nonnegative integer count of changes from 1 to 0.
+ *
+ * 从 1 变为 0 的次数，须为非负整数。
+ * @returns Continuity-corrected χ², its p-value and the two-sided exact p-value, or `null` if both counts are zero.
+ *
+ * 连续性校正后的 χ² 及其 p 值，以及双侧精确 p 值。两种变化次数均为零时返回 `null`。
  */
 export function mcnemar(b: number, c: number) {
   if (![b, c, b + c].every((v) => Number.isSafeInteger(v) && v >= 0))

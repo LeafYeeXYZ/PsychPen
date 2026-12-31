@@ -6,9 +6,13 @@ import { acceleratedGram } from '../matrix.ts'
 import { centeredProduct, columnStats, MIN_NORMAL } from '../moments.ts'
 
 /**
- * Cache column statistics for correlations on the same complete cases in the same order.
+ * Cache column statistics for repeated Pearson correlations on the same complete cases.
  *
- * 仅当各列使用相同的完整观测且顺序一致时，才可复用列统计量。
+ * 缓存列统计量，供同一批完整观测的多次 Pearson 相关计算使用。
+ *
+ * @param values - Observations in paired row order. The cache retains this array, so leave its contents unchanged.
+ *
+ * 按配对顺序排列的观测值。缓存保留原数组的引用，使用期间请勿修改数组内容。
  */
 export function pearsonSample(values: number[]) {
   const { mean: center, squares, offset } = columnStats(values)
@@ -149,6 +153,14 @@ export class PearsonCorrTest {
    * Yield one test per pair of complete columns, with zero-based indices `i < j` in ascending order.
    *
    * 对完整数据逐列配对，按列索引 `i < j` 的升序依次返回检验结果。索引从 0 开始。
+   *
+   * @param data - Two or more nonconstant columns covering the same three or more observations in matching order.
+   *
+   * 至少两列有变异的数据，每列按相同行序提供至少三条完整观测。
+   *
+   * @param alpha - Significance level in (0, 1) for the Fisher intervals, default 0.05. Intervals require four or more observations.
+   *
+   * Fisher 置信区间的显著性水平，取值在 (0, 1) 内，默认为 0.05。至少四条观测时才给出区间。
    */
   static *pairs(data: number[][], alpha = 0.05) {
     const n = columns(data, 2, 3)

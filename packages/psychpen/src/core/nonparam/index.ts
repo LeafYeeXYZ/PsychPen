@@ -18,9 +18,13 @@ export class KurtosisTest {
    */
   data: number[]
   /**
-   * Supply at least four observations with nonzero variance.
+   * Compute excess kurtosis and test it against zero.
    *
-   * 至少四个观测值，且样本方差非零。
+   * 计算超额峰度并检验其是否为零。
+   *
+   * @param data - At least four finite observations with positive sample variance.
+   *
+   * 至少四个有限观测值，样本方差须为正。
    */
   constructor(data: number[]) {
     this.data = data
@@ -77,9 +81,13 @@ export class SkewnessTest {
    */
   data: number[]
   /**
-   * Supply at least four observations with nonzero variance.
+   * Compute skewness and test it against zero.
    *
-   * 至少四个观测值，且样本方差非零。
+   * 计算偏度并检验其是否为零。
+   *
+   * @param data - At least four finite observations with positive sample variance.
+   *
+   * 至少四个有限观测值，样本方差须为正。
    */
   constructor(data: number[]) {
     this.data = data

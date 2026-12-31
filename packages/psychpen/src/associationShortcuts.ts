@@ -16,13 +16,25 @@ function checkBinary(values: number[]) {
 }
 
 /**
- * Correlate numeric scores with 0/1 membership for at least three complete pairs.
- * Counts and means follow codes 0, 1. Positive r indicates a higher mean for code 1.
- * The two-sided Pearson test includes a Fisher interval from four pairs onward.
+ * Compute the point-biserial correlation and a two-sided Pearson test. Positive r indicates a higher mean for code 1.
  *
- * 用至少三对完整观测计算数值变量与 0/1 分组的点二列相关。
- * 人数和均值按 0、1 排列，正相关表示 1 组均值更高。
- * 使用 Pearson 双侧检验，至少四对时给出 Fisher 置信区间。
+ * 计算点二列相关并做 Pearson 双侧检验。正相关表示 1 组均值更高。
+ *
+ * @param x - At least three finite scores with nonzero variance.
+ *
+ * 至少三个有限分数，且分数须有变异。
+ *
+ * @param binary - Group codes in score order. Include both 0 and 1 and no other values.
+ *
+ * 按分数顺序配对的分组编码。只能取 0 和 1，且两组都要有观测。
+ *
+ * @param alpha - Significance level for the Fisher interval, strictly between 0 and 1. Defaults to 0.05.
+ *
+ * Fisher 置信区间的显著性水平，须大于 0 且小于 1，默认为 0.05。
+ *
+ * @returns The correlation test and group counts and means in code order (0, 1). The interval requires at least four pairs.
+ *
+ * 相关检验结果及按 0、1 排列的各组人数和均值。至少有四对观测时才给出置信区间。
  */
 export function pointBiserial(x: number[], binary: number[], alpha = 0.05) {
   const n = columns([x, binary], 2, 3)
@@ -37,13 +49,21 @@ export function pointBiserial(x: number[], binary: number[], alpha = 0.05) {
 }
 
 /**
- * Compute signed φ for two 0/1 columns. Rows of `observed` follow x and columns follow y,
- * both ordered 0, 1. Reversing one coding flips the sign. `p` is the uncorrected Pearson
- * chi-square p-value and `fisherP` is the two-sided Fisher exact p-value.
+ * Compute signed φ. Reversing one variable’s coding flips the sign.
  *
- * 计算两个 0/1 变量的有向 φ 系数。`observed` 的行对应 x，列对应 y，均按 0、1 排列。
- * 反转一个变量的编码会改变符号。`p` 为未经连续性校正的 Pearson 卡方检验 p 值，
- * `fisherP` 为 Fisher 双侧精确检验 p 值。
+ * 计算有向 φ 系数。反转一个变量的编码会改变符号。
+ *
+ * @param x - Row variable of `observed`. Both 0 and 1 must occur.
+ *
+ * `observed` 的行变量，须同时包含 0 和 1。
+ *
+ * @param y - Column variable paired with `x` by position. Both codes must occur. Rows and columns are ordered 0, 1.
+ *
+ * 与 `x` 逐项配对的列变量，须同时包含 0 和 1。列联表的行和列均按 0、1 排列。
+ *
+ * @returns The observed table, φ, the uncorrected Pearson χ² p-value (`p`) and the two-sided Fisher exact p-value (`fisherP`).
+ *
+ * 观测频数表、φ、未经连续性校正的 Pearson χ² 检验 p 值（`p`）和 Fisher 双侧精确检验 p 值（`fisherP`）。
  */
 export function phiCorrelation(x: number[], y: number[]) {
   const n = columns([x, y], 2, 2)
@@ -61,14 +81,17 @@ export function phiCorrelation(x: number[], y: number[]) {
 }
 
 /**
- * Measure agreement in the ordering of targets with Kendall’s W (`w`). Supply at least two rater columns,
- * each with at least two targets in the same order. Ties receive average ranks.
- * `meanRanks` follows target order. `statistic` is the tie-corrected Friedman χ².
- * Constant raters are retained, but at least one rater must distinguish targets.
+ * Measure agreement in target rankings with Kendall’s W. Ties receive average ranks.
  *
- * 用 Kendall W（`w`）衡量对各对象排序的一致性。每列一名评分者，至少两列，每列按相同顺序列出至少两个对象。
- * 并列时取平均秩，`meanRanks` 按对象顺序排列，`statistic` 为校正并列值的 Friedman χ²。
- * 保留给所有对象相同分数的评分者，但至少一名评分者须给出不同分数。
+ * 用 Kendall W 衡量各评分者对对象排序的一致性。并列值取平均秩。
+ *
+ * @param raters - At least two rater columns covering the same two or more targets in matching order. At least one rater must distinguish targets.
+ *
+ * 每名评分者一列，至少两列。各列按相同顺序列出至少两个对象的评分，至少一名评分者须给出不同分数。
+ *
+ * @returns Kendall’s `w`, `meanRanks` in target order and the tie-corrected Friedman χ² (`statistic`). Constant raters are retained.
+ *
+ * 和谐系数 `w`、按对象顺序排列的平均秩 `meanRanks` 和校正并列值的 Friedman χ²（`statistic`）。保留给所有对象相同分数的评分者。
  */
 export function kendallW(raters: number[][]) {
   const targets = columns(raters, 2, 2)

@@ -16,15 +16,29 @@ export type Language = 'zh' | 'en'
  * Format one of two message templates, replacing numbered placeholders such as `{0}`.
  *
  * 从中英文模板中选取一种，用传入的值替换 `{0}` 等编号占位符。
+ *
+ * @param zh - Simplified Chinese message template.
+ *
+ * 简体中文消息模板。
+ * @param en - English template with the same placeholder indices.
+ *
+ * 使用相同占位符编号的英文模板。
+ * @param values - Replacements in index order, starting at `{0}`.
+ *
+ * 按编号顺序传入的替换值，从 `{0}` 开始。
  */
 export type Translate = (zh: string, en: string, ...values: unknown[]) => string
 
 let current: Language = 'en'
 
 /**
- * Messages default to English. Pass `'zh'` for Chinese. Set the language separately in each Worker.
+ * Set the language of statistical messages separately in each Worker.
  *
- * 提示信息默认用英文。传入 `'zh'` 可切换为中文。每个 Worker 需单独设置。
+ * 设置统计提示的语言。每个 Worker 需单独设置。
+ *
+ * @param language - English (`'en'`, default) or Simplified Chinese (`'zh'`).
+ *
+ * 英文（`'en'`，默认）或简体中文（`'zh'`）。
  */
 export function setMessageLanguage(language: Language) {
   current = language

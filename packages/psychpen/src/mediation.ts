@@ -52,9 +52,16 @@ interface BootstrapOptions {
    */
   controls?: number[][]
   /**
-   * Receive the completed and total bootstrap counts across all groups.
+   * Track bootstrap progress.
    *
-   * 接收所有组累计完成的重抽样次数和计划总次数。
+   * 跟踪重抽样进度。
+   *
+   * @param done - Valid draws across groups for multiple mediation, or attempts for moderated mediation.
+   *
+   * 多重中介中为各组累计的有效抽样次数，有调节的中介中为已尝试次数。
+   * @param total - Requested draws across all groups.
+   *
+   * 所有组计划的重抽样总次数。
    */
   onProgress?: (done: number, total: number) => void
 }
@@ -72,9 +79,21 @@ function interval(row: number[]) {
  *
  * 用至少四条完整观测估计单一中介模型的直接效应、间接效应和总效应。
  *
- * @param options - Set `bootstrap` to the resample count for a percentile interval on the indirect effect in `intervals.ab`.
+ * @param x - Predictor values, one per observation.
  *
- * 用 `bootstrap` 指定重抽样次数，从 `intervals.ab` 读取间接效应的百分位置信区间。
+ * 自变量，每条观测一个值。
+ * @param m - Mediator values in the same order as `x`.
+ *
+ * 中介变量，行序与 `x` 一致。
+ * @param y - Outcome values aligned with `x` and `m`.
+ *
+ * 因变量，与 `x` 和 `m` 逐行对齐。
+ * @param options - Resample count, random seed and significance level. Resampling is off by default.
+ *
+ * 重抽样次数、随机种子和显著性水平，默认不重抽样。
+ * @returns Path coefficients and effects. With resampling, `intervals.ab` gives the percentile interval for the indirect effect.
+ *
+ * 返回路径系数和各项效应。启用重抽样时，`intervals.ab` 给出间接效应的百分位置信区间。
  */
 export function mediation(
   x: number[],
@@ -140,13 +159,25 @@ export interface MultipleMediationOptions extends BootstrapOptions {
 }
 
 /**
- * Estimate each indirect effect in a parallel model by default. Set `serial: true` to link up to eight
- * mediators in input order. Paths index X as 0, mediators as 1 through k and Y as k + 1.
- * Supply `group` to obtain pairwise contrasts in `differences`.
+ * Estimate indirect effects through parallel or serial mediators.
  *
- * 默认按平行中介模型估计各条路径的间接效应。设 `serial: true` 可按输入顺序拟合链式中介模型，
- * 最多支持八个中介变量。路径中 X 的索引为 0，中介变量为 1 至 k，Y 为 k + 1。
- * 传入 `group` 后，可在 `differences` 中查看组间效应的两两比较。
+ * 估计平行或链式中介模型中各条路径的间接效应。
+ *
+ * @param x - Predictor values, one per observation.
+ *
+ * 自变量，每条观测一个值。
+ * @param mediators - One column per mediator, aligned with `x`. Serial models link up to eight in input order.
+ *
+ * 每个中介变量一列，行序与 `x` 一致。链式模型按传入顺序串联，最多八列。
+ * @param y - Outcome values in the same observation order.
+ *
+ * 因变量，观测顺序与其他各列一致。
+ * @param options - Set `serial: true` to replace the default parallel paths. Use `group` for group comparisons.
+ *
+ * 默认拟合平行中介模型。设 `serial: true` 可拟合链式模型，传入 `group` 可做组间比较。
+ * @returns Group estimates and pairwise `differences`. Path indices run from 0 (X) through 1 to k (mediators) to k + 1 (Y).
+ *
+ * 返回各组估计和组间两两差值 `differences`。路径中 X 的索引为 0，中介变量为 1 至 k，Y 为 k + 1。
  */
 export function multipleMediation(
   x: number[],
@@ -231,13 +262,28 @@ export interface ModeratedMediationOptions extends BootstrapOptions {
 }
 
 /**
- * Estimate how the indirect effect changes with W. By default W moderates X → M.
- * Set `stage: 'second'` for M → Y. For binary W, specify the reference group in `reference`.
- * `conditional` gives effects at each probe value. `index` is the change in the indirect effect per unit increase in W.
+ * Estimate how the indirect effect changes with the moderator W.
  *
- * 估计间接效应如何随 W 变化。默认由 W 调节 X → M 路径，设 `stage: 'second'` 可改为调节 M → Y 路径。
- * W 为二分类变量时，用 `reference` 指定参照组。`conditional` 给出各探查点的条件效应。
- * `index` 表示 W 每增加一个单位，间接效应改变多少。
+ * 估计间接效应如何随调节变量 W 变化。
+ *
+ * @param x - Predictor values, one per observation.
+ *
+ * 自变量，每条观测一个值。
+ * @param m - Mediator values aligned with `x`.
+ *
+ * 中介变量，行序与 `x` 一致。
+ * @param y - Outcome values aligned with `x` and `m`.
+ *
+ * 因变量，与 `x` 和 `m` 逐行对齐。
+ * @param w - Nonconstant moderator in the same row order. Set `reference` for a binary moderator.
+ *
+ * 按相同行序传入的调节变量，须有变异。二分类时用 `reference` 指定参照组。
+ * @param options - W moderates X → M by default. Set `stage: 'second'` for M → Y.
+ *
+ * 默认由 W 调节 X → M 路径，设 `stage: 'second'` 可改为调节 M → Y 路径。
+ * @returns `conditional` gives effects at each probe value. `index` is the change in the indirect effect per unit increase in W.
+ *
+ * `conditional` 给出各探查点的条件效应，`index` 表示 W 每增加一个单位，间接效应改变多少。
  */
 export function moderatedMediation(
   x: number[],

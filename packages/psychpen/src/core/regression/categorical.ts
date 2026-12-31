@@ -199,13 +199,35 @@ async function multinomial(
 }
 
 /**
- * Fit a proportional odds model when `ordered` is true or a multinomial model with category 0
- * as the baseline otherwise. Code outcomes from 0 to `levels - 1` and supply one column per
- * predictor without an intercept. The fit awaits `pause` periodically.
+ * Fit a proportional odds or multinomial logistic regression to integer-coded outcomes.
  *
- * `ordered` 为真时拟合比例优势模型，否则拟合以类别 0 为参照的多项逻辑回归。
- * 因变量从 0 到 `levels - 1` 连续编码，每个预测变量传入一列，省略截距列。
- * 拟合过程中会定期调用 `pause` 并等待其完成。
+ * 对用整数编码的因变量拟合比例优势模型或多项逻辑回归。
+ *
+ * @param y - Outcome codes from 0 to `levels - 1`, in category order.
+ *
+ * 因变量按类别顺序从 0 到 `levels - 1` 连续编码。
+ *
+ * @param predictors - One column per predictor, aligned with `y`. Omit the intercept.
+ *
+ * 每个自变量一列，行序与 `y` 一致，省略截距列。
+ *
+ * @param levels - Number of observed outcome categories.
+ *
+ * 因变量实际观测到的类别数。
+ *
+ * @param ordered - Use proportional odds for ordered categories. Otherwise fit a multinomial
+ * model with category 0 as the baseline.
+ *
+ * 为真时按有序类别拟合比例优势模型，否则拟合以类别 0 为参照的多项逻辑回归。
+ *
+ * @param pause - Callback awaited periodically during fitting.
+ *
+ * 拟合过程中定期调用并等待完成的回调函数。
+ *
+ * @returns Coefficient tests in `test`. The `likelihood` array contains the likelihood-ratio χ²,
+ * degrees of freedom, AIC and BIC in that order.
+ *
+ * `test` 给出系数检验，`likelihood` 依次给出似然比 χ²、自由度、AIC 和 BIC。
  */
 export async function categoricalLogit(
   y: number[],

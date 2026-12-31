@@ -139,11 +139,24 @@ async function fit({ samples, between = {}, within }: RepeatedDesign, options: F
 }
 
 /**
- * Fit a full factorial model with at least two between-subjects factors. Supply one outcome column
- * and a `between` object mapping factor names to group labels in the same participant order.
- * `main` lists all Type III tests. Marginal means use equal weights and pointwise 95% confidence intervals.
+ * Fit a full factorial model with at least two between-subjects factors.
  *
- * 用至少两个组间因素拟合完整析因模型。传入一列因变量，`between` 以因素名为键，各列分组标签与因变量按被试对齐。
+ * 用至少两个组间因素拟合完整析因模型。
+ *
+ * @param values - One outcome per participant. The sample size must exceed the number of cells.
+ *
+ * 每名被试一个因变量值。样本量须大于单元格数。
+ *
+ * @param between - Map factor names to aligned group labels. All level combinations must occur.
+ *
+ * 以因素名为键，各列分组标签与因变量按被试对齐。每种水平组合都要有观测值。
+ *
+ * @param options - Marginal means, simple effects and multiplicity correction (Holm by default).
+ *
+ * 设置边际均值、简单效应和多重比较校正方法（默认 Holm 法）。
+ *
+ * @returns `main` lists all Type III tests. Marginal means use equal weights and pointwise 95% confidence intervals.
+ *
  * `main` 列出所有 III 型检验。边际均值采用等权平均，并给出逐项 95% 置信区间。
  */
 export async function factorialAnova(
@@ -157,10 +170,21 @@ export async function factorialAnova(
 }
 
 /**
- * Fit a repeated or mixed design to complete participants. Supply one column per combination,
- * varying the last within-subject factor fastest. Simple tests use pooled full-model residuals.
+ * Fit a repeated-measures or mixed design to complete cases. Simple tests use pooled full-model residuals.
  *
- * 对完整被试拟合重复测量或混合设计。每个组内组合一列，最后一个组内因素变化最快。简单效应使用完整模型的合并残差。
+ * 用完整记录拟合重复测量或混合设计。简单效应使用完整模型的合并残差。
+ *
+ * @param input - One column per condition, with the last factor in `within` varying fastest. Align rows across all columns, including any `between` labels.
+ *
+ * 每个条件组合一列，`within` 中的最后一个因素变化最快。各列均按被试对齐，包括可选的 `between` 分组标签。
+ *
+ * @param options - Marginal means, simple effects and multiplicity correction (Holm by default).
+ *
+ * 设置边际均值、简单效应和多重比较校正方法（默认 Holm 法）。
+ *
+ * @returns `main` lists main effects followed by interactions of increasing order. `simple` lists the requested simple effects.
+ *
+ * `main` 先列出主效应，再按阶数从低到高列出交互作用。`simple` 给出指定的简单效应检验。
  */
 export async function factorialRepeatedMeasuresAnova(
   input: RepeatedDesign,

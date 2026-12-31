@@ -165,9 +165,18 @@ type Effect = {
 
 /**
  * Validate the model and enumerate paths and effects without fitting data.
- * `params` uses zero-based indices into `names` for variables and `edges` for paths.
  *
  * 检查模型设定并列出路径与效应，无需拟合数据。
+ *
+ * @param options - Acyclic equations with at least one predictor per outcome, plus any
+ * factor definitions, ordered outcomes, residual covariances and grouping column.
+ *
+ * 无环方程组，每个因变量至少指定一个预测变量。可指定因子、有序因变量、残差协方差和分组列。
+ *
+ * @returns Variable names, edges, effects and model parameters. In `params`, variable and path
+ * indices start at zero and refer to `names` and `edges`, respectively.
+ *
+ * 变量名、路径、效应及模型参数。
  * `params` 中的变量和路径分别按 `names` 和 `edges` 的顺序从 0 开始编号。
  */
 export function structuralModel({

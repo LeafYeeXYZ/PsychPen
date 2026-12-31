@@ -49,9 +49,13 @@ function rational(x: number, coefficients: number[][]) {
 }
 
 /**
- * Returns the standard normal quantile for a lower-tail probability in [0, 1].
+ * Return the standard normal quantile. The endpoints give negative and positive infinity, respectively.
  *
- * 返回左尾概率对应的标准正态分位数，概率取值范围为 [0, 1]。
+ * 返回标准正态分位数。两个端点分别对应负无穷和正无穷。
+ *
+ * @param p - Lower-tail probability in [0, 1].
+ *
+ * 左尾概率，取值范围为 [0, 1]。
  */
 export function p2z(p: number): number {
   const q = p - 0.5
@@ -87,6 +91,10 @@ function tailQuantile(p: number, q: number) {
  * Returns the standard normal CDF at `z`.
  *
  * 返回标准正态分布在 `z` 处的累积概率。
+ *
+ * @param z - Signed distance from the mean in standard deviations.
+ *
+ * 以标准差为单位的离均差，低于均值时取负值。
  */
 export function z2p(z: number): number {
   if (z === Number.POSITIVE_INFINITY) {
@@ -100,9 +108,17 @@ export function z2p(z: number): number {
 }
 
 /**
- * Draws a normal variate with mean `mean` and standard deviation `|std|`.
+ * Draw one value from a normal distribution.
  *
- * 从均值为 `mean`、标准差为 `|std|` 的正态分布中抽取一个随机数。
+ * 从正态分布中抽取一个随机数。
+ *
+ * @param mean - Population mean, defaulting to 0.
+ *
+ * 总体均值，默认为 0。
+ *
+ * @param std - Population SD, defaulting to 1. Negative inputs use their absolute value.
+ *
+ * 总体标准差，默认为 1。传入负数时取绝对值。
  */
 export function randomNormal(mean = 0, std = 1): number {
   return mean + Math.abs(std) * p2z(Math.random() || Number.EPSILON)

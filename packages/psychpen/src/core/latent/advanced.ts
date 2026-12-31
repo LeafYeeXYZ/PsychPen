@@ -440,24 +440,44 @@ export function* compareSemPlan(source: Source, models: readonly SemModel[]): Pl
 }
 
 /**
- * Fit a custom single-group model on complete rows or ML sample moments.
- * Use `constraints` to restrict parameters during fitting, `defined` to derive effects
- * and `wald` to test expressions jointly. Check `diagnostics` before interpreting estimates.
+ * Fit a custom single-group structural equation model.
  *
- * 用完整记录或 ML 样本矩拟合自定义单组模型。用 `constraints` 约束拟合参数，
- * 用 `defined` 定义派生效应，用 `wald` 联合检验表达式。解读估计值前先查看 `diagnostics`。
+ * 拟合自定义单组结构方程模型。
+ *
+ * @param rows - Individual records or, for ML only, sample moments. Only complete records enter the fit.
+ *
+ * 个体记录或仅适用于 ML 的样本矩。使用个体记录时仅纳入完整记录。
+ *
+ * @param model - Specify paths and parameters. Use `constraints` to restrict parameters during fitting,
+ * `defined` to derive effects and `wald` to test expressions jointly.
+ *
+ * 指定路径和参数。用 `constraints` 约束拟合参数，用 `defined` 定义派生效应，用 `wald` 联合检验表达式。
+ *
+ * @returns Fit statistics, estimates and requested tests. Check `diagnostics` before interpreting estimates.
+ *
+ * 拟合指标、估计值及指定的检验。解读估计值前先查看 `diagnostics`。
  */
 export function fitSem(rows: Source, model: SemModel): SemFit {
   return runSync(compareSemPlan(rows, [model])).models[0]
 }
 
 /**
- * Fit competing models using identical observations, estimator and mean structure.
- * `models` contains the fits. `comparisons` gives pairwise changes and, for verified
+ * Compare competing models fitted to the same sample.
+ *
+ * 比较在同一样本上拟合的竞争模型。
+ *
+ * @param rows - Individual records filtered to complete cases, or sample moments for ML.
+ *
+ * 个体记录，拟合时仅保留完整记录。使用 ML 时也可传入样本矩。
+ *
+ * @param models - Distinctly named models with the same observed variables, estimator and mean structure.
+ *
+ * 名称互不重复的模型，须使用相同的观测变量、估计方法和均值结构。
+ *
+ * @returns Fits in input order in `models`. `comparisons` gives pairwise changes and, for verified
  * nested models with an admissible correction, difference tests.
  *
- * 在相同观测记录、估计方法和均值结构下拟合竞争模型。
- * `models` 给出各模型结果，`comparisons` 给出两两比较的指标变化，仅在确认嵌套且校正有效时提供差异检验。
+ * `models` 按输入顺序给出各模型结果，`comparisons` 给出两两比较的指标变化，仅在确认嵌套且校正有效时提供差异检验。
  */
 export function compareSem(rows: Source, models: readonly SemModel[]): SemComparison {
   return runSync(compareSemPlan(rows, models))

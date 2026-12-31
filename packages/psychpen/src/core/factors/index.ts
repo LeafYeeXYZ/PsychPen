@@ -74,11 +74,18 @@ export interface FactorInput extends FactorExtensions {
 }
 
 /**
- * Estimate total ω from item columns with more complete cases than items.
+ * Estimate total ω by minimum residual factor analysis.
  * A −1 in `keys` marks a reverse-scored item. `underidentified` flags negative model degrees of freedom.
  *
- * 根据各题得分列估计总 ω 系数，完整作答人数须多于题数。
+ * 用最小残差法提取因子并估计总 ω 系数。
  * `keys` 中的 −1 表示反向计分，`underidentified` 表示模型自由度为负。
+ *
+ * @param items - One column per item in matching participant order. Complete cases must outnumber items.
+ *
+ * 每题一列，各列被试顺序一致。完整作答人数须多于题数。
+ * @param factors - Positive integer below the item count. Omit to use the count from `defaultOmega`.
+ *
+ * 小于题数的正整数。省略时由 `defaultOmega` 根据题数确定。
  */
 export function omega(items: (Float64Array | number[])[], factors?: number) {
   const k = factors ?? defaultOmega(items.length)
@@ -185,8 +192,25 @@ function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number, lower: Matr
  *
  * 拟合探索性因素模型并比较候选因子数。
  * `items` 每行依次给出一道题的取样适切性、共同度、独特性和因子载荷。
+ *
+ * @param input - Complete item columns and model settings. Set `requested` to 0 for selection by parallel analysis.
+ *
+ * 完整的题目得分列与模型设置。将 `requested` 设为 0 时用平行分析确定因子数。
+ * @param progress - Receives updates during parallel analysis and loading bootstraps.
+ *
+ * 接收平行分析和因子载荷 Bootstrap 的进度提示。
  */
-export function exploratory(input: FactorInput, progress?: (message: string) => void) {
+export function exploratory(
+  input: FactorInput,
+  progress?: (
+    /**
+     * Current simulation or bootstrap progress.
+     *
+     * 当前模拟或重抽样的进度。
+     */
+    message: string,
+  ) => void,
+) {
   return runSync(factorPlan(input, progress))
 }
 

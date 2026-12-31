@@ -107,13 +107,29 @@ function comparisons(
 }
 
 /**
- * Two-factor ANOVA on `cells[a][b]`, one sample per factor combination.
- * When `mixed` is `true`, align participants across levels of B within each group A.
- * The fit awaits `pause` between steps. The centering value `origin` defaults to the first observation.
+ * Fit a two-factor ANOVA to observations grouped by cell.
  *
- * 双因素方差分析中，`cells[a][b]` 存放对应因素水平组合的观测值。
- * 当 `mixed` 为 `true` 时，A 的每个组内须按相同的被试顺序排列 B 各水平的观测值。
- * 拟合过程中会在步骤之间等待 `pause` 完成。平移基准值 `origin` 默认为首个观测值。
+ * 用按单元格分组的观测值拟合双因素方差分析模型。
+ *
+ * @param cells - `cells[a][b]` holds the sample for levels `a` of A and `b` of B. Every cell needs data.
+ *
+ * `cells[a][b]` 存放因素 A 的水平 `a` 与因素 B 的水平 `b` 对应的样本。每个单元格都要有数据。
+ *
+ * @param mixed - Set to `true` for repeated measures on B. Within each group A, align participants across B levels.
+ *
+ * 因素 B 为重复测量因素时设为 `true`。在 A 的每个组内，B 各水平下的被试顺序须一致。
+ *
+ * @param pause - Callback awaited between fitting steps.
+ *
+ * 拟合步骤之间调用并等待其完成的回调函数。
+ *
+ * @param origin - Centering value for the calculations. Defaults to the first observation in the first cell.
+ *
+ * 计算时的平移基准值，默认为首个单元格的首条观测值。
+ *
+ * @returns Cell summaries, main effects, interaction and simple effects.
+ *
+ * 各单元格的描述统计、主效应、交互作用和简单效应。
  */
 export async function factorial(
   cells: number[][][],

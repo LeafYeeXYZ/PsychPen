@@ -398,12 +398,23 @@ export function* mimicPlan(rows: readonly Observation[], options: MimicOptions) 
 }
 
 /**
- * Regress each factor on all observed covariates. On complete rows, jointly test direct
- * effects on selected items for uniform differential item functioning (DIF).
+ * Regress each factor on all observed covariates and test selected direct effects for uniform DIF.
  * Factor disturbances may covary. WLSMV uses the Delta scale for the latent item responses.
  *
- * 用全部观测协变量预测每个因子。在完整记录中联合检验协变量对指定题目的直接效应，考察一致性 DIF。
+ * 用全部观测协变量预测每个因子，检验指定的直接效应以考察一致性差异项目功能（DIF）。
  * 因子残差允许相关。WLSMV 对题目潜在反应采用 Delta 定标。
+ *
+ * @param rows - Individual records with numeric items and covariates. Only complete rows enter the fit.
+ *
+ * 含数值题目得分和协变量的个体记录。仅使用完整记录拟合。
+ *
+ * @param options - Factor indicators, covariates and optional direct paths from covariates to items.
+ *
+ * 因子指标、协变量及可选的协变量到题目的直接路径。
+ *
+ * @returns Factor regressions in `effects`, item effects with Holm-adjusted p-values in `dif`, and a joint test when available.
+ *
+ * `effects` 给出因子回归结果，`dif` 给出题目直接效应和 Holm 校正的 p 值。可计算时还提供联合检验。
  */
 export function fitMimic(rows: readonly Observation[], options: MimicOptions): MimicFit {
   return runSync(mimicPlan(rows, options))

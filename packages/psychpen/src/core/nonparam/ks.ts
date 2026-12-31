@@ -97,9 +97,17 @@ export class OneSampleKSTest {
    */
   readonly rejected: boolean
   /**
-   * Test at least five observations with positive sample variance. Set `alpha` in (0, 1), default 0.05.
+   * Compare the empirical distribution with a normal distribution fitted to the same sample.
    *
-   * 至少提供五个观测值，样本方差须为正。`alpha` 取值在 (0, 1) 内，默认为 0.05。
+   * 比较经验分布与同一样本拟合的正态分布。
+   *
+   * @param data - At least five finite observations with positive sample variance.
+   *
+   * 至少五个有限观测值，样本方差须为正。
+   *
+   * @param alpha - Significance level for the critical value of D, in (0, 1). Defaults to 0.05.
+   *
+   * 计算 D 的临界值所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
    */
   constructor(data: number[], alpha = 0.05) {
     const n = data.length

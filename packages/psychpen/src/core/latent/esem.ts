@@ -204,12 +204,25 @@ function initialize(cov: Matrix, items: readonly string[], variables: string[], 
 }
 
 /**
- * Fit an exploratory measurement block and optional outcome regression in one likelihood.
- * Use complete rows from one group or ML moments. Throws on improper or unidentified
- * solutions and unstable rotation curvature.
+ * Fit an exploratory measurement block and optional outcome regression jointly.
  *
- * 在同一似然中拟合探索性测量模块与可选的结果变量回归。
- * 使用单组完整记录或 ML 样本矩。解不恰当、未识别或旋转曲率不稳定时抛出异常。
+ * 联合拟合探索性测量模块与可选的结果变量回归。
+ *
+ * @param data - Complete records from one group or, for ML only, sample moments.
+ *
+ * 单组完整记录或仅适用于 ML 的样本矩。
+ *
+ * @param options - Continuous indicators, factor count, rotation and optional continuous outcome.
+ *
+ * 连续指标、因子数、旋转方法和可选的连续结果变量。
+ *
+ * @returns Joint fit, rotated loadings and any outcome slopes, with rotation-adjusted standard errors.
+ *
+ * 联合拟合指标、旋转后的载荷和可选的回归系数，以及考虑旋转的标准误。
+ *
+ * @throws If the solution is improper or unidentified, or the rotation curvature is unstable.
+ *
+ * 解不恰当、未识别或旋转曲率不稳定时抛出异常。
  */
 export function fitEsem(data: readonly Observation[] | SemMoments, options: EsemOptions): EsemFit {
   const variables = esemVariables(options)

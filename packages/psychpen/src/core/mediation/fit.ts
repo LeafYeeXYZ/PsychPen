@@ -39,7 +39,20 @@ export type Bootstrap = {
  *
  * @inline
  */
-export type Progress = (step: number, total: number) => void
+export type Progress = (
+  /**
+   * Valid draws for multiple mediation or attempts for moderated mediation.
+   *
+   * 多重中介的有效抽样次数，或有调节的中介的已尝试次数。
+   */
+  step: number,
+  /**
+   * Target number of draws across groups.
+   *
+   * 各组的计划抽样总次数。
+   */
+  total: number,
+) => void
 
 // Shift before centering to preserve small differences on a large baseline.
 export function center(source: Float64Array, target: Float64Array, rows?: Uint32Array) {

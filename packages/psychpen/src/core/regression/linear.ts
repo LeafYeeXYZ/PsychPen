@@ -1200,9 +1200,13 @@ export class LinearRegressionOne {
    */
   SSy: number
   /**
-   * Predict y at a given x.
+   * Predict the response on the fitted line.
    *
-   * 根据给定的 x 预测 y。
+   * 用拟合直线预测因变量。
+   *
+   * @param x - Predictor value on its original scale.
+   *
+   * 自变量在原量尺上的取值。
    */
   calc(x: number): number {
     return this.yMean + this.b1 * (x - this.#xOrigin - this.#xOffset)

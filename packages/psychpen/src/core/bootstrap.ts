@@ -113,19 +113,35 @@ function bcaTails<T>(
  * 按原样本量对独立观测进行有放回重抽样。分位数采用线性插值。
  * BCa 计算偏差校正量时对并列值计半权，并逐一删除观测来估计加速系数。
  *
+ * @typeParam T - One observation, such as a score or a row of paired measurements.
+ *
+ * 一条观测的类型，例如单个分数或含有配对测量值的一行记录。
  * @param data - At least two observations. Keep paired measurements in the same row.
  *
  * 至少两个观测。配对测量值放在同一行。
  * @param statistic - Return one finite number for each sample. Object references are shared, so leave row contents unchanged.
  *
  * 每次返回一个有限数值。各样本共享行对象，请勿修改行内数据。
+ * @param options - Resampling and interval settings. Defaults to 1,000 draws and a 95% percentile interval.
+ *
+ * 重抽样和区间设置。默认重抽样 1,000 次，用百分位法计算 95% 置信区间。
+ * @returns Original estimate, bootstrap standard error, bias, interval and settings used.
+ *
+ * 返回原样本估计值、重抽样标准误、偏差、置信区间和实际使用的设置。
  * @throws If any estimate is nonfinite or the requested BCa correction is undefined.
  *
  * 任一估计值非有限数或无法计算所需的 BCa 校正量时抛出异常。
  */
 export function bootstrap<T>(
   data: ArrayLike<T>,
-  statistic: (sample: T[]) => number,
+  statistic: (
+    /**
+     * Original sample, bootstrap resample or leave-one-out sample for BCa.
+     *
+     * 原样本、重抽样样本或 BCa 法逐一删除观测后得到的样本。
+     */
+    sample: T[],
+  ) => number,
   options: BootstrapOptions = {},
 ): BootstrapResult {
   const { samples = 1000, confidence = 0.95, method = 'percentile', seed = 2026 } = options

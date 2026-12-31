@@ -25,10 +25,18 @@ export { countTotal } from './validation.ts'
 
 /**
  * Return a `Map` of category counts in order of first appearance.
- * Each observation counts once unless you supply a nonnegative integer frequency for each value.
  *
  * 按类别首次出现的顺序返回各类别的频数表（`Map`）。
- * 默认每个观测值计一次。若数据已经汇总，可用非负整数指定每个值出现的次数。
+ *
+ * @typeParam T - String or numeric category labels, preserved as map keys.
+ *
+ * 字符串或数值类别标签，原样用作频数表的键。
+ * @param values - Nonempty list of labels. Repeated labels share one count.
+ *
+ * 非空类别标签列表。相同标签的频数合并计算。
+ * @param weights - One nonnegative integer frequency per label, with a positive total. Defaults to one per entry.
+ *
+ * 每个标签对应一个非负整数频数，总频数须为正。省略时每项计一次。
  */
 export function frequencies<T extends string | number>(values: readonly T[], weights?: number[]) {
   if (!values.length || (weights && weights.length !== values.length))
@@ -43,10 +51,18 @@ export function frequencies<T extends string | number>(values: readonly T[], wei
 
 /**
  * Test whether observed counts follow the expected proportions using Pearson’s chi-square test.
- * Supply a positive weight for each category or omit the weights for equal proportions.
  *
  * 用 Pearson 卡方检验判断各类别的观测频数是否符合预期比例。
- * 每个类别的期望权重须为正数，省略权重时各类别的期望比例相同。
+ *
+ * @param observed - Nonnegative integer counts for at least two categories, with a positive total.
+ *
+ * 至少两个类别的非负整数频数，总频数须为正。
+ * @param weights - Positive relative weights in category order. Omit for equal expected proportions.
+ *
+ * 按类别顺序给出正的相对权重。省略时各类别的期望比例相同。
+ * @returns Expected counts, Pearson residuals, the χ² test and Cohen’s w.
+ *
+ * 期望频数、Pearson 残差、χ² 检验结果和 Cohen’s w 效应量。
  */
 export function goodnessOfFit(observed: number[], weights?: number[]) {
   if (observed.length < 2)
@@ -81,11 +97,17 @@ export function goodnessOfFit(observed: number[], weights?: number[]) {
 
 /**
  * Test independence in a contingency table using Pearson’s chi-square test without continuity correction.
- * Remove rows and columns with zero totals. For 2 × 2 tables, `association` includes φ and Fisher’s two-sided
- * exact p-value. The odds ratio requires positive counts in all four cells.
  *
  * 用 Pearson 卡方检验判断列联表中的两个变量是否独立，不做连续性校正。
- * 请先删除总频数为零的行和列。对于 2 × 2 表，`association` 还给出 φ 系数和 Fisher 精确检验的双侧 p 值。
+ *
+ * @param observed - Rectangular table of nonnegative integer counts with at least two rows and two columns.
+ * Remove rows and columns with zero totals.
+ *
+ * 至少两行两列的矩形频数表，每格为非负整数。请先删除总频数为零的行和列。
+ * @returns The χ² test and Cramér’s V. For 2 × 2 tables, `association` also gives φ and Fisher’s two-sided
+ * exact p-value. The odds ratio requires positive counts in all four cells.
+ *
+ * χ² 检验结果和 Cramér’s V。对于 2 × 2 表，`association` 还给出 φ 系数和 Fisher 精确检验的双侧 p 值。
  * 四格频数都大于零时才返回优势比。
  */
 export function chiSquare(observed: number[][]) {

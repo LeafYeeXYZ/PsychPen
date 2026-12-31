@@ -104,9 +104,26 @@ function inferZ(
 }
 
 /**
- * Test a population mean with known population SD `sigma`. The interval estimates the mean.
+ * Test a population mean using a known population standard deviation.
  *
- * 在已知总体标准差 `sigma` 时检验总体均值，置信区间针对总体均值。
+ * 已知总体标准差时，用 Z 检验比较总体均值与假设值。
+ *
+ * @param x - A sample of at least one finite observation.
+ *
+ * 至少含一个有限观测值的样本。
+ *
+ * @param sigma - Known population standard deviation, finite and positive.
+ *
+ * 已知的总体标准差，须为有限正数。
+ *
+ * @param options - Hypothesized mean `mu` (default 0), test direction and significance level.
+ *
+ * 假设均值 `mu`（默认 0）、检验方向和显著性水平。
+ *
+ * @returns The sample mean, its standard error, z statistic, p-value and confidence interval for the
+ * population mean.
+ *
+ * 样本均值及其标准误、z 统计量、p 值和总体均值的置信区间。
  */
 export function oneSampleZTest(x: number[], sigma: number, options: ZTestOptions = {}) {
   const se = standardError(x, sigma)
@@ -115,11 +132,34 @@ export function oneSampleZTest(x: number[], sigma: number, options: ZTestOptions
 }
 
 /**
- * Test the mean of `x` minus the mean of `y` for independent samples with known
- * population SDs `sigma1` and `sigma2`. The interval estimates the mean difference.
+ * Test the mean difference (`x` minus `y`) using known population standard deviations.
  *
- * 已知两个独立总体的标准差 `sigma1` 和 `sigma2` 时检验均值差。
- * 均值差及其置信区间均以 `x` 组减 `y` 组计算。
+ * 已知两个独立总体的标准差时，用 Z 检验比较均值差（`x` 组减 `y` 组）与假设值。
+ *
+ * @param x - At least one finite observation from the first population.
+ *
+ * 第一个总体的样本，至少一个有限观测值。
+ *
+ * @param y - An independent sample of at least one finite observation from the second population.
+ *
+ * 第二个总体的独立样本，至少一个有限观测值。
+ *
+ * @param sigma1 - Known population standard deviation for `x`, finite and positive.
+ *
+ * `x` 所属总体的已知标准差，须为有限正数。
+ *
+ * @param sigma2 - Known population standard deviation for `y`, finite and positive.
+ *
+ * `y` 所属总体的已知标准差，须为有限正数。
+ *
+ * @param options - Hypothesized difference `mu` (default 0), test direction and significance level.
+ *
+ * 假设均值差 `mu`（默认 0）、检验方向和显著性水平。
+ *
+ * @returns The estimated difference, its standard error, z statistic, p-value and confidence interval for
+ * the difference.
+ *
+ * 均值差估计值及其标准误、z 统计量、p 值和总体均值差的置信区间。
  */
 export function independentZTest(
   x: number[],
@@ -154,10 +194,26 @@ function lowerCritical(tail: number, df: number) {
 }
 
 /**
- * Test the variance of a normal population against `nullVariance` using χ².
- * Supply at least two observations with positive sample variance. `ci` estimates the population variance.
+ * Test the variance of a normal population with a χ² test.
  *
- * 用 χ² 检验正态总体方差是否等于 `nullVariance`。至少需两个观测值，样本方差须为正。`ci` 是总体方差的置信区间。
+ * 用 χ² 检验比较正态总体方差与假设值。
+ *
+ * @param x - At least two observations with finite positive sample variance.
+ *
+ * 至少两个观测值，样本方差须为有限正数。
+ *
+ * @param nullVariance - Variance under the null hypothesis, finite and positive.
+ *
+ * 原假设下的总体方差，须为有限正数。
+ *
+ * @param options - Test direction and significance level for the test and confidence interval.
+ *
+ * 检验方向及计算置信区间所用的显著性水平。
+ *
+ * @returns The sample variance, χ² statistic, degrees of freedom, p-value and confidence interval for the
+ * population variance.
+ *
+ * 样本方差、χ² 统计量、自由度、p 值和总体方差的置信区间。
  */
 export function varianceTest(
   x: number[],
@@ -181,11 +237,26 @@ export function varianceTest(
 }
 
 /**
- * Test the variance ratio of two independent normal populations. Each sample
- * needs at least two values with positive variance. The numerator is the variance of `x`.
+ * Use an F test to compare the variances of two independent normal populations.
  *
- * 用 F 检验比较两个独立正态总体的方差比。每组至少需两个观测值，样本方差须为正。
- * 方差比以 `x` 组方差为分子。
+ * 用 F 检验比较两个独立正态总体的方差。
+ *
+ * @param x - Numerator sample with at least two observations and finite positive variance.
+ *
+ * 第一组样本，至少两个观测值。该组方差作分子，须为有限正数。
+ *
+ * @param y - Denominator sample with at least two observations and finite positive variance.
+ *
+ * 第二组样本，至少两个观测值。该组方差作分母，须为有限正数。
+ *
+ * @param options - Hypothesized variance ratio (default 1), test direction and significance level.
+ *
+ * 假设方差比（默认 1）、检验方向和显著性水平。
+ *
+ * @returns The sample variance ratio (`ratio`), F statistic (`ratio` divided by the hypothesized ratio),
+ * p-value and confidence interval for the population variance ratio.
+ *
+ * 样本方差比 `ratio`、F 统计量（`ratio` 除以假设方差比）、p 值和总体方差比的置信区间。
  */
 export function varianceRatioTest(
   x: number[],

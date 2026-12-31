@@ -61,22 +61,32 @@ export interface ProfileOptions {
    */
   standardized?: boolean
   /**
-   * Receive the class count and start number as each fit begins.
+   * Receive a message before each fit.
    *
-   * 每次拟合开始时接收类别数和当前起点编号。
+   * 每次拟合前接收进度提示。
+   *
+   * @param message - Number of classes, current start number and total starts for this model.
+   *
+   * 当前模型的类别数、起点编号和起点总数。
    */
   onProgress?: (message: string) => void
 }
 
 /**
- * Fit Gaussian latent profiles with uncorrelated indicators within each class. Supply one
- * column per indicator. Set `selected` to choose the class count or omit it to minimize BIC.
+ * Fit Gaussian latent profiles with uncorrelated indicators within each class.
  * Each row of `posterior` gives one person’s probabilities in class order. `membership`
  * gives the class with the highest probability, numbered from 1.
  *
- * 拟合高斯潜在剖面模型。每个指标一列，假定同一类别内各指标互不相关。
- * 用 `selected` 指定类别数，省略时选取 BIC 最小的模型。
+ * 拟合高斯潜在剖面模型，假定同一类别内各指标互不相关。
  * `posterior` 每行按类别顺序列出一名被试的后验概率。`membership` 给出概率最高的类别，编号从 1 开始。
+ *
+ * @param data - Two to 30 nonconstant indicator columns in matching participant order.
+ * Supply at least 10 complete cases and at least three times as many cases as `maxClasses`.
+ *
+ * 每个指标一列，共 2 至 30 列，各列须有变异且被试顺序一致。完整记录数至少为 10，且不低于 `maxClasses` 的三倍。
+ * @param options - Candidate models and estimation settings. Set `selected` to choose a class count or omit it to minimize BIC.
+ *
+ * 候选模型和估计设置。用 `selected` 指定类别数，省略时选取 BIC 最小的模型。
  */
 export function latentProfiles(data: number[][], options: ProfileOptions = {}) {
   const {

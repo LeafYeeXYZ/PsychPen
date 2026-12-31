@@ -33,12 +33,29 @@ function exactP(x: number, n: number, p: number, alternative: Alternative) {
 }
 
 /**
- * Compare the observed success proportion with a null probability (default 0.5) by an exact binomial test. The two-sided
- * test sums outcomes no more likely than the observed count. The Clopper–Pearson
- * interval follows the alternative and defaults to 95% confidence.
+ * Test a success probability with the exact binomial distribution. The two-sided test sums the
+ * probabilities of counts no more likely than the observed count.
  *
- * 用精确二项检验比较观测成功比例与假设概率（默认 0.5）。双侧检验累加概率不大于观测结果的各项概率。
- * Clopper–Pearson 区间与检验方向一致，默认置信水平为 95%。
+ * 用精确二项检验比较观测成功比例与假设概率。双侧检验累加概率不大于观测结果的各项概率。
+ *
+ * @param successes - Observed success count, an integer from 0 to `n`.
+ *
+ * 观测到的成功次数，取 0 至 `n` 的整数。
+ * @param n - Total number of trials, a positive integer.
+ *
+ * 试验总次数，须为正整数。
+ * @param probability - Null probability of success in [0, 1]. Defaults to 0.5.
+ *
+ * 原假设下的成功概率，取值范围为 [0, 1]，默认 0.5。
+ * @param alternative - Direction relative to the null probability. Defaults to two-sided.
+ *
+ * 相对于假设概率的检验方向，默认双侧。
+ * @param alpha - Significance level strictly between 0 and 1. Defaults to 0.05.
+ *
+ * 显著性水平，须大于 0 且小于 1，默认 0.05。
+ * @returns Observed proportion, exact p-value and Clopper–Pearson interval for the chosen alternative.
+ *
+ * 观测成功比例、精确 p 值和与检验方向一致的 Clopper–Pearson 置信区间。
  */
 export function binomialTest(
   successes: number,
@@ -85,11 +102,23 @@ export function binomialTest(
 }
 
 /**
- * Count positive, negative and zero differences between `x` and a constant (default 0) or a paired column.
- * `test` checks whether a nonzero difference is positive with probability 0.5. With only ties, `test` is `null`.
+ * Count positive, negative and zero differences. `test` checks whether a nonzero difference
+ * is positive with probability 0.5. With only ties, `test` is `null`.
  *
- * 将 `x` 与常数（默认 0）或配对列比较，统计正、负和零差值的个数。
- * `test` 检验非零差值为正的概率是否为 0.5。差值全为零时，`test` 为 `null`。
+ * 统计正、负和零差值的个数。`test` 检验非零差值为正的概率是否为 0.5。差值全为零时，`test` 为 `null`。
+ *
+ * @param x - Nonempty column of finite observations.
+ *
+ * 至少包含一个观测值的数值列，各值须为有限数。
+ * @param reference - Constant (default 0) or aligned column of equal length to subtract from `x`.
+ *
+ * 从 `x` 中减去的常数（默认 0）或等长且逐行配对的数值列。
+ * @param alternative - Defaults to two-sided. Use `'greater'` to test for more positive than negative differences.
+ *
+ * 默认双侧。用 `'greater'` 检验正差值是否比负差值更常见。
+ * @param alpha - Significance level in (0, 1) for the interval on the positive fraction among nonzero differences. Defaults to 0.05.
+ *
+ * 估计非零差值中正差值比例的置信区间所用的显著性水平，取值在 (0, 1) 内，默认 0.05。
  */
 export function signTest(
   x: number[],

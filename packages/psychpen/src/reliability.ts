@@ -17,9 +17,21 @@ import { tx } from './locale.ts'
 import { choice, columns, invalidValue, tableTotal } from './validation.ts'
 
 /**
- * Estimate Cohen’s kappa for two raters from a square count table. Use the same category order for rows and columns.
+ * Estimate Cohen’s κ for two raters.
  *
- * 用方形频数表估计两名评分者的 Cohen’s κ。行和列的类别顺序须一致。
+ * 估计两名评分者的 Cohen’s κ。
+ *
+ * @param counts - Square table of nonnegative integer counts. Rows and columns represent the two raters, with at least two categories in the same order.
+ *
+ * 非负整数频数方阵。行和列分别表示两名评分者的分类，类别至少两种且顺序相同。
+ *
+ * @param weight - Use `'none'` (default) for unweighted κ. For ordered categories, weight disagreement by distance (`'linear'`) or squared distance (`'quadratic'`).
+ *
+ * 默认不加权（`'none'`）。有序类别可按类别间距（`'linear'`）或间距平方（`'quadratic'`）对不一致程度加权。
+ *
+ * @returns Observed and expected agreement, κ and its standard error. The 95% interval is `undefined` when the standard error is zero.
+ *
+ * 实际一致率、期望一致率、κ 及其标准误。标准误为零时，95% 置信区间为 `undefined`。
  */
 export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic' = 'none') {
   choice(weight, ['none', 'linear', 'quadratic'])
@@ -245,19 +257,30 @@ import { spearmanBrown } from './core/reliability/half.ts'
 import { intraclass } from './core/reliability/icc.ts'
 
 /**
- * Compute raw Cronbach’s α from item columns after reverse scoring.
+ * Compute raw Cronbach’s α after reverse scoring.
  *
- * 用已完成反向计分的各题得分列计算未标准化的 Cronbach’s α。
+ * 用已完成反向计分的得分计算未标准化的 Cronbach’s α。
+ *
+ * @param items - One column per item, with at least two items and two participants in matching order. Total scores must vary.
+ *
+ * 每题一列，至少两题、两名被试。各列的被试顺序须一致，总分须有变异。
  */
 export function cronbachAlpha(items: number[][]) {
   return new AlphaReliability(items).alpha[0]
 }
 
 /**
- * Estimate test–retest reliability as the Pearson correlation between two sets of scores.
- * Keep participants in the same order. Scores must vary on both occasions.
+ * Estimate test–retest reliability as the Pearson correlation between scores on two occasions.
  *
- * 用两次得分的 Pearson 相关系数估计重测信度。两列的被试顺序须一致，且每列得分都要有变异。
+ * 用两次测验得分的 Pearson 相关系数估计重测信度。
+ *
+ * @param x - First-occasion scores for at least two participants.
+ *
+ * 至少两名被试的首次测验得分。
+ *
+ * @param y - Retest scores in matching participant order. Scores must vary on both occasions.
+ *
+ * 按相同被试顺序排列的重测得分。两次测验得分均须有变异。
  */
 export function testRetest(x: number[], y: number[]) {
   columns([x, y], 2, 2)
@@ -265,20 +288,38 @@ export function testRetest(x: number[], y: number[]) {
 }
 
 /**
- * Apply the Spearman–Brown correction to the correlation between half scores.
+ * Estimate full-test reliability from the correlation between half scores using the Spearman–Brown correction.
  *
- * 对两半测验得分的相关系数作 Spearman–Brown 校正。
+ * 对两半测验得分的相关系数作 Spearman–Brown 校正，估计整份测验的信度。
+ *
+ * @param x - First-half totals for at least two participants.
+ *
+ * 至少两名被试的前半测验总分。
+ *
+ * @param y - Second-half totals for the same participants in matching order. Both halves must vary.
+ *
+ * 按相同被试顺序排列的后半测验总分。两半测验的总分均须有变异。
+ *
+ * @throws If the halves are perfectly negatively correlated, the correction is undefined.
+ *
+ * 两半测验得分完全负相关时无法校正，会抛出错误。
  */
 export function splitHalf(x: number[], y: number[]) {
   return spearmanBrown(testRetest(x, y))
 }
 
 /**
- * Estimate interrater reliability from one column per rater, with subjects in the same order.
- * The six ICCs cover models 1–3 for single ratings, then models 1–3 for mean ratings.
+ * Estimate interrater reliability with intraclass correlations and 95% confidence intervals.
  *
- * 估计评分者间信度。每名评分者一列，各列的评分对象顺序须一致。
- * 前三个组内相关系数对应单次评分，后三个对应平均评分，均按模型 1、2、3 排列。
+ * 用组内相关系数及其 95% 置信区间估计评分者间信度。
+ *
+ * @param ratings - At least two complete rater columns, each covering the same three or more subjects in matching order.
+ *
+ * 每名评分者一列，至少两列。各列按相同顺序列出至少三名对象的完整评分。
+ *
+ * @returns Models 1–3 for single ratings, then models 1–3 for mean ratings.
+ *
+ * 前三项对应单次评分，后三项对应平均评分，均按模型 1、2、3 排列。
  */
 export function icc(ratings: number[][]) {
   columns(ratings, 2, 3)

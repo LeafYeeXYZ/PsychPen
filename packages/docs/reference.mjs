@@ -44,7 +44,12 @@ function checkComments(project) {
       // Inferred return objects are described by the function that produces them.
       if (owner.kindOf(Kind.SomeSignature) && !member.comment) continue
     }
-    if (member.kindOf(Kind.SomeExport | Kind.SomeSignature | Kind.Property) || member.comment)
+    if (
+      member.kindOf(
+        Kind.SomeExport | Kind.SomeSignature | Kind.Property | Kind.Parameter | Kind.TypeParameter,
+      ) ||
+      member.comment
+    )
       check(member, member.comment?.summary)
     for (const { tag, content } of member.comment?.blockTags ?? []) {
       if (tag === '@returns' || tag === '@throws') check(member, content, ' ' + tag)

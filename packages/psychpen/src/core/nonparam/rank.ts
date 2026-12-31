@@ -4,9 +4,13 @@ import { t2p } from '../distribution/t.ts'
 import { integerCounts } from '../frequency.ts'
 
 /**
- * Returns one-based midranks and the number of observations involved in ties.
+ * Return one-based midranks and the number of observations involved in ties.
  *
  * 返回各观测值的秩及并列观测值的总数。秩从 1 开始，并列时取平均秩。
+ *
+ * @param values - Observations in their original order. Lower values receive lower ranks.
+ *
+ * 按原顺序传入的观测值。数值越小，秩越小。
  */
 export function ranks(values: number[]): {
   /**
@@ -77,9 +81,16 @@ function rankDistribution(n: number) {
 }
 
 /**
- * Compute Spearman’s ρ and its two-sided p-value from two aligned sets of midranks.
+ * Compute Spearman’s ρ and its two-sided p-value. The p-value is exact for up to nine pairs without ties.
  *
- * 用两组按观测对齐的平均秩计算 Spearman 相关系数 ρ 和双侧 p 值。
+ * 计算 Spearman 相关系数 ρ 和双侧 p 值。不超过九对观测且无并列时，返回精确 p 值。
+ *
+ * @param a - Output of `ranks` for the first nonconstant column, with at least three observations.
+ *
+ * 第一列的 `ranks` 结果，至少有三个观测值且不能全相同。
+ * @param b - Output of `ranks` for a second nonconstant column with the same observations in the same order.
+ *
+ * 第二列的 `ranks` 结果，该列不能为常数列，须与第一列按观测对象逐行对齐。
  */
 export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks>) {
   const n = a.values.length

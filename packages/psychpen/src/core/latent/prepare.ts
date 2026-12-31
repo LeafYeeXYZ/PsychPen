@@ -91,11 +91,22 @@ export type CfaPreparationOptions = {
 }
 
 /**
- * Prepare one record per participant for CFA. Pass the returned `input` to `latentModel`.
- * Use `labels`, `items` and `groupLabels` to identify factors, items and groups in the results.
+ * Prepare a confirmatory factor model for `latentModel`.
  *
- * 整理每名被试一条的 CFA 数据。将返回的 `input` 传给 `latentModel`，
- * 用 `labels`、`items` 和 `groupLabels` 对照结果中的因子、题目和组别。
+ * 为 `latentModel` 准备验证性因素模型。
+ *
+ * @param rows - One record per participant, with numeric items and an optional group label.
+ *
+ * 每名被试一条记录，含数值题目得分和可选的组别标签。
+ *
+ * @param options - Ordered factor definitions, estimator, missing-data rule and optional group constraints.
+ *
+ * 按模型顺序排列的因子定义、估计方法、缺失值处理方式和可选的组间约束。
+ *
+ * @returns Pass `input` to `latentModel`. Use `labels`, `items` and `groupLabels` to identify
+ * factors, items and groups in the results.
+ *
+ * 将 `input` 传给 `latentModel`，用 `labels`、`items` 和 `groupLabels` 对照结果中的因子、题目和组别。
  */
 export function prepareCfa(
   rows: readonly Observation[],
@@ -168,11 +179,21 @@ export function prepareCfa(
 }
 
 /**
- * Prepare one record per participant for SEM. Pass the returned `input` to `latentModel`.
- * Use `names`, `edges`, `effects` and `groupLabels` to interpret the result indices.
+ * Prepare a structural model for `latentModel`.
  *
- * 整理每名被试一条的 SEM 数据。将返回的 `input` 传给 `latentModel`，
- * 用 `names`、`edges`、`effects` 和 `groupLabels` 对照结果中的变量、路径、效应和组别索引。
+ * 为 `latentModel` 准备结构方程模型。
+ *
+ * @param rows - One record per participant with observed variables and any grouping column.
+ *
+ * 每名被试一条记录，含模型的观测变量及指定的分组列。
+ *
+ * @param options - Equations, optional measurement model, estimator and data handling. Bootstrap resampling requires ML.
+ *
+ * 方程、可选的测量模型、估计方法和数据处理设置。Bootstrap 重抽样须使用 ML。
+ *
+ * @returns Pass `input` to `latentModel`. Use `names`, `edges`, `effects` and `groupLabels` to interpret result indices.
+ *
+ * 将 `input` 传给 `latentModel`，用 `names`、`edges`、`effects` 和 `groupLabels` 对照结果中的变量、路径、效应和组别索引。
  */
 export function prepareSem(rows: readonly Observation[], options: StructuralOptions) {
   const { estimator, missing, group, B = 0, seed = 2026 } = options

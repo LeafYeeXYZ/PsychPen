@@ -37,11 +37,15 @@ import { tx } from './locale.ts'
 import { checkAlpha, vector } from './validation.ts'
 
 /**
- * Summarize one column of finite values, including the sample size, mean, sample SD and linearly interpolated quartiles.
+ * Return the sample size, mean, sample SD, linearly interpolated quartiles and other descriptive statistics.
  * Sample variance uses n − 1 as the divisor. With one observation, both `variance` and `sd` are `NaN`.
  *
- * 汇总一列有限数值，给出样本量、均值、样本标准差和线性插值得到的四分位数等。样本方差以 n − 1 为分母。
+ * 返回样本量、均值、样本标准差和线性插值得到的四分位数等。样本方差以 n − 1 为分母。
  * 只有一个观测值时，方差 `variance` 和标准差 `sd` 均为 `NaN`。
+ *
+ * @param values - A nonempty column of finite observations.
+ *
+ * 一列有限数值，至少有一个观测值。
  */
 export function describe(values: number[]) {
   vector(values)
@@ -112,6 +116,14 @@ export type ExtendedDescriptiveOptions = {
  * 返回均值标准误与双侧 t 区间（默认 95%）、四分位距、CV、MAD、偏度和超额峰度。
  * CV 为样本标准差除以正均值，MAD 为未缩放的绝对离差中位数。
  * 百分等级为不高于指定分数的观测所占的百分比。无定义的估计返回 NaN。
+ *
+ * @param values - A nonempty column of finite observations.
+ *
+ * 一列有限数值，至少有一个观测值。
+ *
+ * @param options - Set `percentiles` for quantiles, `scores` for percentile ranks and `alpha` for the mean interval.
+ *
+ * 用 `percentiles` 指定要计算的百分位，用 `scores` 指定要查百分等级的分数，用 `alpha` 设置均值区间的显著性水平。
  */
 export function extendedDescriptives(
   values: number[],

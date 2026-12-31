@@ -12,6 +12,10 @@ let collator: Intl.Collator | undefined
  * Reject empty or repeated variable names.
  *
  * 检查变量名，名称为空或重复时抛出异常。
+ *
+ * @param names - Column names to check. Matching is case-sensitive.
+ *
+ * 待检查的列名，区分大小写。
  */
 export function uniqueVariables(names: string[]) {
   if (names.some((name) => !name) || new Set(names).size !== names.length)
@@ -22,6 +26,18 @@ export function uniqueVariables(names: string[]) {
  * Return sorted group labels and their zero-based indices in input row order.
  *
  * 返回排序后的分组标签和按原始行顺序排列的标签索引，索引从 0 开始。
+ *
+ * @param rows - One record per observation. The grouping column must have at least two levels and no missing values.
+ *
+ * 每条记录对应一个观测。分组列至少有两个水平，不能含缺失值。
+ *
+ * @param name - Grouping column name. Groups sort by numeric value if every entry is a number.
+ *
+ * 分组列名。整列均为数值时按数值大小排序。
+ *
+ * @param max - Maximum number of groups. Omit for no upper limit.
+ *
+ * 允许的最多组数，省略时不设上限。
  */
 export function encodeGroups(rows: readonly Observation[], name: string, max?: number) {
   const values = rows.map((row) => row[name])
@@ -54,6 +70,14 @@ export function checkGroupCount(name: string, count: number, max?: number) {
  * Sort labels by numeric value or by Chinese collation with embedded numbers in numeric order.
  *
  * 按数值大小或中文排序规则排列标签。文本中的数字按数值大小排序。
+ *
+ * @param labels - Group names to copy and sort. Repeated labels are retained.
+ *
+ * 待复制并排序的组名，保留重复标签。
+ *
+ * @param numeric - Set to `true` for numeric strings or `false` for text labels.
+ *
+ * 按数值排序时设为 `true`，按文本排序时设为 `false`。
  */
 export function sortGroupLabels(labels: Iterable<string>, numeric: boolean) {
   return Array.from(labels).toSorted((a, b) =>

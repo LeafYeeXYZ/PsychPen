@@ -64,14 +64,21 @@ export interface TTestOptions {
 }
 
 /**
- * Test the population mean against `mu` (default 0) using at least two observations.
- * `ci` gives the confidence interval for the population mean.
+ * Use a one-sample t-test to compare a population mean with `mu`.
  *
- * 用至少两个观测值检验总体均值是否等于 `mu`（默认 0）。`ci` 是总体均值的置信区间。
+ * 用单样本 t 检验比较总体均值与假设值 `mu`。
  *
- * @param options - Hypothesized mean, test direction and significance level.
+ * @param x - At least two finite observations with positive sample variance.
  *
- * 原假设下的均值、检验方向和显著性水平。
+ * 至少两个有限观测值，样本方差须为正。
+ *
+ * @param options - Hypothesized mean (default 0), test direction and significance level.
+ *
+ * 原假设下的均值（默认 0）、检验方向和显著性水平。
+ *
+ * @returns The t-test result, including the confidence interval `ci` for the population mean.
+ *
+ * t 检验结果，含总体均值的置信区间 `ci`。
  */
 export function oneSampleTTest(x: number[], { mu = 0, alpha, alternative }: TTestOptions = {}) {
   vector(x, 2)
@@ -79,15 +86,25 @@ export function oneSampleTTest(x: number[], { mu = 0, alpha, alternative }: TTes
 }
 
 /**
- * Test the mean of the paired differences `x[i] − y[i]` against `mu` (default 0).
- * Supply at least two pairs in matching order. The differences must vary.
+ * Test the mean of paired differences `x[i] − y[i]` against `mu`.
  *
- * 检验配对差值 `x[i] − y[i]` 的均值是否等于 `mu`（默认 0）。
- * 两列按位置配对，至少需要两对观测，且差值不能全相同。
+ * 用配对 t 检验比较配对差值 `x[i] − y[i]` 的均值与假设值 `mu`。
  *
- * @param options - Hypothesized mean difference, test direction and significance level.
+ * @param x - First measurement in each of at least two pairs.
  *
- * 原假设下的均值差、检验方向和显著性水平。
+ * 每对的第一次测量值，至少两对。
+ *
+ * @param y - Second measurements in matching order. The paired differences must vary.
+ *
+ * 按相同顺序排列的第二次测量值。配对差值不能全相同。
+ *
+ * @param options - Hypothesized mean difference (default 0), test direction and significance level.
+ *
+ * 原假设下的均值差（默认 0）、检验方向和显著性水平。
+ *
+ * @returns The t-test result, including the mean paired difference `meanDiff` and its confidence interval `ci`.
+ *
+ * t 检验结果，含配对差值的均值 `meanDiff` 及其置信区间 `ci`。
  */
 export function pairedTTest(
   x: number[],
@@ -99,15 +116,26 @@ export function pairedTTest(
 }
 
 /**
- * Compare two independent means assuming equal variances. Each group needs at least two observations.
- * `meanDiff` is the mean of `x` minus the mean of `y`.
+ * Compare two independent means with a pooled variance estimate, assuming equal population variances.
  *
- * 在方差相等的假设下比较两个独立组的均值。每组至少需要两个观测值。
- * `meanDiff` 是 `x` 组均值减去 `y` 组均值。
+ * 在总体方差相等的假设下，用合并方差估计比较两个独立组的均值。
  *
- * @param options - Hypothesized mean difference, test direction and significance level.
+ * @param x - At least two observations from the first group.
  *
- * 原假设下的均值差、检验方向和显著性水平。
+ * 第一组的观测值，至少两个。
+ *
+ * @param y - At least two observations from the second group.
+ *
+ * 第二组的观测值，至少两个。
+ *
+ * @param options - Hypothesized mean difference (default 0), test direction and significance level.
+ *
+ * 原假设下的均值差（默认 0）、检验方向和显著性水平。
+ *
+ * @returns The t-test result, including `meanDiff` (mean of `x` minus mean of `y`) and its confidence
+ * interval `ci`.
+ *
+ * t 检验结果，含均值差 `meanDiff`（`x` 组均值减去 `y` 组均值）及其置信区间 `ci`。
  */
 export function independentTTest(
   x: number[],
@@ -120,15 +148,26 @@ export function independentTTest(
 }
 
 /**
- * Compare two independent means without assuming equal variances. Each group needs at least two observations.
- * `ci` gives the confidence interval for the mean difference (`x` minus `y`) using Welch–Satterthwaite degrees of freedom.
+ * Compare two independent means without assuming equal variances.
  *
- * 用 Welch t 检验比较两个独立组的均值，允许两组方差不同。每组至少需要两个观测值。
- * `ci` 是均值差（`x` 组减 `y` 组）的置信区间，自由度按 Welch–Satterthwaite 公式计算。
+ * 用 Welch t 检验比较两个独立组的均值，允许两组方差不同。
  *
- * @param options - Hypothesized mean difference, test direction and significance level.
+ * @param x - At least two observations from the first group.
  *
- * 原假设下的均值差、检验方向和显著性水平。
+ * 第一组的观测值，至少两个。
+ *
+ * @param y - At least two observations from the second group.
+ *
+ * 第二组的观测值，至少两个。
+ *
+ * @param options - Hypothesized mean difference (default 0), test direction and significance level.
+ *
+ * 原假设下的均值差（默认 0）、检验方向和显著性水平。
+ *
+ * @returns Welch–Satterthwaite degrees of freedom and the test of the mean difference (`x` minus `y`),
+ * including its confidence interval `ci`.
+ *
+ * Welch–Satterthwaite 近似自由度、均值差（`x` 组减 `y` 组）的检验结果及置信区间 `ci`。
  */
 export function welchTTest(
   x: number[],
@@ -141,9 +180,17 @@ export function welchTTest(
 }
 
 /**
- * Compute the Shapiro–Wilk statistic and p-value for normality. Supply 3 to 5,000 observations with nonzero variance.
+ * Assess normality with the Shapiro–Wilk statistic.
  *
- * 计算 Shapiro–Wilk 正态性检验的统计量和 p 值。需要 3 至 5,000 个观测值，且样本方差不能为零。
+ * 用 Shapiro–Wilk 检验判断正态性。
+ *
+ * @param x - 3 to 5,000 finite observations with at least two distinct values.
+ *
+ * 3 至 5,000 个有限观测值，且不能全部相同。
+ *
+ * @returns The W statistic (`w`) and its p-value (`p`).
+ *
+ * W 统计量（`w`）及其 p 值（`p`）。
  */
 export function shapiroWilk(x: number[]) {
   vector(x, 3)
@@ -151,11 +198,21 @@ export function shapiroWilk(x: number[]) {
 }
 
 /**
- * Test normality with the Lilliefors correction for estimating the mean and standard deviation
- * from the sample. Supply at least five observations with nonzero variance.
+ * Test normality with the Lilliefors correction for estimating the mean and standard deviation from the sample.
  *
  * 用样本估计均值和标准差时，采用 Lilliefors 校正的 Kolmogorov–Smirnov 检验判断正态性。
- * 至少需要五个观测值，且样本方差不能为零。
+ *
+ * @param x - At least five finite observations with positive sample variance.
+ *
+ * 至少五个有限观测值，样本方差须为正。
+ *
+ * @param alpha - Significance level for the critical value of D, in (0, 1). Defaults to 0.05.
+ *
+ * 计算 D 的临界值所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
+ *
+ * @returns The distance `d` from the fitted normal distribution, approximate p-value and decision (`rejected`).
+ *
+ * 经验分布与拟合正态分布的最大距离 `d`、近似 p 值和是否拒绝正态性假设的标记 `rejected`。
  */
 export function kolmogorovSmirnov(x: number[], alpha = 0.05) {
   checkAlpha(alpha)
@@ -164,9 +221,17 @@ export function kolmogorovSmirnov(x: number[], alpha = 0.05) {
 }
 
 /**
- * Test for zero skewness using a two-sided z test. Supply at least four observations with nonzero variance.
+ * Test for zero skewness using a two-sided z test.
  *
- * 用双侧 z 检验判断偏度是否为零。至少需要四个观测值，且样本方差不能为零。
+ * 用双侧 z 检验判断偏度是否为零。
+ *
+ * @param x - At least four finite observations with positive sample variance.
+ *
+ * 至少四个有限观测值，样本方差须为正。
+ *
+ * @returns Sample skewness, z statistic and two-sided p-value.
+ *
+ * 样本偏度、z 统计量和双侧 p 值。
  */
 export function skewnessTest(x: number[]) {
   vector(x, 3)
@@ -174,9 +239,17 @@ export function skewnessTest(x: number[]) {
 }
 
 /**
- * Test for zero excess kurtosis using a two-sided z test. Supply at least four observations with nonzero variance.
+ * Test for zero excess kurtosis using a two-sided z test.
  *
- * 用双侧 z 检验判断超额峰度是否为零。至少需要四个观测值，且样本方差不能为零。
+ * 用双侧 z 检验判断超额峰度是否为零。
+ *
+ * @param x - At least four finite observations with positive sample variance.
+ *
+ * 至少四个有限观测值，样本方差须为正。
+ *
+ * @returns Sample excess kurtosis (`kurtosis`), z statistic and two-sided p-value.
+ *
+ * 样本超额峰度（`kurtosis`）、z 统计量和双侧 p 值。
  */
 export function kurtosisTest(x: number[]) {
   vector(x, 4)
@@ -184,11 +257,26 @@ export function kurtosisTest(x: number[]) {
 }
 
 /**
- * Test for equal variances across groups with at least two observations each.
- * Use `'median'` to measure absolute deviations from each group’s median instead of its mean.
+ * Test for equal group variances by comparing mean absolute deviations.
  *
- * 检验各组的方差是否相等。每组至少需要两个观测值。
- * 默认计算各观测值与组内均值的绝对离差，将 `center` 设为 `'median'` 可改用组内中位数。
+ * 用 Levene 检验比较各组的平均绝对离差，判断方差是否相等。
+ *
+ * @param values - At least two finite observations per group. Absolute deviations must vary within at
+ * least one group.
+ *
+ * 每组至少两个有限观测值。至少一组的绝对离差须有组内变异。
+ *
+ * @param groups - One label per observation identifying at least two groups.
+ *
+ * 与观测值一一对应的组别标签，至少分成两组。
+ *
+ * @param center - Group mean (`'mean'`, default) or median (`'median'`) for calculating absolute deviations.
+ *
+ * 计算绝对离差所用的组内均值（默认 `'mean'`）或中位数（`'median'`）。
+ *
+ * @returns Levene’s W statistic, its F-test p-value and summaries by group.
+ *
+ * Levene 检验的 W 统计量、F 检验的 p 值及各组描述统计量。
  */
 export function levene(
   values: number[],

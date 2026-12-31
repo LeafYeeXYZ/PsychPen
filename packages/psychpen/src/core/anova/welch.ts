@@ -5,11 +5,17 @@ import { f2p, p2t, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 
 /**
- * Compare independent group means without assuming equal variances. Supply one array per group,
- * each with at least two distinct values. Use `compare(i, j)` for a Games–Howell comparison by zero-based group index.
+ * Compare independent group means without assuming equal variances.
  *
- * 用 Welch 方差分析比较独立组的均值，允许各组方差不同。每组传入一个数组，至少含两个不同的值。
- * 调用 `compare(i, j)` 可对第 i 组和第 j 组做 Games–Howell 比较，组号从 0 开始。
+ * 用 Welch 方差分析比较独立组的均值，允许各组方差不同。
+ *
+ * @param samples - One array per group. Supply at least two groups, each with at least two distinct values.
+ *
+ * 每组传入一个数组。至少两组，每组至少含两个不同的值。
+ *
+ * @returns Welch’s F test and `compare(i, j)` for Games–Howell comparisons by zero-based group index.
+ *
+ * Welch F 检验结果及 Games–Howell 两两比较函数 `compare(i, j)`，组索引从 0 开始。
  */
 export function welchAnova(samples: number[][]) {
   const k = samples.length
@@ -52,6 +58,14 @@ export function welchAnova(samples: number[][]) {
    * Compare groups by zero-based index. The difference and its 95% interval use mean `i` minus mean `j`.
    *
    * 按从 0 开始的组索引做两两比较。均值差及其 95% 置信区间均按第 `i` 组减第 `j` 组计算。
+   *
+   * @param i - Zero-based group index for the first mean.
+   *
+   * 第一组的索引，从 0 开始。
+   *
+   * @param j - Index of the group whose mean is subtracted.
+   *
+   * 均值作为减数的组别索引。
    */
   function compare(i: number, j: number) {
     const a = groups[i],

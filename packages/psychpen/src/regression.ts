@@ -24,13 +24,22 @@ import { tx } from './locale.ts'
 import { checkAlpha, choice, columns, vector, isMatrix } from './validation.ts'
 
 /**
- * Fit a linear regression with one column per predictor in the same row order as `y`.
- * With k predictors, supply at least k + 2 observations.
- * `coefficients` lists the intercept first, then the slopes in input order.
+ * Fit a linear regression with an intercept.
+ *
+ * 拟合含截距的线性回归模型。
+ *
+ * @param x - One predictor vector or an array of predictor columns. Omit the intercept.
+ *
+ * 单个自变量向量，或由多个自变量列组成的数组。无需添加截距列。
+ *
+ * @param y - Outcome values in the same row order as `x`. With k predictors, supply at least k + 2 observations.
+ *
+ * 因变量值，行序与 `x` 一致。k 个自变量至少需要 k + 2 条观测。
+ *
+ * @returns A model with the intercept first in `coefficients`, followed by slopes in input order.
  * Use `calc` for predictions and `diagnostics` for HC3 standard errors and influence measures.
  *
- * 拟合线性回归。每个自变量传入一列数据，行序与 `y` 一致。k 个自变量至少需要 k + 2 条观测。
- * `coefficients` 的第一项是截距，之后是按输入顺序排列的各自变量的回归系数。
+ * 模型的 `coefficients` 先列截距，再按输入顺序列出各自变量的回归系数。
  * 用 `calc` 预测，用 `diagnostics` 查看 HC3 标准误和影响诊断。
  */
 export function linearRegression(x: number[] | number[][], y: number[]) {
@@ -40,11 +49,21 @@ export function linearRegression(x: number[] | number[][], y: number[]) {
 }
 
 /**
- * Add one block of predictors at a time. Each block contains one or more columns.
- * `models` and `r2Changes` give the fitted model and increase in R² at each step.
+ * Fit nested regressions by adding one block of predictors at a time.
  *
- * 分层回归按顺序逐组加入自变量，每组至少包含一列。
- * `models` 保存每一步的模型，`r2Changes` 给出相应的 R² 增量。
+ * 按顺序逐组加入自变量，拟合分层回归模型。
+ *
+ * @param blocks - Predictor blocks in entry order. Each block contains one or more columns.
+ *
+ * 按进入模型的顺序排列的自变量组，每组至少包含一列。
+ *
+ * @param y - Outcome values aligned with every predictor column.
+ *
+ * 因变量值，行序与各自变量列一致。
+ *
+ * @returns The cumulative fits in `models` and each block’s increase in R² in `r2Changes`.
+ *
+ * `models` 保存每一步的累积模型，`r2Changes` 给出各组自变量带来的 R² 增量。
  */
 export function hierarchicalRegression(blocks: number[][][], y: number[]) {
   const predictors = blocks.flat()
@@ -57,15 +76,31 @@ export function hierarchicalRegression(blocks: number[][][], y: number[]) {
 }
 
 /**
- * Select predictors by p-value (default threshold .05). Selection is bidirectional (`'both'`)
- * by default. Choose `'forward'` for addition only or `'backward'` for removal only.
- * `selectedVariables` lists the zero-based indices of the retained columns.
- * For prediction, pass all original predictors to `calc` in their original order.
+ * Select predictors for a linear regression by p-value.
  *
- * 按 p 值筛选自变量，阈值默认为 .05。默认双向筛选（`'both'`），
- * 也可前向选择（`'forward'`）或后向剔除（`'backward'`）。
- * `selectedVariables` 列出入选自变量的列索引，从 0 开始。
- * 用 `calc` 预测时仍须按原顺序传入全部自变量。
+ * 按 p 值筛选线性回归的自变量。
+ *
+ * @param predictors - One column per candidate predictor, without an intercept.
+ *
+ * 每个候选自变量一列，无需添加截距列。
+ *
+ * @param y - Outcome values in the same row order as the predictors.
+ *
+ * 因变量值，行序与自变量一致。
+ *
+ * @param method - Bidirectional selection (`'both'`, default), forward selection or backward elimination.
+ *
+ * 双向筛选（`'both'`，默认）、前向选择（`'forward'`）或后向剔除（`'backward'`）。
+ *
+ * @param threshold - Add predictors below this p-value and remove those above it. Defaults to .05.
+ *
+ * p 值低于阈值时纳入，高于阈值时剔除。阈值默认为 .05。
+ *
+ * @returns A model with zero-based column indices in `selectedVariables`. Pass all original predictors
+ * to `calc` in their original order, even if some were excluded.
+ *
+ * 模型的 `selectedVariables` 列出入选自变量的列索引，从 0 开始。
+ * 用 `calc` 预测时仍须按原顺序传入全部自变量，包括未入选的自变量。
  */
 export function stepwiseRegression(
   predictors: number[][],
@@ -86,13 +121,26 @@ const limits = (data: number[]) => [
 
 /**
  * Find Johnson–Neyman boundaries for two-sided simple slope tests at α = .05.
- * Supply the original moderator values in `data`. Starting at zero-based predictor `index`,
- * the model must include centered X, centered W and their interaction in that order.
- * `sections` covers the observed range of W. `borders` can extend beyond it.
  *
- * 用 Johnson–Neyman 法求简单斜率双侧检验在 α = .05 时的临界点。`data` 传入调节变量 W 的原始值。
- * 自变量索引从 0 开始，模型从 `index` 处起须依次包含中心化的 X、中心化的 W 和两者的交互项。
- * `sections` 限于 W 的观测范围，`borders` 可以超出该范围。
+ * 用 Johnson–Neyman 法求简单斜率双侧检验在 α = .05 时的临界点。
+ *
+ * @param model - Regression with centered X, centered W and their interaction in consecutive columns.
+ *
+ * 含中心化的 X、中心化的 W 和两者交互项的回归模型，这三列须依次相邻。
+ *
+ * @param data - Original moderator values before centering.
+ *
+ * 调节变量 W 中心化前的原始值。
+ *
+ * @param index - Zero-based column index of centered X, excluding the intercept.
+ *
+ * 中心化的 X 所在的自变量列索引，从 0 开始，不计截距。
+ *
+ * @returns Intervals in `sections` cover the observed range of W. The `borders` may extend beyond it.
+ * Returns `undefined` for a perfect fit, constant W or nonfinite equation coefficients.
+ *
+ * `sections` 仅覆盖 W 的观测范围，`borders` 可超出该范围。
+ * 模型完全拟合、W 为常量或方程系数不是有限数时，返回 `undefined`。
  */
 export function regionsOfSignificance(
   model: LinearRegressionStandard,
@@ -146,12 +194,35 @@ const design = (covariates: number[], a: number, b: number[]) => [
 ]
 
 /**
- * Estimate the interaction and simple slopes at `probes`. Supply one column per covariate in
- * `adjustment` and one row per observation in `moderator`. Use the same centering or dummy coding
- * for the moderator and the probes.
+ * Estimate the interaction and simple slopes using a pre-coded moderator.
  *
- * 估计交互效应和各探查点（`probes`）的简单斜率。`adjustment` 中每个协变量占一列，
- * `moderator` 中每条观测占一行。调节变量与探查点须采用相同的中心化方式或哑变量编码。
+ * 用已编码的调节变量估计交互效应和简单斜率。
+ *
+ * @param predictor - Focal predictor X. The model centers it at its mean.
+ *
+ * 待分析的自变量 X，模型会将其按均值中心化。
+ *
+ * @param moderator - One row per observation, containing a centered value or dummy variables.
+ *
+ * 每条观测一行，填入中心化后的调节变量值或一组哑变量值。
+ *
+ * @param outcome - Outcome values in the same observation order as X.
+ *
+ * 因变量值，观测顺序与 X 一致。
+ *
+ * @param adjustment - One column per covariate, or an empty array for no adjustment.
+ *
+ * 每个协变量一列，无协变量时传入空数组。
+ *
+ * @param probes - One row per probe, using the same centering or dummy coding as `moderator`.
+ *
+ * 每个探查点一行，中心化方式或哑变量编码与 `moderator` 一致。
+ *
+ * @returns The fitted model and simple slopes in probe order. Each slope includes a 95% confidence
+ * interval and predictions at the mean of X and one SD either side, holding covariates at their means.
+ *
+ * 返回拟合模型和按探查点顺序排列的简单斜率。每个斜率附有 95% 置信区间和三个预测值。
+ * 预测时协变量取均值，X 依次取均值减一个标准差、均值和均值加一个标准差。
  */
 export function moderationFit(
   predictor: number[],
@@ -196,13 +267,30 @@ export function moderationFit(
 }
 
 /**
- * Test whether the slope of Y on X varies with W. For continuous W, `points` sets the values
- * at which to estimate simple slopes and `regions` gives Johnson–Neyman results when defined.
- * Set `categorical: true` for a slope per group (up to 30 groups).
+ * Test whether the slope of Y on X varies with W.
  *
- * 检验 X 对 Y 的回归斜率是否随 W 变化。W 连续时，用 `points` 指定简单斜率的探查点。
- * 可计算时，`regions` 给出 Johnson–Neyman 显著区间。
- * W 为分类变量时，设 `categorical: true` 分组估计简单斜率，最多支持 30 组。
+ * 检验 X 对 Y 的回归斜率是否随 W 变化。
+ *
+ * @param x - Focal predictor values, one per observation.
+ *
+ * 自变量 X 的取值，每条观测一个。
+ *
+ * @param w - Moderator values aligned with X. A categorical moderator may have up to 30 levels.
+ *
+ * 调节变量 W 的取值，行序与 X 一致。分类调节变量最多支持 30 个水平。
+ *
+ * @param y - Outcome values in the same row order as X.
+ *
+ * 因变量 Y 的取值，行序与 X 一致。
+ *
+ * @param options - Covariates, probe values for continuous W or the reference group for categorical W.
+ *
+ * 协变量、连续调节变量的探查点或分类调节变量的参照组。
+ *
+ * @returns Simple slopes at the requested points or for each group. For continuous W,
+ * `regions` gives Johnson–Neyman results when defined.
+ *
+ * 返回各探查点或各组的简单斜率。W 连续且可求显著区间时，`regions` 给出 Johnson–Neyman 法的结果。
  */
 export function moderation(
   x: number[],

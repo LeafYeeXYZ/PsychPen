@@ -32,11 +32,33 @@ function contrasts(predictions: Prediction[], mse: number, df: number, critical:
 }
 
 /**
- * Fit ANCOVA with group codes from 0 to `k − 1`. Align each covariate column with `y`.
- * Adjusted means use the overall covariate means. The fit awaits `pause` between steps.
+ * Fit ANCOVA with groups encoded as consecutive integers.
  *
- * 用从 0 到 `k − 1` 的组别编码拟合协方差分析模型。各协变量列须与 `y` 按行对齐。
- * 校正均值按各协变量的全样本均值计算。拟合过程中会在步骤之间等待 `pause` 完成。
+ * 用连续整数编码的组别拟合协方差分析模型。
+ *
+ * @param codes - One group code per observation, from 0 to `k − 1`.
+ *
+ * 每条观测的组别编码，取值从 0 到 `k − 1`。
+ *
+ * @param k - Number of nonempty groups.
+ *
+ * 非空组的数量。
+ *
+ * @param controls - One column per covariate, aligned with `y`.
+ *
+ * 每个协变量一列，与 `y` 按行对齐。
+ *
+ * @param y - Outcome values in the same order as `codes`.
+ *
+ * 与 `codes` 顺序一致的因变量值。
+ *
+ * @param pause - Callback awaited between fitting steps.
+ *
+ * 拟合步骤之间调用并等待其完成的回调函数。
+ *
+ * @returns Group tests and pairwise contrasts. `means` gives raw group means and adjusted means at the overall covariate means.
+ *
+ * 组间检验及两两比较。`means` 给出各组的原始均值，以及将各协变量固定在全样本均值时的校正均值。
  */
 export async function ancova(
   codes: number[],

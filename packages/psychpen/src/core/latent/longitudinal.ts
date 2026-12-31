@@ -518,11 +518,26 @@ export function* longitudinalPlan(
 }
 
 /**
- * Test measurement invariance across waves in a joint CFA. Factors covary freely and matching items have
- * correlated residuals across waves. Only participants observed on every item are included.
+ * Test measurement invariance across waves in a joint CFA. Factors covary freely and
+ * matching items have correlated residuals across waves.
  *
  * 用联合 CFA 检验重复测量的跨波次等价性。各因子自由相关，同题残差允许跨波次相关。
- * 仅纳入所有题目均有观测值的被试。
+ *
+ * @typeParam T - Wide record type with distinct column names for each wave’s items.
+ *
+ * 各波次题目列名互不重复的宽表记录类型。
+ *
+ * @param rows - One record per participant. Only participants observed on every item at every wave are included.
+ *
+ * 每名被试一条记录。仅纳入各波次所有题目均有观测值的被试。
+ *
+ * @param options - Define at least two waves using the same factor names and matching items by position.
+ *
+ * 至少指定两个波次。各波次使用相同因子名，按位置匹配题目。
+ *
+ * @returns Successive fits and difference tests in `steps`. A proper scalar fit also yields latent mean contrasts in `pairwiseMeans`.
+ *
+ * `steps` 给出逐级拟合和差异检验。强等价模型的解恰当时，`pairwiseMeans` 还给出潜均值的两两比较。
  */
 export function longitudinalInvariance<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],

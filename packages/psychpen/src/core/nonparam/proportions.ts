@@ -30,12 +30,20 @@ export type TwoProportionOptions = {
 }
 
 /**
- * Compare two independent event rates. Each count must be between zero and its group total.
+ * Compare two independent event rates. Both outcomes must occur in the combined sample.
  * The difference and its confidence limits use the first proportion minus the second.
- * Both outcomes must occur in the combined sample.
  *
- * 比较两个独立组的事件比例。事件次数须在 0 与各组总次数之间。
- * 比例差及其置信区间按第一组减第二组计算。合并两组后须同时有事件和非事件。
+ * 比较两个独立组的事件比例。合并两组后须同时有事件和非事件。比例差及其置信区间按第一组减第二组计算。
+ *
+ * @param successes - Event counts for the two groups, each an integer from zero to its group total.
+ *
+ * 两组的事件次数，各为 0 至该组总次数之间的整数。
+ * @param totals - Positive integer trial counts in the same group order.
+ *
+ * 按相同组别顺序给出两组的总次数，均须为正整数。
+ * @param options - Test direction, significance level and continuity correction.
+ *
+ * 检验方向、显著性水平和连续性校正设置。
  */
 export function twoProportionTest(
   successes: readonly [number, number],

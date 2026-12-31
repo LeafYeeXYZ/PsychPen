@@ -2,11 +2,21 @@ import { sp, sum } from '../base.ts'
 import { c2p, f2p, t2p } from '../distribution/index.ts'
 
 /**
- * Summarize paired differences `a[i] − b[i]` and test their mean against zero.
- * Supply at least two aligned pairs. With zero variance, `t` and the two-sided `p` are `NaN`.
+ * Test whether the mean paired difference `a[i] − b[i]` is zero.
  *
- * 汇总配对差值 `a[i] − b[i]`，检验其均值是否为零。
- * 至少提供两对按行对齐的观测值。差值方差为零时，`t` 和双侧 `p` 均为 `NaN`。
+ * 检验配对差值 `a[i] − b[i]` 的均值是否为零。
+ *
+ * @param a - First measurement for at least two participants.
+ *
+ * 至少两名被试的第一次测量值。
+ *
+ * @param b - Second measurement for the same participants in matching order.
+ *
+ * 同一批被试按相同顺序排列的第二次测量值。
+ *
+ * @returns Mean difference, sample variance, standard error, t statistic and two-sided p-value. With zero variance, `t` and `p` are `NaN`.
+ *
+ * 平均差值、差值的样本方差、标准误、t 统计量和双侧 p 值。差值方差为零时，`t` 和 `p` 均为 `NaN`。
  */
 export function pairedDifference(a: number[], b: number[]) {
   const n = a.length
@@ -91,12 +101,25 @@ export function sphere(distances: Float64Array[], residualDf?: number) {
 }
 
 /**
- * Compute Mauchly’s test for three or more conditions from the symmetric matrix of
- * paired-difference variances. Supply the participant count `n` and uncorrected F statistic.
- * Corrections use Greenhouse–Geisser followed by Huynh–Feldt.
+ * Compute Mauchly’s test and corrections for a repeated-measures F test.
  *
- * 对三个或更多条件，用配对差值方差构成的对称矩阵做 Mauchly 球形性检验。
- * 传入被试人数 `n` 和未经校正的 F 统计量。结果依次列出 Greenhouse–Geisser 和 Huynh–Feldt 校正。
+ * 计算 Mauchly 球形性检验及重复测量 F 检验的校正结果。
+ *
+ * @param distances - Symmetric matrix of paired-difference variances for at least three conditions, with zeros on the diagonal.
+ *
+ * 至少三个条件下两两配对差值方差构成的对称矩阵，对角线为零。
+ *
+ * @param n - Number of participants measured in every condition.
+ *
+ * 在所有条件下均有测量值的被试人数。
+ *
+ * @param f - Uncorrected F statistic for the condition effect.
+ *
+ * 条件效应未经校正的 F 统计量。
+ *
+ * @returns Mauchly’s W and p-value, then Greenhouse–Geisser and Huynh–Feldt corrections in that order.
+ *
+ * Mauchly 检验的 W 和 p 值，以及依次排列的 Greenhouse–Geisser 和 Huynh–Feldt 校正结果。
  */
 export function sphericity(distances: Float64Array[], n: number, f: number) {
   const d = distances.length - 1

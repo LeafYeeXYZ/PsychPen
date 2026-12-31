@@ -8,9 +8,17 @@ import { squareUnit } from '../moments.ts'
  *
  * 原地扣除截距及各正交单位基向量上的投影，将残差归一化为单位向量。
  *
- * @param control - Apply the rank tolerance for control variables.
+ * @param x - Writable column of observations. Pass a copy to keep the original values.
  *
- * 是否采用控制变量的秩判定阈值。
+ * 可写的观测值列。若要保留原始值，请传入副本。
+ *
+ * @param basis - Centered, mutually orthogonal unit vectors in the same row order as `x`. Use an empty array for the first column.
+ *
+ * 已中心化、两两正交且与 `x` 行序一致的单位向量。处理第一列时传入空数组。
+ *
+ * @param control - Pass `true` for a control column to check for collinearity, or `false` for a target variable.
+ *
+ * 处理控制变量时传入 `true`，检查共线性。处理目标变量时传入 `false`。
  */
 export function unitResidual(x: Float64Array, basis: Float64Array[], control: boolean) {
   // Rescale before subtracting the origin to avoid overflow at extreme magnitudes.

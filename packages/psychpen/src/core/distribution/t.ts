@@ -6,6 +6,10 @@ import { p2z } from './z.ts'
  *
  * 默认返回 Student t 统计量的双侧 p 值。
  *
+ * @param t - Observed t statistic. Both signs give the same probability.
+ *
+ * 观测到的 t 统计量，正负号不影响结果。
+ *
  * @param df - Positive degrees of freedom.
  *
  * 自由度，须为正数。

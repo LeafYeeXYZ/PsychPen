@@ -413,9 +413,19 @@ function classify(solution: Fit) {
 // Include the original and standardized data, best and current posteriors,
 // one retained model, and the index/label arrays. Starts share work space.
 /**
- * Check whether the estimated memory for `n` observations, `p` indicators and up to `k` classes fits within 512 MiB.
+ * Check whether latent profile analysis needs at most 512 MiB of estimated working memory.
  *
- * 检查 `n` 条观测、`p` 个指标和最多 `k` 类所需的估计内存是否在 512 MiB 以内。
+ * 检查拟合潜在剖面模型所需的估计内存是否在 512 MiB 以内。
+ *
+ * @param n - Number of complete observations.
+ *
+ * 完整观测数。
+ * @param p - Number of indicator columns.
+ *
+ * 指标列数。
+ * @param k - Largest candidate class count.
+ *
+ * 候选模型中的最大类别数。
  */
 export function profileFitsMemory(n: number, p: number, k: number) {
   return 8 * n * (2 * p + 4 * k + 5) <= 512 * 1024 ** 2
@@ -440,14 +450,29 @@ function standardize(column: Float64Array) {
  *
  * @inline
  */
-type Progress = (message: string) => void
+type Progress = (
+  /**
+   * Class count and starting point for this fit.
+   *
+   * 本次拟合的类别数和起点编号。
+   */
+  message: string,
+) => void
 
 /**
- * Fit Gaussian latent profiles, standardizing the input columns in place.
+ * Fit Gaussian latent profiles for each candidate class count.
  * `scales` retains the original means and SDs. Class indices in `membership` start at 0.
  *
- * 拟合高斯潜在剖面模型，直接在输入列上做标准化。
+ * 按各候选类别数拟合高斯潜在剖面模型。
  * `scales` 保留原始均值和标准差。`membership` 中的类别编号从 0 开始。
+ *
+ * @param input - Indicator columns and fitting settings. The function standardizes each column in place.
+ * The `standardized` flag controls the reporting scale for likelihood and information criteria.
+ *
+ * 指标列和拟合设置。函数直接在输入列上做标准化。`standardized` 控制似然与信息准则的报告量尺。
+ * @param progress - Receives the class count and start number before each fit.
+ *
+ * 在每次拟合前接收类别数和当前起点编号。
  */
 export function estimateProfiles(input: ProfileInput, progress?: Progress) {
   return runSync(profilePlan(input, progress))

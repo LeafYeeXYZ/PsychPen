@@ -29,9 +29,13 @@ function exactP(n: number, score: number) {
 }
 
 /**
- * Cache ordered indices, dense ranks and tie corrections for one nonconstant column.
+ * Cache ordered indices, dense ranks and tie corrections for repeated Kendall tests.
  *
- * 为非常数列缓存排序索引、密集秩和并列校正量。
+ * 缓存排序索引、密集秩和并列校正量，供多次 Kendall 检验使用。
+ *
+ * @param values - At least two finite observations with at least two distinct values.
+ *
+ * 至少两个有限观测值，且取值不能全部相同。
  */
 export function kendallSample(values: number[]) {
   vector(values, 2)
@@ -102,9 +106,21 @@ export function kendallSample(values: number[]) {
 type Sample = ReturnType<typeof kendallSample>
 
 /**
- * Compute Kendall’s τ-b on cached columns with the same pairs in the same order.
+ * Compute Kendall’s τ-b from cached ranks and tie corrections.
  *
- * 使用按相同行序配对的缓存列计算 Kendall 等级相关系数 τ-b。
+ * 用缓存的秩和并列校正量计算 Kendall 等级相关系数 τ-b。
+ *
+ * @param x - Output of `kendallSample` for the first variable.
+ *
+ * 对第一个变量调用 `kendallSample` 得到的结果。
+ *
+ * @param y - Output of `kendallSample` for the second variable, using the same observations in matching order.
+ *
+ * 对第二个变量调用 `kendallSample` 得到的结果。两列须使用相同的观测，行序一致。
+ *
+ * @returns The coefficient, two-sided p-value and whether the test was exact.
+ *
+ * 相关系数、双侧 p 值及是否采用精确检验。
  */
 export function kendallRanks(x: Sample, y: Sample) {
   const n = x.order.length
@@ -135,12 +151,20 @@ export function kendallRanks(x: Sample, y: Sample) {
 }
 
 /**
- * Compute Kendall’s τ-b from at least two finite pairs with variation in both columns.
+ * Compute Kendall’s τ-b for paired observations.
  * The two-sided test is exact below 50 pairs without ties. Otherwise it uses a
  * tie-adjusted normal approximation without continuity correction.
  *
- * 用至少两对有限数值计算 Kendall 等级相关系数 τ-b，两列均须有变异。
+ * 用配对观测计算 Kendall 等级相关系数 τ-b。
  * 少于 50 对且没有并列值时做双侧精确检验，否则采用校正并列值的正态近似，不做连续性校正。
+ *
+ * @param x - First variable, with at least two finite observations.
+ *
+ * 第一个变量，至少有两个有限观测值。
+ *
+ * @param y - Second variable, paired with `x` by position. Both columns must vary.
+ *
+ * 第二个变量，与 `x` 逐项配对。两列均须有变异。
  */
 export function kendall(x: number[], y: number[]) {
   return kendallRanks(kendallSample(x), kendallSample(y))

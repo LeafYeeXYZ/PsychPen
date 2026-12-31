@@ -50,7 +50,14 @@ function probability(n: number, logLoss: number) {
 export function shapiroWilk() {
   let size = 0
   let a: Float64Array
-  return (sample: number[]) => {
+  return (
+    /**
+     * Nonconstant sample of 3 to 5,000 observations.
+     *
+     * 含 3 至 5,000 个观测值且有变异的样本。
+     */
+    sample: number[],
+  ) => {
     const n = sample.length
     if (n < 3 || n > 5000)
       throw new Error(

@@ -14,13 +14,27 @@ import { tx } from './locale.ts'
 import { choice, columns } from './validation.ts'
 
 /**
- * Estimate the ROC curve, AUC, its DeLong standard error and the cutoff that maximizes Youden’s J.
- * Code events as 1 and controls as 0, with at least two observations per class.
- * Set `direction: 'low'` if lower scores indicate an event. Tied pairs contribute 0.5 to the AUC numerator.
+ * Estimate the ROC curve and AUC. Tied event–control pairs contribute 0.5 to the AUC numerator.
  *
- * 估计 ROC 曲线、AUC 及其 DeLong 标准误，并找出约登指数最大的阈值。
- * 事件记为 1，对照记为 0，每类至少两条观测。若得分越低越可能发生事件，设 `direction: 'low'`。
- * 计算 AUC 时，若一例事件与一例对照得分相同，分子加 0.5。
+ * 估计 ROC 曲线和 AUC。事件与对照得分相同的配对在计算 AUC 时计为 0.5。
+ *
+ * @param scores - One score per observation. Higher scores indicate events by default.
+ *
+ * 每条观测一个得分。默认得分越高越可能发生事件。
+ *
+ * @param events - Labels in score order, with at least two events (1) and two controls (0).
+ *
+ * 与得分顺序一致的标签，至少包括两例事件（1）和两例对照（0）。
+ *
+ * @param options - Set `direction: 'low'` for lower event scores or `cutoff` to evaluate a specific threshold.
+ *
+ * 若得分越低越可能发生事件，设 `direction: 'low'`。可用 `cutoff` 指定另行评估的阈值。
+ *
+ * @returns The ROC curve, AUC and DeLong standard error. `best` gives the cutoff maximizing
+ * Youden’s J and its classification metrics. `selected` reports the requested cutoff, if any.
+ *
+ * 返回 ROC 曲线、AUC 及其 DeLong 标准误。`best` 给出约登指数最大的阈值及其分类指标。
+ * 指定阈值时，`selected` 给出该阈值下的结果。
  */
 export function roc(
   scores: number[],
@@ -151,11 +165,26 @@ export interface LogisticOptions {
 }
 
 /**
- * Fit binary (default), ordinal or multinomial logistic regression and estimate odds ratios.
- * Supply one column per predictor without an intercept. Binary models treat the second level as the event.
+ * Fit a binary, ordinal or multinomial logistic regression.
  *
- * 拟合二元（默认）、有序或多项逻辑回归，估计比值比。每个自变量传入一列，无需添加截距列。
- * 二元模型将因变量的第二个水平视为事件。
+ * 拟合二元、有序或多项逻辑回归。
+ *
+ * @param x - One predictor vector or an array of predictor columns. Omit the intercept.
+ *
+ * 单个自变量向量，或由多个自变量列组成的数组。无需添加截距列。
+ *
+ * @param y - One outcome label per observation. The second level is the event in a binary model.
+ *
+ * 每条观测一个因变量类别标签。二元模型将第二个水平视为事件。
+ *
+ * @param options - Choose the model with `kind` (binary by default) and override the ascending
+ * category order with `levels`.
+ *
+ * 用 `kind` 选择模型（默认为二元），用 `levels` 调整默认的类别升序。
+ *
+ * @returns Coefficient tests, odds ratios and fit statistics. Only binary models include `prediction`.
+ *
+ * 返回系数检验、比值比和模型拟合统计量。仅二元模型提供 `prediction`。
  */
 export async function logisticRegression(
   x: number[] | number[][],

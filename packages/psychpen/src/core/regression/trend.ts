@@ -22,13 +22,29 @@ const singular = () =>
   )
 
 /**
- * Fit a linear trend by default. Logarithmic fits require positive X. Exponential fits
- * require positive Y and use Y-weighted least squares on log Y.
- * Use `predict` for fitted values on the original scale. The result also includes coefficients and origins `x0` and `y0`.
- * Only linear fits with at least three observations return a pointwise 95% interval for the mean via `interval`.
+ * Fit a trend to paired observations.
  *
- * 默认拟合直线。对数拟合要求 X 为正数。指数拟合要求 Y 为正数，对 log Y 做加权最小二乘回归，权重为 Y。
- * 用 `predict` 获取原量尺上的拟合值。结果还包括系数和坐标原点 `x0`、`y0`。
+ * 对成对观测值拟合趋势线。
+ *
+ * @param x - Predictor values, positive for logarithmic fits. Supply at least two distinct
+ * values, or three for a quadratic fit.
+ *
+ * 自变量取值。对数拟合要求 X 为正数。X 至少需要两个不同取值，二次拟合至少需要三个。
+ *
+ * @param y - Responses paired with `x`. Exponential fits require positive Y.
+ *
+ * 与 `x` 一一对应的因变量值。指数拟合要求 Y 为正数。
+ *
+ * @param method - Linear (default), quadratic (`'polynomial'`), logarithmic or exponential.
+ * An exponential fit uses Y-weighted least squares on log Y.
+ *
+ * 直线（默认）、二次曲线（`'polynomial'`）、对数曲线或指数曲线。指数拟合对 log Y 做加权最小二乘回归，权重为 Y。
+ *
+ * @returns Coefficients, origins `x0` and `y0` and a `predict` function on the original scale.
+ * Only linear fits with at least three observations give pointwise 95% confidence intervals
+ * for the mean response via `interval`.
+ *
+ * 返回系数、坐标原点 `x0`、`y0` 和原量尺上的预测函数 `predict`。
  * 仅在线性拟合且至少有三个观测值时，`interval` 才返回条件均值的逐点 95% 置信区间。
  */
 export function fitTrend(x: number[], y: number[], method: Trend = 'linear') {
@@ -95,6 +111,15 @@ export function fitTrend(x: number[], y: number[], method: Trend = 'linear') {
     (b - 2 * mx * curvature) / scale,
     curvature / scale / scale,
   ]
+  /**
+   * Predict the response on its original scale.
+   *
+   * 预测原量尺上的响应值。
+   *
+   * @param value - Predictor value on the original scale. Logarithmic fits require a positive value.
+   *
+   * 原量尺上的自变量取值。对数拟合要求该值大于零。
+   */
   const predict = (value: number) => {
     const d = transform(value) / scale - mx
     const result = a + d * (b + d * curvature)
@@ -108,6 +133,15 @@ export function fitTrend(x: number[], y: number[], method: Trend = 'linear') {
           response.reduce((sum, v, i) => sum + (v - a - b * (u[i] - mx)) ** 2, 0) / (n - 2),
         ) * p2t(0.05, n - 2)
       : undefined
+  /**
+   * Return a pointwise 95% interval for the mean response, or `undefined` unless the fit is linear with at least three points.
+   *
+   * 返回平均响应的逐点 95% 置信区间。非线性拟合或观测不足三个时返回 `undefined`。
+   *
+   * @param value - Predictor value at which to estimate the mean response.
+   *
+   * 估计平均响应时指定的自变量取值。
+   */
   const interval = (value: number) => {
     if (residual === undefined) return undefined
     const margin = residual * Math.sqrt(1 / n + (transform(value) / scale - mx) ** 2 / xx)

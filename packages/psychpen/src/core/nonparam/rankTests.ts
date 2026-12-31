@@ -61,11 +61,20 @@ function probability(lower: number, upper: number, alternative: Alternative) {
 }
 
 /**
- * Create a Wilcoxon signed-rank test for paired data or a Mann–Whitney U test for independent samples.
- * For independent samples, the returned function can reuse the ranks of `a.concat(b)` as its third argument.
+ * Create a reusable rank test for two samples.
  *
- * 为配对数据创建 Wilcoxon 符号秩检验函数，为独立样本创建 Mann–Whitney U 检验函数。
- * 独立样本检验可将 `a.concat(b)` 的编秩结果作为返回函数的第三个参数。
+ * 创建可重复调用的两样本秩检验函数。
+ *
+ * @param paired - Use `true` for Wilcoxon signed ranks on paired differences or `false` for Mann–Whitney U.
+ *
+ * 配对样本设为 `true`，对差值做 Wilcoxon 符号秩检验。独立样本设为 `false`，做 Mann–Whitney U 检验。
+ * @param alternative - Test direction for the first sample relative to the second. Defaults to two-sided.
+ *
+ * 第一个样本相对于第二个样本的检验方向，默认双侧。
+ * @returns A function accepting samples `a` and `b`. For independent samples only, pass the ranks of
+ * `a.concat(b)` as the third argument to reuse them.
+ *
+ * 返回接受样本 `a` 和 `b` 的函数。仅在独立样本检验中，可将 `a.concat(b)` 的编秩结果作为第三个参数复用。
  */
 export function rankComparison(paired: boolean, alternative: Alternative = 'two.sided') {
   choice(alternative, alternatives)
@@ -98,7 +107,26 @@ export function rankComparison(paired: boolean, alternative: Alternative = 'two.
       : probability(lower / total, upper / total, alternative)
   }
 
-  return (a: number[], b: number[], pooled?: ReturnType<typeof ranks>) => {
+  return (
+    /**
+     * First sample. For paired data, differences use `a` minus `b`.
+     *
+     * 第一组样本。配对时按 `a` 减 `b` 计算差值。
+     */
+    a: number[],
+    /**
+     * Second sample, in matching order for paired data.
+     *
+     * 第二组样本。配对时与第一组逐行对应。
+     */
+    b: number[],
+    /**
+     * Optional ranks of `a.concat(b)` for independent samples only.
+     *
+     * 仅独立样本可传入 `a.concat(b)` 的预计算秩。
+     */
+    pooled?: ReturnType<typeof ranks>,
+  ) => {
     const diffs: number[] = []
     if (paired) {
       for (let i = 0; i < a.length; i++) {
@@ -163,11 +191,18 @@ function withinRows(samples: number[][]) {
 }
 
 /**
- * Set `paired` to `true` for Friedman ranks within participants or `false` for pooled Kruskal–Wallis ranks.
+ * Compute mean ranks and an omnibus rank test.
  * For two independent groups, `pooled` holds the ranks for reuse in a Mann–Whitney test.
  *
- * `paired` 为 `true` 时用 Friedman 检验在各被试内编秩，为 `false` 时用 Kruskal–Wallis 检验统一编秩。
+ * 计算平均秩并做总体秩检验。
  * 只有两个独立组时，`pooled` 返回可用于 Mann–Whitney U 检验的合并编秩结果。
+ *
+ * @param samples - One array per group or condition. For paired data, align all columns by participant.
+ *
+ * 每个组或条件传入一个数组。配对数据的各列须按被试逐行对齐。
+ * @param paired - Use `true` for Friedman ranks within participants or `false` for pooled Kruskal–Wallis ranks.
+ *
+ * 设为 `true` 时用 Friedman 检验在各被试内编秩，设为 `false` 时用 Kruskal–Wallis 检验合并编秩。
  */
 export function rankSummary(samples: number[][], paired: boolean) {
   const df = samples.length - 1

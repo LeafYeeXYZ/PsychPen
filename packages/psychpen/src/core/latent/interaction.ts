@@ -218,14 +218,27 @@ function center(column: Float64Array) {
 }
 
 /**
- * Fit double-mean-centered matched products on complete rows. `probes` gives simple slopes
- * and, with a mediator, conditional indirect effects. Otherwise the interaction predicts Y directly.
- * Non-marker loadings are free. Delta-method intervals use the joint parameter covariance
- * and treat the constructed columns as observed.
+ * Fit a latent interaction with double-mean-centered matched products. Non-marker loadings are free.
+ * Delta-method intervals use the joint parameter covariance and treat the constructed columns as observed.
  *
- * 用完整记录拟合双均值中心化的配对乘积指标模型。`probes` 给出简单斜率，有中介时还给出条件间接效应。
- * 未设中介时，交互项直接预测 Y。非标记题载荷自由估计。计算 Delta 法区间时，
- * 将生成的指标视为观测列，使用参数的联合协方差。
+ * 用双均值中心化的配对乘积指标拟合潜变量交互模型。非标记题载荷自由估计。
+ * 计算 Delta 法区间时，将生成的指标视为观测列，使用参数的联合协方差。
+ *
+ * @typeParam T - Participant record type keyed by the original observed columns.
+ *
+ * 以原始观测列名为键的被试记录类型。
+ *
+ * @param rows - One record per participant. Complete cases must outnumber observed variables including generated products.
+ *
+ * 每名被试一条记录。完整记录数须大于含乘积指标在内的观测变量数。
+ *
+ * @param options - Pair interacting indicators by position. Omit `mediator` for an interaction predicting Y directly.
+ *
+ * 按位置配对参与交互的指标。省略 `mediator` 时，交互项直接预测 Y。
+ *
+ * @returns The fitted model and interaction estimate. `probes` gives simple slopes and, with a mediator, conditional indirect effects.
+ *
+ * 拟合模型和交互效应估计值。`probes` 给出简单斜率，有中介时还给出条件间接效应。
  */
 export function fitLatentInteraction<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],

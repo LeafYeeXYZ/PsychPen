@@ -18,11 +18,21 @@ import { choice } from './validation.ts'
 export type Correction = 'none' | 'bonferroni' | 'holm' | 'BH'
 
 /**
- * Adjust p-values in input order. The default method (`'none'`) leaves them unchanged.
- * Corrections count all planned tests unless you pass `'valid'` to count only finite p-values.
+ * Return p-values in input order after adjusting for multiple tests.
  *
- * 按输入顺序返回多重检验校正后的 p 值。默认不校正（`'none'`）。
- * 校正时默认按计划检验总数计算。第三个参数传入 `'valid'` 时，只计入 p 值为有限数的检验。
+ * 按输入顺序返回多重检验校正后的 p 值。
+ *
+ * @param values - One p-value per test. Use `NaN` for missing results.
+ *
+ * 每项检验一个 p 值。缺失结果用 `NaN` 表示。
+ *
+ * @param method - Bonferroni, Holm or Benjamini–Hochberg (`'BH'`). The default `'none'` returns the original array.
+ *
+ * 可选 Bonferroni、Holm 或 Benjamini–Hochberg（`'BH'`）校正。默认 `'none'` 直接返回原数组。
+ *
+ * @param family - Count all planned tests by default, or only finite p-values with `'valid'`.
+ *
+ * 默认按计划检验总数校正。设为 `'valid'` 时，只计入 p 值为有限数的检验。
  */
 export function adjustPValues(
   values: number[],
@@ -54,6 +64,10 @@ export function adjustPValues(
  * Create a reproducible generator of uniform draws in `[0, 1)` from a seed.
  *
  * 用种子创建可复现的 `[0, 1)` 均匀随机数生成器。
+ *
+ * @param seed - Integer from 0 to 2,147,483,647. Reuse the seed to restart the same sequence.
+ *
+ * 取 0 至 2,147,483,647 之间的整数。用相同种子重新创建生成器，可从头复现同一序列。
  */
 export function generator(seed: number) {
   seedValue(seed)

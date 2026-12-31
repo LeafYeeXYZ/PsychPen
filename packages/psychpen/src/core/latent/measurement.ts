@@ -113,11 +113,18 @@ const fields = [
 ]
 
 /**
- * Expand a measurement design into a model for fitSem or compareSem.
- * Item assignments constrain the structure. Check local identification and admissibility after fitting.
+ * Expand a measurement design into a model for `fitSem` or `compareSem`.
+ * Check local identification and admissibility after fitting.
  *
- * 将测量设计展开为 fitSem 或 compareSem 可用的模型。
- * 题目归属限定模型结构，拟合后还须检查局部识别和解的恰当性。
+ * 将测量设计展开为 `fitSem` 或 `compareSem` 可用的模型。拟合后须检查局部识别和解的恰当性。
+ *
+ * @param options - Select the model kind and assign items to factors. For method factors or MTMM, also identify each method’s items.
+ *
+ * 选择模型类型，指定各因子的题目。使用方法因子或 MTMM 时还需指定各方法的题目。
+ *
+ * @returns A `SemModel` with the specified loadings and covariance structure.
+ *
+ * 包含指定载荷和协方差结构的 `SemModel`。
  */
 export function measurementModel(options: MeasurementOptions): SemModel {
   if (!options || Object.keys(options).some((v) => !fields.includes(v)))
@@ -245,12 +252,22 @@ export function* measurementPlan(
 }
 
 /**
- * Fit one measurement model on complete rows or ML sample moments.
- * Check `validity` for total and subscale reliability, factor quality and applicable
- * validity indices. Bootstrap intervals require individual records.
+ * Fit a single-group measurement model and assess score quality.
  *
- * 用完整记录或 ML 样本矩拟合一个测量模型。
- * 从 `validity` 查看总分和分量表信度、因子测量质量及适用的效度指标。Bootstrap 区间需要个体原始记录。
+ * 拟合单组测量模型并评估分数质量。
+ *
+ * @param data - Complete cases or ML sample moments. Bootstrap intervals require individual records.
+ *
+ * 完整记录或 ML 样本矩。Bootstrap 区间需要个体原始记录。
+ *
+ * @param options - Measurement design, estimator and optional resampling settings.
+ *
+ * 测量设计、估计方法和可选的重抽样设置。
+ *
+ * @returns The model and fit. For proper, locally identified solutions, `validity` gives total and
+ * subscale reliability, factor quality and applicable validity indices.
+ *
+ * 模型及拟合结果。解恰当且局部识别时，`validity` 给出总分和分量表信度、因子测量质量及适用的效度指标。
  */
 export function fitMeasurement(
   data: readonly Observation[] | SemMoments,

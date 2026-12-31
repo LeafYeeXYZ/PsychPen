@@ -32,16 +32,32 @@ function factorColumn(
 }
 
 /**
- * Fit a binary logistic model with events coded as 1 and controls as 0.
- * Supply quantitative predictors first, then dummy variables, without an intercept.
- * Set `numeric` to the number of quantitative predictors.
- * `prediction.prob` gives the event probability and 95% confidence limits at the predictor means
- * with all dummy variables set to zero. The fit awaits `pause` periodically.
+ * Fit a binary logistic regression and estimate the event probability at a reference point.
  *
- * 拟合二元逻辑回归，事件记为 1，对照记为 0。先传入数值预测变量，再传入哑变量，省略截距列。
- * 用 `numeric` 指定数值预测变量的列数。
- * 数值预测变量取均值、哑变量均取零时，`prediction.prob` 依次给出事件概率及其 95% 置信区间上下限。
- * 拟合过程中会定期调用 `pause` 并等待其完成。
+ * 拟合二元逻辑回归，估计指定参照点的事件概率。
+ *
+ * @param y - Outcomes coded 1 for events and 0 for controls.
+ *
+ * 因变量编码，事件记为 1，对照记为 0。
+ *
+ * @param predictors - Predictor columns aligned with `y`. Put quantitative variables before
+ * dummy variables and omit the intercept.
+ *
+ * 与 `y` 行序一致的自变量列。先传入数值变量，再传入哑变量，省略截距列。
+ *
+ * @param numeric - Number of leading columns to set to their means for prediction.
+ * The remaining columns are set to zero.
+ *
+ * 预测时取均值的前几列数值变量的列数。其余列均取零。
+ *
+ * @param pause - Callback awaited periodically during fitting.
+ *
+ * 拟合过程中定期调用并等待完成的回调函数。
+ *
+ * @returns Coefficient tests, fit statistics and predictions. `prediction.prob` lists the event
+ * probability followed by the lower and upper 95% confidence limits.
+ *
+ * 返回系数检验、模型拟合统计量和预测结果。`prediction.prob` 依次给出事件概率及其 95% 置信区间的下限和上限。
  */
 export async function binaryLogit(
   y: number[],

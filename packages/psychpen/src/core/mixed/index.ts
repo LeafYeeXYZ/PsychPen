@@ -60,8 +60,25 @@ function blockTests(blocks: number[], df: number[], values: number[], vcov: Matr
  *
  * 拟合含随机截距的线性混合模型，可加入随机斜率。
  * `fixed` 从截距开始列出各项系数。`means` 每行给出一个预测值及其标准误。
+ *
+ * @param input - Aligned response, group IDs and design columns with model settings. Number groups consecutively from 0.
+ *
+ * 按行对齐的因变量、组别编号、设计矩阵各列以及模型设置。组别从 0 开始连续编号。
+ * @param progress - Receives a message before fitting the null model and before estimating model parameters.
+ *
+ * 在拟合零模型和估计模型参数前分别接收提示。
  */
-export function mixedModel(input: MixedInput, progress?: (message: string) => void) {
+export function mixedModel(
+  input: MixedInput,
+  progress?: (
+    /**
+     * Current fitting stage.
+     *
+     * 当前的拟合阶段。
+     */
+    message: string,
+  ) => void,
+) {
   const { fixed, method, ids, outcome, time, slope, predictions, blocks } = input
   const groups = sequence(input)
   const data = prepare(input, groups)

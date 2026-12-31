@@ -64,16 +64,19 @@ export interface EFAOptions extends FactorExtensions {
    */
   seed?: number
   /**
-   * Receive a progress message after each simulated sample.
+   * Receive progress messages for parallel analysis and loading bootstraps.
    *
-   * 每次模拟完成后接收平行分析进度提示。
+   * 接收平行分析和因子载荷 Bootstrap 的进度提示。
+   *
+   * @param message - Analysis stage, completed iterations and total iterations for that stage.
+   *
+   * 当前分析阶段、该阶段已完成的次数和总次数。
    */
   onProgress?: (message: string) => void
 }
 
 /**
- * Run exploratory factor analysis on one column per item. Omit `factors` to select the count
- * by parallel analysis. The pattern matrix `loadings` has one row per item and one column per factor.
+ * Run exploratory factor analysis. The pattern matrix `loadings` has one row per item and one column per factor.
  * `diagnostics` ranks factors by absolute loading (one-based), reports their absolute
  * gap and Hoffman's complexity, and flags cross-loadings. With one factor the gap
  * and secondary loading are null. An all-zero pattern has undefined complexity (NaN).
@@ -81,13 +84,20 @@ export interface EFAOptions extends FactorExtensions {
  * `bootstrap` reports successful draws and failures by stage, percentile intervals,
  * mean aligned congruence per factor and the proportion retaining each item's primary factor.
  *
- * 做探索性因素分析时，每道题传入一列得分。省略 `factors` 时用平行分析确定因子数。
+ * 做探索性因素分析。
  * 模式载荷矩阵 `loadings` 每行对应一道题，每列对应一个因子。`diagnostics` 按载荷绝对值确定主次因子
  * （编号从 1 开始），给出主次载荷绝对值之差、Hoffman 复杂度和交叉载荷标记。
  * 单因子的载荷差和次载荷为 null。载荷全为零时复杂度无定义（NaN）。
  * `scores.weights` 每行对应一道题，`scores.values` 每行对应一名被试。
  * `bootstrap` 报告有效次数和各阶段失败次数、百分位数区间、各因子对齐后的
  * 平均一致性系数及各题主因子保持不变的比例。
+ *
+ * @param items - At least three item columns in matching participant order. Complete cases must outnumber items.
+ *
+ * 每题一列，各列被试顺序一致。至少三题，完整作答人数须多于题数。
+ * @param options - Factor count, extraction and rotation settings. Omit `factors` to select the count by parallel analysis.
+ *
+ * 设置因子数、提取和旋转方法。省略 `factors` 时用平行分析确定因子数。
  */
 export function efa(items: number[][], options: EFAOptions = {}) {
   columns(items, 3, items.length + 1)
@@ -131,11 +141,18 @@ export function efa(items: number[][], options: EFAOptions = {}) {
 }
 
 /**
- * Estimate McDonald’s total ω from at least three item columns, with more complete cases than items.
+ * Estimate McDonald’s total ω.
  * `value` is the reliability estimate. A −1 in `keys` means the model reversed that item.
  *
- * 估计 McDonald 总 ω 系数。每题一列，至少三题，完整作答人数须多于题数。
+ * 估计 McDonald 总 ω 系数。
  * `value` 是信度估计值，`keys` 中的 −1 表示模型将该题按反向计分处理。
+ *
+ * @param items - At least three item columns in matching participant order. Complete cases must outnumber items.
+ *
+ * 每题一列，各列被试顺序一致。至少三题，完整作答人数须多于题数。
+ * @param factors - Positive integer below the item count. Omit to use the count from `defaultOmega`.
+ *
+ * 小于题数的正整数。省略时由 `defaultOmega` 根据题数确定。
  */
 export function omegaTotal(items: number[][], factors?: number) {
   columns(items, 3, items.length + 1)

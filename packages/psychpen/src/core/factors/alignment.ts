@@ -67,17 +67,24 @@ function unitColumns(a: Matrix, p: number, k: number) {
 }
 
 /**
- * Compare two pattern matrices with the same items in the same order and the same number of factors.
+ * Compare factor patterns by Tucker congruence. Both matrices require finite loadings and no all-zero columns.
  * `matrix` contains signed Tucker coefficients, with reference factors in rows and candidate factors in columns.
  * `order` gives the zero-based candidate columns maximizing the sum of absolute coefficients.
  * `signs` and `coefficients` give their direction corrections and resulting congruence in reference order.
  * `aligned` applies these permutations and signs to the candidate without changing its rotation.
  *
- * 比较题目顺序和因子数均相同的两个模式矩阵。
+ * 用 Tucker 一致性系数比较因子模式。两个矩阵的载荷都须为有限数，且不能有全为零的列。
  * `matrix` 为带符号的 Tucker 一致性系数，行对应参考因子，列对应待比较因子。
  * `order` 给出使系数绝对值之和最大的待比较列号，从 0 开始。
  * `signs` 和 `coefficients` 按参考顺序给出方向修正符号及修正后的一致性系数。
  * `aligned` 为待比较矩阵调整列序和方向后的结果，旋转方式不变。
+ *
+ * @param reference - Reference pattern with items in rows and factors in columns.
+ *
+ * 参考模式矩阵，每行对应一道题，每列对应一个因子。
+ * @param candidate - Pattern to align, with the same dimensions and item order as `reference`.
+ *
+ * 待对齐的模式矩阵，维度及题目顺序须与 `reference` 一致。
  */
 export function tuckerCongruence(reference: Matrix, candidate: Matrix) {
   const p = reference.length,

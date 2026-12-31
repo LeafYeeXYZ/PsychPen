@@ -221,6 +221,15 @@ function mixture(k: number, df: number) {
 export function studentizedRange(k: number, df: number) {
   const valid = Number.isSafeInteger(k) && k >= 2 && df >= 2
   const tail = valid && k > 3 ? mixture(k, df) : undefined
+  /**
+   * Compute the upper-tail probability for the studentized range.
+   *
+   * 计算学生化极差分布的右尾概率。
+   *
+   * @param q - Observed studentized range.
+   *
+   * 观测到的学生化极差。
+   */
   function p(q: number) {
     if (!valid || Number.isNaN(q)) return NaN
     if (q <= 0) return 1
@@ -228,6 +237,11 @@ export function studentizedRange(k: number, df: number) {
     if (k === 2) return t2p(q / Math.SQRT2, df)
     return Math.min(1, tail ? tail(q) : three(q, df))
   }
+  /**
+   * Return the 95th percentile for the given group count and degrees of freedom.
+   *
+   * 返回给定组数和自由度下的第 95 百分位数。
+   */
   function critical95() {
     if (!valid) return NaN
     if (k === 2) return Math.SQRT2 * p2t(0.05, df)
