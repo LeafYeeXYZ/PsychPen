@@ -1,4 +1,10 @@
-import { cfa, prepareCfa, type CfaPreparationOptions, type CfaRelease } from 'psychpen/sem'
+import {
+  cfa,
+  latentModel,
+  prepareCfa,
+  type CfaPreparationOptions,
+  type CfaRelease,
+} from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
 
 import { rows } from './datasets'
@@ -144,6 +150,25 @@ it('keeps binary thresholds and loadings in a joint step and fixes the reference
   expect(Math.abs(a.means[0].se - b.means[0].se)).toBeLessThan(1e-12)
   expect(() => fit(cut, intercept)).toThrow(RangeError)
   expect(() => fit({ ...cut, parameter: 'loading' })).toThrow(RangeError)
+})
+
+it('checks indexed releases again after a prepared model is edited', () => {
+  const { input } = prepareCfa(exact, {
+    ...options,
+    factors: [{ name: 'F', items }],
+    estimator: 'ML',
+    missing: 'listwise',
+  })
+  const indexed = { group: 1, item: 3, parameter: 'loading' } as const
+  for (const release of [
+    [indexed, indexed],
+    [{ ...indexed, group: 0 }],
+    [{ ...indexed, group: 3 }],
+    [{ ...indexed, item: -1 }],
+    [{ ...indexed, item: 0 }],
+    [indexed, { ...indexed, item: 1 }, { ...indexed, item: 2 }],
+  ])
+    expect(() => latentModel({ ...input, release })).toThrow(RangeError)
 })
 
 it('rejects unknown, duplicated, inapplicable or underidentified releases', () => {

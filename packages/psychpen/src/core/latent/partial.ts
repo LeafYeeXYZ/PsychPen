@@ -48,17 +48,61 @@ export function cfaReleases(
     throw new RangeError(tx('请用数组列出待释放的参数', 'List the releases in an array.'))
   if (!release.length) return
   const items = factors.flatMap((factor) => factor.items)
-  const result: NonNullable<CfaInput['release']> = []
+  const indexed = release.map((term) => ({
+    ...term,
+    group: groupLabels.indexOf(term?.group),
+    item: items.indexOf(term?.item),
+    threshold:
+      term?.threshold === undefined
+        ? undefined
+        : Number.isInteger(term.threshold)
+          ? term.threshold - 1
+          : NaN,
+  }))
+  checkReleases(
+    indexed,
+    groupLabels.length,
+    factors.map((f) => f.items.length),
+    levels,
+    last,
+    { groupLabels, factors, items },
+  )
+  return indexed
+}
+
+export function checkReleases(
+  release: NonNullable<CfaInput['release']>,
+  groups: number,
+  sizes: number[],
+  levels: number[],
+  last: number,
+  labels?: { groupLabels: string[]; factors: { name: string }[]; items: string[] },
+) {
+  if (!Array.isArray(release))
+    throw new RangeError(tx('请用数组列出待释放的参数', 'List the releases in an array.'))
+  const count = sizes.reduce((a, b) => a + b, 0)
+  const markers = new Set<number>()
+  let offset = 0
+  for (const size of sizes) {
+    markers.add(offset)
+    offset += size
+  }
   const minimum = new Map([
     ['loading', 1],
     ['intercept', 2],
     ['threshold', 1],
     ['residual', 3],
   ])
-  for (const term of release) {
-    const group = groupLabels.indexOf(term?.group),
-      item = items.indexOf(term?.item)
-    if (group <= 0 || item < 0)
+  for (const [index, term] of release.entries()) {
+    const { group, item } = term ?? {}
+    if (
+      !Number.isInteger(group) ||
+      group <= 0 ||
+      group >= groups ||
+      !Number.isInteger(item) ||
+      item < 0 ||
+      item >= count
+    )
       throw new RangeError(
         tx(
           '释放约束须指定有效题目和非参照组',
@@ -80,7 +124,7 @@ export function cfaReleases(
       parameter === 'threshold'
         ? !levels.length ||
           (threshold !== undefined &&
-            (!Number.isInteger(threshold) || threshold < 1 || threshold >= levels[item]))
+            (!Number.isInteger(threshold) || threshold < 0 || threshold >= levels[item] - 1))
         : threshold !== undefined
     )
       throw new RangeError(
@@ -89,36 +133,31 @@ export function cfaReleases(
           'Only ordinal items have thresholds. Use an index from 1 to one less than the category count.',
         ),
       )
-    if (
-      parameter === 'loading' &&
-      !levels.length &&
-      factors.some((factor) => factor.items[0] === term.item)
-    )
+    if (parameter === 'loading' && !levels.length && markers.has(item))
       throw new RangeError(
         tx(
           '首题载荷固定为 1，请先将其他锚题排在首位',
           'The first loading is fixed to 1. Put another anchor first.',
         ),
       )
-    const cut = threshold === undefined ? undefined : threshold - 1
     if (
-      result.some(
-        (t) =>
+      release.some(
+        (t, j) =>
+          j < index &&
           t.group === group &&
           t.item === item &&
           t.parameter === parameter &&
-          (t.threshold === undefined || cut === undefined || t.threshold === cut),
+          (t.threshold === undefined || threshold === undefined || t.threshold === threshold),
       )
     )
       throw new RangeError(tx('同一参数不能重复释放', 'Do not release a parameter twice.'))
-    result.push({ group, item, parameter, threshold: cut })
   }
-  for (let g = 1; g < groupLabels.length; g++) {
-    const terms = result.filter((t) => t.group === g)
+  for (let g = 1; g < groups; g++) {
+    const terms = release.filter((t) => t.group === g)
     let i = 0
-    for (const factor of factors) {
+    for (const [factor, size] of sizes.entries()) {
       let anchors = 0
-      for (const item of factor.items) {
+      for (let j = 0; j < size; j++) {
         const released = terms.filter((t) => t.item === i)
         const common = levels.length ? sharedCuts(levels[i] - 1, released) : 0
         const loading = !released.some((t) => t.parameter === 'loading')
@@ -128,7 +167,7 @@ export function cfaReleases(
             tx(
               '{0} 释放载荷须保留两个相等阈值，释放截距须保留一个相等阈值',
               'For {0}, retain two equal thresholds to free a loading or one to free an intercept.',
-              item,
+              labels?.items[i] ?? String(i),
             ),
           )
         const anchored = !levels.length || common >= Math.min(levels[i] - 1, 2)
@@ -140,13 +179,12 @@ export function cfaReleases(
           tx(
             '组 {0} 的因子 {1} 须保留至少两道锚题，强等价时还须共享截距和足够的阈值',
             'Keep at least two anchors for {1} in group {0}. Scalar invariance also requires shared intercepts and enough shared thresholds.',
-            groupLabels[g],
-            factor.name,
+            labels?.groupLabels[g] ?? String(g),
+            labels?.factors[factor].name ?? String(factor),
           ),
         )
     }
   }
-  return result
 }
 
 export function sharedCuts(cuts: number, terms: CfaInput['release']) {

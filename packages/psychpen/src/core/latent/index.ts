@@ -5,7 +5,7 @@ import { bootstrap } from './bootstrap.ts'
 import { standardize, type CfaInput, type SemInput, type LatentInput } from './data.ts'
 import { likelihoodDifference } from './measures.ts'
 import { fitNormal, normalContext, type ModelFit } from './normal.ts'
-import { meanPairs } from './partial.ts'
+import { checkReleases, meanPairs } from './partial.ts'
 import { pathComparisons } from './pathInference.ts'
 import { alignPathScales } from './pathOptions.ts'
 import { coefficients, meanDifferences, measurementQuality, pathResults } from './results.ts'
@@ -73,6 +73,17 @@ function* cfa(input: CfaInput, progress: Progress) {
       )
   }
   const { data, samples, fit } = yield* prepare(input)
+  if (input.release !== undefined) {
+    const levels = 'cuts' in samples[0] ? samples[0].cuts.map((cuts) => cuts.length + 1) : []
+    const last = input.steps.at(-1) ?? 0
+    checkReleases(
+      input.release,
+      input.groups.length,
+      input.sizes,
+      levels,
+      levels.length && last > 1 ? last - 1 : last,
+    )
+  }
   const target = fit(input)
   const { loadings, covariances } = coefficients(target, data, true)
   const quality = measurementQuality(target, input.sizes, samples, loadings)
@@ -115,7 +126,8 @@ function* cfa(input: CfaInput, progress: Progress) {
       ),
     )
     const next = optional(() => fit(input, level))
-    const diff = next ? optional(() => comparison(previous, next)) : undefined
+    const diff =
+      previous.proper && next?.proper ? optional(() => comparison(previous, next)) : undefined
     steps.push({ level, fit: row(next), diff: diff ?? [NaN, NaN, NaN] })
     if (!next) break
     if (level === (input.estimator === 'WLSMV' ? 3 : 2)) {
