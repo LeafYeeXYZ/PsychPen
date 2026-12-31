@@ -10,7 +10,7 @@ export { omega, exploratory, type FactorInput } from './core/factors/index.ts'
 export { defaultOmega, possibleFactors } from './core/factors/options.ts'
 
 import { exploratory, omega, type FactorInput } from './core/factors/index.ts'
-import { possibleFactors } from './core/factors/options.ts'
+import { possibleFactors, type FactorExtensions } from './core/factors/options.ts'
 import { tx } from './locale.ts'
 import { columns, seedValue, choice } from './validation.ts'
 
@@ -19,7 +19,7 @@ import { columns, seedValue, choice } from './validation.ts'
  *
  * 探索性因素分析中因子数的确定、因子提取与旋转方式。
  */
-export interface EFAOptions {
+export interface EFAOptions extends FactorExtensions {
   /**
    * Number of factors to retain. Omit or set to 0 to use parallel analysis.
    *
@@ -72,10 +72,17 @@ export interface EFAOptions {
 
 /**
  * Run exploratory factor analysis on one column per item. Omit `factors` to select the count
- * by parallel analysis. Each row of `loadings` gives one item's loadings across factors.
+ * by parallel analysis. Each row of `loadings` gives one item's pattern loadings.
+ * `diagnostics` ranks factors by absolute loading (one-based), reports their absolute
+ * gap and Hoffman's complexity, and flags cross-loadings. With one factor the gap
+ * and secondary loading are null. An all-zero pattern has undefined complexity (NaN).
+ * `scores.weights` has one row per item and `scores.values` one row per participant.
  *
  * 做探索性因素分析时，每道题传入一列得分。省略 `factors` 时用平行分析确定因子数。
- * `loadings` 的每一行给出一道题在各因子上的载荷。
+ * `loadings` 每行给出一道题的模式载荷。`diagnostics` 按载荷绝对值确定主次因子
+ * （编号从 1 开始），给出主次载荷绝对值之差、Hoffman 复杂度和交叉载荷标记。
+ * 单因子的载荷差和次载荷为 null。载荷全为零时复杂度无定义（NaN）。
+ * `scores.weights` 每行对应一道题，`scores.values` 每行对应一名被试。
  */
 export function efa(items: number[][], options: EFAOptions = {}) {
   columns(items, 3, items.length + 1)
@@ -88,6 +95,7 @@ export function efa(items: number[][], options: EFAOptions = {}) {
     iterations = 100,
     seed = 2026,
     onProgress,
+    ...extensions
   } = options
   choice(extraction, ['minres', 'pa', 'ml'])
   choice(rotation, ['none', 'varimax', 'promax', 'geominQ', 'oblimin'])
@@ -102,6 +110,7 @@ export function efa(items: number[][], options: EFAOptions = {}) {
     throw new RangeError(tx('有序题最多 8 个水平', 'Ordinal items may have up to eight levels'))
   const result = exploratory(
     {
+      ...extensions,
       columns: items.map((c) => new Float64Array(c)),
       ordinal,
       requested: factors,

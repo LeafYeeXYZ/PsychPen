@@ -1,4 +1,5 @@
 import { tx } from '../../locale.ts'
+import { choice } from '../../validation.ts'
 import { quantile, sum } from '../base.ts'
 import { c2p } from '../distribution/c.ts'
 import { deviance } from '../distribution/utils.ts'
@@ -7,16 +8,17 @@ import { polyMatrixPlan } from '../ordinal.ts'
 import { runSync } from '../parallel/sync.ts'
 import { normalSampler } from '../random.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
-import { defaultOmega, possibleFactors } from './options.ts'
+import { defaultOmega, possibleFactors, type FactorExtensions } from './options.ts'
 import { simulations } from './parallel.ts'
 import { bestStart, rotate, type Rotation } from './rotate.ts'
+import { factorScores, itemDiagnostics } from './scores.ts'
 
 /**
  * Complete item columns and settings for exploratory factor analysis.
  *
  * 探索性因素分析的完整题目数据和分析设置。
  */
-export interface FactorInput {
+export interface FactorInput extends FactorExtensions {
   /**
    * One column per item, with participants in the same order.
    *
@@ -137,6 +139,7 @@ function adequacy(r: Matrix) {
   return {
     kmo: ratio(sum(off), sum(partial)),
     msa: off.map((v, i) => ratio(v, partial[i])),
+    inverse,
     nullFit: -logdet,
     lower,
   }
@@ -196,12 +199,20 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
 }
 
 export function* factorPlan(input: FactorInput, progress?: (message: string) => void) {
+  if (input.scores !== undefined) choice(input.scores, ['regression', 'bartlett'])
+  if (
+    input.crossLoading !== undefined &&
+    !(Number.isFinite(input.crossLoading) && input.crossLoading > 0 && input.crossLoading <= 1)
+  )
+    throw new RangeError(
+      tx('交叉载荷阈值应大于 0 且不超过 1', 'Use a cross-loading cutoff above 0 and at most 1'),
+    )
   const { columns, ordinal, iterations, seed, extraction, rotation, compare, requested } = input
   const p = columns.length,
     n = columns[0].length
   const r = ordinal ? yield* polyMatrixPlan(columns) : correlation(columns)
   const pc = checkMatrix(r)
-  const { kmo, msa, nullFit, lower } = adequacy(r)
+  const { kmo, msa, nullFit, lower, inverse } = adequacy(r)
   const chi = nullFit * (n - 1 - (2 * p + 5) / 6),
     df = (p * (p - 1)) / 2
   const observed = commonRoots(r)
@@ -237,6 +248,9 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     chi,
     df,
     pValue: c2p(chi, df),
+    correlationMatrix: r,
+    diagnostics: itemDiagnostics(load, input.crossLoading),
+    scores: input.scores ? factorScores(input, inverse, load, structure, base.h) : undefined,
     suggested,
     k,
     fit,
