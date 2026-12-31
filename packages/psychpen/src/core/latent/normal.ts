@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { dot, identity, multiply, positive, quad, spd, zeros, type Matrix } from '../matrix.ts'
+import { dot, multiply, positive, quad, spd, zeros, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
 import type { Data, LatentInput } from './data.ts'
 import { measures, type TestStatistic } from './measures.ts'
@@ -13,9 +13,9 @@ import {
   type Direction,
   type Implied,
   type Model,
-  type Parameter,
 } from './model.ts'
 import { normalSample, subset, type NormalSample, type Pattern } from './patterns.ts'
+import { accumulateScores } from './scores.ts'
 
 type MomentPair = Pick<Implied, 'mean' | 'cov'>
 
@@ -184,24 +184,15 @@ function accumulate(
         bread[ids[i]][ids[j]] += v
         if (i !== j) bread[ids[j]][ids[i]] += v
       }
-    if (!meat) continue
-    const center = dirs.map((d) => dot(d.u, d.wv))
-    const values = new Float64Array(idx.length),
-      score = new Float64Array(dirs.length)
-    for (const r of pattern.rows) {
-      for (let i = 0; i < idx.length; i++) values[i] = sample.columns[idx[i]][r] - fit.mean[idx[i]]
-      for (let j = 0; j < dirs.length; j++) {
-        const d = dirs[j]
-        let u = 0,
-          v = 0
-        for (let i = 0; i < values.length; i++) {
-          u += values[i] * d.wu[i]
-          v += values[i] * d.wv[i]
-        }
-        score[j] = u * (d.dir.c + v) - center[j]
-        const row = meat[ids[j]]
-        for (let i = 0; i <= j; i++) row[ids[i]] += score[j] * score[i]
-      }
+    if (meat) {
+      const terms = dirs.map(({ dir, u, wu, wv }) => ({
+        id: dir.term.id,
+        c: dir.c,
+        wu,
+        wv,
+        center: dot(u, wv),
+      }))
+      accumulateScores(sample.columns, fit.mean, pattern, terms, meat)
     }
   }
 }
@@ -224,8 +215,56 @@ function sandwich(bread: Matrix, meat: Matrix) {
   return { inv, trace }
 }
 
+// The saturated model has no paths. Its directions are coordinate vectors,
+// and terms involving missing variables contribute exactly zero to this pattern.
+function saturatedTerms(idx: number[], w: Matrix) {
+  const zero = Array<number>(idx.length).fill(0)
+  const terms = []
+  for (const [i, col] of idx.entries()) {
+    const id = (col * (col + 3)) / 2
+    terms.push({ id, i, j: 0, f: 0, c: 1, wu: w[i], wv: zero, center: 0 })
+    for (let j = 0; j <= i; j++) {
+      const f = i === j ? 0.5 : 1
+      terms.push({
+        id: id + 1 + idx[j],
+        i,
+        j,
+        f,
+        c: 0,
+        wu: w[i],
+        wv: i === j ? w[j].map((v) => v * f) : w[j],
+        center: w[i][j] * f,
+      })
+    }
+  }
+  return terms
+}
+
+type SaturatedTerm = ReturnType<typeof saturatedTerms>[number]
+
+function saturatedInformation(
+  a: SaturatedTerm,
+  d: SaturatedTerm,
+  w: Matrix,
+  m: Matrix,
+  b: number[],
+) {
+  const uu = w[a.i][d.i]
+  if (a.c && d.c) return uu
+  const uv = w[a.i][d.j] * d.f,
+    vu = w[a.j][d.i] * a.f
+  if (a.c) return -(uu * (b[d.j] * d.f) + uv * b[d.i])
+  if (d.c) return -(uu * (b[a.j] * a.f) + vu * b[a.i])
+  const vv = w[a.j][d.j] * d.f * a.f,
+    umu = m[a.i][d.i],
+    umv = m[a.i][d.j] * d.f,
+    vmu = m[a.j][d.i] * a.f,
+    vmv = m[a.j][d.j] * d.f * a.f
+  return uu * (vmv - vv) + uv * (vmu - vu) + umu * vv + umv * vu
+}
+
 function saturatedTrace(sample: NormalSample) {
-  const { mean, cov, n, columns } = sample,
+  const { mean, n, columns } = sample,
     p = mean.length
   if (!sample.missing) {
     const w = sample.decomposition.inverse,
@@ -237,29 +276,22 @@ function saturatedTrace(sample: NormalSample) {
     }
     return (total / n + p) / 2
   }
-  const parameters: Parameter[] = []
-  for (let i = 0; i < p; i++) {
-    parameters.push({ kind: 'mean', i, j: 0, id: parameters.length, value: mean[i] })
-    for (let j = 0; j <= i; j++)
-      parameters.push({ kind: 'residual', i, j, id: parameters.length, value: cov[i][j] })
-  }
-  const k = parameters.length
-  const group: Design = {
-    parameters,
-    p,
-    dimension: p,
-    orderedPaths: [],
-    paths: [],
-    loadings: [],
-    covariances: [],
-    means: [],
-    cuts: [],
-    delta: 0,
-  }
-  const fit = { mean, cov, residual: cov, cuts: [], h: identity(p) },
+  const k = (p * (p + 3)) / 2,
     bread = zeros(k),
     meat = zeros(k)
-  accumulate(sample, group, fit, bread, true, meat)
+  for (const pattern of sample.patterns) {
+    const { w, m, b } = evaluated(pattern, sample)
+    const terms = saturatedTerms(pattern.idx, w)
+    for (let j = 0; j < terms.length; j++)
+      for (let i = 0; i <= j; i++) {
+        const left = terms[i],
+          right = terms[j]
+        const value = pattern.n * saturatedInformation(left, right, w, m, b)
+        bread[left.id][right.id] += value
+        if (i !== j) bread[right.id][left.id] += value
+      }
+    accumulateScores(columns, mean, pattern, terms, meat)
+  }
   return sandwich(bread, meat).trace
 }
 
