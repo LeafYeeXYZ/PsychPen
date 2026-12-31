@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.31.0
+
+- Large analyses now use WebAssembly SIMD for more matrix operations in factor analysis, regression, ANOVA, mixed models and structural equation modeling. EFA, ordinal models and SEM bootstrap can use up to eight threads.
+- Use `PearsonCorrTest.pairs()` from `psychpen/correlation` to test all pairs of variables that share the same complete observations.
+- The [benchmarks](https://psychpen.leaf.place/docs/benchmarks/) now group 96 tests by R runtime. For the 32 longest tests in R, PsychPen’s median speedup was 40.1× over R and 133× over webR.
+
+- 因子分析、回归、方差分析、混合模型和结构方程模型中的更多矩阵运算支持 WebAssembly SIMD 加速。探索性因子分析、有序变量模型和结构方程模型的 Bootstrap 最多可使用 8 个线程。
+- 使用 `psychpen/correlation` 中的 `PearsonCorrTest.pairs()` 可对共用同一批完整观测的变量进行两两 Pearson 相关检验。
+- [性能报告](https://psychpen.leaf.place/docs/zh-CN/benchmarks/)按 R 的耗时将 96 组测试分为三档。在 R 耗时最长的 32 组测试中，PsychPen 相对 R 和 webR 的中位加速分别为 40.1 倍和 133 倍。
+
+[API](https://psychpen.leaf.place/docs/api/) · [中文 API](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen/v/3.31.0)
+
 ## 3.30.0
 
 - The web app and library now support exact binomial and sign tests, two-proportion tests, Z and variance tests, the median test, Cochran’s Q and the two-sample Kolmogorov–Smirnov test. New association measures include Kendall’s τ-b and W, point-biserial correlation and φ.

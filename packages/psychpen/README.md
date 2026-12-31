@@ -4,7 +4,7 @@ A TypeScript statistics library for Node.js and browsers. Run hypothesis tests, 
 
 **Zero runtime dependencies · 64 statistical methods · Fully typed**
 
-[API reference](https://psychpen.leaf.place/docs/api/) · [Library guide for v3.30.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.30.0/packages/docs/content/api.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.30.0/packages/docs/content/zh-CN/api.md)
+[API reference](https://psychpen.leaf.place/docs/api/) · [Library guide for v3.31.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.31.0/packages/docs/content/api.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.31.0/packages/docs/content/zh-CN/api.md)
 
 ## Install
 
@@ -16,4 +16,4 @@ Use ES modules in Node.js 20+ or a browser with ES2023 support. TypeScript decla
 
 ## License
 
-[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.30.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.30.0/packages/psychpen/licenses/jstat.txt)
+[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.31.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.31.0/packages/psychpen/licenses/jstat.txt)
