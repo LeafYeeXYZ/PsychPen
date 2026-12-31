@@ -1,7 +1,10 @@
 options(mc.cores = 1L, warn = -1)
 suppressPackageStartupMessages(library(psych))
 suppressPackageStartupMessages(library(GPArotation))
-sets <- list(read.csv(text = system2("node", "tests/fixtures/practice.ts", stdout = TRUE))[17:24], read.csv("tests/fixtures/demo.csv")[10:18])
+bfi <- read.csv("benchmarks/datasets/bfi.csv")
+bfi[c("E3","E4")] <- 7 - bfi[c("E3","E4")]
+sets <- list(na.omit(bfi[c(paste0("N",1:4),paste0("E",1:4))]),
+             na.omit(bfi[c(paste0("N",1:3),paste0("C",1:3),paste0("E",c(1,2,4)))]))
 cases <- reliability <- icc <- list()
 # Keep the defaults for the agreement report. Separately compare converged
 # solutions using the same marginal thresholds and psych cell probabilities.

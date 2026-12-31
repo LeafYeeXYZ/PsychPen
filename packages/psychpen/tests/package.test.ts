@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-
 import {
   cfa,
   sem,
@@ -25,34 +23,28 @@ import { LinearRegressionStandard } from 'psychpen/regression'
 import { cfa as confirmatory } from 'psychpen/sem'
 import { describe, it, expect } from 'vite-plus/test'
 
-import { practiceCsv } from './fixtures/practice'
+import { numericRows, rows } from './datasets'
 
-function data(name: string) {
-  const csv =
-    name === 'practice' ? practiceCsv() : readFileSync('tests/fixtures/' + name + '.csv', 'utf8')
-  return csv
-    .trim()
-    .split(/\r?\n/)
-    .slice(1)
-    .map((row) => row.split(','))
-}
-const practice = data('practice')
-const col = (i: number) => practice.map((row) => Number(row[i]))
-const x = col(6),
-  m = col(7),
-  w = col(8),
-  y = col(9)
-const factors = { motivation: ['M1', 'M2', 'M3', 'M4'], efficacy: ['E1', 'E2', 'E3', 'E4'] }
-const indicators = Object.values(factors).flat()
-const items = indicators.map((_, i) => col(16 + i))
-const rows = practice.map((row, i) => ({
-  x: x[i],
-  m: m[i],
-  w: w[i],
-  y: y[i],
-  g: row[2],
-  ...Object.fromEntries(indicators.map((key, j) => [key, items[j][i]])),
+const neuro = rows('NeuroCog', ['Speed', 'Attention', 'Verbal', 'Memory', 'Sex', 'Dx'])
+const paths = neuro.map(([speed, attention, verbal, memory, g]) => ({
+  x: Number(speed),
+  m: Number(attention),
+  w: Number(verbal),
+  y: Number(memory),
+  g,
 }))
+const x = paths.map((r) => r.x),
+  m = paths.map((r) => r.m),
+  w = paths.map((r) => r.w),
+  y = paths.map((r) => r.y)
+const factors = {
+  anxiety: ['anxious', 'jittery', 'nervous'],
+  calmness: ['calm', 'relaxed', 'at.ease'],
+}
+const indicators = Object.values(factors).flat()
+const mood = numericRows('small.msq', indicators)
+const items = indicators.map((_, j) => mood.map((r) => r[j]))
+const observations = mood.map((r) => Object.fromEntries(indicators.map((key, j) => [key, r[j]])))
 const equations = { m: ['x'], y: ['x', 'm'] }
 
 describe('public statistics API', () => {
@@ -117,12 +109,20 @@ describe('public statistics API', () => {
     ])
   })
   it('keeps predictor order and intercepts across the logit families', async () => {
-    const binary = await logisticRegression([col(3), x], col(11))
+    const binary = await logisticRegression(
+      [x, m],
+      neuro.map((r) => Number(r[5] === 'Control')),
+    )
     expect(binary.coefficients.map((c) => c.predictor)).toEqual([undefined, 0, 1])
     expect(binary.coefficients[0].level).toBe(1)
-    const grades = practice.map((r) => r[1])
-    const levels = ['高一', '高二', '高三']
-    const ordinal = await logisticRegression([x, m], grades, { kind: 'ordinal', levels })
+    const responses = rows('VerbAgg', ['item', 'Anger', 'Gender', 'resp']).filter(
+      (r) => r[0] === 'S1WantCurse',
+    )
+    const levels = ['no', 'perhaps', 'yes']
+    const outcome = responses.map((r) => r[3])
+    const anger = responses.map((r) => Number(r[1]))
+    const male = responses.map((r) => Number(r[2] === 'M'))
+    const ordinal = await logisticRegression([anger, male], outcome, { kind: 'ordinal', levels })
     expect(ordinal.coefficients.map((c) => c.term)).toEqual([
       'slope',
       'slope',
@@ -130,44 +130,46 @@ describe('public statistics API', () => {
       'threshold',
     ])
     expect(ordinal.coefficients.slice(2).map((c) => c.cut)).toEqual(levels.slice(0, 2))
-    const multi = await logisticRegression(x, grades, { kind: 'multinomial', levels })
+    const multi = await logisticRegression(anger, outcome, { kind: 'multinomial', levels })
     expect(multi.coefficients.map((c) => c.level)).toEqual([
       levels[1],
       levels[1],
       levels[2],
       levels[2],
     ])
-    await expect(logisticRegression(x, grades, { levels: ['高一', '高二'] })).rejects.toThrow()
+    await expect(
+      logisticRegression(anger, outcome, { levels: levels.slice(0, 2) }),
+    ).rejects.toThrow()
   })
   it('returns only factor loadings in the loading matrix', () => {
     const result = efa(items, { factors: 2 })
-    expect(result.loadings).toHaveLength(8)
+    expect(result.loadings).toHaveLength(indicators.length)
     for (const [i, loadings] of result.loadings.entries()) {
       expect(loadings).toHaveLength(2)
       expect(loadings).toEqual(result.items[i].slice(3))
     }
-    expect(result.loadings[0][0]).toBeCloseTo(0.643845, 5)
+    expect(result.loadings[0][1]).toBeCloseTo(0.699728, 5)
   })
   it.each(['ML', 'MLR'] as const)(
     'matches lavaan %s with and without item intercepts',
     (estimator) => {
       const options = { factors, estimator, compare: true }
-      const plain = cfa(rows, options)
-      const means = cfa(rows, { ...options, meanStructure: true })
-      expect(plain.fit).toEqual(cfa(rows, { ...options, meanStructure: false }).fit)
-      // lavaan 0.7-4, tests/fixtures/practice.ts, two correlated factors with four indicators each.
-      expect(plain.fit.df).toBe(19)
-      expect(plain.fit.srmr).toBeCloseTo(0.038948707, 6)
-      expect(plain.fit.aic).toBeCloseTo(5118.583065, 5)
-      expect(plain.fit.bic).toBeCloseTo(5177.753927, 5)
-      expect(plain.fit.chiSquare).toBeCloseTo(estimator === 'ML' ? 18.07823044 : 18.23660661, 4)
-      expect(means.fit.srmr).toBeCloseTo(0.035230431, 6)
-      expect(means.fit.aic).toBeCloseTo(5134.583065, 5)
-      expect(means.fit.bic).toBeCloseTo(5221.599038, 5)
+      const plain = cfa(observations, options)
+      const means = cfa(observations, { ...options, meanStructure: true })
+      expect(plain.fit).toEqual(cfa(observations, { ...options, meanStructure: false }).fit)
+      // lavaan 0.7-4, small.msq, two correlated factors with three indicators each.
+      expect(plain.fit.df).toBe(8)
+      expect(plain.fit.srmr).toBeCloseTo(0.0272042043, 6)
+      expect(plain.fit.aic).toBeCloseTo(2570.91162666, 5)
+      expect(plain.fit.bic).toBeCloseTo(2613.59327514, 5)
+      expect(plain.fit.chiSquare).toBeCloseTo(estimator === 'ML' ? 12.23512111 : 12.00534305, 4)
+      expect(means.fit.srmr).toBeCloseTo(0.0239918531, 6)
+      expect(means.fit.aic).toBeCloseTo(2582.91162666, 5)
+      expect(means.fit.bic).toBeCloseTo(2645.29249751, 5)
       expect(means.fit.df).toBe(plain.fit.df)
       expect(means.fit.chiSquare).toBeCloseTo(plain.fit.chiSquare, 7)
       if (!means.singleFactor || !plain.singleFactor) throw new Error('Missing one-factor fit')
-      expect(means.singleFactor.aic - plain.singleFactor.aic).toBeCloseTo(16, 7)
+      expect(means.singleFactor.aic - plain.singleFactor.aic).toBeCloseTo(2 * indicators.length, 7)
       for (const [i, loading] of means.loadings.entries()) {
         expect(loading.estimate).toBeCloseTo(plain.loadings[i].estimate, 7)
         expect(loading.se).toBeCloseTo(plain.loadings[i].se, 7)
@@ -175,31 +177,35 @@ describe('public statistics API', () => {
     },
   )
   it('keeps item intercepts for FIML and multigroup CFA and thresholds for WLSMV', () => {
-    for (const options of [
-      { missing: 'fiml' },
-      { group: 'g', invariance: 'configural' },
+    const keys = [...indicators, 'gender']
+    const grouped = numericRows('small.msq', keys).map((row) =>
+      Object.fromEntries(keys.map((key, j) => [key, row[j]])),
+    )
+    for (const [data, options] of [
+      [observations, { missing: 'fiml' }],
+      [grouped, { group: 'gender', invariance: 'configural' }],
     ] as const) {
-      const auto = cfa(rows, { factors, ...options })
-      expect(auto.fit).toEqual(cfa(rows, { factors, ...options, meanStructure: true }).fit)
-      expect(() => cfa(rows, { factors, ...options, meanStructure: false })).toThrow()
+      const auto = cfa(data, { factors, ...options })
+      expect(auto.fit).toEqual(cfa(data, { factors, ...options, meanStructure: true }).fit)
+      expect(() => cfa(data, { factors, ...options, meanStructure: false })).toThrow()
     }
-    expect(() => cfa(rows, { factors, estimator: 'WLSMV', meanStructure: true })).toThrow()
+    expect(() => cfa(observations, { factors, estimator: 'WLSMV', meanStructure: true })).toThrow()
   })
   it('matches marker labels and preserves missing data for FIML', () => {
-    const c = cfa(rows, { factors, estimator: 'MLR' })
-    expect(c.n).toBe(240)
-    expect(c.fit).toMatchObject({ df: 19, proper: true, converged: true })
+    const c = cfa(observations, { factors, estimator: 'MLR' })
+    expect(c.n).toBe(197)
+    expect(c.fit).toMatchObject({ df: 8, proper: true, converged: true })
     expect(c.loadings.map((v) => v.item)).toEqual(indicators)
-    expect(c.loadings[4]).toMatchObject({ factor: 'efficacy', item: 'E1', estimate: 1 })
+    expect(c.loadings[3]).toMatchObject({ factor: 'calmness', item: 'calm', estimate: 1 })
     expect(c.quality.map((v) => v.factor)).toEqual(Object.keys(factors))
-    const incomplete = rows.map((r, i) => (i === 2 ? { ...r, M1: null } : r))
-    expect(cfa(incomplete, { factors }).n).toBe(239)
-    expect(cfa(incomplete, { factors, missing: 'fiml' }).n).toBe(240)
-    expect(() => cfa(rows, { factors, estimator: 'WLSMV', missing: 'fiml' })).toThrow()
+    const incomplete = observations.map((r, i) => (i === 2 ? { ...r, anxious: null } : r))
+    expect(cfa(incomplete, { factors }).n).toBe(196)
+    expect(cfa(incomplete, { factors, missing: 'fiml' }).n).toBe(197)
+    expect(() => cfa(observations, { factors, estimator: 'WLSMV', missing: 'fiml' })).toThrow()
   })
   it('indexes all bootstrap paths and products with stable machine-readable kinds', () => {
     const opts = { equations, estimator: 'ML', bootstrap: 100, seed: 42 } as const
-    const result = sem(rows, opts)
+    const result = sem(paths, opts)
     const effects = result.bootstrap?.effects
     expect(effects?.map((v) => v.kind)).toEqual(['path', 'path', 'path', 'indirect', 'total'])
     expect(effects?.map((v) => v.nodes)).toEqual([
@@ -210,11 +216,11 @@ describe('public statistics API', () => {
       ['x', 'y'],
     ])
     expect(result.bootstrap?.used).toBe(100)
-    expect(result.bootstrap).toEqual(sem(rows, opts).bootstrap)
+    expect(result.bootstrap).toEqual(sem(paths, opts).bootstrap)
     const simple = mediation(x, m, y)
     expect(result.effects[0].estimate).toBeCloseTo(simple.indirect, 8)
     expect(result.effects[1].estimate).toBeCloseTo(simple.total, 8)
-    const byGroup = sem(rows, { equations, group: 'g' })
+    const byGroup = sem(paths, { equations, group: 'g' })
     expect(byGroup.differences.map((v) => [v.from, v.to])).toEqual([
       ['x', 'm'],
       ['x', 'y'],
@@ -223,7 +229,7 @@ describe('public statistics API', () => {
   })
   it('preserves the direction of pairwise mediation contrasts', () => {
     const { estimates, differences } = multipleMediation(x, [m, w], y, {
-      group: rows.map((r) => r.g),
+      group: paths.map((r) => r.g),
       bootstrap: 100,
     })
     expect(differences[0].first).toBe(estimates[0].group)
@@ -235,11 +241,7 @@ describe('public statistics API', () => {
     expect(differences[0].indirect[0].route).toEqual([0, 1, 3])
   })
   it('keeps posterior columns in displayed class order', () => {
-    const profiles = data('profiles')
-    const model = latentProfiles(
-      [1, 2].map((i) => profiles.map((r) => Number(r[i]))),
-      { maxClasses: 3, selected: 3, starts: 5 },
-    )
+    const model = latentProfiles([x, m], { maxClasses: 3, selected: 3, starts: 5 })
     expect(model.classes).toBe(3)
     for (const [i, row] of model.posterior.entries()) {
       expect(row.reduce((s, v) => s + v, 0)).toBeCloseTo(1, 10)
@@ -247,11 +249,16 @@ describe('public statistics API', () => {
     }
   })
   it('maps fixed effects and residual variance to the fitted model', () => {
-    const mixed = data('mixed'),
-      column = (i: number) => mixed.map((r) => Number(r[i]))
-    const result = linearMixedModel(column(4), column(0), { fixed: [column(3)] })
-    expect(result.groups).toBe(36)
-    expect(result.fixed[1].estimate).toBeCloseTo(0.6025134, 6)
+    const sleep = numericRows('sleepstudy', ['Reaction', 'Subject', 'Days'])
+    const result = linearMixedModel(
+      sleep.map((r) => r[0]),
+      sleep.map((r) => r[1]),
+      {
+        fixed: [sleep.map((r) => r[2])],
+      },
+    )
+    expect(result.groups).toBe(18)
+    expect(result.fixed[1].estimate).toBeCloseTo(10.467285959596, 6)
     expect(result.components.residualVariance).toBeGreaterThan(0)
     expect(result.tests).toHaveLength(1)
     expect(result.tests[0].f).toBeCloseTo(result.fixed[1].t ** 2, 6)

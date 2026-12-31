@@ -1,16 +1,12 @@
 import { estimateProfiles } from 'psychpen/profiles'
 import { describe, expect, it } from 'vite-plus/test'
 
-const rows = Array.from({ length: 180 }, (_, i) => {
-  const g = Number(i > 69)
-  return {
-    x: 1.65 * g + Math.sin(0.77 * i) + Math.cos(0.22 * i) * 0.55,
-    y: 1.87 * g + Math.sin(0.55 * i) * 0.81 + Math.cos(0.13 * i) * 0.7,
-  }
-})
+import { numericRows } from './datasets'
+
+const rows = numericRows('NeuroCog', ['Speed', 'Attention', 'Memory', 'Verbal'])
 // The estimator standardizes its input columns in place.
-const profileInput = () => ({
-  columns: [Float64Array.from(rows, (r) => r.x), Float64Array.from(rows, (r) => r.y)],
+const profileInput = (indicators = 2) => ({
+  columns: Array.from({ length: indicators }, (_, j) => Float64Array.from(rows, (r) => r[j])),
   starts: 12,
   seed: 80,
   maxClasses: 2,
@@ -25,7 +21,7 @@ describe('潜在剖面分析', () => {
     ['varying', 3],
   ] as const)('%s %i 类解的后验概率能重现拟合参数', (variance, selected) => {
     const input = {
-      ...profileInput(),
+      ...profileInput(4),
       varying: variance === 'varying',
       maxClasses: selected,
       selected,
@@ -53,18 +49,27 @@ describe('潜在剖面分析', () => {
   it.each([
     [
       'equal',
-      -515.66202994,
-      1067.67475783,
-      1045.32405988,
-      1045.50572987,
-      0.80437968,
-      60,
-      0.5692712,
+      -1872.17766526,
+      3782.7778946,
+      3758.35533051,
+      3760.58913128,
+      0.73078368,
+      57,
+      0.43152302,
     ],
-    ['varying', -515.1577579, 1077.0521274, 1048.3155157, 1048.5490915, 0.8237431, 57, 0.503542],
+    [
+      'varying',
+      -1870.96377557,
+      3791.32799068,
+      3759.92755115,
+      3762.7995807,
+      0.65572952,
+      70,
+      0.65986115,
+    ],
   ] as const)(
     '似然与后验匹配 R optim 的直接极大化结果 %s',
-    (variance, ll, bic, aic, sabic, entropy, n, z) => {
+    (variance, ll, bic, aic, sabic, entropy, n, posterior25) => {
       const fit = estimateProfiles({ ...profileInput(), varying: variance === 'varying' })
       const model = fit.candidates[1]
       expect(model.ll).toBeCloseTo(ll, 4)
@@ -73,7 +78,7 @@ describe('潜在剖面分析', () => {
       expect(model.sabic).toBeCloseTo(sabic, 4)
       expect(model.entropy).toBeCloseTo(entropy, 3)
       expect(model.minCount).toBe(n)
-      expect(fit.chosen.posterior[fit.order[0]]).toBeCloseTo(z, 3)
+      expect(fit.chosen.posterior[24 * fit.chosen.k + fit.order[0]]).toBeCloseTo(posterior25, 3)
       expect(fit.bestK).toBe(2)
       expect(model.repeated).toBeGreaterThan(1)
       expect(fit.chosen.prior[0] + fit.chosen.prior[1]).toBeCloseTo(1, 8)

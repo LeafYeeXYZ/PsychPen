@@ -3,6 +3,8 @@ ctrl <- lmeControl(msMaxIter=300, maxIter=150, tolerance=1e-9, msMaxEval=800)
 cases <- list()
 fitCase <- function(d, f, block, method, random, ar, label) {
   base <- lme(y~1, data=d, random=~1|id, method=method, control=ctrl)
+  # BFGS refines slope covariances but can step outside the AR(1) parameter space.
+  if(random && !ar) ctrl <- lmeControl(opt="optim", msTol=1e-14, ndeps=rep(1e-5,3), msMaxIter=300)
   fit <- lme(f, data=d, random=if(random) ~t|id else ~1|id, method=method,
              correlation=if(ar) corAR1(form=~t|id) else NULL, control=ctrl)
   X <- model.matrix(f,d)
@@ -28,21 +30,16 @@ fitCase <- function(d, f, block, method, random, ar, label) {
     means=cbind(as.vector(grid%*%tt[,1]),sqrt(rowSums((grid%*%V)*grid))),
     tests=if(is.null(tests)) list() else tests)
   list(label=label, method=method, slope=random, ar=ar,
-       cols=t(cbind(d$y,as.integer(d$id)-1L,d$t,X[,-1,drop=FALSE])),
+       cols=t(cbind(d$y,as.integer(d$id)-1L,if(random || ar) d$t else 0,X[,-1,drop=FALSE])),
        blocks=as.list(block),predictions=as.vector(t(grid)),ref=out)
 }
-m <- read.csv("tests/fixtures/mixed.csv", fileEncoding="UTF-8")
-names(m) <- c("id","t","g","x","y","z")
-m$id <- factor(m$id)
-m$g <- factor(m$g,levels=c("对照组","训练组"))
-m$a <- m$x-ave(m$x,m$id)
-m$b <- ave(m$x,m$id)-mean(m$x)
-m$c <- m$z-mean(m$z)
+source("tests/mixedData.R")
+days <- length(unique(l$t))-1L
 for(method in c("ML","REML")) {
   cases[[length(cases)+1]] <- fitCase(m,y~1,numeric(),method,FALSE,FALSE,"null")
   cases[[length(cases)+1]] <- fitCase(m,y~a+b+c+a:c,1:4,method,FALSE,FALSE,"hlm")
-  cases[[length(cases)+1]] <- fitCase(m,y~factor(t)*g+x,rep(1:4,c(4,1,1,4)),method,FALSE,TRUE,"factor")
-  cases[[length(cases)+1]] <- fitCase(m,y~t*g+x,1:4,method,TRUE,FALSE,"slope")
+  cases[[length(cases)+1]] <- fitCase(l,y~factor(t)*g+x,rep(1:4,c(days,1,1,days)),method,FALSE,TRUE,"factor")
+  cases[[length(cases)+1]] <- fitCase(l,y~t*g+x,1:4,method,TRUE,FALSE,"slope")
 }
 set.seed(7101)
 for(scenario in 1:3) {

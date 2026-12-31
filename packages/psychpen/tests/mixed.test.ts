@@ -3,25 +3,20 @@ import { describe, expect, it } from 'vite-plus/test'
 import { mixedModel } from '../src/core/mixed'
 import { prepare, sequence } from '../src/core/mixed/design'
 import { profiler } from '../src/core/mixed/profile'
+import { numericRows } from './datasets'
 
-const data = Array.from({ length: 180 }, (_, i) => {
-  const id = Math.floor(i / 5),
-    t = i % 5,
-    g = id % 2,
-    z = Math.cos(id * 2.18)
-  const x = Math.sin(0.71 * i) + 0.45 * z
-  const y =
-    5 +
-    0.55 * x +
-    1.2 * g +
-    0.32 * t +
-    g * 0.43 * t +
-    Math.cos(0.23 * id) * 1.4 +
-    Math.sin(0.68 * id) * 0.39 * t +
-    Math.sin(3.61 * i) * 0.52 +
-    Math.cos(2.1 * i) * 0.53
-  return { id, t, g, x, y, z }
-}).filter((_, i) => i % 17 !== 0)
+const study = numericRows('sleepstudy', ['Subject', 'Days', 'Reaction'])
+const baseline = new Map(study.filter(([, t]) => t === 0).map(([id, , y]) => [id, y]))
+const subjects = [...baseline.keys()]
+// Seconds leave room for the extreme scale tests. One missing day exercises unequal lengths and AR(1) gaps.
+const data = study
+  .filter(([id, t]) => t > 0 && !(id === subjects[0] && t === 3))
+  .map(([id, t, y]) => ({
+    id: subjects.indexOf(id),
+    t,
+    y: y / 1000,
+    x: Number(baseline.get(id)) / 1000,
+  }))
 
 describe('混合模型的剖面梯度', () => {
   it.each(['ML', 'REML'] as const)('%s 平衡设计的方差成分与解析解一致', (method) => {

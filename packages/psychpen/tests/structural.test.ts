@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
-
 import { sem, structuralModel } from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
+
+import { numericRows } from './datasets'
 
 const pathModel = {
   equations: [
@@ -61,16 +61,11 @@ it('自定义有向路径逐条分解，禁止循环、复用指标或重复指�
 })
 
 it('MLR 的缩放卡方和 RMSEA 的 90% 区间与 lavaan 一致', () => {
-  const observations = readFileSync(new URL('./fixtures/demo.csv', import.meta.url), 'utf8')
-    .trim()
-    .split(/\r?\n/)
-    .slice(1)
-    .map((line) => {
-      const [m, x, y] = line.split(',').slice(1, 4).map(Number)
-      return { x, m, y }
-    })
+  const observations = numericRows('NeuroCog', ['Speed', 'Attention', 'Memory']).map(
+    ([x, m, y]) => ({ x, m, y }),
+  )
   const { fit } = sem(observations, { equations: { m: ['x'], y: ['m'] }, estimator: 'MLR' })
-  expect(fit.chiSquare).toBeCloseTo(1.204, 3)
-  expect(fit.rmseaCI[0]).toBe(0)
-  expect(fit.rmseaCI[1]).toBeCloseTo(0.148, 3)
+  expect(fit.chiSquare).toBeCloseTo(50.199, 3)
+  expect(fit.rmseaCI[0]).toBeCloseTo(0.356, 3)
+  expect(fit.rmseaCI[1]).toBeCloseTo(0.553, 3)
 })

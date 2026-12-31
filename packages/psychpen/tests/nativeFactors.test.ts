@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-
 import { possibleFactors } from 'psychpen/factors'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -8,7 +6,7 @@ import { extract } from '../src/core/factors/extract'
 import { correlation, dot } from '../src/core/matrix'
 import { bivariate, cells, polyMatrix } from '../src/core/ordinal'
 import { normalSampler } from '../src/core/random'
-import { practiceCsv } from './fixtures/practice'
+import { numericRows } from './datasets'
 
 describe('原生因子分析与 Omega', () => {
   it('允许的因子数满足模型自由度约束', () => {
@@ -45,12 +43,14 @@ describe('原生因子分析与 Omega', () => {
   })
 })
 
-const rows = practiceCsv()
-  .trim()
-  .split(/\r?\n/)
-  .slice(1)
-  .map((line) => line.split(',').slice(16).map(Number))
-const columns = rows[0].map((_, j) => Float64Array.from(rows, (r) => r[j]))
+function bfi(names: string[]) {
+  const rows = numericRows('bfi', names)
+  // Reverse E3 and E4 to align their direction with E1 and E2.
+  return names.map((key, j) =>
+    Float64Array.from(rows, (r) => (key === 'E3' || key === 'E4' ? 7 - r[j] : r[j])),
+  )
+}
+const columns = bfi(['N1', 'N2', 'N3', 'N4', 'E1', 'E2', 'E3', 'E4'])
 const options: FactorInput = {
   columns,
   ordinal: false,
@@ -62,16 +62,15 @@ const options: FactorInput = {
   seed: 2026,
 }
 
-// References use integer item cross-products at 70 decimal digits. ML fits loadings and
-// uniquenesses jointly. MINRES minimizes squared off-diagonal residuals. Its communalities give ω.
+// Independently solved at 100 and 150 digits using benchmarks/precision/multifactor.py.
 const singleFactor = {
   ml: [
-    0.6807180469767697, 0.6941498172872529, 0.7099487667587021, 0.6918650620764407,
-    0.35192410714931327, 0.4206524375704399, 0.2934807332630838, 0.28323388230593216,
+    0.8099101427192014, 0.8091000602117003, 0.6991600760662338, 0.5670157365491445,
+    0.125113069881786, 0.31767769884883457, 0.13109391663581874, 0.2559773659944182,
   ],
   minres: [
-    0.5963536998670047, 0.5610027629250302, 0.5995810235603962, 0.5459458946262503,
-    0.5424754988331353, 0.6056960396757285, 0.48682157860857905, 0.4652624329070588,
+    0.6409279505887657, 0.6505790590560768, 0.629589794215463, 0.6638517704612746,
+    0.332330071562652, 0.5315879635219871, 0.3004527247156302, 0.4620337260050688,
   ],
 }
 it.each(['ml', 'minres'] as const)('单因子 %s 的载荷、共同度和独特性符合高精度解', (extraction) => {
@@ -84,8 +83,8 @@ it.each(['ml', 'minres'] as const)('单因子 %s 的载荷、共同度和独特�
   }
 })
 it('单因子 ω 与高精度解一致，反向题不改变信度', () => {
-  const reversed = columns.map((col, i) => (i === 1 ? col.map((v) => 6 - v) : col))
-  const expected = 0.7773285393131731
+  const reversed = columns.map((col, i) => (i === 1 ? col.map((v) => 7 - v) : col))
+  const expected = 0.7628247071923147
   expect(omega(columns, 1).value).toBeCloseTo(expected, 14)
   const result = omega(reversed, 1)
   expect(result.value).toBeCloseTo(expected, 14)
@@ -103,21 +102,22 @@ it.each(['ml', 'minres'] as const)('单因子 %s 的独特性触及下界时保�
 
 // Principal axis and MINRES share this interior solution, checked at 100 and 150 digits.
 const twoFactorH = [
-  0.4535994141582763, 0.536345870301942, 0.5153766016555765, 0.5649859612378964, 0.5249105044976446,
-  0.5183541024271544, 0.5124622017763659, 0.44294431917002663,
+  0.6616684684304313, 0.6395890868234276, 0.5297538792566543, 0.39380577642139664,
+  0.38681771391946923, 0.5620134099448078, 0.2855393888817391, 0.5064801917080456,
 ]
 function checkEstimates(actual: number[], reference: number[]) {
   expect(actual).toHaveLength(reference.length)
-  reference.forEach((v, i) =>
-    expect(Math.abs(actual[i] - v) / Math.max(1, Math.abs(v))).toBeLessThanOrEqual(1e-12),
-  )
+  reference.forEach((v, i) => {
+    expect(Math.abs(actual[i] - v) / Math.max(1, Math.abs(v))).toBeLessThanOrEqual(1e-12)
+    if (v > 0 && v < 1e-8) expect(Math.abs(actual[i] / v - 1)).toBeLessThanOrEqual(1e-12)
+  })
 }
 it.each([
-  ['none', 0.5939533472722165, -0.3175198189442765, 0, 2.639618517889381],
-  ['varimax', 0.6512080223788171, 0.1718357522395914, 0, 2.0785926694799395],
-  ['promax', 0.647448900803726, 0.07415237094771088, 0.30109184059013117, 2.0805970690286766],
-  ['oblimin', 0.6438439609047768, 0.08733327433899718, 0.27954673432170773, 2.0697387358957005],
-  ['geominQ', 0.644481238041594, 0.08911052285869703, 0.26382231392962424, 2.075867841172388],
+  ['none', 0.6766596106233261, -0.4514423991845692, 0.0, 2.5498331268171985],
+  ['varimax', 0.8130780393467409, 0.02392844254210632, 0.0, 2.1693860017268434],
+  ['promax', 0.8371037535053962, -0.10119993868034396, 0.2910685325573346, 2.1790111544263846],
+  ['oblimin', 0.8226689016164929, -0.041519745302656466, 0.24650204786014526, 2.124180380940245],
+  ['geominQ', 0.8197242448431921, -0.031090568706167842, 0.22063344787016595, 2.124523931787172],
 ] as const)('双因子 %s 的载荷、因子相关和解释方差符合高精度解', (rotation, x, y, rho, v) => {
   for (const extraction of ['minres', 'pa'] as const) {
     const fit = exploratory({
@@ -137,19 +137,17 @@ it.each([
     checkEstimates([fit.phi[0][1], fit.variance[0][0]], [rho, v])
     checkEstimates(
       fit.fit[0],
-      [2, 7.703753875131524, 13, 0.8623502706013632, 0, 1, 1.0204016911522884, 0.01156421524419602],
+      [
+        2.0, 326.5580074433769, 13.0, 6.53903290371574e-62, 0.0952949410126143, 0.9533931651735355,
+        0.8995653332938488, 0.023958545232916652,
+      ],
     )
   }
 })
 it('三因子 ML 和 Geomin Q 在斜交旋转后保留共同度', () => {
-  const demo = readFileSync(new URL('./fixtures/demo.csv', import.meta.url), 'utf8')
-    .trim()
-    .split(/\r?\n/)
-    .slice(1)
-    .map((line) => line.split(',').slice(9, 18).map(Number))
   const fit = exploratory({
     ...options,
-    columns: demo[0].map((_, j) => Float64Array.from(demo, (row) => row[j])),
+    columns: bfi(['N1', 'N2', 'N3', 'C1', 'C2', 'C3', 'E1', 'E2', 'E4']),
     extraction: 'ml',
     rotation: 'geominQ',
     requested: 3,
@@ -159,24 +157,24 @@ it('三因子 ML 和 Geomin Q 在斜交旋转后保留共同度', () => {
   checkEstimates(
     fit.items.map((row) => row[1]),
     [
-      0.5668550311785825, 0.43254508303046074, 0.5127779353071951, 0.5335289308956624,
-      0.460589489619692, 0.47927488035048393, 0.4841304987160612, 0.5503893294725712,
-      0.48979921090261247,
+      0.714382113855675, 0.710762069459096, 0.4333042078630116, 0.3712632911404365,
+      0.5015352698306339, 0.25751940438087406, 0.412603198188718, 0.5832591013146775,
+      0.47855734851489534,
     ],
   )
   checkEstimates(
     fit.items[0].slice(3),
-    [0.010417482675930349, -0.16064419116450412, 0.8002445902366069],
+    [0.8477885838712179, -0.021847716518687794, -0.019902894870387208],
   )
   checkEstimates(
     [fit.phi[0][1], fit.phi[0][2], fit.phi[1][2]],
-    [0.4321816759795587, 0.23486692498488185, 0.39641074972507],
+    [0.2123530825561204, -0.08117634987022301, -0.12620393006751693],
   )
   checkEstimates(
     fit.fit[0],
     [
-      3, 12.222133685734557, 12, 0.4280088173511093, 0.0071102411755928074, 0.9996659854289492,
-      0.9989907475785453, 0.01188690466973432,
+      3.0, 23.12347952647285, 12.0, 0.026695744808240194, 0.018677873113408437, 0.9981293498957694,
+      0.9943837872512191, 0.005599147903078167,
     ],
   )
 })
@@ -228,21 +226,21 @@ it('固定种子复现公因子平行分析与模型比较，原始数据不变'
   const original = columns.map((x) => x.slice())
   const a = exploratory(options),
     b = exploratory({ ...options, rotation: 'promax' })
-  expect(a.suggested).toBe(2)
+  expect(a.suggested).toBe(3)
   expect(a.spectrum).toEqual(b.spectrum)
   checkEstimates(
     a.spectrum.slice(0, 3).map((row) => row[1]),
-    [2.4425278992142374, 1.213113003963735, -0.10370126590203162],
+    [2.3679002752345077, 1.171654262028202, 0.10146382130849206],
   )
   expect(a.fit).toEqual(b.fit)
-  expect(a.fit.map((row) => row[0])).toEqual([1, 2])
+  expect(a.fit.map((row) => row[0])).toEqual([1, 2, 3])
   expect(columns).toEqual(original)
-  expect(omega(columns).value).toBeCloseTo(0.8628471, 5)
+  expect(omega(columns).value).toBeCloseTo(0.84617226, 5)
   expect(omega(columns.slice(0, 5)).k).toBe(2)
   expect(omega(columns.slice(0, 4)).k).toBe(1)
-  const reversed = columns.map((x, i) => (i === 2 ? x.map((v) => 6 - v) : x))
+  const reversed = columns.map((x, i) => (i === 2 ? x.map((v) => 7 - v) : x))
   const score = omega(reversed, 2)
-  expect(score.value).toBeCloseTo(0.8424956, 5)
+  expect(score.value).toBeCloseTo(0.83010885, 5)
   expect(score.keys).toEqual([1, 1, -1, 1, 1, 1, 1, 1])
 })
 it.each(['pa', 'ml', 'minres'] as const)('有序题等价重编码及斜交共同度 %s', (extraction) => {
@@ -250,6 +248,7 @@ it.each(['pa', 'ml', 'minres'] as const)('有序题等价重编码及斜交共�
     ...options,
     extraction,
     ordinal: true,
+    requested: 2,
     rotation: 'geominQ',
     iterations: 10,
   })
@@ -257,17 +256,18 @@ it.each(['pa', 'ml', 'minres'] as const)('有序题等价重编码及斜交共�
     ...options,
     extraction,
     ordinal: true,
+    requested: 2,
     rotation: 'varimax',
     iterations: 10,
     columns: columns.map((col) => col.map((x) => x * x + 23)),
   })
-  checkEstimates([a.chi], [710.5742469904727])
+  checkEstimates([a.chi], [8352.78356089322])
   if (extraction === 'ml') {
     checkEstimates(
       a.items[0].slice(1),
-      [0.48179246861882224, 0.5182075313811778, 0.6635657481728107, 0.09426826156124384],
+      [0.7643273801664305, 0.23567261983356952, 0.8803987715161937, -0.029630044265086607],
     )
-    checkEstimates([a.phi[0][1]], [0.2604700222898693])
+    checkEstimates([a.phi[0][1]], [0.2233466711798259])
   }
   expect(a.fit).toEqual(b.fit)
   a.items.forEach((item, i) => expect(dot(item.slice(3), a.structure[i])).toBeCloseTo(item[1], 10))

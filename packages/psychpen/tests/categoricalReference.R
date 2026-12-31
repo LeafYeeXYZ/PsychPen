@@ -80,6 +80,7 @@ for(ordered in c(TRUE,FALSE)) for(n in c(180,413,1080)) for(k in c(3,4,6,9)) for
   }
   check(d,x,ordered)
 }
-pr <- read.csv(text = system2("node", "tests/fixtures/practice.ts", stdout = TRUE))
-check(pr$效能1-1,pr[c("前测","动机")],TRUE)
-check(match(pr$年级,c("高二","高三","高一"))-1,pr[c("前测","动机")],FALSE)
+bfi <- na.omit(read.csv("benchmarks/datasets/bfi.csv")[c("education","age","N1")])
+check(bfi$education-1,bfi[c("age","N1")],TRUE)
+neuro <- read.csv("benchmarks/datasets/NeuroCog.csv")
+check(as.integer(factor(neuro$Dx))-1,neuro[c("Age","Memory")],FALSE)
