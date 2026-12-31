@@ -1,6 +1,13 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { exploratory, type FactorInput } from 'psychpen/factors'
-import { compareSem, latentModel, prepareSem, type CfaInput } from 'psychpen/sem'
+import {
+  compareSem,
+  fitMeasurement,
+  fitEsem,
+  latentModel,
+  prepareSem,
+  type CfaInput,
+} from 'psychpen/sem'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
@@ -80,6 +87,8 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     compare: [],
     extraction: 'minres',
     rotation: 'oblimin',
+    bootstrap: 10,
+    scores: 'regression',
     iterations: 100,
     seed: 2026,
   }
@@ -126,6 +135,39 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     '自定义有序模型的并行结果不一致',
   )
   const hs = prepareRows((await fixtureSheet(signal, 'HS1939')).rows).data
+  const measurement = {
+    kind: 'cfa',
+    estimator: 'ML',
+    bootstrap: 100,
+    seed: 2026,
+    factors: { A: ['x1', 'x2', 'x3'], B: ['x4', 'x5', 'x6'], C: ['x7', 'x8', 'x9'] },
+  } as const
+  const measure = (s: AbortSignal) =>
+    runAdvancedSem(hs, { models: JSON.stringify([measurement]) }, s)
+  await cancel(measure)
+  const validity = (await measure(signal)).measurement?.validity
+  check(
+    validity?.bootstrap?.used === 100 &&
+      JSON.stringify(validity) === JSON.stringify(fitMeasurement(hs, measurement).validity),
+    '测量模型信效度重抽样结果不一致',
+  )
+  const exploratoryModel = {
+    items: Object.values(measurement.factors).flat().slice(0, 8),
+    outcome: 'x9',
+    factors: 3,
+    rotation: 'biquartimin',
+    estimator: 'ML',
+  } as const
+  const rotated = await runAdvancedSem(
+    hs,
+    { models: JSON.stringify([{ kind: 'esem', ...exploratoryModel }]) },
+    signal,
+  )
+  check(
+    JSON.stringify(rotated.models[0].parameters) ===
+      JSON.stringify(fitEsem(hs, exploratoryModel).parameters),
+    '双因子 ESEM 联合估计结果不一致',
+  )
   const { input } = prepareSem(hs, {
     factors: ['A', 'B', 'C'].map((name, i) => ({
       name,
