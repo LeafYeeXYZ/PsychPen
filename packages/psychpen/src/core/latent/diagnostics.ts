@@ -294,6 +294,7 @@ export function diagnostics(
   sample: Moments,
   names: string[],
   estimator: Estimator,
+  scoreTests = true,
 ): SemDiagnostics {
   const group = fit.model.groups[0]
   const f = fit.fits[0]
@@ -314,7 +315,7 @@ export function diagnostics(
     identified,
     proper: fit.proper,
   }
-  if (estimator === 'ML' && space && identified && fit.proper)
+  if (scoreTests && estimator === 'ML' && space && identified && fit.proper)
     tests(output, fit, sample, names, space)
   return output
 }

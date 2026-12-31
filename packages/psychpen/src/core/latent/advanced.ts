@@ -126,7 +126,7 @@ function summary(data: SemMoments, spec: Specification): NormalSample {
   }
 }
 
-function* prepare(source: Source, spec: Specification) {
+export function* prepareSemData(source: Source, spec: Specification) {
   const { variables, ordered, estimator, meanStructure } = spec,
     p = variables.length
   const ordinal = ordered ? p : 0
@@ -164,7 +164,13 @@ function* prepare(source: Source, spec: Specification) {
 }
 
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
-function output(spec: Specification, model: ReturnType<typeof compile>, fit: Fit, sample: Moments) {
+export function semOutput(
+  spec: Specification,
+  model: ReturnType<typeof compile>,
+  fit: Fit,
+  sample: Moments,
+  scoreTests = true,
+) {
   const { names, rows, design } = model
   const { estimator } = spec
   for (const cuts of fit.fits[0].cuts)
@@ -333,7 +339,7 @@ function output(spec: Specification, model: ReturnType<typeof compile>, fit: Fit
      *
      * 残差矩阵、解的恰当性及适用的得分检验。
      */
-    diagnostics: diagnostics(fit, sample, names, estimator),
+    diagnostics: diagnostics(fit, sample, names, estimator, scoreTests),
   }
 }
 
@@ -343,7 +349,7 @@ function output(spec: Specification, model: ReturnType<typeof compile>, fit: Fit
  * 单个模型的参数估计、拟合及诊断。
  * @useDeclaredType
  */
-export type SemFit = ReturnType<typeof output>
+export type SemFit = ReturnType<typeof semOutput>
 
 /**
  * Models fitted to one sample and pairwise changes in fit.
@@ -387,13 +393,13 @@ export function* compareSemPlan(source: Source, models: readonly SemModel[]): Pl
         'Models must use the same observed variables, estimator and mean structure.',
       ),
     )
-  const { sample, fit } = yield* prepare(source, specs[0])
+  const { sample, fit } = yield* prepareSemData(source, specs[0])
   const fits: Fit[] = []
   const results = specs.map((spec) => {
     const model = compile(spec, variables, sample)
     const fitted = fit(model)
     fits.push(fitted)
-    return output(spec, model, fitted, sample)
+    return semOutput(spec, model, fitted, sample)
   })
   return {
     models: results,
