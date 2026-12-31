@@ -15,6 +15,7 @@ import models
 import ordinal
 import reliability
 import structural
+import wlsmv
 from common import bench, folder, results
 from mpmath import mp
 
@@ -88,3 +89,4 @@ if __name__ == "__main__":
         assert not refs.keys() & batch.keys()
         refs.update(batch)
     write(refs)
+    wlsmv.check()

@@ -2,7 +2,6 @@ import { tx } from '../../locale.ts'
 import type { Compute } from '../compute.ts'
 import { z2p } from '../distribution/z.ts'
 import { dot, symmetric, zeros } from '../matrix.ts'
-import { bounded } from '../optimize.ts'
 import {
   cells,
   density,
@@ -90,55 +89,77 @@ function mixedPair(x: OrdinalColumn, cut: Influence[], centered: Float64Array, v
     z = centered.map((v) => v / sd),
     n = z.length,
     t = x.thresholds
-  const loss = (r: number) => {
-    const v = Math.sqrt(1 - r * r)
-    let sum = 0
-    for (let i = 0; i < n; i++) {
-      const k = x.codes[i]
-      const hi = k === t.length ? 1 : z2p((t[k] - r * z[i]) / v)
-      const lo = k === 0 ? 0 : z2p((t[k - 1] - r * z[i]) / v)
-      sum -= Math.log(Math.max(hi - lo, Number.EPSILON))
-    }
-    return sum
-  }
-  const rho = bounded(loss, -0.999, 0.999, 1e-10),
-    v = Math.sqrt(1 - rho * rho)
   const influence = new Float64Array(n),
     weights = t.map(() => 0)
-  let info = 0,
-    location = 0,
+  let location = 0,
     spread = 0
-  for (let i = 0; i < n; i++) {
-    const k = x.codes[i]
-    let prob = k === t.length ? 1 : 0,
-      dp = 0,
-      dr = 0,
-      dz = 0,
-      dpz = 0
-    const bounds = []
-    for (const j of [k - 1, k])
-      if (j >= 0 && j < t.length) {
-        const y = (t[j] - rho * z[i]) / v
-        const gy = (rho * t[j] - z[i]) / v ** 3
-        const sign = j === k ? 1 : -1,
-          f = sign * density(y)
-        prob += sign * z2p(y)
-        dp += f * gy
-        dr += f * (t[j] / v ** 3 + (3 * rho * gy) / v ** 2 - y * gy ** 2)
-        dz -= (f * rho) / v
-        dpz += f * (-1 / v ** 3 + ((y * rho) / v) * gy)
-        bounds.push({ j, y, gy, f })
-      }
-    prob = Math.max(Number.EPSILON, prob)
-    const score = dp / prob
-    info += score ** 2 - dr / prob
-    for (const { j, y, gy, f } of bounds)
-      weights[j] += (f * ((score + y * gy) / v - rho / v ** 3)) / prob
-    const h = (score * dz - dpz) / prob
-    location -= h / sd
-    spread -= (h * z[i]) / (2 * variance)
-    influence[i] = score * n
+  function evaluate(r: number, collect = false) {
+    const v = Math.sqrt(1 - r * r),
+      cube = v ** 3
+    let sum = 0,
+      info = 0
+    for (let i = 0; i < n; i++) {
+      const k = x.codes[i]
+      const a = k === 0 ? -Infinity : (t[k - 1] - r * z[i]) / v
+      const b = k === t.length ? Infinity : (t[k] - r * z[i]) / v
+      // Subtract upper tails when both limits lie above the mean.
+      const prob = a > 0 ? z2p(-a) - z2p(-b) : z2p(b) - z2p(a)
+      if (!(prob > 0)) return
+      const fa = density(a) / prob,
+        fb = density(b) / prob
+      const da = k === 0 ? 0 : (r * t[k - 1] - z[i]) / cube
+      const db = k === t.length ? 0 : (r * t[k] - z[i]) / cube
+      const score = fb * db - fa * da
+      const second =
+        (k === t.length ? 0 : fb * (t[k] / cube - b * db * db)) -
+        (k === 0 ? 0 : fa * (t[k - 1] / cube - a * da * da)) +
+        (3 * r * score) / (v * v)
+      sum += score
+      info += score * score - second
+      if (!collect) continue
+      const left = k === 0 ? 0 : fa * ((score + a * da) / v - r / cube)
+      const right = k === t.length ? 0 : fb * ((score + b * db) / v - r / cube)
+      if (k > 0) weights[k - 1] -= left
+      if (k < t.length) weights[k] += right
+      const h = (fb - fa) / v - r * (right - left)
+      location -= h / sd
+      spread -= (h * z[i]) / (2 * variance)
+      influence[i] = score * n
+    }
+    return { sum, info }
   }
+
+  // Likelihood values round to a plateau before its derivative reaches zero.
+  // Bracket the score root and bisect when a Newton step would leave the interval.
+  const bound = 0.999
+  let low = -bound,
+    high = bound,
+    rho = 0,
+    converged = false
+  for (let iter = 0; iter < 64; iter++) {
+    const result = evaluate(rho)
+    if (!result) {
+      if (rho > 0) high = rho
+      else low = rho
+      rho = (low + high) / 2
+      continue
+    }
+    const { sum, info } = result
+    if (sum > 0) low = rho
+    else high = rho
+    const next = Math.max(-bound, Math.min(bound, rho + sum / info))
+    if (info > 0 && Number.isFinite(info) && Math.abs(next - rho) < 1e-15) {
+      converged = true
+      break
+    }
+    rho = info > 0 && next > low && next < high ? next : (low + high) / 2
+  }
+  const result = converged && evaluate(rho, true)
+  if (!result)
+    throw new Error(
+      tx('无法估计有序题与连续变量的相关', 'Could not estimate the polyserial correlation'),
+    )
+  const { info } = result
   for (let i = 0; i < n; i++) {
     const dv = centered[i] ** 2 - variance
     let value = influence[i] - location * centered[i] - spread * dv

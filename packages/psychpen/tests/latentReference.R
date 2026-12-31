@@ -46,15 +46,16 @@ add <- function(id, data, sizes, estimator = "MLR", group = NULL, steps = intege
   cases[[length(cases)+1L]] <<- list(id=id,params=params,groups=inputs,expected=output)
 }
 
-practice <- read.csv(text = system2("node", "tests/fixtures/practice.ts", stdout = TRUE))
-x <- as.matrix(practice[17:24])
-g <- match(practice$组别,c("对照组","训练组"))
+bfi <- read.csv("benchmarks/datasets/bfi.csv")
+complete <- na.omit(bfi[c(paste0("N",1:4), paste0("E",1:4), "gender", "age", "education")])
+x <- as.matrix(complete[1:8])
+g <- complete$gender
 for (est in c("ML","MLR")) {
   add(paste(est,"one"),x,c(4,4),est)
   add(paste(est,"group"),x[-1,],c(4,4),est,g[-1],1:3)
   y <- x
-  y[seq(1,240,11),4] <- NA
-  y[seq(2,240,7),6] <- NA
+  y[seq(1,nrow(x),11),4] <- NA
+  y[seq(2,nrow(x),7),6] <- NA
   add(paste(est,"fiml"),y,c(4,4),est)
   add(paste(est,"group fiml"),y,c(4,4),est,g,1:3)
 }
@@ -103,6 +104,6 @@ raw[seq(2,n,9),7] <- NA
 add("residual and fiml",raw,c(3,3,3),"MLR",paths=chain,exo=10,residuals=matrix(c(1,2),1),effects=list(list(c(1,2))))
 ordered <- matrix(findInterval(items,c(-.65,-.1,.56)),n)
 add("ordinal SEM",ordered,c(3,3,3),"WLSMV",paths=chain,exo=10,effects=list(list(c(1,2))))
-add("mixed SEM",cbind(x,practice$投入,practice$支持),c(4,4),"WLSMV",
+add("mixed SEM",cbind(x,complete$education,complete$age),c(4,4),"WLSMV",
   paths=rbind(c(11,10),c(12,11),c(9,12),c(9,10)),exo=10,effects=list(list(c(1,2,3)),list(c(1,2,3),4)))
 cat(jsonlite::toJSON(cases,auto_unbox=TRUE,digits=15,na="null"))

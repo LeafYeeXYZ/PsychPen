@@ -73,13 +73,21 @@ for (const fixture of fixtures) {
         : label === 'refinedMeans' || label === 'bootstrap'
           ? 1e-5
           : 1e-4
-    check(
-      label,
-      values.flat(),
-      typeof target === 'number' ? [target] : target.flat(),
-      tolerance,
-      id + ' ' + key,
-    )
+    const observed = values.flat()
+    const expectedValues = typeof target === 'number' ? [target] : target.flat()
+    check(label, observed, expectedValues, tolerance, id + ' ' + key)
+    if (['fit', 'single', 'step'].includes(label)) {
+      // CFA prepends the fit status to the chi-square, df and p-value.
+      const i = 'steps' in actual ? 3 : 2
+      const p = expectedValues[i]
+      if (
+        p !== null &&
+        p > 0 &&
+        p < 1e-8 &&
+        !(Math.abs(Math.log(observed[i]) / Math.log(p) - 1) <= tolerance)
+      )
+        throw Error([id, key, 'log(p)', observed[i], p].join(' '))
+    }
   }
 }
 console.log(fixtures.length + ' 个模型，' + steps + ' 层等价性约束')

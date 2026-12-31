@@ -181,7 +181,8 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
   const result = minimize(model.initial, objective(samples, model, n), {
     metric: metric(samples, model, n),
     iterations: 800,
-    tolerance: 1e-12,
+    // Continuous paths can amplify gradient error in small standardized indirect effects.
+    tolerance: data.p > data.ordinal ? 1e-14 : 1e-12,
   })
   if (!result.converged)
     throw new Error(
