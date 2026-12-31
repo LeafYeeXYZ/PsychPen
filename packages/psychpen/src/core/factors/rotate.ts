@@ -12,6 +12,7 @@ import {
   zeros,
   type Matrix,
 } from '../matrix.ts'
+import { threads, type Input, type Phase } from '../parallel/jobs.ts'
 
 /**
  * Choose a rotation for the loading matrix or retain the unrotated solution.
@@ -157,12 +158,39 @@ function projected(a: Matrix, method: Criterion, start: Matrix, refine = false) 
   )
 }
 
-function bestStart(a: Matrix, method: Criterion, normal: () => number) {
+export type RotationJob = { kind: 'rotation'; load: Matrix; method: Criterion }
+
+function trial(a: Matrix, method: Criterion, start: Matrix) {
+  let solution
+  try {
+    solution = projected(a, method, start)
+  } catch {
+    return
+  }
+  let simple = 0,
+    score = 0
+  for (const row of solution.load) {
+    const squares = row.map((v) => v * v)
+    for (const v of row) if (Math.abs(v) < 0.15) simple++
+    score += sum(squares) ** 2 / (dot(squares, squares) || 1)
+  }
+  return { simple, score, t: solution.t }
+}
+
+function unpack(values: Float64Array, k: number) {
+  return matrix(k, k, (i, j) => values[i * k + j])
+}
+
+export function rotationTask({ load, method }: RotationJob) {
+  return (input: Input) => {
+    const fit = trial(load, method, unpack(new Float64Array(input), load[0].length))
+    return fit ? new Float64Array([fit.simple, fit.score, ...fit.t.flat()]) : new Float64Array()
+  }
+}
+
+export function* bestStart(a: Matrix, method: Criterion, normal: () => number, available: number) {
   const k = a[0].length
-  let best: ReturnType<typeof projected> | undefined
-  let count = -1,
-    complexity = Infinity
-  for (let b = 0; b < 20; b++) {
+  function initial(b: number) {
     const cols: Matrix = []
     for (let j = 0; j < k; j++) {
       const v = Array.from({ length: k }, normal)
@@ -173,24 +201,52 @@ function bestStart(a: Matrix, method: Criterion, normal: () => number) {
       const length = Math.sqrt(dot(v, v))
       cols.push(v.map((x) => x / length))
     }
-    let solution
-    try {
-      solution = projected(a, method, b === 0 ? identity(k) : transpose(cols))
-    } catch {
-      continue
+    return b === 0 ? identity(k) : transpose(cols)
+  }
+  const attempts = 20
+  let best: ReturnType<typeof trial>
+  let winner = Infinity
+  function collect(b: number, fit: ReturnType<typeof trial>) {
+    if (!fit) return
+    // Preserve the first successful start in a tie regardless of reply order.
+    if (
+      !best ||
+      fit.simple > best.simple ||
+      (fit.simple === best.simple &&
+        (fit.score < best.score || (fit.score === best.score && b < winner)))
+    ) {
+      best = fit
+      winner = b
     }
-    let simple = 0,
-      score = 0
-    for (const row of solution.load) {
-      const squares = row.map((v) => v * v)
-      for (const v of row) if (Math.abs(v) < 0.15) simple++
-      score += sum(squares) ** 2 / (dot(squares, squares) || 1)
-    }
-    if (simple > count || (simple === count && score < complexity)) {
-      best = solution
-      count = simple
-      complexity = score
-    }
+  }
+  // The coordinator builds each orthogonal starting matrix in stream order.
+  const workers =
+    threads(
+      Math.max(available + 1, (a.length * k * k) / 4000),
+      128 * k * (k + a.length),
+      attempts + 1,
+    ) - 1
+  if (workers < 2 || k < 3) {
+    for (let b = 0; b < attempts; b++) collect(b, trial(a, method, initial(b)))
+  } else {
+    let index = 0
+    yield {
+      workers,
+      model: { kind: 'rotation', load: a, method },
+      next() {
+        if (index === attempts) return
+        const b = index++
+        const start = initial(b)
+        return {
+          input: new Float64Array(start.flat()).buffer,
+          finish(result) {
+            if (!(result instanceof Float64Array)) collect(b, trial(a, method, start))
+            else if (result.length)
+              collect(b, { simple: result[0], score: result[1], t: unpack(result.subarray(2), k) })
+          },
+        }
+      },
+    } satisfies Phase
   }
   if (!best)
     throw new Error(
@@ -202,12 +258,11 @@ function bestStart(a: Matrix, method: Criterion, normal: () => number) {
   return best.t
 }
 
-function transform(a: Matrix, rotation: Rotation, normal?: () => number) {
+function transform(a: Matrix, rotation: Rotation, start?: Matrix) {
   const k = a[0].length
   if (k === 1 || rotation === 'none') return { load: a, phi: identity(k) }
   if (rotation === 'oblimin' || rotation === 'geominQ') {
-    const start = normal ? bestStart(a, rotation, normal) : identity(k)
-    const { load, t } = projected(a, rotation, start, true)
+    const { load, t } = projected(a, rotation, start ?? identity(k), true)
     return { load, phi: gram(transpose(t)) }
   }
   const lengths = a.map((row) => Math.sqrt(dot(row, row)) || 1)
@@ -226,8 +281,8 @@ function transform(a: Matrix, rotation: Rotation, normal?: () => number) {
   return { load, phi }
 }
 
-export function rotate(a: Matrix, rotation: Rotation, normal?: () => number) {
-  const result = transform(a, rotation, normal)
+export function rotate(a: Matrix, rotation: Rotation, start?: Matrix) {
+  const result = transform(a, rotation, start)
   const signs = transpose(result.load).map((col) => (sum(col) < 0 ? -1 : 1))
   const structure = transpose(multiply(result.load, result.phi))
   const contribution = transpose(result.load).map((col, i) => dot(col, structure[i]))

@@ -23,17 +23,22 @@ export function* resample(
   limit: number,
   progress?: (used: number, attempts: number, valid: boolean) => void,
 ): Plan<{ used: number; attempts: number }> {
-  const n = model.columns[0].length,
-    p = model.columns.length
+  const n = model.kind === 'sem' ? model.n : model.columns[0].length,
+    p = model.kind === 'sem' ? model.groups[0].length : model.columns.length
   const total = draws[0].length,
     width = draws.length
-  const size = Math.max(1, Math.min(64, Math.floor(1024 ** 2 / (4 * n + 8 * width))))
-  // One thread consumes the original random stream. QR work grows with the predictor count.
+  const refit = model.kind === 'sem' ? model.refit : undefined
+  const k = refit?.model.k ?? 0
+  // A resample can only reuse or omit the original FIML patterns. Each stores a covariance matrix.
+  const extra = refit ? 48 * k * k + 16 * refit.patterns * p * p : 0
+  const size = Math.max(1, Math.min(k ? 16 : 64, Math.floor(1024 ** 2 / (4 * n + 8 * width))))
+  // The coordinator consumes the original stream. SEM refits also iterate over a
+  // dense parameter metric, so even a small sample can justify parallelism.
   const weight =
-    model.kind === 'multiple' || model.kind === 'conditional' ? Math.max(1, (p * p) / 16) : 1
+    model.kind === 'simple' || model.kind === 'statistic' ? 1 : Math.max(1, (p * p) / 16)
   const count = threads(
-    (n * total * weight) / rowsPerThread,
-    8 * n * (6 * p + size) + 16 * size * width,
+    ((n * weight + (k * k * p) / 2) * total) / rowsPerThread,
+    8 * n * (6 * p + size) + 16 * size * width + extra,
     total / size,
   )
   let used = 0,

@@ -24,7 +24,7 @@ import {
   type Model,
 } from './model.ts'
 import { checkDf } from './normal.ts'
-import { ordinalSample, type OrdinalSample } from './ordinalSample.ts'
+import { ordinalSamplePlan, type OrdinalSample } from './ordinalSample.ts'
 
 function predicted(s: OrdinalSample, group: Design, fit: Implied, k: number) {
   const { cov, mean, cuts } = fit
@@ -151,8 +151,14 @@ function inference(samples: OrdinalSample[], deltas: Matrix[], n: number, k: num
   return { trace, trace2, h, j, inv }
 }
 
-export function ordinalContext(data: Data) {
-  const samples = data.data.map((cols) => ordinalSample(cols, data.ordinal, data.data.length))
+export function* ordinalContext(data: Data) {
+  const samples: OrdinalSample[] = []
+  for (const cols of data.data)
+    samples.push(yield* ordinalSamplePlan(cols, data.ordinal, data.data.length))
+  return context(data, samples)
+}
+
+function context(data: Data, samples: OrdinalSample[]) {
   let raw = 0,
     df = 0,
     trace2 = 0
@@ -169,7 +175,7 @@ export function ordinalContext(data: Data) {
   return { data, samples, baseline }
 }
 
-export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalContext>, step = 0) {
+export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof context>, step = 0) {
   const { samples, data } = ctx,
     n = data.n
   const model = design(input, samples, step),

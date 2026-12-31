@@ -1,14 +1,20 @@
+import type { FactorJob } from '../factors/parallel.ts'
+import type { SemJob } from '../latent/bootstrap.ts'
+import type { OrdinalJob } from '../latent/ordinalSample.ts'
 import type { ConditionalJob } from '../mediation/conditional.ts'
 import type { MultipleJob } from '../mediation/multiple.ts'
 import type { Fit } from '../profiles.ts'
 
 export type Resampling =
+  | SemJob
   | ({ kind: 'multiple'; columns: Float64Array[] } & Omit<MultipleJob, 'groups' | 'seed' | 'B'>)
   | ({ kind: 'conditional' } & Pick<ConditionalJob, 'columns' | 'first' | 'probes'>)
   | { kind: 'simple'; columns: number[][] }
   | { kind: 'statistic'; columns: number[][]; statistic: number }
 
 export type Model =
+  | FactorJob
+  | OrdinalJob
   | Resampling
   | { kind: 'profiles'; columns: Float64Array[]; k: number; varying: boolean }
 // Pass raw buffers to avoid per-element serialization in worker_threads adapters.

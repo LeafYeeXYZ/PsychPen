@@ -7,14 +7,38 @@ import {
   density,
   ordinalColumn,
   pairCounts,
+  pairPlan,
+  pairTask,
   polychoric,
+  polychoricSolver,
   type OrdinalColumn,
+  type PairJob,
 } from '../ordinal.ts'
+import { threads, type Input, type Phase, type Plan } from '../parallel/jobs.ts'
+import { runSync } from '../parallel/sync.ts'
 import { wasm } from '../wasm.ts'
 import type { Columns, Edge } from './data.ts'
 import { sequence } from './model.ts'
 
-type Fill = (start: number, out: Float64Array) => void
+type Influence =
+  | { codes: Uint8Array; byLevel: number[] }
+  | { x: Uint8Array; y: Uint8Array; table: number[][] }
+  | { values: Float64Array }
+  | { x: Float64Array; y: Float64Array; offset: number }
+
+function fill(column: Influence, start: number, out: Float64Array) {
+  if ('values' in column) out.set(column.values.subarray(start, start + out.length))
+  else if ('codes' in column) {
+    const { codes, byLevel } = column
+    for (let r = 0; r < out.length; r++) out[r] = byLevel[codes[start + r]]
+  } else if ('table' in column) {
+    const { x, y, table } = column
+    for (let r = 0; r < out.length; r++) out[r] = table[x[start + r]][y[start + r]]
+  } else {
+    const { x, y, offset } = column
+    for (let r = 0; r < out.length; r++) out[r] = x[start + r] * y[start + r] - offset
+  }
+}
 
 function cutInfluence(x: OrdinalColumn) {
   return x.thresholds.map((t, k) => {
@@ -24,15 +48,12 @@ function cutInfluence(x: OrdinalColumn) {
     const below = (1 - p) / f,
       above = -p / f
     const byLevel = x.counts.map((_, level) => (level <= k ? below : above))
-    const fill: Fill = (start, out) => {
-      for (let r = 0; r < out.length; r++) out[r] = byLevel[x.codes[start + r]]
-    }
-    return { byLevel, fill }
+    return { byLevel, codes: x.codes }
   })
 }
 
-type Influence = ReturnType<typeof cutInfluence>[number]
-function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Influence[], right: Influence[]) {
+type Cut = ReturnType<typeof cutInfluence>[number]
+function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Cut[], right: Cut[]) {
   const freq = pairCounts(x, y)
   if (freq.length === 2 && freq[0].length === 2 && freq.flat().filter((z) => !z).length >= 2)
     throw new Error(
@@ -77,14 +98,11 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Influence[], righ
       for (let k = 0; k < b.length; k++) value -= b[k] * right[k].byLevel[j]
       table[i][j] = value / info
     }
-  const influence: Fill = (start, out) => {
-    for (let r = 0; r < out.length; r++) out[r] = table[x.codes[start + r]][y.codes[start + r]]
-  }
-  return { value: rho, influence }
+  return { value: rho, table }
 }
 
 // Polyserial likelihood uses the probability between adjacent thresholds given the continuous value.
-function mixedPair(x: OrdinalColumn, cut: Influence[], centered: Float64Array, variance: number) {
+function mixedPair(x: OrdinalColumn, cut: Cut[], centered: Float64Array, variance: number) {
   const sd = Math.sqrt(variance),
     z = centered.map((v) => v / sd),
     n = z.length,
@@ -166,14 +184,20 @@ function mixedPair(x: OrdinalColumn, cut: Influence[], centered: Float64Array, v
     for (let j = 0; j < t.length; j++) value -= weights[j] * cut[j].byLevel[x.codes[i]]
     influence[i] = (sd * value) / info + (rho * dv) / (2 * sd)
   }
-  return { value: rho * sd, influence: copyPanel(influence) }
+  return { value: rho * sd, scores: influence }
 }
 
-function copyPanel(col: Float64Array): Fill {
-  return (start, out) => out.set(col.subarray(start, start + out.length))
+function wlsSolver(
+  { items, centered, variance }: Extract<PairJob, { mode: 'wls' }>,
+  inf = items.map(cutInfluence),
+) {
+  return (i: number, j: number) =>
+    i < items.length
+      ? orderedPair(items[i], items[j], inf[i], inf[j])
+      : mixedPair(items[j], inf[j], centered[i - items.length], variance[i - items.length])
 }
 
-function plan(columns: Columns, count: number, groups: number) {
+function* plan(columns: Columns, count: number, groups: number) {
   const p = columns.length,
     n = columns[0].length,
     items = columns.slice(0, count).map(ordinalColumn)
@@ -196,37 +220,38 @@ function plan(columns: Columns, count: number, groups: number) {
   for (let i = 0; i < p; i++) cov[i][i] = i < count ? 1 : dot(dev[i], dev[i]) / n
   const continuous = sequence(p - count, count)
   const inf = items.map(cutInfluence)
-  const vectors: Fill[] = [
-    ...inf.flat().map((c) => c.fill),
-    ...dev.slice(count).map(copyPanel),
-    ...continuous.map<Fill>((i) => (start, out) => {
-      for (let r = 0; r < out.length; r++) out[r] = dev[i][start + r] ** 2 - cov[i][i]
-    }),
+  const centered = dev.slice(count)
+  const vectors: Influence[] = [
+    ...inf.flat(),
+    ...centered.map((values) => ({ values })),
+    ...continuous.map((i) => ({ x: dev[i], y: dev[i], offset: cov[i][i] })),
   ]
   const pairs: Edge[] = []
-  for (let j = 0; j < p; j++)
+  const base = vectors.length
+  const model: PairJob = {
+    kind: 'ordinal',
+    mode: 'wls',
+    items,
+    centered,
+    variance: continuous.map((i) => cov[i][i]),
+  }
+  yield* pairPlan(model, wlsSolver(model, inf), (i, j, k, pair) => {
+    pairs[k] = [i, j]
+    cov[i][j] = cov[j][i] = pair.value
+    if (pair.table) vectors[base + k] = { x: items[i].codes, y: items[j].codes, table: pair.table }
+    else if (pair.scores) vectors[base + k] = { values: pair.scores }
+  })
+  for (let j = count; j < p; j++)
     for (let i = j + 1; i < p; i++) {
       pairs.push([i, j])
-      if (i < count || j < count) {
-        const pair =
-          i < count
-            ? orderedPair(items[i], items[j], inf[i], inf[j])
-            : mixedPair(items[j], inf[j], dev[i], cov[i][i])
-        cov[i][j] = cov[j][i] = pair.value
-        vectors.push(pair.influence)
-      } else {
-        cov[i][j] = cov[j][i] = dot(dev[i], dev[j]) / n
-        vectors.push((start, out) => {
-          for (let r = 0; r < out.length; r++)
-            out[r] = dev[i][start + r] * dev[j][start + r] - cov[i][j]
-        })
-      }
+      cov[i][j] = cov[j][i] = dot(dev[i], dev[j]) / n
+      vectors.push({ x: dev[i], y: dev[j], offset: cov[i][j] })
     }
   return { mean, cov, n, cuts, pairs, continuous, vectors, q }
 }
 
-type Plan = ReturnType<typeof plan>
-function finish({ mean, cov, n, cuts, pairs, continuous, q }: Plan, sums: Float64Array) {
+type Sample = ReturnType<typeof plan> extends Plan<infer T> ? T : never
+function finish({ mean, cov, n, cuts, pairs, continuous, q }: Sample, sums: Float64Array) {
   const gamma = symmetric(q, (i, j) => sums[(i * (i + 1)) / 2 + j] / n)
   const weights = gamma.map((r, i) => 1 / r[i])
   if (!weights.every((v) => v > 0 && Number.isFinite(v)))
@@ -272,34 +297,99 @@ function accumulator(q: number) {
   return { sums, add }
 }
 
-export function ordinalSample(columns: Columns, count: number, groups: number) {
-  const task = plan(columns, count, groups)
-  const { n, q, vectors } = task
-  const { sums, add } = accumulator(q)
-  // Fill each panel directly in linear memory. Only two columns need interleaving.
-  const width = Math.min(n, 8192, Math.floor(4_194_304 / q))
+type GramJob = { kind: 'ordinal'; mode: 'gram'; vectors: Influence[]; n: number; width: number }
+export type OrdinalJob = PairJob | GramJob
+
+function gramTask({ n, width, vectors }: GramJob) {
+  const q = vectors.length
+  const length = (q * (q + 1)) / 2
   const pair = 8 * (width * q + ((width * q) % 2))
   const out = pair + width * 16
-  const kernel =
-    n * q * q >= 1_000_000 ? wasm(gramKernel, out + sums.byteLength, 'gram') : undefined
+  const kernel = n * q * q >= 1_000_000 ? wasm(gramKernel, out + length * 8, 'gram') : undefined
   const block = kernel
     ? new Float64Array(kernel.memory.buffer, kernel.base, width * q)
     : new Float64Array(width * q)
-  const partial = kernel && new Float64Array(kernel.memory.buffer, kernel.base + out, sums.length)
+  const partial = kernel
+    ? new Float64Array(kernel.memory.buffer, kernel.base + out, length)
+    : new Float64Array(length)
   const buffers = vectors.map((_, j) => block.subarray(j * width, (j + 1) * width))
-  for (let start = 0; start < n; start += width) {
+  return (start: number) => {
     const size = Math.min(width, n - start)
     const rows = size === width ? buffers : buffers.map((a) => a.subarray(0, size))
-    for (let j = 0; j < q; j++) vectors[j](start, rows[j])
-    if (kernel && partial) {
+    for (let j = 0; j < q; j++) fill(vectors[j], start, rows[j])
+    if (kernel) {
       kernel.gram(kernel.base, kernel.base + pair, kernel.base + out, size, width, q)
-      for (let t = 0; t < sums.length; t++) add(t, partial[t])
     } else {
       for (let i = 0, t = 0; i < q; i++)
-        for (let j = 0; j <= i; j++) add(t++, influenceProduct(rows[i], rows[j]))
+        for (let j = 0; j <= i; j++) partial[t++] = influenceProduct(rows[i], rows[j])
     }
+    return partial
+  }
+}
+
+export function ordinalTask(model: OrdinalJob) {
+  if (model.mode !== 'gram')
+    return pairTask(model, model.mode === 'wls' ? wlsSolver(model) : polychoricSolver(model))
+  const run = gramTask(model)
+  // Do not clone the whole Wasm heap into the message.
+  return (input: Input) => run(new Uint32Array(input)[0]).slice()
+}
+
+export function* ordinalSamplePlan(columns: Columns, count: number, groups: number) {
+  const task = yield* plan(columns, count, groups)
+  const { n, q, vectors } = task
+  const { sums, add } = accumulator(q)
+  const width = Math.min(n, 8192, Math.floor(4_194_304 / q))
+  const model: GramJob = { kind: 'ordinal', mode: 'gram', vectors, n, width }
+  const panels = Math.ceil(n / width)
+  // Include column codes, lookup tables, continuous scores, model copies and pending replies.
+  const bytes = n * (count + 8 * task.continuous.length * (count + 1)) + q * 1024
+  const workers = threads(
+    (n * q * q) / 1_000_000_000,
+    2 * bytes + width * (q + 2) * 8 + (panels + 2) * sums.byteLength,
+    panels,
+  )
+  function merge(partial: Float64Array) {
+    for (let t = 0; t < sums.length; t++) add(t, partial[t])
+  }
+  if (workers === 1) {
+    const run = gramTask(model)
+    for (let start = 0; start < n; start += width) merge(run(start))
+  } else {
+    let start = 0,
+      read = 0
+    const ready = new Map<number, Float64Array>()
+    let local: ReturnType<typeof gramTask> | undefined
+    yield {
+      model,
+      workers,
+      next() {
+        if (start >= n) return
+        const offset = start
+        start += width
+        return {
+          input: new Uint32Array([offset]).buffer,
+          finish(result) {
+            ready.set(
+              offset,
+              result instanceof Float64Array ? result : (local ??= gramTask(model))(offset).slice(),
+            )
+            // Preserve compensated sums in the original row order even after local replay.
+            for (let partial = ready.get(read); partial; partial = ready.get(read)) {
+              merge(partial)
+              ready.delete(read)
+              read += width
+            }
+          },
+        }
+      },
+    } satisfies Phase
   }
   return finish(task, sums)
+}
+
+export function ordinalSample(columns: Columns, count: number, groups: number) {
+  return runSync(ordinalSamplePlan(columns, count, groups))
 }
 
 export type OrdinalSample = ReturnType<typeof ordinalSample>

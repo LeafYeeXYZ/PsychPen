@@ -1,4 +1,6 @@
 import { tx } from '../../locale.ts'
+import type { Plan } from '../parallel/jobs.ts'
+import { runSync } from '../parallel/sync.ts'
 import { bootstrap } from './bootstrap.ts'
 import { standardize, type CfaInput, type SemInput, type LatentInput } from './data.ts'
 import { likelihoodDifference } from './measures.ts'
@@ -15,11 +17,12 @@ export type { CfaInput, SemInput, LatentInput } from './data.ts'
  * @inline
  */
 type Progress = (label: string) => void
+type Result<T> = T extends Plan<infer R> ? R : never
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
-function prepare(input: LatentInput) {
+function* prepare(input: LatentInput) {
   const data = standardize(input)
   if (input.estimator === 'WLSMV') {
-    const ctx = ordinalContext(data)
+    const ctx = yield* ordinalContext(data)
     return {
       data,
       samples: ctx.samples,
@@ -51,7 +54,7 @@ function row(fit?: ModelFit) {
   return fit ? [fit.proper ? 2 : 1, ...fit.stats] : [0, ...Array<number>(11).fill(NaN)]
 }
 
-function cfa(input: CfaInput, progress: Progress) {
+function* cfa(input: CfaInput, progress: Progress) {
   if (input.meanStructure !== undefined) {
     if (typeof input.meanStructure !== 'boolean' || input.estimator === 'WLSMV')
       throw new RangeError(
@@ -65,7 +68,7 @@ function cfa(input: CfaInput, progress: Progress) {
         tx('多组 CFA 和 FIML 需要均值结构', 'Multigroup CFA and FIML require a mean structure.'),
       )
   }
-  const { data, samples, fit } = prepare(input)
+  const { data, samples, fit } = yield* prepare(input)
   const target = fit(input)
   const { loadings, covariances } = coefficients(target, data, true)
   const quality = measurementQuality(target, input.sizes, samples, loadings)
@@ -171,8 +174,8 @@ function cfa(input: CfaInput, progress: Progress) {
   }
 }
 
-function sem(input: SemInput, progress: Progress) {
-  const { data, samples, fit } = prepare(input)
+function* sem(input: SemInput, progress: Progress) {
+  const { data, samples, fit } = yield* prepare(input)
   const target = fit(input)
   if (!target.proper)
     throw new Error(
@@ -189,7 +192,7 @@ function sem(input: SemInput, progress: Progress) {
     const equal = optional(() => fit(input, 1))
     if (equal?.proper) lrt = optional(() => comparison(target, equal))
   }
-  const boot = input.B ? bootstrap(input, data, target, progress) : undefined
+  const boot = input.B ? yield* bootstrap(input, data, target, samples, progress) : undefined
   return {
     /**
      * Number of observations retained in each group.
@@ -230,7 +233,7 @@ function sem(input: SemInput, progress: Progress) {
  * 2 为恰当解，1 为不恰当解，0 为拟合失败。
  * @useDeclaredType
  */
-export type CfaResult = ReturnType<typeof cfa>
+export type CfaResult = Result<ReturnType<typeof cfa>>
 /**
  * SEM fit, coefficients, effects and group comparisons. Result indices start at 1.
  * Each row of `paths` or `effects` lists the group and term indices, estimate, standard error,
@@ -241,7 +244,7 @@ export type CfaResult = ReturnType<typeof cfa>
  * z 值、p 值、95% 置信区间上下限和标准化估计值。
  * @useDeclaredType
  */
-export type SemResult = ReturnType<typeof sem>
+export type SemResult = Result<ReturnType<typeof sem>>
 
 /**
  * Fit the measurement model prepared by `prepareCfa` and run the requested invariance tests.
@@ -261,11 +264,18 @@ export function latentModel(input: SemInput, progress?: Progress): SemResult
  * 按 `input.kind` 拟合 CFA 或 SEM。可传入回调函数接收进度提示。
  */
 export function latentModel(input: LatentInput, progress?: Progress): CfaResult | SemResult
-export function latentModel(input: LatentInput, progress: Progress = () => {}) {
+export function latentModel(input: LatentInput, progress?: Progress) {
+  return runSync(latentPlan(input, progress))
+}
+
+export function* latentPlan(
+  input: LatentInput,
+  progress: Progress = () => {},
+): Plan<CfaResult | SemResult> {
   progress(
     input.estimator === 'WLSMV'
       ? tx('估计阈值与有序题相关', 'Estimating thresholds and ordinal correlations')
       : tx('估计模型与样本矩', 'Estimating the model and sample moments'),
   )
-  return input.kind === 'cfa' ? cfa(input, progress) : sem(input, progress)
+  return input.kind === 'cfa' ? yield* cfa(input, progress) : yield* sem(input, progress)
 }

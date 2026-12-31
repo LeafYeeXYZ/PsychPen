@@ -3,11 +3,13 @@ import { quantile, sum } from '../base.ts'
 import { c2p } from '../distribution/c.ts'
 import { deviance } from '../distribution/utils.ts'
 import { cholesky, correlation, dot, eigen, gram, multiply, spd, type Matrix } from '../matrix.ts'
-import { polyMatrix } from '../ordinal.ts'
+import { polyMatrixPlan } from '../ordinal.ts'
+import { runSync } from '../parallel/sync.ts'
 import { normalSampler } from '../random.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
 import { defaultOmega, possibleFactors } from './options.ts'
-import { rotate, type Rotation } from './rotate.ts'
+import { simulations } from './parallel.ts'
+import { bestStart, rotate, type Rotation } from './rotate.ts'
 
 /**
  * Complete item columns and settings for exploratory factor analysis.
@@ -190,31 +192,34 @@ function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number, lower: Matr
  * `items` 每行依次给出一道题的取样适切性、共同度、独特性和因子载荷。
  */
 export function exploratory(input: FactorInput, progress?: (message: string) => void) {
+  return runSync(factorPlan(input, progress))
+}
+
+export function* factorPlan(input: FactorInput, progress?: (message: string) => void) {
   const { columns, ordinal, iterations, seed, extraction, rotation, compare, requested } = input
   const p = columns.length,
     n = columns[0].length
-  const r = ordinal ? polyMatrix(columns) : correlation(columns)
+  const r = ordinal ? yield* polyMatrixPlan(columns) : correlation(columns)
   const pc = checkMatrix(r)
   const { kmo, msa, nullFit, lower } = adequacy(r)
   const chi = nullFit * (n - 1 - (2 * p + 5) / 6),
     df = (p * (p - 1)) / 2
   const observed = commonRoots(r)
-  const normal = normalSampler(seed)
-  const reference = columns.map(() => new Float64Array(iterations))
-  const sample = columns.map(() => new Float64Array(n))
-  for (let b = 0; b < iterations; b++) {
-    for (const col of sample) normal.fill(col)
-    const roots = commonRoots(correlation(sample), true)
-    for (let j = 0; j < p; j++) reference[j][b] = roots[j]
-    progress?.(tx('平行分析 {0} / {1}', 'Parallel analysis {0} / {1}', b + 1, iterations))
-  }
+  const normal = normalSampler(seed, n * p * iterations)
+  const { reference, workers } = yield* simulations(n, p, iterations, normal, (completed) => {
+    progress?.(tx('平行分析 {0} / {1}', 'Parallel analysis {0} / {1}', completed, iterations))
+  })
   const threshold = reference.map((col) => quantile(col, 0.95))
   let suggested = 0
   while (suggested < p && observed[suggested] > threshold[suggested]) suggested++
   const allowed = possibleFactors(p)
   const k = requested || Math.min(allowed[allowed.length - 1], Math.max(1, suggested))
   const base = extract(r, k, extraction)
-  const { load, phi, variance } = rotate(base.load, rotation, normal.draw)
+  const start =
+    k > 1 && (rotation === 'geominQ' || rotation === 'oblimin')
+      ? yield* bestStart(base.load, rotation, normal.draw, workers)
+      : undefined
+  const { load, phi, variance } = rotate(base.load, rotation, start)
   const structure = multiply(load, phi)
   const items = load.map((row, i) => [msa[i], base.h[i], 1 - base.h[i], ...row])
   const counts = [...new Set([k, ...compare])].toSorted((a, b) => a - b)

@@ -1,6 +1,8 @@
 import { tx } from '../locale.ts'
 import { p2z, z2p } from './distribution/z.ts'
-import { matrix, symmetric } from './matrix.ts'
+import { identity, matrix, type Matrix } from './matrix.ts'
+import { threads, type Input, type Plan } from './parallel/jobs.ts'
+import { runSync } from './parallel/sync.ts'
 
 export const density = (x: number) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)
 export const normalQuantile = p2z
@@ -176,10 +178,138 @@ export function polychoric(
   return (low + high) / 2
 }
 
-export function polyMatrix(columns: ArrayLike<number>[]) {
+export type PairJob = {
+  kind: 'ordinal'
+  items: OrdinalColumn[]
+} & (
+  | { mode: 'polychoric'; correction: 'local' | 'none' }
+  | { mode: 'wls'; centered: Float64Array[]; variance: number[] }
+)
+
+type Pair = { value: number; table?: Matrix; scores?: Float64Array }
+type Solve = (i: number, j: number) => Pair
+
+export function polychoricSolver({
+  items,
+  correction,
+}: Extract<PairJob, { mode: 'polychoric' }>): Solve {
+  return (i, j) => ({ value: polychoric(items[i], items[j], correction) })
+}
+
+// One estimate per pair. WLSMV also needs a table of at most 8 × 8 cells or one score per row.
+function stride(model: PairJob, mixed: boolean) {
+  return model.mode === 'polychoric' ? 1 : mixed ? model.items[0].codes.length + 1 : 65
+}
+
+export function pairTask(model: PairJob, solve: Solve) {
+  return (input: Input) => {
+    const ids = new Uint32Array(input)
+    const width = stride(model, ids[0] >= model.items.length)
+    const out = new Float64Array(width * (ids.length / 2))
+    for (let k = 0, offset = 0; k < ids.length; k += 2, offset += width) {
+      const pair = solve(ids[k], ids[k + 1])
+      out[offset] = pair.value
+      if (pair.table) out.set(pair.table.flat(), offset + 1)
+      if (pair.scores) out.set(pair.scores, offset + 1)
+    }
+    return out
+  }
+}
+
+export function* pairPlan(
+  model: PairJob,
+  solve: Solve,
+  save: (i: number, j: number, k: number, pair: Pair) => void,
+): Plan<void> {
+  const { items } = model
+  const count = items.length
+  if (!count) return
+  const n = items[0].codes.length
+  const continuous = model.mode === 'wls' ? model.centered.length : 0
+  const ordered = (count * (count - 1)) / 2
+  const mixed = count * continuous
+  // Polyserial fits evaluate a likelihood per observation, while polychorics fit cell counts.
+  const levels = items.reduce((s, x) => s + x.thresholds.length, 0) / count
+  const work = (mixed * n) / 120_000 + ordered * (n / 35_000_000 + levels ** 2 / 25_000)
+  const workers = threads(
+    work,
+    n * (2 * count + (mixed ? 16 * continuous + 40 : 0)),
+    mixed + Math.ceil(ordered / 16),
+  )
+  const p = count + continuous
+  let i = 1,
+    j = 0,
+    k = 0
+  function advance() {
+    k++
+    if (++i === p) i = ++j + 1
+  }
+  if (workers < 2) {
+    while (i < p && j < count) {
+      save(i, j, k, solve(i, j))
+      advance()
+    }
+    return
+  }
+  yield {
+    model,
+    workers,
+    next() {
+      if (i >= p || j >= count) return
+      const first = k
+      const ids: number[] = []
+      const isMixed = i >= count
+      do {
+        ids.push(i, j)
+        advance()
+      } while (!isMixed && i < count && ids.length < 32)
+      const width = stride(model, isMixed)
+      return {
+        input: new Uint32Array(ids).buffer,
+        finish(result) {
+          for (let h = 0; h < ids.length; h += 2) {
+            const a = ids[h],
+              b = ids[h + 1],
+              index = first + h / 2
+            if (!(result instanceof Float64Array)) {
+              save(a, b, index, solve(a, b))
+              continue
+            }
+            const start = (h / 2) * width
+            const pair: Pair = { value: result[start] }
+            if (isMixed) pair.scores = result.subarray(start + 1, start + width)
+            else if (model.mode === 'wls') {
+              const cols = items[b].counts.length
+              pair.table = matrix(
+                items[a].counts.length,
+                cols,
+                (r, c) => result[start + 1 + r * cols + c],
+              )
+            }
+            save(a, b, index, pair)
+          }
+        },
+      }
+    },
+  }
+}
+
+export function* polyMatrixPlan(columns: ArrayLike<number>[]) {
   const items = columns.map(ordinalColumn)
   const local = items.some((x) => x.counts.length !== items[0].counts.length)
-  return symmetric(items.length, (i, j) =>
-    i === j ? 1 : polychoric(items[i], items[j], local ? 'local' : 'none'),
-  )
+  const model: PairJob = {
+    kind: 'ordinal',
+    mode: 'polychoric',
+    items,
+    correction: local ? 'local' : 'none',
+  }
+  const r = identity(items.length)
+  yield* pairPlan(model, polychoricSolver(model), (i, j, _k, pair) => {
+    r[i][j] = r[j][i] = pair.value
+  })
+  return r
+}
+
+export function polyMatrix(columns: ArrayLike<number>[]) {
+  return runSync(polyMatrixPlan(columns))
 }

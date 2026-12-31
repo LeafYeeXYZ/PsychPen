@@ -33,6 +33,11 @@ const extreme = [
     0.000018463183175100545, 1.421511758316446e-7, 2.0442631033899397e-15,
   ],
 ]
+// Adjacent SIMD lanes evaluate the numerator and denominator in random.c.
+export const normalCoefficients = [central, intermediate, extreme].flatMap(([a, b]) =>
+  a.flatMap((v, i) => [v, b[i]]),
+)
+
 function rational(x: number, coefficients: number[][]) {
   const a = coefficients[0],
     b = coefficients[1]

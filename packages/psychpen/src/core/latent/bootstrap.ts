@@ -2,10 +2,12 @@ import { tx } from '../../locale.ts'
 import { quantile, std } from '../base.ts'
 import { dot, spd, type Matrix } from '../matrix.ts'
 import { rowSampler } from '../mediation/sample.ts'
+import { resample } from '../parallel/resample.ts'
 import { moments, type Data, type SemInput } from './data.ts'
 import { sequence } from './model.ts'
 import { estimateNormal, type ModelFit } from './normal.ts'
-import { normalSample, subset } from './patterns.ts'
+import type { OrdinalSample } from './ordinalSample.ts'
+import { normalSample, subset, type NormalSample } from './patterns.ts'
 
 export function products(effects: number[][][], paths: number[]) {
   return effects.map((terms) =>
@@ -35,58 +37,106 @@ function recursive(paths: SemInput['paths']) {
   }
 }
 
-export function bootstrap(
+export interface SemJob {
+  kind: 'sem'
+  groups: Data['data']
+  n: number
+  paths: SemInput['paths']
+  effects: SemInput['effects']
+  scale: number[]
+  refit?: Pick<ModelFit, 'model' | 'x'> & { metric: Matrix; patterns: number }
+}
+
+function split(groups: Data['data']) {
+  const starts = [0]
+  for (const [col] of groups) starts.push(starts[starts.length - 1] + col.length)
+  return (rows: Uint32Array, g: number) =>
+    groups.length === 1 ? rows : rows.subarray(starts[g], starts[g + 1])
+}
+
+export function semTask({ groups, n, paths, effects, scale, refit }: SemJob) {
+  const indices = split(groups)
+  const solve = recursive(paths),
+    cols = sequence(groups[0].length)
+  const buffers = refit && groups.map((group) => group.map((c) => new Float64Array(c.length)))
+  function evaluate(rows: Uint32Array) {
+    let coefficients: Matrix
+    try {
+      if (refit && buffers) {
+        const samples = groups.map((group, g) => {
+          const ids = indices(rows, g)
+          for (let j = 0; j < group.length; j++) {
+            const source = group[j],
+              target = buffers[g][j]
+            for (let i = 0; i < ids.length; i++) target[i] = source[ids[i]]
+          }
+          return normalSample(buffers[g], groups.length)
+        })
+        const fit = estimateNormal(refit.model, samples, n, {
+          initial: refit.x,
+          metric: refit.metric,
+        })
+        if (!fit.proper) return
+        coefficients = refit.model.groups.map((group) => group.paths.map((t) => fit.x[t.id]))
+      } else {
+        coefficients = groups.map((group, g) => solve(moments(group, cols, indices(rows, g)).cov))
+      }
+    } catch {
+      // Discard the whole replicate to keep group draws aligned.
+      return
+    }
+    return coefficients.flatMap((group) => {
+      const raw = group.map((v, i) => v * scale[i])
+      return [...raw, ...products(effects, raw)]
+    })
+  }
+  return { evaluate, width: groups.length * (paths.length + effects.length) }
+}
+
+export function* bootstrap(
   input: SemInput,
   data: Data,
   fit: ModelFit,
+  samples: NormalSample[] | OrdinalSample[],
   progress: (s: string) => void,
 ) {
   const { seed, B, paths, effects } = input
-  const count = paths.length + effects.length
-  const out = Array.from({ length: data.data.length * count }, () => new Float64Array(B))
-  const draw = rowSampler(seed),
-    indices = data.data.map((c) => new Uint32Array(c[0].length))
+  const { data: groups, n } = data
   const endogenous = new Set(paths.map(([i]) => i))
   const simple =
     !input.sizes.length &&
     input.covariances.every(([i]) => !endogenous.has(i)) &&
-    data.data.every((group) => group.every((c) => c.every(Number.isFinite)))
-  const solve = recursive(paths),
-    cols = sequence(data.p)
-  const metric = fit.vcov.map((row) => row.map((v) => v * data.n))
-  const scale = paths.map(([i, j]) => data.scale[i] / data.scale[j])
-  let used = 0
-  for (let b = 0; b < B; b++) {
-    if (b % 10 === 0) progress(tx('结构方程重抽样 {0} / {1}', 'SEM bootstrap {0} / {1}', b + 1, B))
-    for (const ids of indices) draw(ids)
-    let coefficients: Matrix
-    try {
-      if (simple) {
-        coefficients = data.data.map((group, g) => solve(moments(group, cols, indices[g]).cov))
-      } else {
-        const samples = data.data.map((group, g) =>
-          normalSample(
-            group.map((c) => Float64Array.from(indices[g], (r) => c[r])),
-            data.data.length,
-          ),
-        )
-        const refit = estimateNormal(fit.model, samples, data.n, { initial: fit.x, metric })
-        if (!refit.proper) continue
-        coefficients = fit.model.groups.map((group) => group.paths.map((t) => refit.x[t.id]))
-      }
-    } catch {
-      // Discard the whole replicate to keep group draws aligned.
-      continue
-    }
-    const all = coefficients.flatMap((group) => {
-      const raw = group.map((v, i) => v * scale[i])
-      return [...raw, ...products(effects, raw)]
-    })
-    if (all.every(Number.isFinite)) {
-      for (let i = 0; i < out.length; i++) out[i][used] = all[i]
-      used++
-    }
+    samples.every((s) => 'missing' in s && !s.missing)
+  const job: SemJob = {
+    kind: 'sem',
+    groups,
+    n,
+    paths,
+    effects,
+    scale: paths.map(([i, j]) => data.scale[i] / data.scale[j]),
+    refit: simple
+      ? undefined
+      : {
+          model: fit.model,
+          patterns: samples.reduce((sum, s) => sum + ('patterns' in s ? s.patterns.length : 0), 0),
+          x: fit.x,
+          metric: fit.vcov.map((row) => row.map((v) => v * n)),
+        },
   }
+  const { evaluate, width } = semTask(job)
+  const count = paths.length + effects.length
+  const out = Array.from({ length: width }, () => new Float64Array(B))
+  const draw = rowSampler(seed),
+    indices = split(groups)
+  function sample(rows: Uint32Array) {
+    for (let g = 0; g < groups.length; g++) draw(indices(rows, g))
+  }
+  function report(b: number) {
+    if (b < B && b % 10 === 0)
+      progress(tx('结构方程重抽样 {0} / {1}', 'SEM bootstrap {0} / {1}', b + 1, B))
+  }
+  report(0)
+  const { used } = yield* resample(job, evaluate, sample, out, B, (_, attempts) => report(attempts))
   const rows =
     used >= 0.9 * B
       ? out.map((buf, i) => {
