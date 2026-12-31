@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.32.0
+
+- Explore scales with mixed continuous and ordinal items, compare factor counts, rotate toward a target and check loading stability with bootstrap intervals. Reanalyzing sparse ordinal data with different category counts may give different correlations because empty cells now retain their observed counts.
+- Fit and compare custom structural equation models with `fitSem` and `compareSem`. Specify equality constraints, define derived effects and inspect residuals, modification indices, score tests and Wald tests.
+- Fit second-order, bifactor, method factor, multitrait–multimethod and exploratory structural equation models. Assess reliability and validity, test partial and longitudinal measurement invariance, and compare latent means.
+- Test differential item functioning with MIMIC models, compare indirect effects and estimate latent interactions. The web app supports bilingual reports, saved analyses and exports for these models.
+
+- 探索性因子分析支持混合连续题与有序题、比较因子数、目标旋转和载荷稳定性检验。对于类别数不同的稀疏有序题，交叉表中的空单元格保留原始频数，重新分析时相关系数可能变化。
+- 用 `fitSem` 和 `compareSem` 拟合与比较自定义结构方程模型，设置相等约束、定义派生效应，查看残差、修正指数、得分检验和 Wald 检验。
+- 支持二阶因子、双因子、方法因子、多特质多方法模型和探索性结构方程模型，可评估信效度、检验部分测量等价性与纵向测量等价性，并比较潜均值。
+- 用 MIMIC 模型检验差异项目功能，比较间接效应，估计潜变量交互效应。网页支持这些模型的双语报告、分析记录与导出。
+
+[API](https://psychpen.leaf.place/docs/api/) · [中文 API](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen/v/3.32.0)
+
 ## 3.31.0
 
 - Large analyses now use WebAssembly SIMD for more matrix operations in factor analysis, regression, ANOVA, mixed models and structural equation modeling. EFA, ordinal models and SEM bootstrap can use up to eight threads.
