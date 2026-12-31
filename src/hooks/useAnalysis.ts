@@ -31,30 +31,45 @@ export const useAnalysisState = create<AnalysisState>(() => ({
   recent: [],
 }))
 
-function resetAnalysis() {
+function setCurrentResult(result?: AnalysisState) {
   useAnalysisState.setState({
-    report: '',
-    chart: undefined,
-    attachment: undefined,
-    tables: undefined,
-    entry: undefined,
+    report: result?.report ?? '',
+    chart: result?.chart,
+    attachment: result?.attachment,
+    tables: result?.tables,
+    entry: result?.entry,
     notice: undefined,
-    initialValues: {},
+    initialValues: result?.initialValues ?? {},
   })
 }
 
-// Invalidate synchronously so the next tool call cannot read a stale report.
+// Keep the completed result off the active workspace while plots or tools are open.
+let suspended: AnalysisState | undefined
 const unsubscribeNav = useNav.subscribe((next, prev) => {
-  if (
-    next.activeMainPage !== prev.activeMainPage ||
-    next.activeToolsViewSubPage !== prev.activeToolsViewSubPage ||
-    next.activeStatisticsViewSubPage !== prev.activeStatisticsViewSubPage
-  )
-    resetAnalysis()
+  const methodChanged = next.activeStatisticsViewSubPage !== prev.activeStatisticsViewSubPage
+  if (methodChanged) suspended = undefined
+  if (next.activeMainPage === prev.activeMainPage) {
+    if (
+      (next.activeMainPage === '统计' && methodChanged) ||
+      (next.activeMainPage === '工具' &&
+        next.activeToolsViewSubPage !== prev.activeToolsViewSubPage)
+    )
+      setCurrentResult()
+    return
+  }
+  if (prev.activeMainPage === '统计' && !methodChanged) {
+    const current = useAnalysisState.getState()
+    suspended = current.report ? current : undefined
+  }
+  setCurrentResult(next.activeMainPage === '统计' ? suspended : undefined)
+  if (next.activeMainPage === '统计') suspended = undefined
 })
 const unsubscribeData = useData.subscribe((next, prev) => {
   if (next.dataset !== prev.dataset) useAnalysisState.setState({ recent: [] })
-  if (next.revision !== prev.revision) resetAnalysis()
+  if (next.revision !== prev.revision) {
+    suspended = undefined
+    setCurrentResult()
+  }
 })
 
 if (import.meta.hot)

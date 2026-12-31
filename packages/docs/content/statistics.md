@@ -23,6 +23,8 @@ To plan a sample size before collecting data, open [Tools](tools.md).
 2. Check the sample size, group order and reference categories. Read estimates, confidence intervals and effect sizes together. The symbols `*`, `**` and `***` indicate p < .05, .01 and .001, respectively. For multiple comparisons, check which p-values the report adjusts.
 3. Use **Expand results** to inspect a wide table and Esc to return to the settings. Copy the result, download Markdown or select **Add to report** to [combine results and export Word or Markdown](reports.md).
 
+When you return to **Statistics** from **Plots** or another page, the last result and its settings are still available. Switching methods, changing the data or filters, or refreshing the page clears the current result.
+
 ## Descriptives
 
 ### Descriptive statistics
@@ -387,7 +389,7 @@ Open **Cross-loadings, scores and stability**. To compare an independent solutio
 
 For bootstrap intervals, resample participants while holding the factor count fixed. Each draw re-estimates the matrix and loadings, aligns the unrotated solution by orthogonal Procrustes, rotates it and matches factor order and sign. Inspect the valid count and reasons for failure before interpreting percentile intervals, mean congruence and the proportion of draws in which each item keeps its primary factor. Intervals require an admissible original solution and at least 90% valid draws.
 
-Choose [regression or Bartlett scores](https://www.personality-project.org/r/psych/help/factor.scores.html) to see the weights. Regression uses the item correlations and structure loadings. Bartlett weights items by inverse uniqueness and requires positive uniquenesses. Scores use sample-standardized continuous items. For ordinal items they approximate the underlying response by its standard normal mean within the category thresholds. Download individual scores as CSV before leaving the result. Row numbers start at 1 after filtering and skip incomplete cases.
+Choose [regression or Bartlett scores](https://www.personality-project.org/r/psych/help/factor.scores.html) to see the weights. Regression uses the item correlations and structure loadings. Bartlett weights items by inverse uniqueness and requires positive uniquenesses. Scores use sample-standardized continuous items. For ordinal items they approximate the underlying response by its standard normal mean within the category thresholds. Download individual scores as CSV before switching methods or rerunning the analysis. Row numbers start at 1 after filtering and skip incomplete cases.
 
 ### Confirmatory factor analysis (CFA)
 

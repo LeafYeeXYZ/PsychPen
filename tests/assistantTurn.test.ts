@@ -144,6 +144,45 @@ afterEach(() => {
 })
 
 describe('助手与软件集成', () => {
+  it('从单样本 t 检验跳到直方图后，返回统计恢复原结果和参数，不自动加入报告', async () => {
+    const signal = new AbortController().signal
+    const confirm = vi.fn<Confirm>()
+    const values = { variable: 'x', expect: 2, alternative: 'greater', alpha: 0.01 }
+    const result = await executeTool(call(Funcs.ONE_SAMPLE_T_TEST, values), signal, confirm)
+    const { entry } = useAnalysisState.getState()
+    expect(entry?.method).toBe('ONE_SAMPLE_T_TEST')
+    useNav.setState({ activeMainPage: '绘图', activePlotsViewSubPage: '直方图' })
+    expect(useAnalysisState.getState().report).toBe('')
+    await expect(executeTool(call(Funcs.GET_USER_STAT_RESULT), signal, confirm)).rejects.toThrow(
+      '当前页面没有统计结果',
+    )
+    useNav.getState().setMainPage('统计')
+    expect(useAnalysisState.getState()).toMatchObject({
+      report: result.content,
+      initialValues: values,
+    })
+    expect(useAnalysisState.getState().entry).toBe(entry)
+    expect(useData.getState().report).toEqual([])
+
+    useNav.getState().setMainPage('变量')
+    await useData.getState().setFilterExpression(':::x::: > 1')
+    useNav.getState().setMainPage('统计')
+    expect(useAnalysisState.getState()).toMatchObject({
+      report: '',
+      entry: undefined,
+      initialValues: {},
+    })
+  })
+  it('工具结果与统计结果互不覆盖，切换统计方法不带入上次结果', () => {
+    showAnalysis({ method: '描述统计', values: { variables: ['x'] }, report: '描述结果' })
+    useNav.getState().setMainPage('工具')
+    useAnalysisState.setState({ report: '检验力结果' })
+    useNav.getState().setMainPage('统计')
+    expect(useAnalysisState.getState().report).toBe('描述结果')
+    useNav.getState().setMainPage('绘图')
+    useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: '单样本T检验' })
+    expect(useAnalysisState.getState().report).toBe('')
+  })
   it('最近使用仅保留当前数据的五种不同方法，重复计算不自动加入报告', async () => {
     const m = STATISTICS_SUB_PAGES_LABELS
     for (const method of [
@@ -230,6 +269,12 @@ describe('助手与软件集成', () => {
     expect(useAnalysisState.getState().attachment).toBe(attachment)
     useNav.setState({ activeMainPage: '变量' })
     expect(useAnalysisState.getState().attachment).toBeUndefined()
+    useNav.getState().setMainPage('统计')
+    expect(useAnalysisState.getState().attachment).toBe(attachment)
+    expect(useAnalysisState.getState().chart?.title).toBe('剖面图')
+    useNav.getState().setStatisticsViewSubPage('描述统计')
+    expect(useAnalysisState.getState().attachment).toBeUndefined()
+    expect(useAnalysisState.getState().chart).toBeUndefined()
   })
   it('分块分析回填区块与本地图表，给模型的工具回执仅含 Markdown', async () => {
     const signal = new AbortController().signal
