@@ -200,27 +200,84 @@ function observations(labels: string[], counts: number[]) {
     groups: labels.map((name, i) => ({ name, n: counts[i] })),
   }
 }
-function estimate([value, se, z, p, low, high]: number[]) {
-  const ci: [number, number] = [low, high]
-  return { estimate: value, se, z, p, ci }
-}
-function pathEstimate(
-  [, , value, se, z, p, low, high, standardized]: number[],
-  [standardizedSE, lower, upper]: number[],
-) {
+function estimate(row: number[], i = 0) {
   return {
-    estimate: value,
-    se,
-    z,
-    p,
-    ci: [low, high] as [number, number],
-    standardized,
+    /**
+     * Estimate in the original units.
+     *
+     * 原始量尺上的估计值。
+     */
+    estimate: row[i],
+    /**
+     * Standard error in the original units.
+     *
+     * 原始量尺上的标准误。
+     */
+    se: row[i + 1],
+    /**
+     * Estimate divided by its standard error. NaN for a zero standard error.
+     *
+     * 估计值除以标准误。标准误为零时返回 NaN。
+     */
+    z: row[i + 2],
+    /**
+     * Two-sided normal-test probability. NaN when z is undefined.
+     *
+     * 双侧正态检验的 p 值。z 无定义时返回 NaN。
+     */
+    p: row[i + 3],
+    /**
+     * 95% normal confidence limits in the original units.
+     *
+     * 原始量尺上的 95% 正态近似置信区间上下限。
+     */
+    ci: [row[i + 4], row[i + 5]] as [number, number],
+  }
+}
+function pathEstimate(row: number[], [standardizedSE, lower, upper]: number[]) {
+  return {
+    ...estimate(row, 2),
+    /**
+     * Standardized estimate. Contrasts subtract the two group-specific standardized effects.
+     *
+     * 标准化估计值。对比取各自在组内标准化后的效应之差。
+     */
+    standardized: row[8],
+    /**
+     * Delta-method standard error including uncertainty in model-implied SDs.
+     *
+     * Delta 法标准误，计入模型隐含标准差的抽样变异。
+     */
     standardizedSE,
+    /**
+     * 95% normal confidence limits on the standardized scale.
+     *
+     * 标准化量尺上的 95% 正态近似置信区间上下限。
+     */
     standardizedCI: [lower, upper] as [number, number],
   }
 }
 function comparison([chiSquare, df, p]: number[]) {
-  return { chiSquare, df, p }
+  return {
+    /**
+     * Chi-square difference, adjusted for MLR or WLSMV.
+     *
+     * 卡方差异统计量，MLR 或 WLSMV 下为校正值。
+     */
+    chiSquare,
+    /**
+     * Difference in degrees of freedom.
+     *
+     * 自由度之差。
+     */
+    df,
+    /**
+     * Upper-tail probability for the joint comparison.
+     *
+     * 联合比较的右尾概率。
+     */
+    p,
+  }
 }
 function validateModel({ group, estimator, missing }: ModelOptions) {
   if (group !== undefined && !group.trim())
@@ -380,9 +437,29 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
   const result = latentModel(input, onProgress)
   function contrast([g, i, h, j]: number[]) {
     return {
+      /**
+       * Group of the first indirect effect.
+       *
+       * 第一条间接效应所在组。
+       */
       firstGroup: groupLabels[g - 1],
+      /**
+       * First route, from predictor through mediators to outcome.
+       *
+       * 第一条路径，依次列出预测变量、中介变量和因变量。
+       */
       first: effects[i - 1].nodes,
+      /**
+       * Group of the subtracted effect.
+       *
+       * 被减去的效应所在组。
+       */
       secondGroup: groupLabels[h - 1],
+      /**
+       * Route subtracted from the first, in node order.
+       *
+       * 第二条路径的节点序列，其效应从第一条路径的效应中减去。
+       */
       second: effects[j - 1].nodes,
     }
   }
@@ -397,26 +474,73 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     ...observations(groupLabels, result.n),
     estimator,
     fit: fitStatistics(result.fit),
+    /**
+     * Regression paths in the fitted model, including any equality constraints.
+     *
+     * 拟合模型的回归路径，已应用指定的相等约束。
+     */
     paths: result.paths.map((row, k) => ({
       group: groupLabels[row[0] - 1],
       ...edges[row[1] - 1],
       ...pathEstimate(row, result.standardizedPaths[k]),
     })),
+    /**
+     * Specific indirect, total indirect and total effects in the fitted model.
+     *
+     * 拟合模型的特定间接效应、总间接效应和总效应。
+     */
     effects: result.effects.map((row, k) => ({
       group: groupLabels[row[0] - 1],
       kind: effects[row[1] - 1].kind,
       nodes: effects[row[1] - 1].nodes,
       ...pathEstimate(row, result.standardizedEffects[k]),
     })),
+    /**
+     * First minus second indirect effect. If equality fixes the difference at zero, both limits are zero and z and p are NaN.
+     *
+     * 第一条路径的间接效应减去第二条的间接效应。若相等约束使差值恒为零，区间两端均为零，z 和 p 返回 NaN。
+     */
     contrasts: result.contrasts.map((row) => ({
       ...contrast(row),
       ...pathEstimate(row.slice(2), row.slice(11)),
     })),
-    pathTests: result.pathTests.map(({ differences, ...test }) => ({
-      ...test,
+    /**
+     * One joint Wald test per equality set in the unconstrained model. Empty if the free fit is unavailable.
+     *
+     * 在自由模型中对每组相等约束做一次联合 Wald 检验。无法获得自由解时返回空数组。
+     */
+    pathTests: result.pathTests.map(({ differences, chiSquare, df, p }) => ({
+      /**
+       * Joint Wald statistic. NaN for a singular covariance of differences.
+       *
+       * 联合 Wald 统计量。差值的协方差矩阵奇异时返回 NaN。
+       */
+      chiSquare,
+      /**
+       * Number of independent path differences tested.
+       *
+       * 检验的独立路径差值个数。
+       */
+      df,
+      /**
+       * Upper-tail probability. NaN when the test is unavailable.
+       *
+       * 右尾概率。无法检验时返回 NaN。
+       */
+      p,
+      /**
+       * Each remaining unstandardized coefficient minus the first in its set.
+       *
+       * 同组约束中其余各非标准化系数分别减去首个系数。
+       */
       differences: differences.map(([g, i, h, j, ...values]) => ({
         group: groupLabels[g - 1],
         ...edges[i - 1],
+        /**
+         * Group and direction of the first path in this equality set.
+         *
+         * 本组约束中首条路径的组别和方向。
+         */
         reference: { group: groupLabels[h - 1], ...edges[j - 1] },
         ...estimate(values),
       })),
@@ -442,23 +566,73 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
       standardized,
     })),
     r2: result.r2.map(([g, i, r2]) => ({ group: groupLabels[g - 1], variable: names[i - 1], r2 })),
+    /**
+     * Free-model path coefficients minus their counterparts in the first group.
+     *
+     * 自由模型中各组路径系数减去首组对应的系数。
+     */
     differences: result.diff.map(([g, i, ...values]) => ({
       group: groupLabels[g - 1],
       ...edges[i - 1],
       ...estimate(values),
     })),
+    /**
+     * Joint comparison with the free model for the specified restrictions or, by default, all paths across groups. Fields are NaN if unavailable.
+     *
+     * 将指定约束与自由模型作联合比较，默认检验所有路径跨组相等。无法比较时各字段返回 NaN。
+     */
     likelihoodRatio: comparison(result.lrt),
+    /**
+     * Resampling results in original units. Undefined when disabled. Both arrays are empty below 90% valid draws.
+     *
+     * 原始量尺上的重抽样结果。未启用时返回 undefined。有效比例低于 90% 时两个数组均为空。
+     */
     bootstrap: result.boot && {
+      /**
+       * Number of draws valid in every group.
+       *
+       * 所有组均有效的重抽样次数。
+       */
       used: result.boot.used,
+      /**
+       * Paired differences in the same order and direction as contrasts.
+       *
+       * 配对差值，顺序和方向与 contrasts 一致。
+       */
       contrasts: result.boot.contrasts.map(([se, low, high], i) => ({
         ...contrast(result.contrasts[i]),
+        /**
+         * Standard deviation across valid draws.
+         *
+         * 有效重抽样估计值的标准差。
+         */
         se,
+        /**
+         * 95% percentile interval, from the 2.5th to the 97.5th percentile.
+         *
+         * 95% 百分位区间，取第 2.5 和第 97.5 百分位数。
+         */
         ci: [low, high] as [number, number],
       })),
+      /**
+       * Regression paths and derived effects by group.
+       *
+       * 分组列出的回归路径和派生效应。
+       */
       effects: result.boot.rows.map(([g, i, se, low, high]) => ({
         group: groupLabels[g - 1],
         ...terms[i - 1],
+        /**
+         * Standard deviation across valid draws.
+         *
+         * 有效重抽样估计值的标准差。
+         */
         se,
+        /**
+         * 95% percentile interval, from the 2.5th to the 97.5th percentile.
+         *
+         * 95% 百分位区间，取第 2.5 和第 97.5 百分位数。
+         */
         ci: [low, high] as [number, number],
       })),
     },

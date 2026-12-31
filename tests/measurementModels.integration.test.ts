@@ -178,6 +178,28 @@ it.each(['zh', 'en'] as const)(
   },
 )
 
+it.each(['zh', 'en'] as const)(
+  '单因子示例和 CFA 分别用 terms 和 residuals 指定残差协方差（%s）',
+  async (language) => {
+    setLanguage(language)
+    const base = { estimator: 'ML', factors }
+    const custom = settings({ ...base, terms: [{ lhs: 'x1', op: '~~', rhs: 'x2' }] })
+    const measurement = settings({ ...base, kind: 'cfa', residuals: [['x1', 'x2']] })
+    expect(semSettings(custom).analysis).toBe('custom')
+    expect(semSettings(measurement).analysis).toBe('measurement')
+    const fits = await Promise.all(
+      [custom, measurement].map(async (options) => {
+        const report = await advancedSemReport(hs.rows, options, signal)
+        const table = reportTables(report).find(({ header }) => header.includes('χ²'))
+        if (!table) throw new Error('缺少拟合结果')
+        return table.rows[0][table.header.indexOf('χ²')]
+      }),
+    )
+    expect(fits[0]).toMatch(/\d/)
+    expect(fits[0]).toBe(fits[1])
+  },
+)
+
 it('纵向、二阶等价、MIMIC 和交互需要原始记录，校验分组列、锚题和模型输入', () => {
   const { longitudinal, secondOrderInvariance, mimic, interaction } = extendedSemCases
   const { dataCols } = extended

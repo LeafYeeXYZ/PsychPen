@@ -359,7 +359,7 @@ Select two ratings with the same category codes. Use unweighted kappa for nomina
 
 ### Exploratory factor analysis (EFA)
 
-Select at least three items with nonzero variance and more complete cases than items. For mixed data, mark the ordinal items and leave at least one continuous item. Code ordered categories in increasing order, with 2 to 8 levels per item. Continuous pairs use Pearson correlations, ordinal pairs use polychoric correlations and mixed pairs use polyserial correlations. If the matrix is not positive definite, check for duplicate items and sparse categories.
+Select at least three items with nonzero variance and more complete cases than items. For mixed data, mark the ordinal items and leave at least one continuous item. Code ordered categories in increasing order, with 2 to 8 levels per item. Continuous pairs use Pearson correlations, ordinal pairs use polychoric correlations and mixed pairs use polyserial correlations. For ordinal pairs, thresholds come from the observed marginal frequencies. Empty cells in the joint table remain empty, including in mixed data. If the matrix is not positive definite, check for duplicate items and sparse categories.
 
 Choose minimum residual, principal axis or maximum likelihood extraction. The app defaults to oblique Geomin and the library to Oblimin. Specify the same rotation to reproduce a solution across both.
 
@@ -368,6 +368,8 @@ Choose minimum residual, principal axis or maximum likelihood extraction. The ap
 Leave the count blank to use parallel analysis within the range of models with nonnegative degrees of freedom. The scree plot compares common-factor eigenvalues with simulated 95th percentiles. Count consecutive values above their thresholds starting from the first. The default uses 100 independent normal samples and seed 2026. For ordinal or mixed data, permutation shuffles each column independently, preserving category frequencies, and re-estimates the correlations. Check the number of usable simulations. At least ten are required.
 
 Use **Additional retention criteria** to see how other rules compare. To compare fit without changing the selected count, add candidates under **Compare other factor counts**.
+
+For p items, RMSR is the square root of the sum of squared residual correlations over distinct pairs divided by p(p − 1). This matches `psych::fa` with a correlation matrix. Multiply by √2 for the root mean square over the p(p − 1)/2 distinct pairs.
 
 - [Velicer’s MAP](https://doi.org/10.1007/BF02293557) minimizes the average squared off-diagonal partial correlation after removing successive principal components, starting at zero. A split within tied eigenvalues or zero residual variance makes that step undefined.
 - The [empirical Kaiser criterion (EKC)](https://doi.org/10.1037/met0000074) counts consecutive eigenvalues of the original correlation matrix above rank-specific thresholds. Treat it as approximate for ordinal or mixed data.
@@ -423,7 +425,7 @@ By default, selecting a grouping column tests all structural paths for equality 
 
 #### Ordinal indicators and outcomes
 
-Choose WLSMV for ordinal indicators or outcomes. Select any observed ordinal outcomes under **Ordinal or binary outcomes**. Use 2 to 8 numerically ordered categories, with the same categories in each group. Other observed variables are continuous. WLSMV uses complete rows.
+Choose WLSMV for ordinal indicators or outcomes. Select any observed ordinal outcomes under **Ordinal or binary outcomes**. Use 2 to 8 numerically ordered categories, with the same categories in each group. Other observed variables are continuous. WLSMV uses complete rows. If a binary exogenous predictor has equal counts in a group, WLSMV uses its observed variance in that group and still estimates its mean and covariances.
 
 An ordinal outcome has an underlying continuous response with residual variance fixed at 1 and group-specific thresholds. Slopes describe that response, including when it predicts another variable. They do not give changes in category probabilities.
 
@@ -467,9 +469,9 @@ With 197 complete cases, the constraint adds one degree of freedom and changes �
 #### Specify parameters
 
 - List indicators in `factors`. The first loading of each factor is fixed at 1. Use `"scaling": "variance"` to fix the factor variance at 1 instead (the disturbance variance for a factor with predictors). Set `"orthogonal": true` to suppress automatic covariances between exogenous factors.
-- Each entry in `terms` sets or overrides one parameter. Use `=~` for a loading, including a cross-loading, and `~` with the outcome on the left and predictor on the right for a regression. Keep paths acyclic. Use `~~` with two names for a covariance, including a residual covariance between indicators, or repeat a name for a variance. Specify covariances between observed predictors explicitly.
+- Each entry in `terms` sets or overrides one parameter. Use `=~` for a loading, including a cross-loading, and `~` with the outcome on the left and predictor on the right for a regression. Keep paths acyclic. Use `~~` with two names for a covariance, including a residual covariance between indicators, or repeat a name for a variance. Specify covariances between observed predictors explicitly. In the single-factor example without `kind`, add `{"lhs":"x","op":"~~","rhs":"y"}` to `terms` for correlated residuals. With `"kind":"cfa"`, use `"residuals":[["x","y"]]`.
 - A term is free unless you supply `fixed`. Use `start` for an initial estimate or `label` to name a free parameter. For a Wald test of equal loadings in M1, copy the two M2 terms into M1, give them distinct labels `a` and `b`, then add `"wald": ["a-b"]`. Add `"defined": {"gap": "a-b"}` for the difference, its standard error and 95% interval.
-- To constrain a direct effect c to equal the indirect effect a × b **during fitting**, add `"constraints": {"c": "a*b"}` with ML or MLR. Use free parameter labels and acyclic arithmetic expressions. Omit `start` on c. To estimate their difference **after fitting**, use `"defined": {"gap": "c-a*b"}` alone. Models with formula constraints omit modification indices and score tests.
+- To constrain a direct effect c to equal the indirect effect a × b **during fitting**, add `"constraints": {"c": "a*b"}` with ML or MLR. Use free parameter labels and acyclic arithmetic expressions. Omit `start` on c. To estimate their difference **after fitting**, use `"defined": {"gap": "c-a*b"}` alone. Models with formula constraints omit modification indices and score tests. For a Wald test, fit the model without the restriction you want to test.
 - For ML or MLR, set `"meanStructure": true` to estimate observed intercepts. Use `~1` without `rhs` for an intercept or latent mean. To estimate a factor mean, anchor its location, for example by fixing a marker intercept.
 - With WLSMV, all observed variables are ordinal indicators. Delta parameterization fixes each underlying response variance at 1. Use `"op": "|"` with the item on the left and `"rhs": "t1"` for its first threshold. Keep thresholds in increasing order. Omit `meanStructure`. Regressions, variances and means apply only to factors. For example, to estimate the F1 mean with `{"lhs":"F1","op":"~1"}`, anchor the first threshold of `anxious` at zero.
 
@@ -482,7 +484,7 @@ Check convergence, local identification and the admissibility of the solution fi
 Two further diagnostics are available for identified, admissible ML fits. Large models may omit them.
 
 - For a fixed parameter, the [modification index (MI)](https://lavaan.ugent.be/tutorial/modindices.html) estimates the drop in χ² if that parameter alone is freed. In M1, the residual covariance of `jittery` and `relaxed` has MI = 6.91. Its expected parameter change (EPC) is −0.081, or −0.236 after scaling by the residual SDs. Check the theoretical rationale for allowing these residuals to covary before refitting.
-- For an equality constraint, the [score test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestScore.html) examines releasing one parameter while keeping the remaining constraints. In M2 it tests whether `nervous` needs its own loading.
+- For an equality constraint, the [score test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestScore.html) examines releasing one parameter while keeping the remaining constraints. In M2 it tests whether `nervous` needs its own loading. For two parameters sharing a label, either release gives the same test, so only the second appears. For three or more, the report lists each identifiable release.
 
 #### Compare models
 
@@ -514,7 +516,7 @@ In this two-wave example, only the intercept of the third posttest item can diff
 
 #### MIMIC and differential item functioning
 
-Use `"kind": "mimic"` to test whether a covariate predicts an item at the same latent trait level (uniform DIF). All variables in `causes` predict each factor. Assign at least three items per factor and retain at least one anchor without a direct effect for each factor and covariate. Covariates can correlate, as can factor disturbances. ML and MLR use continuous items. WLSMV treats every item as ordinal and estimates direct effects on the underlying Delta response scale. Covariates enter as continuous variables. The builder connects each selected cause to each selected DIF item. Edit `dif` in the JSON to keep specific pairs.
+Use `"kind": "mimic"` to test whether a covariate predicts an item at the same latent trait level (uniform DIF). All variables in `causes` predict each factor. Assign at least three items per factor and retain at least one anchor without a direct effect for each factor and covariate. Covariates can correlate, as can factor disturbances. ML and MLR use continuous items. WLSMV treats every item as ordinal and estimates direct effects on the underlying Delta response scale. Covariates enter as continuous variables. WLSMV uses the observed variance for a binary covariate with equal counts. The builder connects each selected cause to each selected DIF item. Edit `dif` in the JSON to keep specific pairs.
 
 In HS1939, the model below tests the direct effect of x1 on x5, using x4 and x6 as anchors. For multiple direct effects, check the joint test and Holm-adjusted item tests. Interpretation depends on the anchors.
 

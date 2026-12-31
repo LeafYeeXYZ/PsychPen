@@ -856,7 +856,7 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 
 - [ESEM](../../../psychpen/tests/latent/esem.py) 使用八个连续指标和一个结果变量。参考计算将旋转方程纳入加边信息矩阵，核对 Varimax 和 bi-quartimin 旋转后的载荷、回归系数、残差方差及 ML 和 MLR 标准误。
 - [得分信度](../../../psychpen/tests/precision/validity.py)使用已知双因子载荷和残差，分别核对标准化和原始单位下的总分与分量表。区间复核固定 100 组抽样行号，用三指标模型的解析解求 CR 和 AVE，用样本相关求 HTMT。
-- [因子得分与题目诊断](../../../psychpen/benchmarks/precision/factorScores.py)分别使用已知斜交结构和 Varimax 旋转解。[有序题平行分析](../../../psychpen/benchmarks/precision/ordinalParallel.py)使用类别人数相等的二分类题和 R 生成的置换序列。[混合相关矩阵](../../../psychpen/tests/precision/mixedEfa.py)使用两道连续题和两道有序题。
+- [因子得分与题目诊断](../../../psychpen/benchmarks/precision/factorScores.py)分别使用已知斜交结构和 Varimax 旋转解。[有序题平行分析](../../../psychpen/benchmarks/precision/ordinalParallel.py)使用类别人数相等的二分类题和 R 生成的置换序列。[混合相关矩阵](../../../psychpen/tests/precision/mixedEfa.py)使用两道连续题和两道有序题。另用一张稀疏的 4 × 2 频数表，检查反向计分或加入连续题后相关的绝对值是否保持不变。
 - 两个 bfi 子样本分别核对 [MAP、EKC 与 VSS](../../../psychpen/tests/precision/retention.py) 和[斜交目标旋转、Tucker 一致性及对齐后的百分位区间](../../../psychpen/tests/rotationReference.mjs)。旋转复核固定 10 次抽样验证计算，实际研究估计区间时请增加抽样次数。
 
 安装[基准依赖](#复核方法)及 R 包 psych、GPArotation 后，从仓库根目录运行 `pnpm run ci:accuracy`，分别以 100 位和 150 位十进制精度复算参考值。再运行 `pnpm run test:lib`，核对 PsychPen 与保存的参考值。
@@ -866,8 +866,9 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 有独立参考的估计值和区间均满足 10⁻¹² 误差限，其中包括 [80 项路径与对比结果](../../../psychpen/tests/precision/pathContrasts.py)和 [192 项潜变量交互结果](../../../psychpen/tests/precision/interaction.py)。这些检查用 100 位和 150 位十进制精度复算，不计入公开基准总数。除上述依赖外，还需安装 R 包 lavaan、semTools 和 jsonlite，再运行 `pnpm run ci:accuracy` 和 `pnpm run test:lib`。
 
 - [部分等价性](../../../psychpen/tests/precision/partial.py)检查三个组的全部两两比较，计入参照组潜标准差的估计误差。[四分类示例](../../../psychpen/tests/precision/partialOrdinal.py)释放一个阈值，复核 WLSMV 校正。[纵向模型](../../../psychpen/tests/precision/longitudinal.py)保留波次间协方差。二阶模型分别用[连续题](../../../psychpen/tests/precision/secondOrder.py)和[有序题](../../../psychpen/tests/precision/secondOrderOrdinal.py)复核二阶潜均值的定标与标准误。
-- [MIMIC](../../../psychpen/tests/precision/mimic.py)检验对题目的直接效应。[有序 SEM](../../../psychpen/tests/precision/ordinalSem.py)检查二分类和三分类结局、标准化斜率与校正组间检验。另用 HS1939 做组间比较，与 R 交叉核对，部分拟合和差异统计量尚无独立高精度参考。
-- 当自由估计路径的模型有 2 个自由度且恰好拟合数据时，PsychPen 的 MLR Δχ² 为 6.16011。R（lavaan 0.7-4）默认 `lavTestLRT` 得到 2.03083，代入两个模型的迹进行 Satorra–Bentler（2001）校正后为 6.16011。[非线性约束](../../../psychpen/tests/precision/semNonlinear.py) `c = a*b` 下，总效应的 MLR 标准误与 R 相差 3.05 × 10⁻⁵。PsychPen 计入约束的曲率，参考计算将约束线性化后与 R 的差距缩至 1.35 × 10⁻¹⁰。
+- [MIMIC](../../../psychpen/tests/precision/mimic.py)检验对题目的直接效应。[有序 SEM](../../../psychpen/tests/precision/ordinalSem.py)检查二分类和三分类结局、两类人数相等的二分类预测变量、标准化斜率与校正组间检验。另用 HS1939 做组间比较，与 R 交叉核对，部分拟合和差异统计量尚无独立高精度参考。
+- 当自由估计路径的模型有 2 个自由度且恰好拟合数据时，PsychPen 的 MLR Δχ² 为 6.16011。R（lavaan 0.7-4）默认 `lavTestLRT` 得到 2.03083，代入两个模型的迹进行 Satorra–Bentler（2001）校正后为 6.16011。[非线性约束](../../../psychpen/tests/precision/semNonlinear.py) `c = a*b` 下，总效应的 MLR 标准误与 R 相差 3.05 × 10⁻⁵。PsychPen 计入约束的曲率，参考计算将约束线性化后与 R 的差距缩至 1.35 × 10⁻¹⁰。另用一个近乎恰好拟合的 HS1939 模型核对 ML 和 MLR 的 χ² 和 p 值。
+- [Score 检验](../../../psychpen/tests/precision/semDiagnostics.py)在三个相等的载荷中逐项释放一个，保留其余两个的相等约束，核对每项可识别的检验。
 
 ### 边界测试
 

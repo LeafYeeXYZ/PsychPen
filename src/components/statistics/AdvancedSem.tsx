@@ -121,14 +121,14 @@ function ModelEditor() {
         </summary>
         <p className="field-note">
           {tr(
-            '用 residuals 指定残差相关的题目对，例如 [["x","y"]]。ESEM 使用连续指标，可选一个连续结果变量 outcome。',
-            'For CFA models, specify pairs of items with correlated residuals in residuals, e.g. [["x","y"]]. ESEM accepts continuous indicators and one optional continuous outcome.',
+            '单因子示例未设 kind。要估计 x 和 y 的残差协方差，在 terms 中加入 {"lhs":"x","op":"~~","rhs":"y"}。使用 "kind":"cfa" 时，改用 "residuals":[["x","y"]]。',
+            'The single-factor example omits kind. To estimate the residual covariance of x and y, add {"lhs":"x","op":"~~","rhs":"y"} to terms. With "kind":"cfa", use "residuals":[["x","y"]].',
           )}
         </p>
         <p className="field-note">
           {tr(
-            'estimator 默认为 MLR，全部指标为有序题时可选 WLSMV。用 "scaling":"variance" 固定因子方差（内生因子固定残差方差），用 "orthogonal":true 取消外生因子间的默认协方差。',
-            'The default estimator is MLR. Choose WLSMV for ordinal indicators. Set "scaling":"variance" to fix factor variances (disturbance variances for endogenous factors). Set "orthogonal":true to omit automatic covariances between exogenous factors.',
+            'estimator 默认为 MLR，全部指标为有序题时可选 WLSMV。用 "scaling":"variance" 固定因子方差（内生因子固定残差方差），用 "orthogonal":true 取消外生因子间的默认协方差。ESEM 使用连续指标，可选一个连续结果变量 outcome。',
+            'The default estimator is MLR. Choose WLSMV for ordinal indicators. Set "scaling":"variance" to fix factor variances (disturbance variances for endogenous factors). Set "orthogonal":true to omit automatic covariances between exogenous factors. ESEM accepts continuous indicators and one optional continuous outcome.',
           )}
         </p>
         <p className="field-note">
