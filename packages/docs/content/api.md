@@ -42,15 +42,38 @@ The t tests compare a mean or mean difference with `mu` (default 0) at significa
 
 ### Analysis of variance and covariance
 
-| Function                | Usage                                                                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `oneWayAnova`           | Compare group means with one numeric outcome and one group label per observation.                                                 |
-| `welchAnova`            | For unequal variances, pass one array per group. Call `compare(i, j)` on the result for a Games–Howell comparison.                |
-| `repeatedMeasuresAnova` | Pass one column per condition for paired comparisons. With three or more conditions, the result also includes a sphericity test.  |
-| `twoWayAnova` (async)   | Find both main effects and their interaction in `main`, and simple effects in `simple`.                                           |
-| `mixedAnova` (async)    | Fit one between-subjects factor and one within-subjects factor. Pass one column per occasion and one group label per participant. |
-| `ancova` (async)        | Supply covariate columns to obtain adjusted group means and tests of group differences.                                           |
-| `manova` (async)        | Test outcomes jointly (`mult`) and separately (`uni`). Add covariate columns for MANCOVA.                                         |
+| Function                                 | Usage                                                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `oneWayAnova`                            | Compare group means with one numeric outcome and one group label per observation.                                                 |
+| `welchAnova`                             | For unequal variances, pass one array per group. Call `compare(i, j)` on the result for a Games–Howell comparison.                |
+| `repeatedMeasuresAnova`                  | Pass one column per condition for paired comparisons. With three or more conditions, the result also includes a sphericity test.  |
+| `twoWayAnova` (async)                    | Find both main effects and their interaction in `main`, and simple effects in `simple`.                                           |
+| `factorialAnova` (async)                 | Pass an outcome and a record of named grouping columns. `main` contains every Type III test.                                      |
+| `factorialRepeatedMeasuresAnova` (async) | Supply `within`, `samples` and optional `between`. The last factor varies fastest. Each column uses the same participant order.   |
+| `mixedAnova` (async)                     | Fit one between-subjects factor and one within-subjects factor. Pass one column per occasion and one group label per participant. |
+| `ancova` (async)                         | Supply covariate columns to obtain adjusted group means and tests of group differences.                                           |
+| `manova` (async)                         | Test outcomes jointly (`mult`) and separately (`uni`). Add covariate columns for MANCOVA.                                         |
+
+```ts
+import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
+
+const groups = await factorialAnova(scores, { grade, teaching, group })
+const mixed = await factorialRepeatedMeasuresAnova(
+  {
+    within: [
+      { name: 'valence', levels: ['positive', 'negative'] },
+      { name: 'time', levels: ['pre', 'post'] },
+    ],
+    samples: [positivePre, positivePost, negativePre, negativePost],
+    between: { group },
+  },
+  {
+    marginal: ['group', 'time'],
+    simple: { test: ['time'], by: ['group', 'valence'] },
+    correction: 'holm',
+  },
+)
+```
 
 ### Correlation
 

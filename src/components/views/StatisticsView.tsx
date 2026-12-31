@@ -72,6 +72,12 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.TWO_WAY_ANOVA]: lazy(() =>
     group().then((m) => ({ default: m.TwoWayAnova })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.FACTORIAL_ANOVA]: lazy(() =>
+    import('../statistics/Factorial').then((m) => ({ default: m.Between })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.FACTORIAL_REPEATED_ANOVA]: lazy(() =>
+    import('../statistics/Factorial').then((m) => ({ default: m.Repeated })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.MIXED_ANOVA]: lazy(() =>
     group().then((m) => ({ default: m.MixedAnova })),
   ),

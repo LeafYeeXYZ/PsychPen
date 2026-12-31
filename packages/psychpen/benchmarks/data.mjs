@@ -161,6 +161,7 @@ export const counts = Object.fromEntries(manifest.map(([, name, , n]) => [name, 
 // A published frequency table has 16 cells for 91 couples.
 counts.SexualFun = 91
 export const totalBfi = 2800
+export const completeHS = 300
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 export async function prepare(folder) {
@@ -202,7 +203,10 @@ export async function prepare(folder) {
     })
     return { names, columns }
   }
-  const data = {}
+  const data = {
+    hsFactors: load('HSFactors', completeHS).columns,
+    wordConditions: load('WordConditions', counts.WordMemory).columns,
+  }
   for (const [key, name, , n] of manifest) {
     const { names, columns } = load(name, n)
     if (name === 'HS1939') {

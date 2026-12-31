@@ -44,6 +44,8 @@ export const groups = [
       ['Repeated', '重复测量方差分析', 'Repeated measures'],
       ['TwoWay', '双因素方差分析', 'Two-way ANOVA'],
       ['Jury', '双因素方差分析', 'Two-way ANOVA'],
+      ['Factorial', '多因素方差分析', 'Factorial ANOVA'],
+      ['FactorialRM', '多因素重复测量方差分析', 'Factorial repeated-measures ANOVA'],
       ['MixedANOVA', '混合设计方差分析', 'Mixed ANOVA'],
       ['ANCOVA', '协方差分析', 'ANCOVA'],
       ['MANOVA', '多元方差分析', 'MANOVA'],
@@ -145,7 +147,7 @@ export function tolerance(method, key) {
   return 1e-9
 }
 
-const probability = /^(?:exact|p\d*|(?:holm|BH)\d+)$|P$/
+const probability = /\.p$|^(?:exact|p\d*|(?:holm|BH)\d+)$|P$/
 
 function validPair(field, actual, reference) {
   if (!Number.isFinite(actual) || !Number.isFinite(reference)) return false

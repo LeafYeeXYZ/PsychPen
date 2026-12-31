@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { counts, totalBfi } from './data.mjs'
+import { completeHS, counts, totalBfi } from './data.mjs'
 import { checkFit, labels } from './methods.mjs'
 
 const engines = ['psychpen', 'R', 'webR']
@@ -16,7 +16,8 @@ function csv(dir, file, columns, callback) {
     const [method, sample, n, key, ...raw] = cells
     assert(labels.has(method), method)
     assert(Object.hasOwn(counts, sample), sample)
-    assert.equal(Number(n), method === 'FIML' ? totalBfi : counts[sample], line)
+    const size = { FIML: totalBfi, Factorial: completeHS }[method] ?? counts[sample]
+    assert.equal(Number(n), size, line)
     const values = raw.map((x) => {
       assert(x !== '' && Number.isFinite(Number(x)), line)
       return Number(x)

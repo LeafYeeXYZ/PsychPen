@@ -226,7 +226,42 @@ structural <- function(data, syntax, terms, grouped = FALSE) {
     fitMeasures(fit, c("chisq","df")))
 }
 
+factorialModels <- function() {
+  students <- readSample("HSFactors")
+  for (key in c("sex", "school", "grade")) {
+    students[[key]] <- factor(students[[key]])
+    contrasts(students[[key]]) <- contr.sum(nlevels(students[[key]]))
+  }
+  words <- readSample("WordConditions")
+  recall <- expand.grid(Subject = factor(seq_len(nrow(words))), Frequent = c("Yes", "No"),
+                        Abstract = c("Yes", "No"))
+  recall$Percent <- as.vector(as.matrix(words))
+  list(
+    Factorial = function() {
+      model <- lm(x1 ~ sex * school * grade, students)
+      tests <- drop1(model, scope = ~., test = "F")[-1, ]
+      ss <- tests[["Sum of Sq"]]
+      df <- tests$Df
+      error <- deviance(model)
+      residual <- df.residual(model)
+      c(t(cbind(ss, df, ss / df, tests[["F value"]], tests[["Pr(>F)"]], ss / (ss + error))),
+        error, residual, error / residual)
+    },
+    FactorialRM = function() {
+      fit <- summary(aov(Percent ~ Abstract * Frequent + Error(Subject / (Abstract * Frequent)),
+                         data = recall))
+      unlist(lapply(fit[-1], function(stratum) {
+        tab <- stratum[[1]]
+        ss <- tab[1, 2]
+        c(ss, tab[1, 1], tab[1, 3], tab[1, 4], tab[1, 5], ss / (ss + tab[2, 2]),
+          tab[2, 2], tab[2, 1], tab[2, 3])
+      }))
+    }
+  )
+}
+
 models <- function() {
+  factorial <- factorialModels()
   d <- readSample("NeuroCog")
   x <- d$Speed
   m <- d$Attention
@@ -396,6 +431,8 @@ models <- function() {
       tests <- drop1(lm(jury$years ~ attrGroup*crime), scope = ~., test = "F")
       c(t(as.matrix(tests[2:4, 5:6])))
     },
+    Factorial = factorial$Factorial,
+    FactorialRM = factorial$FactorialRM,
     MixedANOVA = function() {
       between <- anova(lm(I(an$Prewt + an$Postwt) ~ arm))
       within <- summary(lm(I(an$Postwt - an$Prewt) ~ arm))

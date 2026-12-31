@@ -124,7 +124,7 @@ table.three-line-table {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(30rem, calc(100vw - 2rem));
-  max-height: min(31rem, calc(100dvh - 4rem));
+  max-height: calc(100dvh - 4rem);
   color: var(--line);
   background: var(--surface);
   border: 1px solid var(--rule);
@@ -198,7 +198,7 @@ table.three-line-table {
 .catalog-body svg {
   flex: none;
 }
-.catalog-body small,
+.catalog-methods small,
 .catalog-methods p {
   display: block;
   color: var(--muted);
@@ -221,11 +221,6 @@ table.three-line-table {
   background: var(--soft);
   color: var(--accent);
   font-weight: 600;
-}
-.catalog-groups small {
-  text-align: center;
-  min-width: 1rem;
-  font-variant-numeric: tabular-nums;
 }
 .method-catalog button:focus-visible {
   outline: 2px solid var(--accent);
@@ -262,9 +257,6 @@ table.three-line-table {
   }
 }
 @media (width < 22rem) {
-  .catalog-groups small {
-    display: none;
-  }
   .catalog-groups button {
     font-size: 0.8125rem;
   }

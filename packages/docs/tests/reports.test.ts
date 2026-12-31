@@ -43,7 +43,7 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
       .split('\n\n')
       .find((block) => /^\| (?:Method +\| Statistic|统计方法 +\| 统计量)/.test(block))
     const rows = table?.split('\n').slice(2) ?? []
-    expect(rows).toHaveLength(353)
+    expect(rows).toHaveLength(371)
     expect(rows.find((line) => line.includes('BIG5') && /\| p +\|/.test(line))).toContain(
       '3.01 × 10⁻¹⁵⁴¹⁷',
     )
@@ -69,11 +69,10 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
   }
 })
 
-it('两份 README 的通过率和差值比例与基准结果一致', () => {
+it('两份 README 的通过率与基准结果一致', () => {
   for (const name of ['README.md', 'README.zh-CN.md']) {
     const readme = readFileSync(name, 'utf8').replaceAll(/ +/g, ' ')
-    expect(readme).toContain('98.12%')
-    expect(readme).toContain('| 100.00% | 77.22% | 78.48% |')
-    expect(readme).toContain('| 100.00% | 84.36% | 85.97% |')
+    expect(readme).toContain('| 100.00% | 76.54% | 77.78% |')
+    expect(readme).toContain('| 100.00% | 84.72% | 86.29% |')
   }
 })

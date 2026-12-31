@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
+import { useNav, STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
 import { correlationCorrections } from '../../lib/calculates/adjust'
 import { rankDirections } from '../../lib/calculates/analysisOptions'
 import {
@@ -276,6 +277,15 @@ export function MixedAnova() {
         'One row per participant and one column per occasion. Only complete cases are included',
       )}
     >
+      <div className="mb-4">
+        <FieldAction
+          onClick={() =>
+            useNav.getState().setStatisticsViewSubPage(labels.FACTORIAL_REPEATED_ANOVA)
+          }
+        >
+          {tr('使用多个组间或组内因素', 'Use multiple between- or within-subjects factors')}
+        </FieldAction>
+      </div>
       <VariableField name="group" kind="group" label={tr('组间因素', 'Between-subjects factor')} />
       <VariableField
         name="variables"

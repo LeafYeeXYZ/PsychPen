@@ -1,5 +1,14 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
-import { linearRegression, pearson, spearman, power, type CFAOptions } from 'psychpen'
+import {
+  factorialAnova,
+  type RepeatedDesign,
+  linearRegression,
+  pearson,
+  spearman,
+  power,
+  type CFAOptions,
+} from 'psychpen'
+import { factorialRepeatedMeasuresAnova, type FactorialOptions } from 'psychpen/anova'
 import {
   boxSummary,
   densityCurve,
@@ -12,6 +21,23 @@ import {
 } from 'psychpen/descriptive'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { cfa, sem } from 'psychpen/sem'
+
+export async function factorialModels() {
+  const options: FactorialOptions = { marginal: ['a'] }
+  const between = { a: [1, 1, 1, 1, 2, 2, 2, 2], b: [1, 1, 2, 2, 1, 1, 2, 2] }
+  const fit = await factorialAnova([2, 4, 4, 7, 3, 4, 6, 8], between, options)
+  const design: RepeatedDesign = {
+    within: ['a', 'b'].map((name) => ({ name, levels: [1, 2] })),
+    samples: [
+      [2, 4, 5],
+      [4, 7, 1],
+      [3, 4, 6],
+      [6, 8, 3],
+    ],
+  }
+  const repeated = await factorialRepeatedMeasuresAnova(design, options)
+  return [fit, repeated].map((model) => model.main.map((effect) => effect.df2))
+}
 
 export function regression(x: number[], y: number[]) {
   const { r } = pearson(x, y)

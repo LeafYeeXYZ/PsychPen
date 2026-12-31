@@ -9,13 +9,13 @@ In **Statistics**, open the menu at the top left. Choose a category or search fo
 | Question                                                                     | Where to start                                                                                                                                       |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | How common is each response? Do proportions differ?                          | [Descriptives](#descriptives) for counts, crosstabs and paired binary responses                                                                      |
-| Do two means differ?                                                         | [t-tests](#t-tests) for independent groups or paired measurements                                                                                    |
-| Do groups differ across conditions or over time?                             | [ANOVA](#anova) for one outcome, [ANCOVA / MANOVA](#ancova--manova) for covariates or multiple outcomes                                              |
-| Do observations in one group tend to rank higher?                            | [Rank tests](#rank-tests) for independent or repeated observations                                                                                   |
 | Do the distributions or variances fit the model?                             | [Assumptions](#assumptions) and [distribution plots](plots.md#distribution)                                                                          |
+| Do two means differ?                                                         | [t-tests](#t-tests) for independent groups or paired measurements                                                                                    |
+| Do groups differ across conditions or over time?                             | [ANOVA](#anova), including ANCOVA for covariates and MANOVA for multiple outcomes                                                                    |
+| Do observations in one group tend to rank higher?                            | [Rank tests](#rank-tests) for independent or repeated observations                                                                                   |
 | How are variables related?                                                   | [Correlation](#correlation) for association, [Regression](#regression) for prediction, [Mediation](#mediation) for indirect effects and interactions |
 | Are observations clustered or repeated?                                      | [Mixed models](#mixed-models) for individuals within groups or one row per visit                                                                     |
-| Do raters agree? How consistent are scale scores?                            | [Agreement](#agreement) for ratings and [Reliability](#reliability) for test scores and items                                                        |
+| Do raters agree? How consistent are scale scores?                            | [Reliability and agreement](#reliability-and-agreement) for ratings, scale scores and items                                                          |
 | Do items measure the proposed factors? Are there distinct response profiles? | [Latent models](#latent-models) for factor analysis, structural equations and profiles                                                               |
 
 To plan a sample size before collecting data, open [Tools](tools.md).
@@ -46,6 +46,26 @@ A 2 × 2 table also gives a two-sided Fisher exact test and a signed φ. Reversi
 
 For two binary measurements on the same people, select one column per occasion with matching codes. Compare the counts of people who changed in each direction. The report gives a continuity-corrected test and a two-sided exact binomial test.
 
+## Assumptions
+
+Use a histogram or [Q–Q plot](plots.md#distribution) to assess the size and pattern of departures from normality. A large p-value alone cannot establish normality or equal variances.
+
+### Shapiro–Wilk test
+
+Select numeric columns or a numeric variable and a grouping column. Each sample needs 3 to 5,000 valid observations with nonzero variance. Read W and its p-value alongside the plot.
+
+### Kolmogorov–Smirnov test
+
+Each sample needs at least five valid observations with nonzero variance. The test uses the Lilliefors correction because the sample supplies both the mean and standard deviation of the reference normal distribution.
+
+### Kurtosis and skewness tests
+
+Skewness describes asymmetry. Excess kurtosis helps assess tail behavior relative to a normal distribution. Check each estimate, its standardized statistic and p-value alongside the sample size and distribution plot.
+
+### Levene’s test
+
+Compare variances across independent groups. Select one column per independent sample or a numeric outcome and a grouping column. Choose each group’s mean or median as the center for absolute deviations.
+
 ## t-tests
 
 Tests are two-sided by default. Choose a one-sided direction before inspecting the results. The p-value and confidence interval follow the same direction. For independent groups the difference is the first displayed group mean minus the second.
@@ -68,6 +88,8 @@ Use the same columns as for the independent-samples t-test when you want to allo
 
 ## ANOVA
 
+Use ANCOVA to adjust for covariates and MANOVA to test several outcomes together. Each model and its follow-up comparisons use the same complete observations.
+
 Identify which factors vary between participants and which vary within each participant. For two-way and mixed designs, check the interaction first. Both use type III sums of squares and give equal weight to the levels of the other factor when testing main effects.
 
 ### One-way ANOVA
@@ -78,25 +100,41 @@ Select a numeric outcome and one grouping factor. Check group means and the over
 
 Choose this method for independent groups with unequal variances. Each group needs at least two observations and some variation. Inspect the overall test and Games–Howell comparisons. With two groups the comparison is equivalent to Welch’s t-test. With more groups, a pair with fewer than two degrees of freedom has no adjusted p-value or interval.
 
+### Two-way ANOVA
+
+Select a numeric outcome and two between-subjects factors, such as grade and teaching method. Every combination needs observations. Examine cell means and simple effects to see how the effect of one factor varies across levels of the other.
+
+### Factorial ANOVA
+
+Choose one numeric outcome and at least two between-subjects factors. Each row represents an independent participant. Cell sizes may differ, but every combination needs data and the residual degrees of freedom must be positive. The full model includes every interaction. For three factors, start with the three-way interaction to see whether a two-way interaction changes across levels of the third factor.
+
 ### Repeated-measures ANOVA
 
 Use one row per participant and select at least two measurement columns in condition or time order. Only complete rows contribute. With three or more conditions, check Mauchly’s test. If sphericity is doubtful, read the Greenhouse–Geisser or Huynh–Feldt corrected degrees of freedom and p-value.
 
 The final paired comparisons use the differences for each pair and apply Holm correction to testable pairs. Optional Scheffé, Bonferroni and Tukey comparisons use a shared error mean square.
 
-### Two-way ANOVA
+### Factorial repeated-measures ANOVA
 
-Select a numeric outcome and two between-subjects factors, such as grade and teaching method. Every combination needs observations. Examine cell means and simple effects to see how the effect of one factor varies across levels of the other.
+Use one row per participant. Name each within-subjects factor and press Enter after each level. For valence (positive, negative) and occasion (pre, post, follow-up), assign six columns with occasion varying fastest. Start with the three positive measurements, then the three negative measurements. Match names such as `positive_pre` automatically or select the columns in order. Check the preview and drag or move a column to correct its position.
+
+Add grouping columns for a mixed design. A single within-subjects factor can be combined with multiple grouping factors. Only participants with complete measurements and group labels enter the analysis. Levene’s test compares between-subjects cells separately for each measurement.
+
+Each within-subjects term has its own error and, with more than one contrast, a Mauchly test and GG, HF and lower-bound corrections. Interactions with between-subjects factors share the correction for the same within-subjects term. Corrections change the degrees of freedom and p-value while leaving F unchanged.
+
+#### Follow-up tests and plots
+
+Both factorial methods use Type III tests and equal weights over unspecified levels. Under **Marginal means and simple effects**, select A as the term and B and C as conditioning factors to test A in each B × C cell. Select A and B as the term and C as the conditioning factor to test the A × B interaction at each level of C. Pairs compare combinations of the selected levels.
+
+Tests pool residuals from the full model. Where applicable, GG correction precedes adjustment across the selected tests. Pairs are adjusted within each slice. Choose Holm (default), Bonferroni, Benjamini–Hochberg or no adjustment. Confidence intervals are pointwise.
+
+In **Interaction plot**, choose the horizontal axis, lines and optional panels. Hold other factors at specific levels or average over them. Error bars show 95% confidence intervals by default. You can switch to standard errors or hide the bars.
 
 ### Mixed ANOVA
 
 Select a grouping factor and at least two measurement columns in time order. Each group needs at least two participants with complete measurements. The group-by-time interaction tests whether groups change differently. A [grouped line chart](plots.md#lines) shows the direction and size of the changes. With three or more occasions, check the sphericity test and Greenhouse–Geisser correction.
 
 For both two-way and mixed ANOVA, the report adjusts all simple effects together. It adjusts pairwise comparisons separately within each fixed level. Choose Holm, Bonferroni or Benjamini–Hochberg correction.
-
-## ANCOVA / MANOVA
-
-All models and follow-up comparisons use the same complete observations.
 
 ### Analysis of covariance (ANCOVA)
 
@@ -128,26 +166,6 @@ Select one column per condition. The test ranks conditions within each participa
 
 For both Kruskal–Wallis and Friedman comparisons, choose Holm, Bonferroni or Benjamini–Hochberg correction. A pair with no testable difference appears as “—” and still counts toward the planned comparisons.
 
-## Assumptions
-
-Use a histogram or [Q–Q plot](plots.md#distribution) to assess the size and pattern of departures from normality. A large p-value alone cannot establish normality or equal variances.
-
-### Shapiro–Wilk test
-
-Select numeric columns or a numeric variable and a grouping column. Each sample needs 3 to 5,000 valid observations with nonzero variance. Read W and its p-value alongside the plot.
-
-### Kolmogorov–Smirnov test
-
-Each sample needs at least five valid observations with nonzero variance. The test uses the Lilliefors correction because the sample supplies both the mean and standard deviation of the reference normal distribution.
-
-### Kurtosis and skewness tests
-
-Skewness describes asymmetry. Excess kurtosis helps assess tail behavior relative to a normal distribution. Check each estimate, its standardized statistic and p-value alongside the sample size and distribution plot.
-
-### Levene’s test
-
-Compare variances across independent groups. Select one column per independent sample or a numeric outcome and a grouping column. Choose each group’s mean or median as the center for absolute deviations.
-
 ## Correlation
 
 Select at least two numeric columns. A correlation matrix uses rows complete across the selected columns. Adding another variable can change the sample for every pair.
@@ -172,18 +190,6 @@ Select two numeric variables and a grouping column. Fisher’s z tests the diffe
 
 ## Regression
 
-### Logistic regression
-
-Choose the outcome and numeric or categorical predictors. Set the reference level for each categorical predictor.
-
-- For a **binary** outcome, choose the event. The default is the second valid level. Odds ratios refer to that event. The classification table uses a probability cutoff of 0.5 and describes performance on the fitted sample.
-- For an **ordinal** outcome, code at least three categories in increasing numeric order. A positive coefficient in the proportional odds model indicates a shift toward higher categories.
-- For a **multinomial** outcome, each relative risk ratio compares a category with the first valid category. If estimates are unstable, check sparse cells and whether any predictor separates the categories.
-
-### ROC curve
-
-Select a binary outcome, the event and a prediction score. Specify whether high or low scores indicate the event. Review the AUC, DeLong standard error and confidence interval. Compare sensitivity and specificity at relevant thresholds, including the one maximizing Youden’s index. Validate a threshold chosen on this sample using independent data.
-
 ### Simple linear regression
 
 Select one predictor X and a numeric outcome Y. Use the equation in the report for prediction because the coefficient table rounds values. If the fit is perfect, some significance tests may be unavailable.
@@ -199,6 +205,36 @@ Inspect coefficient intervals, standardized coefficients, partial and semipartia
 Add predictors in blocks. For example, predict final grades from pretest scores and age in the first block, then add motivation and engagement in the second. Keep each predictor in one block. Read ΔR² and the incremental F test to assess what the second block adds. All steps use the same complete observations.
 
 The final multiple and hierarchical regression models include HC3 robust standard errors and Cook’s distances. Observation numbers refer to complete records after filtering.
+
+### Logistic regression
+
+Choose the outcome and numeric or categorical predictors. Set the reference level for each categorical predictor.
+
+- For a **binary** outcome, choose the event. The default is the second valid level. Odds ratios refer to that event. The classification table uses a probability cutoff of 0.5 and describes performance on the fitted sample.
+- For an **ordinal** outcome, code at least three categories in increasing numeric order. A positive coefficient in the proportional odds model indicates a shift toward higher categories.
+- For a **multinomial** outcome, each relative risk ratio compares a category with the first valid category. If estimates are unstable, check sparse cells and whether any predictor separates the categories.
+
+### ROC curve
+
+Select a binary outcome, the event and a prediction score. Specify whether high or low scores indicate the event. Review the AUC, DeLong standard error and confidence interval. Compare sensitivity and specificity at relevant thresholds, including the one maximizing Youden’s index. Validate a threshold chosen on this sample using independent data.
+
+## Mixed models
+
+Use a continuous outcome, at least three group or participant IDs and enough repeated observations. Both methods allow a random intercept and one correlated random slope. Check the number of IDs, observations per ID, convergence and boundary estimates. An incomplete visit can be excluded while other visits by the same participant remain in the analysis.
+
+Compare fixed effects using ML on the same observations with the same random effects and residual structure. Keep fixed effects unchanged when comparing random effects. Mixed models and latent profiles have an estimated working memory limit of 512 MiB per fit. The browser also needs room for the data and report.
+
+### Multilevel linear model (HLM)
+
+Use one row per person and a higher-level ID. In the public dataset `MathAchieve`, select `School` as the ID and `MathAch` as the outcome. Leave predictors empty to estimate the fraction of variance in achievement attributable to school differences.
+
+Add `SES` at the student level. The default decomposition separates differences among students in the same school from differences between school averages. School-level predictors must be constant within schools. Pair one with a student-level predictor to test a cross-level interaction.
+
+### Linear mixed model (LMM)
+
+Use one row per visit. In `sleepstudy`, choose `Subject` as the participant ID, `Days` as time and `Reaction` as the outcome. A random time slope allows rates of change to vary across participants. With a grouping factor, the time-by-group interaction compares slopes across groups.
+
+Time starts at the earliest observed value. Use continuous time for a linear trend or categorical time to compare up to 12 occasions. An AR(1) residual structure requires integer times unique within each person. Preserve gaps between visits because the correlation depends on elapsed time.
 
 ## Mediation
 
@@ -224,25 +260,25 @@ Select the path that W moderates. For example, does social support change the as
 
 Check the bootstrap interval for the index of moderated mediation. For continuous W, the index gives the change in the indirect effect per unit of W. For binary W, it gives the difference from the reference group. Intervals require at least 90% valid draws.
 
-## Mixed models
+## Reliability and agreement
 
-Use a continuous outcome, at least three group or participant IDs and enough repeated observations. Both methods allow a random intercept and one correlated random slope. Check the number of IDs, observations per ID, convergence and boundary estimates. An incomplete visit can be excluded while other visits by the same participant remain in the analysis.
+Check item direction, score bounds and missing codes in [Variables](variables.md). Avoid reversing items already aligned during scale scoring.
 
-Compare fixed effects using ML on the same observations with the same random effects and residual structure. Keep fixed effects unchanged when comparing random effects. Mixed models and latent profiles have an estimated working memory limit of 512 MiB per fit. The browser also needs room for the data and report.
+### Item analysis
 
-### Multilevel linear model (HLM)
+Select one subscale, set score bounds and mark any items still needing reversal. The report reverses those items for this analysis only. For binary items scored 0 and 1, P gives the proportion correct. For rating scales it locates the mean within the score range. The corrected item–total correlation relates each item to the sum of the remaining items.
 
-Use one row per person and a higher-level ID. In the public dataset `MathAchieve`, select `School` as the ID and `MathAch` as the outcome. Leave predictors empty to estimate the fraction of variance in achievement attributable to school differences.
+### Internal consistency
 
-Add `SES` at the student level. The default decomposition separates differences among students in the same school from differences between school averages. School-level predictors must be constant within schools. Pair one with a student-level predictor to test a cross-level interaction.
+Select the items in one scale to estimate Cronbach’s α. Enable omega for standardized total ω. The default factor count is three for six or more items, two for five items and one for shorter scales. For a unidimensional scale, specify one factor. Check the items automatically reversed for omega. Their original values and the scoring for α stay unchanged.
 
-### Linear mixed model (LMM)
+### Split-half reliability
 
-Use one row per visit. In `sleepstudy`, choose `Subject` as the participant ID, `Days` as time and `Reaction` as the outcome. A random time slope allows rates of change to vary across participants. With a grouping factor, the time-by-group interaction compares slopes across groups.
+Assign equal numbers of items to the two halves, for example by odd and even item number. The report applies the Spearman–Brown correction to the correlation between half scores.
 
-Time starts at the earliest observed value. Use continuous time for a linear trend or categorical time to compare up to 12 occasions. An AR(1) residual structure requires integer times unique within each person. Preserve gaps between visits because the correlation depends on elapsed time.
+### Test–retest or parallel forms
 
-## Agreement
+Select paired scores from the same people at two times or on two parallel forms. If an intervention occurred between measurements, genuine change may affect the test–retest correlation.
 
 ### Intraclass correlation (ICC)
 
@@ -251,26 +287,6 @@ Use one row per participant and one column per rater. The report gives six ICCs 
 ### Cohen’s kappa
 
 Select two ratings with the same category codes. Use unweighted kappa for nominal categories. For ordered categories, code levels in increasing order and choose linear or quadratic weights. Distances depend on the order of observed levels.
-
-## Reliability
-
-Check item direction, score bounds and missing codes in [Variables](variables.md). Avoid reversing items already aligned during scale scoring.
-
-### Item analysis
-
-Select one subscale, set score bounds and mark any items still needing reversal. The report reverses those items for this analysis only. For binary items scored 0 and 1, P gives the proportion correct. For rating scales it locates the mean within the score range. The corrected item–total correlation relates each item to the sum of the remaining items.
-
-### Test–retest or parallel forms
-
-Select paired scores from the same people at two times or on two parallel forms. If an intervention occurred between measurements, genuine change may affect the test–retest correlation.
-
-### Split-half reliability
-
-Assign equal numbers of items to the two halves, for example by odd and even item number. The report applies the Spearman–Brown correction to the correlation between half scores.
-
-### Internal consistency
-
-Select the items in one scale to estimate Cronbach’s α. Enable omega for standardized total ω. The default factor count is three for six or more items, two for five items and one for shorter scales. For a unidimensional scale, specify one factor. Check the items automatically reversed for omega. Their original values and the scoring for α stay unchanged.
 
 ## Latent models
 

@@ -1,0 +1,296 @@
+import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
+
+import { tx } from '../locale'
+import { correlationCorrections } from './adjust'
+import { interval, probability, sampleSize, stat, table, type ReportChart } from './analysisResult'
+import { reportLabel } from './reportLabel'
+import type { FactorialJob, MultiOptions } from './runFactorial'
+
+type Fit = Awaited<ReturnType<typeof factorialAnova>>
+type Effect = Fit['main'][number]
+const label = (row: (string | number)[]) => row.map(reportLabel).join(' × ')
+const at = (names: string[], levels: (string | number)[]) =>
+  names.map((v, i) => reportLabel(v) + ' = ' + reportLabel(levels[i])).join(', ')
+const term = (effect: Effect) => label(effect.names)
+
+const row = (e: Effect) => [
+  stat(e.ss),
+  e.df1,
+  stat(e.ms),
+  stat(e.errorSS),
+  e.df2,
+  stat(e.mse),
+  stat(e.f),
+  probability(e.p),
+  stat(e.eta),
+]
+
+function plotDesign(opt: MultiOptions) {
+  const { between = [], within = [], facet, hold = [] } = opt
+  const names = [...within.map((f) => f.name), ...between]
+  const fixed = hold.map((f) => f.name)
+  const available = names.filter((name) => name !== facet && !fixed.includes(name))
+  const x = opt.x ?? available.find((name) => name !== opt.line)
+  const line = opt.line ?? available.find((name) => name !== x)
+  if (!x || !line || x === line || !available.includes(x) || !available.includes(line))
+    throw new Error(
+      tx(
+        '请为横轴和分组线保留两个不同的因素',
+        'Reserve two distinct factors for the x-axis and lines',
+      ),
+    )
+  return [x, line, ...(facet ? [facet] : []), ...fixed]
+}
+
+function chartFor(fit: Fit, opt: MultiOptions, axes: string[]): ReportChart {
+  const { hold = [], facet, error = 'ci' } = opt
+  const [x, line] = axes
+  const levels = (name: string) =>
+    fit.factors.find((f) => f.name === name)?.levels.map(String) ?? []
+  const categories = levels(x)
+  const series: ReportChart['series'] = []
+  const panels = facet ? levels(facet) : ['']
+  const points = new Map(
+    fit.plot?.map((point) => [JSON.stringify(point.levels.map(String)), point]),
+  )
+  for (const panel of panels)
+    for (const group of levels(line)) {
+      const data: number[] = [],
+        intervals: [number, number][] = []
+      for (const level of categories) {
+        const key = [level, group, ...(facet ? [panel] : []), ...hold.map((item) => item.level)]
+        const point = points.get(JSON.stringify(key))
+        if (!point)
+          throw new Error(
+            tx('请检查交互图的固定水平', 'Check the fixed levels in the interaction plot'),
+          )
+        data.push(point.mean)
+        if (error === 'ci') intervals.push([point.low, point.high])
+        if (error === 'se') intervals.push([point.mean - point.se, point.mean + point.se])
+      }
+      series.push({
+        name: line + ' = ' + group,
+        panel: facet ? facet + ' = ' + panel : undefined,
+        data,
+        intervals: intervals.length ? intervals : undefined,
+      })
+    }
+  return {
+    title: [tx('交互图', 'Interaction plot'), ...hold.map((v) => v.name + ' = ' + v.level)].join(
+      ' · ',
+    ),
+    x,
+    y:
+      tx('估计边际均值', 'Estimated marginal mean') +
+      { ci: ' (95% CI)', se: ' (± SE)', none: '' }[error],
+    categories,
+    series,
+  }
+}
+
+function sphericity(parts: string[], effects: { name: string; effect: Effect }[]) {
+  const rows = effects.flatMap(({ name, effect }) =>
+    effect.sphericity ? [{ name, effect, s: effect.sphericity }] : [],
+  )
+  if (!rows.length) return
+  const title = tx('效应', 'Effect')
+  parts.push(
+    '### ' + tx('球形性检验与校正', 'Sphericity tests and corrections'),
+    table(
+      [title, 'Mauchly W', 'χ²', 'df', 'p', 'GG ε', 'HF ε', 'LB ε'],
+      rows.map(({ name, s }) => [
+        name,
+        stat(s.w),
+        stat(s.chi2),
+        s.df,
+        probability(s.p),
+        stat(s.gg),
+        stat(s.hf),
+        stat(s.lower),
+      ]),
+    ),
+    tx(
+      '球形性不成立时，优先参考 Greenhouse–Geisser（GG）校正。HF 为 Huynh–Feldt 校正，LB 为下界校正。',
+      'If sphericity fails, use Greenhouse–Geisser (GG). HF denotes Huynh–Feldt and LB the lower bound.',
+    ),
+    table(
+      [title, tx('校正', 'Correction'), 'df₁', 'df₂', 'F', 'p'],
+      rows.flatMap(({ name, effect }) =>
+        effect.corrections.map((c) => [
+          name,
+          { gg: 'GG', hf: 'HF', lower: 'LB' }[c.method],
+          stat(c.df1),
+          stat(c.df2),
+          stat(effect.f),
+          probability(c.p),
+        ]),
+      ),
+    ),
+  )
+  if (rows.some(({ s }) => !Number.isFinite(s.p)))
+    parts.push(
+      tx(
+        '部分效应因样本不足或协方差奇异无法检验球形性。可估计的校正仍列出。',
+        'Small samples or singular covariance prevent some sphericity tests. Available corrections are shown.',
+      ),
+    )
+}
+
+export async function buildFactorial({ groups, samples, opt, total }: FactorialJob) {
+  const { within = [], between = [], test = [], by = [], correction = 'holm' } = opt
+  if (by.length && !test.length) throw new Error(tx('请选择要检验的因素', 'Select a term to test'))
+  const plot = plotDesign(opt)
+  const options = {
+    plot,
+    correction,
+    marginal: opt.marginal?.length ? opt.marginal : undefined,
+    simple: test.length ? { test, by } : undefined,
+  }
+  const fit = within.length
+    ? await factorialRepeatedMeasuresAnova({ within, samples, between: groups }, options)
+    : await factorialAnova(samples[0], groups, options)
+  const { main, cells, levene, marginal, simple } = fit
+  const title = within.length
+    ? between.length
+      ? tx('多因素混合设计方差分析', 'Factorial mixed-design ANOVA')
+      : tx('多因素重复测量方差分析', 'Factorial repeated-measures ANOVA')
+    : tx('多因素方差分析', 'Factorial ANOVA')
+  const header = [
+    tx('效应', 'Effect'),
+    'SS',
+    'df₁',
+    'MS',
+    tx('误差 SS', 'Error SS'),
+    'df₂',
+    'MSE',
+    'F',
+    'p',
+    tx('偏 η²', 'Partial η²'),
+  ]
+  const summary = [sampleSize(fit.n, total)]
+  if (opt.value) summary.push(tx('因变量为“{0}”。', 'Outcome: {0}.', reportLabel(opt.value)))
+  if (between.length) summary.push(tx('组间因素为 {0}。', 'Between subjects: {0}.', label(between)))
+  if (within.length)
+    summary.push(tx('组内因素为 {0}。', 'Within subjects: {0}.', label(within.map((v) => v.name))))
+  const parts = [
+    '## ' + title,
+    summary.join(' '),
+    '### ' + tx('主效应与交互效应', 'Main effects and interactions'),
+    tx(
+      '采用 III 型平方和，未固定的其他因素各水平等权。表中自由度和 p 值未经校正。',
+      'Type III sums of squares, with equal weights across remaining levels. Degrees of freedom and p values are unadjusted.',
+    ),
+    table(
+      header,
+      main.map((e) => [term(e), ...row(e)]),
+    ),
+  ]
+  if (main.some((e) => !Number.isFinite(e.f)))
+    parts.push(
+      tx('误差项无变异的效应无法检验，以“—”表示。', 'A dash marks tests with zero error variance.'),
+    )
+  sphericity(
+    parts,
+    main.map((effect) => ({ name: term(effect), effect })),
+  )
+  const condition = tx('条件', 'Condition')
+  parts.push(
+    '### ' + tx('各组合的描述统计', 'Cell summaries'),
+    table(
+      [...fit.factors.map((f) => reportLabel(f.name)), 'n', tx('均值', 'Mean'), 'SD'],
+      cells.map((c) => [...c.levels.map(reportLabel), c.n, stat(c.mean), stat(c.sd)]),
+    ),
+  )
+  if (levene.length) {
+    parts.push(
+      '### ' + tx('Levene 方差齐性检验', 'Levene’s test for equal variances'),
+      table(
+        [condition, 'df₁', 'df₂', 'F', 'p'],
+        levene.map((v) => [
+          label(v.levels) || reportLabel(opt.value ?? ''),
+          v.df1,
+          v.df2,
+          stat(v.f),
+          probability(v.p),
+        ]),
+      ),
+    )
+    if (levene.some((v) => !Number.isFinite(v.f)))
+      parts.push(
+        tx(
+          '组内样本不足或绝对离差没有变异时无法检验方差齐性。',
+          'Insufficient replication or constant absolute deviations prevent a variance test.',
+        ),
+      )
+  }
+  parts.push(
+    '### ' + tx('估计边际均值', 'Estimated marginal means'),
+    table(
+      [...marginal.names.map(reportLabel), tx('均值', 'Mean'), 'SE', 'df', '95% CI'],
+      marginal.means.map((m) => [
+        ...m.levels.map(reportLabel),
+        stat(m.mean),
+        stat(m.se),
+        m.df,
+        interval(m.low, m.high),
+      ]),
+    ),
+  )
+  if (simple.length) {
+    const adjusted = tx('校正 p', 'Adjusted p')
+    const name = (v: Fit['simple'][number]) =>
+      [label(test), at(by, v.levels)].filter(Boolean).join(' · ')
+    const method = correlationCorrections()[correction]
+    parts.push(
+      '### ' + tx('指定效应与两两比较', 'Selected tests and pairwise comparisons'),
+      tx(
+        '使用完整模型的合并残差。适用时先进行 GG 校正，再对指定效应整体进行多重比较处理。两两比较在每个固定组合内分别处理。方法为 {0}。',
+        'Tests use pooled full-model residuals and GG correction where applicable. Adjustments apply across selected tests and separately to pairs within each slice. Method: {0}.',
+        method,
+      ),
+      table(
+        [...header, adjusted],
+        simple.map((v) => [name(v), ...row(v.effect), probability(v.adjusted)]),
+      ),
+    )
+    sphericity(
+      parts,
+      simple.map((v) => ({ name: name(v), effect: v.effect })),
+    )
+    parts.push(
+      tx(
+        '差值为第一项减第二项。95% 置信区间未做多重校正。',
+        'Differences are first minus second. The 95% intervals are pointwise.',
+      ),
+      table(
+        [
+          condition,
+          tx('第一项', 'First'),
+          tx('第二项', 'Second'),
+          tx('差值', 'Difference'),
+          'SE',
+          'df',
+          't',
+          'p',
+          adjusted,
+          '95% CI',
+        ],
+        simple.flatMap((v) =>
+          v.pairs.map((p) => [
+            name(v),
+            label(p.first),
+            label(p.second),
+            stat(p.diff),
+            stat(p.se),
+            p.df,
+            stat(p.t),
+            probability(p.p),
+            probability(p.adjusted),
+            interval(p.low, p.high),
+          ]),
+        ),
+      ),
+    )
+  }
+  return { report: parts.join('\n\n'), chart: chartFor(fit, opt, plot) }
+}

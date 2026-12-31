@@ -70,13 +70,17 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({results,sampleSize,figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
+  assert.deepEqual(output.anova, [
+    [4, 4, 4],
+    [2, 2, 2],
+  ])
   const { figures } = output
   assert.equal(figures.n, 5)
   assert(Math.abs(figures.se - Math.sqrt(0.5)) < 1e-12)
@@ -92,7 +96,10 @@ try {
   assert.equal(output.sampleSize, 85)
   assert(Math.abs(output.results.rho - 0.8) < 1e-14)
   console.log(archive.id, archive.size, 'bytes packed,', archive.unpackedSize, 'bytes installed')
-  console.log(imports.length, 'entry points, power, figure statistics, ESM and declarations passed')
+  console.log(
+    imports.length,
+    'entry points, factorial ANOVA, power, figure statistics, ESM and declarations passed',
+  )
 } finally {
   rmSync(scratch, { recursive: true, force: true })
 }

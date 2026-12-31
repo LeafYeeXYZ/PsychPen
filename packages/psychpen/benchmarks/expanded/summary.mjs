@@ -15,9 +15,11 @@ function record(group, field, { errors, bound, scale }) {
 
 export function summarize(rows, detail, expanded) {
   const byMethod = new Map()
+  let agreement = 0
   for (const [method, row] of rows) {
     const group = { method, total: 0, passed: [0, 0, 0], max: [0, 0, 0], failed: [[], [], []] }
-    for (const field of row.values.keys()) {
+    for (const [field, value] of row.values) {
+      if (value.dr <= 0.00005) agreement++
       const result = detail.get(method + '.' + field)
       record(group, field, result)
     }
@@ -43,6 +45,7 @@ export function summarize(rows, detail, expanded) {
       [x, r, adjusted || r, ref, gap].every((v) => v && Number.isFinite(Number(v))),
       key,
     )
+    if (Math.abs(Number(x) - Number(r)) <= 0.00005) agreement++
     const tuned =
       ['Logistic', 'Ordinal', 'Multinomial', 'HLM', 'LMM', 'WLSMVBig5', 'LPABig5'].includes(m) ||
       (m === 'EFA' && /^(item\d+\.[hu]|fit\.(?!df).+|variance|proportion)$/.test(f))
@@ -60,8 +63,11 @@ export function summarize(rows, detail, expanded) {
     }
     record(group, f, { errors, bound, scale: scaleFor(f, ref, rows.get(m).n) })
   }
-  assert.equal(keys.size, 2130)
   const groups = [...byMethod.values()]
+  assert.equal(
+    keys.size,
+    groups.reduce((sum, group) => sum + group.total, 0),
+  )
   const failures = groups.flatMap((g) => g.failed[0].map((f) => g.method + '.' + f))
   const headerNames = ['Passed', 'MaxError', 'Failed'].flatMap((suffix) =>
     ['psychpen', 'R', 'adjustedR'].map((engine) => engine + suffix),
@@ -76,7 +82,7 @@ export function summarize(rows, detail, expanded) {
       ),
     ].join('\n') + '\n'
   const scores = [0, 1, 2].map((i) => rates(groups, i))
-  return { groups, csv, scores, failures, total: keys.size }
+  return { groups, csv, scores, failures, agreement, total: keys.size }
 }
 
 const line = (values) => '| ' + values.join(' | ') + ' |'

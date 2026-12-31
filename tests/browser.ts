@@ -17,6 +17,7 @@ import { rankReport } from '../src/lib/calculates/rankReports'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
 import { reportLabel } from '../src/lib/calculates/reportLabel'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
+import { runFactorial } from '../src/lib/calculates/runFactorial'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
@@ -378,6 +379,20 @@ async function checkNative(signal: AbortSignal) {
       manova.includes('Hotelling–Lawley') &&
       mancova.includes('.784'),
     '一般线性模型报告、交互图或多元检验异常',
+  )
+  await cancel((s) => runFactorial(rows, { between: ['年级', '组别'], value: '后测' }, s))
+  await cancel((s) =>
+    runFactorial(
+      rows,
+      {
+        within: [
+          { name: 'A', levels: ['1', '2'] },
+          { name: 'B', levels: ['1', '2'] },
+        ],
+        variables: ['动机1', '动机2', '动机3', '动机4'],
+      },
+      s,
+    ),
   )
   await cancel((s) => factorialReport(rows, twoWay, s))
   await cancel((s) => factorialReport(rows, mixed, s))

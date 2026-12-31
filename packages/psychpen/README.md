@@ -2,7 +2,7 @@
 
 A pure TypeScript statistics library for Node.js and browsers. Run hypothesis tests, regression, psychometrics, mixed models and structural equation models with the same engine as the [web app](https://psychpen.leaf.place).
 
-**Zero runtime dependencies · 48 statistical methods · Fully typed**
+**Zero runtime dependencies · 50 statistical methods · Fully typed**
 
 [API reference](https://psychpen.leaf.place/docs/api/) · [Library guide for v3.28.1](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.28.1/docs/api.md) · [简体中文](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.28.1/docs/zh-CN/api.md)
 

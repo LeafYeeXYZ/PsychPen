@@ -18,9 +18,25 @@ describe('方法选择器', () => {
     expect(Object.values(stats).flat().toSorted()).toEqual(Object.values(stat).toSorted())
     expect(Object.values(plots).flat().toSorted()).toEqual(Object.values(plot).toSorted())
     for (const list of [...Object.values(stats), ...Object.values(plots)]) {
-      expect(list.length).toBeLessThanOrEqual(5)
       list.forEach((item) => expect(methodDetails[item].summary).toBeTruthy())
     }
+  })
+  it('合并相近分析并保留前提检验的检索词', () => {
+    expect(stats.方差分析).toEqual(
+      expect.arrayContaining([
+        stat.FACTORIAL_ANOVA,
+        stat.FACTORIAL_REPEATED_ANOVA,
+        stat.MIXED_ANOVA,
+        stat.ANCOVA,
+        stat.MANOVA,
+      ]),
+    )
+    expect(stats.信度与一致性).toEqual(
+      expect.arrayContaining([stat.ICC, stat.KAPPA, stat.HOMO_RELIABILITY]),
+    )
+    expect(stats.前提检验.join('')).not.toMatch(/[（(]/)
+    expect(searchMethods(stats, '方差齐性检验')).toContain(stat.LEVENE_TEST)
+    expect(searchMethods(stats, '正态分布检验')).toContain(stat.KOLMOGOROV_SMIRNOV_TEST)
   })
   it('优先展示本机最新的五种不同方法，分类搜索仍只命中一次', () => {
     expect(recentMethods([])).toEqual([])

@@ -32,7 +32,7 @@ pnpm run dev
 
 Statistical benchmarks, pinned public data and reference results live in `packages/psychpen/benchmarks`. The library owns its test configuration, fixtures and reference scripts in `packages/psychpen`. Run `pnpm test` from that directory to test it independently. App tests use the public package exports. Integration tests live in `tests/*.integration.test.ts`.
 
-Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 48 analyses, including Markdown and Word exports.
+Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 50 analyses, including Markdown and Word exports.
 
 [Package benchmarks](benchmarks.md) · [Statistical validation](zh-CN/verification.md) · [Analysis timings](native-benchmarks.csv) · [Language and startup timings](language-benchmarks.csv)
 

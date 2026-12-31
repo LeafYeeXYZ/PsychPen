@@ -44,12 +44,14 @@ visit <- function(month) {
 }
 saveData("schizophrenia2", data.frame(first = visit(0), last = visit(10)))
 w <- input("WordMemory")
-recall <- function(freq) {
-  v <- w[w$Abstract == "Yes" & w$Frequent == freq, ]
+recall <- function(freq, abstract = "Yes") {
+  v <- w[w$Abstract == abstract & w$Frequent == freq, ]
   stopifnot(!anyDuplicated(v$Subject))
   v$Percent[match(unique(w$Subject), v$Subject)]
 }
 saveData("WordMemory", data.frame(common = recall("Yes"), rare = recall("No")))
+saveData("WordConditions", data.frame(ay = recall("Yes"), an = recall("No"),
+                                      cy = recall("Yes", "No"), cn = recall("No", "No")))
 responses <- input("VerbAgg")
 firstItem <- responses[responses$item == "S1WantCurse", ]
 stopifnot(!anyDuplicated(firstItem$id), setequal(firstItem$id, responses$id))
@@ -73,4 +75,7 @@ choices <- c("Never Fun", "Fairly Often", "Very Often", "Always fun")
 stopifnot(!anyDuplicated(couples[c("Husband", "Wife")]))
 saveData("SexualFun", data.frame(h = match(couples$Husband, choices),
                                  w = match(couples$Wife, choices), count = couples$Freq))
-saveData("HS1939", input("HS1939")[paste0("x", 1:9)])
+hs <- input("HS1939")
+saveData("HS1939", hs[paste0("x", 1:9)])
+saveData("HSFactors", data.frame(sex = hs$sex, school = as.integer(factor(hs$school)),
+                                 grade = hs$grade, x1 = hs$x1))

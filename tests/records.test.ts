@@ -78,6 +78,14 @@ const examples: Record<MethodId, object> = {
   KRUSKAL_WALLIS: grouped,
   FRIEDMAN: { variables: ['x', 'y', 'm'] },
   TWO_WAY_ANOVA: { value: 'y', factorA: 'g', factorB: 't' },
+  FACTORIAL_ANOVA: { value: 'y', between: ['g', 't'] },
+  FACTORIAL_REPEATED_ANOVA: {
+    variables: ['x', 'y', 'm', 'w'],
+    within: [
+      { name: 'A', levels: ['1', '2'] },
+      { name: 'B', levels: ['1', '2'] },
+    ],
+  },
   MIXED_ANOVA: { ...pair, group: 'g' },
   BLOCK_REGRESSION: { blocks: [['x'], ['m', 'w']], y: 'y' },
   MODERATION: { x: 'x', w: 'w', y: 'y', kind: 'continuous' },

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import anova
 import basic
+import factorial
 import latent
 import linear
 import mixed
@@ -67,6 +68,7 @@ if __name__ == "__main__":
         basic.tests,
         basic.normality,
         anova.tests,
+        factorial.tests,
         anova.posthoc,
         anova.power,
         linear.regression,

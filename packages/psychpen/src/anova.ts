@@ -1,4 +1,5 @@
 export * from './core/anova/index.ts'
+export type { Factor as AnovaFactor } from './core/anova/design.ts'
 export { ancova as fitAncova } from './core/anova/ancova.ts'
 export * from './core/anova/factorial.ts'
 export { manova as fitManova } from './core/anova/manova.ts'
@@ -132,3 +133,9 @@ export async function manova(outcomes: number[][], groups: Group[], controls: nu
   if (levels.length > 60) throw new RangeError(tx('分组数最多为 60', 'At most 60 groups'))
   return { levels, ...(await fitM(codes, levels.length, controls, outcomes, checkpoint)) }
 }
+export {
+  factorialAnova,
+  factorialRepeatedMeasuresAnova,
+  type FactorialOptions,
+  type RepeatedDesign,
+} from './core/anova/multiFactor.ts'

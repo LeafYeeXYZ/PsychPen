@@ -65,6 +65,30 @@ export const methodCases: Record<
     sample: 'practice',
     parameters: { value: '后测', factorA: '年级', factorB: '组别' },
   },
+  [labels.FACTORIAL_ANOVA]: {
+    sample: 'practice',
+    parameters: {
+      value: '后测',
+      between: ['年级', '组别', '首次达标'],
+      test: ['组别'],
+      by: ['年级'],
+      facet: '首次达标',
+    },
+  },
+  [labels.FACTORIAL_REPEATED_ANOVA]: {
+    sample: 'practice',
+    parameters: {
+      between: ['组别'],
+      within: [
+        { name: 'Scale', levels: ['A', 'B'] },
+        { name: 'Item', levels: ['1', '2', '3', '4'] },
+      ],
+      variables: [...motivation, ...efficacy],
+      test: ['Item'],
+      by: ['Scale'],
+      facet: 'Item',
+    },
+  },
   [labels.MIXED_ANOVA]: {
     sample: 'practice',
     parameters: { variables: waves, group: '组别' },

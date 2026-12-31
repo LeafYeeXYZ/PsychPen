@@ -39,11 +39,15 @@ export function reportFigure(chart: PublicationChart) {
   const { categories, series, x, y, title } = chart
   const p = new Paper(title)
   const roc = series[0]?.name === 'ROC' && !categories
-  const entries = series.map(({ name, scatter, data }, i) => {
+  const panels = [...new Set(series.map((s) => s.panel))]
+  const legends = [...new Set(series.map((s) => s.name))]
+  const entries = series.map(({ name, scatter, data, panel, intervals }, i) => {
     const points: Point[] = data.map((value, k) => (typeof value === 'number' ? [k, value] : value))
     return {
       name,
-      i: categories ? groupSymbol(i, series.length) : i,
+      panel,
+      intervals,
+      i: categories ? groupSymbol(legends.indexOf(name), legends.length) : i,
       scatter,
       points,
       markers: !roc && !scatter && (!!categories || points.length > 2) && points.length <= 50,
@@ -56,36 +60,64 @@ export function reportFigure(chart: PublicationChart) {
       : scale(...extent(entries.flatMap((e) => e.points.map((pt) => pt[0]))))
   const ys = roc
     ? scale(0, 1, { min: 0, max: 1 })
-    : scale(...extent(entries.flatMap((e) => e.points.map((pt) => pt[1]))))
+    : scale(...extent(entries.flatMap((e) => e.intervals?.flat() ?? e.points.map((pt) => pt[1]))))
   p.legend(
-    entries.map(({ name, i, scatter, markers }) => ({
-      label: name,
-      index: i,
-      kind: scatter ? 'point' : markers ? 'line' : 'curve',
-    })),
+    entries
+      .filter((e) => e.panel === panels[0])
+      .map(({ name, i, scatter, markers }) => ({
+        label: name,
+        index: i,
+        kind: scatter ? 'point' : markers ? 'line' : 'curve',
+      })),
   )
-  const a = axes(p, { x, y, xs, ys, categories, height: roc ? p.width - 147 : undefined })
-  p.table = [[tx('系列', 'Series'), x, y]]
-  for (const { i, points, name, scatter, markers } of entries) {
-    const mapped: Point[] = points.map(([u, v]) => [a.X(u), a.Y(v)])
-    if (scatter) {
-      p.dots(mapped, i, 3.7)
-      p.notes.push('n = ' + points.length)
-    } else {
-      p.path(pathOf(mapped), 2.7, ink, 'none', dashes[i % dashes.length])
-      if (markers) for (const pos of mapped) p.dot(pos, i, 5.5)
+  const bounds = series.some((s) => s.intervals)
+  p.table = [
+    [tx('系列', 'Series'), x, y, ...(bounds ? [tx('下限', 'Lower'), tx('上限', 'Upper')] : [])],
+  ]
+  let end = p.top
+  for (const panel of panels) {
+    if (panel) {
+      p.text(p.width / 2, p.top + 20, panel, 21)
+      p.top += 34
     }
-    if (points.length <= 1000) {
-      for (const [u, v] of points)
-        p.table.push([name, categories?.[u] ?? numberLabel(u, 3), numberLabel(v, 3)])
-    } else
-      p.table.push([
-        name,
-        'n = ' + points.length,
-        extent(points.map((pt) => pt[1]))
-          .map((v) => numberLabel(v, 3))
-          .join(' – '),
-      ])
+    const a = axes(p, { x, y, xs, ys, categories, height: roc ? p.width - 147 : undefined })
+    end = a.end
+    for (const { i, points, name, scatter, markers, intervals } of entries.filter(
+      (e) => e.panel === panel,
+    )) {
+      intervals?.forEach(([low, high], k) => {
+        const x0 = a.X(k),
+          top = a.Y(high),
+          bottom = a.Y(low)
+        p.line([x0, top], [x0, bottom])
+        for (const y0 of [top, bottom]) p.line([x0 - 5, y0], [x0 + 5, y0])
+      })
+      const mapped: Point[] = points.map(([u, v]) => [a.X(u), a.Y(v)])
+      if (scatter) {
+        p.dots(mapped, i, 3.7)
+        p.notes.push('n = ' + points.length)
+      } else {
+        p.path(pathOf(mapped), 2.7, ink, 'none', dashes[i % dashes.length])
+        if (markers) for (const pos of mapped) p.dot(pos, i, 5.5)
+      }
+      if (points.length <= 1000) {
+        for (const [u, v] of points)
+          p.table.push([
+            panel ? panel + ' · ' + name : name,
+            categories?.[u] ?? numberLabel(u, 3),
+            numberLabel(v, 3),
+            ...(intervals ? intervals[u].map((bound) => numberLabel(bound, 3)) : []),
+          ])
+      } else
+        p.table.push([
+          name,
+          'n = ' + points.length,
+          extent(points.map((pt) => pt[1]))
+            .map((v) => numberLabel(v, 3))
+            .join(' – '),
+        ])
+    }
+    p.top = end + 32
   }
-  return p.finish(a.end)
+  return p.finish(end)
 }

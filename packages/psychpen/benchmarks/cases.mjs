@@ -25,6 +25,12 @@ const mixed = (fit) => [
 const corr = (fit) => [fit.r, fit.t, fit.p, ...fit.ci]
 const factorial = (fit) => fit.main.flatMap((v) => [v.f, v.p])
 
+const effectFields = ['ss', 'df1', 'ms', 'F', 'p', 'eta']
+const residualFields = ['errorSS', 'df2', 'mse']
+const fieldsFor = (terms, fields) => terms.flatMap((name) => fields.map((key) => name + '.' + key))
+const anovaEffect = (v) => [v.ss, v.df1, v.ms, v.f, v.p, v.eta]
+const residual = (v) => [v.errorSS, v.df2, v.mse]
+
 // Data preparation is outside the timed region, including splits and cross-tabulation.
 export function cases(p, data) {
   const { sat, neuro, items, words, growth, vocab, treatment, visits, hs, long, schools } = data
@@ -159,6 +165,41 @@ export function cases(p, data) {
     'MockJury',
     'appearanceF appearanceP crimeF crimeP interactionF interactionP',
     async () => factorial(await p.twoWayAnova(yearsGiven, appearance, crime)),
+  )
+  const [sexHS, schoolHS, gradeHS, x1] = data.hsFactors
+  const between = { sex: sexHS, school: schoolHS, grade: gradeHS }
+  const within = ['Abstract', 'Frequent'].map((name) => ({ name, levels: ['Yes', 'No'] }))
+  const terms = [
+    'sex',
+    'school',
+    'grade',
+    'sex:school',
+    'sex:grade',
+    'school:grade',
+    'sex:school:grade',
+  ]
+  add(
+    'Factorial',
+    'HS1939',
+    [...fieldsFor(terms, effectFields), ...residualFields].join(' '),
+    async () => {
+      const fit = await p.factorialAnova(x1, between)
+      // All seven between-subjects effects share the same error term.
+      return [...fit.main.flatMap(anovaEffect), ...residual(fit.main[0])]
+    },
+    x1.length,
+  )
+  add(
+    'FactorialRM',
+    'WordMemory',
+    fieldsFor(
+      ['Abstract', 'Frequent', 'Abstract:Frequent'],
+      [...effectFields, ...residualFields],
+    ).join(' '),
+    async () => {
+      const fit = await p.factorialRepeatedMeasuresAnova({ samples: data.wordConditions, within })
+      return fit.main.flatMap((v) => [...anovaEffect(v), ...residual(v)])
+    },
   )
   add('MixedANOVA', 'anorexia', 'groupF groupP timeF timeP interactionF interactionP', async () =>
     factorial(await p.mixedAnova([pre, post], arm)),

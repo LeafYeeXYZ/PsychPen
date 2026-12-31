@@ -49,7 +49,7 @@ const data = {
 }
 it('目录、稳定编号、操作说明和工具入口同步', () => {
   expect(data.practice.rows).toHaveLength(240)
-  expect(Object.values(labels)).toHaveLength(48)
+  expect(Object.values(labels)).toHaveLength(50)
   expect(new Set(analysisTools.map((t) => t.method))).toEqual(new Set(Object.values(labels)))
   for (const label of Object.values(labels)) {
     const m = statistics[label]

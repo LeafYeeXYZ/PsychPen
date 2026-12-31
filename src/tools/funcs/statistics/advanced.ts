@@ -22,6 +22,18 @@ const categorical = () => import('../../../lib/calculates/categoricalReports')
 const ranks = () => import('../../../lib/calculates/rankReports')
 const anova = () => import('../../../lib/calculates/factorialReport')
 const regression = () => import('../../../lib/calculates/regressionReports')
+const factorial = () => import('../../../lib/calculates/runFactorial')
+const followUp = {
+  test: z.array(column).optional(),
+  by: z.array(column).optional(),
+  marginal: z.array(column).optional(),
+  correction: z.enum(['none', ...adjustments]).default('holm'),
+  x: column.optional(),
+  line: column.optional(),
+  facet: column.optional(),
+  hold: z.array(z.strictObject({ name: column, level: column })).optional(),
+  error: z.enum(['ci', 'se', 'none']).default('ci'),
+}
 const independent = { value: column, group: column }
 function byGroup<T extends { value: string; group: string }>(values: T) {
   return { values, numeric: [values.value], group: values.group }
@@ -110,6 +122,27 @@ export const additionalTools = [
     z.strictObject({ factorA: column, factorB: column, value: column, correction }),
     (values) => ({ values, numeric: [values.value], groups: [values.factorA, values.factorB] }),
     async (values, { rows, signal }) => (await anova()).factorialReport(rows, values, signal),
+  ),
+  analysis(
+    Funcs.FACTORIAL_ANOVA,
+    methods.FACTORIAL_ANOVA,
+    '多因素组间设计，between 为组间因素列，test 为检验因素，by 为固定因素，marginal 为边际均值因素。',
+    z.strictObject({ value: column, between: z.array(column).min(2), ...followUp }),
+    (values) => ({ values, numeric: [values.value], groups: values.between }),
+    async (values, { rows, signal }) => (await factorial()).runFactorial(rows, values, signal),
+  ),
+  analysis(
+    Funcs.FACTORIAL_REPEATED_ANOVA,
+    methods.FACTORIAL_REPEATED_ANOVA,
+    '宽表。within 指定组内因素和水平，variables 按最后一个因素变化最快的顺序排列。混合设计另选 between 组间列。',
+    z.strictObject({
+      within: z.array(z.strictObject({ name: column, levels: z.array(column).min(2) })).min(1),
+      variables: z.array(column).min(2),
+      between: z.array(column).optional(),
+      ...followUp,
+    }),
+    (values) => ({ values, numeric: values.variables, groups: values.between }),
+    async (values, { rows, signal }) => (await factorial()).runFactorial(rows, values, signal),
   ),
   analysis(
     Funcs.MIXED_ANOVA,

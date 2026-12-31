@@ -6,6 +6,11 @@ import { labels } from './methods.mjs'
 import { difference } from './results.mjs'
 
 const names = {
+  ss: ['效应平方和', 'Effect SS'],
+  ms: ['效应均方', 'Effect MS'],
+  errorSS: ['误差平方和', 'Error SS'],
+  mse: ['误差均方', 'Error MS'],
+  eta: ['偏 η²', 'Partial η²'],
   path: ['路径系数', 'Path coefficient'],
   contrast: ['组间差值', 'Group difference'],
   stdEffect: ['标准化系数与效应', 'Standardized coefficients and effects'],
@@ -87,6 +92,7 @@ const names = {
 }
 
 function quantity(method, f) {
+  if (method === 'Factorial' || method === 'FactorialRM') return f.split('.').at(-1)
   if (method.startsWith('SEM') && f.includes('.')) {
     const field = f.split('.').at(-1)
     if (field === 'standardized') return 'stdEffect'

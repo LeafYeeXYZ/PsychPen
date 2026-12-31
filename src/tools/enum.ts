@@ -33,6 +33,8 @@ export const Funcs = {
   KRUSKAL_WALLIS: 'kruskal_wallis',
   FRIEDMAN: 'friedman_test',
   TWO_WAY_ANOVA: 'two_way_anova',
+  FACTORIAL_ANOVA: 'factorial_anova',
+  FACTORIAL_REPEATED_ANOVA: 'factorial_repeated_anova',
   MIXED_ANOVA: 'mixed_anova',
   BLOCK_REGRESSION: 'block_regression',
   MODERATION: 'moderation',

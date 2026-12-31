@@ -42,15 +42,38 @@ t 检验用 `mu` 指定假设的均值或均值差，默认值为 0。显著性�
 
 ### 方差分析与协方差分析
 
-| 函数                    | 用法                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| `oneWayAnova`           | 用单因素方差分析比较组均值。每条观测提供一个数值和一个组别标签。                      |
-| `welchAnova`            | 方差不齐时，每组传入一个数组。调用结果中的 `compare(i, j)` 做 Games–Howell 两两比较。 |
-| `repeatedMeasuresAnova` | 每个条件一列，按被试对齐。结果包含两两配对比较，三个及以上条件还提供球形性检验。      |
-| `twoWayAnova`（异步）   | 查看两个因素的主效应和交互作用（`main`），以及各水平下的简单效应（`simple`）。        |
-| `mixedAnova`（异步）    | 分析一个被试间因素和一个被试内因素。每个测量时点一列，每名被试一个组别标签。          |
-| `ancova`（异步）        | 传入协变量列，得到校正后的各组均值和组间差异检验结果。                                |
-| `manova`（异步）        | 对多个因变量做联合检验（`mult`）和逐个检验（`uni`）。加入协变量列可做多元协方差分析。 |
+| 函数                                     | 用法                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `oneWayAnova`                            | 用单因素方差分析比较组均值。每条观测提供一个数值和一个组别标签。                                  |
+| `welchAnova`                             | 方差不齐时，每组传入一个数组。调用结果中的 `compare(i, j)` 做 Games–Howell 两两比较。             |
+| `repeatedMeasuresAnova`                  | 每个条件一列，按被试对齐。结果包含两两配对比较，三个及以上条件还提供球形性检验。                  |
+| `twoWayAnova`（异步）                    | 查看两个因素的主效应和交互作用（`main`），以及各水平下的简单效应（`simple`）。                    |
+| `factorialAnova`（异步）                 | 传入因变量和以因素名为键的分组列对象。`main` 返回全部 III 型检验。                                |
+| `factorialRepeatedMeasuresAnova`（异步） | 传入 `within`、`samples` 和可选的 `between`。最后一个组内因素变化最快，测量列按同一被试顺序排列。 |
+| `mixedAnova`（异步）                     | 分析一个被试间因素和一个被试内因素。每个测量时点一列，每名被试一个组别标签。                      |
+| `ancova`（异步）                         | 传入协变量列，得到校正后的各组均值和组间差异检验结果。                                            |
+| `manova`（异步）                         | 对多个因变量做联合检验（`mult`）和逐个检验（`uni`）。加入协变量列可做多元协方差分析。             |
+
+```ts
+import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
+
+const groups = await factorialAnova(scores, { grade, teaching, group })
+const mixed = await factorialRepeatedMeasuresAnova(
+  {
+    within: [
+      { name: 'valence', levels: ['positive', 'negative'] },
+      { name: 'time', levels: ['pre', 'post'] },
+    ],
+    samples: [positivePre, positivePost, negativePre, negativePost],
+    between: { group },
+  },
+  {
+    marginal: ['group', 'time'],
+    simple: { test: ['time'], by: ['group', 'valence'] },
+    correction: 'holm',
+  },
+)
+```
 
 ### 相关分析
 

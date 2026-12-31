@@ -37,6 +37,9 @@ console.log(
   'cases',
 )
 console.log(rateTable(full, 0))
+const agreementRate = ((100 * full.agreement) / full.total).toFixed(2) + '%'
+const agreementCount = full.agreement.toLocaleString('en-US')
+console.log('Within 0.00005 of R defaults', agreementCount, 'of', total, agreementRate)
 const all = Array.from(rows.values())
 const values = all.flatMap((row) => [...row.values.values()])
 const loadGap = Math.max(...cfaRows(rows).map(({ loading }) => loading.dr))
@@ -47,6 +50,7 @@ const rate = (count) => ((100 * count) / fields).toFixed(2) + '%'
 const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
+const webCount = all.filter(({ time }) => time.webR !== undefined).length
 const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR ?? Infinity)).length
 function speedup(engine) {
   const ratios = all
@@ -59,6 +63,18 @@ function speedup(engine) {
 const read = (file) => readFileSync(file, 'utf8')
 const sameTable = (value) => value.replaceAll(/ +/g, ' ').replaceAll(/-{3,}/g, '---')
 const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量).*?(?:\n\|[^\n]*)+/m
+if (process.argv.includes('--docs') && check) {
+  const checklist = read(contentDir('zh') + '/verification.md')
+    .split('## 公开数据复核')[1]
+    .split('## ')[0]
+  for (const value of [
+    total + ' 项',
+    rows.size + ' 组结果',
+    '前 ' + webCount + ' 组',
+    fields - big5.primary.length + ' 项',
+  ])
+    assert(checklist.includes(value), 'verification.md missing ' + value)
+}
 if (process.argv.includes('--docs'))
   for (const lang of [0, 1]) {
     const base = lang ? 'readme/en/' : 'readme/'
@@ -118,7 +134,8 @@ if (process.argv.includes('--docs'))
         .split(lang ? '## Performance' : '## 性能')[1]
         .split(lang ? '## License' : '## 许可')[0]
       const accuracy = readme.split(lang ? '## Numerical accuracy' : '## 数值精度')[1]
-      assert(accuracy.includes(total), home)
+      for (const value of [total, agreementCount, agreementRate])
+        assert(accuracy.includes(value), home + ' missing ' + value)
       assert(accuracy.includes('/package-pass-rates.csv)'), home)
       for (const [i, { strict, mean }] of full.scores.entries()) {
         assert(summary.includes(String(strict)), file)
@@ -143,6 +160,8 @@ if (process.argv.includes('--docs'))
         assert(settings?.includes(String(count)), file + ' missing adjusted R count ' + count)
       assert.equal(passed, fields, 'Review PsychPen pass rates in both languages')
       assert.deepEqual(full.failures, [])
+      const webTests = webCount + (lang ? ' tests' : ' 组')
+      assert(summary.includes(webTests) && readme.includes(webTests), home + ' missing ' + webTests)
       for (const value of [samples, rows.size, wins, total]) {
         assert(readme.includes(String(value)), home + ' missing ' + value)
         assert(summary.includes(String(value)), file + ' missing ' + value)

@@ -2,11 +2,11 @@
 
 # 统计性能与数值精度
 
-在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **79 组测试中均快于 R**，中位加速 **21.9 倍**。在有 webR 对照的 77 组测试中，PsychPen 均快于 webR，中位加速 **126 倍**。
+在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **81 组测试中均快于 R**，中位加速 **21.9 倍**。在有 webR 对照的 79 组测试中，PsychPen 均快于 webR，中位加速 **126 倍**。
 
-PsychPen 在 **79 组测试中的 2,130 项结果全部通过**。R 在默认设置下有 **61 组**全部通过，[调整设置](#r-的调整设置)后有 **62 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**84.36%** 和 **85.97%**。
+PsychPen 在 **81 组测试中的 2,202 项结果全部通过**。R 在默认设置下有 **62 组**全部通过，[调整设置](#r-的调整设置)后有 **63 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**84.72%** 和 **86.29%**。
 
-[前 77 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
+[前 79 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
 
 ## 计算速度
 
@@ -26,27 +26,27 @@ PsychPen 在 **79 组测试中的 2,130 项结果全部通过**。R 在默认设
 
 ## 数值精度与 R 对照
 
-计划核验的 2,130 项结果均有独立参考值，双方的统计定义一致。每项都符合[误差上限](development.md#数值精度与性能)，该组才算通过。先用各组的通过项数除以该组总项数，再对 79 个未经舍入的比例取算术平均。每组权重相同。
+计划核验的 2,202 项结果均有独立参考值，双方的统计定义一致。每项都符合[误差上限](development.md#数值精度与性能)，该组才算通过。先用各组的通过项数除以该组总项数，再对 81 个未经舍入的比例取算术平均。每组权重相同。
 
 计数、样本量、整数自由度和确定的离散选择须完全一致。所有连续统计量的误差上限均为 10⁻¹²。
 
-[各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 2,130 项，R 默认设置下通过 1,650 项，调整后通过 1,690 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
+[各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 2,202 项，R 默认设置下通过 1,721 项，调整后通过 1,761 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
 
-共核验 726 项主要结果和 1,404 项扩展结果。前 77 组包含[计时脚本选取的 631 项](../../../psychpen/benchmarks/cases.mjs)和[另行提取的 1,309 项](../../../psychpen/benchmarks/results/package-expanded.csv)。[BIG5](../../../psychpen/benchmarks/results/big5-precision.csv) 两组各项按 `section` 区分，主要结果和扩展结果各 95 项。扩展结果包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，重复字段和对称矩阵的镜像元素只计一次。
+共核验 798 项主要结果和 1,404 项扩展结果。前 79 组包含[计时脚本选取的 703 项](../../../psychpen/benchmarks/cases.mjs)和[另行提取的 1,309 项](../../../psychpen/benchmarks/results/package-expanded.csv)。[BIG5](../../../psychpen/benchmarks/results/big5-precision.csv) 两组各项按 `section` 区分，主要结果和扩展结果各 95 项。扩展结果包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，重复字段和对称矩阵的镜像元素只计一次。
 
 扩展结果中，`rSource` 标明 R 的结果来源。`output` 表示模型或标准汇总直接返回的值，`formula` 表示用原始数据或拟合参数按[公式计算](../../../psychpen/benchmarks/expanded/expanded.R)的值。`adjustedR` 留空时沿用默认结果。[独立参考值](../../../psychpen/benchmarks/expanded/reference.py)与计时部分采用相同的复核标准。
 
-### 计时脚本中的 726 项结果
+### 计时脚本中的 798 项结果
 
-PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），调整后通过 474 项（65.29%）。逐项参考值和误差见[前 77 组](../../../psychpen/benchmarks/results/package-precision.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)。
+PsychPen 通过全部 798 项，R 默认设置下通过 528 项（66.17%），调整后通过 545 项（68.30%）。逐项参考值和误差见[前 79 组](../../../psychpen/benchmarks/results/package-precision.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)。
 
-**计算精度**以独立参考值为准。对同一统计量，PsychPen 和 R 采用[相同的误差上限](development.md#数值精度与性能)。参考值包括 345 项直接计算值和 381 项高精度数值解。
+**计算精度**以独立参考值为准。对同一统计量，PsychPen 和 R 采用[相同的误差上限](development.md#数值精度与性能)。参考值包括 407 项直接计算值和 391 项高精度数值解。
 
-**与 R 的一致程度**用双方默认结果的绝对差衡量。515 项（70.94%）相差不超过 10⁻⁸。相差超过 10⁻⁶ 的 39 项中，PsychPen 均更接近独立参考值。
+**与 R 的一致程度**用双方默认结果的绝对差衡量。587 项（73.56%）相差不超过 10⁻⁸。相差超过 10⁻⁶ 的 39 项中，PsychPen 均更接近独立参考值。
 
-下表按统计方法和统计量将 726 项结果合并为 353 行。前两列数值是 PsychPen 相对独立参考值的绝对误差，后两列是 PsychPen 与 R 的绝对差。**每列分别取最大值**，保留原单位，最后再舍入。各列最大值可能来自不同参数、题目或数据集。横线表示该列不适用或未调整 R 设置，0 表示数值相等。
+下表按统计方法和统计量将 798 项结果合并为 371 行。前两列数值是 PsychPen 相对独立参考值的绝对误差，后两列是 PsychPen 与 R 的绝对差。**每列分别取最大值**，保留原单位，最后再舍入。各列最大值可能来自不同参数、题目或数据集。横线表示该列不适用或未调整 R 设置，0 表示数值相等。
 
-[前 77 组默认结果](../../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 逐项结果](../../../psychpen/benchmarks/results/big5-precision.csv) · [独立参考值的计算方法](#独立参考值)
+[前 79 组默认结果](../../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 逐项结果](../../../psychpen/benchmarks/results/big5-precision.csv) · [独立参考值的计算方法](#独立参考值)
 
 | 统计方法                   | 统计量              | 与直接计算值之差 | 与高精度数值解之差 | 与 R（默认）之差 |       与 R（调整后）之差 |
 | -------------------------- | ------------------- | ---------------: | -----------------: | ---------------: | -----------------------: |
@@ -137,6 +137,24 @@ PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），�
 | 重复测量方差分析           | p                   |                – |       5.94 × 10⁻⁴⁷ |     4.81 × 10⁻⁴⁶ |                        – |
 | 双因素方差分析             | F                   |     4.32 × 10⁻¹⁵ |                  – |     1.49 × 10⁻¹³ |                        – |
 | 双因素方差分析             | p                   |                – |        1.1 × 10⁻¹⁵ |     7.26 × 10⁻¹⁴ |                        – |
+| 多因素方差分析             | 效应平方和          |     2.15 × 10⁻¹⁵ |                  – |     3.24 × 10⁻¹³ |                        – |
+| 多因素方差分析             | df1                 |                0 |                  – |                0 |                        – |
+| 多因素方差分析             | 效应均方            |     2.15 × 10⁻¹⁵ |                  – |     3.24 × 10⁻¹³ |                        – |
+| 多因素方差分析             | F                   |     1.62 × 10⁻¹⁵ |                  – |     2.43 × 10⁻¹³ |                        – |
+| 多因素方差分析             | p                   |                – |       5.85 × 10⁻¹⁶ |     1.14 × 10⁻¹¹ |                        – |
+| 多因素方差分析             | 偏 η²               |     5.58 × 10⁻¹⁸ |                  – |     8.32 × 10⁻¹⁶ |                        – |
+| 多因素方差分析             | 误差平方和          |     4.28 × 10⁻¹⁴ |                  – |     3.98 × 10⁻¹³ |                        – |
+| 多因素方差分析             | df2                 |                0 |                  – |                0 |                        – |
+| 多因素方差分析             | 误差均方            |     1.01 × 10⁻¹⁶ |                  – |     1.33 × 10⁻¹⁵ |                        – |
+| 多因素重复测量方差分析     | 效应平方和          |     1.14 × 10⁻¹³ |                  – |     3.98 × 10⁻¹³ |                        – |
+| 多因素重复测量方差分析     | df1                 |                0 |                  – |                0 |                        – |
+| 多因素重复测量方差分析     | 效应均方            |     1.14 × 10⁻¹³ |                  – |     3.98 × 10⁻¹³ |                        – |
+| 多因素重复测量方差分析     | F                   |     1.82 × 10⁻¹⁵ |                  – |     7.55 × 10⁻¹⁵ |                        – |
+| 多因素重复测量方差分析     | p                   |                – |       6.59 × 10⁻¹⁶ |     1.08 × 10⁻¹⁵ |                        – |
+| 多因素重复测量方差分析     | 偏 η²               |     1.45 × 10⁻¹⁶ |                  – |     5.55 × 10⁻¹⁶ |                        – |
+| 多因素重复测量方差分析     | 误差平方和          |     5.46 × 10⁻¹³ |                  – |     1.36 × 10⁻¹² |                        – |
+| 多因素重复测量方差分析     | df2                 |                0 |                  – |                0 |                        – |
+| 多因素重复测量方差分析     | 误差均方            |     6.69 × 10⁻¹⁴ |                  – |     1.71 × 10⁻¹³ |                        – |
 | 混合设计方差分析           | F                   |      2.8 × 10⁻¹⁵ |                  – |     3.91 × 10⁻¹⁴ |                        – |
 | 混合设计方差分析           | p                   |                – |       1.42 × 10⁻¹⁷ |     1.08 × 10⁻¹⁶ |                        – |
 | 协方差分析                 | F                   |     1.59 × 10⁻¹⁵ |                  – |     2.66 × 10⁻¹⁵ |                        – |
@@ -406,7 +424,7 @@ PsychPen 通过全部 726 项，R 默认设置下通过 457 项（62.95%），�
 
 ### R 的调整设置
 
-按[前 77 组](../../../psychpen/benchmarks/precision/adjusted.R)和 [BIG5](../../../psychpen/benchmarks/precision/big5.R) 的调整设置重新拟合 9 组模型。2,130 项中有 367 项取自调整后的运行，另 1,763 项沿用默认值。726 项主要结果中有 145 项取自调整后的运行，达标数由 16 项增至 33 项，其余 581 项沿用默认值。
+按[前 79 组](../../../psychpen/benchmarks/precision/adjusted.R)和 [BIG5](../../../psychpen/benchmarks/precision/big5.R) 的调整设置重新拟合 9 组模型。2,202 项中有 367 项取自调整后的运行，另 1,835 项沿用默认值。798 项主要结果中有 145 项取自调整后的运行，达标数由 16 项增至 33 项，其余 653 项沿用默认值。
 
 - <sup>a</sup> 二元 Logistic 用 `stats::glm`，设置 `glm.control(epsilon = 1e-14)`。
 - <sup>b</sup> 有序 Logistic 用 `MASS::polr`，设置 `control = list(reltol = 1e-12)`。
@@ -492,7 +510,7 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 ### 多因子 EFA
 
-4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于上述 2,130 项精度测试。
+4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于上述 2,202 项精度测试。
 
 | 数据            | 完整记录 | 题数 | 因子数 | Pearson 最大误差 | 多分相关最大误差 |
 | --------------- | -------: | ---: | -----: | ---------------: | ---------------: |
@@ -508,91 +526,93 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 ## 全部结果
 
-N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 726 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
+N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 798 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
 
-每项差值保留原统计量的单位。[前 77 组](../../../psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
+每项差值保留原统计量的单位。[前 79 组](../../../psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
 
-| 方法 · 数据集                    |      N | 相对 R | 相对 webR |           ΔR |
-| -------------------------------- | -----: | -----: | --------: | -----------: |
-| 描述统计 · Vocab                 | 30,351 |    43× |      113× | 2.98 × 10⁻¹⁴ |
-| 箱线图 · VerbAgg                 |    316 |  26.8× |      175× |            0 |
-| 正态 Q–Q 图 · VerbAgg            |    316 |  13.8× |     78.1× |    4 × 10⁻¹⁵ |
-| 一维 K-means · Vocab             | 30,351 |  7.18× |     40.5× |            0 |
-| 拟合优度 · NeuroCog              |    242 |  21.6× |      109× | 1.42 × 10⁻¹⁴ |
-| 独立性检验 · NeuroCog            |    242 |    58× |      313× |    5 × 10⁻¹⁶ |
-| Fisher 精确检验 · VerbAgg        |    316 |   295× |     1940× | 2.22 × 10⁻¹⁶ |
-| McNemar 检验 · schizophrenia2    |     38 |   345× |     1760× | 3.39 × 10⁻²⁰ |
-| 单样本 t 检验 · sat.act          |    687 |  14.9× |      116× | 2.84 × 10⁻¹⁴ |
-| 独立样本 t 检验 · NeuroCog       |    242 |  19.8× |      136× | 3.02 × 10⁻¹⁴ |
-| 配对 t 检验 · VocabGrowth        |     64 |  22.9× |      144× | 2.22 × 10⁻¹⁶ |
-| Welch t 检验 · NeuroCog          |    242 |  22.3× |      158× | 3.02 × 10⁻¹⁴ |
-| Mann–Whitney U · NeuroCog        |    242 |  60.5× |      219× | 1.03 × 10⁻¹⁶ |
-| Wilcoxon 符号秩 · WordMemory     |     10 |  30.6× |      182× |            0 |
-| Kruskal–Wallis · NeuroCog        |    242 |  39.2× |      147× | 1.35 × 10⁻¹³ |
-| Friedman 检验 · VocabGrowth      |     64 |   991× |     5820× | 1.43 × 10⁻³⁵ |
-| 配对 t 检验样本量 · VocabGrowth  |     64 |  19.9× |      109× | 1.12 × 10⁻¹³ |
-| Shapiro–Wilk · sat.act           |    687 |  4.53× |     19.9× | 4.85 × 10⁻²⁷ |
-| Lilliefors · sat.act             |    687 |  5.65× |     28.5× | 3.11 × 10⁻¹⁵ |
-| 偏度与峰度 · sat.act             |    687 |  7.37× |     57.8× | 1.02 × 10⁻¹³ |
-| Levene 检验 · NeuroCog           |    242 |  13.9× |     77.5× | 6.11 × 10⁻¹⁶ |
-| 单因素方差分析 · NeuroCog        |    242 |  17.1× |      114× | 1.35 × 10⁻¹³ |
-| Welch 方差分析 · NeuroCog        |    242 |  88.1× |      580× | 1.42 × 10⁻¹³ |
-| 重复测量方差分析 · VocabGrowth   |     64 |   300× |      880× | 1.56 × 10⁻¹³ |
-| 双因素方差分析 · NeuroCog        |    242 |    29× |      175× | 1.49 × 10⁻¹³ |
-| 双因素方差分析 · MockJury        |    114 |  44.5× |      263× | 4.02 × 10⁻¹⁴ |
-| 混合设计方差分析 · anorexia      |     72 |  88.2× |      528× | 3.91 × 10⁻¹⁴ |
-| 协方差分析 · anorexia            |     72 |  35.6× |      224× | 2.66 × 10⁻¹⁵ |
-| 多元方差分析 · NeuroCog          |    242 |  17.6× |     90.2× | 3.38 × 10⁻¹⁴ |
-| 多元方差分析 · AddHealth         |  4,344 |  2.68× |      8.1× | 5.04 × 10⁻¹³ |
-| Tukey 事后比较 · Friendly        |     30 |   317× |      991× | 6.73 × 10⁻¹¹ |
-| Games–Howell 事后比较 · Friendly |     30 |   558× |     1080× |  1.17 × 10⁻⁷ |
-| Holm 与 BH 校正 · Friendly       |     30 |  48.7× |      332× | 6.94 × 10⁻¹⁶ |
-| Pearson 相关 · sat.act           |    687 |  19.4× |      154× | 3.55 × 10⁻¹⁵ |
-| Pearson 相关 · Vocab             | 30,351 |  4.39× |     72.5× |  5.3 × 10⁻¹² |
-| Spearman 相关 · sat.act          |    687 |  5.91× |     31.8× | 1.11 × 10⁻⁸⁴ |
-| Spearman 相关 · Vocab            | 30,351 |  14.3× |     33.1× | 5.55 × 10⁻¹⁷ |
-| 偏相关 · sat.act                 |    687 |  7.22× |     36.9× | 7.11 × 10⁻¹⁵ |
-| 独立相关系数比较 · sat.act       |    687 |  11.9× |      109× | 4.73 × 10⁻¹⁴ |
-| 一元回归 · Vocab                 | 30,351 |  22.6× |     70.4× | 1.36 × 10⁻¹² |
-| 多元线性回归 · sat.act           |    687 |  7.68× |       36× | 1.78 × 10⁻¹⁵ |
-| 二次趋势 · StressAnxiety         |    166 |  29.8× |      151× | 4.44 × 10⁻¹⁶ |
-| 向前选择 · sat.act               |    687 |  11.6× |     57.1× | 7.11 × 10⁻¹⁵ |
-| 分层回归 · sat.act               |    687 |  17.5× |     90.3× | 1.14 × 10⁻¹³ |
-| 二元 Logistic · NeuroCog         |    242 |  11.9× |     49.5× |  2.35 × 10⁻⁵ |
-| 有序 Logistic · bfi              |  2,694 |  13.3× |     43.5× |  1.13 × 10⁻⁵ |
-| 多项 Logistic · NeuroCog         |    242 |  3.77× |     8.81× |  7.02 × 10⁻⁶ |
-| ROC 曲线 · NeuroCog              |    242 |  21.9× |      164× | 2.22 × 10⁻¹⁵ |
-| 随机截距模型 · MathAchieve       |  7,185 |  33.9× |     62.5× | 7.28 × 10⁻¹² |
-| 随机斜率模型 · sleepstudy        |    180 |  80.8× |      273× |       0.0104 |
-| 简单中介 · NeuroCog              |    242 |  36.2× |      188× | 5.55 × 10⁻¹⁶ |
-| 平行中介 · NeuroCog              |    242 |  6.58× |     25.8× | 8.33 × 10⁻¹⁷ |
-| 调节分析 · NeuroCog              |    242 |  4.95× |     26.2× | 1.94 × 10⁻¹⁵ |
-| 调节中介 · Garcia                |    129 |  6.54× |     25.1× | 2.22 × 10⁻¹⁵ |
-| 组内相关系数 · VocabGrowth       |     64 |   135× |      365× | 1.11 × 10⁻¹⁶ |
-| 组内相关系数 · sleep_disorder_df |     82 |   153× |      368× | 5.55 × 10⁻¹⁶ |
-| Cohen’s κ · schizophrenia2       |     38 |  59.6× |      303× | 5.55 × 10⁻¹⁷ |
-| 加权 κ · SexualFun               |     91 |  36.1× |      173× | 2.22 × 10⁻¹⁶ |
-| 项目分析 · bfi                   |  2,694 |  2.77× |     83.9× | 1.33 × 10⁻¹⁴ |
-| 反向计分与项目分析 · small.msq   |    197 |  7.21× |     65.8× | 2.22 × 10⁻¹⁵ |
-| 重测相关 · VocabGrowth           |     64 |  20.9× |      185× | 2.22 × 10⁻¹⁶ |
-| 分半信度 · bfi                   |  2,694 |  2.56× |     82.4× | 2.66 × 10⁻¹⁵ |
-| Cronbach’s α · bfi               |  2,694 |  1.52× |     68.4× | 1.89 × 10⁻¹⁵ |
-| 二分类题 Cronbach’s α · ADHD_df  |    355 |  3.15× |      138× |            0 |
-| McDonald’s ω · bfi               |  2,694 |  1.69× |     26.7× |  8.85 × 10⁻⁸ |
-| 探索性因子分析 · bfi             |  2,694 |  1.96× |     13.8× |  7.67 × 10⁻⁷ |
-| 验证性因子分析（ML） · HS1939    |    301 |  36.3× |      138× |  6.29 × 10⁻⁷ |
-| 验证性因子分析（MLR） · HS1939   |    301 |  29.4× |      106× |  9.52 × 10⁻⁶ |
-| 缺失数据 CFA（FIML） · bfi       |  2,800 |  35.2× |      138× |  2.91 × 10⁻⁵ |
-| 有序题 CFA（WLSMV） · bfi        |  2,694 |    28× |     90.1× |  3.83 × 10⁻⁶ |
-| 路径分析 · NeuroCog              |    242 |   247× |     1040× | 8.88 × 10⁻¹⁶ |
-| 潜变量中介 A→B→C · HS1939        |    301 |  30.3× |      126× |  3.35 × 10⁻⁶ |
-| 潜变量中介 A→C→B · HS1939        |    301 |  37.3× |      154× |  8.69 × 10⁻⁷ |
-| 认知测验串联中介 · NeuroCog      |    242 |   204× |      900× | 5.12 × 10⁻¹³ |
-| 词汇测验串联中介 · VocabGrowth   |     64 |   319× |     1230× | 1.99 × 10⁻¹³ |
-| 多组路径分析 · NeuroCog          |    242 |   279× |     1120× | 7.59 × 10⁻¹³ |
-| 潜在剖面分析 · NeuroCog          |    242 |  8.19× |     41.6× |  4.83 × 10⁻⁸ |
-| 有序题 CFA（WLSMV） · BIG5       | 19,718 |  4.02× |         — |      0.00178 |
-| 潜在剖面分析 · BIG5              | 19,718 |  3.02× |         — |  3.62 × 10⁻⁶ |
+| 方法 · 数据集                       |      N | 相对 R | 相对 webR |           ΔR |
+| ----------------------------------- | -----: | -----: | --------: | -----------: |
+| 描述统计 · Vocab                    | 30,351 |    43× |      113× | 2.98 × 10⁻¹⁴ |
+| 箱线图 · VerbAgg                    |    316 |  26.8× |      175× |            0 |
+| 正态 Q–Q 图 · VerbAgg               |    316 |  13.8× |     78.1× |    4 × 10⁻¹⁵ |
+| 一维 K-means · Vocab                | 30,351 |  7.18× |     40.5× |            0 |
+| 拟合优度 · NeuroCog                 |    242 |  21.6× |      109× | 1.42 × 10⁻¹⁴ |
+| 独立性检验 · NeuroCog               |    242 |    58× |      313× |    5 × 10⁻¹⁶ |
+| Fisher 精确检验 · VerbAgg           |    316 |   295× |     1940× | 2.22 × 10⁻¹⁶ |
+| McNemar 检验 · schizophrenia2       |     38 |   345× |     1760× | 3.39 × 10⁻²⁰ |
+| 单样本 t 检验 · sat.act             |    687 |  14.9× |      116× | 2.84 × 10⁻¹⁴ |
+| 独立样本 t 检验 · NeuroCog          |    242 |  19.8× |      136× | 3.02 × 10⁻¹⁴ |
+| 配对 t 检验 · VocabGrowth           |     64 |  22.9× |      144× | 2.22 × 10⁻¹⁶ |
+| Welch t 检验 · NeuroCog             |    242 |  22.3× |      158× | 3.02 × 10⁻¹⁴ |
+| Mann–Whitney U · NeuroCog           |    242 |  60.5× |      219× | 1.03 × 10⁻¹⁶ |
+| Wilcoxon 符号秩 · WordMemory        |     10 |  30.6× |      182× |            0 |
+| Kruskal–Wallis · NeuroCog           |    242 |  39.2× |      147× | 1.35 × 10⁻¹³ |
+| Friedman 检验 · VocabGrowth         |     64 |   991× |     5820× | 1.43 × 10⁻³⁵ |
+| 配对 t 检验样本量 · VocabGrowth     |     64 |  19.9× |      109× | 1.12 × 10⁻¹³ |
+| Shapiro–Wilk · sat.act              |    687 |  4.53× |     19.9× | 4.85 × 10⁻²⁷ |
+| Lilliefors · sat.act                |    687 |  5.65× |     28.5× | 3.11 × 10⁻¹⁵ |
+| 偏度与峰度 · sat.act                |    687 |  7.37× |     57.8× | 1.02 × 10⁻¹³ |
+| Levene 检验 · NeuroCog              |    242 |  13.9× |     77.5× | 6.11 × 10⁻¹⁶ |
+| 单因素方差分析 · NeuroCog           |    242 |  17.1× |      114× | 1.35 × 10⁻¹³ |
+| Welch 方差分析 · NeuroCog           |    242 |  88.1× |      580× | 1.42 × 10⁻¹³ |
+| 重复测量方差分析 · VocabGrowth      |     64 |   300× |      880× | 1.56 × 10⁻¹³ |
+| 双因素方差分析 · NeuroCog           |    242 |    29× |      175× | 1.49 × 10⁻¹³ |
+| 双因素方差分析 · MockJury           |    114 |  44.5× |      263× | 4.02 × 10⁻¹⁴ |
+| 多因素方差分析 · HS1939             |    300 |  10.8× |      114× | 1.14 × 10⁻¹¹ |
+| 多因素重复测量方差分析 · WordMemory |     10 |  67.2× |      339× | 1.36 × 10⁻¹² |
+| 混合设计方差分析 · anorexia         |     72 |  88.2× |      528× | 3.91 × 10⁻¹⁴ |
+| 协方差分析 · anorexia               |     72 |  35.6× |      224× | 2.66 × 10⁻¹⁵ |
+| 多元方差分析 · NeuroCog             |    242 |  17.6× |     90.2× | 3.38 × 10⁻¹⁴ |
+| 多元方差分析 · AddHealth            |  4,344 |  2.68× |      8.1× | 5.04 × 10⁻¹³ |
+| Tukey 事后比较 · Friendly           |     30 |   317× |      991× | 6.73 × 10⁻¹¹ |
+| Games–Howell 事后比较 · Friendly    |     30 |   558× |     1080× |  1.17 × 10⁻⁷ |
+| Holm 与 BH 校正 · Friendly          |     30 |  48.7× |      332× | 6.94 × 10⁻¹⁶ |
+| Pearson 相关 · sat.act              |    687 |  19.4× |      154× | 3.55 × 10⁻¹⁵ |
+| Pearson 相关 · Vocab                | 30,351 |  4.39× |     72.5× |  5.3 × 10⁻¹² |
+| Spearman 相关 · sat.act             |    687 |  5.91× |     31.8× | 1.11 × 10⁻⁸⁴ |
+| Spearman 相关 · Vocab               | 30,351 |  14.3× |     33.1× | 5.55 × 10⁻¹⁷ |
+| 偏相关 · sat.act                    |    687 |  7.22× |     36.9× | 7.11 × 10⁻¹⁵ |
+| 独立相关系数比较 · sat.act          |    687 |  11.9× |      109× | 4.73 × 10⁻¹⁴ |
+| 一元回归 · Vocab                    | 30,351 |  22.6× |     70.4× | 1.36 × 10⁻¹² |
+| 多元线性回归 · sat.act              |    687 |  7.68× |       36× | 1.78 × 10⁻¹⁵ |
+| 二次趋势 · StressAnxiety            |    166 |  29.8× |      151× | 4.44 × 10⁻¹⁶ |
+| 向前选择 · sat.act                  |    687 |  11.6× |     57.1× | 7.11 × 10⁻¹⁵ |
+| 分层回归 · sat.act                  |    687 |  17.5× |     90.3× | 1.14 × 10⁻¹³ |
+| 二元 Logistic · NeuroCog            |    242 |  11.9× |     49.5× |  2.35 × 10⁻⁵ |
+| 有序 Logistic · bfi                 |  2,694 |  13.3× |     43.5× |  1.13 × 10⁻⁵ |
+| 多项 Logistic · NeuroCog            |    242 |  3.77× |     8.81× |  7.02 × 10⁻⁶ |
+| ROC 曲线 · NeuroCog                 |    242 |  21.9× |      164× | 2.22 × 10⁻¹⁵ |
+| 随机截距模型 · MathAchieve          |  7,185 |  33.9× |     62.5× | 7.28 × 10⁻¹² |
+| 随机斜率模型 · sleepstudy           |    180 |  80.8× |      273× |       0.0104 |
+| 简单中介 · NeuroCog                 |    242 |  36.2× |      188× | 5.55 × 10⁻¹⁶ |
+| 平行中介 · NeuroCog                 |    242 |  6.58× |     25.8× | 8.33 × 10⁻¹⁷ |
+| 调节分析 · NeuroCog                 |    242 |  4.95× |     26.2× | 1.94 × 10⁻¹⁵ |
+| 调节中介 · Garcia                   |    129 |  6.54× |     25.1× | 2.22 × 10⁻¹⁵ |
+| 组内相关系数 · VocabGrowth          |     64 |   135× |      365× | 1.11 × 10⁻¹⁶ |
+| 组内相关系数 · sleep_disorder_df    |     82 |   153× |      368× | 5.55 × 10⁻¹⁶ |
+| Cohen’s κ · schizophrenia2          |     38 |  59.6× |      303× | 5.55 × 10⁻¹⁷ |
+| 加权 κ · SexualFun                  |     91 |  36.1× |      173× | 2.22 × 10⁻¹⁶ |
+| 项目分析 · bfi                      |  2,694 |  2.77× |     83.9× | 1.33 × 10⁻¹⁴ |
+| 反向计分与项目分析 · small.msq      |    197 |  7.21× |     65.8× | 2.22 × 10⁻¹⁵ |
+| 重测相关 · VocabGrowth              |     64 |  20.9× |      185× | 2.22 × 10⁻¹⁶ |
+| 分半信度 · bfi                      |  2,694 |  2.56× |     82.4× | 2.66 × 10⁻¹⁵ |
+| Cronbach’s α · bfi                  |  2,694 |  1.52× |     68.4× | 1.89 × 10⁻¹⁵ |
+| 二分类题 Cronbach’s α · ADHD_df     |    355 |  3.15× |      138× |            0 |
+| McDonald’s ω · bfi                  |  2,694 |  1.69× |     26.7× |  8.85 × 10⁻⁸ |
+| 探索性因子分析 · bfi                |  2,694 |  1.96× |     13.8× |  7.67 × 10⁻⁷ |
+| 验证性因子分析（ML） · HS1939       |    301 |  36.3× |      138× |  6.29 × 10⁻⁷ |
+| 验证性因子分析（MLR） · HS1939      |    301 |  29.4× |      106× |  9.52 × 10⁻⁶ |
+| 缺失数据 CFA（FIML） · bfi          |  2,800 |  35.2× |      138× |  2.91 × 10⁻⁵ |
+| 有序题 CFA（WLSMV） · bfi           |  2,694 |    28× |     90.1× |  3.83 × 10⁻⁶ |
+| 路径分析 · NeuroCog                 |    242 |   247× |     1040× | 8.88 × 10⁻¹⁶ |
+| 潜变量中介 A→B→C · HS1939           |    301 |  30.3× |      126× |  3.35 × 10⁻⁶ |
+| 潜变量中介 A→C→B · HS1939           |    301 |  37.3× |      154× |  8.69 × 10⁻⁷ |
+| 认知测验串联中介 · NeuroCog         |    242 |   204× |      900× | 5.12 × 10⁻¹³ |
+| 词汇测验串联中介 · VocabGrowth      |     64 |   319× |     1230× | 1.99 × 10⁻¹³ |
+| 多组路径分析 · NeuroCog             |    242 |   279× |     1120× | 7.59 × 10⁻¹³ |
+| 潜在剖面分析 · NeuroCog             |    242 |  8.19× |     41.6× |  4.83 × 10⁻⁸ |
+| 有序题 CFA（WLSMV） · BIG5          | 19,718 |  4.02× |         — |      0.00178 |
+| 潜在剖面分析 · BIG5                 | 19,718 |  3.02× |         — |  3.62 × 10⁻⁶ |
 
 ## 数据与模型
 
@@ -606,13 +626,13 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 - [psych · sat.act](https://vincentarelbundock.github.io/Rdatasets/doc/psych/sat.act.html) 保留 700 人中 ACT、SAT 语文和数学、年龄与性别均完整的 687 人。以 20 为 ACT 检验值。偏相关控制年龄和 ACT。回归用两项 SAT 成绩和年龄预测 ACT，分层回归先纳入年龄，向前选择另考虑性别，进入标准为 p < .05。
 - [carData · Vocab](https://vincentarelbundock.github.io/Rdatasets/doc/carData/Vocab.html) 使用美国综合社会调查的教育年限和词汇成绩。词汇成绩另分为三组，与 Ckmeans.1d.dp 核对各组人数和中心。
 - [heplots · VocabGrowth](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/VocabGrowth.html) 使用 64 名学生八至十一年级的词汇成绩。配对检验、重测相关和样本量估计取前两次测量。双侧检验取 α = .05，目标检验力为 .80。
-- [lavaan · HolzingerSwineford1939](https://lavaan.ugent.be/tutorial/cfa.html) 在表中简写为 HS1939。301 名学生的 9 项测验按 x1–x3、x4–x6、x7–x9 分为视觉、言语和速度三个相关因素。
+- [lavaan · HolzingerSwineford1939](https://lavaan.ugent.be/tutorial/cfa.html) 在表中简写为 HS1939。301 名学生的 9 项测验按 x1–x3、x4–x6、x7–x9 分为视觉、言语和速度三个相关因素。另取性别、学校、年级和 x1 均完整的 300 名学生，以 x1 为因变量拟合三因素模型。
 
 ### 实验与追踪
 
 - [carData · Friendly](https://vincentarelbundock.github.io/Rdatasets/doc/carData/Friendly.html) 比较三种呈现条件下正确回忆的词数。事后比较用 Tukey HSD 和 Games–Howell，另对三次 Welch 检验做 Holm 和 BH 校正。
 - [heplots · MockJury](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/MockJury.html) 用双因素方差分析比较不同外貌条件和案件类型下的建议刑期。
-- [Stat2Data · WordMemory](https://vincentarelbundock.github.io/Rdatasets/doc/Stat2Data/WordMemory.html) 取 10 名被试对常见和罕见抽象词的回忆率，剔除一对零差值后做精确 Wilcoxon 符号秩检验。
+- [Stat2Data · WordMemory](https://vincentarelbundock.github.io/Rdatasets/doc/Stat2Data/WordMemory.html) 取 10 名被试对常见和罕见抽象词的回忆率，剔除一对零差值后做精确 Wilcoxon 符号秩检验。重复测量方差分析按被试配对全部四个条件，检验抽象性、词频及其交互作用。
 - [lme4 · VerbAgg](https://vincentarelbundock.github.io/Rdatasets/doc/lme4/VerbAgg.html) 每人只取 S1WantCurse 一题。按性别和二分类作答做 Fisher 精确检验，特质愤怒得分用于箱线图和正态 Q–Q 图。
 - [psych · Garcia](https://vincentarelbundock.github.io/Rdatasets/doc/psych/Garcia.html) 用是否抗议（prot2）预测反应恰当性评分（respappr），再预测好感度（liking）。性别歧视知觉（sexism）调节第一段路径。
 - [betareg · StressAnxiety](https://vincentarelbundock.github.io/Rdatasets/doc/betareg/StressAnxiety.html) 在数据集提供的变换尺度上，用压力及其平方预测焦虑。
@@ -637,23 +657,25 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 
 ### 计时
 
-Apple M3，macOS 27.3.1，arm64。前 77 组的 PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 中运行。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
+Apple M3，macOS 27.3.1，arm64。前 79 组的 PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 中运行。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
 
-前 77 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别对 R 的 79 组比值和 webR 的 77 组比值取中位数。
+前 79 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别对 R 的 81 组比值和 webR 的 79 组比值取中位数。
 
 首次调用可能复用先前加载的函数。webR 的时钟精度约为 1 毫秒，短时计算请参考多轮结果。
 
-计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 77 组中，R 与 webR 运行同一份 [R 脚本](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
+计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 79 组中，R 与 webR 运行同一份 [R 脚本](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
 
 ### 统计设置
 
-检验默认双侧，区间为 95%。配对 t 检验的功效计入两侧拒绝域。双因素方差分析采用和为零的对比与 III 型检验。平行中介和调节中介按行有放回抽样 100 次，种子为 2026，用于核对重抽样序列与区间端点。简单中介和路径分析不重抽样。
+检验默认双侧，区间为 95%。配对 t 检验的功效计入两侧拒绝域。双因素和多因素组间方差分析采用和为零的对比与 III 型检验。平行中介和调节中介按行有放回抽样 100 次，种子为 2026，用于核对重抽样序列与区间端点。简单中介和路径分析不重抽样。
 
 ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。混合模型与 R 的 nlme 对照。[独立复核](../../../psychpen/benchmarks/reliability.mjs)使用 psych 和 lme4，另查 ICC 的置信区间。
 
 主表的探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。RMSEA 的 90% 区间直接与 lavaan 默认输出对照。MLR（含 FIML）用原始 χ² 和校正自由度反演，WLSMV 用平移缩放后的 χ² 反演，样本量减去组数。
 
 ### 独立参考值
+
+[多因素方差分析](../../../psychpen/benchmarks/precision/factorial.py)用非正交单元格对比独立核对各效应的平方和、自由度、均方、F、p 和偏 η²。HS1939 的 7 个效应共用误差平方和、误差自由度和误差均方，合计 45 项。WordMemory 的 3 个效应各有独立误差项，合计 27 项。R 的 `drop1` 在学校主效应上的 p 值与参考值相差 1.14 × 10⁻¹¹，是这两组中唯一超限的结果。
 
 [复核脚本](../../../psychpen/benchmarks/precision/verify.py)读取与基准相同的双精度数据，用 100 位十进制精度计算，再用 150 位复算。两次计算的非零结果相对差不得超过 10⁻³⁰，零值须完全一致。工作精度不代表结果有 100 位正确数字。
 
@@ -673,7 +695,7 @@ Vocab 的 Pearson 和 Spearman 检验、BIG5 的校正 χ² 检验和 27 个载�
 
 [变量筛选](../../../psychpen/benchmarks/data.R) · [逐项计算](../../../psychpen/benchmarks/cases.mjs) · [复核标准](../../../psychpen/benchmarks/methods.mjs)
 
-安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 77 组的数值。基准脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据，结果保存在 `packages/psychpen/benchmarks/results/`。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
+安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 79 组的数值。基准脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据，结果保存在 `packages/psychpen/benchmarks/results/`。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -681,7 +703,7 @@ pnpm run build:lib
 node packages/psychpen/benchmarks/run.mjs --check
 ```
 
-重建前 77 组的[独立参考值和误差](../../../psychpen/benchmarks/results/package-precision.csv)及调整后的 R 结果需要 Python 3 和 `mpmath==1.3.0`。以下命令保留默认结果和计时，更新中英文基准表和性能图。按脚本输出核对两份 README 和本文开头的汇总数字。
+重建前 79 组的[独立参考值和误差](../../../psychpen/benchmarks/results/package-precision.csv)及调整后的 R 结果需要 Python 3 和 `mpmath==1.3.0`。以下命令保留默认结果和计时，更新中英文基准表和性能图。按脚本输出核对两份 README 和本文开头的汇总数字。
 
 ```sh
 node packages/psychpen/benchmarks/precision/run.mjs
@@ -690,7 +712,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-如需为前 77 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。
+如需为前 79 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。
 
 ```sh
 (
@@ -719,6 +741,8 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 ```
 
 ### 边界测试
+
+安装 mpmath 后运行 `python3 packages/psychpen/benchmarks/precision/factorial.py`，用 100 位和 150 位精度复核六组构造设计的 730 项结果，涉及最多四个因素及球形性校正。为 R 安装 carData、car、afex 和 emmeans 后运行 `node packages/psychpen/tests/factorialReference.mjs`，用 OBrienKaiser 构造示例核对混合设计的总体检验、估计边际均值和配对比较。两项复核均不计入公开数据汇总。
 
 [多因子 EFA 测试](../../../psychpen/tests/nativeFactors.test.ts)用正交列构造 20 题、5 因子的完全拟合模型，检验样本量为 2,048 时 χ² 与零的差值。另用独特性触及下界的模型核对约束解。
 

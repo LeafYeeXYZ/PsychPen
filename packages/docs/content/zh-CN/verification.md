@@ -6,9 +6,9 @@
 
 [统计性能与数值精度](benchmarks.md)列出 22 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
-- **核对计算精度**。对 2,130 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 631 项，运行 `node packages/psychpen/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)分别核对 CPU 和 GPU 的 190 项结果，每项计一次。
-- **核对通过率**。运行 `node packages/psychpen/benchmarks/report.mjs --check --docs`，核对 [79 组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
-- **核对默认结果**。构建统计库后运行 `node packages/psychpen/benchmarks/run.mjs --check`。前 77 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](../../../psychpen/benchmarks/results/package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
+- **核对计算精度**。对 2,202 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 703 项，运行 `node packages/psychpen/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)分别核对 CPU 和 GPU 的 190 项结果，每项计一次。
+- **核对通过率**。运行 `node packages/psychpen/benchmarks/report.mjs --check --docs`，核对 [81 组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
+- **核对默认结果**。构建统计库后运行 `node packages/psychpen/benchmarks/run.mjs --check`。前 79 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](../../../psychpen/benchmarks/results/package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
 
 安装 psych、GPArotation、lme4 和 jsonlite 后，运行 `node packages/psychpen/benchmarks/reliability.mjs`。这组[独立对照](../../../psychpen/benchmarks/reliability.R)用 psych 核对 α、总 ω、六种 ICC 及区间端点，用 lme4 核对固定效应、标准误、对数似然和方差成分。
 
@@ -16,7 +16,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 ## 每次改动
 
-使用 `vp run ci` 依次执行类型生成、格式检查、lint、类型检查、离线测试和生产构建。测试最多并行执行三个文件，不使用常驻监听。全部 48 个统计入口均使用固定测试用例，核对参数、报告与编排结果。常规测试无需 R，以下带 R 的命令用来独立重建数值参照。
+使用 `vp run ci` 依次执行类型生成、格式检查、lint、类型检查、离线测试和生产构建。测试最多并行执行三个文件，不使用常驻监听。全部 50 个统计入口均使用固定测试用例，核对参数、报告与编排结果。常规测试无需 R，以下带 R 的命令用来独立重建数值参照。
 
 安装 R 和 nlme 后，在仓库根目录运行 `Rscript --vanilla packages/psychpen/tests/reference.R`。脚本读取混合模型与剖面测试数据，并用 Node.js 生成模拟数据，输出 R 与 nlme 版本、混合模型拟合结果和两种方差约束下的剖面似然，供[混合模型测试](../../../psychpen/tests/mixed.test.ts)和[剖面测试](../../../psychpen/tests/profiles.test.ts)复核。脚本还检查模拟数据中的 McNemar 检验、偏相关、Welch 检验和 Pearson 相关检验力。基准数值变化时先定位原因，保留原始容差。
 
@@ -209,7 +209,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 - 检查图中标记的位置和数值在悬停、缩放或点选时保持一致，下载的 SVG 含所用的本地字体，PNG 的像素和物理尺寸一致。核对图题、图注与 Word 图片纵横比。
 - 检查 XLSX、CSV、Numbers 和 JSON 往返、导入和导出中止、异常文件处理、34,000 行文件解析及整理耗时、在平行分析中取消、总 Omega、零模型、随机斜率预测、剖面计算与中止、图表生成和释放。
 - 每轮结束应无运行中的 Worker 和残留图表。点击「停止」或离开页面也会清理。
-- 十轮后逐项执行 48 种统计分析，检查报告的表格列数。将同一份模拟数据的分析记录编排成 Markdown 和 Word，在内存中读回文件，核对标题、正文和任务释放。
+- 十轮后逐项执行 50 种统计分析，检查报告的表格列数。将同一份模拟数据的分析记录编排成 Markdown 和 Word，在内存中读回文件，核对标题、正文和任务释放。
 - 支持的浏览器会显示抽样 JS 堆大小。该值受垃圾回收影响，未覆盖独立 Worker 和显存。结合系统进程占用和资源计数比较多次运行。结束后关闭测试标签，停止本地服务，确认没有残留的测试子进程和监听端口。
 
 3.21.0 在 Chromium 151 和 WebKit 26.5 中各执行十轮，覆盖两组有序 CFA 严格等价、潜均值与 SEM 的 100 次重抽样。每轮结束时后台任务和图表实例均为 0，Chromium 测试页的 JS 堆抽样约 54 MiB。独立监听 Worker 关闭事件，结束时无存活实例，未捕获外部请求。两个浏览器分别渲染了 122 张统计表，并读回 Markdown 和 Word 正文核对标题。

@@ -11,7 +11,13 @@ export interface ReportChart {
   x: string
   y: string
   categories?: string[]
-  series: { name: string; data: number[] | [number, number][]; scatter?: boolean }[]
+  series: {
+    name: string
+    data: number[] | [number, number][]
+    scatter?: boolean
+    panel?: string
+    intervals?: [number, number][]
+  }[]
 }
 export interface AnalysisOutput {
   report: string

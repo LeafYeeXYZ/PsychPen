@@ -115,6 +115,22 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enShape: 'Two factors and a numeric outcome',
     guide: '选择一个因变量和两个组间因素，确保各组合有观测。查看主效应、交互效应和简单效应。',
   },
+  [labels.FACTORIAL_ANOVA]: {
+    ...catalog[labels.FACTORIAL_ANOVA],
+    shape: '每人一行，一个因变量和至少两个组间因素',
+    enShape: 'One outcome and at least two factors per participant',
+    guide: '选择因变量和组间因素。每个组合都需有观测值。可选择目标因素和固定因素检验简单效应。',
+    enGuide:
+      'Select an outcome and between-subjects factors with observations in every cell. Choose a term and conditioning factors for simple effects.',
+  },
+  [labels.FACTORIAL_REPEATED_ANOVA]: {
+    ...catalog[labels.FACTORIAL_REPEATED_ANOVA],
+    shape: '每人一行，每个组内条件组合一列',
+    enShape: 'One row per person and one column per within-subjects combination',
+    guide: '定义组内因素和水平，按组合分配测量列。混合设计还需选择组间因素。',
+    enGuide:
+      'Define the within-subjects factors and levels. Match one measurement to each combination. Add grouping variables for a mixed design.',
+  },
   [labels.MIXED_ANOVA]: {
     enGuide:
       'Use one row per person. Select a group column and at least two measurements in time order.',

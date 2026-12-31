@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
+import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useLanguage, useText } from '../../hooks/useLanguage'
@@ -93,6 +93,7 @@ export function CatalogPicker<T extends CatalogMethod>({
       choices.current
         ?.querySelector<HTMLButtonElement>('[aria-current="true"]')
         ?.focus({ preventScroll: true })
+    choices.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
     groupList.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [open])
 
@@ -240,11 +241,6 @@ export function CatalogPicker<T extends CatalogMethod>({
                     onClick={() => setCategory(name)}
                   >
                     <span>{menuName(name, lang)}</span>
-                    {category === name ? (
-                      <ChevronRight size={16} aria-hidden />
-                    ) : (
-                      <small>{menu[name].length}</small>
-                    )}
                   </button>
                 ))}
               </div>
@@ -258,20 +254,15 @@ export function CatalogPicker<T extends CatalogMethod>({
                 filtering ? tr('搜索结果', 'Search results') : menuName(category ?? '', lang)
               }
             >
-              <p role="status">
-                {filtering
-                  ? tr(
-                      '找到 {0} 个结果',
-                      methods.length === 1 ? '{0} result' : '{0} results',
-                      methods.length,
-                    )
-                  : tr(
-                      '{0}  ·  {1} 项',
-                      '{0}  ·  {1}',
-                      menuName(category ?? '', lang),
-                      methods.length,
-                    )}
-              </p>
+              {filtering && (
+                <p role="status">
+                  {tr(
+                    '找到 {0} 个结果',
+                    methods.length === 1 ? '{0} result' : '{0} results',
+                    methods.length,
+                  )}
+                </p>
+              )}
               {methods.map((method) => (
                 <button
                   onKeyDown={keyboard}
