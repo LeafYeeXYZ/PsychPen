@@ -18,7 +18,7 @@ const input = () => ({
   varying: false,
 })
 
-it.each(['none', 'startup', 'message', 'send'])(
+it.each(['none', 'startup', 'message', 'reply', 'send'])(
   'releases the pool and preserves results (failure mode: %s)',
   async (failure) => {
     vi.stubGlobal('navigator', { hardwareConcurrency: 1 })
@@ -33,15 +33,19 @@ it.each(['none', 'startup', 'message', 'send'])(
         if (failure === 'startup' && started === 1) throw Error('unavailable')
         started++
       }
-      postMessage(request: Request) {
+      port?: MessagePort
+      postMessage(request: Request, ports: MessagePort[]) {
+        this.port ??= ports[0]
         const drop = ++sent === 3
         if (drop && failure === 'send') throw Error('blocked')
         queueMicrotask(() => {
           if (drop && failure === 'message') this.dispatchEvent(new Event('messageerror'))
-          else this.dispatchEvent(new MessageEvent('message', { data: this.compute(request) }))
+          else if (drop && failure === 'reply') this.port?.postMessage(null)
+          else this.port?.postMessage(this.compute(request))
         })
       }
       terminate() {
+        this.port?.close()
         closed++
       }
     }

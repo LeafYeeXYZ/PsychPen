@@ -3,12 +3,14 @@ import { processor, type Request } from '#psychpen-parallel'
 import '../locale'
 
 const compute = processor()
-globalThis.addEventListener('message', ({ data }: MessageEvent<Request>) => {
+let replies: MessagePort
+globalThis.addEventListener('message', ({ data, ports }: MessageEvent<Request>) => {
+  replies ??= ports[0]
   try {
     const result = compute(data)
     const buffer = result instanceof Float64Array ? result.buffer : result.fit?.posterior.buffer
-    globalThis.postMessage(result, { transfer: buffer ? [buffer] : [] })
+    replies.postMessage(result, { transfer: buffer ? [buffer] : [] })
   } catch {
-    globalThis.postMessage(null)
+    replies.postMessage(null)
   }
 })

@@ -3,6 +3,9 @@ import { remaining, type Plan, type Request, type Output } from '#psychpen-paral
 import { getLanguage } from '../locale'
 
 function computeWorker() {
+  // A late nested Worker reply can crash WebKit during coordinator teardown.
+  // A dedicated port lets the receiver close the reply queue independently.
+  const { port1, port2 } = new MessageChannel()
   const worker = new Worker(new URL('./compute.worker.ts', import.meta.url), {
     type: 'module',
     name: 'psychpen-' + getLanguage(),
@@ -12,7 +15,10 @@ function computeWorker() {
     pending?.(value)
     pending = undefined
   }
-  worker.addEventListener('message', ({ data }: MessageEvent<Output | null>) => finish(data))
+  let connected = false
+  port1.addEventListener('message', ({ data }: MessageEvent<Output | null>) => finish(data))
+  port1.addEventListener('messageerror', () => finish(null))
+  port1.start()
   worker.addEventListener('error', (event) => {
     event.preventDefault()
     finish(null)
@@ -27,7 +33,8 @@ function computeWorker() {
       }
       // Retain the input for local retry if a nested Worker cannot run.
       try {
-        worker.postMessage(request)
+        worker.postMessage(request, connected ? [] : [port2])
+        connected = true
       } catch {
         finish(null)
       }
@@ -37,6 +44,8 @@ function computeWorker() {
     send,
     close() {
       finish(null)
+      port1.close()
+      if (!connected) port2.close()
       worker.terminate()
     },
   }
