@@ -502,9 +502,10 @@ export const catalog: Record<
   [labels.EFA]: {
     title: 'Exploratory factor analysis (EFA)',
     group: '因素与结构',
-    summary: 'KMO、平行分析、旋转与载荷',
-    aliases: '探索性因子分析 Bartlett 碎石图 共同度 效度',
-    enSummary: 'KMO, parallel analysis, rotation and loadings',
+    summary: '因子数、旋转载荷、结构稳定性与得分',
+    aliases:
+      '探索性因子分析 KMO 平行分析 目标旋转 因子得分 混合相关 Bartlett MAP VSS EKC Tucker parallel analysis target rotation factor scores 碎石图 共同度 效度',
+    enSummary: 'Factor retention, rotated loadings, stability and scores',
   },
   [labels.CFA]: {
     title: 'Confirmatory factor analysis (CFA)',
@@ -523,10 +524,10 @@ export const catalog: Record<
   [labels.ADVANCED_SEM]: {
     title: 'Custom models and diagnostics (SEM)',
     group: '因素与结构',
-    summary: '参数约束、模型诊断与竞争模型比较',
+    summary: '复杂测量模型、信效度、约束与模型比较',
     aliases:
-      '结构方程 交叉载荷 修正指数 相等约束 残差 MI EPC Score Wald modification indices constraints nested models',
-    enSummary: 'Parameter constraints, diagnostics and model comparisons',
+      '结构方程 量表 二阶 双因子 方法因子 多特质多方法 层级信度 Bifactor ESEM MTMM second-order method factor omega ωH ωHS ECV PUC FD HTMT AVE CR 交叉载荷 修正指数 相等约束 残差 MI EPC Score Wald modification indices constraints nested models',
+    enSummary: 'Measurement models, reliability, validity, constraints and model comparisons',
   },
   [labels.LATENT_PROFILE]: {
     title: 'Latent profile analysis (LPA)',

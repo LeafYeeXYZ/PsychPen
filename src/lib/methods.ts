@@ -494,12 +494,12 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.EFA]: {
     enGuide:
-      'Select item columns, item type, extraction and rotation. Leave the factor count blank for parallel analysis or compare candidate models.',
+      'Select items, their measurement levels, extraction and rotation. Leave the count blank for parallel analysis. Compare MAP, EKC and VSS, check loading stability or request factor scores.',
     ...catalog[labels.EFA],
     shape: '同一批对象的至少三列题项',
     enShape: 'At least three items measured on the same participants',
     guide:
-      '选择同一量表的数值题目、题目类型、提取方法和旋转方法。因子数留空使用平行分析，可增加候选模型。',
+      '选择题目、题目类型、提取方法和旋转方法。因子数留空时使用平行分析。可结合 MAP、EKC 和 VSS 判断因子数，检查载荷稳定性或估计因子得分。',
   },
   [labels.CFA]: {
     enGuide:
@@ -524,9 +524,9 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     shape: '单组原始数据，或 ML 使用的协方差矩阵与样本量',
     enShape: 'Single-group observations or a covariance matrix and sample size for ML',
     guide:
-      '选择指标生成示例，或用 JSON 数组设定模型。用重复的参数名约束相等。比较模型时保持观测变量、估计方法和均值结构一致。',
+      '按因子分配题目，生成二阶、双因子、方法因子或 MTMM 模型，检查信效度。用 ESEM 联合估计探索性载荷和结果变量回归。也可用 JSON 数组比较观测变量、估计方法和均值结构一致的自定义模型。',
     enGuide:
-      'Select indicators to generate an example or enter a JSON array of models. Repeat a label to constrain parameters to equality. Use the same observed variables, estimator and mean structure across models.',
+      'Assign items to factors to check reliability and validity in second-order, bifactor, method factor or MTMM models. Use ESEM to estimate exploratory loadings and outcome slopes jointly. To compare custom models, enter a JSON array with the same observations, variables, estimator and mean structure.',
   },
   [labels.LATENT_PROFILE]: {
     enGuide:

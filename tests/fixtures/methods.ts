@@ -287,7 +287,13 @@ export const methodCases = {
   },
   [labels.EFA]: {
     sample: 'small.msq',
-    parameters: { variables: [...anxiety, ...calm], factors: 2, seed: 2026 },
+    parameters: {
+      variables: [...anxiety, ...calm],
+      factors: 2,
+      seed: 2026,
+      retention: ['map', 'ekc', 'vss'],
+      scores: 'regression',
+    },
   },
   [labels.CFA]: {
     sample: 'small.msq',

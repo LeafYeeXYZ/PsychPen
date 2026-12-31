@@ -73,9 +73,20 @@ export const methodCoverage: Record<Method, Coverage> = {
   KENDALL_W: ['KendallW', 'kendallW'],
   ICC: ['ICC', 'icc'],
   KAPPA: ['Kappa', 'kappa'],
-  EFA: ['EFA', 'efa'],
+  // The EFA benchmark has one factor. Tucker matching and stability require paired
+  // loading matrices, so rotationReference.mjs uses fixed resamples instead.
+  EFA: ['EFA', 'efa', 'tuckerCongruence'],
   CFA: ['CFA', 'cfa'],
   STRUCTURAL_EQUATION_MODEL: ['SEM', 'sem'],
-  ADVANCED_SEM: [['CFAml', 'CFA', 'SEMABC', 'SEMACB', 'WLSMV'], 'fitSem', 'compareSem'],
+  // The public cases exercise the shared estimators. Known loading partitions,
+  // rotation optima and fixed draws for the additional models use constructed references.
+  ADVANCED_SEM: [
+    ['CFAml', 'CFA', 'SEMABC', 'SEMACB', 'WLSMV'],
+    'fitSem',
+    'compareSem',
+    'measurementModel',
+    'fitMeasurement',
+    'fitEsem',
+  ],
   LATENT_PROFILE: ['LPA', 'latentProfiles'],
 }

@@ -72,7 +72,10 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, '修正指数')).toContain(stat.ADVANCED_SEM)
     expect(searchMethods(stats, 'modification indices')).toContain(stat.ADVANCED_SEM)
     expect(searchMethods(stats, 'Johnson Neyman')).toContain(stat.MODERATION)
-    expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])
+    for (const query of ['双因子', '方法因子', 'MTMM', 'Bifactor', 'ESEM', 'ωHS'])
+      expect(searchMethods(stats, query)).toContain(stat.ADVANCED_SEM)
+    for (const query of ['efa', '目标旋转', 'Tucker', 'EKC', '因子得分'])
+      expect(searchMethods(stats, query)).toEqual([stat.EFA])
     expect(searchMethods(stats, 'Wilcoxon')[0]).toBe(stat.WILCOXON)
     expect(searchMethods(stats, '卡方')).toEqual([
       stat.FREQUENCY,
