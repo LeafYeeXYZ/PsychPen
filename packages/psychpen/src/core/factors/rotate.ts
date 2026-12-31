@@ -13,6 +13,7 @@ import {
   type Matrix,
 } from '../matrix.ts'
 import { threads, type Input, type Phase } from '../parallel/jobs.ts'
+import { targetLoss, targetRotation, type Target } from './target.ts'
 
 /**
  * Choose a rotation for the loading matrix or retain the unrotated solution.
@@ -21,7 +22,7 @@ import { threads, type Input, type Phase } from '../parallel/jobs.ts'
  *
  * @inline
  */
-export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin'
+export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin' | 'target'
 
 // Each angle maximizes the pairwise varimax criterion on Kaiser-normalized loadings.
 function varimax(a: Matrix) {
@@ -83,7 +84,7 @@ function criterion(load: Matrix, method: Criterion) {
 }
 
 // Keep columns on the unit sphere with projected Barzilai–Borwein steps and a nonmonotone line search.
-function projected(a: Matrix, method: Criterion, start: Matrix, refine = false) {
+function projected(a: Matrix, method: Criterion | Target, start: Matrix, refine = false) {
   const k = a[0].length
   const recent: number[] = []
   let t = start,
@@ -92,7 +93,11 @@ function projected(a: Matrix, method: Criterion, start: Matrix, refine = false) 
   function state(b: Matrix) {
     const inv = inverse(b)
     const load = multiply(a, transpose(inv))
-    return { load, inv, ...criterion(load, method) }
+    return {
+      load,
+      inv,
+      ...(typeof method === 'string' ? criterion(load, method) : targetLoss(load, method)),
+    }
   }
   let current = state(t)
   for (let iter = 0; iter < 2000; iter++) {
@@ -281,7 +286,9 @@ function transform(a: Matrix, rotation: Rotation, start?: Matrix) {
   return { load, phi }
 }
 
-export function rotate(a: Matrix, rotation: Rotation, start?: Matrix) {
+export function rotate(a: Matrix, rotation: Rotation, start?: Matrix, target?: Target) {
+  if (rotation === 'target')
+    return targetRotation(a, target, (pattern, initial) => projected(a, pattern, initial, true))
   const result = transform(a, rotation, start)
   const signs = transpose(result.load).map((col) => (sum(col) < 0 ? -1 : 1))
   const structure = transpose(multiply(result.load, result.phi))
