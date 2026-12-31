@@ -3,6 +3,7 @@ import { checkAlpha } from '../../validation.ts'
 import { sp } from '../base.ts'
 import { checkSumOfSquares, isNegligibleSS, RELATIVE_TOLERANCE } from '../center.ts'
 import { f2p, p2t, t2p } from '../distribution/index.ts'
+import { acceleratedGram } from '../matrix.ts'
 import { columnStats, centeredProduct } from '../moments.ts'
 
 function dot(a: number[], b: number[]) {
@@ -15,12 +16,40 @@ function regressionStats(values: number[]) {
   return stats
 }
 
-function inverseGram(columns: number[][]) {
+interface Design {
+  scaled: number[][]
+  response: number[]
+  gram?: Float64Array
+}
+
+class Subset {
+  readonly columns: number[][]
+  readonly indices: number[]
+  readonly parent: RegressionData
+  readonly design: () => Design
+
+  constructor(
+    parent: RegressionData,
+    columns: number[][],
+    indices: number[],
+    design: () => Design,
+  ) {
+    this.parent = parent
+    this.columns = indices.map((j) => columns[j])
+    this.indices = indices
+    this.design = design
+  }
+}
+
+function inverseGram(columns: number[][], gram?: Float64Array, indices?: number[]) {
   const n = columns.length
   const rows = Array.from({ length: n }, () => Array<number>(2 * n).fill(0))
   for (let i = 0; i < n; i++) {
     for (let j = 0; j <= i; j++) {
-      rows[i][j] = rows[j][i] = dot(columns[i], columns[j])
+      const a = indices ? indices[i] : i
+      const b = indices ? indices[j] : j
+      const offset = a >= b ? (a * (a + 1)) / 2 + b : (b * (b + 1)) / 2 + a
+      rows[i][j] = rows[j][i] = gram?.[offset] ?? dot(columns[i], columns[j])
     }
     rows[i][i + n] = 1
   }
@@ -101,7 +130,7 @@ abstract class RegressionData {
   protected readonly k: number
   readonly #ivOrigins: number[]
   readonly #ivOffsets: number[]
-  readonly #firstSS: number
+  readonly #squares: number[]
   protected readonly dvOffset: number
   /**
    * Total sum of squares of the outcome.
@@ -157,8 +186,23 @@ abstract class RegressionData {
           'Too few complete cases for residual degrees of freedom',
         ),
       )
-    this.#iv = iv
     this.#dv = dv
+    if (iv instanceof Subset) {
+      // Never retain the working matrix or parent model in the public model list.
+      this.#iv = { columns: iv.columns }
+      const { parent, indices } = iv
+      this.dvMean = parent.dvMean
+      this.dvStd = parent.dvStd
+      this.dvOffset = parent.dvOffset
+      this.SSt = parent.SSt
+      this.ivMeans = indices.map((j) => parent.ivMeans[j])
+      this.ivStds = indices.map((j) => parent.ivStds[j])
+      this.#ivOrigins = indices.map((j) => parent.#ivOrigins[j])
+      this.#ivOffsets = indices.map((j) => parent.#ivOffsets[j])
+      this.#squares = indices.map((j) => parent.#squares[j])
+      return
+    }
+    this.#iv = iv
     const outcome = regressionStats(dv)
     this.dvMean = outcome.mean
     this.dvStd = outcome.std
@@ -167,7 +211,7 @@ abstract class RegressionData {
     const predictors = byRow
       ? iv[0].map((_, i) => regressionStats(iv.map((row) => row[i])))
       : iv.columns.map(regressionStats)
-    this.#firstSS = predictors[0].squares
+    this.#squares = predictors.map((p) => p.squares)
     this.ivMeans = predictors.map((p) => p.mean)
     this.ivStds = predictors.map((p) => p.std)
     this.#ivOrigins = byRow ? [...iv[0]] : iv.columns.map((col) => col[0])
@@ -197,8 +241,33 @@ abstract class RegressionData {
     return this.#dv
   }
 
+  protected prepare(raw?: number[][]): Design {
+    // Centering prevents large predictor offsets from making columns nearly parallel to the intercept.
+    const scaled = this.ivStds.map((scale, j) => {
+      const col = Array<number>(this.n)
+      const source = raw?.[j]
+      for (let i = 0; i < this.n; i++) {
+        col[i] = this.centeredPredictor(source ? source[i] : this.iv[i][j], j) / scale
+      }
+      return col
+    })
+    const response = Array<number>(this.n)
+    for (let i = 0; i < this.n; i++) response[i] = this.dv[i] - this.dv[0] - this.dvOffset
+    const gram = this.k >= 9 ? acceleratedGram([...scaled, response]) : undefined
+    return { scaled, response, gram }
+  }
+
+  // Share one standardized design across nested fits. Avoid quadratic setup for wide selection jobs.
+  protected subsets(columns?: number[][]) {
+    if (this.k > 128 || this.k * this.n < 10000 || this.k * this.n > 8_388_608) return
+    const raw = columns ?? this.iv[0].map((_, j) => this.iv.map((row) => row[j]))
+    let shared: Design | undefined
+    const design = () => (shared ??= this.prepare(raw))
+    return (indices: number[]) => new Subset(this, raw, indices, design)
+  }
+
   protected simpleFit(x: number[]) {
-    return simpleFit(x, this.dv, this.#ivOffsets[0], this.dvOffset, this.#firstSS)
+    return simpleFit(x, this.dv, this.#ivOffsets[0], this.dvOffset, this.#squares[0])
   }
 
   protected centeredPredictor(x: number, j: number) {
@@ -326,12 +395,15 @@ export class LinearRegressionSequential extends RegressionData {
   }
 
   #performSequentialRegression(sizes: number[], columns?: number[][]): void {
+    const subset = sizes.length > 1 ? this.subsets(columns) : undefined
     let end = 0
     for (const size of sizes) {
       end += size
-      const currentIv = columns
-        ? { columns: columns.slice(0, end) }
-        : this.iv.map((row) => row.slice(0, end))
+      const currentIv = subset
+        ? subset(Array.from({ length: end }, (_, j) => j))
+        : columns
+          ? { columns: columns.slice(0, end) }
+          : this.iv.map((row) => row.slice(0, end))
       try {
         const model = new LinearRegressionStandard(currentIv, this.dv)
         // For the first block, the intercept-only model has residual sum of squares equal to SSt.
@@ -364,6 +436,7 @@ export class LinearRegressionSequential extends RegressionData {
  */
 export class LinearRegressionStepwise extends RegressionData {
   readonly #columns: number[][]
+  #subset?: (indices: number[]) => Subset
   /**
    * Select predictors by p-value. If none qualify, the model predicts the outcome mean.
    *
@@ -398,9 +471,11 @@ export class LinearRegressionStepwise extends RegressionData {
   ) {
     super(iv, dv)
     this.#columns = Array.isArray(iv) ? iv[0].map((_, j) => iv.map((row) => row[j])) : iv.columns
+    this.#subset = this.subsets(this.#columns)
     this.#method = method
     this.#threshold = threshold
     this.#performStepwiseRegression()
+    this.#subset = undefined
   }
 
   #method: 'forward' | 'backward' | 'both'
@@ -682,7 +757,7 @@ export class LinearRegressionStepwise extends RegressionData {
   }
 
   #extractSubsetIv(indices: number[]) {
-    return { columns: indices.map((index) => this.#columns[index]) }
+    return this.#subset?.(indices) ?? { columns: indices.map((index) => this.#columns[index]) }
   }
 
   #buildFinalModel() {
@@ -790,7 +865,10 @@ export class LinearRegressionStandard extends RegressionData {
    */
   constructor(iv: Predictors, dv: number[]) {
     super(iv, dv)
-    this.#fitRegression(Array.isArray(iv) ? undefined : iv.columns)
+    this.#fitRegression(
+      Array.isArray(iv) ? undefined : iv.columns,
+      iv instanceof Subset ? iv : undefined,
+    )
   }
 
   /**
@@ -905,47 +983,51 @@ export class LinearRegressionStandard extends RegressionData {
     return this.dvMean + this.predictCentered(x, this.coefficients)
   }
 
-  #fitMultiple(raw?: number[][]) {
-    // Centering prevents large predictor offsets from making columns nearly parallel to the intercept.
-    const columns = this.ivStds.map((scale, j) => {
-      const col = Array<number>(this.n)
-      const source = raw?.[j]
-      for (let i = 0; i < this.n; i++) {
-        col[i] = this.centeredPredictor(source ? source[i] : this.iv[i][j], j) / scale
-      }
-      return col
-    })
-    const y = Array<number>(this.n)
-    for (let i = 0; i < this.n; i++) y[i] = this.dv[i] - this.dv[0] - this.dvOffset
-    const inverse = inverseGram(columns)
+  #fitMultiple(raw?: number[][], subset?: Subset) {
+    const { scaled, response: y, gram } = subset ? subset.design() : this.prepare(raw)
+    const columns = subset ? subset.indices.map((j) => scaled[j]) : scaled
+    const offset = (scaled.length * (scaled.length + 1)) / 2
+    const inverse = inverseGram(columns, gram, subset?.indices)
     this.vif = inverse.map((row, i) => Math.max(1, row[i] * (this.n - 1)))
     // Refit residuals to reduce roundoff from correlated predictors.
     // Orthogonality to every predictor indicates that no further correction is needed.
     this.coefficients = Array<number>(this.k + 1).fill(0)
     let residuals = y
     for (let pass = 0; pass < 3; pass++) {
-      const cross = columns.map((column) => dot(column, residuals))
+      const cross =
+        pass === 0 && gram
+          ? columns.map((_, j) => gram[offset + (subset?.indices[j] ?? j)])
+          : columns.map((column) => dot(column, residuals))
       const tolerance = RELATIVE_TOLERANCE * Math.sqrt((this.n - 1) * this.SSe)
       if (pass > 0 && cross.every((v) => Math.abs(v) <= tolerance)) break
       for (let j = 0; j < this.k; j++) {
         this.coefficients[j + 1] += dot(inverse[j], cross) / this.ivStds[j]
       }
       if (pass === 0) residuals = Array<number>(this.n)
-      for (let i = 0; i < this.n; i++) {
-        let fitted = 0
+      if (raw && this.n * this.k >= 10000) {
+        residuals.fill(0)
         for (let j = 0; j < this.k; j++) {
-          const value = raw ? raw[j][i] : this.iv[i][j]
-          fitted += this.coefficients[j + 1] * this.centeredPredictor(value, j)
+          const col = raw[j],
+            b = this.coefficients[j + 1]
+          for (let i = 0; i < this.n; i++) residuals[i] += b * this.centeredPredictor(col[i], j)
         }
-        residuals[i] = y[i] - fitted
-      }
+        for (let i = 0; i < this.n; i++) residuals[i] = y[i] - residuals[i]
+      } else
+        for (let i = 0; i < this.n; i++) {
+          let fitted = 0
+          for (let j = 0; j < this.k; j++) {
+            const value = raw ? raw[j][i] : this.iv[i][j]
+            fitted += this.coefficients[j + 1] * this.centeredPredictor(value, j)
+          }
+          residuals[i] = y[i] - fitted
+        }
       this.SSe = dot(residuals, residuals)
       if (isNegligibleSS(this.SSe, this.SSt)) break
     }
     return inverse
   }
 
-  #fitRegression(raw?: number[][]): void {
+  #fitRegression(raw?: number[][], subset?: Subset): void {
     if (!this.dvStd || this.ivStds.some((s) => !s))
       throw new Error(
         tx('变量缺少变异，无法拟合回归模型', 'Regression requires variation in the variables'),
@@ -957,7 +1039,7 @@ export class LinearRegressionStandard extends RegressionData {
       this.vif = [1]
       inverse = [[1 / (this.n - 1)]]
       this.SSe = error
-    } else inverse = this.#fitMultiple(raw)
+    } else inverse = this.#fitMultiple(raw, subset)
     if (isNegligibleSS(this.SSe, this.SSt)) {
       this.SSe = 0
       // Judge negligible effects on the standardized scale to preserve small slopes in large units.

@@ -1,3 +1,6 @@
+import { qrKernel } from './kernels.ts'
+import { wasm } from './wasm.ts'
+
 /**
  * Yield between computation steps and resume when the promise resolves.
  *
@@ -67,6 +70,31 @@ export function solveUpper(columns: Float64Array[], y: Float64Array, p: number) 
  * 秩不足时返回 `false`。成功时各响应列的前 p 项为投影坐标。
  */
 export async function project(columns: Float64Array[], p: number, pause: Checkpoint) {
+  const m = columns.length
+  const n = columns[0]?.length ?? 0
+  const kernel =
+    p >= 8 && n * m * p >= 500_000 && n * m <= 8_388_608
+      ? wasm(qrKernel, n * m * 8, 'reflect')
+      : undefined
+  if (kernel) {
+    const matrix = new Float64Array(kernel.memory.buffer, kernel.base, n * m)
+    for (let j = 0; j < m; j++) matrix.set(columns[j], j * n)
+    let done = 0
+    try {
+      while (done < p) {
+        if (!kernel.reflect(kernel.base, n, m, done)) return false
+        done++
+        await pause()
+      }
+      return true
+    } finally {
+      for (let j = 0; j < m; j++) {
+        const count = j < done ? j + 1 : n
+        columns[j].set(matrix.subarray(j * n, j * n + count))
+        if (j < done) columns[j].fill(0, count)
+      }
+    }
+  }
   for (let i = 0; i < p; i++) {
     if (!reflect(columns, i)) return false
     await pause()

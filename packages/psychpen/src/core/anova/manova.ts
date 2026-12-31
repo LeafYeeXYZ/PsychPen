@@ -1,6 +1,7 @@
 import { tx } from '../../locale.ts'
 import { sp, sum } from '../base.ts'
 import { f2p } from '../distribution/index.ts'
+import { acceleratedGram } from '../matrix.ts'
 import { project, type Checkpoint } from '../qr.ts'
 import { groupModel } from './model.ts'
 
@@ -93,10 +94,13 @@ export async function manova(
   const p = responses.length
   const scales = responses.map(({ error }) => Math.sqrt(error))
   const corr = responses.map(() => new Float64Array(p))
+  const products = p >= 10 ? acceleratedGram(responses.map((r) => r.residual)) : undefined
   for (let i = 0; i < p; i++) {
     corr[i][i] = 1
     for (let j = 0; j < i; j++) {
-      const dot = sp(responses[i].residual, responses[j].residual, [0, 0])
+      const dot =
+        products?.[(i * (i + 1)) / 2 + j] ??
+        sp(responses[i].residual, responses[j].residual, [0, 0])
       corr[i][j] = corr[j][i] = dot / scales[i] / scales[j]
     }
     await pause()
