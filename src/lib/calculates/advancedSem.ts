@@ -1,7 +1,13 @@
-import type { SemModel, SemMoments } from 'psychpen/sem'
+import {
+  measurementModel,
+  type EsemOptions,
+  type MeasurementOptions,
+  type SemModel,
+  type SemMoments,
+} from 'psychpen/sem'
 import { z } from 'zod'
 
-import { semVariables } from '#psychpen-parallel'
+import { esemVariables, semVariables } from '#psychpen-parallel'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -37,7 +43,6 @@ export function semSettings({ models, moments }: AdvancedSemSettings) {
     throw new Error(
       tx('请在数组中填写至少一个模型对象', 'Enter an array of one or more model objects.'),
     )
-  const variables = [...new Set(specs.flatMap(semVariables))]
   let sample: SemMoments | undefined
   if (moments?.trim()) {
     const result = momentsSchema.safeParse(json(moments, tx('样本矩', 'sample moments')))
@@ -50,18 +55,40 @@ export function semSettings({ models, moments }: AdvancedSemSettings) {
       )
     sample = result.data
   }
-  return { specs, sample, numeric: sample ? [] : variables }
+  if (specs.some((model) => Object.hasOwn(model, 'kind'))) {
+    if (specs.length !== 1)
+      throw new Error(tx('带 kind 的测量模型每次拟合一个', 'Fit one model with kind at a time.'))
+    const spec: MeasurementOptions | (EsemOptions & { kind: 'esem' }) = specs[0]
+    if (sample && spec.estimator !== 'ML')
+      throw new Error(tx('样本矩输入请选择 ML', 'Choose ML for sample moments.'))
+    if (spec.kind === 'esem') {
+      const { kind, ...options } = spec
+      const variables = esemVariables(options)
+      return { analysis: kind, options, sample, numeric: sample ? [] : variables }
+    }
+    if (sample && spec.bootstrap)
+      throw new Error(
+        tx('重抽样需要原始记录', 'Bootstrap intervals require individual observations.'),
+      )
+    const variables = semVariables(measurementModel(spec))
+    return {
+      analysis: 'measurement' as const,
+      options: spec,
+      sample,
+      numeric: sample ? [] : variables,
+    }
+  }
+  const custom: SemModel[] = specs
+  const variables = [...new Set(custom.flatMap(semVariables))]
+  return { analysis: 'custom' as const, specs: custom, sample, numeric: sample ? [] : variables }
 }
 
-export interface AdvancedSemInput {
-  specs: SemModel[]
-  data: DataRow[] | SemMoments
-}
-
-export function advancedSemInput(rows: DataRow[], options: AdvancedSemSettings): AdvancedSemInput {
-  const { specs, sample, numeric } = semSettings(options)
+export function advancedSemInput(rows: DataRow[], options: AdvancedSemSettings) {
+  const { sample, numeric, ...analysis } = semSettings(options)
   // Only send the columns used by these models to the analysis Worker.
-  const data =
+  const data: DataRow[] | SemMoments =
     sample ?? rows.map((row) => Object.fromEntries(numeric.map((key) => [key, row[key]])))
-  return { specs, data }
+  return { ...analysis, data }
 }
+
+export type AdvancedSemInput = ReturnType<typeof advancedSemInput>

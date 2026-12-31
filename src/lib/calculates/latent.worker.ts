@@ -1,16 +1,17 @@
 import type { LatentInput } from 'psychpen/sem'
 
-import { compareSemPlan, latentPlan } from '#psychpen-parallel'
+import { latentPlan } from '#psychpen-parallel'
 
 import type { AdvancedSemInput } from './advancedSem'
+import { advancedSemTask } from './advancedSemTask'
 import { modelWorker } from './modelWorker'
 import { runParallel } from './parallel'
 
 globalThis.addEventListener(
   'message',
   modelWorker((input: LatentInput | AdvancedSemInput, progress) =>
-    'specs' in input
-      ? runParallel(compareSemPlan(input.data, input.specs))
+    'analysis' in input
+      ? advancedSemTask(input, progress)
       : runParallel(latentPlan(input, progress)),
   ),
 )

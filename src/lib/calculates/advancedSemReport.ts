@@ -3,11 +3,14 @@ import type { SemComparison, SemFit, SemModel, SemTerm } from 'psychpen/sem'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import type { AdvancedSemSettings } from './advancedSem'
+import type { AdvancedSemResult } from './advancedSemTask'
 import { coefficient, interval, probability, sampleSize, stat, table } from './analysisResult'
 import { fitColumns } from './latentReport'
+import { measurementName, measurementReport } from './measurementReport'
 import { reportLabel } from './reportLabel'
 import { runAdvancedSem } from './runLatent'
 
+type Fit = AdvancedSemResult['models'][number]
 type Comparison = SemComparison['comparisons'][number]
 
 function comparisonLabel({ reason, method }: Comparison) {
@@ -125,24 +128,29 @@ function cells(v: SemFit['defined'][number] | SemFit['parameters'][number]) {
   ]
 }
 
-function estimates(model: SemFit, spec: SemModel) {
+function estimates(model: Fit, spec?: SemModel) {
   const headers = [tx('估计值', 'Estimate'), 'SE', 'z', 'p', '95% CI']
   const parts = [
     tx('#### 参数估计', '#### Parameter estimates'),
-    tx(
-      '标签相同的参数取值相等。↔ 表示协方差，内生变量的方差和协方差均指残差。',
-      'Parameters sharing a label have equal values. ↔ denotes covariance. For endogenous variables, variances and covariances refer to residuals.',
-    ),
+    spec
+      ? tx(
+          '标签相同的参数取值相等。↔ 表示协方差，内生变量的方差和协方差均指残差。',
+          'Parameters sharing a label have equal values. ↔ denotes covariance. For endogenous variables, variances and covariances refer to residuals.',
+        )
+      : tx(
+          '指标和结果变量的方差指残差方差。',
+          'Variances of indicators and outcomes refer to residuals.',
+        ),
     table(
-      [tx('参数', 'Parameter'), tx('标签', 'Label'), ...headers],
+      [tx('参数', 'Parameter'), ...(spec ? [tx('标签', 'Label')] : []), ...headers],
       model.parameters.map((v) => [
         term(v),
-        v.label ? reportLabel(v.label) : '—',
+        ...(spec ? [v.label ? reportLabel(v.label) : '—'] : []),
         ...(v.fixed ? [coefficient(v.estimate), tx('固定', 'Fixed'), '—', '—', '—'] : cells(v)),
       ]),
     ),
   ]
-  if (model.defined.length)
+  if (model.defined?.length)
     parts.push(
       tx('#### 派生参数', '#### Defined parameters'),
       tx(
@@ -152,12 +160,12 @@ function estimates(model: SemFit, spec: SemModel) {
       table(
         [tx('参数', 'Parameter'), ...headers],
         model.defined.map((v) => {
-          const formula = spec.defined?.[v.name]
+          const formula = spec?.defined?.[v.name]
           return [reportLabel(formula ? v.name + ' = ' + formula : v.name), ...cells(v)]
         }),
       ),
     )
-  if (model.wald && spec.wald) {
+  if (model.wald && spec?.wald) {
     const { chi, df, p } = model.wald
     parts.push(
       tx('#### Wald 联合检验', '#### Joint Wald test'),
@@ -177,7 +185,7 @@ function estimates(model: SemFit, spec: SemModel) {
   return parts
 }
 
-function diagnostics(model: SemFit) {
+function diagnostics(model: Fit) {
   const { scores, modifications, implied, residuals, standardizedResiduals, omitted } =
     model.diagnostics
   const parts: string[] = []
@@ -248,17 +256,23 @@ export async function advancedSemReport(
   options: AdvancedSemSettings,
   signal: AbortSignal,
 ) {
-  const { models, comparisons, specs } = await runAdvancedSem(rows, options, signal)
+  const { models, comparisons, specs, measurement, rotation } = await runAdvancedSem(
+    rows,
+    options,
+    signal,
+  )
   const { estimator, n } = models[0]
   const ordinal = estimator === 'WLSMV'
   const metrics = fitColumns(ordinal)
+  const modelName = (name: string) =>
+    measurement && name === measurement.kind ? measurementName(measurement.kind) : reportLabel(name)
   const parts = [
     tx('## 自定义模型与诊断 (SEM)', '## Custom models and diagnostics (SEM)'),
     tx('### 模型拟合', '### Model fit'),
     table(
       [tx('模型', 'Model'), tx('状态', 'Status'), ...metrics.headers],
       models.map(({ name, fit, diagnostics: d, converged }) => [
-        reportLabel(name),
+        modelName(name),
         !converged
           ? tx('未收敛', 'Not converged')
           : !d.identified
@@ -298,10 +312,12 @@ export async function advancedSemReport(
         ),
     estimator === 'ML'
       ? ''
-      : tx(
-          '报告校正 χ² 和缩放拟合指标。修正指数与相等约束 Score 检验仅适用于 ML。',
-          'The report shows adjusted χ² and scaled fit indices. Modification indices and equality score tests are available only for ML.',
-        ),
+      : rotation
+        ? tx('报告校正 χ² 和缩放拟合指标。', 'The report shows adjusted χ² and scaled fit indices.')
+        : tx(
+            '报告校正 χ² 和缩放拟合指标。修正指数与相等约束 Score 检验仅适用于 ML。',
+            'The report shows adjusted χ² and scaled fit indices. Modification indices and equality score tests are available only for ML.',
+          ),
     ordinal
       ? tx(
           '矩阵描述各有序指标的潜在连续反应，其总方差固定为 1。',
@@ -316,16 +332,21 @@ export async function advancedSemReport(
   for (const [i, model] of models.entries()) {
     const { heywood, identified, proper } = model.diagnostics
     parts.push(
-      '### ' + reportLabel(model.name),
-      tx(
-        '{0}，{1}，最大绝对梯度为 {2}。',
-        '{0}, {1}, maximum absolute gradient {2}.',
-        model.converged ? tx('已收敛', 'Converged') : tx('未收敛', 'Not converged'),
-        identified
-          ? tx('局部可识别', 'locally identified')
-          : tx('局部识别异常', 'local identification in doubt'),
-        coefficient(model.maxGradient),
-      ),
+      '### ' + modelName(model.name),
+      model.maxGradient === undefined
+        ? tx(
+            '模型局部可识别，解恰当。',
+            'The model is locally identified and the solution is proper.',
+          )
+        : tx(
+            '{0}，{1}，最大绝对梯度为 {2}。',
+            '{0}, {1}, maximum absolute gradient {2}.',
+            model.converged ? tx('已收敛', 'Converged') : tx('未收敛', 'Not converged'),
+            identified
+              ? tx('局部可识别', 'locally identified')
+              : tx('局部识别异常', 'local identification in doubt'),
+            coefficient(model.maxGradient),
+          ),
       heywood.length
         ? tx(
             '> Heywood 情况。{0} 的方差或残差方差非正，请检查模型设定。',
@@ -338,6 +359,29 @@ export async function advancedSemReport(
               '> Improper solution. Check residual covariances and factor correlations.',
             )
           : '',
+      ...(measurement ? measurementReport(measurement.kind, measurement.validity) : []),
+      measurement?.validity &&
+        specs[i].terms?.some(
+          (t) => t.op === '~~' && t.lhs !== t.rhs && model.variables.includes(t.lhs),
+        )
+        ? tx(
+            '相关残差计入组合得分的总方差。此时不报告基于独立残差的 H。',
+            'Correlated residuals contribute to composite score variance. H is omitted because it assumes independent residuals.',
+          )
+        : '',
+      rotation
+        ? tx(
+            '探索因子正交，方差为 1。载荷和回归系数按 {0} 旋转后的原始单位报告。Delta 法标准误反映所选局部旋转解的不确定性。',
+            'Exploratory factors are orthogonal with unit variances. Loadings and slopes use original units after {0} rotation. Delta-method standard errors apply locally at the selected rotation optimum.',
+            rotation === 'varimax' ? 'Varimax' : 'Bi-quartimin',
+          )
+        : '',
+      rotation && model.parameters.some((p) => p.op === '~')
+        ? tx(
+            '回归与测量部分联合估计，结果变量不参与旋转。',
+            'The regression and measurement block were estimated jointly. The outcome is excluded from the rotation criterion.',
+          )
+        : '',
       ...estimates(model, specs[i]),
       ...diagnostics(model),
     )

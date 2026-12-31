@@ -1,15 +1,9 @@
-import type {
-  CfaInput,
-  CfaResult,
-  LatentInput,
-  SemComparison,
-  SemInput,
-  SemResult,
-} from 'psychpen/sem'
+import type { CfaInput, CfaResult, LatentInput, SemInput, SemResult } from 'psychpen/sem'
 
 import type { DataRow } from '../../types'
 import { getLanguage } from '../locale'
 import { advancedSemInput, type AdvancedSemSettings } from './advancedSem'
+import type { AdvancedSemResult } from './advancedSemTask'
 import { runWorker } from './task'
 
 function latentWorker() {
@@ -26,8 +20,7 @@ export async function runAdvancedSem(
 ) {
   signal.throwIfAborted()
   const input = advancedSemInput(rows, options)
-  const result = await runWorker<SemComparison>(latentWorker, input, signal)
-  return { ...result, specs: input.specs }
+  return runWorker<AdvancedSemResult>(latentWorker, input, signal)
 }
 
 export function runLatent(input: CfaInput, signal: AbortSignal): Promise<CfaResult>

@@ -388,7 +388,9 @@ export const additionalTools = [
   analysis(
     Funcs.ADVANCED_SEM,
     methods.ADVANCED_SEM,
-    '单组自定义模型与比较。models 是 JSON 数组字符串。模型示例 {"name":"M1","estimator":"ML","factors":{"F":["x","y","z"]},"terms":[{"lhs":"F","op":"=~","rhs":"y","label":"a"}],"defined":{"twice":"2*a"},"wald":["a-1"]}。terms 用 =~ 载荷、~ 回归、~~ 方差或协方差、~1 截距或均值（省略 rhs）、| 阈值（rhs 如 t1）。fixed 固定，start 初值，重复 label 约束相等。scaling 选 marker 或 variance，orthogonal 控制因子正交。ML 支持 MI、EPC 和 Score，默认 MLR，有序题用 WLSMV。模型间观测变量、估计方法和均值结构须一致。',
+    '单组自定义模型与比较。models 是 JSON 数组字符串。模型示例 {"name":"M1","estimator":"ML","factors":{"F":["x","y","z"]},"terms":[{"lhs":"F","op":"=~","rhs":"y","label":"a"}],"defined":{"twice":"2*a"},"wald":["a-1"]}。terms 用 =~ 载荷、~ 回归、~~ 方差或协方差、~1 截距或均值（省略 rhs）、| 阈值（rhs 如 t1）。fixed 固定，start 初值，重复 label 约束相等。scaling 选 marker 或 variance，orthogonal 控制因子正交。ML 支持 MI、EPC 和 Score，默认 MLR，有序题用 WLSMV。模型间观测变量、估计方法和均值结构须一致。' +
+      '测量模型每次传一个对象。kind 选 cfa、secondOrder、bifactor、method 或 mtmm。factors 按特质或特定因子列题，general 指定二阶或一般因子名，methods 按方法列题，residuals 指定残差相关题对。报告组合信度、H、FD 等适用指标，双因子含 ωH、ωHS、ECV、I-ECV、PUC。用原始数据时可设 bootstrap 为 100 至 10000 和 seed，估计 CR、AVE、HTMT 区间。' +
+      '探索性结构方程用 {"kind":"esem","items":["x1","x2","x3","x4","x5","x6"],"factors":2,"rotation":"varimax","outcome":"y"}。仅连续变量，outcome 可省略。Bifactor-ESEM 选 biquartimin，因子数含一般因子。',
     z.strictObject({
       models: z.string().min(1),
       moments: z
