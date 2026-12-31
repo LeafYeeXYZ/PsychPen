@@ -86,13 +86,22 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { scale, customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { extended, scale, customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
+  const extended = [-0.5, 0.5, 64, 64, 0.5, 0, 1, 0, 1]
+  assert.equal(output.extended.length, extended.length)
+  extended.forEach((target, i) => {
+    const actual = output.extended[i]
+    assert(
+      Number.isFinite(actual) && Math.abs(actual - target) <= 1e-12,
+      [i, actual, target].join(' '),
+    )
+  })
   assert.deepEqual(output.scale.slice(0, 4), [6, 64, 24, 12])
   assert(Math.abs(output.scale[4] - 1) < 1e-12)
   assert(output.scale[5] > 0 && output.scale[5] < 1)

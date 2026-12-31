@@ -26,6 +26,10 @@ import {
   power,
   type CFAOptions,
   fitSem,
+  longitudinalInvariance,
+  fitMimic,
+  type LatentInteractionOptions,
+  type SecondOrderOptions,
   fitEsem,
   fitMeasurement,
   tuckerCongruence,
@@ -49,7 +53,16 @@ import {
 import { efa, type EFAOptions } from 'psychpen/factors'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { measurementModel, type MeasurementOptions } from 'psychpen/sem'
-import { cfa, sem, compareSem, type SemComparison } from 'psychpen/sem'
+import {
+  cfa,
+  sem,
+  compareSem,
+  fitLatentInteraction,
+  secondOrderInvariance,
+  type LongitudinalOptions,
+  type MimicOptions,
+  type SemComparison,
+} from 'psychpen/sem'
 
 const bootstrapOptions: BootstrapOptions = { samples: 200, seed: 3, confidence: 0.9, method: 'bca' }
 export const interval: BootstrapResult = bootstrap(
@@ -240,4 +253,80 @@ export const scale = [
   joint.fit.df,
   aligned.coefficients[0],
   calculated.validity?.total.cr,
+]
+
+const schools = ['north', 'south'].flatMap((site, k) =>
+  rows.map((row) => ({
+    ...Object.fromEntries(variables.map((name) => [name, row[name] + k / 2])),
+    site,
+  })),
+)
+const hierarchy: SecondOrderOptions = {
+  factors: measurement.factors,
+  group: 'site',
+  estimator: 'ML',
+}
+const waves: LongitudinalOptions = {
+  waves: { pre: { F: variables.slice(0, 3) }, post: { F: variables.slice(3, 6) } },
+  estimator: 'ML',
+}
+const direct: MimicOptions = {
+  factors: { F: variables.slice(0, 3) },
+  causes: ['d'],
+  dif: [{ item: 'c', cause: 'd' }],
+  estimator: 'ML',
+}
+const products: LatentInteractionOptions = {
+  factors: { X: ['a', 'b', 'c'], W: ['d', 'e', 'f'] },
+  predictor: 'X',
+  moderator: 'W',
+  outcome: 'y',
+  estimator: 'ML',
+}
+const paired = rows.map((_, i) => {
+  const x = signs(i, 1),
+    w = signs(i, 2)
+  return {
+    a: x + signs(i, 4),
+    b: x + signs(i, 8),
+    c: x + signs(i, 12),
+    d: w + signs(i, 16),
+    e: w + signs(i, 32),
+    f: w + signs(i, 48),
+    y: x + w + (x * w) / 2 + signs(i, 7),
+  }
+})
+const nonlinear = fitSem(rows, {
+  estimator: 'ML',
+  terms: [
+    { lhs: 'b', op: '~', rhs: 'a', label: 'first' },
+    { lhs: 'c', op: '~', rhs: 'b', label: 'second' },
+    { lhs: 'c', op: '~', rhs: 'a', label: 'direct' },
+  ],
+  constraints: { direct: 'first * second' },
+  defined: { gap: 'direct - first * second' },
+})
+const paths = sem(schools, {
+  group: 'site',
+  equations: { b: ['a'], c: ['b', 'a'] },
+  estimator: 'ML',
+  equalPaths: [[['a', 'b']]],
+  indirectContrasts: [
+    { first: ['a', 'b', 'c'], second: ['a', 'b', 'c'], firstGroup: 'north', secondGroup: 'south' },
+  ],
+})
+export const extended = [
+  cfa(schools, {
+    ...hierarchy,
+    referenceGroup: 'south',
+    release: [{ item: 'b', group: 'north', parameter: 'intercept' }],
+  }).pairwiseMeans[0].estimate,
+  secondOrderInvariance(schools, hierarchy).pairwiseMeans[0].estimate,
+  longitudinalInvariance(rows, waves).n,
+  fitMimic(rows, direct).n,
+  fitLatentInteraction(paired, products).interaction.estimate,
+  nonlinear.defined[0].estimate,
+  paths.likelihoodRatio.df,
+  paths.contrasts[0].estimate,
+  Number(paths.paths[0].standardizedSE > 0),
 ]
