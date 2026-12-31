@@ -145,3 +145,43 @@ def check(kind):
 
 for design in ["secondOrder", "bifactor", "method", "mtmm"]:
     check(design)
+
+
+def binary_reference(digits):
+    mp.dps = digits
+    # For median splits, P(++ ) = 1/4 + asin(rho)/(2 pi).
+    g2 = mp.sin(mp.pi / 32)
+    within = mp.sin(3 * mp.pi / 32)
+    s2 = within - g2
+    variance = 9 + 18 * within + 54 * g2
+    return [mp.sqrt(s2), mp.sqrt(g2), mp.sqrt(g2 / s2), 81*g2 / variance,
+            (81*g2 + 27*s2) / variance, g2 / within]
+
+
+ordinal_r = """
+X <- as.matrix(expand.grid(rep(list(c(-1,1)), 9)))
+counts <- rep(16, nrow(X))
+for (i in 2:9) for (j in 1:(i-1))
+  counts <- counts + X[,i]*X[,j]*ifelse((i-1)%/%3 == (j-1)%/%3, 3, 1)
+data <- as.data.frame(X[rep(seq_len(nrow(X)), counts),])
+names(data) <- letters[1:9]
+fit <- function(g) {
+  m <- paste("A =~ a+b+c\nB =~ d+e+f\nC =~ g+h+i\nG =~", g)
+  result <- lavaan::cfa(m, data=data, std.lv=TRUE, orthogonal=TRUE,
+                        ordered=names(data), estimator="WLSMV")
+  stopifnot(lavaan::lavInspect(result,"converged"))
+  p <- lavaan::parameterEstimates(result)
+  p$est[p$op=="=~"]
+}
+bi <- fit("a+b+c+d+e+f+g+h+i")
+so <- fit("A+B+C")
+cat(sprintf("%.17g", c(bi[1], bi[10], so[10])))
+"""
+a, b = binary_reference(100), binary_reference(150)
+for x, y in zip(a, b):
+    assert abs(x - y) <= abs(y) * mp.mpf("1e-30")
+observed = list(map(float, subprocess.check_output(
+    ["Rscript", "--vanilla", "-e", ordinal_r], text=True).split()))
+assert len(observed) == 3
+print("WLSMV reference", list(map(float, b)))
+print("WLSMV lavaan loading differences", [float(abs(x-y)) for x, y in zip(observed, b)])
