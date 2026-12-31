@@ -18,6 +18,7 @@ export interface Parameter {
   j: number
   id: number
   value: number
+  label?: string
 }
 export type Design = {
   p: number
@@ -42,7 +43,7 @@ export function blocks(sizes: number[]) {
   })
 }
 
-function topology(parents: number[][]) {
+export function topology(parents: number[][]) {
   const seen = new Set<number>(),
     order: number[] = []
   while (order.length < parents.length) {
@@ -65,7 +66,7 @@ function topology(parents: number[][]) {
 
 // Within-factor correlations seed the loadings. Adjust the covariance proxy for
 // measurement error before initializing the regressions.
-function starting(
+export function starting(
   sample: Moments,
   items: number[][],
   parents: number[][],

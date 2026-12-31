@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vite-plus/test'
 
 import { normalKernel } from '../src/core/kernels.ts'
 import { latentModel, type CfaInput } from '../src/core/latent/index.ts'
-import { normalContext } from '../src/core/latent/normal.ts'
+import { design } from '../src/core/latent/model.ts'
+import { fitNormal, normalContext } from '../src/core/latent/normal.ts'
 import * as runtime from '../src/core/wasm.ts'
 import { numericRows } from './datasets.ts'
 
@@ -59,5 +60,48 @@ it('matches MLR score sums across panels, missingness patterns and equality cons
   } finally {
     vi.unstubAllGlobals()
     load.mockRestore()
+  }
+})
+
+it('sums scores before forming the sandwich for equal variances in one group', () => {
+  // Repeated balanced signs with two amplitudes give both variables the same
+  // squared deviation. The equality constraint does not halve its variance.
+  const n = 65536
+  const columns = [1, 2].map((mask) =>
+    Float64Array.from({ length: n }, (_, i) => (i & mask ? 1 : -1) * (i & 4 ? 2 : 0)),
+  )
+  const ctx = normalContext(
+    { data: [columns], p: 2, n, ordinal: 0, center: [], scale: [1, 1] },
+    true,
+  )
+  const model = design(
+    {
+      kind: 'sem',
+      groups: [columns],
+      sizes: [],
+      estimator: 'MLR',
+      fiml: false,
+      paths: [],
+      covariances: [],
+      effects: [],
+      B: 0,
+      seed: 1,
+    },
+    ctx.samples,
+    0,
+  )
+  const group = model.groups[0]
+  group.parameters = group.parameters.filter((t) => t.kind === 'residual')
+  for (const term of group.parameters) term.id = 0
+  model.meanStructure = false
+  model.initial = [2]
+  model.k = 1
+  const fit = fitNormal(model, ctx)
+  expect(fit.vcov[0][0] * n).toBeCloseTo(4, 12)
+  try {
+    vi.stubGlobal('WebAssembly', undefined)
+    expect(fitNormal(model, ctx).vcov).toStrictEqual(fit.vcov)
+  } finally {
+    vi.unstubAllGlobals()
   }
 })

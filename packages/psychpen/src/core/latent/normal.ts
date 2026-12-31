@@ -184,7 +184,7 @@ function accumulate(
         bread[ids[i]][ids[j]] += v
         if (i !== j) bread[ids[j]][ids[i]] += v
       }
-    if (meat) {
+    if (meat && dirs.length) {
       const terms = dirs.map(({ dir, u, wu, wv }) => ({
         id: dir.term.id,
         c: dir.c,
@@ -192,7 +192,18 @@ function accumulate(
         wv,
         center: dot(u, wv),
       }))
-      accumulateScores(sample.columns, fit.mean, pattern, terms, meat)
+      if (new Set(ids).size === ids.length) {
+        accumulateScores(sample.columns, fit.mean, pattern, terms, meat)
+      } else {
+        // The kernel packs one triangle by term. Project it onto shared IDs only
+        // after accumulation, counting both cross-products on a shared diagonal.
+        const local = zeros(terms.length)
+        terms.forEach((term, i) => (term.id = i))
+        accumulateScores(sample.columns, fit.mean, pattern, terms, local)
+        for (let i = 0; i < ids.length; i++)
+          for (let j = 0; j <= i; j++)
+            meat[ids[i]][ids[j]] += local[i][j] * (i !== j && ids[i] === ids[j] ? 2 : 1)
+      }
     }
   }
 }
@@ -317,7 +328,7 @@ function statistic(raw: number, df: number, trace: number) {
   return { raw, df, scale, chi: scale > 0 ? raw / scale : NaN }
 }
 
-export function normalContext(data: Data, robust: boolean) {
+export function normalContext(data: Data, robust: boolean, summary?: NormalSample) {
   const p = data.p
   if (
     robust &&
@@ -330,7 +341,9 @@ export function normalContext(data: Data, robust: boolean) {
         'The saturated model is too large. Use fewer observed variables or listwise deletion',
       ),
     )
-  const samples = data.data.map((cols) => normalSample(cols, data.data.length))
+  const samples = summary
+    ? [summary]
+    : data.data.map((cols) => normalSample(cols, data.data.length))
   let saturated = 0,
     independent = 0,
     trace = 0,
@@ -398,18 +411,22 @@ export function estimateNormal(
     )
   const fits = model.groups.map((group) => implied(group, opt.x))
   const proper = fits.every((f, g) => admissible(model.groups[g], f))
-  return { x: opt.x, fits, proper, loss: opt.value * n }
+  return { x: opt.x, fits, proper, loss: opt.value * n, gradient: opt.gradient }
 }
 
-export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalContext>, step = 0) {
+export function fitNormal(
+  input: LatentInput | Model,
+  ctx: ReturnType<typeof normalContext>,
+  step = 0,
+) {
   const { samples, robust, data } = ctx,
     { p, n } = data
-  const model = design(input, samples, step),
+  const model = 'initial' in input ? input : design(input, samples, step),
     { groups, k, meanStructure } = model
   const df = (groups.length * p * (p + (meanStructure ? 3 : 1))) / 2 - k
   checkDf(df)
   const fit = estimateNormal(model, samples, n)
-  const observed = robust || input.fiml
+  const observed = robust || ('fiml' in input && input.fiml)
   const h = zeros(k),
     j = robust ? zeros(k) : undefined
   for (const [g, group] of groups.entries())
@@ -426,7 +443,7 @@ export function fitNormal(input: LatentInput, ctx: ReturnType<typeof normalConte
         ).inverse,
         trace: 0,
       }
-  const vcov = j ? multiply(multiply(inv, j), inv) : inv
+  const vcov = j && k ? multiply(multiply(inv, j), inv) : inv
   const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
   // With complete data, means contribute p to the saturated trace. This term
   // already cancels in the comparison with the independence model.

@@ -46,7 +46,7 @@ function predicted(s: OrdinalSample, group: Design, fit: Implied, k: number) {
   for (const { term, u, v, c } of derivatives(group, fit)) {
     const { id } = term
     if (term.kind === 'cut') {
-      delta[start[term.i] + term.j][id] = 1 / sd[term.i]
+      delta[start[term.i] + term.j][id] += 1 / sd[term.i]
       continue
     }
     const scale = sd.map((_, i) =>
@@ -55,13 +55,13 @@ function predicted(s: OrdinalSample, group: Design, fit: Implied, k: number) {
     let m = 0
     for (let i = 0; i < cuts.length; i++)
       for (let j = 0; j < cuts[i].length; j++) {
-        delta[m][id] = (-c * u[i]) / sd[i] - stats[m] * scale[i]
+        delta[m][id] += (-c * u[i]) / sd[i] - stats[m] * scale[i]
         m++
       }
-    for (const i of s.continuous) delta[m++][id] = c * u[i]
-    for (const i of s.continuous) delta[m++][id] = 2 * u[i] * v[i]
+    for (const i of s.continuous) delta[m++][id] += c * u[i]
+    for (const i of s.continuous) delta[m++][id] += 2 * u[i] * v[i]
     for (const [i, j] of s.pairs) {
-      delta[m][id] =
+      delta[m][id] +=
         (u[i] * v[j] + v[i] * u[j]) / (sd[i] * sd[j]) - stats[m] * (scale[i] + scale[j])
       m++
     }
@@ -129,10 +129,12 @@ function inference(samples: OrdinalSample[], deltas: Matrix[], n: number, k: num
     const f = s.n / n,
       d = deltas[g],
       wd = weightRows(d, s.weights)
-    const gwd = multiply(s.gamma, wd)
-    sumProduct(h, d, wd, f)
-    sumProduct(j, wd, gwd, f)
-    sumProduct(second, gwd, weightRows(gwd, s.weights), f)
+    if (k) {
+      const gwd = multiply(s.gamma, wd)
+      sumProduct(h, d, wd, f)
+      sumProduct(j, wd, gwd, f)
+      sumProduct(second, gwd, weightRows(gwd, s.weights), f)
+    }
     tr += d.length
     const wg = weightRows(s.gamma, s.weights)
     tr2 += traceProduct(wg, wg)
@@ -144,7 +146,7 @@ function inference(samples: OrdinalSample[], deltas: Matrix[], n: number, k: num
       'The ordinal information matrix is not positive definite. Check indicators and identification',
     ),
   ).inverse
-  const prod = multiply(inv, j)
+  const prod = k ? multiply(inv, j) : []
 
   const trace = tr - traceProduct(inv, j),
     trace2 = tr2 - 2 * traceProduct(inv, second) + traceProduct(prod, prod)
@@ -175,15 +177,15 @@ function context(data: Data, samples: OrdinalSample[]) {
   return { data, samples, baseline }
 }
 
-export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof context>, step = 0) {
+export function fitOrdinal(input: LatentInput | Model, ctx: ReturnType<typeof context>, step = 0) {
   const { samples, data } = ctx,
     n = data.n
-  const model = design(input, samples, step),
+  const model = 'initial' in input ? input : design(input, samples, step),
     { groups, k } = model
   const df = samples.reduce((v, s) => v + s.observed.length, -k)
   checkDf(df)
   const result = minimize(model.initial, objective(samples, model, n), {
-    metric: metric(samples, model, n),
+    metric: k ? metric(samples, model, n) : undefined,
     iterations: 800,
     // Continuous paths can amplify gradient error in small standardized indirect effects.
     tolerance: data.p > data.ordinal ? 1e-14 : 1e-12,
@@ -204,12 +206,13 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof context>, 
   })
   const deltas = estimates.map((e) => e.delta)
   const info = inference(samples, deltas, n, k)
-  const vcov = robustCovariance(samples, model, fits, estimates, n, info.j)
+  const vcov = k ? robustCovariance(samples, model, fits, estimates, n, info.j) : []
   const test = adjusted(result.value * 2 * n, df, info.trace, info.trace2)
   const srmr = residualIndex(samples, fits)
   const stats = measures(test, ctx.baseline, n, groups.length, srmr, NaN, k, true)
   return {
     model,
+    gradient: result.gradient,
     x,
     fits,
     proper: fits.every((f, g) => admissible(groups[g], f)),
@@ -234,9 +237,12 @@ export function ordinalDifference(first: WeightedFit, next: WeightedFit) {
   const d1 = first.deltas.flat(),
     d0 = next.deltas.flat(),
     at = transpose(d1)
-  const map = multiply(spd(multiply(at, d1)).inverse, multiply(at, d0))
-  const mt = transpose(map)
-  const projection = multiply(multiply(map, spd(multiply(mt, multiply(h, map))).inverse), mt)
+  let projection = zeros(h.length)
+  if (next.model.k) {
+    const map = multiply(spd(multiply(at, d1)).inverse, multiply(at, d0))
+    const mt = transpose(map)
+    projection = multiply(multiply(map, spd(multiply(mt, multiply(h, map))).inverse), mt)
+  }
   const q = symmetric(h.length, (a, b) => inv[a][b] - projection[a][b])
   const qj = multiply(q, j)
   const { chi } = adjusted(
@@ -268,7 +274,7 @@ function curvature(
   const scales = zeros(fit.cuts.length, h.length)
   if (!group.delta)
     for (const { term, u, v } of directions) {
-      for (let i = 0; i < scales.length; i++) scales[i][term.id] = (u[i] * v[i]) / fit.cov[i][i]
+      for (let i = 0; i < scales.length; i++) scales[i][term.id] += (u[i] * v[i]) / fit.cov[i][i]
     }
   const scores = stats.map((value, i) => f * sample.weights[i] * (value - sample.observed[i]))
   // For z = x / (σᵢσⱼ), each log-scale derivative involves only a few parameters.
