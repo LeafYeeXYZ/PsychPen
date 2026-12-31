@@ -79,8 +79,10 @@ export interface SemModel {
   estimator?: Estimator
   /**
    * Indicators in marker order by factor. An indicator may load on multiple factors.
+   * With variance scaling, use an empty list for a higher-order factor predicting at least three first-order factors.
    *
    * 各因子的指标，标记题排在首位。允许指标在多个因子上有载荷。
+   * 方差定标时，可用空列表声明至少预测三个一阶因子的高阶因子。
    */
   factors?: Readonly<Record<string, readonly string[]>>
   /**
@@ -182,7 +184,7 @@ export function specification(model: SemModel, index = 0) {
   for (const factor of latent) {
     name(factor)
     const block = factors[factor]
-    if (!Array.isArray(block) || !block.length)
+    if (!Array.isArray(block))
       throw new RangeError(tx('因子 {0} 缺少指标', 'Factor {0} needs indicators.', factor))
     uniqueVariables([...block])
     for (const item of block) {
@@ -253,6 +255,21 @@ export function specification(model: SemModel, index = 0) {
     if (!items.has(lhs)) observed.add(lhs)
     if (rhs !== undefined && op !== '|' && !items.has(rhs)) observed.add(rhs)
   }
+  for (const [factor, block] of items) {
+    if (block.length) continue
+    const children = terms.filter(
+      (t) => t.op === '~' && t.rhs === factor && t.fixed !== 0 && items.get(t.lhs)?.length,
+    )
+    const variance = explicit.get(key({ lhs: factor, rhs: factor, op: '~~' }))
+    if (scaling !== 'variance' || children.length < 3 || (variance && variance.fixed !== 1))
+      throw new RangeError(
+        tx(
+          '无直接指标的因子 {0} 须固定方差为 1，并预测至少三个一阶因子',
+          'Without direct indicators, factor {0} needs unit variance and paths to at least three first-order factors.',
+          factor,
+        ),
+      )
+  }
   if (
     (ordered && model.meanStructure !== undefined) ||
     (!ordered && hasMean && model.meanStructure === false)
@@ -321,6 +338,14 @@ export function compile(spec: Specification, variables: string[], sample: Moment
   const rank = sequence(d)
   order.forEach((node, i) => (rank[node] = i))
   const starts = starting(sample, blocks, parents, false)
+  // A factor without direct indicators has no score proxy. Zero paths would
+  // give zero derivatives for all its effects at the initial solution.
+  for (const [f, block] of blocks.entries()) {
+    if (block.length) continue
+    const children = sequence(latent.length, p).filter((i) => parents[i].includes(p + f))
+    for (const i of children)
+      starts.beta[i][p + f] = starts.proxy[i][children[0]] < 0 ? -0.65 : 0.65
+  }
   const { initial, counts, free } = numbering()
   const given = new Map<number, number>()
   const parameters: Parameter[] = [],

@@ -83,6 +83,10 @@ export function starting(
   for (const [f, block] of items.entries()) {
     const root = block[0],
       a = p + f
+    if (!block.length) {
+      sd[a] = 1
+      continue
+    }
     const sign = block.map((i) => (i === root || assoc(i, root) >= 0 ? 1 : -1))
     const sums = block.map((i, k) =>
       block.reduce((v, j, l) => (i === j ? v : v + assoc(i, j) * sign[k] * sign[l]), 0),
