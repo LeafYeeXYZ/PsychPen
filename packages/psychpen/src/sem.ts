@@ -383,3 +383,8 @@ export {
 } from './core/latent/measurement.ts'
 export type { MeasurementValidity } from './core/latent/validity.ts'
 export { fitEsem, type EsemOptions, type EsemFit } from './core/latent/esem.ts'
+export {
+  fitLatentInteraction,
+  type LatentInteractionOptions,
+  type LatentInteractionFit,
+} from './core/latent/interaction.ts'
