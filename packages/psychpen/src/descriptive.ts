@@ -37,10 +37,10 @@ import { tx } from './locale.ts'
 import { checkAlpha, vector } from './validation.ts'
 
 /**
- * Summarize one column of finite values. Quartiles use linear interpolation.
+ * Summarize one column of finite values, including the sample size, mean, sample SD and linearly interpolated quartiles.
  * Sample variance uses n − 1 as the divisor. With one observation, both `variance` and `sd` are `NaN`.
  *
- * 汇总一列有限数值，按线性插值计算四分位数。样本方差以 n − 1 为分母。
+ * 汇总一列有限数值，给出样本量、均值、样本标准差和线性插值得到的四分位数等。样本方差以 n − 1 为分母。
  * 只有一个观测值时，方差 `variance` 和标准差 `sd` 均为 `NaN`。
  */
 export function describe(values: number[]) {
@@ -105,11 +105,11 @@ export type ExtendedDescriptiveOptions = {
 }
 
 /**
- * Summarize precision, spread and shape. The two-sided t interval defaults to 95%.
+ * Return the mean SE and two-sided t interval (95% by default), IQR, CV, MAD, skewness and excess kurtosis.
  * CV is the sample SD divided by a positive mean. MAD is the unscaled median absolute deviation.
  * Percentile ranks count values at or below each score as a percentage. Undefined estimates are NaN.
  *
- * 汇总均值精度、离散程度与分布形态。均值采用双侧 t 区间，默认置信水平为 95%。
+ * 返回均值标准误与双侧 t 区间（默认 95%）、四分位距、CV、MAD、偏度和超额峰度。
  * CV 为样本标准差除以正均值，MAD 为未缩放的绝对离差中位数。
  * 百分等级为不高于指定分数的观测所占的百分比。无定义的估计返回 NaN。
  */

@@ -1088,9 +1088,9 @@ export class LinearRegressionStandard extends RegressionData {
 }
 
 /**
- * Simple linear regression with an intercept.
+ * Simple linear regression with an intercept. Import `LinearRegressionOne` from `psychpen/regression`.
  *
- * 含截距的一元线性回归。
+ * 含截距的一元线性回归。从 `psychpen/regression` 导入 `LinearRegressionOne`。
  */
 export class LinearRegressionOne {
   /**
@@ -1161,9 +1161,9 @@ export class LinearRegressionOne {
     this.SEb1 = Math.sqrt(this.SSe / this.dfE) / Math.sqrt(this.SSx)
   }
   /**
-   * Two-sided t confidence interval for the slope.
+   * Two-sided t confidence interval for the slope (95% by default).
    *
-   * 斜率的双侧 t 置信区间。
+   * 斜率的双侧 t 置信区间，默认置信水平为 95%。
    *
    * @param alpha - Significance level in (0, 1).
    *

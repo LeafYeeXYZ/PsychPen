@@ -1,5 +1,3 @@
-[使用手册](README.md) · [English](../plots.md) · [报告](reports.md)
-
 # 绘图
 
 ## 总览

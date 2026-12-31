@@ -34,13 +34,13 @@ describe('静态资源未命中时的 Worker 响应', () => {
 
   it.each([
     ['performance/', '/docs/benchmarks/'],
-    ['verification', '/docs/benchmarks/'],
+    ['verification', '/docs/accuracy/'],
     ['en/performance/index.html', '/docs/benchmarks/'],
     [
       'en/development/',
       'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/development.md',
     ],
-    ['zh-CN/verification/', '/docs/zh-CN/benchmarks/'],
+    ['zh-CN/verification/', '/docs/zh-CN/accuracy/'],
     [
       'zh-CN/development/',
       'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/zh-CN/development.md',

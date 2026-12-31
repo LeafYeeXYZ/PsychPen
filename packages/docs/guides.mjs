@@ -30,16 +30,17 @@ function navigation(lang) {
   const t = tr(lang)
   const base = prefix(lang)
   const groups = [
+    ['', [['', t('快速开始', 'Quick start')]]],
     [
-      '',
+      t('统计库', 'Statistics library'),
       [
-        ['', t('快速开始', 'Quick start')],
         ['api', t('API 参考', 'API reference')],
-        ['benchmarks', t('性能与精度', 'Speed and accuracy')],
+        ['benchmarks', t('性能', 'Performance')],
+        ['accuracy', t('计算精度', 'Numerical accuracy')],
       ],
     ],
     [
-      t('使用指南', 'User guide'),
+      t('网页应用', 'Web app'),
       [
         ['data', t('数据', 'Data')],
         ['assistant', t('AI 助手', 'AI assistant')],
@@ -55,7 +56,7 @@ function navigation(lang) {
     group,
     items: entries.map(([name, label]) => {
       const suffix = name ? name + '/' : ''
-      const file = contentDir(lang) + '/' + (name || 'README') + '.md'
+      const file = name === 'api' ? null : contentDir(lang) + '/' + (name || 'README') + '.md'
       return { label, file, href: base + suffix, other: prefix(sibling(lang)) + suffix }
     }),
   }))
@@ -69,16 +70,6 @@ for (const [label, { title }] of Object.entries(catalog)) {
     const match = /^(.+) \([A-Z]+\)$/.exec(name)
     if (match) methodNames.set(match[1], name)
   }
-}
-
-// The first link row serves GitHub readers. The site has its own localized header.
-export function articleSource(file) {
-  const blocks = readFileSync(join(root, file), 'utf8').trim().split(/\n\n+/)
-  const navIndex = blocks[0].startsWith('# ') ? 1 : 0
-  const links = blocks[navIndex]?.split(' · ') ?? []
-  if (links.length > 1 && links.every((link) => /^\[[^\]]+\]\([^\n]+\)$/.test(link)))
-    blocks.splice(navIndex, 1)
-  return blocks.join('\n\n')
 }
 
 function localLink(out, file, url, attribute) {
@@ -116,10 +107,8 @@ function localLink(out, file, url, attribute) {
 // Derive the labels from the same table headings in both languages.
 function benchmarkTable(table) {
   const columns = [...table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(([, name]) => name)
-  // The intercept comparison and workload summary have no sample-size column.
-  if (columns.length === 3 || columns.length === 4)
-    return table.replaceAll('<th ', '<th scope="col" ')
-  if (![5, 6, 7].includes(columns.length)) throw new Error('Unexpected benchmark columns')
+  if (![3, 4, 6, 7].includes(columns.length)) throw new Error('Unexpected benchmark columns')
+  if (columns.length <= 4 && columns[1] !== 'N') return table.replaceAll('<th ', '<th scope="col" ')
   const style = columns.length === 6 ? 'benchmarks precision' : 'benchmarks'
   return table
     .replace('<table ', `<table class="${style}" `)
@@ -133,7 +122,7 @@ function benchmarkTable(table) {
     })
 }
 
-function render(out, file, isHome) {
+function render(out, file) {
   const slug = new Slugger()
   const sections = []
   const headings = []
@@ -147,18 +136,15 @@ function render(out, file, isHome) {
   })
   try {
     let title = ''
-    // The repository needs its own task directory. On the site the chapter list replaces it.
-    const source = articleSource(file)
-    const markdown = isHome
-      ? source.replace(/^### (?:按任务查找|Find a task)\n[\s\S]*?(?=^#{2,3} )/m, '')
-      : source
+    const markdown = readFileSync(join(root, file), 'utf8')
     const html = renderer
       .render(markdown, false)
       .html.replace(/<h([1-6])\b[^>]*>(.*?)<\/h\1>/g, (_, level, content) => {
         const text = content.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')
         const id = slug.slug(text)
         if (level === '1') title = text
-        if (level === '2' || level === '3') headings.push([id, text])
+        if (level === '2' || level === '3' || (level === '4' && file.endsWith('/accuracy.md')))
+          headings.push([id, text])
         if (level === '2') sections.push([id, text])
         return `<h${level} id="${id}">${content}</h${level}>`
       })
@@ -167,7 +153,7 @@ function render(out, file, isHome) {
     if (!title) throw new Error('Missing title in ' + file)
     const base = posix.dirname(file) + '/'
     let content = html
-    if (file === base + 'benchmarks.md')
+    if (file === base + 'benchmarks.md' || file === base + 'accuracy.md')
       content = html.replace(/<table\b[\s\S]*?<\/table>/g, benchmarkTable)
     return { html: content, sections, headings, title }
   } finally {
@@ -227,7 +213,7 @@ ${alternate(lang, href, other)}<link rel="icon" href="/psychpen.svg">
 </dialog>
 <div class="frame reader">
 <div class="menus">
-<details class="chapters" id="${t('按任务查找', 'find-a-task')}" open>
+<details class="chapters" open>
 <summary>${chapters}</summary><nav aria-label="${chapters}">${chapterList(groups, current)}</nav></details>
 ${toc}
 </div>
@@ -241,9 +227,6 @@ ${toc}
 function apiEntries(out, href) {
   const folder = join(out, href.slice('/docs/'.length))
   const entries = []
-  const home = readFileSync(join(folder, 'index.html'), 'utf8')
-  for (const [, id, title] of home.matchAll(/<h[23] id="([^"]+)"[^>]*>([^<]+)<a /g))
-    entries.push([title, 'API', href + '#' + id])
   for (const kind of readdirSync(folder, { withFileTypes: true })) {
     if (!kind.isDirectory() || kind.name === 'assets') continue
     for (const name of readdirSync(join(folder, kind.name))) {
@@ -257,16 +240,16 @@ export function guides(out) {
   for (const lang of languages) {
     const groups = navigation(lang)
     const items = groups.flatMap((section) => section.items)
-    for (const { file, href } of items) pages.set(file, href)
+    for (const { file, href } of items) if (file) pages.set(file, href)
     const index = []
     for (const item of items) {
       const { label, file, href } = item
       index.push([label, '', href])
-      if (href === prefix(lang) + 'api/') {
+      if (!file) {
         index.push(...apiEntries(out, href))
         continue
       }
-      const content = render(out, file, href === prefix(lang))
+      const content = render(out, file)
       for (const [id, text] of content.headings)
         index.push([methodNames.get(text) ?? text, label, href + '#' + id])
       const dest = join(out, href.slice('/docs/'.length))

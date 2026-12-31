@@ -26,9 +26,9 @@ export type ErrorSize = number | 'se' | 'ci'
  *
  * 返回均值误差棒的半宽。
  *
- * @param kind - SD multiplier, `se` for one standard error, or `ci` for a 95% t interval.
+ * @param kind - Nonnegative SD multiplier, `se` for one standard error, or `ci` for a two-sided 95% t interval.
  *
- * 数值表示标准差的倍数，`se` 表示一个标准误，`ci` 表示 95% t 置信区间。
+ * 非负数表示标准差的倍数，`se` 表示一个标准误，`ci` 表示双侧 95% t 置信区间。
  *
  * @returns `undefined` for a zero multiplier, fewer than two observations or missing SD.
  *
@@ -124,10 +124,12 @@ export function quantilePairs(
 
 /**
  * Return counts and densities for equal-width, left-closed bins. Only the last includes its right endpoint.
- * Set either `bins` or `width`, or omit both for automatic binning. The limit is 200 bins.
+ * Set either `bins` or `width` for up to 200 bins. Automatic binning uses the Freedman–Diaconis rule,
+ * or Sturges’ rule when the IQR is zero. Constant values form one bin.
  *
  * 返回等宽分箱的频数和密度。各箱均包含左端点，仅最后一箱包含右端点。
- * 可指定箱数 `bins` 或组距 `width`，两者都省略时自动分箱。最多分 200 箱。
+ * 可指定箱数 `bins` 或组距 `width`，最多分 200 箱。默认按 Freedman–Diaconis 规则分箱，
+ * 四分位距为零时改用 Sturges 规则。所有值相同时只分一箱。
  */
 export function histogram(
   values: number[],
@@ -211,10 +213,10 @@ export function histogram(
 }
 
 /**
- * Estimate a Gaussian kernel density from at least two observations. The default bandwidth
+ * Return the bandwidth and Gaussian kernel density points from at least two observations. The default bandwidth
  * uses the sample SD and interquartile range. Supply a positive bandwidth if all values are equal.
  *
- * 用至少两个观测值做高斯核密度估计。默认根据样本标准差和四分位距选取带宽。所有值相同时，须指定正带宽。
+ * 用至少两个观测值估计高斯核密度，返回带宽和曲线坐标。默认根据样本标准差和四分位距选取带宽。所有值相同时，须指定正带宽。
  */
 export function densityCurve(sample: number[], bandwidth?: number) {
   vector(sample, 2)
@@ -271,11 +273,11 @@ export function densityCurve(sample: number[], bandwidth?: number) {
 }
 
 /**
- * Return response proportions and bar endpoints for a diverging Likert chart.
+ * Return each score, count, proportion and bar endpoints for a diverging Likert chart.
  * Use 2 to 9 consecutive integer scores, defaulting to 1 through 5.
  * With an odd number of levels, the middle category straddles zero symmetrically.
  *
- * 返回李克特量表发散条形图中各等级的作答比例和条形端点。
+ * 返回李克特量表发散条形图中各等级的分值、频数、比例和条形端点。
  * 量表可设 2 至 9 个等级，按连续整数计分，默认为 1 至 5 分。等级数为奇数时，中间等级在零点两侧各占一半。
  */
 export function likertSummary(values: number[], first = 1, levels = 5) {

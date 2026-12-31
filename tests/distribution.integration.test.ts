@@ -31,6 +31,7 @@ function targets(text: string, zh: boolean) {
     if (link.startsWith('https://psychpen.leaf.place/docs/')) {
       expect(link.startsWith(prefix), link).toBe(true)
       const [page, anchor] = link.slice(prefix.length).split('#')
+      if (page === 'api/' && !anchor) return page
       const file =
         'packages/docs/content/' + (zh ? 'zh-CN/' : '') + (page.slice(0, -1) || 'README') + '.md'
       expect(existsSync(file), link).toBe(true)

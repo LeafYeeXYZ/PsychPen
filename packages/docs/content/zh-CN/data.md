@@ -1,5 +1,3 @@
-[使用手册](README.md) · [English](../data.md)
-
 # 数据
 
 ## 数据导入

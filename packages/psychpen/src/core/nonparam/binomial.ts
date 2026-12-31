@@ -33,11 +33,11 @@ function exactP(x: number, n: number, p: number, alternative: Alternative) {
 }
 
 /**
- * Test a success probability using the exact binomial distribution. The two-sided
+ * Compare the observed success proportion with a null probability (default 0.5) by an exact binomial test. The two-sided
  * test sums outcomes no more likely than the observed count. The Clopper–Pearson
  * interval follows the alternative and defaults to 95% confidence.
  *
- * 用精确二项检验比较成功概率与指定值。双侧检验累加概率不大于观测结果的各项概率。
+ * 用精确二项检验比较观测成功比例与假设概率（默认 0.5）。双侧检验累加概率不大于观测结果的各项概率。
  * Clopper–Pearson 区间与检验方向一致，默认置信水平为 95%。
  */
 export function binomialTest(
@@ -85,11 +85,11 @@ export function binomialTest(
 }
 
 /**
- * Compare x with a constant or a paired column. Exclude ties and test whether
- * positive signs have probability 0.5. With only ties, test is null.
+ * Count positive, negative and zero differences between `x` and a constant (default 0) or a paired column.
+ * `test` checks whether a nonzero difference is positive with probability 0.5. With only ties, `test` is `null`.
  *
- * 将 x 与常数或配对列比较。排除相等值后，检验正号的概率是否为 0.5。
- * 全部相等时，test 为 null。
+ * 将 `x` 与常数（默认 0）或配对列比较，统计正、负和零差值的个数。
+ * `test` 检验非零差值为正的概率是否为 0.5。差值全为零时，`test` 为 `null`。
  */
 export function signTest(
   x: number[],

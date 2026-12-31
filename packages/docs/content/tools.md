@@ -1,5 +1,3 @@
-[User guide](README.md) · [简体中文](zh-CN/tools.md)
-
 # Tools
 
 Open **Tools** to work without importing a dataset.

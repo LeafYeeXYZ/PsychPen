@@ -1,5 +1,3 @@
-[User guide](README.md) · [简体中文](zh-CN/plots.md) · [Reports](reports.md)
-
 # Plots
 
 ## Overview

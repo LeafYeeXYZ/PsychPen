@@ -52,15 +52,17 @@ export type Factors = Readonly<Record<string, readonly string[]>>
  */
 interface ModelOptions {
   /**
-   * Use ML or MLR (default) for continuous indicators and WLSMV for ordinal indicators.
+   * Use ML or MLR (default) for continuous data. WLSMV requires ordinal indicators,
+   * ordered SEM outcomes or both.
    *
-   * 连续指标使用 ML 或 MLR（默认），有序指标使用 WLSMV。
+   * 连续数据使用 ML 或 MLR（默认）。WLSMV 需要有序测量指标、有序 SEM 因变量或两者。
    */
   estimator?: Estimator
   /**
-   * Delete incomplete rows by default. With ML or MLR, choose `fiml` to use partially observed rows.
+   * Drop rows missing any model variable by default. ML and MLR allow `fiml` to use
+   * partially observed rows. WLSMV requires complete rows.
    *
-   * 默认整行删除缺失记录。使用 ML 或 MLR 时，可选 `fiml` 以利用部分缺失的记录。
+   * 默认删除任一模型变量缺失的记录。ML 或 MLR 可用 `fiml` 保留部分缺失的记录。WLSMV 仅使用完整记录。
    */
   missing?: 'listwise' | 'fiml'
   /**
@@ -96,11 +98,13 @@ export interface CFAOptions extends ModelOptions {
    */
   compare?: boolean
   /**
-   * Estimate item intercepts. Off by default for single-group ML or MLR with listwise deletion.
-   * Multigroup ML or MLR and FIML require a mean structure. Omit this option for WLSMV.
+   * Set to true to estimate item intercepts. Single-group ML and MLR with listwise deletion
+   * fit only the covariance matrix by default.
+   * Multigroup ML or MLR and FIML require a mean structure. Omit this option for WLSMV,
+   * which estimates item thresholds.
    *
-   * 估计题项截距。单组 ML 或 MLR 采用整行删除时默认关闭。
-   * 多组 ML 或 MLR 和使用 FIML 的模型须包含均值结构。使用 WLSMV 时省略此项。
+   * 设为 true 可估计题目截距。单组 ML 或 MLR 采用整行删除时默认只拟合协方差矩阵。
+   * 多组 ML 或 MLR 和使用 FIML 的模型须包含均值结构。WLSMV 估计题目阈值，须省略此项。
    */
   meanStructure?: boolean
   /**
@@ -171,9 +175,9 @@ export interface SEMOptions extends ModelOptions {
    */
   indirectContrasts?: StructuralOptions['indirectContrasts']
   /**
-   * Use 100–10,000 resamples with ML for bootstrap intervals. The default of 0 disables resampling.
+   * For bootstrap intervals, use ML and an integer from 100 to 10,000. The default of 0 disables resampling.
    *
-   * 使用 ML 估计时可重抽样 100 至 10,000 次以计算置信区间。默认值为 0，表示不重抽样。
+   * 要计算 Bootstrap 置信区间，请使用 ML，并指定 100 至 10,000 之间的整数。默认值为 0，表示不重抽样。
    */
   bootstrap?: number
   /**
@@ -289,13 +293,15 @@ function validateModel({ group, estimator, missing }: ModelOptions) {
 }
 
 /**
- * Fit a confirmatory factor model to one record per participant. Set `group` to the grouping
- * column name to test measurement invariance. With WLSMV, a single group uses Delta with
- * marker indicators. Multiple groups use Theta with factor variances initially fixed at 1.
+ * Fit a confirmatory factor model to one record per participant. Inspect `fit`, `loadings`
+ * and `quality` (composite reliability and average variance extracted). Set `group` to test
+ * measurement invariance. In a single group, the first item sets each factor’s scale.
+ * WLSMV uses Delta for one group and Theta with initial unit factor variances for multiple groups.
  *
- * 做验证性因素分析时，每名被试传入一条记录。用 `group` 指定分组列名，可检验组间测量等价性。
- * 使用 WLSMV 时，单组模型采用 Delta 参数化，以每个因子的首题定标。
- * 多组模型采用 Theta 参数化，初始模型将各因子的方差固定为 1。
+ * 每名被试传入一条记录，拟合验证性因素模型。`fit` 给出拟合指标，`loadings` 给出因子载荷，
+ * `quality` 给出组合信度和平均方差提取量。用 `group` 指定分组列名可检验组间测量等价性。
+ * 单组模型以每个因子的首题定标。WLSMV 在单组时采用 Delta 参数化，
+ * 多组时采用 Theta 参数化并在初始模型中将各因子的方差固定为 1。
  */
 export function cfa<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
@@ -386,7 +392,7 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
 }
 
 /**
- * Fit a path model for observed variables or a structural equation model with latent variables.
+ * Fit a path model or a structural equation model with latent variables. Supply one record per participant.
  * In `equations`, list the predictors for each outcome. `paths` gives regression coefficients
  * and `effects` gives indirect and total effects. With `equalPaths`, these describe the constrained
  * fit. `differences` and block Wald tests use the free model. `likelihoodRatio` compares the two.
@@ -395,7 +401,7 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
  * WLSMV assumes equal indicator loadings and thresholds, with marker loadings fixed to one.
  * Its `likelihoodRatio` field reports the Satorra (2000) adjusted difference test.
  *
- * 拟合观测变量路径模型或含潜变量的结构方程模型。
+ * 每名被试传入一条记录，拟合观测变量路径模型或含潜变量的结构方程模型。
  * 在 `equations` 中为每个因变量列出预测变量。`paths` 给出回归系数，`effects` 给出间接效应和总效应。
  * 使用 `equalPaths` 时，这些结果来自约束模型，`differences` 与各区块 Wald 检验使用自由模型，
  * `likelihoodRatio` 比较这两个模型。标准化估计的区间计入模型隐含标准差的抽样变异。
@@ -615,9 +621,9 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
         ci: [low, high] as [number, number],
       })),
       /**
-       * Regression paths and derived effects by group.
+       * Match each interval to a regression path or derived effect by `group`, `kind` and `nodes`.
        *
-       * 分组列出的回归路径和派生效应。
+       * 用 `group`、`kind` 和 `nodes` 将各区间对应到回归路径或派生效应。
        */
       effects: result.boot.rows.map(([g, i, se, low, high]) => ({
         group: groupLabels[g - 1],

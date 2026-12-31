@@ -35,7 +35,10 @@ export default {
             ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/' +
               language +
               'development.md'
-            : new URL('/docs/' + language + 'benchmarks/', url).href
+            : new URL(
+                '/docs/' + language + (old[2] === 'verification' ? 'accuracy/' : 'benchmarks/'),
+                url,
+              ).href
         return Response.redirect(destination, 301)
       }
       if (path !== url.pathname) {

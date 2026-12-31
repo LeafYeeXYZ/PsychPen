@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { pkg, repo, root } from '../packages/docs/paths.mjs'
+import { languages, pkg, prefix, repo, root, site } from '../packages/docs/paths.mjs'
 
 const read = (file) => readFileSync(join(root, file), 'utf8')
 const { version } = pkg
@@ -35,22 +35,18 @@ const links = [...library.matchAll(/\]\((https:\/\/github\.com\/[^)]+\/blob\/[^)
   (m) => m[1],
 )
 const base = repo + '/blob/' + tag + '/'
-assert(library.includes(tag + '](' + base), 'Package README guide version')
-for (const url of links) assert(url.startsWith(base), 'Unexpected package README link ' + url)
-for (const path of ['api.md', 'zh-CN/api.md', 'LICENSE', 'packages/psychpen/licenses/jstat.txt']) {
-  assert(
-    links.some(
-      (url) => url.endsWith('/' + path) && (path !== 'api.md' || !url.includes('/zh-CN/')),
-    ),
-    'Missing package README link ' + path,
-  )
+for (const lang of languages) {
+  const url = site + prefix(lang) + 'api/'
+  assert(library.includes('](' + url + ')'), 'Missing package README link ' + url)
 }
+for (const url of links) assert(url.startsWith(base), 'Unexpected package README link ' + url)
+for (const path of ['LICENSE', 'packages/psychpen/licenses/jstat.txt'])
+  assert(links.includes(base + path), 'Missing package README link ' + path)
 
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
 if (!process.argv.includes('--offline')) {
   const tags = git('tag', '--points-at', 'HEAD', '--list', 'v[0-9]*')
   if (tags || process.argv.includes('--tag')) assert.equal(tags, tag, 'Expected HEAD at ' + tag)
-  // Tagged guides can predate a move in the working tree.
   const tagged = git('tag', '--list', tag)
   for (const url of links) {
     const path = url.slice(base.length)

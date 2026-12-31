@@ -1,5 +1,3 @@
-[User guide](README.md) · [简体中文](zh-CN/variables.md)
-
 # Variables
 
 Check column names, types and missing codes before scoring or transforming variables. PsychPen marks and imputes missing values, summarizes the source columns, creates and summarizes derived columns, then filters rows.

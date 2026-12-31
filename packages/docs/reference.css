@@ -59,31 +59,29 @@ footer,
 .tsd-comment {
   overflow-wrap: anywhere;
 }
-.tsd-typography table {
-  width: 100%;
-  text-align: left;
-}
-.tsd-typography td {
-  vertical-align: top;
-}
-.tsd-typography td:first-child:has(> a) {
-  width: 36%;
-  overflow-wrap: normal;
-}
-@media (max-width: 36rem) {
-  .tsd-typography table:has(th:nth-child(2):last-child) {
-    & thead {
-      position: absolute;
-      clip-path: inset(50%);
+/* The index already lists every module beside the navigation tree. */
+html[data-base='./'] {
+  .tsd-page-navigation {
+    display: none;
+  }
+  .tsd-member-summary p {
+    margin: 0 0 0.85rem;
+  }
+  @media (min-width: 1200px) {
+    .container-main {
+      grid-template-columns: 18rem minmax(0, 1fr) 12rem;
     }
-    & td {
-      display: block;
-      width: auto;
-      border: none;
-      overflow-wrap: anywhere;
+    .tsd-member-summaries {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      row-gap: 0.85rem;
     }
-    & td + td {
-      padding-top: 0;
+    .tsd-member-summaries dd {
+      margin: 0;
+      padding-top: 0.25rem;
+    }
+    .tsd-member-summary p {
+      margin: 0;
     }
   }
 }
@@ -108,6 +106,9 @@ footer,
 @media (max-width: 30rem) {
   .container {
     padding-inline: 1.25rem;
+  }
+  html[data-base='./'] h1 {
+    font-size: 1.35rem;
   }
 }
 @media (max-width: 22rem) {

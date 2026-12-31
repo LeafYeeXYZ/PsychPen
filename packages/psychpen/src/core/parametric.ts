@@ -155,9 +155,9 @@ function lowerCritical(tail: number, df: number) {
 
 /**
  * Test the variance of a normal population against `nullVariance` using χ².
- * Supply at least two observations with positive sample variance.
+ * Supply at least two observations with positive sample variance. `ci` estimates the population variance.
  *
- * 用 χ² 检验正态总体方差是否等于 `nullVariance`。至少需两个观测值，样本方差须为正。
+ * 用 χ² 检验正态总体方差是否等于 `nullVariance`。至少需两个观测值，样本方差须为正。`ci` 是总体方差的置信区间。
  */
 export function varianceTest(
   x: number[],

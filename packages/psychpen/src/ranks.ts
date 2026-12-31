@@ -26,10 +26,10 @@ import { vector, columns, tableTotal } from './validation.ts'
 
 /**
  * Compare two independent samples. `statistic` is the Mann–Whitney U for `x`.
- * The p-value is exact when each sample has fewer than 50 observations.
+ * Use `'greater'` to test whether `x` tends to exceed `y`. The p-value is exact when each sample has fewer than 50 observations.
  *
  * 用 Mann–Whitney U 检验比较两个独立样本。`statistic` 是样本 `x` 的 U 值。
- * 两组样本量都小于 50 时，返回精确 p 值。
+ * 选择 `'greater'` 可检验 `x` 是否倾向于大于 `y`。两组样本量都小于 50 时，返回精确 p 值。
  */
 export function mannWhitney(x: number[], y: number[], alternative: Alternative = 'two.sided') {
   vector(x)
@@ -38,10 +38,10 @@ export function mannWhitney(x: number[], y: number[], alternative: Alternative =
 }
 
 /**
- * Test paired differences `x[i] − y[i]` using Wilcoxon signed ranks.
+ * Test paired differences `x[i] − y[i]` using Wilcoxon signed ranks. Use `'greater'` for a positive shift.
  * Zero differences are excluded. If all differences are zero, `statistic` and `p` are `NaN`.
  *
- * 对配对差值 `x[i] − y[i]` 做 Wilcoxon 符号秩检验。
+ * 对配对差值 `x[i] − y[i]` 做 Wilcoxon 符号秩检验。选择 `'greater'` 可检验差值分布的中心是否大于零。
  * 计算时剔除零差值。若所有差值均为零，`statistic` 和 `p` 均为 `NaN`。
  */
 export function wilcoxon(x: number[], y: number[], alternative: Alternative = 'two.sided') {

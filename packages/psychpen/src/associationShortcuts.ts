@@ -61,12 +61,12 @@ export function phiCorrelation(x: number[], y: number[]) {
 }
 
 /**
- * Measure agreement in the ordering of targets. Supply at least two rater columns,
+ * Measure agreement in the ordering of targets with Kendall’s W (`w`). Supply at least two rater columns,
  * each with at least two targets in the same order. Ties receive average ranks.
  * `meanRanks` follows target order. `statistic` is the tie-corrected Friedman χ².
  * Constant raters are retained, but at least one rater must distinguish targets.
  *
- * 衡量对各对象排序的一致性。每列一名评分者，至少两列，每列按相同顺序列出至少两个对象。
+ * 用 Kendall W（`w`）衡量对各对象排序的一致性。每列一名评分者，至少两列，每列按相同顺序列出至少两个对象。
  * 并列时取平均秩，`meanRanks` 按对象顺序排列，`statistic` 为校正并列值的 Friedman χ²。
  * 保留给所有对象相同分数的评分者，但至少一名评分者须给出不同分数。
  */

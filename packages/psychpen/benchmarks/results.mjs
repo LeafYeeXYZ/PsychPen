@@ -109,26 +109,21 @@ export function difference(x, tiny) {
   const [value, power] = x.toExponential(2).split('e')
   return Number(value) + ' × 10' + superscript(Number(power))
 }
-export function table(rows, lang) {
-  const lines = [
-    lang
-      ? '| Method · dataset | N | Speed vs R | Speed vs webR | ΔR |'
-      : '| 方法 · 数据集 | N | 相对 R | 相对 webR | ΔR |',
-    '| --- | ---: | ---: | ---: | ---: |',
+export function caseTables(rows, lang) {
+  const header = lang ? '| Method · dataset | N |' : '| 方法 · 数据集 | N |'
+  const speed = [
+    header + (lang ? ' Speed vs R | Speed vs webR |' : ' 相对 R | 相对 webR |'),
+    '| --- | ---: | ---: | ---: |',
   ]
+  const differences = [header + ' ΔR |', '| --- | ---: | ---: |']
   for (const id of [...labels.keys(), 'WLSMVBig5', 'LPABig5']) {
     const label = labels.get(id.replace(/Big5$/, ''))
     const { sample, n, time, maxR } = rows.get(id)
-    const row = [
-      label[lang] + ' · ' + sample,
-      number(n),
-      ratio(time.R / time.psychpen) + '×',
-      ratio(time.webR / time.psychpen) + '×',
-      difference(maxR),
-    ]
-    lines.push('| ' + row.join(' | ') + ' |')
+    const row = `| ${label[lang]} · ${sample} | ${number(n)} |`
+    speed.push(`${row} ${ratio(time.R / time.psychpen)}× | ${ratio(time.webR / time.psychpen)}× |`)
+    differences.push(`${row} ${difference(maxR)} |`)
   }
-  return lines.join('\n')
+  return { speed: speed.join('\n'), differences: differences.join('\n') }
 }
 
 // Each row uses the same indicator order as its reference fit.

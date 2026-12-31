@@ -24,11 +24,14 @@ import { tx } from './locale.ts'
 import { checkAlpha, choice, columns, vector, isMatrix } from './validation.ts'
 
 /**
- * Fit a linear regression with one array per predictor. With k predictors, supply at least k + 2 observations.
+ * Fit a linear regression with one column per predictor in the same row order as `y`.
+ * With k predictors, supply at least k + 2 observations.
  * `coefficients` lists the intercept first, then the slopes in input order.
+ * Use `calc` for predictions and `diagnostics` for HC3 standard errors and influence measures.
  *
- * 拟合线性回归。每个自变量传入一列数据，k 个自变量至少需要 k + 2 条观测。
+ * 拟合线性回归。每个自变量传入一列数据，行序与 `y` 一致。k 个自变量至少需要 k + 2 条观测。
  * `coefficients` 的第一项是截距，之后是按输入顺序排列的各自变量的回归系数。
+ * 用 `calc` 预测，用 `diagnostics` 查看 HC3 标准误和影响诊断。
  */
 export function linearRegression(x: number[] | number[][], y: number[]) {
   const predictors = isMatrix(x) ? x : [x]
@@ -38,9 +41,10 @@ export function linearRegression(x: number[] | number[][], y: number[]) {
 
 /**
  * Add one block of predictors at a time. Each block contains one or more columns.
- * `r2Changes` gives the increase in R² at each step.
+ * `models` and `r2Changes` give the fitted model and increase in R² at each step.
  *
- * 分层回归按顺序逐组加入自变量，每组至少包含一列。`r2Changes` 给出每一步的 R² 增量。
+ * 分层回归按顺序逐组加入自变量，每组至少包含一列。
+ * `models` 保存每一步的模型，`r2Changes` 给出相应的 R² 增量。
  */
 export function hierarchicalRegression(blocks: number[][][], y: number[]) {
   const predictors = blocks.flat()
@@ -53,11 +57,14 @@ export function hierarchicalRegression(blocks: number[][][], y: number[]) {
 }
 
 /**
- * Select predictors by p-value, using bidirectional selection by default.
+ * Select predictors by p-value (default threshold .05). Selection is bidirectional (`'both'`)
+ * by default. Choose `'forward'` for addition only or `'backward'` for removal only.
  * `selectedVariables` lists the zero-based indices of the retained columns.
  * For prediction, pass all original predictors to `calc` in their original order.
  *
- * 按 p 值筛选自变量，默认采用双向逐步回归。`selectedVariables` 列出入选自变量的列索引，从 0 开始。
+ * 按 p 值筛选自变量，阈值默认为 .05。默认双向筛选（`'both'`），
+ * 也可前向选择（`'forward'`）或后向剔除（`'backward'`）。
+ * `selectedVariables` 列出入选自变量的列索引，从 0 开始。
  * 用 `calc` 预测时仍须按原顺序传入全部自变量。
  */
 export function stepwiseRegression(
@@ -190,9 +197,11 @@ export function moderationFit(
 
 /**
  * Test whether the slope of Y on X varies with W. For continuous W, `points` sets the values
- * at which to estimate simple slopes. Set `categorical: true` for a slope per group (up to 30 groups).
+ * at which to estimate simple slopes and `regions` gives Johnson–Neyman results when defined.
+ * Set `categorical: true` for a slope per group (up to 30 groups).
  *
- * 检验 X 对 Y 的回归斜率是否随 W 变化。W 连续时，用 `points` 指定在哪些取值上估计简单斜率。
+ * 检验 X 对 Y 的回归斜率是否随 W 变化。W 连续时，用 `points` 指定简单斜率的探查点。
+ * 可计算时，`regions` 给出 Johnson–Neyman 显著区间。
  * W 为分类变量时，设 `categorical: true` 分组估计简单斜率，最多支持 30 组。
  */
 export function moderation(

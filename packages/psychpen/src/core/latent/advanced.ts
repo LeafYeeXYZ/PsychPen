@@ -441,8 +441,11 @@ export function* compareSemPlan(source: Source, models: readonly SemModel[]): Pl
 
 /**
  * Fit a custom single-group model on complete rows or ML sample moments.
+ * Use `constraints` to restrict parameters during fitting, `defined` to derive effects
+ * and `wald` to test expressions jointly. Check `diagnostics` before interpreting estimates.
  *
- * 用完整记录或 ML 样本矩拟合自定义单组模型。
+ * 用完整记录或 ML 样本矩拟合自定义单组模型。用 `constraints` 约束拟合参数，
+ * 用 `defined` 定义派生效应，用 `wald` 联合检验表达式。解读估计值前先查看 `diagnostics`。
  */
 export function fitSem(rows: Source, model: SemModel): SemFit {
   return runSync(compareSemPlan(rows, [model])).models[0]
@@ -450,10 +453,11 @@ export function fitSem(rows: Source, model: SemModel): SemFit {
 
 /**
  * Fit competing models using identical observations, estimator and mean structure.
- * Tests require verified nesting and an admissible correction.
+ * `models` contains the fits. `comparisons` gives pairwise changes and, for verified
+ * nested models with an admissible correction, difference tests.
  *
  * 在相同观测记录、估计方法和均值结构下拟合竞争模型。
- * 仅在确认嵌套且校正有效时提供差异检验。
+ * `models` 给出各模型结果，`comparisons` 给出两两比较的指标变化，仅在确认嵌套且校正有效时提供差异检验。
  */
 export function compareSem(rows: Source, models: readonly SemModel[]): SemComparison {
   return runSync(compareSemPlan(rows, models))

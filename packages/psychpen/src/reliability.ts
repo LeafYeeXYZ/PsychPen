@@ -17,9 +17,9 @@ import { tx } from './locale.ts'
 import { choice, columns, invalidValue, tableTotal } from './validation.ts'
 
 /**
- * Estimate Cohen’s kappa from a square table with identical row and column category order.
+ * Estimate Cohen’s kappa for two raters from a square count table. Use the same category order for rows and columns.
  *
- * 用行列类别顺序一致的方形列联表估计 Cohen’s κ。
+ * 用方形频数表估计两名评分者的 Cohen’s κ。行和列的类别顺序须一致。
  */
 export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic' = 'none') {
   choice(weight, ['none', 'linear', 'quadratic'])

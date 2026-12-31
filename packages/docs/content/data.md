@@ -1,5 +1,3 @@
-[User guide](README.md) · [简体中文](zh-CN/data.md)
-
 # Data
 
 Use **Import data** or drop a file onto the opening screen.

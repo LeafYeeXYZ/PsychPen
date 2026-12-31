@@ -47,7 +47,7 @@ const datasets = Object.fromEntries(
   ),
 )
 
-it('每个统计入口都有公开 API、双语 API 说明和公开基准或豁免理由', async () => {
+it('每个统计入口都有公开 API 和公开基准或豁免理由', async () => {
   const psychpen = await import('psychpen')
   expect(Object.keys(methodCoverage).toSorted()).toEqual(Object.keys(labels).toSorted())
   const readme = await readFile('packages/psychpen/README.md', 'utf8')
@@ -70,14 +70,6 @@ it('每个统计入口都有公开 API、双语 API 说明和公开基准或豁�
       for (const name of [benchmark].flat()) expect(benchmarks, id).toContain(name)
     }
     for (const api of apis) expect(typeof psychpen[api], id + ' · ' + api).toBe('function')
-  }
-  for (const path of ['api.md', 'zh-CN/api.md']) {
-    const guide = await readFile('packages/docs/content/' + path, 'utf8')
-    const documented = new Set(
-      [...guide.matchAll(/^\| +`(\w+)`[^|\n]*\| *[^\s|]/gm)].map((m) => m[1]),
-    )
-    for (const [id, [, ...apis]] of Object.entries(methodCoverage))
-      for (const api of apis) expect(documented, path + ' · ' + id).toContain(api)
   }
 })
 

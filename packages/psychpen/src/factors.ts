@@ -73,7 +73,7 @@ export interface EFAOptions extends FactorExtensions {
 
 /**
  * Run exploratory factor analysis on one column per item. Omit `factors` to select the count
- * by parallel analysis. Each row of `loadings` gives one item's pattern loadings.
+ * by parallel analysis. The pattern matrix `loadings` has one row per item and one column per factor.
  * `diagnostics` ranks factors by absolute loading (one-based), reports their absolute
  * gap and Hoffman's complexity, and flags cross-loadings. With one factor the gap
  * and secondary loading are null. An all-zero pattern has undefined complexity (NaN).
@@ -82,7 +82,7 @@ export interface EFAOptions extends FactorExtensions {
  * mean aligned congruence per factor and the proportion retaining each item's primary factor.
  *
  * 做探索性因素分析时，每道题传入一列得分。省略 `factors` 时用平行分析确定因子数。
- * `loadings` 每行给出一道题的模式载荷。`diagnostics` 按载荷绝对值确定主次因子
+ * 模式载荷矩阵 `loadings` 每行对应一道题，每列对应一个因子。`diagnostics` 按载荷绝对值确定主次因子
  * （编号从 1 开始），给出主次载荷绝对值之差、Hoffman 复杂度和交叉载荷标记。
  * 单因子的载荷差和次载荷为 null。载荷全为零时复杂度无定义（NaN）。
  * `scores.weights` 每行对应一道题，`scores.values` 每行对应一名被试。

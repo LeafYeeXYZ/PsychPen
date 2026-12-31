@@ -57,7 +57,7 @@ PsychPen 在现代 JavaScript 引擎的优化的基础上，结合 WebAssembly �
 
 PsychPen 在设计时为所有连续统计量规定了 **10⁻¹² 的误差上限**。
 
-在 22 个公开数据集的 96 组测试共得到 2,277 项统计结果。PsychPen 与[**独立参考值**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#独立参考值)（通过公式、有限枚举或数值求解得到，十进制精度 100 位计算 + 150 位复核）相比，所有结果的误差**均未超过上限**。
+在 22 个公开数据集的 96 组测试共得到 2,277 项统计结果。PsychPen 与[**独立参考值**](https://psychpen.leaf.place/docs/zh-CN/accuracy/#独立参考值)（通过公式、有限枚举或数值求解得到，十进制精度 100 位计算 + 150 位复核）相比，所有结果的误差**均未超过上限**。
 
 下表按相同标准比较 PsychPen 和 R 的[通过率](packages/psychpen/benchmarks/results/package-pass-rates.csv)：
 
@@ -66,7 +66,7 @@ PsychPen 在设计时为所有连续统计量规定了 **10⁻¹² 的误差上�
 | 整组通过率     |  100.00% |    80.21% |      81.25% |
 | 组内通过率均值 |  100.00% |    87.11% |      88.43% |
 
-若直接比较 PsychPen 和 R 的默认结果，**98.24%**（2,237 项）的绝对差不超过 **0.00005**。[调整 R 的设置](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#r-的调整设置)提高拟合精度后，仅 BIG5 有序题 CFA 的校正 χ² 仍超过该值，为 0.000491。
+若直接比较 PsychPen 和 R 的默认结果，**98.24%**（2,237 项）的绝对差不超过 **0.00005**。[调整 R 的设置](https://psychpen.leaf.place/docs/zh-CN/accuracy/#r-的调整设置)提高拟合精度后，仅 BIG5 有序题 CFA 的校正 χ² 仍超过该值，为 0.000491。
 
 ## 许可
 

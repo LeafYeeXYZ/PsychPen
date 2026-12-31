@@ -1,5 +1,3 @@
-[使用手册](README.md) · [English](../statistics.md) · [绘图](plots.md) · [报告](reports.md)
-
 # 统计
 
 ## 总览

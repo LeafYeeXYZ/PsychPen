@@ -246,10 +246,11 @@ export function* measurementPlan(
 
 /**
  * Fit one measurement model on complete rows or ML sample moments.
- * Bootstrap intervals require individual records.
+ * Check `validity` for total and subscale reliability, factor quality and applicable
+ * validity indices. Bootstrap intervals require individual records.
  *
  * 用完整记录或 ML 样本矩拟合一个测量模型。
- * Bootstrap 区间需要个体原始记录。
+ * 从 `validity` 查看总分和分量表信度、因子测量质量及适用的效度指标。Bootstrap 区间需要个体原始记录。
  */
 export function fitMeasurement(
   data: readonly Observation[] | SemMoments,

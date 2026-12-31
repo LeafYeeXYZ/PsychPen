@@ -1,5 +1,3 @@
-[User guide](README.md) · [简体中文](zh-CN/assistant.md)
-
 # AI assistant
 
 Use the assistant to run an analysis, explain a result or prepare a plot. Open the AI panel to choose a provider and model.

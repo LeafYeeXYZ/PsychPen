@@ -139,11 +139,12 @@ async function fit({ samples, between = {}, within }: RepeatedDesign, options: F
 }
 
 /**
- * Fit a full factorial model with at least two between-subjects factors, Type III tests and equal marginal weights.
- * Supply one outcome and one label per factor for each participant. Intervals are pointwise 95% CIs.
+ * Fit a full factorial model with at least two between-subjects factors. Supply one outcome column
+ * and a `between` object mapping factor names to group labels in the same participant order.
+ * `main` lists all Type III tests. Marginal means use equal weights and pointwise 95% confidence intervals.
  *
- * 用至少两个组间因素拟合完整析因模型，采用 III 型检验和等权边际均值。
- * 每名被试提供一个结果和各因素的标签。区间为逐项 95% 置信区间。
+ * 用至少两个组间因素拟合完整析因模型。传入一列因变量，`between` 以因素名为键，各列分组标签与因变量按被试对齐。
+ * `main` 列出所有 III 型检验。边际均值采用等权平均，并给出逐项 95% 置信区间。
  */
 export async function factorialAnova(
   values: number[],

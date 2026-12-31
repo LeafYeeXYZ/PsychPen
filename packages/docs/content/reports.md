@@ -1,5 +1,3 @@
-[User guide](README.md) · [简体中文](zh-CN/reports.md)
-
 # Reports
 
 To export the latest result, select **Build report** in Statistics. To combine analyses, open **Analysis history**, select the results and choose **Build report**. You can also include standalone figures from Plots. Building a report leaves the saved results unchanged.

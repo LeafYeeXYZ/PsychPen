@@ -121,10 +121,10 @@ export function independentTTest(
 
 /**
  * Compare two independent means without assuming equal variances. Each group needs at least two observations.
- * `ci` gives the confidence interval for the mean difference (group `x` minus group `y`).
+ * `ci` gives the confidence interval for the mean difference (`x` minus `y`) using Welch–Satterthwaite degrees of freedom.
  *
  * 用 Welch t 检验比较两个独立组的均值，允许两组方差不同。每组至少需要两个观测值。
- * `ci` 是均值差（`x` 组减 `y` 组）的置信区间。
+ * `ci` 是均值差（`x` 组减 `y` 组）的置信区间，自由度按 Welch–Satterthwaite 公式计算。
  *
  * @param options - Hypothesized mean difference, test direction and significance level.
  *

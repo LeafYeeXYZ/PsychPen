@@ -1,5 +1,3 @@
-[User guide](README.md) · [中文开发文档](zh-CN/development.md) · [Repository](../../../README.md)
-
 # Development
 
 Use Node.js 24.22.0 or newer and pnpm 12.29.0. Run these commands from the repository root.
@@ -13,9 +11,9 @@ pnpm run dev
 ## Workspace and releases
 
 - Write commit subjects and bodies in English. Follow Conventional Commits, for example `feat(stats): add a public correlation API`.
-- Keep numerical code and [public entry points](api.md) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, browser Workers, reports and exports stay in the app.
+- Keep numerical code and [public entry points](https://psychpen.leaf.place/docs/api/) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, browser Workers, reports and exports stay in the app.
 - Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and verifies public exports and runtime dependencies. `node scripts/package-size.mjs` measures minified imports.
-- Keep both package versions and the Git tag in sync. Update the versioned links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
+- Keep both package versions and the Git tag in sync. Update the versioned license links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
 
 ### Wasm parallelism
 
@@ -49,26 +47,26 @@ After installation, `pnpm run ci` runs offline. It recomputes the public benchma
 
 `ci:size` reports changes from `scripts/size-baseline.json`. To refresh reviewed sizes, run `node scripts/size.ts --update` and `node scripts/package-size.mjs --update` after building both packages. `ci:release` does not publish. After tagging, `node scripts/check-release.mjs --tag` verifies the tag at HEAD.
 
-[Package benchmarks](benchmarks.md) · [Statistical validation](zh-CN/verification.md) · [Analysis timings](native-benchmarks.csv) · [Language and startup timings](language-benchmarks.csv)
+[Performance](benchmarks.md) · [Numerical accuracy](accuracy.md) · [Statistical validation](zh-CN/verification.md) · [Analysis timings](native-benchmarks.csv) · [Language and startup timings](language-benchmarks.csv)
 
 ## New statistical methods
 
 - Export the function and types, test the installed package, and cover normal and invalid inputs.
 - Connect the form, defaults, validation, report and assistant tool. Check saved settings, replay and exports with the same example in both languages.
-- Update both guides and API tables. Add sample settings in `tests/fixtures/methods.ts`. Map the stable ID to its public functions and benchmark in `tests/fixtures/methodCoverage.ts`. If a public benchmark does not apply, record the reason there.
+- Update both guides and the public JSDoc comments. Add sample settings in `tests/fixtures/methods.ts`. Map the stable ID to its public functions and benchmark in `tests/fixtures/methodCoverage.ts`. If a public benchmark does not apply, record the reason there.
 - Check independent reference values and R results, then update the public benchmarks and summaries as applicable.
 
 ## Benchmark updates
 
-Only public datasets count toward README results. Document constructed cases separately in the [benchmark guide](benchmarks.md). Version comparisons do not update public timings.
+Only public datasets count toward README results. Document constructed cases separately in the [additional checks](accuracy.md#additional-checks). Version comparisons do not update public timings.
 
 - Run the relevant tests during development. For optimization, use a command such as `pnpm run ci:bench Factorial` to compare runtimes with the previous release over seven alternating batches. This requires Git and tar. Set `BENCH_BASE` to select another trusted Git revision. Review increases above the median absolute deviation against the runtime criteria below. BIG5 runs only when you specify `WLSMVBig5`, `LPABig5` or `BIG5`.
 - [Refresh public timings](benchmarks.md#updating-timings) for PsychPen alone by default. Include all cases affected by shared code changes. For new cases or changes to comparison conditions, use `--full` for the affected cases. Rerun all engines and cases before a major release.
-- Rebuild independent references when numerical results change. Install the [benchmark dependencies](benchmarks.md#reproduction), including mpmath and the R packages carData, car, afex, emmeans, psych and GPArotation. Run `pnpm run ci:accuracy` to check non-BIG5 reference files, factorial edge cases and [scale development models](benchmarks.md#scale-development-checks). [Verify BIG5 separately](benchmarks.md#verifying-big5). Update the tables, charts and README summaries in both languages and run `pnpm run test:docs`.
+- Rebuild independent references when numerical results change. Install the [benchmark dependencies](accuracy.md#reproduction), including mpmath and the R packages carData, car, afex, emmeans, psych and GPArotation. Run `pnpm run ci:accuracy` to check non-BIG5 reference files, factorial edge cases and [scale development models](accuracy.md#scale-development-checks). [Verify BIG5 separately](accuracy.md#verifying-big5). Update the tables, charts and README summaries in both languages and run `pnpm run test:docs`.
 
 ## Numerical accuracy and performance
 
-Use one error limit per result on well-conditioned, ordinary inputs. For an estimate x and an independent reference r, check `|x − r| / max(1, |r|)` before rounding. The [public benchmarks](benchmarks.md#numerical-accuracy-and-comparison-with-r) check PsychPen and R at their defaults against the same references and limits. Report absolute differences between the two programs separately.
+Use one error limit per result on well-conditioned, ordinary inputs. For an estimate x and an independent reference r, check `|x − r| / max(1, |r|)` before rounding. The [public benchmarks](accuracy.md#numerical-accuracy-and-comparison-with-r) check PsychPen and R at their defaults against the same references and limits. Report absolute differences between the two programs separately.
 
 | Statistic or method                                                                 | Error limit |
 | ----------------------------------------------------------------------------------- | ----------: |
@@ -109,7 +107,7 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 - Include what readers need at this point. Omit work logs and details that only demonstrate effort.
 - Keep the README introduction to core capabilities. Put operating instructions and interface details in the user guide.
 - Open comparisons with the overall finding and a few representative figures. Put individual cases and test conditions in the detailed results. Give exceptions space in proportion to their effect on the conclusion.
-- Use only public datasets for README benchmarks. Reserve constructed data for edge cases and describe them separately in the [benchmark guide](benchmarks.md).
+- Use only public datasets for README benchmarks. Reserve constructed data for edge cases and describe them separately in the [additional checks](accuracy.md#additional-checks).
 - Use the names PsychPen, R and webR. Check results against R and use webR only for timing. Keep each program’s defaults for the chosen model and estimator. Name the statistics in the chart.
 - In statistical reports, tool output and exports, give results and their meaning first. Omit implementation details.
 - Mention anomalies or limitations only when they affect interpretation. Explain how.
@@ -122,7 +120,7 @@ Run `node packages/psychpen/tests/plotReference.ts` with local R to compare the 
 
 ## Documentation
 
-Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `packages/docs/content/` and Simplified Chinese Markdown in `packages/docs/content/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. Edit the [API overview](api.md) in both languages. TypeDoc combines it with the public exports and JSDoc in `packages/psychpen` to build the [API reference](https://psychpen.leaf.place/docs/api/).
+Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `packages/docs/content/` and Simplified Chinese Markdown in `packages/docs/content/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/api/) from the public exports and bilingual JSDoc in `packages/psychpen`.
 
 Development and release checks stay in the repository. `pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
 

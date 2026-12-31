@@ -160,37 +160,37 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 
 ## 3.24.0
 
-- Choose from [18 plot types](packages/docs/content/plots.md), including histograms, paired plots, rainclouds, correlation heatmaps and forest plots. Set the print width and export SVG or PNG at 300 or 600 dpi. Grouped heatmaps and scatterplot matrices replace the 3D views.
+- Choose from [18 plot types](https://psychpen.leaf.place/docs/plots/), including histograms, paired plots, rainclouds, correlation heatmaps and forest plots. Set the print width and export SVG or PNG at 300 or 600 dpi. Grouped heatmaps and scatterplot matrices replace the 3D views.
 - Add figures to Word and Markdown reports. Changing the data or settings blocks stale downloads. Regression results include coefficient plots with 95% confidence intervals.
-- Use the [figure statistics API](packages/docs/content/api.md#figure-statistics) for bins, densities, quantiles, trend lines and intervals. The library has no runtime dependencies.
+- Use the [figure statistics API](https://psychpen.leaf.place/docs/api/modules/descriptive/) for bins, densities, quantiles, trend lines and intervals. The library has no runtime dependencies.
 
-[绘图](packages/docs/content/zh-CN/plots.md)支持 18 种统计图，新增直方图、配对连线图、雨云图、相关热图、森林图等。分组热图和散点图矩阵替代三维图。
+[绘图](https://psychpen.leaf.place/docs/zh-CN/plots/)支持 18 种统计图，新增直方图、配对连线图、雨云图、相关热图、森林图等。分组热图和散点图矩阵替代三维图。
 
 按毫米设置图宽，保存 SVG 或 300、600 dpi 的 PNG。图形可与统计表一起导出 Word 或 Markdown。改动变量或版式后，须重新生成或撤销更改才能保存。线性回归可查看带 95% 置信区间的系数图。
 
-[绘图统计量](packages/docs/content/zh-CN/api.md#绘图统计量) · [数值与浏览器验证](packages/docs/content/zh-CN/verification.md#3240-绘图验证) · [首页耗时](packages/docs/content/figures-landing.csv)
+[绘图统计量](https://psychpen.leaf.place/docs/zh-CN/api/modules/descriptive/) · [数值与浏览器验证](packages/docs/content/zh-CN/verification.md#3240-绘图验证) · [首页耗时](packages/docs/content/figures-landing.csv)
 
 ## 3.23.0
 
 - Install [psychpen](https://www.npmjs.com/package/psychpen) with `npm install psychpen`. The typed, dependency-free ES modules cover all 48 statistical methods and power analysis. The web app shares the same source.
 - On 240 simulated observations, median warm CFA time was 1.70 ms in PsychPen, 113.75 ms in R and 373.00 ms in webR. The largest absolute difference across 95 unrounded values was below 8.04 × 10⁻⁷.
-- [API reference](packages/docs/content/api.md) · [Benchmarks and numerical agreement](packages/docs/content/benchmarks.md) · [Web app](https://psychpen.leaf.place)
+- [API reference](https://psychpen.leaf.place/docs/api/) · [Benchmarks and numerical agreement](https://psychpen.leaf.place/docs/benchmarks/) · [Web app](https://psychpen.leaf.place)
 
 通过 `npm install psychpen` 安装与网页版共用源码的 TypeScript 统计库。支持 48 种统计方法和检验力计算，提供完整类型声明，运行时零依赖。
 
 240 行模拟数据的 CFA 预热后耗时中位数为 PsychPen 1.70 ms、原生 R 113.75 ms、webR 373.00 ms。对照 95 个未舍入数值，最大绝对差小于 8.04 × 10⁻⁷。首页 JS/CSS gzip 增加 16 B，[首次布局](packages/docs/content/package-landing.csv)中位数保持 37.1 ms。
 
-[中文 API 参考](packages/docs/content/zh-CN/api.md) · [性能与数值对照](packages/docs/content/zh-CN/benchmarks.md)
+[中文 API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能与数值对照](https://psychpen.leaf.place/docs/zh-CN/benchmarks/)
 
 ## 3.22.0
 
 - Switch between English and Chinese beside the theme button. Analyses, plots, tools and exports use the selected language. Saved reports and source data retain their original text.
 - Compact navigation keeps the active label visible. Disabled tabs have a distinct background. Reports focus on the current analysis.
-- [User guide](packages/docs/content/README.md) · [Timing data](packages/docs/content/language-benchmarks.csv)
+- [User guide](https://psychpen.leaf.place/docs/) · [Timing data](packages/docs/content/language-benchmarks.csv)
 
 中英文切换覆盖界面、统计报告、绘图、工具和导出。原始数据和历史报告保留原文。窄屏仅显示当前页文字，禁用项用底色区分。精简报告和手册，统一英文引用。
 
-[中文手册](packages/docs/content/zh-CN/README.md) · [验证记录](packages/docs/content/zh-CN/verification.md#3220-双语界面与报告)
+[中文手册](https://psychpen.leaf.place/docs/zh-CN/) · [验证记录](packages/docs/content/zh-CN/verification.md#3220-双语界面与报告)
 
 ## 3.21.0
 
@@ -284,7 +284,7 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 ## 3.8.0
 
 - 新增变量核对、量表计分与模板。可确认 SAV 值标签、缺失编码和区间，逐行核对反向、有效题数、越界、直线作答和作答时长。
-- 支持按被试与时点检查重复、各波流失和组别变化，转换宽长表并保留源行号。内置 12 行合成问卷和[操作教程](packages/docs/content/zh-CN/variables.md#追踪与宽长转换)。
+- 支持按被试与时点检查重复、各波流失和组别变化，转换宽长表并保留源行号。内置 12 行合成问卷和[操作教程](https://psychpen.leaf.place/docs/zh-CN/variables/#追踪与宽长转换)。
 - 分析记录可对照两份报告，复算计分与转换步骤。潜在剖面后验概率可选择唯一标识在本地核对和导出。
 - 分析记录移至结果栏顶部，统一提示、说明和标签的段末标点。移除词云图、分词线程与相关依赖，保留 11 种图表。
 
@@ -360,7 +360,7 @@ PsychPen 在 21 个公开数据集的 77 组测试中，1,940 项结果全部达
 
 - 绘图和统计改为按类别浏览，支持用途提示、跨分类搜索、中英文别名和键盘导航。
 - 简单中介在直接与间接效应反向或总效应不稳定时提示谨慎解释中介比例。
-- 使用手册按任务拆分到 [docs](packages/docs/content/zh-CN/README.md)，新增[统计方法和计算引擎对照表](packages/docs/content/zh-CN/statistics.md)。项目首页末尾只保留最新版引用。
+- 使用手册按任务拆分到 [docs](https://psychpen.leaf.place/docs/zh-CN/)，新增[统计方法和计算引擎对照表](https://psychpen.leaf.place/docs/zh-CN/statistics/)。项目首页末尾只保留最新版引用。
 
 ## 3.2.0
 

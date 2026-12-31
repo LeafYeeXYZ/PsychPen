@@ -60,11 +60,11 @@ export interface MixedOptions {
 
 /**
  * Fit a linear mixed model with a random intercept for each group. Supply one group ID per
- * observation and at least three groups. `icc` is the fraction of variance between groups
- * in the model without predictors.
+ * observation and at least three groups. Read fixed effects in `fixed` and variance components
+ * in `components`. `icc` is the fraction of variance between groups in the model without predictors.
  *
  * 拟合线性混合模型，允许各组的截距随机变化。每条观测对应一个组别，至少要有三组。
- * `icc` 表示在不含预测变量的模型中，组间方差占总方差的比例。
+ * `fixed` 给出固定效应，`components` 给出方差成分。`icc` 表示在不含预测变量的模型中，组间方差占总方差的比例。
  */
 export function linearMixedModel(y: number[], group: Group[], options: MixedOptions = {}) {
   const {

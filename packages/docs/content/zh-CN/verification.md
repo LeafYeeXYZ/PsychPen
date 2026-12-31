@@ -4,9 +4,9 @@
 
 ## 公开数据复核
 
-[统计性能与数值精度](benchmarks.md)列出 22 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
+[性能](benchmarks.md)和[计算精度](accuracy.md)列出 22 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
-- **核对计算精度**。对 2,277 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 778 项，运行 `node packages/psychpen/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)核对其余 190 项结果。
+- **核对计算精度**。对 2,277 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](accuracy.md#独立参考值)复算 778 项，运行 `node packages/psychpen/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](accuracy.md#复核-big5)核对其余 190 项结果。
 - **核对通过率**。运行 `node packages/psychpen/benchmarks/report.mjs --check --docs`，核对 [96 组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
 - **核对默认结果**。构建统计库后运行 `node packages/psychpen/benchmarks/run.mjs --check`。前 94 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](../../../psychpen/benchmarks/results/package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
 
@@ -63,7 +63,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 | 似然比、自由度、AIC 和 BIC | 1.23 × 10⁻¹² | 1.25 × 10⁻¹² |
 | 预测概率及区间端点         |  1.07 × 10⁻⁵ | 2.61 × 10⁻¹⁵ |
 
-运行 `node packages/psychpen/tests/binaryReference.ts`，用[R 脚本](../../../psychpen/tests/binaryReference.R)核对 [glm](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html)、`summary` 和 `predict`。先保留默认结果，再从默认系数出发，用 `epsilon = 1e-14` 连续重拟合两次，更新计算标准误的工作权重。[公开基准](benchmarks.md#二元-logistic-回归)的调整列只收紧容差，另用独立数值解核验精度。
+运行 `node packages/psychpen/tests/binaryReference.ts`，用[R 脚本](../../../psychpen/tests/binaryReference.R)核对 [glm](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html)、`summary` 和 `predict`。先保留默认结果，再从默认系数出发，用 `epsilon = 1e-14` 连续重拟合两次，更新计算标准误的工作权重。[公开基准](accuracy.md#二元-logistic-回归)的调整列只收紧容差，另用独立数值解核验精度。
 
 预测概率达到 0.5 时归为事件。纯分类模型用各组实际事件比例核对，536 个分类表单元格均通过。直接按 R 拟合概率分类时，133 张表一致。余下一张表的参照组恰有 20 个事件和 20 个对照，R 的浮点估计略低于 0.5。PsychPen 将绝对值不超过 32 倍机器精度的 logit 视为零，避免行序影响分类。
 
@@ -98,7 +98,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 ### 探索性因素分析、总 Omega 和 ICC
 
-[多因子 EFA 的独立复核](benchmarks.md#多因子-efa)覆盖 4 个公开数据集的 105 组解。最大误差为 3.75 × 10⁻¹³，出现在 small.msq 多分相关矩阵的双因子 ML 解。固定因子数后，按 `|估计值 − 参考值| / max(1, |参考值|)` 核对未取整的结果。参考解用 100 位十进制精度计算，另以 150 位复算。对提取和旋转分别检查驻点残差、可行性和局部曲率，按解释方差和载荷方向对齐因子。
+[多因子 EFA 的独立复核](accuracy.md#多因子-efa)覆盖 4 个公开数据集的 105 组解。最大误差为 3.75 × 10⁻¹³，出现在 small.msq 多分相关矩阵的双因子 ML 解。固定因子数后，按 `|估计值 − 参考值| / max(1, |参考值|)` 核对未取整的结果。参考解用 100 位十进制精度计算，另以 150 位复算。对提取和旋转分别检查驻点残差、可行性和局部曲率，按解释方差和载荷方向对齐因子。
 
 7 个相关矩阵分别用 3 种方法提取因子。21 组测试中，标准设置相对 3.27.0 的耗时变化中位数为 −5.58%，相对放宽设置为 +0.04%。放宽设置使用相同实现，将提取和旋转的停止容差放宽 100 倍。
 
@@ -168,7 +168,7 @@ NeuroCog 的 Mann–Whitney 双侧检验另查交换组序后的 p 值。R 4.6.2
 
 ### 验证性因素分析与结构方程
 
-[结构方程模型](benchmarks.md#结构方程模型)共 6 组、202 项。用因子协方差的期望信息矩阵和 Delta 法计算潜变量路径与间接效应的标准误。串联中介按模型隐含的预测变量协方差计算标准误。跨组约束模型允许各组截距和残差方差不同，对共同路径系数求解似然方程，核对组间差值和似然比检验。
+[结构方程模型](accuracy.md#结构方程模型)共 6 组、202 项。用因子协方差的期望信息矩阵和 Delta 法计算潜变量路径与间接效应的标准误。串联中介按模型隐含的预测变量协方差计算标准误。跨组约束模型允许各组截距和残差方差不同，对共同路径系数求解似然方程，核对组间差值和似然比检验。
 
 用 R 4.6.2、lavaan 0.7-4、semTools 0.5-10 与 jsonlite 在仓库根目录执行 `node packages/psychpen/tests/latentReference.ts`。脚本先运行[参照设计](../../../psychpen/tests/latentReference.R)，再将同样的逐列数据交给[统计实现](../../../psychpen/src/core/latent/index.ts)。R 代码仅保留在测试目录中。日常离线测试通过[固定参照值](../../../psychpen/tests/latent.test.ts)检查拟合、约束、标准误、量纲变换、空类别、非正定和缺失模式。
 

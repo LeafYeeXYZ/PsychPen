@@ -90,9 +90,9 @@ function inference(value: number, n: number, alpha: number) {
 }
 
 /**
- * Two-sided test of zero Pearson correlation.
+ * Two-sided test of zero Pearson correlation. Import `PearsonCorrTest` from `psychpen/correlation`.
  *
- * 检验总体 Pearson 相关系数是否为零（双侧）。
+ * 检验总体 Pearson 相关系数是否为零（双侧）。从 `psychpen/correlation` 导入 `PearsonCorrTest`。
  */
 export class PearsonCorrTest {
   /**
@@ -146,9 +146,9 @@ export class PearsonCorrTest {
     this.ci = result.ci
   }
   /**
-   * Test all pairs of complete columns, yielding zero-based indices in ascending order.
+   * Yield one test per pair of complete columns, with zero-based indices `i < j` in ascending order.
    *
-   * 对所有完整列逐对检验，按升序返回从 0 开始的列索引。
+   * 对完整数据逐列配对，按列索引 `i < j` 的升序依次返回检验结果。索引从 0 开始。
    */
   static *pairs(data: number[][], alpha = 0.05) {
     const n = columns(data, 2, 3)

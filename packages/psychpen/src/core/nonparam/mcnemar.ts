@@ -3,9 +3,9 @@ import { c2p } from '../distribution/c.ts'
 import { ibeta } from '../distribution/utils.ts'
 
 /**
- * McNemar’s test for discordant counts `b` and `c`. Returns `null` if both are zero.
+ * For paired binary responses, pass the counts of 0-to-1 and 1-to-0 changes. Returns `null` if both are zero.
  *
- * 对两种方向的不一致配对数 `b` 和 `c` 做 McNemar 检验。两者均为零时返回 `null`。
+ * 对配对的二分类结果做 McNemar 检验。分别传入从 0 变为 1 和从 1 变为 0 的次数。两者均为零时返回 `null`。
  */
 export function mcnemar(b: number, c: number) {
   if (![b, c, b + c].every((v) => Number.isSafeInteger(v) && v >= 0))

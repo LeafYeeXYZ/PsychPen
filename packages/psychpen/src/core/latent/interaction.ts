@@ -218,12 +218,14 @@ function center(column: Float64Array) {
 }
 
 /**
- * Fit double-mean-centered matched products on complete rows. Estimate the non-marker loadings
- * freely and use the joint parameter covariance for delta-method intervals, treating the
- * constructed columns as observed. Without a mediator, the interaction predicts Y directly.
+ * Fit double-mean-centered matched products on complete rows. `probes` gives simple slopes
+ * and, with a mediator, conditional indirect effects. Otherwise the interaction predicts Y directly.
+ * Non-marker loadings are free. Delta-method intervals use the joint parameter covariance
+ * and treat the constructed columns as observed.
  *
- * 用完整记录拟合双均值中心化的配对乘积指标模型。自由估计非标记题载荷，将生成的指标视作观测列，
- * 用参数联合协方差计算 Delta 法区间。未设中介时，交互项直接预测 Y。
+ * 用完整记录拟合双均值中心化的配对乘积指标模型。`probes` 给出简单斜率，有中介时还给出条件间接效应。
+ * 未设中介时，交互项直接预测 Y。非标记题载荷自由估计。计算 Delta 法区间时，
+ * 将生成的指标视为观测列，使用参数的联合协方差。
  */
 export function fitLatentInteraction<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],

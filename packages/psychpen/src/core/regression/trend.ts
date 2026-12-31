@@ -24,10 +24,12 @@ const singular = () =>
 /**
  * Fit a linear trend by default. Logarithmic fits require positive X. Exponential fits
  * require positive Y and use Y-weighted least squares on log Y.
- * Only linear fits with at least three observations provide a 95% confidence interval for the mean.
+ * Use `predict` for fitted values on the original scale. The result also includes coefficients and origins `x0` and `y0`.
+ * Only linear fits with at least three observations return a pointwise 95% interval for the mean via `interval`.
  *
  * 默认拟合直线。对数拟合要求 X 为正数。指数拟合要求 Y 为正数，对 log Y 做加权最小二乘回归，权重为 Y。
- * 仅当采用线性拟合且至少有三个观测值时，才提供条件均值的 95% 置信区间。
+ * 用 `predict` 获取原量尺上的拟合值。结果还包括系数和坐标原点 `x0`、`y0`。
+ * 仅在线性拟合且至少有三个观测值时，`interval` 才返回条件均值的逐点 95% 置信区间。
  */
 export function fitTrend(x: number[], y: number[], method: Trend = 'linear') {
   choice(method, ['linear', 'logarithmic', 'exponential', 'polynomial'])

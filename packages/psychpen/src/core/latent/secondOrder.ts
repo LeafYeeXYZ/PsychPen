@@ -383,10 +383,11 @@ function stage(level: Level, current: Fit, previous?: Fit) {
 }
 
 /**
- * Test second-order invariance on complete observations. WLSMV uses Theta scaling.
+ * Test invariance across groups separately for items and first-order factors, then compare
+ * second-order latent means. Use complete observations. WLSMV uses Theta scaling.
  * The first indicator with no loading release across groups sets each factor's scale.
  *
- * 用完整记录检验二阶测量等价性。WLSMV 采用 Theta 参数化。
+ * 用完整记录分层检验题目和一阶因子的组间等价性，比较二阶潜均值。WLSMV 采用 Theta 参数化。
  * 每个因子以各组均未释放载荷的第一个指标定标。
  */
 export function secondOrderInvariance(rows: readonly Observation[], options: SecondOrderOptions) {

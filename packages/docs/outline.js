@@ -109,6 +109,31 @@ function filterResults() {
   results.scrollTop = 0
 }
 
+async function loadIndex() {
+  const response = await fetch(dialog.dataset.index)
+  if (!response.ok) throw new Error(response.statusText)
+  index = await response.json()
+}
+
+// Old benchmark links may point to sections now on the accuracy page.
+async function followAccuracyLink() {
+  const { hash, search } = location
+  if (!hash || !current.pathname.endsWith('/benchmarks/') || document.querySelector(':target'))
+    return
+  const target = new URL('../accuracy/', current.href)
+  try {
+    const path = target.pathname + decodeURIComponent(hash)
+    await loadIndex()
+    if (hash !== location.hash || !index.some(([, , href]) => href === path)) return
+  } catch {
+    return
+  }
+  target.hash = hash
+  target.search = search
+  location.replace(target)
+}
+void followAccuracyLink()
+
 async function openSearch() {
   closeMenus()
   dialog.showModal()
@@ -116,9 +141,7 @@ async function openSearch() {
   if (index) return
   message.textContent = zh ? '正在加载…' : 'Loading…'
   try {
-    const response = await fetch(dialog.dataset.index)
-    if (!response.ok) throw new Error(response.statusText)
-    index = await response.json()
+    await loadIndex()
     filterResults()
   } catch {
     message.textContent = zh

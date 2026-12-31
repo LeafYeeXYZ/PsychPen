@@ -1,5 +1,3 @@
-[使用手册](README.md) · [English](../assistant.md)
-
 # AI 助手
 
 ## 服务设置

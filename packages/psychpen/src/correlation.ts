@@ -47,10 +47,10 @@ export function pearson(x: number[], y: number[], alpha = 0.05) {
 }
 
 /**
- * Compute Spearman’s ρ from at least three pairs, assigning average ranks to ties.
+ * Compute Spearman’s ρ (`rho`) from at least three pairs, assigning average ranks to ties.
  * The two-sided p-value is exact for up to nine pairs without ties.
  *
- * 用至少三对观测计算 Spearman 秩相关系数 ρ，并列值取平均秩。
+ * 用至少三对观测计算 Spearman 秩相关系数 ρ（`rho`），并列值取平均秩。
  * 不超过九对且没有并列值时，返回精确的双侧 p 值。
  */
 export function spearman(x: number[], y: number[]) {
@@ -98,11 +98,11 @@ export function partialCorrelation(x: number[], y: number[], controls: number[][
 
 /**
  * Compare Pearson correlations in two independent groups using Fisher’s z.
- * Each group needs at least four pairs and a correlation strictly between −1 and 1.
+ * Pass two columns per group, with at least four paired observations and a correlation strictly between −1 and 1.
  * `difference` is the first group’s correlation minus the second’s.
  *
  * 用 Fisher z 变换比较两个独立组的 Pearson 相关系数。
- * 每组至少需要四对观测，且相关系数不能等于 ±1。
+ * 每组传入两列数据，至少需要四对观测，且相关系数不能等于 ±1。
  * `difference` 是第一组的相关系数减去第二组的相关系数。
  */
 export function compareCorrelations(first: [number[], number[]], second: [number[], number[]]) {

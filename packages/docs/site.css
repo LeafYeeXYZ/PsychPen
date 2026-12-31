@@ -569,6 +569,12 @@ footer {
     margin-top: 0.35rem;
     content: attr(data-column);
   }
+  .benchmarks td:nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+  .benchmarks td:nth-child(4):last-child {
+    grid-column: span 2;
+  }
   .precision tbody tr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

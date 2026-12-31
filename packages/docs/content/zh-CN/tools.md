@@ -1,5 +1,3 @@
-[使用手册](README.md) · [English](../tools.md)
-
 # 工具
 
 无需导入数据即可使用以下工具。

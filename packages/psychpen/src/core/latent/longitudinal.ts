@@ -518,10 +518,10 @@ export function* longitudinalPlan(
 }
 
 /**
- * Fit a joint CFA for repeated measurements. Factors covary freely and matching items have
+ * Test measurement invariance across waves in a joint CFA. Factors covary freely and matching items have
  * correlated residuals across waves. Only participants observed on every item are included.
  *
- * 联合拟合重复测量的验证性因素模型。各因子自由相关，同题残差允许跨波次相关。
+ * 用联合 CFA 检验重复测量的跨波次等价性。各因子自由相关，同题残差允许跨波次相关。
  * 仅纳入所有题目均有观测值的被试。
  */
 export function longitudinalInvariance<T extends { [K in keyof T]: Observation[string] }>(

@@ -57,7 +57,7 @@ The chart below shows a few examples.
 
 PsychPen sets an **error limit of 10⁻¹²** for all continuous statistics.
 
-The 96 tests across 22 public datasets yielded 2,277 statistical results. **Every PsychPen result met its error limit** when compared with [**independent reference values**](https://psychpen.leaf.place/docs/benchmarks/#independent-references). We computed these values using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits.
+The 96 tests across 22 public datasets yielded 2,277 statistical results. **Every PsychPen result met its error limit** when compared with [**independent reference values**](https://psychpen.leaf.place/docs/accuracy/#independent-references). We computed these values using formulas, finite enumeration or numerical solutions at 100 decimal digits of precision and verified them at 150 digits.
 
 The table below compares [pass rates](packages/psychpen/benchmarks/results/package-pass-rates.csv) for PsychPen and R using the same limits.
 
@@ -66,7 +66,7 @@ The table below compares [pass rates](packages/psychpen/benchmarks/results/packa
 | All results passed |  100.00% |      80.21% |       81.25% |
 | Mean pass rate     |  100.00% |      87.11% |       88.43% |
 
-With default settings, **98.24%** of results (2,237 of 2,277) differed by at most **0.00005** between PsychPen and R. After we [adjusted R’s settings](https://psychpen.leaf.place/docs/benchmarks/#adjusted-r-settings) to improve fitting accuracy, only one absolute difference remained above this threshold (0.000491 for the scaled and shifted χ² in ordinal CFA on BIG5).
+With default settings, **98.24%** of results (2,237 of 2,277) differed by at most **0.00005** between PsychPen and R. After we [adjusted R’s settings](https://psychpen.leaf.place/docs/accuracy/#adjusted-r-settings) to improve fitting accuracy, only one absolute difference remained above this threshold (0.000491 for the scaled and shifted χ² in ordinal CFA on BIG5).
 
 ## License
 

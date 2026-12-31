@@ -398,10 +398,11 @@ export function* mimicPlan(rows: readonly Observation[], options: MimicOptions) 
 }
 
 /**
- * Regress every factor on all causes and test the specified item effects together on complete rows.
+ * Regress each factor on all observed covariates. On complete rows, jointly test direct
+ * effects on selected items for uniform differential item functioning (DIF).
  * Factor disturbances may covary. WLSMV uses the Delta scale for the latent item responses.
  *
- * 每个因子均对全部原因变量回归，使用完整记录联合检验指定的题目效应。
+ * 用全部观测协变量预测每个因子。在完整记录中联合检验协变量对指定题目的直接效应，考察一致性 DIF。
  * 因子残差允许相关。WLSMV 对题目潜在反应采用 Delta 定标。
  */
 export function fitMimic(rows: readonly Observation[], options: MimicOptions): MimicFit {

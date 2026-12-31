@@ -43,10 +43,12 @@ export function oneWayAnova(values: number[], groups: Group[]) {
 
 /**
  * Compare means across repeated measurements. Supply one column per condition in the same participant order.
- * `pairs` gives unadjusted pairwise tests. With three or more conditions, `sphericity` includes sphericity corrections.
+ * `pairs` gives unadjusted paired t-tests. With three or more conditions, `sphericity` gives Mauchly’s test
+ * and the Greenhouse–Geisser and Huynh–Feldt corrections.
  *
  * 比较同一批被试在不同条件下的均值。每个条件一列，各列被试顺序须一致。
- * `pairs` 给出未经多重比较校正的两两检验结果。有三个或更多条件时，`sphericity` 还会给出球形性校正结果。
+ * `pairs` 给出未经多重比较校正的两两配对 t 检验。三个及以上条件时，`sphericity` 还给出 Mauchly 球形性检验
+ * 和 Greenhouse–Geisser、Huynh–Feldt 校正结果。
  */
 export function repeatedMeasuresAnova(samples: number[][]) {
   columns(samples, 2, 2)
@@ -74,11 +76,13 @@ function checkSize(k: number, m: number) {
 }
 
 /**
- * Test two main effects and their interaction. Every combination of factor levels needs data,
- * and the residual degrees of freedom must be positive. `simple` gives the simple effects.
+ * `main` lists the tests for factor A, factor B and their interaction, in that order.
+ * `simple` tests B at each level of A, then A at each level of B.
+ * Every combination of factor levels needs data and the residual degrees of freedom must be positive.
  *
- * 检验两个因素的主效应及其交互作用。两个因素的每种水平组合都要有观测值，且残差自由度须大于零。
- * `simple` 给出简单效应检验结果。
+ * `main` 依次给出因素 A、因素 B 的主效应及其交互作用检验。
+ * `simple` 先在 A 的各水平下检验 B 的简单效应，再在 B 的各水平下检验 A 的简单效应。
+ * 每种水平组合都要有观测值，且残差自由度须大于零。
  */
 export async function twoWayAnova(values: number[], factorA: Group[], factorB: Group[]) {
   vector(values)

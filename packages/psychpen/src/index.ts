@@ -1,7 +1,7 @@
 /**
- * Common statistical functions and types. Import model classes and lower-level routines from their respective submodules.
+ * Import common functions and types from `psychpen`. Use submodules such as `psychpen/regression` for model classes and lower-level routines.
  *
- * 常用统计函数与类型。模型类和底层计算函数可从对应的子模块导入。
+ * 从 `psychpen` 导入常用函数和类型。模型类和底层函数可从 `psychpen/regression` 等子模块导入。
  *
  * @module psychpen
  */

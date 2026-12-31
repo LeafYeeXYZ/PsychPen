@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { methodCoverage } from '../../tests/fixtures/methodCoverage.ts'
 import { languages, prefix, root, site } from './paths.mjs'
 
 export function verify(out) {
@@ -19,8 +20,6 @@ export function verify(out) {
       throw new Error('Duplicate API home link in ' + path)
     if (html.includes('<article>') || bases.includes(path)) {
       const body = html.slice(html.indexOf('<body>'))
-      if (/<article>\s*<h1[^>]*>.*?<\/h1>\s*<p[^>]*>\s*<a[^>]*>[^<]*<\/a>\s*·\s*<a/.test(body))
-        throw new Error('Repeated source navigation in ' + path)
       const menu = body.match(/<details class="chapters"[^>]*>([\s\S]*?)<\/details>/)?.[1]
       if (!menu || body.slice(0, body.indexOf('</header>')).includes('<nav'))
         throw new Error('Expected one chapter menu in ' + path)
@@ -53,6 +52,14 @@ export function verify(out) {
     const index = JSON.parse(
       readFileSync(join(out, base.slice('/docs/'.length), 'search.json'), 'utf8'),
     )
+    const functions = new Set(
+      index
+        .filter(([, , url]) => url.startsWith(base + 'api/functions/'))
+        .map(([name]) => name.split('.').at(-1)),
+    )
+    for (const [method, [, ...apis]] of Object.entries(methodCoverage))
+      for (const api of apis)
+        if (!functions.has(api)) errors.push(`Missing ${lang} API page for ${method}: ${api}`)
     const pages = [...chapters.keys()].filter(
       (path) => path.startsWith(prefix('zh')) === (lang === 'zh'),
     )

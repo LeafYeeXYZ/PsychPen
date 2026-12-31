@@ -2,22 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { Application, Comment, ReflectionKind as Kind } from 'typedoc'
+import { Application, Comment, CommentTag, ReflectionKind as Kind } from 'typedoc'
 
-import { articleSource } from './guides.mjs'
-import {
-  alternate,
-  contentDir,
-  library,
-  pkg,
-  prefix,
-  repo,
-  root,
-  sibling,
-  site,
-  tools,
-  tr,
-} from './paths.mjs'
+import { alternate, library, pkg, prefix, repo, root, sibling, tools, tr } from './paths.mjs'
 
 function revision() {
   try {
@@ -69,25 +56,6 @@ function checkComments(project) {
     )
 }
 
-// Link the function names in the tables to the routes actually emitted by TypeDoc.
-function linkMembers(folder, html) {
-  const links = new Map()
-  for (const kind of ['functions', 'classes']) {
-    for (const name of readdirSync(join(folder, kind))) {
-      const member = name.split('.').at(-1)
-      links.set(member, links.has(member) ? null : kind + '/' + name + '/')
-    }
-  }
-  // Option names such as "mode" can also be function names.
-  return html.replace(/(<tr>\s*<td>)<code>(\w+)(?:\.(\w+))?<\/code>/g, (_, cell, name, method) => {
-    const href = links.get(name)
-    if (!href) throw new Error('Unknown or ambiguous API member: ' + name)
-    const anchor = method ? '#' + method.toLowerCase() : ''
-    const label = method ? name + '.' + method : name
-    return `${cell}<a href="${href}${anchor}"><code>${label}</code></a>`
-  })
-}
-
 export async function reference(out, lang) {
   const t = tr(lang)
   const base = prefix(lang)
@@ -118,6 +86,7 @@ export async function reference(out, lang) {
     githubPages: false,
     router: 'kind-dir',
     readme: 'none',
+    sortEntryPoints: false,
     navigationLinks: {
       [t('返回文档', 'Back to docs')]: base,
     },
@@ -133,11 +102,15 @@ export async function reference(out, lang) {
   const project = await app.convert()
   if (!project) throw new Error('TypeDoc conversion failed')
   checkComments(project)
-  const introduction = articleSource(contentDir(lang) + '/api.md')
-    .replace(/^# .+\n+/, '')
-    .replaceAll(site + path, path)
-    .replaceAll('](plots.md)', `](${base}plots/)`)
-  project.comment = new Comment([{ kind: 'text', text: introduction }])
+  // Use the localized module paragraph on the index and keep both languages on detail pages.
+  for (const entry of project.children ?? []) {
+    const [english, chinese] = Comment.combineDisplayParts(entry.comment.summary)
+      .trim()
+      .split(/\n\s*\n/)
+    entry.comment.blockTags.push(
+      new CommentTag('@summary', [{ kind: 'text', text: t(chinese, english) }]),
+    )
+  }
   app.validate(project)
   const entries = Object.keys(pkg.exports).map((key) => (key === '.' ? pkg.name : key.slice(2)))
   const names = project.children?.map((m) => m.name) ?? []
@@ -180,7 +153,7 @@ export async function reference(out, lang) {
         '</head>',
         `<link rel="icon" href="/psychpen.svg">${alternate(lang, path + route, other + route)}</head>`,
       )
-    writeFileSync(file, route ? html : linkMembers(folder, html))
+    writeFileSync(file, html)
     pages++
   }
   if (script) writeFileSync(join(out, 'assets/typedoc-theme.js'), script)

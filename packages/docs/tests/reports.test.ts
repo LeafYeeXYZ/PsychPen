@@ -34,8 +34,8 @@ it('两种语言都在柱尾显示相对耗时，webR 仅参与计时', () => {
 
 it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设置', () => {
   for (const file of [
-    'packages/docs/content/benchmarks.md',
-    'packages/docs/content/zh-CN/benchmarks.md',
+    'packages/docs/content/accuracy.md',
+    'packages/docs/content/zh-CN/accuracy.md',
   ]) {
     const text = readFileSync(file, 'utf8')
     const table = text

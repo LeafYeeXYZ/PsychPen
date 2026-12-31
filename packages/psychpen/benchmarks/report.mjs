@@ -6,7 +6,15 @@ import { cfaSummary } from './cfa.mjs'
 import { bars } from './charts.mjs'
 import { rateTable, summarize } from './expanded/summary.mjs'
 import { big5Precision, precisionResults, precisionTable } from './precision.mjs'
-import { addBig5Timings, cfaRows, cfaTable, difference, ratio, results, table } from './results.mjs'
+import {
+  addBig5Timings,
+  caseTables,
+  cfaRows,
+  cfaTable,
+  difference,
+  ratio,
+  results,
+} from './results.mjs'
 
 const check = process.argv.includes('--check')
 const rows = results(import.meta.dirname + '/results')
@@ -76,6 +84,7 @@ function speedTable(lang) {
 const read = (file) => readFileSync(file, 'utf8')
 const sameTable = (value) => value.replaceAll(/ +/g, ' ').replaceAll(/-{3,}/g, '---')
 const speedPattern = /^\| (?:Workload|计算负载) +\|.*?(?:\n\|[^\n]*)+/m
+const casePattern = /^\| (?:Method · dataset|方法 · 数据集).*?(?:\n\|[^\n]*)+/m
 const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量).*?(?:\n\|[^\n]*)+/m
 function syncTables(file, tables) {
   let source = read(file)
@@ -103,13 +112,16 @@ if (process.argv.includes('--docs') && check) {
 if (process.argv.includes('--docs'))
   for (const lang of [0, 1]) {
     const base = lang ? 'readme/en/' : 'readme/'
-    const file = contentDir(lang ? 'en' : 'zh') + '/benchmarks.md'
+    const dir = contentDir(lang ? 'en' : 'zh')
+    const performanceFile = dir + '/benchmarks.md'
+    const file = dir + '/accuracy.md'
     const speeds = [speedPattern, speedTable(lang)]
+    const cases = caseTables(rows, lang)
+    const performance = syncTables(performanceFile, [speeds, [casePattern, cases.speed]])
     const source = syncTables(file, [
-      speeds,
       [precisionPattern, precisionTable(precision, lang)],
       [/^\| CFA · .*?(?:\n\|[^\n]*)+/m, cfaTable(rows, lang)],
-      [/^\| (?:Method · dataset|方法 · 数据集).*?(?:\n\|[^\n]*)+/m, table(rows, lang)],
+      [casePattern, cases.differences],
     ])
     const home = lang ? 'README.md' : 'README.zh-CN.md'
     const homepage = syncTables(home, [speeds, [passPattern, rateTable(full, lang)]])
@@ -163,9 +175,9 @@ if (process.argv.includes('--docs'))
       }
       const heading = lang ? 'Adjusted R settings' : 'R 的调整设置'
       const anchor = '#' + heading.toLowerCase().replaceAll(' ', '-')
-      const url = site + prefix(lang ? 'en' : 'zh') + 'benchmarks/' + anchor
+      const url = site + prefix(lang ? 'en' : 'zh') + 'accuracy/' + anchor
       assert(accuracy.includes('](' + url + ')'), home + ' missing ' + anchor)
-      const settings = source.split('### ' + heading + '\n')[1]?.split('\n- ')[0]
+      const settings = source.split('## ' + heading + '\n')[1]?.split('\n- ')[0]
       for (const count of [
         adjustedR.count,
         adjustedR.before,
@@ -175,10 +187,14 @@ if (process.argv.includes('--docs'))
         assert(settings?.includes(String(count)), file + ' missing adjusted R count ' + count)
       assert.equal(passed, fields, 'Review PsychPen pass rates in both languages')
       assert.deepEqual(full.failures, [])
-      for (const value of [samples, rows.size + (lang ? ' tests' : ' 组'), wins, total, 'webR']) {
+      const tests = rows.size + (lang ? ' tests' : ' 组')
+      const speedSummary = performance.split('\n## ')[0]
+      for (const value of [samples, tests, wins, 'webR']) {
         assert(readme.includes(String(value)), home + ' missing ' + value)
-        assert(summary.includes(String(value)), file + ' missing ' + value)
+        assert(speedSummary.includes(String(value)), performanceFile + ' missing ' + value)
       }
+      for (const value of [tests, total])
+        assert(summary.includes(value), file + ' missing ' + value)
       assert.equal(closer, largeDifferences, file + ' check which estimates are closer')
     }
   }

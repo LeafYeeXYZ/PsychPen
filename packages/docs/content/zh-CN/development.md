@@ -1,5 +1,3 @@
-[使用手册](README.md) · [项目首页](../../../../README.md)
-
 # PsychPen 开发文档
 
 ## 项目结构
@@ -60,9 +58,9 @@ pnpm run dev
 ### 工作区与发布
 
 - 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
-- 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、浏览器 Worker、报告和导出留在应用层。
+- 统计计算和[公开 API](https://psychpen.leaf.place/docs/zh-CN/api/)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、浏览器 Worker、报告和导出留在应用层。
 - `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，检查无 DOM 和 Node 类型时的编译结果、公开入口和运行时依赖。`node scripts/package-size.mjs` 测量按需导入的体积。
-- 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
+- 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的许可文件版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
 
 ### Wasm 并行计算
 
@@ -88,14 +86,14 @@ pnpm run dev
 - 只写读者在此处需要的信息。删去开发过程和仅为展示工作量而保留的细节。
 - README 开头只介绍核心功能。操作步骤和界面细节放在使用手册里。
 - 对比结果先写总体结论和少量代表性数字。个例和测试条件放在明细中。例外占多少篇幅，取决于它对结论的影响。
-- README 的基准测试只使用公开数据集。构造数据仅用于边界测试，在[基准文档](benchmarks.md)中单独说明。
+- README 的基准测试只使用公开数据集。构造数据仅用于边界测试，在[补充验证](accuracy.md#补充验证)中单独说明。
 - 软件名统一写作 PsychPen、R 和 webR。用 R 核对结果，webR 只参与计时。选定模型和估计方法后保留各自的默认设置。图中写明比较的是哪些统计量。
 - 统计报告、工具输出和导出文件先写结果及其含义，省略实现细节。
 - 只说明影响结果解读的异常或限制，写清具体影响。
 
 ### 统计实现与验证
 
-见[发布前检查](verification.md)和[性能对照](benchmarks.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
+见[发布前检查](verification.md)、[性能](benchmarks.md)和[计算精度](accuracy.md)，包含浏览器十轮资源检查、R 参考值重建、计算基准、包体和生产环境验证。
 
 [统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
@@ -111,20 +109,20 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 - 导出函数与类型，验证安装后的 npm 包，测试常规和异常输入。
 - 接入表单、默认设置、参数检查、报告及助手工具。用同一示例检查中英文记录保存、复算和导出。
-- 同步双语使用指南和 API 表，在 `tests/fixtures/methods.ts` 添加示例参数。在 `tests/fixtures/methodCoverage.ts` 将固定编号关联到公开函数和基准用例。没有适用的公开基准时，在此注明原因。
+- 同步双语使用指南和公开 API 的文档注释，在 `tests/fixtures/methods.ts` 添加示例参数。在 `tests/fixtures/methodCoverage.ts` 将固定编号关联到公开函数和基准用例。没有适用的公开基准时，在此注明原因。
 - 核对独立参考值和 R 结果，按适用范围更新公开基准及汇总。
 
 ### 更新基准
 
-README 只统计公开数据。构造用例在[基准文档](benchmarks.md)中单独说明。版本间对比不更新公开计时。
+README 只统计公开数据。构造用例在[补充验证](accuracy.md#补充验证)中单独说明。版本间对比不更新公开计时。
 
 - 日常开发只运行相关测试。优化性能时用 `pnpm run ci:bench Factorial` 等命令，与上一发布版交替比较 7 轮耗时。脚本通过 Git 和 tar 加载旧版，可用 `BENCH_BASE` 指定其他可信的本地版本。增幅超过中位绝对偏差时，按下文的耗时标准复核。BIG5 仅在指定 `WLSMVBig5`、`LPABig5` 或 `BIG5` 时运行。
 - [更新公开计时](benchmarks.md#更新计时)时，默认只重测 PsychPen。公共代码修改后，覆盖所有受影响的用例。新增用例或对照条件变化时，对受影响的用例用 `--full` 重测三个引擎。大版本发布前重测全部用例。
-- 数值结果变化时，重建独立参考值。安装[基准依赖](benchmarks.md#复核方法)，包括 mpmath 和 R 包 carData、car、afex、emmeans、psych、GPArotation。用 `pnpm run ci:accuracy` 核对 BIG5 以外的参考文件、多因素方差分析边界用例及[量表开发模型](benchmarks.md#量表开发复核)。BIG5 按[单独的复核步骤](benchmarks.md#复核-big5)检查。同步双语表格、图表和 README 汇总后运行 `pnpm run test:docs`。
+- 数值结果变化时，重建独立参考值。安装[基准依赖](accuracy.md#复核方法)，包括 mpmath 和 R 包 carData、car、afex、emmeans、psych、GPArotation。用 `pnpm run ci:accuracy` 核对 BIG5 以外的参考文件、多因素方差分析边界用例及[量表开发模型](accuracy.md#量表开发复核)。BIG5 按[单独的复核步骤](accuracy.md#复核-big5)检查。同步双语表格、图表和 README 汇总后运行 `pnpm run test:docs`。
 
 ### 数值精度与性能
 
-对条件良好的常规数据，每项统计量只设一个误差上限。用 x 表示计算结果，r 表示独立参考值。舍入前逐项检查 `|x − r| / max(1, |r|)`。[公开基准](benchmarks.md#数值精度与-r-对照)用相同的参考值和上限分别核验 PsychPen 和 R 默认结果。两者之间的绝对差单独报告。
+对条件良好的常规数据，每项统计量只设一个误差上限。用 x 表示计算结果，r 表示独立参考值。舍入前逐项检查 `|x − r| / max(1, |r|)`。[公开基准](accuracy.md#数值精度与-r-对照)用相同的参考值和上限分别核验 PsychPen 和 R 默认结果。两者之间的绝对差单独报告。
 
 | 统计量或方法                             | 误差上限 |
 | ---------------------------------------- | -------: |
@@ -156,7 +154,7 @@ README 只统计公开数据。构造用例在[基准文档](benchmarks.md)中�
 
 ## 文档
 
-在 `packages/docs/guides.mjs` 登记手册章节，在 `packages/docs/content/` 编辑英文 Markdown，在 `packages/docs/content/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。修改 API 时同步更新中英文 [API 首页](api.md)。TypeDoc 根据首页、`packages/psychpen` 的公开导出和 JSDoc 生成 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
+在 `packages/docs/guides.mjs` 登记手册章节，在 `packages/docs/content/` 编辑英文 Markdown，在 `packages/docs/content/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。TypeDoc 根据 `packages/psychpen` 的公开导出和双语 JSDoc 生成[API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
 
 开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
 

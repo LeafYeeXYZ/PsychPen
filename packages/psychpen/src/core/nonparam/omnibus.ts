@@ -5,12 +5,12 @@ import { c2p } from '../distribution/c.ts'
 import { alternatives, type Alternative } from '../ttest/inference.ts'
 
 /**
- * Mood’s median test uses an uncorrected Pearson χ² for two or more independent groups.
- * Counts equal to the pooled median are included below by default, above, or omitted.
- * The expected rows follow the order above, below.
+ * For Mood’s median test (uncorrected Pearson χ²), supply two or more independent groups, one array per group.
+ * For ties at the pooled median, choose `'below'` (default), `'above'` or `'omit'`.
+ * Expected counts are ordered above, then below.
  *
- * Mood 中位数检验对两个或更多独立组使用未经连续性校正的 Pearson χ²。
- * 等于合并中位数的观测默认归入下方，也可归入上方或剔除。期望频数先列上方，再列下方。
+ * Mood 中位数检验采用未经连续性校正的 Pearson χ²。至少两个独立组，每组传入一个数组。
+ * 等于合并中位数的观测可归入下方（默认 `'below'`）、归入上方（`'above'`）或剔除（`'omit'`）。期望频数先列上方，再列下方。
  */
 export function medianTest(samples: number[][], ties: 'below' | 'above' | 'omit' = 'below') {
   choice(ties, ['below', 'above', 'omit'])
@@ -140,12 +140,12 @@ function limitingKS(t: number, twoSided: boolean) {
 }
 
 /**
- * Compare independent empirical distributions. For 'greater', the statistic
- * is max(Fx − Fy). Products of sample sizes below 10,000 use exact permutation
- * probabilities conditional on pooled ties. Larger samples use the limiting distribution.
+ * Compare two independent empirical distributions. `statistic` gives D, which is max(Fx − Fy) for `'greater'`.
+ * If the product of the sample sizes is below 10,000, `exact` is true and `p` is the permutation probability
+ * conditional on pooled ties. Otherwise `p` uses the limiting distribution.
  *
- * 比较两个独立样本的经验分布。'greater' 检验的统计量为 max(Fx − Fy)。
- * 两组样本量之积小于 10,000 时，固定合并样本中的并列值计算精确置换概率，否则使用渐近分布。
+ * 比较两个独立样本的经验分布。`statistic` 给出 D，选择 `'greater'` 时为 max(Fx − Fy)。
+ * 两组样本量之积小于 10,000 时，`exact` 为真，`p` 是固定合并样本中并列值的精确置换概率。否则按渐近分布计算 `p`。
  */
 export function twoSampleKS(x: number[], y: number[], alternative: Alternative = 'two.sided') {
   vector(x)
