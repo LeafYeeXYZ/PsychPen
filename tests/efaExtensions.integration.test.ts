@@ -1,0 +1,172 @@
+import { strFromU8, unzipSync } from 'fflate'
+import { efa } from 'psychpen/factors'
+import { afterEach, expect, it, vi } from 'vite-plus/test'
+
+import { efaReport } from '../src/lib/calculates/efaReport'
+import { efaSchema } from '../src/lib/calculates/efaSettings'
+import { calculate } from '../src/lib/calculates/pipeline'
+import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
+import { setLanguage } from '../src/lib/locale'
+import { bookItems, bookMarkdown, initialSettings, sections } from '../src/lib/publication/book'
+import { sectionData } from '../src/lib/publication/content'
+import { createWord } from '../src/lib/publication/word'
+import { entryOf } from '../src/lib/records/archive'
+import { parameters } from '../src/lib/records/parameters'
+import { materialize, newStudy } from '../src/lib/records/recipe'
+import { readSteps, writeSteps } from '../src/lib/records/transfer'
+import { reportTables } from '../src/lib/reportMarkdown'
+import { dataset } from './fixtures/datasets'
+import { methodCases } from './fixtures/methods'
+
+vi.mock(import('../src/lib/calculates/runFactors'), () => import('./fixtures/factors'))
+afterEach(() => setLanguage('zh'))
+
+const fixture = methodCases[labels.EFA]
+const { variables } = fixture.parameters
+const { cols, data } = await dataset(fixture.sample)
+const { dataRows: rows, dataCols } = calculate(cols, data)
+const signal = new AbortController().signal
+const study = await newStudy(data, dataCols)
+const options = {
+  variables,
+  factors: 2,
+  seed: 2026,
+  iterations: 10,
+  retention: ['map', 'ekc', 'vss'],
+  vssMax: 2,
+  scores: 'regression',
+  crossLoading: 0.25,
+}
+
+it.each(['zh', 'en'] as const)(
+  'EFA settings survive replay and both publication formats (%s)',
+  async (language) => {
+    setLanguage(language)
+    const { tool, raw } = parameters(labels.EFA, {
+      ...options,
+      rotation: 'target',
+      target: '* 0\n* 0\n* 0\n0 *\n0 *\n0 *',
+      reference: '.1 -.8\n.1 -.7\n.1 -.9\n.7 .2\n.8 .1\n.9 .1',
+      bootstrap: 20,
+      confidence: 0.9,
+    })
+    const output = await tool.execute(raw, { rows, cols: dataCols, signal })
+    const { columns } = tool.resolve(raw, dataCols)
+    const entry = entryOf(output, columns, study, rows, 'assistant')
+    expect(entry).not.toHaveProperty('attachment')
+    const [plan] = readSteps(writeSteps([entry]), study.recipe.source)
+    const replay = parameters(labels[plan.method], plan.values)
+    const restored = materialize(data, plan.recipe)
+    const result = await replay.tool.execute(replay.raw, {
+      rows: restored.dataRows,
+      cols: restored.dataCols,
+      signal,
+    })
+    expect(result.values).toEqual(output.values)
+    expect(result.report).toBe(entry.report)
+    expect(result.chart).toEqual(entry.chart)
+    expect(await result.attachment?.text()).toBe(await output.attachment?.text())
+    const content = sections(
+      bookItems([entry]).filter((item) => item.kind === 'original'),
+      initialSettings,
+      study,
+    )
+    const markdown = bookMarkdown(content, initialSettings, new Map())
+    const docx = createWord({
+      ...initialSettings,
+      style: initialSettings,
+      sections: content.map((s) => sectionData(s)),
+    })
+    const xml = strFromU8(unzipSync(docx)['word/document.xml'])
+    const required =
+      language === 'zh'
+        ? ['因子得分权重', '主次差', '主因子一致率', '目标旋转', '旋转目标']
+        : [
+            'Factor score weights',
+            'Gap',
+            'Primary agreement',
+            'Target (oblique)',
+            'Rotation targets',
+          ]
+    for (const text of [entry.report, markdown, xml]) {
+      for (const name of [...required, 'Tucker', '90%', 'MAP', 'EKC', 'VSS 2', 'Bootstrap'])
+        expect(text).toContain(name)
+      expect(text).not.toMatch(/undefined|NaN|row,F1,F2/)
+      if (language === 'en') expect(text).not.toMatch(/\p{Script=Han}/u)
+    }
+    const tables = reportTables(markdown)
+    expect(tables.find((t) => t.header.includes('MAP'))?.rows).toHaveLength(variables.length)
+    expect(tables.find((t) => t.header.includes('VSS 2'))?.rows).toHaveLength(2)
+    expect(tables.find((t) => t.header.includes('Tucker'))?.rows).toHaveLength(2)
+    const stability = tables.find((t) => t.header.includes(required[2]))
+    expect(stability?.rows).toHaveLength(variables.length)
+    expect(stability?.rows[0][2]).toMatch(/^\[/)
+  },
+)
+
+it.each(['regression', 'bartlett'] as const)(
+  'CSV maps %s scores to the same complete cases as the fit',
+  async (scores) => {
+    const source = rows.filter((_, i) => i % 3 !== 2).toSpliced(1, 0, {}, { [variables[0]]: 1 })
+    const result = await efaReport(source, efaSchema.parse({ ...options, scores }), signal)
+    if (!result.attachment) throw new Error('Missing factor scores')
+    const [header, ...lines] = (await result.attachment.text()).trim().split('\r\n')
+    expect(header).toBe('row,F1,F2')
+    const indices = source.flatMap((row, i) =>
+      variables.every((key) => Number.isFinite(row[key])) ? [i] : [],
+    )
+    const values = lines.map((line) => line.split(',').map(Number))
+    expect(values.map(([position]) => position)).toEqual(indices.map((i) => i + 1))
+    expect(indices).not.toContain(1)
+    expect(indices).not.toContain(2)
+    const input = variables.map((key) => indices.map((i) => Number(source[i][key])))
+    const expected = efa(input, { scores, factors: 2, iterations: 10, rotation: 'geominQ' })
+    expect(values.map((row) => row.slice(1))).toEqual(expected.scores?.values)
+  },
+)
+
+it.each(['mixed', true] as const)(
+  'EFA with ordinal items uses permutation references (%s)',
+  async (ordinal) => {
+    setLanguage('en')
+    const { tool, raw } = parameters(labels.EFA, {
+      ...options,
+      ordinal,
+      ordinalItems: ordinal === 'mixed' ? variables.slice(0, 3) : undefined,
+      parallel: 'permutation',
+    })
+    const { report, attachment, chart } = await tool.execute(raw, { rows, cols: dataCols, signal })
+    expect(report).toContain('Valid draws 10 / 10')
+    expect(report).toContain('category')
+    expect(report).toContain('approximate')
+    expect(report).not.toMatch(/independent normal datasets|undefined|NaN|\p{Script=Han}/u)
+    expect(chart?.series[2].data).toHaveLength(variables.length)
+    expect(await attachment?.text()).toMatch(/^row,F1,F2/)
+    if (ordinal === 'mixed') {
+      expect(report).toContain('polyserial')
+      const matrix = reportTables(report).find((t) => t.header.slice(1).join() === variables.join())
+      expect(matrix?.rows.map((row) => row[0])).toEqual(variables)
+    }
+  },
+)
+
+it.each([
+  [12, '原样本的因子解不适当'],
+  [17, '有效重抽样不足 90%'],
+] as const)(
+  'omits misleading intervals for %i cases but reports excluded draws',
+  async (n, reason) => {
+    const { report } = await efaReport(
+      rows.slice(0, n),
+      efaSchema.parse({ variables, factors: 2, iterations: 10, bootstrap: 20 }),
+      signal,
+    )
+    expect(report).toContain(reason)
+    expect(report).toContain('排除的重抽样')
+    expect(report).not.toMatch(/百分位置信区间|undefined|NaN/)
+    if (n === 17)
+      expect(
+        reportTables(report).find((t) => t.header.includes('主因子一致率'))?.header,
+      ).toHaveLength(2)
+  },
+)

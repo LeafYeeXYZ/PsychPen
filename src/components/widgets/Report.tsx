@@ -15,10 +15,10 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
-import { useNav } from '../../hooks/useNav'
+import { STATISTICS_SUB_PAGES_LABELS as methods, useNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
-import { downloadReport } from '../../lib/download'
+import { downloadFile, downloadReport } from '../../lib/download'
 import { menuName } from '../../lib/menu'
 import { linkedPlot, coefficientChart } from '../../lib/publication/linked'
 import { isCurrent, type Entry } from '../../lib/records/archive'
@@ -169,6 +169,10 @@ export function Report() {
   const report = useAnalysisState((s) => s.report)
   const chart = useAnalysisState((s) => s.chart)
   const attachment = useAnalysisState((s) => s.attachment)
+  const scores = useNav((s) => s.activeStatisticsViewSubPage === methods.EFA)
+  const fileLabel = scores
+    ? tr('下载因子得分', 'Download factor scores')
+    : tr('下载后验概率', 'Download posterior probabilities')
   const notice = useAnalysisState((s) => s.notice)
   const busy = typeof notice === 'object'
   const { ref, expanded, toggle } = useResultView(
@@ -241,13 +245,20 @@ export function Report() {
               <button
                 type="button"
                 className="action-button"
-                aria-haspopup="dialog"
-                title={tr('下载后验概率', 'Download posterior probabilities')}
-                aria-label={tr('下载后验概率', 'Download posterior probabilities')}
-                onClick={() => setAlign(true)}
+                aria-haspopup={scores ? undefined : 'dialog'}
+                title={fileLabel}
+                aria-label={fileLabel}
+                onClick={() =>
+                  scores
+                    ? downloadFile(
+                        attachment,
+                        tr('PsychPen - 因子得分.csv', 'PsychPen-factor-scores.csv'),
+                      )
+                    : setAlign(true)
+                }
               >
                 <FileSpreadsheet size={16} aria-hidden />
-                <span>{tr('下载后验概率', 'Download posterior probabilities')}</span>
+                <span>{fileLabel}</span>
               </button>
             )}
             {statistics && current && (
@@ -284,7 +295,7 @@ export function Report() {
           {warning}
         </p>
       )}
-      {attachment && align && (
+      {attachment && !scores && align && (
         <Suspense
           fallback={<Activity label={tr('正在准备后验表', 'Preparing posterior probabilities')} />}
         >

@@ -1,31 +1,40 @@
-import { possibleFactors } from 'psychpen/factors'
+import { possibleFactors, type exploratory } from 'psychpen/factors'
 
 import type { DataRow } from '../../types'
+import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import { extractionKeys, extractionLabels, rotationKeys, rotationLabels } from './analysisOptions'
-import { probability, sampleSize, stat, table, type ReportChart } from './analysisResult'
-import { numericColumns, uniqueVariables } from './groups'
+import { extractionLabels, rotationLabels } from './analysisOptions'
+import {
+  coefficient,
+  interval,
+  probability,
+  sampleSize,
+  stat,
+  table,
+  type ReportChart,
+} from './analysisResult'
+import { efaSettings, type EfaOptions } from './efaSettings'
+import { uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
 import { runExploratory } from './runFactors'
 export { possibleFactors }
 
-type EfaOptions = {
-  variables: string[]
-  ordinal: boolean
-  factors?: number
-  compare?: number[]
-  extraction: (typeof extractionKeys)[number]
-  rotation: (typeof rotationKeys)[number]
-  iterations: number
-  seed: number
+type Result = ReturnType<typeof exploratory>
+
+function scoreFile(indices: number[], labels: string[], values: number[][]) {
+  const chunks: BlobPart[] = ['\ufeff', ['row', ...labels].join(','), '\r\n']
+  for (let i = 0; i < indices.length; i += 4096) {
+    const lines = values.slice(i, i + 4096).map((row, j) => [indices[i + j] + 1, ...row].join(','))
+    chunks.push(new Blob([lines.join('\r\n'), '\r\n']))
+  }
+  return new Blob(chunks, { type: 'text/csv;charset=utf-8' })
 }
 
-export async function efaReport(
-  rows: DataRow[],
-  { variables, ordinal, factors, compare = [], extraction, rotation, iterations, seed }: EfaOptions,
-  signal: AbortSignal,
-) {
+export async function efaReport(rows: DataRow[], options: EfaOptions, signal: AbortSignal) {
   signal.throwIfAborted()
+  const { variables, ordinal, extraction, rotation, iterations, seed, crossLoading = 0.3 } = options
+  const settings = efaSettings(options)
+  const { requested, compare, ordinalItems } = settings
   const p = variables.length
   uniqueVariables(variables)
   if (p < 3)
@@ -36,7 +45,6 @@ export async function efaReport(
       ),
     )
   const allowed = possibleFactors(p)
-  const requested = factors ?? 0
   if (
     (requested !== 0 && !allowed.includes(requested)) ||
     compare.some((k) => !allowed.includes(k))
@@ -57,17 +65,24 @@ export async function efaReport(
     throw new Error(
       tx('随机种子须为 0 至 2147483647 的整数', 'Enter an integer seed from 0 to 2147483647'),
     )
-  const columns = numericColumns(rows, variables)
-  const n = columns[0].length
+  // The CSV uses these same filtered row positions, even when incomplete cases occur between complete ones.
+  const indices: number[] = []
+  rows.forEach((row, i) => {
+    if (variables.every((key) => typeof row[key] === 'number')) indices.push(i)
+  })
+  const n = indices.length
   if (n <= p)
     throw new Error(
       tx('完整样本量须大于题目数', 'The number of complete cases must exceed the item count.'),
     )
+  const columns = variables.map((key) =>
+    Float64Array.from(indices, (i) => numericValue(rows[i][key])),
+  )
   columns.forEach((column, i) => {
     const levels = new Set(column).size
     if (levels < 2)
       throw new Error(tx('题目 {0} 没有变异', 'Item {0} has no variation.', variables[i]))
-    if (ordinal && levels > 8)
+    if ((ordinal === true || ordinalItems?.includes(i)) && levels > 8)
       throw new Error(
         tx(
           '有序题 {0} 超过 8 个水平，请检查题目或选择连续模式',
@@ -76,20 +91,23 @@ export async function efaReport(
         ),
       )
   })
-  const { kmo, chi, df, pValue, suggested, k, spectrum, items, structure, phi, fit, variance } =
-    await runExploratory(
-      {
-        columns: columns.map((col) => Float64Array.from(col)),
-        ordinal,
-        requested,
-        compare,
-        extraction,
-        rotation,
-        iterations,
-        seed,
-      },
-      signal,
-    )
+  const result = await runExploratory({ columns, ...settings }, signal)
+  const {
+    kmo,
+    chi,
+    df,
+    pValue,
+    suggested,
+    k,
+    spectrum,
+    items,
+    structure,
+    phi,
+    fit,
+    variance,
+    scores,
+    parallel,
+  } = result
   const names = variables.map(reportLabel)
   const labels = Array.from({ length: k }, (_, i) => 'F' + (i + 1))
   const oblique = k > 1 && rotation !== 'varimax' && rotation !== 'none'
@@ -100,7 +118,11 @@ export async function efaReport(
       '{0}Items: {1}. Correlations: {2}. {3}, {4}.',
       sampleSize(n, rows.length),
       p,
-      ordinal ? tx('多分相关', 'Polychoric') : tx('Pearson 相关', 'Pearson correlation'),
+      ordinalItems
+        ? tx('混合相关', 'Mixed correlation')
+        : ordinal
+          ? tx('多分相关', 'Polychoric')
+          : tx('Pearson 相关', 'Pearson correlation'),
       extractionLabels()[extraction],
       rotationLabels()[k === 1 ? 'none' : rotation],
     ),
@@ -115,8 +137,8 @@ export async function efaReport(
     ...(ordinal
       ? [
           tx(
-            '> 有序题按数值排序。拟合指标与球形检验基于多分相关，未作 WLSMV 校正。',
-            '> Ordinal levels follow numeric order. Fit indices and Bartlett’s test use polychoric correlations without WLSMV correction.',
+            '> 有序题按数值排序。拟合指标与球形检验基于估计的相关矩阵，未作 WLSMV 校正。',
+            '> Ordinal levels follow numeric order. Fit indices and Bartlett’s test use the estimated correlations without WLSMV correction.',
           ),
         ]
       : []),
@@ -134,21 +156,22 @@ export async function efaReport(
     ...(!requested && suggested !== k
       ? [
           tx(
-            '> 建议因子数超出可拟合范围，请减少因子数。',
-            '> The suggested count exceeds the model limit. Reduce the number of factors.',
+            '> 建议因子数超出可拟合范围，已采用最接近的可拟合因子数。',
+            '> The suggested count falls outside the estimable range. The nearest feasible count was used.',
           ),
         ]
       : []),
     table(
       [tx('因子数', 'Factors'), 'χ²', 'df', 'p', 'RMSEA', 'CFI', 'TLI', 'RMSR'],
-      fit.map(([count, x, d, pv, ...indices]) => [
+      fit.map(([count, x, d, pv, ...metrics]) => [
         count,
         stat(x),
         Number.isFinite(d) ? d : '—',
         probability(pv),
-        ...indices.map(stat),
+        ...metrics.map(stat),
       ]),
     ),
+    ...retentionReport(result, !!ordinal),
     tx('### 模式矩阵与共同度', '### Pattern matrix and communalities'),
     tx(
       'MSA 为逐题取样适切性，h² 为共同度，u² 为独特性。粗体标出绝对值 ≥ .40 的载荷。',
@@ -172,6 +195,47 @@ export async function efaReport(
         '> Communalities outside [0, 1] suggest a Heywood case. Try fewer factors or another extraction method.',
       ),
     )
+  if (settings.target)
+    parts.push(
+      tx('### 旋转目标', '### Rotation targets'),
+      tx(
+        '数字表示希望载荷接近的值，「—」表示该载荷不设目标。',
+        'Numbers are target values for the loadings. A dash indicates a free loading.',
+      ),
+      table(
+        [tx('题目', 'Item'), ...labels],
+        settings.target.map((row, i) => [names[i], ...row.map((v) => (v === null ? '—' : v))]),
+      ),
+    )
+  parts.push(...diagnosticReport(result, names, labels, crossLoading))
+  if (scores) {
+    parts.push(
+      tx('### 因子得分权重', '### Factor score weights'),
+      options.scores === 'bartlett'
+        ? tx('采用 Bartlett 法。', 'Scores use Bartlett’s method.')
+        : tx('采用回归法。', 'Scores use the regression method.'),
+      ordinal === true
+        ? ''
+        : tx(
+            '连续题按样本均值和标准差标准化。',
+            'Continuous items use sample means and standard deviations for standardization.',
+          ),
+      ordinal
+        ? tx(
+            '有序题用各类别对应的潜在正态反应条件均值近似计分。',
+            'Ordinal scores use approximate latent responses given by the normal conditional mean within each category.',
+          )
+        : '',
+      table(
+        [tx('题目', 'Item'), ...labels],
+        scores.weights.map((row, i) => [names[i], ...row.map(coefficient)]),
+      ),
+      tx(
+        '得分 CSV 的行号从筛选后的第 1 行算起，跳过缺失记录。逐人得分不写入历史记录。再次下载时请先恢复参数并点击「计算」。',
+        'CSV row numbers start at 1 after filtering and skip incomplete cases. History excludes individual scores. To download them again, restore the settings and select Calculate.',
+      ),
+    )
+  }
   if (oblique)
     parts.push(
       tx('### 结构矩阵', '### Structure matrix'),
@@ -188,6 +252,20 @@ export async function efaReport(
         phi.map((v, i) => [labels[i], ...v.map(stat)]),
       ),
     )
+  if (ordinalItems) {
+    parts.push(
+      tx('### 混合相关矩阵', '### Mixed correlation matrix'),
+      tx(
+        '有序题为 {0}。连续题之间用 Pearson 相关，有序题之间用多分相关，连续题与有序题之间用多列相关。',
+        'Ordinal items are {0}. Pairs of continuous items use Pearson correlations, pairs of ordinal items use polychoric correlations, and mixed pairs use polyserial correlations.',
+        ordinalItems.map((i) => names[i]).join(', '),
+      ),
+      table(
+        [tx('题目', 'Item'), ...names],
+        result.correlationMatrix.map((row, i) => [names[i], ...row.map(stat)]),
+      ),
+    )
+  }
   parts.push(
     tx('### 解释方差', '### Variance explained'),
     table(
@@ -208,11 +286,25 @@ export async function efaReport(
         ]
       : []),
     tx('### 碎石图与平行分析', '### Scree plot and parallel analysis'),
+    parallel.method === 'permutation'
+      ? tx(
+          '随机种子 {0}。逐题独立置换作答，保留类别频数并重新估计相关矩阵。有效 {1} / {2} 次，相关估计失败 {3} 次，因子提取失败 {4} 次。',
+          'Seed {0}. Independent permutations preserve item frequencies and re-estimate correlations. Valid draws {1} / {2}, with {3} correlation failures and {4} extraction failures.',
+          seed,
+          parallel.valid,
+          parallel.attempts,
+          parallel.failures.correlation,
+          parallel.failures.extraction,
+        )
+      : tx(
+          '随机种子 {0}。按相同样本量与题目数模拟 {1} 次独立正态数据。',
+          'Seed {0}. The analysis simulates {1} independent normal datasets of the same size.',
+          seed,
+          iterations,
+        ),
     tx(
-      '随机种子 {0}。按相同样本量与题目数模拟 {1} 次独立正态数据。将最小残差法的公因子特征值与模拟第 95 百分位比较，保留从第一项起连续超过阈值的因子。',
-      'Seed: {0}. The analysis simulates {1} independent normal datasets of the same size. It retains consecutive minimum-residual common factors whose eigenvalues exceed the simulated 95th percentile, starting with the first.',
-      seed,
-      iterations,
+      '将最小残差法的公因子特征值与模拟第 95 百分位比较，保留从第一项起连续超过阈值的因子。',
+      'Retain consecutive minimum-residual common factors whose eigenvalues exceed the simulated 95th percentile, starting with the first.',
     ),
     table(
       [
@@ -238,5 +330,206 @@ export async function efaReport(
       data: spectrum.map((v) => v[i]),
     })),
   }
-  return { report: parts.join('\n\n'), chart }
+  const attachment = scores && scoreFile(indices, labels, scores.values)
+  return { report: parts.filter(Boolean).join('\n\n'), chart, attachment }
+}
+
+function retentionReport({ retention, spectrum }: Result, ordinal: boolean) {
+  const { map, ekc, vss } = retention ?? {}
+  const parts: string[] = []
+  if (map)
+    parts.push(
+      tx('### Velicer 最小平均偏相关（MAP）', '### Velicer’s minimum average partial (MAP)'),
+      tx(
+        'MAP 建议保留 {0} 个成分。剔除这些主成分后，其余题间偏相关的平方均值最小。',
+        'MAP suggests {0} components. Removing them minimizes the mean squared partial correlation between items.',
+        map.suggested,
+      ),
+      table(
+        [tx('剔除成分数', 'Components removed'), 'MAP'],
+        map.values.map((value, i) => [i, coefficient(value)]),
+      ),
+    )
+  if (ekc)
+    parts.push(
+      tx('### 经验 Kaiser 准则（EKC）', '### Empirical Kaiser criterion (EKC)'),
+      tx(
+        'EKC 建议保留 {0} 个成分，从首个特征值起连续超过对应阈值。',
+        'EKC suggests {0} components whose eigenvalues consecutively exceed their thresholds starting with the first.',
+        ekc.suggested,
+      ),
+      ordinal
+        ? tx('含有序题时，EKC 阈值为近似值。', 'EKC thresholds are approximate for ordinal items.')
+        : '',
+      table(
+        [tx('序号', 'Index'), tx('特征值', 'Eigenvalue'), tx('EKC 阈值', 'EKC threshold')],
+        ekc.reference.map((v, i) => [i + 1, stat(spectrum[i][0]), stat(v)]),
+      ),
+    )
+  if (vss)
+    parts.push(
+      tx('### 极简结构（VSS）', '### Very simple structure (VSS)'),
+      tx(
+        '复杂度 1 和 2 的最佳因子数分别为 {0} 和 {1}。各候选模型采用 Varimax 旋转，每题按绝对值保留一或两个最大载荷，VSS 越大越好。',
+        'The best counts are {0} at complexity 1 and {1} at complexity 2. Each candidate uses Varimax and retains one or two largest absolute loadings per item. Higher VSS indicates better fit.',
+        vss.suggested[0] ?? '—',
+        vss.suggested[1] ?? '—',
+      ),
+      vss.failed.length
+        ? tx(
+            '以下因子数未得到适当解，已排除：{0}。',
+            'No admissible solution was available for these counts: {0}.',
+            vss.failed.join(', '),
+          )
+        : '',
+      table(
+        [tx('因子数', 'Factors'), 'VSS 1', 'VSS 2'],
+        vss.values.map((row, i) => [i + 1, ...row.map(stat)]),
+      ),
+    )
+  return parts
+}
+
+function diagnosticReport(
+  { diagnostics, bootstrap, congruence }: Result,
+  names: string[],
+  labels: string[],
+  cutoff: number,
+) {
+  const item = tx('题目', 'Item')
+  const parts: string[] = []
+  if (labels.length > 1)
+    parts.push(
+      tx('### 题目复杂度与交叉载荷', '### Item complexity and cross-loadings'),
+      tx(
+        '{0} 道题的次载荷绝对值达到 {1}，标为交叉载荷。主次差为两者绝对值之差，复杂度越接近 1，载荷越集中于一个因子。',
+        '{0} items have a secondary loading of at least {1} in absolute value and are flagged for cross-loading. The gap compares absolute magnitudes. Complexity near 1 indicates a loading concentrated on one factor.',
+        diagnostics.filter((d) => d.crossLoading).length,
+        cutoff,
+      ),
+      table(
+        [
+          item,
+          tx('复杂度', 'Complexity'),
+          tx('主因子', 'Primary'),
+          tx('主载荷', 'Primary loading'),
+          tx('次因子', 'Secondary'),
+          tx('次载荷', 'Secondary loading'),
+          tx('主次差', 'Gap'),
+          tx('交叉载荷', 'Cross-loading'),
+        ],
+        diagnostics.map((d, i) => [
+          names[i],
+          stat(d.complexity),
+          labels[d.primary - 1],
+          stat(d.primaryLoading),
+          d.secondary === null ? '—' : labels[d.secondary - 1],
+          d.secondaryLoading === null ? '—' : stat(d.secondaryLoading),
+          d.gap === null ? '—' : stat(d.gap),
+          d.crossLoading ? tx('是', 'Yes') : tx('否', 'No'),
+        ]),
+      ),
+    )
+  if (congruence)
+    parts.push(
+      tx('### Tucker 因子一致性', '### Tucker factor congruence'),
+      tx(
+        '按载荷相似度一一配对。方向为 −1 时先反转本次因子，再报告一致性。系数越接近 1，载荷模式越相似。',
+        'Factors are paired by loading similarity. A direction of −1 reverses the fitted factor before comparison. Coefficients closer to 1 indicate more similar patterns.',
+      ),
+      table(
+        [tx('参考因子', 'Reference'), tx('本次因子', 'Fitted'), tx('方向', 'Direction'), 'Tucker'],
+        congruence.order.map((j, i) => [
+          labels[i],
+          labels[j],
+          congruence.signs[i],
+          stat(congruence.coefficients[i]),
+        ]),
+      ),
+      tx(
+        '配对前的一致性系数保留原始方向，行对应参考因子，列对应本次因子。',
+        'Before matching, signed coefficients compare reference factors in rows with fitted factors in columns.',
+      ),
+      table(
+        [tx('参考因子', 'Reference'), ...labels],
+        congruence.matrix.map((row, i) => [labels[i], ...row.map(stat)]),
+      ),
+    )
+  if (bootstrap) {
+    const {
+      admissible,
+      valid,
+      attempts,
+      failures,
+      confidence,
+      lower,
+      upper,
+      primary,
+      congruence: similarities,
+    } = bootstrap
+    parts.push(
+      tx(
+        '### Bootstrap 载荷区间与结构稳定性',
+        '### Bootstrap loading intervals and structural stability',
+      ),
+      tx(
+        '固定因子数，按人重抽样并对齐因子。有效 {0} / {1} 次。Tucker 均值衡量因子与原样本的一致性，主因子一致率为各题最大绝对载荷仍落在原因子上的比例。',
+        'Resampling participants with the factor count fixed yielded {0} / {1} valid aligned solutions. Mean Tucker congruence compares each factor with the original. Primary agreement is the proportion of draws with the largest absolute loading on the same factor.',
+        valid,
+        attempts,
+      ),
+    )
+    if (valid < attempts)
+      parts.push(
+        tx(
+          '> 排除的重抽样中，相关估计失败 {0} 次，提取失败 {1} 次，不适当解 {2} 次，旋转失败 {3} 次，对齐失败 {4} 次。结果仅基于有效样本。',
+          '> Exclusions included {0} correlation failures, {1} extraction failures, {2} improper solutions, {3} rotation failures and {4} alignment failures. Results use valid draws only.',
+          failures.correlation,
+          failures.extraction,
+          failures.improper,
+          failures.rotation,
+          failures.alignment,
+        ),
+      )
+    if (valid > 0)
+      parts.push(
+        table(
+          [tx('因子', 'Factor'), tx('Tucker 均值', 'Mean Tucker')],
+          similarities.map((v, i) => [labels[i], stat(v)]),
+        ),
+      )
+    const intervals = Number.isFinite(lower[0][0])
+    if (!intervals)
+      parts.push(
+        admissible
+          ? tx(
+              '有效重抽样不足 90%，不报告载荷区间。',
+              'Fewer than 90% of draws were valid, so loading intervals are omitted.',
+            )
+          : tx(
+              '原样本的因子解不适当，不报告载荷区间。',
+              'The original solution is inadmissible, so loading intervals are omitted.',
+            ),
+      )
+    else
+      parts.push(
+        tx(
+          '以下为载荷的 {0}% 百分位置信区间。',
+          'The table gives {0}% percentile confidence intervals for loadings.',
+          Number((100 * confidence).toPrecision(12)),
+        ),
+      )
+    if (valid > 0)
+      parts.push(
+        table(
+          [item, tx('主因子一致率', 'Primary agreement'), ...(intervals ? labels : [])],
+          lower.map((row, i) => [
+            names[i],
+            stat(primary[i]),
+            ...(intervals ? row.map((v, j) => interval(v, upper[i][j])) : []),
+          ]),
+        ),
+      )
+  }
+  return parts
 }

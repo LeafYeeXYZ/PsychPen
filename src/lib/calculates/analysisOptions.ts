@@ -109,12 +109,13 @@ export const extractionLabels = (tr: Translate = tx) => ({
   pa: tr('主轴法', 'Principal axis'),
   ml: tr('极大似然法', 'Maximum likelihood'),
 })
-export const rotationKeys = ['geominQ', 'oblimin', 'promax', 'varimax', 'none'] as const
+export const rotationKeys = ['geominQ', 'oblimin', 'promax', 'varimax', 'target', 'none'] as const
 export const rotationLabels = (tr: Translate = tx) => ({
   geominQ: tr('Geomin 斜交旋转', 'Geomin (oblique)'),
   oblimin: tr('Oblimin 斜交旋转', 'Oblimin (oblique)'),
   promax: tr('Promax 斜交旋转', 'Promax (oblique)'),
   varimax: tr('Varimax 正交旋转', 'Varimax (orthogonal)'),
+  target: tr('目标旋转（斜交）', 'Target (oblique)'),
   none: tr('不旋转', 'No rotation'),
 })
 

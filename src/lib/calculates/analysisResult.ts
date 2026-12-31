@@ -24,8 +24,9 @@ export interface AnalysisOutput {
   tables?: ResultTable[]
   chart?: ReportChart
   /**
-   * Row classifications for the current result only. Excluded from history.
-   * 逐行分类仅用于当前结果，不写入历史记录。
+   * Row scores or classifications for the current result only. Excluded from history.
+   *
+   * 逐行得分或分类仅用于当前结果，不写入历史记录。
    */
   attachment?: Blob
 }
