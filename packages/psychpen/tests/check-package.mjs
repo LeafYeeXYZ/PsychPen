@@ -86,13 +86,16 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { scale, customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
+  assert.deepEqual(output.scale.slice(0, 4), [6, 64, 24, 12])
+  assert(Math.abs(output.scale[4] - 1) < 1e-12)
+  assert(output.scale[5] > 0 && output.scale[5] < 1)
   assert.deepEqual(output.custom, [1, 1])
   assert.equal(output.interval.ci[0], 16)
   assert(Math.abs(output.interval.ci[1] - 73.59714551109094) < 1e-12)

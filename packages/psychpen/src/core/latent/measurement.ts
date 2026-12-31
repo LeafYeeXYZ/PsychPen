@@ -1,8 +1,12 @@
 import { tx } from '../../locale.ts'
 import type { Factors } from '../../sem.ts'
-import { uniqueVariables } from '../groups.ts'
+import { uniqueVariables, type Observation } from '../groups.ts'
+import type { Plan } from '../parallel/jobs.ts'
+import { runSync } from '../parallel/sync.ts'
+import { compareSemPlan, type SemFit, type SemMoments } from './advanced.ts'
 import type { Estimator } from './data.ts'
 import { specification, type SemModel, type SemTerm } from './specification.ts'
+import { validity, validateResampling, type MeasurementValidity } from './validity.ts'
 
 /**
  * Single-group measurement model with unit latent disturbance variances.
@@ -118,6 +122,7 @@ const fields = [
 export function measurementModel(options: MeasurementOptions): SemModel {
   if (!options || Object.keys(options).some((v) => !fields.includes(v)))
     throw new RangeError(tx('请检查测量模型字段', 'Check the measurement model fields.'))
+  validateResampling(options)
   const { kind, factors, methods, general = 'G', residuals = [], estimator, name } = options
   const higher = kind === 'secondOrder' || kind === 'bifactor'
   const method = kind === 'method' || kind === 'mtmm'
@@ -199,4 +204,56 @@ export function measurementModel(options: MeasurementOptions): SemModel {
   }
   specification(model)
   return model
+}
+
+/**
+ * Measurement design, estimated model and applicable score diagnostics.
+ *
+ * 测量设计、拟合结果与适用的得分诊断。
+ */
+export interface MeasurementFit {
+  /**
+   * Expanded specification for replication or comparison.
+   *
+   * 用于复现或模型比较的展开设定。
+   */
+  model: SemModel
+  /**
+   * Parameter estimates, fit statistics and diagnostics.
+   *
+   * 参数估计、拟合指标和模型诊断。
+   */
+  fit: SemFit
+  /**
+   * Reliability and validity indices. Unavailable for improper or locally unidentified fits.
+   *
+   * 信效度指标。解不恰当或模型局部未识别时不可用。
+   */
+  validity: MeasurementValidity | undefined
+}
+
+export function* measurementPlan(
+  data: readonly Observation[] | SemMoments,
+  options: MeasurementOptions,
+  progress?: (message: string) => void,
+): Plan<MeasurementFit> {
+  const model = measurementModel(options)
+  const {
+    models: [fit],
+  } = yield* compareSemPlan(data, [model])
+  return { model, fit, validity: yield* validity(data, options, model, fit, progress) }
+}
+
+/**
+ * Fit one measurement model on complete rows or ML sample moments.
+ * Bootstrap intervals require individual records.
+ *
+ * 用完整记录或 ML 样本矩拟合一个测量模型。
+ * Bootstrap 区间需要个体原始记录。
+ */
+export function fitMeasurement(
+  data: readonly Observation[] | SemMoments,
+  options: MeasurementOptions,
+): MeasurementFit {
+  return runSync(measurementPlan(data, options))
 }

@@ -91,7 +91,7 @@ export {
   studentizedRange,
   type Correction,
 } from './distributions.ts'
-export { efa, omegaTotal, type EFAOptions } from './factors.ts'
+export { efa, omegaTotal, tuckerCongruence, type EFAOptions } from './factors.ts'
 export { logisticRegression, roc, type LogisticOptions } from './logistic.ts'
 export {
   mediation,
@@ -134,7 +134,13 @@ export {
   fitSem,
   compareSem,
   measurementModel,
+  fitMeasurement,
   type MeasurementOptions,
+  type MeasurementFit,
+  type MeasurementValidity,
+  fitEsem,
+  type EsemOptions,
+  type EsemFit,
   type SemDiagnostics,
   type SemModel,
   type SemTerm,

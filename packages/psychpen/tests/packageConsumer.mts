@@ -26,6 +26,11 @@ import {
   power,
   type CFAOptions,
   fitSem,
+  fitEsem,
+  fitMeasurement,
+  tuckerCongruence,
+  type EsemFit,
+  type MeasurementFit,
   type SemModel,
   type SemFit,
 } from 'psychpen'
@@ -41,7 +46,9 @@ import {
   meanSummary,
   quantilePairs,
 } from 'psychpen/descriptive'
+import { efa, type EFAOptions } from 'psychpen/factors'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
+import { measurementModel, type MeasurementOptions } from 'psychpen/sem'
 import { cfa, sem, compareSem, type SemComparison } from 'psychpen/sem'
 
 const bootstrapOptions: BootstrapOptions = { samples: 200, seed: 3, confidence: 0.9, method: 'bca' }
@@ -170,3 +177,67 @@ export const competing: SemComparison = compareSem(moments, [
   custom,
   { estimator: 'ML', terms: [{ lhs: 'y', op: '~', rhs: 'x', fixed: 0 }] },
 ])
+
+const signs = (i: number, j: number): number =>
+  i ? (i & j & 1 ? -1 : 1) * signs(i >> 1, j >> 1) : 1
+const variables = 'abcdefghi'.split('')
+const columns = variables.map((_, j) =>
+  Array.from(
+    { length: 64 },
+    (_row, i) => signs(i, 1) + signs(i, 2 + Math.floor(j / 3)) + 2 * signs(i, 5 + j),
+  ),
+)
+const extraction: EFAOptions = {
+  factors: 2,
+  iterations: 10,
+  retention: ['map'],
+  scores: 'regression',
+}
+const exploration = efa(columns.slice(0, 6), extraction)
+const aligned = tuckerCongruence(exploration.loadings, exploration.loadings)
+const measurement: MeasurementOptions = {
+  kind: 'secondOrder',
+  estimator: 'ML',
+  factors: { A: variables.slice(0, 3), B: variables.slice(3, 6), C: variables.slice(6) },
+}
+const rows = columns[0].map((_, i) =>
+  Object.fromEntries(variables.map((v, j) => [v, columns[j][i]])),
+)
+const calculated: MeasurementFit = fitMeasurement(rows, measurement)
+const fitted = fitSem(rows, measurementModel(measurement))
+const pattern = [
+  [8, 5, 0],
+  [5, 6, 0],
+  [6, 4, 0],
+  [4, 7, 0],
+  [6, 0, 4],
+  [5, 0, 5],
+  [7, 0, 3],
+  [3, 0, 4],
+  [4, -3, 5],
+]
+const joint: EsemFit = fitEsem(
+  {
+    variables,
+    n: 512,
+    divisor: 'n',
+    covariance: pattern.map((a, i) =>
+      pattern.map((b, j) => a.reduce((s, v, k) => s + (v * b[k]) / 64, Number(i === j))),
+    ),
+  },
+  {
+    items: variables.slice(0, 8),
+    outcome: 'i',
+    factors: 3,
+    estimator: 'ML',
+    rotation: 'biquartimin',
+  },
+)
+export const scale = [
+  exploration.retention?.map?.values.length,
+  exploration.scores?.values.length,
+  fitted.fit.df,
+  joint.fit.df,
+  aligned.coefficients[0],
+  calculated.validity?.total.cr,
+]
