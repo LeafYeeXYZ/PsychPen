@@ -15,6 +15,7 @@ import {
   type CfaInput,
 } from 'psychpen/sem'
 
+import verification from '../packages/docs/content/zh-CN/verification.md?raw'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
 import { cfaReport } from '../src/lib/calculates/cfaReport'
@@ -750,6 +751,10 @@ async function checkReports(signal: AbortSignal) {
     check(!activeWorkers(), '导出任务未释放')
   }
   check(count === Object.keys(methodCases).length, '统计报告检查不完整')
+  check(
+    verification.includes(`${count} 份报告，渲染 ${tables} 张表`),
+    `请更新验证指南中的报告和表格数量（${count} 份报告，${tables} 张表）`,
+  )
   note(
     getLanguage() +
       ' · ' +
