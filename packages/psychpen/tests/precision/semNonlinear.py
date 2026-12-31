@@ -13,11 +13,12 @@ from mpmath import mp
 sample = Path(__file__).resolve().parents[2] / "benchmarks/datasets/HS1939.csv"
 
 
-def reference(digits, *, linearized=False):
+def reference(digits, *, linearized=False, near=False):
     mp.dps = digits
+    names = ("x6", "x5", "x9") if near else ("x5", "x6", "x7")
     with sample.open() as stream:
         data = mp.matrix([
-            [float(row[k]) for k in ("x5", "x6", "x7")]
+            [float(row[k]) for k in names]
             for row in csv.DictReader(stream)
         ])
     n = data.rows
@@ -39,7 +40,8 @@ def reference(digits, *, linearized=False):
             (yy - 2 * b * zy + b**2 * zz - w) / (2 * w**2),
         ])
 
-    root = mp.findroot(score, [.61, .076, 1.66, .58, 1.17], tol=mp.mpf("1e-80"))
+    start = [.85, .12, 1.2, .65, 1] if near else [.61, .076, 1.66, .58, 1.17]
+    root = mp.findroot(score, start, tol=mp.mpf("1e-80"))
     assert max(map(abs, score(*root))) < mp.mpf("1e-60")
     a, b, u, v, w = root
     assert min(u, v, w) > 0
@@ -112,6 +114,13 @@ if __name__ == "__main__":
     low, high = reference(100), reference(150)
     saved = json.loads(Path(__file__).with_suffix(".json").read_text())
     r = lavaan()
+    near = saved.pop("near")
+    near_low, near_high = [reference(d, near=True) for d in (100, 150)]
+    for estimator, target in near.items():
+        assert list(map(float, near_high[estimator]["fit"])) == target
+        for a, b in zip(near_low[estimator]["fit"], near_high[estimator]["fit"]):
+            assert abs(a - b) <= abs(b) * mp.mpf("1e-30")
+    print(f"{sum(map(len, near.values()))} near-exact fit references verified at 100 and 150 digits.")
     assert low.keys() == high.keys() == saved.keys() == r.keys()
     passed = total = 0
     for estimator, fields in high.items():

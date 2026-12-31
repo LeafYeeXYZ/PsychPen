@@ -388,6 +388,33 @@ function project(matrix: Matrix, jacobian: Matrix) {
   return multiply(transpose(jacobian), multiply(matrix, jacobian))
 }
 
+function minimizeNormal(
+  initial: number[],
+  evaluate: ReturnType<typeof normalObjective>,
+  metric: Matrix | undefined,
+  rescale: boolean,
+) {
+  const options = { metric, tolerance: 1e-14, iterations: 500 }
+  // Skip the coordinate maps when the per-observation scales are already within
+  // one order of magnitude of unity.
+  if (!rescale || !metric?.some((row, i) => row[i] < 0.01 || row[i] > 100))
+    return minimize(initial, evaluate, options)
+  // Use inverse information to put the stopping tests in comparable units.
+  // Binary powers preserve the original values when evaluating shared or constrained terms.
+  const scale = metric.map((row, i) => 2 ** Math.round(Math.log2(row[i]) / 2))
+  const restore = (values: number[]) => values.map((v, i) => v * scale[i])
+  const relative = (values: number[]) => values.map((v, i) => v / scale[i])
+  const opt = minimize(
+    relative(initial),
+    (point) => {
+      const trial = evaluate(restore(point))
+      if (trial) return { value: trial.value, gradient: restore(trial.gradient) }
+    },
+    { ...options, metric: metric.map((row, i) => row.map((v, j) => v / scale[i] / scale[j])) },
+  )
+  return { ...opt, x: restore(opt.x), gradient: relative(opt.gradient) }
+}
+
 export function estimateNormal(
   model: Model,
   samples: NormalSample[],
@@ -395,11 +422,13 @@ export function estimateNormal(
   {
     mapping,
     refine = false,
+    rescale = false,
     initial = mapping?.initial ?? model.initial,
     metric,
   }: {
     mapping?: Mapping
     refine?: boolean
+    rescale?: boolean
     initial?: number[]
     metric?: Matrix
   } = {},
@@ -432,8 +461,7 @@ export function estimateNormal(
       row.map((v) => v * n),
     )
   }
-  // Errors in loadings and paths propagate to standard errors, z statistics and indirect effects.
-  let opt = minimize(initial, evaluate, { metric, tolerance: 1e-14, iterations: 500 })
+  let opt = minimizeNormal(initial, evaluate, metric, rescale)
   if (!opt.converged || !opt.gradient.every(Number.isFinite))
     throw new Error(
       tx(
@@ -488,7 +516,11 @@ export function fitNormal(
   const count = mapping?.initial.length ?? k
   const df = (groups.length * p * (p + (meanStructure ? 3 : 1))) / 2 - count
   checkDf(df)
-  const { jacobian, independent, ...fit } = estimateNormal(model, samples, n, { mapping, refine })
+  const { jacobian, independent, ...fit } = estimateNormal(model, samples, n, {
+    mapping,
+    refine,
+    rescale: 'initial' in input,
+  })
   const observed = robust || ('fiml' in input && input.fiml)
   const h = zeros(k),
     j = robust ? zeros(k) : undefined
@@ -524,8 +556,10 @@ export function fitNormal(
   const coordinates = jacobian ? { jacobian, vcov: sampling } : undefined
   const vcov = jacobian ? multiply(multiply(jacobian, sampling), transpose(jacobian)) : sampling
   let raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
-  // Near an exact fit, subtracting two total log likelihoods can lose the entire discrepancy.
-  if (df && raw <= 1e-7 * n * p) raw = normalDiscrepancy(samples, fit.fits, raw)
+  // Use the whitened residuals when rounding the two losses can consume the
+  // relative error budget. The one-df tail is especially sensitive near zero.
+  const roundoff = 4 * Number.EPSILON * Math.max(n * p, Math.abs(fit.loss), Math.abs(ctx.saturated))
+  if (df && raw * 1e-12 <= roundoff) raw = normalDiscrepancy(samples, fit.fits, raw)
   // With complete data, means contribute p to the saturated trace. This term
   // already cancels in the comparison with the independence model.
   const fullTrace = meanStructure ? ctx.trace : ctx.trace - p

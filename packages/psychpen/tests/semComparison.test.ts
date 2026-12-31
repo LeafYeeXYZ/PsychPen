@@ -2,6 +2,25 @@ import { compareSem, type SemModel, type SemTerm } from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
 
 import { numericRows } from './datasets'
+import nonlinear from './precision/semNonlinear.json'
+
+it.each(['ML', 'MLR'] as const)('%s 近乎恰好拟合的约束模型保留单自由度检验精度', (estimator) => {
+  const rows = numericRows('HS1939', ['x6', 'x5', 'x9']).map(([x, m, y]) => ({ x, m, y }))
+  const free = {
+    estimator,
+    terms: [
+      { lhs: 'm', op: '~', rhs: 'x', label: 'a' },
+      { lhs: 'y', op: '~', rhs: 'm', label: 'b' },
+      { lhs: 'y', op: '~', rhs: 'x', label: 'c' },
+    ],
+  } as const
+  const { models } = compareSem(rows, [free, { ...free, constraints: { c: 'a*b' } }])
+  const { chi, df, p } = models[1].fit
+  const [expectedChi, expectedP] = nonlinear.near[estimator]
+  expect(df).toBe(1)
+  expect(Math.abs(chi - expectedChi)).toBeLessThanOrEqual(1e-12)
+  expect(Math.abs(p - expectedP)).toBeLessThanOrEqual(1e-12)
+})
 
 function records(names: string[]) {
   return numericRows('bfi', names).map((row) =>
