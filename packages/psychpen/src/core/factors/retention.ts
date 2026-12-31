@@ -5,10 +5,7 @@ import type { FactorInput } from './index.ts'
 import { possibleFactors } from './options.ts'
 import { rotate } from './rotate.ts'
 
-type RetentionInput = Pick<FactorInput, 'columns' | 'extraction'> & {
-  retention?: string[]
-  vssMax?: number
-}
+type RetentionInput = Pick<FactorInput, 'columns' | 'extraction' | 'retention' | 'vssMax'>
 type Spectrum = { values: number[]; vectors: Matrix }
 
 function velicer(r: Matrix, { values: roots, vectors }: Spectrum) {
