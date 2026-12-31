@@ -10,6 +10,19 @@ const calm = ['calm', 'relaxed', 'at.ease']
 const path = { x: 'Speed', m: 'Attention', y: 'Visual' }
 const bootstrap = { B: 1000, seed: 2026 }
 
+const factors = { A: ['x1', 'x2', 'x3'], B: ['x4', 'x5', 'x6'], C: ['x7', 'x8', 'x9'] }
+export const measurementCases = {
+  sample: 'HS1939',
+  cfa: { kind: 'cfa', estimator: 'ML', factors, bootstrap: 100, seed: 2026 },
+  secondOrder: { kind: 'secondOrder', factors, general: 'Higher' },
+  esem: {
+    estimator: 'ML',
+    items: Object.values(factors).flat().slice(0, 8),
+    outcome: 'x9',
+    factors: 3,
+  },
+} as const
+
 export const methodCases = {
   [labels.DESCRIPTION]: {
     sample: 'NeuroCog',

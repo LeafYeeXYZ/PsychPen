@@ -50,7 +50,7 @@ import { reportTables } from '../src/lib/reportMarkdown'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
-import { methodCases, samples } from './fixtures/methods'
+import { measurementCases, methodCases, samples } from './fixtures/methods'
 
 function get<T>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
@@ -134,14 +134,8 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     JSON.stringify(result.models) === JSON.stringify(compareSem(rows, models).models),
     '自定义有序模型的并行结果不一致',
   )
-  const hs = prepareRows((await fixtureSheet(signal, 'HS1939')).rows).data
-  const measurement = {
-    kind: 'cfa',
-    estimator: 'ML',
-    bootstrap: 100,
-    seed: 2026,
-    factors: { A: ['x1', 'x2', 'x3'], B: ['x4', 'x5', 'x6'], C: ['x7', 'x8', 'x9'] },
-  } as const
+  const hs = prepareRows((await fixtureSheet(signal, measurementCases.sample)).rows).data
+  const { cfa: measurement } = measurementCases
   const measure = (s: AbortSignal) =>
     runAdvancedSem(hs, { models: JSON.stringify([measurement]) }, s)
   await cancel(measure)
@@ -151,13 +145,7 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
       JSON.stringify(validity) === JSON.stringify(fitMeasurement(hs, measurement).validity),
     '测量模型信效度重抽样结果不一致',
   )
-  const exploratoryModel = {
-    items: Object.values(measurement.factors).flat().slice(0, 8),
-    outcome: 'x9',
-    factors: 3,
-    rotation: 'biquartimin',
-    estimator: 'ML',
-  } as const
+  const exploratoryModel = { ...measurementCases.esem, rotation: 'biquartimin' } as const
   const rotated = await runAdvancedSem(
     hs,
     { models: JSON.stringify([{ kind: 'esem', ...exploratoryModel }]) },

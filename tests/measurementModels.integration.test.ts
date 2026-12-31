@@ -19,24 +19,19 @@ import { materialize, newStudy } from '../src/lib/records/recipe'
 import { readSteps, writeSteps } from '../src/lib/records/transfer'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
+import { measurementCases } from './fixtures/methods'
 
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 afterEach(() => setLanguage('zh'))
 
-const { cols, data } = await dataset('HS1939')
+const { cols, data } = await dataset(measurementCases.sample)
 const { dataRows: rows, dataCols } = calculate(cols, data)
 const signal = new AbortController().signal
-const factors = { A: ['x1', 'x2', 'x3'], B: ['x4', 'x5', 'x6'], C: ['x7', 'x8', 'x9'] }
+const { cfa, secondOrder } = measurementCases
+const { factors } = cfa
+const esem = { kind: 'esem', ...measurementCases.esem }
 const methods = { U: ['x1', 'x4', 'x7'], V: ['x2', 'x5', 'x8'], W: ['x3', 'x6', 'x9'] }
 const variables = Object.values(factors).flat()
-const cfa = { kind: 'cfa', estimator: 'ML', factors, bootstrap: 100, seed: 2026 }
-const esem = {
-  kind: 'esem',
-  estimator: 'ML',
-  items: variables.slice(0, 8),
-  factors: 3,
-  outcome: 'x9',
-}
 const settings = (spec: object) => ({ models: JSON.stringify([spec]) })
 const method = labels.ADVANCED_SEM
 
@@ -109,11 +104,7 @@ it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行、回放
     '.865',
     zh ? '得分确定性 FD' : 'Score determinacy FD',
   ])
-  await replay(settings({ kind: 'secondOrder', factors, general: 'Higher' }), [
-    'Higher → A',
-    'HTMT',
-    zh ? '二阶 CFA' : 'Second-order CFA',
-  ])
+  await replay(settings(secondOrder), ['Higher → A', 'HTMT', zh ? '二阶 CFA' : 'Second-order CFA'])
   await replay(population('bifactor'), [
     'ωH',
     'ωHS',
