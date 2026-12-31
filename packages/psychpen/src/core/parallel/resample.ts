@@ -28,9 +28,16 @@ export function* resample(
   const total = draws[0].length,
     width = draws.length
   const refit = model.kind === 'sem' ? model.refit : undefined
-  const k = refit?.model.k ?? 0
+  const k = model.kind === 'validity' ? model.parameters : (refit?.model.k ?? 0)
   // A resample can only reuse or omit the original FIML patterns. Each stores a covariance matrix.
-  const extra = refit ? 48 * k * k + 16 * refit.patterns * p * p : 0
+  let extra = refit ? 48 * k * k + 16 * refit.patterns * p * p : 0
+  if (model.kind === 'validity') {
+    // Account for row objects, refit workspaces and ordinal moment covariance panels.
+    const q = model.levels.length
+      ? (p * (p - 1)) / 2 + model.levels.reduce((v, l) => v + l - 1, 0)
+      : 0
+    extra = 64 * p * n + 96 * k * k + 48 * q * q + 8 * Math.min(n, 8192) * q
+  }
   const size = Math.max(1, Math.min(k ? 16 : 64, Math.floor(1024 ** 2 / (4 * n + 8 * width))))
   // The coordinator consumes the original stream. SEM refits also iterate over a
   // dense parameter metric, so even a small sample can justify parallelism.

@@ -1,12 +1,14 @@
 import type { FactorJob } from '../factors/parallel.ts'
 import type { SemJob } from '../latent/bootstrap.ts'
 import type { OrdinalJob } from '../latent/ordinalSample.ts'
+import { type ValidityJob } from '../latent/validityBootstrap.ts'
 import type { ConditionalJob } from '../mediation/conditional.ts'
 import type { MultipleJob } from '../mediation/multiple.ts'
 import type { Fit } from '../profiles.ts'
 
 export type Resampling =
   | SemJob
+  | ValidityJob
   | ({ kind: 'multiple'; columns: Float64Array[] } & Omit<MultipleJob, 'groups' | 'seed' | 'B'>)
   | ({ kind: 'conditional' } & Pick<ConditionalJob, 'columns' | 'first' | 'probes'>)
   | { kind: 'simple'; columns: number[][] }
