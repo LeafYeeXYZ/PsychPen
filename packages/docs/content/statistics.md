@@ -464,7 +464,7 @@ Use the same observed variables, cases, estimator and mean structure for all mod
 
 A [χ² difference test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestLRT.html) requires a nested pair. For example, M2 follows from M1 by imposing one equality. ML uses the likelihood ratio, MLR uses the Satorra–Bentler (2001) correction and WLSMV uses the Satorra (2000) scaled and shifted test. Subtracting the two corrected χ² values gives an invalid test. If nesting cannot be established or the correction is invalid, compare fit indices and examine the constraints.
 
-### Second-order CFA, bifactor and method factors
+#### Second-order CFA, bifactor and method factors
 
 Open **Custom models and diagnostics (SEM) → Build a measurement model**. Choose the model and estimator, then assign items to factors. Click **Generate model**, review **Models (JSON array)** and calculate. Generation replaces the JSON. Analysis and replay use the JSON, so regenerate it after editing the form. Fit one model with a `kind` field at a time.
 
@@ -495,7 +495,7 @@ For example, use the A, C and E scales in **bfi** as three specific factors with
 
 With individual records, request 100–10,000 bootstrap draws for 95% percentile intervals for standardized CR and, where applicable, AVE and HTMT. The model is refitted on each resampled set of complete rows. Check for lost categories, unsuccessful fits, improper or unidentified solutions and undefined statistics. All intervals use the same draws and require at least 90% usable draws.
 
-### ESEM and bifactor-ESEM
+#### ESEM and bifactor-ESEM
 
 In **Custom models and diagnostics (SEM) → Build a measurement model**, select one block of continuous indicators and optionally a separate continuous outcome. ML or MLR fits all loadings and the regression of the outcome on all factors in one model. The outcome contributes to model fit. Only the indicators determine the rotation.
 

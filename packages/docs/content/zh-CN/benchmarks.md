@@ -850,6 +850,17 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
+### 量表开发复核
+
+[四个构造测量模型](../../../psychpen/tests/precision/measurement.py)的 222 项 ML 参数估计和标准误均符合 10⁻¹² 的误差上限，最大误差为 1.81 × 10⁻¹⁴。PsychPen 与 R（lavaan）的最大绝对差为 7.78 × 10⁻⁸。协方差矩阵分别由已知参数的二阶、双因子、方法因子和多特质多方法模型生成。这些复核和以下补充示例均不计入公开基准汇总。
+
+- [ESEM](../../../psychpen/tests/latent/esem.py) 使用八个连续指标和一个结果变量。参考计算将旋转方程纳入加边信息矩阵，核对 Varimax 和 bi-quartimin 旋转后的载荷、回归系数、残差方差及 ML 和 MLR 标准误。
+- [得分信度](../../../psychpen/tests/precision/validity.py)使用已知双因子载荷和残差，分别核对标准化和原始单位下的总分与分量表。区间复核固定 100 组抽样行号，用三指标模型的解析解求 CR 和 AVE，用样本相关求 HTMT。
+- [因子得分与题目诊断](../../../psychpen/benchmarks/precision/factorScores.py)分别使用已知斜交结构和 Varimax 旋转解。[有序题平行分析](../../../psychpen/benchmarks/precision/ordinalParallel.py)使用类别人数相等的二分类题和 R 生成的置换序列。[混合相关矩阵](../../../psychpen/tests/precision/mixedEfa.py)使用两道连续题和两道有序题。
+- 两个 bfi 子样本分别核对 [MAP、EKC 与 VSS](../../../psychpen/tests/precision/retention.py) 和[斜交目标旋转、Tucker 一致性及对齐后的百分位区间](../../../psychpen/tests/rotationReference.mjs)。旋转复核固定 10 次抽样验证计算，实际研究估计区间时请增加抽样次数。
+
+安装[基准依赖](#复核方法)及 R 包 psych、GPArotation 后，从仓库根目录运行 `pnpm run ci:accuracy`，分别以 100 位和 150 位十进制精度复算参考值。再运行 `pnpm run test:lib`，核对 PsychPen 与保存的参考值。
+
 ### 边界测试
 
 [双样本 KS 测试](../../../psychpen/tests/omnibus.test.ts)枚举含并列值的小样本，并核对切换到渐近分布时的结果。两组分别取 1–100 和 14–113 时，用 100 位和 150 位精度计算得到的双侧渐近概率均约为 0.3667210856，与 PsychPen 一致。R 4.6.2 得到 0.3667264439。[方差比检验](../../../psychpen/tests/parametric.test.ts)用 F(1, 1) 的解析解核对置信区间上限。上述构造样本不计入公开数据汇总。

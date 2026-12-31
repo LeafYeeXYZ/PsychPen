@@ -850,6 +850,17 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
+### Scale development checks
+
+All 222 ML parameter estimates and standard errors passed the 10⁻¹² limit on [four constructed measurement models](../../psychpen/tests/precision/measurement.py). The largest error was 1.81 × 10⁻¹⁴. The largest absolute difference between PsychPen and R (lavaan) was 7.78 × 10⁻⁸. Each covariance matrix comes from a known second-order, bifactor, method factor or multitrait–multimethod model. These checks and the additional examples below are separate from the public benchmark totals.
+
+- [ESEM](../../psychpen/tests/latent/esem.py) uses eight continuous indicators and one outcome. The reference imposes the rotation equations in a bordered information matrix to check rotated loadings, regression slopes, residual variances and ML and MLR standard errors under Varimax and bi-quartimin.
+- [Score reliability](../../psychpen/tests/precision/validity.py) uses known bifactor loadings and residuals for standardized and raw sums. The interval checks use 100 fixed sets of row indices and analytic three-indicator solutions for CR and AVE, plus sample correlations for HTMT.
+- [Factor scores and item diagnostics](../../psychpen/benchmarks/precision/factorScores.py) use a known oblique structure and a Varimax solution, respectively. [Ordinal parallel analysis](../../psychpen/benchmarks/precision/ordinalParallel.py) uses balanced binary items and permutations from R. [Mixed correlations](../../psychpen/tests/precision/mixedEfa.py) use two continuous and two ordinal items.
+- Two separate bfi subsets check [MAP, EKC and VSS](../../psychpen/tests/precision/retention.py) and [oblique target rotation, Tucker congruence and aligned percentile intervals](../../psychpen/tests/rotationReference.mjs). The rotation check uses ten fixed draws to verify the calculation. Use more draws when estimating intervals for a study.
+
+Install the [benchmark dependencies](#reproduction) and the R packages psych and GPArotation. Run `pnpm run ci:accuracy` from the repository root to recompute the references at 100 and 150 decimal digits. Run `pnpm run test:lib` to compare PsychPen with the saved references.
+
 ### Edge cases
 
 The [two-sample K–S tests](../../psychpen/tests/omnibus.test.ts) enumerate small samples with ties and check the switch to the limiting distribution. For 1–100 versus 14–113, the two-sided limiting probability rounds to 0.3667210856 at both 100 and 150 digits, matching PsychPen. R 4.6.2 returns 0.3667264439. The [variance-ratio tests](../../psychpen/tests/parametric.test.ts) check the upper confidence limit against a closed form for F(1, 1). These constructed samples are excluded from public totals.

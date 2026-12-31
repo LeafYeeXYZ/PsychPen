@@ -120,7 +120,7 @@ README 只统计公开数据。构造用例在[基准文档](benchmarks.md)中�
 
 - 日常开发只运行相关测试。优化性能时用 `pnpm run ci:bench Factorial` 等命令，与上一发布版交替比较 7 轮耗时。脚本通过 Git 和 tar 加载旧版，可用 `BENCH_BASE` 指定其他可信的本地版本。增幅超过中位绝对偏差时，按下文的耗时标准复核。BIG5 仅在指定 `WLSMVBig5`、`LPABig5` 或 `BIG5` 时运行。
 - [更新公开计时](benchmarks.md#更新计时)时，默认只重测 PsychPen。公共代码修改后，覆盖所有受影响的用例。新增用例或对照条件变化时，对受影响的用例用 `--full` 重测三个引擎。大版本发布前重测全部用例。
-- 数值结果变化时，重建独立参考值。安装[基准依赖](benchmarks.md#复核方法)，包括 mpmath 和 R 包 carData、car、afex、emmeans。用 `pnpm run ci:accuracy` 核对 BIG5 以外的参考文件和多因素方差分析边界用例。BIG5 按[单独的复核步骤](benchmarks.md#复核-big5)检查。同步双语表格、图表和 README 汇总后运行 `pnpm run test:docs`。
+- 数值结果变化时，重建独立参考值。安装[基准依赖](benchmarks.md#复核方法)，包括 mpmath 和 R 包 carData、car、afex、emmeans、psych、GPArotation。用 `pnpm run ci:accuracy` 核对 BIG5 以外的参考文件、多因素方差分析边界用例及[量表开发模型](benchmarks.md#量表开发复核)。BIG5 按[单独的复核步骤](benchmarks.md#复核-big5)检查。同步双语表格、图表和 README 汇总后运行 `pnpm run test:docs`。
 
 ### 数值精度与性能
 
