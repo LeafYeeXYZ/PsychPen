@@ -38,7 +38,7 @@ In the [web app](https://psychpen.leaf.place), import your own data or choose fr
 
 ## Performance
 
-After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **113×** over webR.
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.3×** over R and **122×** over webR.
 
 ![Times per call for eight analyses, with ratios relative to PsychPen](readme/en/performance.svg)
 

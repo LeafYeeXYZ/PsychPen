@@ -38,7 +38,7 @@ console.table(loadings)
 
 ## 性能
 
-在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **113 倍**。
+在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.3 倍**和 **122 倍**。
 
 ![八组统计分析的单次耗时与相对 PsychPen 的耗时倍数](readme/performance.svg)
 

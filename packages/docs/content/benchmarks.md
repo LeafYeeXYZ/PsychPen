@@ -2,7 +2,7 @@
 
 # Performance and numerical accuracy
 
-After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **113×** over webR.
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.3×** over R and **122×** over webR.
 
 PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 tests** with default settings and **78** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **87.11%** and **88.43%**, respectively.
 
@@ -599,102 +599,102 @@ Differences use the units of the original statistic. The [first 94 tests](../../
 
 | Method · dataset                               |      N | Speed vs R | Speed vs webR |           ΔR |
 | ---------------------------------------------- | -----: | ---------: | ------------: | -----------: |
-| Descriptive statistics · Vocab                 | 30,351 |        43× |          113× | 2.98 × 10⁻¹⁴ |
-| Extended descriptives · NeuroCog               |    242 |      14.3× |          101× | 7.11 × 10⁻¹⁵ |
-| Box plot · VerbAgg                             |    316 |      26.8× |          175× |            0 |
-| Normal Q–Q plot · VerbAgg                      |    316 |      13.8× |         78.1× |    4 × 10⁻¹⁵ |
-| 1D K-means · Vocab                             | 30,351 |      7.18× |         40.5× |            0 |
-| Goodness of fit · NeuroCog                     |    242 |      21.6× |          109× | 1.42 × 10⁻¹⁴ |
-| Independence · NeuroCog                        |    242 |        58× |          313× |    5 × 10⁻¹⁶ |
-| Fisher’s exact test · VerbAgg                  |    316 |       295× |         1940× | 2.22 × 10⁻¹⁶ |
-| Exact binomial test · NeuroCog                 |    242 |      11.8× |         61.8× | 1.11 × 10⁻¹⁶ |
-| Two proportions · VerbAgg                      |    316 |       216× |         1220× | 1.11 × 10⁻¹⁶ |
-| McNemar’s test · schizophrenia2                |     38 |       345× |         1760× | 3.39 × 10⁻²⁰ |
-| One-sample t · sat.act                         |    687 |      14.9× |          116× | 2.84 × 10⁻¹⁴ |
+| Descriptive statistics · Vocab                 | 30,351 |      42.5× |          112× | 2.98 × 10⁻¹⁴ |
+| Extended descriptives · NeuroCog               |    242 |      14.9× |          105× | 7.11 × 10⁻¹⁵ |
+| Box plot · VerbAgg                             |    316 |      19.1× |          125× |            0 |
+| Normal Q–Q plot · VerbAgg                      |    316 |      13.6× |         77.4× |    4 × 10⁻¹⁵ |
+| 1D K-means · Vocab                             | 30,351 |       6.8× |         38.3× |            0 |
+| Goodness of fit · NeuroCog                     |    242 |      24.6× |          124× | 1.42 × 10⁻¹⁴ |
+| Independence · NeuroCog                        |    242 |      58.3× |          315× |    5 × 10⁻¹⁶ |
+| Fisher’s exact test · VerbAgg                  |    316 |       294× |         1940× | 2.22 × 10⁻¹⁶ |
+| Exact binomial test · NeuroCog                 |    242 |      10.8× |         56.1× | 1.11 × 10⁻¹⁶ |
+| Two proportions · VerbAgg                      |    316 |       213× |         1210× | 1.11 × 10⁻¹⁶ |
+| McNemar’s test · schizophrenia2                |     38 |       343× |         1750× | 3.39 × 10⁻²⁰ |
+| One-sample t · sat.act                         |    687 |      14.4× |          112× | 2.84 × 10⁻¹⁴ |
 | Student’s t · NeuroCog                         |    242 |      19.8× |          136× | 3.02 × 10⁻¹⁴ |
-| Paired t · VocabGrowth                         |     64 |      22.9× |          144× | 2.22 × 10⁻¹⁶ |
-| Welch’s t · NeuroCog                           |    242 |      22.3× |          158× | 3.02 × 10⁻¹⁴ |
-| One-sample Z · NeuroCog                        |    242 |      2.86× |         12.8× | 1.07 × 10⁻¹⁴ |
-| Independent-samples Z · NeuroCog               |    242 |      3.75× |         20.7× | 3.02 × 10⁻¹⁴ |
-| One variance · NeuroCog                        |    242 |       5.2× |         35.1× | 2.27 × 10⁻¹³ |
-| Variance ratio F · NeuroCog                    |    242 |      9.44× |         57.9× | 7.77 × 10⁻¹⁶ |
-| Mood’s median test · NeuroCog                  |    242 |      17.1× |         98.2× | 1.16 × 10⁻²³ |
-| Cochran’s Q · ADHD_df                          |    355 |      2580× |        16000× | 6.47 × 10⁻³² |
-| Two-sample K–S · NeuroCog                      |    242 |      21.6× |          128× | 2.78 × 10⁻¹⁶ |
-| Mann–Whitney U · NeuroCog                      |    242 |      60.5× |          219× | 1.03 × 10⁻¹⁶ |
-| Sign test · WordMemory                         |     10 |      16.4× |         96.8× | 1.11 × 10⁻¹⁶ |
-| Wilcoxon signed rank · WordMemory              |     10 |      30.6× |          182× |            0 |
-| Kruskal–Wallis · NeuroCog                      |    242 |      39.2× |          147× | 1.35 × 10⁻¹³ |
-| Friedman test · VocabGrowth                    |     64 |       991× |         5820× | 1.43 × 10⁻³⁵ |
-| Paired t sample size · VocabGrowth             |     64 |      19.9× |          109× | 1.12 × 10⁻¹³ |
-| Shapiro–Wilk · sat.act                         |    687 |      4.53× |         19.9× | 4.85 × 10⁻²⁷ |
-| Lilliefors · sat.act                           |    687 |      5.65× |         28.5× | 3.11 × 10⁻¹⁵ |
-| Skewness & kurtosis · sat.act                  |    687 |      7.37× |         57.8× | 1.02 × 10⁻¹³ |
-| Levene’s test · NeuroCog                       |    242 |      13.9× |         77.5× | 6.11 × 10⁻¹⁶ |
-| One-way ANOVA · NeuroCog                       |    242 |      17.1× |          114× | 1.35 × 10⁻¹³ |
-| Welch ANOVA · NeuroCog                         |    242 |      88.1× |          580× | 1.42 × 10⁻¹³ |
-| Repeated measures · VocabGrowth                |     64 |       300× |          880× | 1.56 × 10⁻¹³ |
-| Two-way ANOVA · NeuroCog                       |    242 |        29× |          175× | 1.49 × 10⁻¹³ |
-| Two-way ANOVA · MockJury                       |    114 |      44.5× |          263× | 4.02 × 10⁻¹⁴ |
-| Factorial ANOVA · HS1939                       |    300 |      10.8× |          114× | 1.14 × 10⁻¹¹ |
-| Factorial repeated-measures ANOVA · WordMemory |     10 |      67.2× |          339× | 1.36 × 10⁻¹² |
-| Mixed ANOVA · anorexia                         |     72 |      88.2× |          528× | 3.91 × 10⁻¹⁴ |
-| ANCOVA · anorexia                              |     72 |      35.6× |          224× | 2.66 × 10⁻¹⁵ |
-| MANOVA · NeuroCog                              |    242 |      17.6× |         90.2× | 3.38 × 10⁻¹⁴ |
-| MANOVA · AddHealth                             |  4,344 |      2.68× |          8.1× | 5.04 × 10⁻¹³ |
-| Tukey HSD · Friendly                           |     30 |       317× |          991× | 6.73 × 10⁻¹¹ |
-| Games–Howell · Friendly                        |     30 |       558× |         1080× |  1.17 × 10⁻⁷ |
-| Holm & BH · Friendly                           |     30 |      48.7× |          332× | 6.94 × 10⁻¹⁶ |
-| Point-biserial correlation · NeuroCog          |    242 |      10.8× |         69.7× | 2.22 × 10⁻¹⁶ |
-| Phi coefficient · VerbAgg                      |    316 |      76.5× |          542× | 2.22 × 10⁻¹⁶ |
-| Kendall’s W · sleep_disorder_df                |     82 |      22.5× |          105× | 2.63 × 10⁻²⁸ |
+| Paired t · VocabGrowth                         |     64 |      22.1× |          139× | 2.22 × 10⁻¹⁶ |
+| Welch’s t · NeuroCog                           |    242 |      21.8× |          155× | 3.02 × 10⁻¹⁴ |
+| One-sample Z · NeuroCog                        |    242 |      7.97× |         35.8× | 1.07 × 10⁻¹⁴ |
+| Independent-samples Z · NeuroCog               |    242 |      9.85× |         54.4× | 3.02 × 10⁻¹⁴ |
+| One variance · NeuroCog                        |    242 |      5.52× |         37.2× | 2.27 × 10⁻¹³ |
+| Variance ratio F · NeuroCog                    |    242 |        11× |         67.2× | 7.77 × 10⁻¹⁶ |
+| Mood’s median test · NeuroCog                  |    242 |      16.8× |         96.3× | 1.16 × 10⁻²³ |
+| Cochran’s Q · ADHD_df                          |    355 |      1980× |        12300× | 6.47 × 10⁻³² |
+| Two-sample K–S · NeuroCog                      |    242 |      20.9× |          124× | 2.78 × 10⁻¹⁶ |
+| Mann–Whitney U · NeuroCog                      |    242 |      61.6× |          223× | 1.03 × 10⁻¹⁶ |
+| Sign test · WordMemory                         |     10 |      16.4× |         96.9× | 1.11 × 10⁻¹⁶ |
+| Wilcoxon signed rank · WordMemory              |     10 |      30.8× |          183× |            0 |
+| Kruskal–Wallis · NeuroCog                      |    242 |      39.3× |          147× | 1.35 × 10⁻¹³ |
+| Friedman test · VocabGrowth                    |     64 |      1000× |         5880× | 1.43 × 10⁻³⁵ |
+| Paired t sample size · VocabGrowth             |     64 |        19× |          104× | 1.12 × 10⁻¹³ |
+| Shapiro–Wilk · sat.act                         |    687 |      4.89× |         21.4× | 4.85 × 10⁻²⁷ |
+| Lilliefors · sat.act                           |    687 |      5.69× |         28.7× | 3.11 × 10⁻¹⁵ |
+| Skewness & kurtosis · sat.act                  |    687 |      6.12× |           48× | 1.02 × 10⁻¹³ |
+| Levene’s test · NeuroCog                       |    242 |      16.4× |         91.8× | 6.11 × 10⁻¹⁶ |
+| One-way ANOVA · NeuroCog                       |    242 |      25.9× |          173× | 1.35 × 10⁻¹³ |
+| Welch ANOVA · NeuroCog                         |    242 |      66.1× |          435× | 1.42 × 10⁻¹³ |
+| Repeated measures · VocabGrowth                |     64 |       227× |          666× | 1.56 × 10⁻¹³ |
+| Two-way ANOVA · NeuroCog                       |    242 |      41.1× |          248× | 1.49 × 10⁻¹³ |
+| Two-way ANOVA · MockJury                       |    114 |      55.3× |          328× | 4.02 × 10⁻¹⁴ |
+| Factorial ANOVA · HS1939                       |    300 |      11.7× |          124× | 1.14 × 10⁻¹¹ |
+| Factorial repeated-measures ANOVA · WordMemory |     10 |      64.6× |          326× | 1.36 × 10⁻¹² |
+| Mixed ANOVA · anorexia                         |     72 |      96.3× |          577× | 3.91 × 10⁻¹⁴ |
+| ANCOVA · anorexia                              |     72 |      39.2× |          247× | 2.66 × 10⁻¹⁵ |
+| MANOVA · NeuroCog                              |    242 |      19.7× |          101× | 3.38 × 10⁻¹⁴ |
+| MANOVA · AddHealth                             |  4,344 |      4.46× |         13.5× | 5.04 × 10⁻¹³ |
+| Tukey HSD · Friendly                           |     30 |       367× |         1150× | 6.73 × 10⁻¹¹ |
+| Games–Howell · Friendly                        |     30 |       529× |         1030× |  1.17 × 10⁻⁷ |
+| Holm & BH · Friendly                           |     30 |      47.6× |          325× | 6.94 × 10⁻¹⁶ |
+| Point-biserial correlation · NeuroCog          |    242 |      10.9× |         70.4× | 2.22 × 10⁻¹⁶ |
+| Phi coefficient · VerbAgg                      |    316 |      54.2× |          384× | 2.22 × 10⁻¹⁶ |
+| Kendall’s W · sleep_disorder_df                |     82 |      24.1× |          112× | 2.63 × 10⁻²⁸ |
 | Pearson · sat.act                              |    687 |      19.4× |          154× | 3.55 × 10⁻¹⁵ |
-| Pearson · Vocab                                | 30,351 |      4.39× |         72.5× |  5.3 × 10⁻¹² |
-| Kendall’s τ-b · NeuroCog                       |    242 |      6.94× |         45.5× | 3.44 × 10⁻⁴⁰ |
-| Spearman · sat.act                             |    687 |      5.91× |         31.8× | 1.11 × 10⁻⁸⁴ |
-| Spearman · Vocab                               | 30,351 |      14.3× |         33.1× | 5.55 × 10⁻¹⁷ |
-| Partial correlation · sat.act                  |    687 |      7.22× |         36.9× | 7.11 × 10⁻¹⁵ |
+| Pearson · Vocab                                | 30,351 |      4.38× |         72.3× |  5.3 × 10⁻¹² |
+| Kendall’s τ-b · NeuroCog                       |    242 |      10.3× |         67.8× | 3.44 × 10⁻⁴⁰ |
+| Spearman · sat.act                             |    687 |      5.99× |         32.2× | 1.11 × 10⁻⁸⁴ |
+| Spearman · Vocab                               | 30,351 |      14.8× |         34.2× | 5.55 × 10⁻¹⁷ |
+| Partial correlation · sat.act                  |    687 |      7.38× |         37.7× | 7.11 × 10⁻¹⁵ |
 | Independent correlations · sat.act             |    687 |      11.9× |          109× | 4.73 × 10⁻¹⁴ |
-| Simple regression · Vocab                      | 30,351 |      22.6× |         70.4× | 1.36 × 10⁻¹² |
-| Multiple regression · sat.act                  |    687 |      7.68× |           36× | 1.78 × 10⁻¹⁵ |
-| Quadratic trend · StressAnxiety                |    166 |      29.8× |          151× | 4.44 × 10⁻¹⁶ |
-| Forward selection · sat.act                    |    687 |      11.6× |         57.1× | 7.11 × 10⁻¹⁵ |
-| Blockwise regression · sat.act                 |    687 |      17.5× |         90.3× | 1.14 × 10⁻¹³ |
-| Binary logistic · NeuroCog                     |    242 |      11.9× |         49.5× |  2.35 × 10⁻⁵ |
-| Ordinal logistic · bfi                         |  2,694 |      13.3× |         43.5× |  1.13 × 10⁻⁵ |
-| Multinomial logistic · NeuroCog                |    242 |      3.77× |         8.81× |  7.02 × 10⁻⁶ |
-| ROC curve · NeuroCog                           |    242 |      21.9× |          164× | 2.22 × 10⁻¹⁵ |
-| Random intercept · MathAchieve                 |  7,185 |      33.9× |         62.5× | 7.28 × 10⁻¹² |
-| Random slope · sleepstudy                      |    180 |      80.8× |          273× |       0.0104 |
-| Simple mediation · NeuroCog                    |    242 |      36.2× |          188× | 5.55 × 10⁻¹⁶ |
-| Parallel mediation · NeuroCog                  |    242 |      18.6× |         72.9× | 8.33 × 10⁻¹⁷ |
-| Moderation · NeuroCog                          |    242 |      4.95× |         26.2× | 1.94 × 10⁻¹⁵ |
-| Moderated mediation · Garcia                   |    129 |      12.6× |         48.7× | 2.22 × 10⁻¹⁵ |
-| ICC · VocabGrowth                              |     64 |       135× |          365× | 1.11 × 10⁻¹⁶ |
-| ICC · sleep_disorder_df                        |     82 |       153× |          368× | 5.55 × 10⁻¹⁶ |
-| Cohen’s κ · schizophrenia2                     |     38 |      59.6× |          303× | 5.55 × 10⁻¹⁷ |
-| Weighted κ · SexualFun                         |     91 |      36.1× |          173× | 2.22 × 10⁻¹⁶ |
-| Item analysis · bfi                            |  2,694 |      2.77× |         83.9× | 1.33 × 10⁻¹⁴ |
-| Reverse scoring & item analysis · small.msq    |    197 |      7.21× |         65.8× | 2.22 × 10⁻¹⁵ |
-| Test–retest · VocabGrowth                      |     64 |      20.9× |          185× | 2.22 × 10⁻¹⁶ |
-| Split-half · bfi                               |  2,694 |      2.56× |         82.4× | 2.66 × 10⁻¹⁵ |
-| Cronbach’s α · bfi                             |  2,694 |      1.52× |         68.4× | 1.89 × 10⁻¹⁵ |
-| Binary items, Cronbach’s α · ADHD_df           |    355 |      3.15× |          138× |            0 |
+| Simple regression · Vocab                      | 30,351 |      22.7× |         70.7× | 1.36 × 10⁻¹² |
+| Multiple regression · sat.act                  |    687 |      8.08× |           38× | 1.78 × 10⁻¹⁵ |
+| Quadratic trend · StressAnxiety                |    166 |      30.3× |          154× | 4.44 × 10⁻¹⁶ |
+| Forward selection · sat.act                    |    687 |      12.1× |         59.5× | 7.11 × 10⁻¹⁵ |
+| Blockwise regression · sat.act                 |    687 |        18× |         93.1× | 1.14 × 10⁻¹³ |
+| Binary logistic · NeuroCog                     |    242 |      11.8× |         49.2× |  2.35 × 10⁻⁵ |
+| Ordinal logistic · bfi                         |  2,694 |      13.6× |         44.5× |  1.13 × 10⁻⁵ |
+| Multinomial logistic · NeuroCog                |    242 |      3.73× |          8.7× |  7.02 × 10⁻⁶ |
+| ROC curve · NeuroCog                           |    242 |      22.2× |          166× | 2.22 × 10⁻¹⁵ |
+| Random intercept · MathAchieve                 |  7,185 |      38.4× |         70.7× | 7.28 × 10⁻¹² |
+| Random slope · sleepstudy                      |    180 |      82.2× |          278× |       0.0104 |
+| Simple mediation · NeuroCog                    |    242 |      37.4× |          193× | 5.55 × 10⁻¹⁶ |
+| Parallel mediation · NeuroCog                  |    242 |      19.2× |         75.2× | 8.33 × 10⁻¹⁷ |
+| Moderation · NeuroCog                          |    242 |      4.97× |         26.4× | 1.94 × 10⁻¹⁵ |
+| Moderated mediation · Garcia                   |    129 |      13.8× |         53.1× | 2.22 × 10⁻¹⁵ |
+| ICC · VocabGrowth                              |     64 |       136× |          370× | 1.11 × 10⁻¹⁶ |
+| ICC · sleep_disorder_df                        |     82 |       156× |          375× | 5.55 × 10⁻¹⁶ |
+| Cohen’s κ · schizophrenia2                     |     38 |        59× |          299× | 5.55 × 10⁻¹⁷ |
+| Weighted κ · SexualFun                         |     91 |      37.3× |          179× | 2.22 × 10⁻¹⁶ |
+| Item analysis · bfi                            |  2,694 |      3.15× |         95.5× | 1.33 × 10⁻¹⁴ |
+| Reverse scoring & item analysis · small.msq    |    197 |      7.12× |           65× | 2.22 × 10⁻¹⁵ |
+| Test–retest · VocabGrowth                      |     64 |      20.8× |          184× | 2.22 × 10⁻¹⁶ |
+| Split-half · bfi                               |  2,694 |      2.55× |         82.3× | 2.66 × 10⁻¹⁵ |
+| Cronbach’s α · bfi                             |  2,694 |      1.52× |         68.2× | 1.89 × 10⁻¹⁵ |
+| Binary items, Cronbach’s α · ADHD_df           |    355 |      3.22× |          141× |            0 |
 | McDonald’s ω · bfi                             |  2,694 |      1.69× |         26.7× |  8.85 × 10⁻⁸ |
-| EFA · bfi                                      |  2,694 |      1.96× |         13.8× |  7.67 × 10⁻⁷ |
-| CFA (ML) · HS1939                              |    301 |      36.3× |          138× |  6.29 × 10⁻⁷ |
-| CFA (MLR) · HS1939                             |    301 |      29.4× |          106× |  9.52 × 10⁻⁶ |
-| CFA (FIML) · bfi                               |  2,800 |      35.2× |          138× |  2.91 × 10⁻⁵ |
-| CFA (WLSMV) · bfi                              |  2,694 |      45.2× |          145× |  3.83 × 10⁻⁶ |
-| Path analysis · NeuroCog                       |    242 |       247× |         1040× | 8.88 × 10⁻¹⁶ |
-| Latent mediation A→B→C · HS1939                |    301 |      30.3× |          126× |  3.35 × 10⁻⁶ |
-| Latent mediation A→C→B · HS1939                |    301 |      37.3× |          154× |  8.69 × 10⁻⁷ |
-| Serial mediation (cognition) · NeuroCog        |    242 |       204× |          900× | 5.12 × 10⁻¹³ |
-| Serial mediation (vocabulary) · VocabGrowth    |     64 |       319× |         1230× | 1.99 × 10⁻¹³ |
-| Multigroup paths · NeuroCog                    |    242 |       279× |         1120× | 7.59 × 10⁻¹³ |
-| Latent profiles · NeuroCog                     |    242 |      7.27× |           37× |  4.83 × 10⁻⁸ |
-| CFA (WLSMV) · BIG5                             | 19,718 |      15.5× |         28.9× |      0.00178 |
-| Latent profiles · BIG5                         | 19,718 |      4.14× |         9.72× |  3.62 × 10⁻⁶ |
+| EFA · bfi                                      |  2,694 |      3.22× |         22.6× |  7.67 × 10⁻⁷ |
+| CFA (ML) · HS1939                              |    301 |      34.4× |          131× |  6.29 × 10⁻⁷ |
+| CFA (MLR) · HS1939                             |    301 |      33.5× |          121× |  9.52 × 10⁻⁶ |
+| CFA (FIML) · bfi                               |  2,800 |      73.8× |          290× |  2.91 × 10⁻⁵ |
+| CFA (WLSMV) · bfi                              |  2,694 |      41.8× |          134× |  3.83 × 10⁻⁶ |
+| Path analysis · NeuroCog                       |    242 |       246× |         1040× | 8.88 × 10⁻¹⁶ |
+| Latent mediation A→B→C · HS1939                |    301 |      30.8× |          128× |  3.35 × 10⁻⁶ |
+| Latent mediation A→C→B · HS1939                |    301 |      37.9× |          156× |  8.69 × 10⁻⁷ |
+| Serial mediation (cognition) · NeuroCog        |    242 |       202× |          891× | 5.12 × 10⁻¹³ |
+| Serial mediation (vocabulary) · VocabGrowth    |     64 |       317× |         1230× | 1.99 × 10⁻¹³ |
+| Multigroup paths · NeuroCog                    |    242 |       284× |         1140× | 7.59 × 10⁻¹³ |
+| Latent profiles · NeuroCog                     |    242 |      7.33× |         37.3× |  4.83 × 10⁻⁸ |
+| CFA (WLSMV) · BIG5                             | 19,718 |      16.1× |         30.1× |      0.00178 |
+| Latent profiles · BIG5                         | 19,718 |       4.2× |         9.85× |  3.62 × 10⁻⁶ |
 
 ## Data and models
 
