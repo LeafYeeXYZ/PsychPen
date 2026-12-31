@@ -2,14 +2,23 @@
 
 ## Web app
 
-1. Select **Import data** or drag a file onto the home page. To try one of the [22 public datasets](benchmarks.md#data-and-models), select **Public datasets** and click a row.
-2. In **Variables**, check column names, missing values and group codes. Apply any scoring rules or filters here.
-3. In **Statistics**, choose a method, select the variables and click **Calculate**. Check the sample size and variable order in the report.
-4. In **Analysis history**, select the results to include and choose **Build report** to export Word or Markdown.
+On the [home page](data.md), select **Import data** or **Public datasets** to open a dataset. You can use [Tools](tools.md) to plan sample sizes or convert between test statistics and p-values without loading data.
+
+- [Variables](variables.md) lets you transform variables, define missing values and impute missing data.
+- [Statistics](statistics.md) lets you choose and run an analysis.
+- [Plots](plots.md) lets you create scatterplots, distribution charts, composition charts and more.
+
+In Analysis history, you can [build a report](reports.md#build-a-report) from statistical results and plots and export it as Word or Markdown.
+
+## AI assistant
+
+Use the built-in [AI assistant](assistant.md) to prepare data, run statistical analyses, create plots and interpret results through conversation.
+
+PsychPen plans to support [WebMCP](https://webmachinelearning.github.io/webmcp/) so external agents can use its features.
 
 ## Statistics library
 
-PsychPen uses ES modules. It runs in Node.js 20+ or a browser with ES2023 support. PsychPen can use WebAssembly SIMD for correlation matrices, regression, ANOVA, factor analysis, mixed models, structural equation models, latent profile analysis and bootstrap resampling. It falls back to JavaScript automatically.
+PsychPen uses ES modules and runs in Node.js 20+ or browsers that support ES2023. Some methods use WebAssembly SIMD for acceleration and fall back to JavaScript automatically.
 
 ```sh
 npm install psychpen
@@ -22,6 +31,6 @@ const { mean, sd } = describe([72, 78, 84])
 console.log(mean, sd)
 ```
 
-Import common functions directly from [`psychpen`](https://psychpen.leaf.place/docs/api/modules/psychpen/). See the [API reference](https://psychpen.leaf.place/docs/api/) for module paths, parameters and return values.
+All public APIs have documentation comments. See the [API reference](https://psychpen.leaf.place/docs/api/).
 
 [Software citation](../../../README.md#citation)

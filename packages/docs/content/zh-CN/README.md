@@ -2,14 +2,23 @@
 
 ## 网页应用
 
-1. 点击「导入数据」选择文件，或把文件拖到首页。也可点击「公开数据集」，在 [22 份数据](benchmarks.md#数据与模型)中选择要加载的一份。
-2. 在「变量」里核对列名、缺失值和分组编码。需要计分或筛选时，先在这里处理。
-3. 打开「统计」选择方法，指定变量和参数，点击「计算」。查看报告时先核对有效样本量和变量顺序。
-4. 在「分析记录」里勾选要保留的结果，点击「编排报告」导出 Word 或 Markdown。
+进入[应用主页](data.md)后，点击「导入数据」或「公开数据集」可在 PsychPen 打开数据；未导入数据时也可在「[工具](tools.md)」页使用样本量计算、统计量-显著性互转等工具。
+
+- 「[变量](variables.md)」页可进行变量转换、缺失值定义和插补等数据操作。
+- 「[统计](statistics.md)」页可选择需要的统计方法进行计算。
+- 「[绘图](plots.md)」页可绘制散点图、分布图、构成图等统计图表。
+
+统计和绘图结果会进入分析记录中，可在其中[编排报告](reports.md#编排报告)并导出 Word 或 Markdown。
+
+## AI 助手
+
+网页应用内置 [AI 助手](assistant.md)，可用对话的方式操作 PsychPen 进行数据处理、统计分析和图表绘制操作，并对结果进行解读。
+
+未来 PsychPen 还将提供 [WebMCP](https://webmachinelearning.github.io/webmcp/) 支持，方便外部 Agent 调用 PsychPen 的各项能力。
 
 ## 统计库
 
-PsychPen 使用 ES 模块，可在 Node.js 20 及以上版本或兼容 ES2023 的浏览器中运行。相关矩阵、回归、方差分析、因子分析、混合模型、结构方程模型、潜在剖面分析和 Bootstrap 可使用 WebAssembly SIMD 加速。不支持时自动使用 JavaScript。
+PsychPen 使用 ES 模块，可在 Node.js 20 及以上版本或兼容 ES2023 的浏览器中运行。部分统计方法使用 WebAssembly SIMD 加速，不支持时自动降级到 JavaScript。
 
 ```sh
 npm install psychpen
@@ -22,4 +31,4 @@ const { mean, sd } = describe([72, 78, 84])
 console.log(mean, sd)
 ```
 
-常用函数可直接从 [`psychpen`](https://psychpen.leaf.place/docs/zh-CN/api/modules/psychpen/) 导入。各模块的导入路径、参数和返回值见 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
+所有 API 都拥有完整的文档注释，详见 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
