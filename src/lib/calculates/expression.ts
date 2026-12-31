@@ -6,7 +6,7 @@ import { tx } from '../locale'
 type Value = string | number | boolean | undefined | null
 type Evaluate = (row: DataRow) => Value
 
-const summaries = ['min', 'max', 'mean', 'mode', 'std', 'q1', 'q2', 'q3'] as const
+export const expressionSummaries = ['min', 'max', 'mean', 'mode', 'std', 'q1', 'q2', 'q3'] as const
 const mathFunctions: Record<string, (...args: number[]) => number> = {
   abs: Math.abs,
   sqrt: Math.sqrt,
@@ -182,7 +182,7 @@ export function compileExpression(expression: string, variables: Variable[], ran
           const args = node.arguments.map(build)
           return (row) => mathFunctions[name](...args.map((arg) => Number(arg(row))))
         }
-        const key = summaries.find(
+        const key = expressionSummaries.find(
           (k) => node.callee.type === 'Identifier' && k === node.callee.name,
         )
         const param = node.arguments[0]

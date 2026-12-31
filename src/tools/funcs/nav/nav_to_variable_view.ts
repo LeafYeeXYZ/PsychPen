@@ -30,8 +30,8 @@ export const nav_to_variable_view_desc: Map<VARIABLE_SUB_PAGES_LABELS, () => str
     VARIABLE_SUB_PAGES_LABELS.SCALE,
     () =>
       tx(
-        '选择题目和反向题、量程、缺失编码与最低有效题数，核对预览后生成计分列。',
-        'Select items and reverse scoring. Set the scale range, missing codes and minimum valid count. Check the preview and save the score column.',
+        '选择题目和反向题，设置量程、缺失编码与最低有效题数，核对预览后生成计分列。计分使用筛选前未插值的源题，先排除缺失再反向。',
+        'Select items and reverse scoring. Set the scale range, missing codes and minimum valid count. Check the preview and save the score column. Scoring uses source items before filtering or imputation and excludes missing values before reverse scoring.',
       ),
   ],
   [

@@ -106,7 +106,7 @@ function summarize(col: Variable, filteredRows?: DataRow[]) {
 export const variableInfo = defineTool(
   Funcs.GET_VARIABLE_INFO,
   '查看变量摘要',
-  '查找变量表中的筛选前摘要和处理设置。应用筛选后，afterFilter 单列出筛选后的有效、缺失和唯一值数。query 是列名中的文字，不区分大小写。按 nextOffset 翻页。不会返回原始行。',
+  '查找变量表中的筛选前摘要和处理设置。众数并列取最小值，多个观测值互异时无众数。afterFilter 给出筛选后的有效、缺失和唯一值数。query 是列名中的文字，不区分大小写。按 nextOffset 翻页。不会返回原始行。',
   z.strictObject({
     query: z.string().optional(),
     offset: z.number().int().nonnegative().optional(),

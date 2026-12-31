@@ -15,7 +15,7 @@ export const clusterTools = [
   analysis(
     Funcs.MULTILEVEL_MODEL,
     methods.MULTILEVEL_MODEL,
-    '连续因变量 y，按 cluster 聚类。只填二者拟合零模型。within 为一层数值预测，between 为二层数值预测，group 为二层分类变量。decompose 分解组内偏差及组均值。slope 指定一个 within 变量。跨层交互同时给 interaction（一层）和 moderator（二层或 group）。',
+    '连续因变量 y，按 cluster 聚类。只填二者拟合零模型。within 为一层数值预测，between 为二层数值预测，group 为二层分类变量。二层变量在同一 cluster 内须恒定。默认 decompose 分解组内偏差及组均值。slope 指定一个 within 变量。跨层交互同时给 interaction（一层）和 moderator（二层或 group）。',
     z.strictObject({
       ...shared,
       cluster: column,
@@ -59,7 +59,7 @@ export const clusterTools = [
   analysis(
     Funcs.LATENT_PROFILE,
     methods.LATENT_PROFILE,
-    '对 2 至 30 个连续指标做潜在剖面，比较 1 至 maxClasses 类的局部独立高斯混合。默认展示 BIC 最低解，selected 可指定。variance 控制同一指标在各类间的方差。逐行分类只能由用户在页面下载。',
+    '对 2 至 30 个连续指标做潜在剖面，比较 1 至 maxClasses 类的局部独立高斯混合。默认展示 BIC 最低解，selected 可指定。variance 控制同一指标在各类间的方差。逐行分类和后验概率仅供用户在页面下载。默认 CSV 按筛选后行号匹配，Excel 可按唯一 ID 对齐。',
     z.strictObject({
       variables: z.array(column).min(2).max(30),
       maxClasses: z.int().min(1).max(8).default(4),

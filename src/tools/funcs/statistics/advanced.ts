@@ -15,7 +15,7 @@ import { analysis, column } from './analysis'
 
 const correction = z.enum(adjustments).default('holm')
 const alternative = z.enum(alternatives).default('two.sided')
-const count = column.optional().describe('仅汇总表指定频数列，每行一条记录时省略')
+const count = column.optional().describe('汇总表指定非负整数频数列，原始记录省略')
 const controls = z.array(column).optional().describe('数值型协变量，分类控制变量应先做虚拟编码')
 const seed = z.number().int().min(0).max(2147483647).default(2026)
 const categorical = () => import('../../../lib/calculates/categoricalReports')
@@ -61,7 +61,7 @@ export const additionalTools = [
   analysis(
     Funcs.CROSS_TAB,
     methods.CROSS_TAB,
-    '两个分类变量，输出期望频数、效应量，2×2 表附 Fisher 精确检验。',
+    '两个分类变量，输出期望频数、效应量，2×2 表附双侧 Fisher 精确检验。',
     z.strictObject({ row: column, column, count }),
     (values) => ({
       values,
@@ -73,7 +73,7 @@ export const additionalTools = [
   analysis(
     Funcs.SPEARMAN,
     methods.SPEARMAN,
-    '至少两个按等级编码的数值列，按完整记录计算相关矩阵与双侧检验。',
+    '至少两个按等级编码的数值列，用完整行计算相关矩阵与双侧检验，最多 10000 对。',
     z.strictObject({
       variables: z.array(column).min(2),
       correction: z.enum(['none', ...adjustments]).optional(),
@@ -155,7 +155,7 @@ export const additionalTools = [
   analysis(
     Funcs.BLOCK_REGRESSION,
     methods.BLOCK_REGRESSION,
-    '分层回归。每个区块仅列出该步新加入的自变量，按顺序累积进入。',
+    '分层回归。各块共用完整样本，按顺序累积进入，每块只列新增自变量。',
     z.strictObject({ blocks: z.array(z.array(column).min(1)).min(1), y: column }),
     (values) => ({ values, numeric: [...values.blocks.flat(), values.y] }),
     async (values, { rows }) => (await regression()).blockReport(rows, values),
@@ -188,7 +188,7 @@ export const additionalTools = [
   analysis(
     Funcs.MODERATED_MEDIATION,
     methods.MODERATED_MEDIATION,
-    'stage=first 表示 W 调节 X → M，second 表示 W 调节 M → Y。W 可连续或二分类。points 为逗号分隔的原始取值。报告条件间接效应及调节中介指数的 Bootstrap 区间。',
+    'stage=first（模型 7）由 W 调节 X → M，second（模型 14）由 W 调节 M → Y。W 可连续或二分类。points 为逗号分隔的原始取值。报告条件间接效应及调节中介指数的 Bootstrap 区间。',
     z.strictObject({
       x: column,
       m: column,
@@ -213,7 +213,7 @@ export const additionalTools = [
   analysis(
     Funcs.STRUCTURAL_EQUATION_MODEL,
     methods.STRUCTURAL_EQUATION_MODEL,
-    '自定义无环结构方程。factors 为空时做观测变量路径分析。每条 equation 用 predictors 预测 outcome，可填潜变量名。covariances 每对为两个残差相关项。多组时比较路径。WLSMV 仅单组有序指标整行删除。ML 可设 B=100 至 10000 次重抽样，默认 0。',
+    '自定义无环结构方程。factors 为空时做观测变量路径分析。每条 equation 用 predictors 预测 outcome，可填潜变量名。covariances 每对为两个残差相关项。多组潜变量路径比较假定载荷等价。ML 和 MLR 可选 fiml。WLSMV 仅用于单组有序指标，须用 listwise。ML 可设 B=100 至 10000 次重抽样，默认 0。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).default([]),
       equations: z
@@ -277,7 +277,7 @@ export const additionalTools = [
   analysis(
     Funcs.CFA,
     methods.CFA,
-    '按题目归属拟合测量模型，报告 CR、AVE 和 HTMT，强等价模型比较潜均值。compare 比较单因子，group 开启测量等价性。WLSMV 用于有序题，只支持 listwise，含二分类题时联合检验载荷和阈值等价。',
+    '每题只归属一个因子。报告 CR、AVE 和 HTMT。compare 比较单因子，group 检验测量等价性，强等价时比较潜均值。ML 和 MLR 可选 fiml。WLSMV 用于有序题，须用 listwise。含二分类题时联合约束阈值、载荷和截距，不单独检验 metric。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).min(1),
       estimator: z.enum(cfaEstimators).default('MLR'),

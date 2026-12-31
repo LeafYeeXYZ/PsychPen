@@ -25,7 +25,7 @@ const define_interpolate_type = clear_interpolate_type.extend({
 export const define_interpolate = defineTool(
   Funcs.DEFINE_INTERPOLATE,
   '设置插值方法',
-  '设置所选变量的缺失值插值方法。插值使用筛选前的数据。',
+  '按筛选前的整列数据插值，不按被试或组别拆分。',
   define_interpolate_type,
 )
 

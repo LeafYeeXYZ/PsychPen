@@ -96,7 +96,7 @@ export const researchTools = [
   analysis(
     Funcs.ITEM_ANALYSIS,
     methods.ITEM_ANALYSIS,
-    '一次选择一个分量表，指定计分上下限和未处理的反向题。',
+    '一次选择一个分量表，指定计分上下限和未处理的反向题。反向仅对本报告生效。',
     z.strictObject({
       variables: atLeastTwo,
       lower: z.number(),
@@ -110,7 +110,7 @@ export const researchTools = [
   analysis(
     Funcs.LOGISTIC,
     methods.LOGISTIC,
-    '选择分类结果和预测变量。二元可指定事件。有序结果按数字升序，多项以首个有效组为参照。',
+    '选择分类结果和预测变量。二元模型须核对目标事件 event。有序结果按数字升序，多项以首个有效组为参照。',
     z.strictObject({
       y: column,
       x: many.optional(),

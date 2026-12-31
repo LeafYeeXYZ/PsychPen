@@ -12,7 +12,9 @@ import { researchTools } from './research'
 const alpha = z.number().gt(0).lt(1).describe('显著性水平，通常为 0.05')
 const tFields = {
   expect: z.number().describe('检验值，通常为 0'),
-  alternative: z.enum(alternatives).describe('默认 two.sided，单尾需先确认方向'),
+  alternative: z
+    .enum(alternatives)
+    .describe('默认 two.sided。单尾 less 为左尾，greater 为右尾，方向不明先问'),
   alpha,
 }
 const grouped = { dataVar: column, groupVar: column }
@@ -82,7 +84,7 @@ export const analysisTools = [
     return analysis(
       name,
       welch ? methods.WELCH_T_TEST : methods.TWO_SAMPLE_T_TEST,
-      'groupVar 须有两个有效水平，差值顺序与分组描述统计一致。',
+      'groupVar 须有两个有效水平。数值按升序、文本按中文自然顺序排列，第一组减第二组。',
       groupTest,
       (values) => ({ values, numeric: [values.dataVar], group: values.groupVar }),
       async (values, { rows }) =>
@@ -100,7 +102,7 @@ export const analysisTools = [
   analysis(
     Funcs.PEER_ANOVA,
     methods.PEER_ANOVA,
-    'value 为按测量顺序排列的配对列。',
+    'value 按测量顺序列出配对列，使用完整行。至少三次测量时报告球形性检验和校正。',
     z.strictObject({ value: z.array(column).min(2), method }),
     (values) => ({ values, numeric: values.value }),
     async (values, { rows, signal }) =>
@@ -109,7 +111,7 @@ export const analysisTools = [
   analysis(
     Funcs.KOLMOGOROV_SMIRNOV_TEST_FOR_INDEPENDENT_VARS,
     methods.KOLMOGOROV_SMIRNOV_TEST,
-    '按组检验，每组至少五个有效值。',
+    '按组检验，每组至少五个有效值，使用 Lilliefors 校正。',
     z.strictObject(grouped),
     byGroup,
     async (values, { rows }) => (await tests()).ksReport(rows, values),
@@ -117,7 +119,7 @@ export const analysisTools = [
   analysis(
     Funcs.KOLMOGOROV_SMIRNOV_TEST_FOR_PAIRED_VARS,
     methods.KOLMOGOROV_SMIRNOV_TEST,
-    '逐列检验，每列至少五个有效值。',
+    '逐列检验，每列至少五个有效值，使用 Lilliefors 校正。',
     z.strictObject({ variables: z.array(column).min(1) }),
     byColumn,
     async (values, { rows }) => (await tests()).ksReport(rows, values),
@@ -163,7 +165,7 @@ export const analysisTools = [
   analysis(
     Funcs.PEARSON_CORRELATION_TEST,
     methods.PEARSON_CORRELATION_TEST,
-    '按完整记录计算两两相关与相关矩阵。',
+    '用完整行计算相关矩阵，最多 10000 对。',
     z.strictObject({
       variables: z.array(column).min(2),
       alpha,
