@@ -359,9 +359,35 @@ Select two ratings with the same category codes. Use unweighted kappa for nomina
 
 ### Exploratory factor analysis (EFA)
 
-Select at least three items with nonzero variance and more complete cases than items. Continuous items use Pearson correlations. For ordinal items, code 2 to 8 ordered levels per item for polychoric correlations.
+Select at least three items with nonzero variance and more complete cases than items. For mixed data, mark the ordinal items and leave at least one continuous item. Code ordered categories in increasing order, with 2 to 8 levels per item. Continuous pairs use Pearson correlations, ordinal pairs use polychoric correlations and mixed pairs use polyserial correlations. If the matrix is not positive definite, check for duplicate items and sparse categories.
 
-Choose minimum residual, principal axis or maximum likelihood extraction. The default rotation is oblique Geomin. Leave the factor count blank to use parallel analysis. In the scree plot, compare common-factor eigenvalues with the simulated 95th percentiles. Check loadings, cross-loadings and communalities for each candidate solution. For oblique rotations also inspect structure loadings and factor correlations.
+Choose minimum residual, principal axis or maximum likelihood extraction. The app defaults to oblique Geomin and the library to Oblimin. Specify the same rotation to reproduce a solution across both.
+
+#### How many factors?
+
+Leave the count blank to use parallel analysis within the range of models with nonnegative degrees of freedom. The scree plot compares common-factor eigenvalues with simulated 95th percentiles. Count consecutive values above their thresholds starting from the first. The default uses 100 independent normal samples and seed 2026. For ordinal or mixed data, permutation shuffles each column independently, preserving category frequencies, and re-estimates the correlations. Check the number of usable simulations. At least ten are required.
+
+Use **Additional retention criteria** for independent suggestions. To compare fit without changing the selected count, add candidates under **Compare other factor counts**.
+
+- [Velicer’s MAP](https://doi.org/10.1007/BF02293557) minimizes the average squared off-diagonal partial correlation after removing successive principal components, starting at zero. A split within tied eigenvalues or zero residual variance makes that step undefined.
+- The [empirical Kaiser criterion (EKC)](https://doi.org/10.1037/met0000074) counts consecutive eigenvalues of the original correlation matrix above rank-specific thresholds. Treat it as approximate for ordinal or mixed data.
+- [Very simple structure (VSS)](https://doi.org/10.1207/s15327906mbr1404_2) uses your extraction method and Varimax. It keeps the largest one or two absolute loadings per item and compares the reproduced matrix with the full correlation matrix, including the diagonal. Look for the peak at each complexity. By default it checks up to eight factors, subject to model degrees of freedom.
+
+#### Which items need revision?
+
+Review KMO, item sampling adequacy, Bartlett’s test of sphericity and communalities. For oblique solutions, read the pattern loadings alongside structure loadings and factor correlations. Fit statistics and the sphericity test for ordinal data use estimated correlations. To test a prespecified ordinal model with WLSMV, choose CFA.
+
+The primary and secondary loadings are the two largest in absolute value. A secondary magnitude of at least .30 flags a cross-loading by default. Loadings of .48 and −.41 give a gap of .07. Complexity is near 1 when one loading dominates and near 2 when two dominate equally. Check the wording and content of an item with a small gap before dropping it.
+
+For oblique target rotation, specify at least two factors. Enter one row per item in selection order, one column per factor, separated by spaces or commas. Numbers are targets to approach and `*` leaves a loading untargeted. For k factors give each column at least k − 1 independent targets. For **HS1939** with `x1` through `x6` in order and two factors, enter `* 0` on each of the first three lines and `0 *` on each of the last three. The estimated cross-loadings can differ from zero.
+
+#### Stability and scores
+
+Open **Cross-loadings, scores and stability**. To compare an independent solution, enter its numeric pattern loadings in the same item order with the same factor count. The analysis matches factor order and sign to maximize the sum of absolute [Tucker congruence coefficients](https://doi.org/10.1027/1614-2241.2.2.57). Values near 1 indicate similar loading patterns.
+
+For bootstrap intervals, resample participants while holding the factor count fixed. Each draw re-estimates the matrix and loadings, aligns the unrotated solution by orthogonal Procrustes, rotates it and matches factor order and sign. Inspect the valid count and reasons for failure before interpreting percentile intervals, mean congruence and the proportion of draws in which each item keeps its primary factor. Frequent failures limit how well the retained draws represent the sample.
+
+Choose [regression or Bartlett scores](https://www.personality-project.org/r/psych/help/factor.scores.html) to see the weights. Regression uses the item correlations and structure loadings. Bartlett weights items by inverse uniqueness and requires positive uniquenesses. Scores use sample-standardized continuous items. For ordinal items they approximate the underlying response by its standard normal mean within the category thresholds. Download individual scores as CSV before leaving the result. Row numbers start at 1 after filtering and skip incomplete cases.
 
 ### Confirmatory factor analysis (CFA)
 

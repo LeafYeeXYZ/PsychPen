@@ -26,7 +26,7 @@ Open **Data and settings** to check the software version, variable order, group 
 
 Selected analyses run one at a time, oldest first. You can retry a failed analysis separately. Closing the window stops the remaining jobs. Canceling keeps completed results.
 
-Choose **Export steps** and review the preview before downloading the JSON file. It contains column names, a summary of the source data, preprocessing rules and analysis settings. Formulas, group labels and filter constants can reveal sensitive information. The file omits individual rows, reports, posterior probabilities, conversations and API keys.
+Choose **Export steps** and review the preview before downloading the JSON file. It contains column names, a summary of the source data, preprocessing rules and analysis settings. Formulas, group labels and filter constants can reveal sensitive information. The file omits individual rows, reports, factor scores, posterior probabilities, conversations and API keys.
 
 On the other device, import the **same original file**, then choose **Statistics → Analysis history → Import steps**. Column names, column order, row order, types and values must match. Review the plan before running it. Imported steps leave the current workspace settings in place.
 
@@ -68,4 +68,4 @@ The builder excludes the assistant’s commentary. Follow the [assistant’s ref
 
 History holds up to 60 records per dataset and 8 MiB in total in this browser. The oldest records leave first. Download oversized reports directly. To remove records, select them and confirm **Delete**. Clearing or replacing the dataset removes its history.
 
-Save individual posterior probabilities before leaving the profile analysis. In a temporary session or when browser storage is low, export your results and steps promptly. Keep the original data with the steps file.
+Download individual factor scores or posterior probabilities before leaving the current result. In a temporary session or when browser storage is low, export your results and steps promptly. Keep the original data with the steps file.

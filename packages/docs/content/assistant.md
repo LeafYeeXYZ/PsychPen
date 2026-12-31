@@ -16,6 +16,8 @@ Describe the comparison and name the columns in your data. For a group compariso
 
 To compare changes across groups with a mixed ANOVA, specify the grouping column and list the measurement columns in chronological order. Inspect the time-by-group interaction and the corresponding means.
 
+For [EFA](statistics.md#exploratory-factor-analysis-efa), specify item types and what to check. For example, “Treat anxious, jittery, nervous, calm, relaxed and at.ease in small.msq as ordinal. Run parallel analysis with 100 item permutations and also calculate MAP. Extract two factors with Geomin rotation. Which item has the smallest gap between its primary and secondary loadings?”
+
 For a [custom SEM comparison](statistics.md#custom-models-and-diagnostics-sem), specify which parameters to constrain. For example, “Use ML on small.msq. Fit two correlated factors with anxious, jittery and nervous on the first and calm, relaxed and at.ease on the second. Compare this model with one that constrains the jittery and nervous loadings to be equal.”
 
 ## Check the sources
