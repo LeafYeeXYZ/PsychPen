@@ -367,7 +367,7 @@ Choose minimum residual, principal axis or maximum likelihood extraction. The ap
 
 Leave the count blank to use parallel analysis within the range of models with nonnegative degrees of freedom. The scree plot compares common-factor eigenvalues with simulated 95th percentiles. Count consecutive values above their thresholds starting from the first. The default uses 100 independent normal samples and seed 2026. For ordinal or mixed data, permutation shuffles each column independently, preserving category frequencies, and re-estimates the correlations. Check the number of usable simulations. At least ten are required.
 
-Use **Additional retention criteria** for independent suggestions. To compare fit without changing the selected count, add candidates under **Compare other factor counts**.
+Use **Additional retention criteria** to see how other rules compare. To compare fit without changing the selected count, add candidates under **Compare other factor counts**.
 
 - [Velicer’s MAP](https://doi.org/10.1007/BF02293557) minimizes the average squared off-diagonal partial correlation after removing successive principal components, starting at zero. A split within tied eigenvalues or zero residual variance makes that step undefined.
 - The [empirical Kaiser criterion (EKC)](https://doi.org/10.1037/met0000074) counts consecutive eigenvalues of the original correlation matrix above rank-specific thresholds. Treat it as approximate for ordinal or mixed data.
@@ -385,7 +385,7 @@ For oblique target rotation, specify at least two factors. Enter one row per ite
 
 Open **Cross-loadings, scores and stability**. To compare an independent solution, enter its numeric pattern loadings in the same item order with the same factor count. The analysis matches factor order and sign to maximize the sum of absolute [Tucker congruence coefficients](https://doi.org/10.1027/1614-2241.2.2.57). Values near 1 indicate similar loading patterns.
 
-For bootstrap intervals, resample participants while holding the factor count fixed. Each draw re-estimates the matrix and loadings, aligns the unrotated solution by orthogonal Procrustes, rotates it and matches factor order and sign. Inspect the valid count and reasons for failure before interpreting percentile intervals, mean congruence and the proportion of draws in which each item keeps its primary factor. Frequent failures limit how well the retained draws represent the sample.
+For bootstrap intervals, resample participants while holding the factor count fixed. Each draw re-estimates the matrix and loadings, aligns the unrotated solution by orthogonal Procrustes, rotates it and matches factor order and sign. Inspect the valid count and reasons for failure before interpreting percentile intervals, mean congruence and the proportion of draws in which each item keeps its primary factor. Intervals require an admissible original solution and at least 90% valid draws.
 
 Choose [regression or Bartlett scores](https://www.personality-project.org/r/psych/help/factor.scores.html) to see the weights. Regression uses the item correlations and structure loadings. Bartlett weights items by inverse uniqueness and requires positive uniquenesses. Scores use sample-standardized continuous items. For ordinal items they approximate the underlying response by its standard normal mean within the category thresholds. Download individual scores as CSV before leaving the result. Row numbers start at 1 after filtering and skip incomplete cases.
 
@@ -463,6 +463,48 @@ Two further diagnostics are available for identified, admissible ML fits. Large 
 Use the same observed variables, cases, estimator and mean structure for all models. The analysis uses one group and drops incomplete rows. The report subtracts the model with fewer degrees of freedom from the model with more (M2 − M1 here). For ties, it subtracts the earlier entry from the later one. A negative ΔCFI or positive ΔRMSEA indicates worse fit on that index. Lower AIC or BIC favors a model under that criterion (ML and MLR only).
 
 A [χ² difference test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestLRT.html) requires a nested pair. For example, M2 follows from M1 by imposing one equality. ML uses the likelihood ratio, MLR uses the Satorra–Bentler (2001) correction and WLSMV uses the Satorra (2000) scaled and shifted test. Subtracting the two corrected χ² values gives an invalid test. If nesting cannot be established or the correction is invalid, compare fit indices and examine the constraints.
+
+### Second-order CFA, bifactor and method factors
+
+Open **Custom models and diagnostics (SEM) → Build a measurement model**. Choose the model and estimator, then assign items to factors. Click **Generate model**, review **Models (JSON array)** and calculate. Generation replaces the JSON. Analysis and replay use the JSON, so regenerate it after editing the form. Fit one model with a `kind` field at a time.
+
+These models use one group and complete rows. Choose ML or MLR for continuous items, WLSMV for all ordinal items or ML for sample moments. Assign each item to one trait or specific factor. Use distinct names for items, traits, methods and the general factor. The model fixes each factor variance at 1. For first-order factors predicted by a second-order factor, it fixes the disturbance variance at 1. Check local identification, residual variances and fit before interpreting the factors.
+
+| Model                         | What to specify                                                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First-order CFA               | Allow traits to correlate. Use at least three items for a single trait or at least two per trait for multiple traits.                                                                                                                                                          |
+| Second-order CFA              | Use at least three first-order factors with at least two items each. The second-order factor predicts them. Its effect on an item passes through the first-order factor.                                                                                                       |
+| Bifactor                      | Use at least three specific factors with at least three items each. Every item also loads directly on the general factor. All factors are mutually orthogonal.                                                                                                                 |
+| Method factors                | Assign at least three items per method, for example items that originally had negative wording. Items can have at most one method. Methods are orthogonal to one another and to the correlated traits.                                                                         |
+| Multitrait–multimethod (MTMM) | Use at least three traits and three methods. Assign every item to one method. Include each trait under each method, for example self, parent and teacher ratings of each trait. Traits can correlate with traits and methods with methods. Trait–method correlations are zero. |
+
+For **HS1939**, assign `x1`–`x3`, `x4`–`x6` and `x7`–`x9` to three factors. With ML, both first-order and second-order CFA give χ²(24) = 85.306 on 301 cases. Three higher-order paths can reproduce the three factor correlations here, so fit alone cannot distinguish the models.
+
+With [MTMM](https://pmc.ncbi.nlm.nih.gov/articles/PMC5965564/), check that the design lets the model separate method effects from trait differences. A method covering exactly the same items as a trait can make the two indistinguishable.
+
+#### Which score can I interpret?
+
+First [align item directions](variables.md#scale-scoring). The total counts each item once. A subscale uses only its assigned items. Reliability and validity require a proper, locally identified solution.
+
+- **Composite reliability (CR)** divides the variance attributable to substantive factors by the model-implied variance of an unweighted sum of standardized items. Method effects and residual covariances contribute to the denominator. Raw CR uses original item units. With WLSMV, results describe the continuous responses underlying the categories. They do not estimate reliability for a sum of category codes.
+- **Bifactor indices** separate sources of reliable variation. CR counts general and specific factors together. Hierarchical omega (ωH) gives the general factor’s share of total score variance. Subscale ωHS gives the specific factor’s share of that subscale’s variance. ECV and I-ECV give the general factor’s share of common variance across the scale and within each item. PUC is the proportion of item pairs without a shared specific factor. Correlated residuals rule out this PUC interpretation. See [Rodriguez, Reise & Haviland (2016)](https://doi.org/10.1037/met0000045).
+- **Construct replicability (H)** summarizes a factor’s own standardized loadings. For the second-order factor, its indicators are the first-order factors. H is omitted with method factors or correlated residuals. **Factor score determinacy (FD)** is the model-implied correlation of a factor with its regression score based on all indicators.
+- **Average variance extracted (AVE)** is the mean squared standardized loading. **[HTMT](https://rdrr.io/cran/semTools/man/htmt.html)** uses absolute sample correlations. It divides the mean between-trait correlation by the geometric mean of the two within-trait means. WLSMV uses polychoric correlations. These indices apply to first-order item sets in the CFA and second-order models. Shared residuals can raise item correlations independently of the trait.
+
+For example, use the A, C and E scales in **bfi** as three specific factors with five items each. Reverse A1, C4, C5, E1 and E2 using 7 − x. Treat the six levels as continuous and fit the bifactor model with ML. Across 2,563 complete cases, standardized total CR is .852 and ωH is .601. The specific factors account for about 25.1% of total score variance. Interpreting the entire reliable part as one general trait would overstate its contribution.
+
+With individual records, request 100–10,000 bootstrap draws for 95% percentile intervals for standardized CR and, where applicable, AVE and HTMT. The model is refitted on each resampled set of complete rows. Check for lost categories, unsuccessful fits, improper or unidentified solutions and undefined statistics. All intervals use the same draws and require at least 90% usable draws.
+
+### ESEM and bifactor-ESEM
+
+In **Custom models and diagnostics (SEM) → Build a measurement model**, select one block of continuous indicators and optionally a separate continuous outcome. ML or MLR fits all loadings and the regression of the outcome on all factors in one model. The outcome contributes to model fit. Only the indicators determine the rotation.
+
+- For [ESEM](https://doi.org/10.1080/10705510903008204), specify at least two factors. Varimax seeks a simple pattern across all factors.
+- For [bifactor-ESEM](https://doi.org/10.1007/s11336-011-9218-4), count the general factor in the total of at least three. Bi-quartimin seeks simplicity among specific factors, leaving the general factor out of that criterion. Items may cross-load on several specific factors.
+
+Both rotations use Kaiser normalization and orthogonal unit-variance factors. Interpret slopes in outcome units per factor SD. Delta-method standard errors account for the rotation locally. They do not capture switching between competing rotation optima. Check the loading pattern before naming factors or comparing slopes.
+
+For **HS1939**, use `x1`–`x8` as indicators, `x9` as the outcome and three factors with ML. Both rotations give χ²(12) = 22.897. The slopes change because each rotation defines the factors differently.
 
 ### Latent profile analysis (LPA)
 

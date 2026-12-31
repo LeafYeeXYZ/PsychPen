@@ -20,6 +20,8 @@ For [EFA](statistics.md#exploratory-factor-analysis-efa), specify item types and
 
 For a [custom SEM comparison](statistics.md#custom-models-and-diagnostics-sem), specify which parameters to constrain. For example, “Use ML on small.msq. Fit two correlated factors with anxious, jittery and nervous on the first and calm, relaxed and at.ease on the second. Compare this model with one that constrains the jittery and nervous loadings to be equal.”
 
+For [measurement models and reliability](statistics.md#second-order-cfa-bifactor-and-method-factors), specify the item sets and resampling plan. For example, “Use HS1939 for first-order CFA and validity. Assign x1 to x3, x4 to x6 and x7 to x9 to three first-order factors. Fit by ML with 500 bootstrap draws and seed 2026. Explain composite reliability and the interval for each subscale.”
+
 ## Check the sources
 
 A reference such as `R1.2.3` links to the third data row of the second table in the first report of that turn. Follow the reference to check the estimate and its uncertainty. After changing a plot, regenerate it or undo the change before downloading.
