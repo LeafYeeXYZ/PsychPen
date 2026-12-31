@@ -11,6 +11,7 @@ import { TextArea } from '../controls/Inputs'
 import { FieldAction } from '../widgets/FieldAction'
 import { VariableSelect } from '../widgets/VariableSelect'
 import { AnalysisForm } from './AnalysisForm'
+import { MeasurementBuilder } from './MeasurementBuilder'
 
 function example(items: string[], compare: boolean) {
   let factor = 'F'
@@ -36,6 +37,7 @@ function ModelEditor() {
   const fill = (compare: boolean) => form.setFieldValue('models', example(items, compare))
   return (
     <>
+      <MeasurementBuilder />
       <details className="mb-4" open={!models}>
         <summary className="cursor-pointer font-semibold">
           {tr('用数据列生成示例', 'Build an example from columns')}
@@ -115,6 +117,12 @@ function ModelEditor() {
         <summary className="cursor-pointer font-semibold">
           {tr('参数写法', 'Parameter syntax')}
         </summary>
+        <p className="field-note">
+          {tr(
+            '带 kind 的测量模型每次拟合一个。可用 residuals 指定残差相关的题目对，例如 [["x","y"]]。ESEM 使用连续指标，可选一个连续结果变量 outcome。',
+            'Fit one model with kind at a time. For CFA models, specify pairs of items with correlated residuals in residuals, e.g. [["x","y"]]. ESEM accepts continuous indicators and one optional continuous outcome.',
+          )}
+        </p>
         <p className="field-note">
           {tr(
             'estimator 默认为 MLR，全部指标为有序题时可选 WLSMV。用 "scaling":"variance" 固定因子方差（内生因子固定残差方差），用 "orthogonal":true 取消外生因子间的默认协方差。',

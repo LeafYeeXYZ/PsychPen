@@ -154,21 +154,28 @@ export function BlockList({
   factors = false,
   optional = false,
 }: {
-  factors?: boolean
+  factors?: boolean | 'methods'
   optional?: boolean
 }) {
   const tr = useText()
 
-  const noun = factors ? tr('因子', 'Factor') : tr('区块', 'Block')
-  const rows = useWatch<{ name?: string }[]>('factors') ?? []
+  const methods = factors === 'methods'
+  const noun = methods
+    ? tr('方法因子', 'Method factor')
+    : factors
+      ? tr('因子', 'Factor')
+      : tr('区块', 'Block')
+  const list = methods ? 'methods' : factors ? 'factors' : 'blocks'
+  const rows = useWatch<{ name?: string }[]>(list) ?? []
   function newFactor() {
     const names = new Set(rows.map((f) => f.name?.trim()))
     let i = 1
-    while (names.has(`F${i}`)) i++
-    return { name: `F${i}`, items: [] }
+    const prefix = methods ? 'M' : 'F'
+    while (names.has(prefix + i)) i++
+    return { name: prefix + i, items: [] }
   }
   return (
-    <FieldList name={factors ? 'factors' : 'blocks'}>
+    <FieldList name={list}>
       {(fields, { add, remove, move }) => (
         <div className="mb-5 flex flex-col gap-2">
           {fields.map(({ name, key }, i) => (
@@ -213,7 +220,11 @@ export function BlockList({
                 >
                   <Input
                     placeholder={tr('因子名称', 'Factor name')}
-                    aria-label={tr('因子 {0} 的名称', 'Name of factor {0}', i + 1)}
+                    aria-label={
+                      methods
+                        ? tr('方法因子 {0} 的名称', 'Name of method factor {0}', i + 1)
+                        : tr('因子 {0} 的名称', 'Name of factor {0}', i + 1)
+                    }
                   />
                 </Field>
               )}
@@ -244,11 +255,13 @@ export function BlockList({
             </div>
           ))}
           <FieldAction add onClick={() => add(factors ? newFactor() : [])}>
-            {factors
-              ? optional
-                ? tr('添加潜变量', 'Add latent variable')
-                : tr('添加因子', 'Add factor')
-              : tr('添加区块', 'Add block')}
+            {methods
+              ? tr('添加方法因子', 'Add method factor')
+              : factors
+                ? optional
+                  ? tr('添加潜变量', 'Add latent variable')
+                  : tr('添加因子', 'Add factor')
+                : tr('添加区块', 'Add block')}
           </FieldAction>
         </div>
       )}

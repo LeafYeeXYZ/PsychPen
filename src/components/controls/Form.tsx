@@ -58,6 +58,15 @@ export function Watch({
   return children(useWatch(name))
 }
 
+// Keep temporary builder controls out of the parent form's validation and saved settings.
+export function DraftFields({ store, children }: { store: FormStore; children: ReactNode }) {
+  const disabled = useFormDisabled()
+  function change(name: Name, value: unknown) {
+    if (!disabled) store.setFieldValue(name, value)
+  }
+  return <Current value={{ store, disabled, change }}>{children}</Current>
+}
+
 type FormProps<T extends object> = {
   children: ReactNode
   form?: FormStore<T>
