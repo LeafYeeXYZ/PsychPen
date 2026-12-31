@@ -106,6 +106,7 @@ const steps = [
   'secondStrict',
 ] as const
 
+/** @inline */
 type Level = (typeof steps)[number] | 'thresholds' | 'firstJoint'
 type Fit = ModelFit | ReturnType<typeof fitOrdinal>
 

@@ -861,6 +861,14 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 
 安装[基准依赖](#复核方法)及 R 包 psych、GPArotation 后，从仓库根目录运行 `pnpm run ci:accuracy`，分别以 100 位和 150 位十进制精度复算参考值。再运行 `pnpm run test:lib`，核对 PsychPen 与保存的参考值。
 
+### 测量等价性与结构效应复核
+
+有独立参考的估计值和区间均满足 10⁻¹² 误差限，其中包括 [80 项路径与对比结果](../../../psychpen/tests/precision/pathContrasts.py)和 [192 项潜变量交互结果](../../../psychpen/tests/precision/interaction.py)。这些检查用 100 位和 150 位十进制精度复算，不计入公开基准总数。除上述依赖外，还需安装 R 包 lavaan、semTools 和 jsonlite，再运行 `pnpm run ci:accuracy` 和 `pnpm run test:lib`。
+
+- [部分等价性](../../../psychpen/tests/precision/partial.py)检查三个组的全部两两比较，计入参照组潜标准差的估计误差。[四分类示例](../../../psychpen/tests/precision/partialOrdinal.py)释放一个阈值，复核 WLSMV 校正。[纵向模型](../../../psychpen/tests/precision/longitudinal.py)保留波次间协方差。二阶模型分别用[连续题](../../../psychpen/tests/precision/secondOrder.py)和[有序题](../../../psychpen/tests/precision/secondOrderOrdinal.py)复核二阶潜均值的定标与标准误。
+- [MIMIC](../../../psychpen/tests/precision/mimic.py)检验对题目的直接效应。[有序 SEM](../../../psychpen/tests/precision/ordinalSem.py)检查二分类和三分类结局、标准化斜率与校正组间检验。另用 HS1939 做组间比较，与 R 交叉核对，部分拟合和差异统计量尚无独立高精度参考。
+- 当自由估计路径的模型有 2 个自由度且恰好拟合数据时，PsychPen 的 MLR Δχ² 为 6.16011。R（lavaan 0.7-4）默认 `lavTestLRT` 得到 2.03083，代入两个模型的迹进行 Satorra–Bentler（2001）校正后为 6.16011。[非线性约束](../../../psychpen/tests/precision/semNonlinear.py) `c = a*b` 下，总效应的 MLR 标准误与 R 相差 3.05 × 10⁻⁵。PsychPen 计入约束的曲率，参考计算将约束线性化后与 R 的差距缩至 1.35 × 10⁻¹⁰。
+
 ### 边界测试
 
 [双样本 KS 测试](../../../psychpen/tests/omnibus.test.ts)枚举含并列值的小样本，并核对切换到渐近分布时的结果。两组分别取 1–100 和 14–113 时，用 100 位和 150 位精度计算得到的双侧渐近概率均约为 0.3667210856，与 PsychPen 一致。R 4.6.2 得到 0.3667264439。[方差比检验](../../../psychpen/tests/parametric.test.ts)用 F(1, 1) 的解析解核对置信区间上限。上述构造样本不计入公开数据汇总。
