@@ -14,10 +14,10 @@ We ranked the 96 tests by R’s median time per call after warm-up, from longest
 
 | Workload | Tests | Median speedup vs R | Median speedup vs webR |
 | -------- | ----: | ------------------: | ---------------------: |
-| High     |    32 |               40.1× |                   133× |
+| High     |    32 |               42.9× |                   160× |
 | Medium   |    32 |               19.3× |                   108× |
 | Low      |    32 |               15.4× |                   111× |
-| Overall  |    96 |               20.3× |                   122× |
+| Overall  |    96 |               20.3× |                   124× |
 
 The chart compares median times per call after warm-up for PsychPen, R and webR. Each row has its own scale, with PsychPen as the 1× baseline. Shorter bars indicate faster computation.
 
@@ -697,20 +697,20 @@ Differences use the units of the original statistic. The [first 94 tests](../../
 | Split-half · bfi                               |  2,694 |      2.55× |         82.3× | 2.66 × 10⁻¹⁵ |
 | Cronbach’s α · bfi                             |  2,694 |      1.52× |         68.2× | 1.89 × 10⁻¹⁵ |
 | Binary items, Cronbach’s α · ADHD_df           |    355 |      3.22× |          141× |            0 |
-| McDonald’s ω · bfi                             |  2,694 |      1.69× |         26.7× |  8.85 × 10⁻⁸ |
-| EFA · bfi                                      |  2,694 |      3.22× |         22.6× |  7.67 × 10⁻⁷ |
-| CFA (ML) · HS1939                              |    301 |      34.4× |          131× |  6.29 × 10⁻⁷ |
-| CFA (MLR) · HS1939                             |    301 |      33.5× |          121× |  9.52 × 10⁻⁶ |
-| CFA (FIML) · bfi                               |  2,800 |      73.8× |          290× |  2.91 × 10⁻⁵ |
-| CFA (WLSMV) · bfi                              |  2,694 |      41.8× |          134× |  3.83 × 10⁻⁶ |
-| Path analysis · NeuroCog                       |    242 |       246× |         1040× | 8.88 × 10⁻¹⁶ |
-| Latent mediation A→B→C · HS1939                |    301 |      30.8× |          128× |  3.35 × 10⁻⁶ |
-| Latent mediation A→C→B · HS1939                |    301 |      37.9× |          156× |  8.69 × 10⁻⁷ |
-| Serial mediation (cognition) · NeuroCog        |    242 |       202× |          891× | 5.12 × 10⁻¹³ |
-| Serial mediation (vocabulary) · VocabGrowth    |     64 |       317× |         1230× | 1.99 × 10⁻¹³ |
-| Multigroup paths · NeuroCog                    |    242 |       284× |         1140× | 7.59 × 10⁻¹³ |
+| McDonald’s ω · bfi                             |  2,694 |      2.48× |         39.2× |  8.85 × 10⁻⁸ |
+| EFA · bfi                                      |  2,694 |      3.39× |         23.8× |  7.67 × 10⁻⁷ |
+| CFA (ML) · HS1939                              |    301 |      42.6× |          162× |  6.29 × 10⁻⁷ |
+| CFA (MLR) · HS1939                             |    301 |      40.8× |          147× |  9.52 × 10⁻⁶ |
+| CFA (FIML) · bfi                               |  2,800 |      77.5× |          304× |  2.91 × 10⁻⁵ |
+| CFA (WLSMV) · bfi                              |  2,694 |      43.3× |          139× |  3.83 × 10⁻⁶ |
+| Path analysis · NeuroCog                       |    242 |       249× |         1050× | 8.88 × 10⁻¹⁶ |
+| Latent mediation A→B→C · HS1939                |    301 |        38× |          157× |  3.35 × 10⁻⁶ |
+| Latent mediation A→C→B · HS1939                |    301 |      46.6× |          192× |  8.69 × 10⁻⁷ |
+| Serial mediation (cognition) · NeuroCog        |    242 |       210× |          928× | 5.12 × 10⁻¹³ |
+| Serial mediation (vocabulary) · VocabGrowth    |     64 |       335× |         1300× | 1.99 × 10⁻¹³ |
+| Multigroup paths · NeuroCog                    |    242 |       309× |         1240× | 7.59 × 10⁻¹³ |
 | Latent profiles · NeuroCog                     |    242 |      7.33× |         37.3× |  4.83 × 10⁻⁸ |
-| CFA (WLSMV) · BIG5                             | 19,718 |      16.1× |         30.1× |      0.00178 |
+| CFA (WLSMV) · BIG5                             | 19,718 |      16.2× |         30.3× |      0.00178 |
 | Latent profiles · BIG5                         | 19,718 |       4.2× |         9.85× |  3.62 × 10⁻⁶ |
 
 ## Data and models

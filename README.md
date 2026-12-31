@@ -44,10 +44,10 @@ After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 te
 
 | Workload | Tests | Median speedup vs R | Median speedup vs webR |
 | -------- | ----: | ------------------: | ---------------------: |
-| High     |    32 |               40.1× |                   133× |
+| High     |    32 |               42.9× |                   160× |
 | Medium   |    32 |               19.3× |                   108× |
 | Low      |    32 |               15.4× |                   111× |
-| Overall  |    96 |               20.3× |                   122× |
+| Overall  |    96 |               20.3× |                   124× |
 
 The chart below shows a few examples.
 
