@@ -2,6 +2,7 @@ import { tx } from '../../locale.ts'
 import { uniqueVariables, type Observation } from '../groups.ts'
 import { latentColumns } from './columns.ts'
 import type { CfaInput, SemInput, Estimator } from './data.ts'
+import { cfaReleases, cfaSteps, type CfaRelease } from './partial.ts'
 import { structuralModel, type StructuralOptions } from './structural.ts'
 
 /**
@@ -74,6 +75,18 @@ export type CfaPreparationOptions = {
    * 组间测量等价性检验的最高层级，默认为严格等价。
    */
   invariance?: (typeof invarianceLevels)[number]
+  /**
+   * Group label placed first for identification and mean comparisons. Defaults to the first sorted group.
+   *
+   * 用于定标和潜均值比较的参照组标签。默认取排序后的第一组。
+   */
+  referenceGroup?: string
+  /**
+   * Free item parameters in nonreference groups. Retain at least two anchors per factor and group.
+   *
+   * 在非参照组释放题目参数。每组每个因子至少保留两道锚题。
+   */
+  release?: readonly CfaRelease[]
 }
 
 /**
@@ -93,6 +106,8 @@ export function prepareCfa(
     meanStructure,
     group,
     invariance = 'strict',
+    referenceGroup,
+    release,
   }: CfaPreparationOptions,
 ) {
   const ordinal = estimator === 'WLSMV'
@@ -122,26 +137,21 @@ export function prepareCfa(
     labels: groupLabels,
     levels,
   } = latentColumns(rows, items, group, missing === 'fiml', ordinal ? items.length : 0, true)
+  if (referenceGroup !== undefined) {
+    const index = groupLabels.indexOf(referenceGroup)
+    if (!group || index < 0)
+      throw new RangeError(tx('请选择有效的参照组', 'Choose an existing reference group.'))
+    if (index > 0) {
+      groupLabels.unshift(...groupLabels.splice(index, 1))
+      groups.unshift(...groups.splice(index, 1))
+    }
+  }
   const orderedGroups = Boolean(ordinal && group)
   const binary = orderedGroups && levels.includes(2)
   const last = group ? invarianceLevels.indexOf(invariance) : 0
-  if (binary && last === 1)
-    throw new Error(
-      tx(
-        '含二分类题时需联合约束阈值、载荷和截距，请选强等价或严格等价',
-        'With binary items, constrain thresholds, loadings and intercepts jointly. Choose scalar or strict invariance.',
-      ),
-    )
-  // Three categories give just enough thresholds to identify location and scale,
-  // leaving no degrees of freedom for a separate threshold test.
-  const steps = orderedGroups
-    ? [
-        ...(!binary && last >= 1 && levels.some((n) => n > 3) ? [1] : []),
-        ...(!binary && last >= 1 ? [2] : []),
-        ...(last >= 2 ? [3] : []),
-        ...(last >= 3 ? [4] : []),
-      ]
-    : Array.from({ length: last }, (_, i) => i + 1)
+  if (last < 0) throw new RangeError(tx('请选择等价性检验层级', 'Choose a valid invariance level.'))
+  const released = cfaReleases(release, groupLabels, factors, levels, last)
+  const steps = cfaSteps(levels, groups.length, last, released)
   const input: CfaInput = {
     kind: 'cfa',
     groups,
@@ -151,6 +161,7 @@ export function prepareCfa(
     meanStructure,
     sizes: factors.map((f) => f.items.length),
     steps,
+    ...(released && { release: released }),
   }
   return { input, labels, items, ordinal, groupLabels, levels, orderedGroups, binary, last }
 }

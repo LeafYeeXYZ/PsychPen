@@ -5,6 +5,7 @@ import { bootstrap } from './bootstrap.ts'
 import { standardize, type CfaInput, type SemInput, type LatentInput } from './data.ts'
 import { likelihoodDifference } from './measures.ts'
 import { fitNormal, normalContext, type ModelFit } from './normal.ts'
+import { meanPairs } from './partial.ts'
 import { coefficients, meanDifferences, measurementQuality, pathResults } from './results.ts'
 import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
 
@@ -99,6 +100,7 @@ function* cfa(input: CfaInput, progress: Progress) {
   }
   let previous = target,
     means: number[][] = [],
+    pairwiseMeans: number[][] = [],
     unstable = false
   for (const level of input.steps) {
     progress(
@@ -115,6 +117,7 @@ function* cfa(input: CfaInput, progress: Progress) {
     if (!next) break
     if (level === (input.estimator === 'WLSMV' ? 3 : 2)) {
       means = meanDifferences(next, data)
+      if (means.length) pairwiseMeans = meanPairs(next, next.model.groups, data.scale)
       // Sparse binary anchors can leave the scale weakly identified outside the reference group.
       unstable = input.estimator === 'WLSMV' && means.some((r) => r[3] > 10)
     }
@@ -165,6 +168,15 @@ function* cfa(input: CfaInput, progress: Progress) {
      * 每行依次给出组别、因子、强等价模型下相对首组的因子均值差、标准误、z 值、p 值和 95% 置信区间上下限。
      */
     means,
+    /**
+     * Under scalar or partial scalar invariance, each row gives the group, subtracted group, factor,
+     * mean difference, SE, z, p and 95% limits, the first group's latent SD, then the same six
+     * statistics for the difference standardized by that SD.
+     *
+     * 强等价或部分强等价下，每行依次给出组别、减去的组别、因子、均值差、标准误、z 值、p 值、
+     * 95% 置信区间上下限、首组潜标准差，以及按此标准差标准化后的同一组六项统计量。
+     */
+    pairwiseMeans,
     /**
      * True if any WLSMV latent mean difference has a standard error above 10.
      *

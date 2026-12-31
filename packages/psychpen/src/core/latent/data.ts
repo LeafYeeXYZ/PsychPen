@@ -88,6 +88,37 @@ export interface CfaInput extends ModelInput {
    * 在 WLSMV 下依次编号为 2–4，编号 1 表示阈值等价。
    */
   steps: number[]
+  /**
+   * Item constraints to release, using zero-based group, item and threshold indices.
+   *
+   * 待释放的题目约束，组别、题目和阈值均从 0 开始编号。
+   */
+  release?: {
+    /**
+     * Nonreference group index.
+     *
+     * 非参照组编号。
+     */
+    group: number
+    /**
+     * Item column index.
+     *
+     * 题目列编号。
+     */
+    item: number
+    /**
+     * Parameter freed in this group.
+     *
+     * 在该组释放的参数。
+     */
+    parameter: 'loading' | 'intercept' | 'threshold' | 'residual'
+    /**
+     * Threshold index. Omit for all thresholds of this item.
+     *
+     * 阈值编号。省略时释放该题的全部阈值。
+     */
+    threshold?: number
+  }[]
 }
 
 /**

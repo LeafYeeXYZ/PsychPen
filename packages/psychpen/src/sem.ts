@@ -15,6 +15,7 @@ export {
   type SemResult,
 } from './core/latent/index.ts'
 export type { Edge, Estimator } from './core/latent/data.ts'
+export type { CfaRelease } from './core/latent/partial.ts'
 
 export {
   prepareCfa,
@@ -27,6 +28,7 @@ export { structuralModel, type StructuralOptions } from './core/latent/structura
 import type { Observation } from './core/groups.ts'
 import type { Estimator } from './core/latent/data.ts'
 import { latentModel } from './core/latent/index.ts'
+import { pairwiseMeans } from './core/latent/partial.ts'
 import {
   invarianceLevels,
   prepareCfa,
@@ -106,6 +108,18 @@ export interface CFAOptions extends ModelOptions {
    * 组间测量等价性检验的最高层级，默认为严格等价。
    */
   invariance?: CfaPreparationOptions['invariance']
+  /**
+   * Group label used for scaling and mean comparisons. Defaults to the first sorted group.
+   *
+   * 用于定标和潜均值比较的参照组标签。默认取排序后的第一组。
+   */
+  referenceGroup?: string
+  /**
+   * Free item parameters by group. Retain at least two anchor items per factor and group.
+   *
+   * 按组释放题目参数。每组每个因子至少保留两道锚题。
+   */
+  release?: CfaPreparationOptions['release']
 }
 
 /**
@@ -209,6 +223,8 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
     group,
     compare,
     meanStructure: options.meanStructure,
+    referenceGroup: options.referenceGroup,
+    release: options.release,
     invariance,
     factors: factorList(factors),
   })
@@ -264,6 +280,12 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
       ...estimate(values),
     })),
     unstableMeans: result.unstable,
+    pairwiseMeans: pairwiseMeans(
+      result.pairwiseMeans,
+      groupLabels,
+      labels,
+      !!input.release?.some((term) => term.parameter !== 'residual'),
+    ),
   }
 }
 

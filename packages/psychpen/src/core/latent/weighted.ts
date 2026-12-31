@@ -114,6 +114,9 @@ function traceProduct(a: Matrix, b: Matrix) {
 }
 function adjusted(raw: number, df: number, trace: number, trace2: number) {
   const scale = df > 0 ? Math.sqrt(trace2 / df) : 1
+  // A rank-one projection has zero shift. Subtracting nearly equal traces
+  // can otherwise turn an exact fit into a negative statistic.
+  if (df === 1 && scale > 0) return { raw, df, chi: raw / scale, scale }
   const chi = df > 0 && scale > 0 ? (raw - trace) / scale + df : df === 0 ? 0 : NaN
   return { raw, df, chi, scale }
 }
@@ -187,8 +190,12 @@ export function fitOrdinal(input: LatentInput | Model, ctx: ReturnType<typeof co
   const result = minimize(model.initial, objective(samples, model, n), {
     metric: k ? metric(samples, model, n) : undefined,
     iterations: 800,
-    // Continuous paths can amplify gradient error in small standardized indirect effects.
-    tolerance: data.p > data.ordinal ? 1e-14 : 1e-12,
+    // Small effects and partial anchors amplify gradient error on the Theta scale.
+    tolerance:
+      data.p > data.ordinal ||
+      (!groups[0].delta && ('initial' in input || input.kind === 'sem' || input.release?.length))
+        ? 1e-14
+        : 1e-12,
   })
   if (!result.converged)
     throw new Error(

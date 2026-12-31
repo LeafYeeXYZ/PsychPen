@@ -10,6 +10,7 @@ import {
   type Matrix,
 } from '../matrix.ts'
 import { checkParameters, type Edge, type LatentInput, type Moments } from './data.ts'
+import { sharedCuts, type CfaRelease } from './partial.ts'
 import { subset } from './patterns.ts'
 
 export interface Parameter {
@@ -167,7 +168,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
     ordered = input.estimator === 'WLSMV'
   const meanStructure =
     !cfa || ordered || input.fiml || samples.length > 1 || input.meanStructure === true
-  // Single-group ordinal models use Delta with marker items. Multigroup ordinal
+  // Single-group ordinal CFA uses Delta with marker items. Multigroup ordinal
   // CFA starts with Theta and unit factor variances before imposing equality constraints.
   const groupedOrdinal = cfa && ordered && samples.length > 1
   const metric = !cfa || step >= (ordered ? 2 : 1),
@@ -201,22 +202,48 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
     }
     const { psi, load, beta, proxy, mu } = starting(sample, items, parents, groupedOrdinal)
     const paths = edges.map(([i, j]) => param('path', i, j, beta[i][j], step > 0))
+    const releases = cfa && g && step ? input.release?.filter((t) => t.group === g) : undefined
+    const equal = (i: number, parameter: CfaRelease['parameter'], threshold?: number) =>
+      !releases?.some(
+        (t) =>
+          t.item === i &&
+          t.parameter === parameter &&
+          (t.threshold === undefined || t.threshold === threshold),
+      )
     const loadings = items.flatMap((block, f) =>
-      block.map((i, k) => param('path', i, p + f, load[i], metric, k === 0 && !groupedOrdinal)),
+      block.map((i, k) =>
+        param('path', i, p + f, load[i], metric && equal(i, 'loading'), k === 0 && !groupedOrdinal),
+      ),
     )
     for (let i = 0; i < d; i++) {
       if (i < itemCount && ordered) {
-        if (groupedOrdinal) param('residual', i, i, 1, false, !g || step === 0 || strict)
-        if (g && step > 0 && !scalar && sample.cuts[i].length > 1) param('mean', i, 0, 0)
+        if (groupedOrdinal) {
+          const common = sharedCuts(
+            sample.cuts[i].length,
+            releases?.filter((t) => t.item === i),
+          )
+          // The first shared cut anchors location. Before loading equality a second
+          // cut is needed to estimate the response scale outside the reference group.
+          const fixed = !g || !step || (!metric && common < 2) || (strict && equal(i, 'residual'))
+          param('residual', i, i, 1, false, fixed)
+          if (g && step && common && (!scalar || !equal(i, 'intercept'))) param('mean', i, 0, 0)
+        }
         for (const [k, t] of sample.cuts[i].entries()) {
           const sd = groupedOrdinal ? Math.sqrt(1 + load[i] ** 2 * psi[parents[i][0]]) : 1
-          param('cut', i, k, t * sd, step > 0)
+          param('cut', i, k, t * sd, step > 0 && equal(i, 'threshold', k))
         }
       } else {
         const fixed = groupedOrdinal && i >= p && (!metric || !g)
-        param('residual', i, i, fixed ? 1 : psi[i], i < itemCount && strict, fixed)
+        param(
+          'residual',
+          i,
+          i,
+          fixed ? 1 : psi[i],
+          i < itemCount && strict && equal(i, 'residual'),
+          fixed,
+        )
         // Covariance-only fits center items at their sample means without estimating intercepts.
-        if (i < p) param('mean', i, 0, mu[i], scalar, !meanStructure)
+        if (i < p) param('mean', i, 0, mu[i], scalar && equal(i, 'intercept'), !meanStructure)
       }
     }
     const means = scalar && g ? items.map((_, f) => param('mean', p + f, 0, 0)) : []
@@ -300,6 +327,9 @@ export type Implied = ReturnType<typeof implied>
 
 export function admissible(group: Design, fit: Implied) {
   const { residual, cov } = fit
+  // Releasing individual cuts can reverse adjacent thresholds.
+  for (const cuts of fit.cuts)
+    for (let k = 1; k < cuts.length; k++) if (!(cuts[k - 1] < cuts[k])) return false
   // Indicator and latent disturbances may covary, so check the full matrix.
   if (cov.some((r, i) => !(r[i] > 0)) || !positive(residual)) return false
   const latent = sequence(cov.length - group.p, group.p)

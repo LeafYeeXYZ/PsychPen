@@ -148,6 +148,7 @@ export {
   type SemFit,
   type SemComparison,
   type CFAOptions,
+  type CfaRelease,
   fitLatentInteraction,
   type LatentInteractionOptions,
   type LatentInteractionFit,
