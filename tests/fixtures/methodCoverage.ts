@@ -1,7 +1,7 @@
 import type { STATISTICS_SUB_PAGES_LABELS } from '../../src/lib/catalog'
 
 type Method = keyof typeof STATISTICS_SUB_PAGES_LABELS
-type Api = keyof typeof import('psychpen')
+type Api = Extract<keyof typeof import('psychpen'), string>
 type Coverage = [
   benchmark: string | [string, ...string[]] | { reason: string },
   api: Api,
