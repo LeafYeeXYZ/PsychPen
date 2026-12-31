@@ -9,6 +9,7 @@ import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
 import { Select } from '../controls/Select'
 import { FieldAction } from '../widgets/FieldAction'
 import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
+import { PathComparisons } from './PathComparisons'
 import { ModeratorFields } from './RegressionModels'
 
 export function ModeratedMediation() {
@@ -208,23 +209,40 @@ function Estimation() {
   const form = useFormStore()
   const estimator = useWatch<string>('estimator')
   const times = useWatch<number>('B')
+  const factors = useWatch<StructuralOptions['factors']>('factors') ?? []
+  const equations = useWatch<StructuralOptions['equations']>('equations') ?? []
+  const outcomes = [
+    ...new Set(
+      equations
+        .map((eq) => eq.outcome)
+        .filter((v) => v && !factors.some((f) => f.name?.trim() === v)),
+    ),
+  ]
   const ordinal = estimator === 'WLSMV'
   return (
     <>
-      <Field name="estimator" label={tr('估计方法', 'Estimator')} rules={[{ required: true }]}>
+      <Field
+        name="estimator"
+        className="[&_select]:max-w-full"
+        label={tr('估计方法', 'Estimator')}
+        rules={[{ required: true }]}
+      >
         <Select
           options={[
             { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust maximum likelihood') },
             { value: 'ML', label: tr('ML · 极大似然', 'ML · Maximum likelihood') },
-            { value: 'WLSMV', label: tr('WLSMV · 有序测量指标', 'WLSMV · Ordinal indicators') },
+            {
+              value: 'WLSMV',
+              label: tr('WLSMV · 有序指标或因变量', 'WLSMV · Ordinal indicators or outcomes'),
+            },
           ]}
           onChange={(value) => {
             if (value !== 'ML') form.setFieldValue('B', 0)
-            if (value === 'WLSMV') form.setFieldsValue({ missing: 'listwise', group: undefined })
+            if (value === 'WLSMV') form.setFieldValue('missing', 'listwise')
           }}
         />
       </Field>
-      <div hidden={ordinal}>
+      <div hidden={ordinal} className="[&_select]:max-w-full">
         <Choice
           name="missing"
           label={tr('缺失值处理', 'Missing values')}
@@ -233,20 +251,43 @@ function Estimation() {
             fiml: tr('FIML · 全信息极大似然', 'FIML · Full information maximum likelihood'),
           }}
         />
-        <VariableField
-          name="group"
-          label={tr('多组路径比较', 'Compare paths across groups')}
-          optional
-          kind="group"
-        />
       </div>
+      <VariableField
+        name="group"
+        label={tr('多组路径比较', 'Compare paths across groups')}
+        optional
+        kind="group"
+      />
       {ordinal && (
-        <p className="field-note">
-          {tr(
-            '有序指标仅支持单组整行删除，其他观测变量按连续量尺估计',
-            'Ordinal indicators require a single group and listwise deletion. Other observed variables are treated as continuous.',
+        <Field
+          name="orderedOutcomes"
+          label={tr('有序或二分类因变量', 'Ordinal or binary outcomes')}
+          extra={tr(
+            '测量指标和选中的因变量须用数字编码，各组类别一致（2–8 级）。其他观测变量按连续变量处理。WLSMV 整行删除缺失记录。',
+            'Use 2–8 numeric categories, identical across groups, for indicators and selected outcomes. Other observed variables are continuous. WLSMV uses listwise deletion.',
           )}
-        </p>
+          rules={[
+            {
+              required: !factors.length,
+              type: 'array',
+              message: tr(
+                '没有测量指标时，请至少选择一个有序因变量',
+                'Without indicators, choose at least one ordinal outcome.',
+              ),
+              check: (value) =>
+                Array.isArray(value) && value.some((v) => !outcomes.includes(v))
+                  ? tr('请选择方程中的观测因变量', 'Choose observed outcomes from the equations.')
+                  : undefined,
+            },
+          ]}
+        >
+          <Select
+            mode="multiple"
+            allowClear
+            placeholder={tr('选择观测因变量', 'Select observed outcomes')}
+            options={outcomes.map((value) => ({ value, label: value }))}
+          />
+        </Field>
       )}
       {estimator === 'ML' && (
         <>
@@ -276,14 +317,17 @@ export function Structural() {
         factors: [],
         equations: [{ outcome: '', predictors: [] }],
         covariances: [],
+        equalPaths: [],
+        indirectContrasts: [],
+        orderedOutcomes: [],
         estimator: 'MLR',
         missing: 'listwise',
         B: 0,
         seed: 2026,
       }}
       note={tr(
-        '自动列出间接路径。多组潜变量模型假设载荷等价。ML 可另算 Bootstrap 区间',
-        'The report lists indirect paths. Multigroup latent models assume equal loadings. ML also supports bootstrap intervals.',
+        '自动列出间接路径。多组模型约束载荷相等，WLSMV 还约束测量指标的阈值相等。ML 可另算 Bootstrap 区间。',
+        'Indirect paths are listed automatically. Multigroup models equate loadings and, with WLSMV, indicator thresholds. ML also supports bootstrap intervals.',
       )}
     >
       <strong className="mb-1 block text-sm">
@@ -298,6 +342,7 @@ export function Structural() {
       <BlockList factors optional />
       <EquationList />
       <Estimation />
+      <PathComparisons />
     </AnalysisForm>
   )
 }

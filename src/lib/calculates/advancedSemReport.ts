@@ -3,9 +3,11 @@ import type { SemComparison, SemFit, SemModel, SemTerm } from 'psychpen/sem'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import type { AdvancedSemSettings } from './advancedSem'
+import { interactionReport, mimicReport } from './advancedSemEffects'
+import { invarianceReport } from './advancedSemInvariance'
+import { cells, correction, estimateHeaders, fitMetrics, sampleNote } from './advancedSemTables'
 import type { AdvancedSemResult } from './advancedSemTask'
-import { coefficient, interval, probability, sampleSize, stat, table } from './analysisResult'
-import { fitColumns } from './latentReport'
+import { coefficient, probability, stat, table } from './analysisResult'
 import { measurementName, measurementReport } from './measurementReport'
 import { reportLabel } from './reportLabel'
 import { runAdvancedSem } from './runLatent'
@@ -85,17 +87,7 @@ function differences(comparisons: Comparison[], estimator: SemFit['estimator']) 
       ? tx(
           '嵌套模型的差异检验考察增加约束是否使拟合变差。{0}',
           'For nested models, the difference test assesses whether added constraints worsen fit.{0}',
-          method === 'MLR'
-            ? tx(
-                '差异 χ² 采用 Satorra–Bentler (2001) 校正。',
-                ' Δχ² uses the Satorra–Bentler (2001) correction.',
-              )
-            : ordinal
-              ? tx(
-                  '差异 χ² 采用 Satorra (2000) 均值和方差校正。',
-                  ' Δχ² uses the Satorra (2000) mean and variance adjustment.',
-                )
-              : '',
+          correction(method),
         )
       : '',
   ]
@@ -118,18 +110,8 @@ function term({ lhs, op, rhs = '' }: Pick<SemTerm, 'lhs' | 'op' | 'rhs'>) {
   }
 }
 
-function cells(v: SemFit['defined'][number] | SemFit['parameters'][number]) {
-  return [
-    coefficient(v.estimate),
-    coefficient(v.se),
-    stat(v.z),
-    probability(v.p),
-    interval(v.lower, v.upper),
-  ]
-}
-
 function estimates(model: Fit, spec?: SemModel) {
-  const headers = [tx('估计值', 'Estimate'), 'SE', 'z', 'p', '95% CI']
+  const headers = estimateHeaders()
   const parts = [
     tx('#### 参数估计', '#### Parameter estimates'),
     spec
@@ -150,6 +132,21 @@ function estimates(model: Fit, spec?: SemModel) {
       ]),
     ),
   ]
+  if (model.constraints?.length)
+    parts.push(
+      tx('#### 拟合时的参数约束', '#### Constraints imposed during fitting'),
+      tx(
+        '模型在估计时强制满足下列等式。派生参数在拟合后计算，不改变模型拟合。',
+        'The fitted estimates satisfy these equalities. Defined parameters are calculated afterward and do not affect fit.',
+      ),
+      table(
+        [tx('约束', 'Constraint'), tx('估计值', 'Estimate')],
+        model.constraints.map(({ label, expression, estimate }) => [
+          reportLabel(label + ' = ' + expression),
+          coefficient(estimate),
+        ]),
+      ),
+    )
   if (model.defined?.length)
     parts.push(
       tx('#### 派生参数', '#### Defined parameters'),
@@ -256,14 +253,25 @@ export async function advancedSemReport(
   options: AdvancedSemSettings,
   signal: AbortSignal,
 ) {
-  const { models, comparisons, specs, measurement, rotation } = await runAdvancedSem(
+  const { models, comparisons, specs, measurement, rotation, extension } = await runAdvancedSem(
     rows,
     options,
     signal,
   )
+  if (extension) {
+    switch (extension.kind) {
+      case 'interaction':
+        return interactionReport(extension, rows.length)
+      case 'mimic':
+        return mimicReport(extension, rows.length)
+      case 'longitudinal':
+      case 'secondOrderInvariance':
+        return invarianceReport(extension, rows.length)
+    }
+  }
   const { estimator, n } = models[0]
   const ordinal = estimator === 'WLSMV'
-  const metrics = fitColumns(ordinal)
+  const metrics = fitMetrics(estimator)
   const modelName = (name: string) =>
     measurement && name === measurement.kind ? measurementName(measurement.kind) : reportLabel(name)
   const parts = [
@@ -282,19 +290,7 @@ export async function advancedSemReport(
               : fit.df === 0
                 ? tx('恰好识别', 'Just identified')
                 : tx('收敛', 'Converged'),
-        ...metrics.values([
-          fit.chi,
-          fit.df,
-          fit.p,
-          fit.cfi,
-          fit.tli,
-          fit.rmsea,
-          fit.rmseaLower,
-          fit.rmseaUpper,
-          fit.srmr,
-          fit.aic,
-          fit.bic,
-        ]),
+        ...metrics.values(fit),
       ]),
     ),
     options.moments?.trim()
@@ -304,12 +300,7 @@ export async function advancedSemReport(
           estimator,
           n,
         )
-      : tx(
-          '采用 {0} 估计，整行删除缺失记录。{1}',
-          '{0} with listwise deletion. {1}',
-          estimator,
-          sampleSize(n, rows.length).trim(),
-        ),
+      : sampleNote(estimator, n, rows.length),
     estimator === 'ML'
       ? ''
       : rotation
@@ -359,6 +350,12 @@ export async function advancedSemReport(
               '> Improper solution. Check residual covariances and factor correlations.',
             )
           : '',
+      model.constraints?.length
+        ? tx(
+            '最大绝对梯度仅针对独立自由参数。施加表达式约束时，不报告修正指数或相等约束 Score 检验。',
+            'The maximum absolute gradient refers to independent free parameters. Modification indices and equality score tests are unavailable with expression constraints.',
+          )
+        : '',
       ...(measurement ? measurementReport(measurement.kind, measurement.validity) : []),
       measurement?.validity &&
         specs[i].terms?.some(

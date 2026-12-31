@@ -1,4 +1,4 @@
-import { type StructuralOptions, prepareSem } from 'psychpen/sem'
+import { type SemResult, type StructuralOptions, prepareSem } from 'psychpen/sem'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -16,12 +16,113 @@ const inference = ([b, se, z, p, l, h]: number[]) => [
   interval(l, h),
 ]
 const headers = ['B', 'SE', 'z', 'p', '95% CI']
+function pathComparisons(
+  result: SemResult,
+  estimator: StructuralOptions['estimator'],
+  paths: string[],
+  labels: string[],
+  constrained: boolean,
+) {
+  const [delta, df, p] = result.lrt
+  const correction =
+    estimator === 'MLR' ? 'Satorra–Bentler (2001)' : estimator === 'WLSMV' ? 'Satorra (2000)' : ''
+  const parts = [
+    constrained
+      ? tx('### 路径相等约束检验', '### Path equality tests')
+      : tx('### 组间路径差异', '### Path differences between groups'),
+    Number.isFinite(p)
+      ? tx(
+          '{0}与路径自由估计模型相比，{1}差异 χ²({2}) = {3}，p {4}{5}。',
+          '{0} vs. freely estimated paths. {1}Δχ²({2}) = {3}, p {4}{5}.',
+          constrained
+            ? tx('指定约束模型', 'Specified constraints')
+            : tx('全部路径跨组相等模型', 'All paths equal across groups'),
+          correction ? tx('{0} 校正后', '{0} adjusted ', correction) : '',
+          df,
+          stat(delta),
+          p < 0.001 ? '' : '= ',
+          probability(p),
+        )
+      : tx(
+          '约束模型无法可靠比较，已省略卡方差异检验。',
+          'The chi-square difference test was unavailable for this constrained model.',
+        ),
+  ]
+  if (constrained && !result.pathTests.length)
+    parts.push(
+      tx(
+        '自由路径模型未得到恰当解，无法检验路径差异。',
+        'The free path model did not yield a proper solution. Path difference tests are unavailable.',
+      ),
+    )
+  if (result.pathTests.length) {
+    const name = (g: number, i: number) =>
+      (labels.length > 1 ? labels[g - 1] + ' · ' : '') + paths[i - 1]
+    parts.push(
+      tx(
+        '各约束分别用自由路径模型做 Wald 检验。非标准化系数差为左侧减右侧，p 值和区间均未作多重比较校正。',
+        'Each Wald test uses the free path model. Differences subtract the right coefficient from the left in original units. P values and intervals are unadjusted.',
+      ),
+      table(
+        [tx('约束', 'Constraint'), 'Wald χ²', 'df', 'p'],
+        result.pathTests.map((test, k) => [
+          k + 1,
+          stat(test.chiSquare),
+          test.df,
+          probability(test.p),
+        ]),
+      ),
+      table(
+        [tx('约束', 'Constraint'), tx('路径差', 'Path difference'), 'ΔB', 'SE', 'z', 'p', '95% CI'],
+        result.pathTests.flatMap(({ differences }, k) =>
+          differences.map(([g, i, h, j, ...r]) => [
+            k + 1,
+            name(g, i) + ' − ' + name(h, j),
+            ...inference(r),
+          ]),
+        ),
+      ),
+    )
+  }
+  if (result.diff.length) {
+    const adjusted = adjust(
+      result.diff.map((r) => r[5]),
+      'holm',
+    )
+    parts.push(
+      constrained ? tx('#### 组间路径差异', '#### Path differences between groups') : '',
+      tx(
+        '自由路径模型中各组减去 {0} 的非标准化系数差，按联合协方差进行 Wald 检验。Holm 校正覆盖下表全部比较，区间为逐项 95% CI。',
+        'Wald tests compare each group with {0} using the joint covariance of the freely estimated unstandardized paths. Holm adjustment covers this table. Each 95% CI is unadjusted.',
+        labels[0],
+      ),
+      parameterTable(labels)(
+        [tx('路径', 'Path'), 'ΔB', 'SE', 'z', 'p', '95% CI', 'Holm p'],
+        result.diff.map(([g, i, ...r], index) => [
+          g,
+          paths[i - 1],
+          ...inference(r),
+          probability(adjusted[index]),
+        ]),
+      ),
+    )
+  }
+  return parts
+}
+
+function standardized(rows: number[][], uncertainty: number[][], terms: string[]) {
+  return rows.map(([g, i, ...r], index): [number, ...string[]] => {
+    const [se, low, high] = uncertainty[index]
+    return [g, terms[i - 1], coefficient(r[6]), coefficient(se), interval(low, high)]
+  })
+}
+
 export async function structuralReport(
   rows: DataRow[],
   options: StructuralOptions,
   signal: AbortSignal,
 ) {
-  const { estimator, missing, group, B = 0, seed = 2026 } = options
+  const { estimator, missing, group, orderedOutcomes = [], B = 0, seed = 2026 } = options
   const { input, names, edges, effects, ordinal, latent, groupLabels } = prepareSem(rows, options)
   const result = await runLatent(input, signal)
   const n = result.n,
@@ -37,6 +138,10 @@ export async function structuralReport(
   const products = effects.map(
     (e) => effectNames[e.kind] + ' · ' + e.nodes.map(reportLabel).join(' → '),
   )
+  const route = (g: number, i: number) =>
+    (group ? labels[g - 1] + ' · ' : '') + effects[i - 1].nodes.map(reportLabel).join(' → ')
+  const contrastName = result.contrasts.map(([g, i, h, j]) => route(g, i) + ' − ' + route(h, j))
+  const constrained = !!input.equalPaths?.length
   const parameters = parameterTable(labels)
   const metrics = fitColumns(ordinal)
   const residualPairs = options.covariances?.length ?? 0
@@ -74,16 +179,34 @@ export async function structuralReport(
       : '') +
       residuals +
       (latent ? tx('每个因子首个载荷固定为 1。', 'Each first loading is fixed to 1. ') : '') +
+      (ordinal && latent ? tx('测量指标按有序题估计。', 'Indicators are ordinal. ') : '') +
       (ordinal
-        ? tx(
-            '因子指标按有序题估计，其余观测变量按连续变量处理。',
-            'Factor indicators are ordinal. Other observed variables are continuous.',
-          )
+        ? group || orderedOutcomes.length
+          ? tx('使用 Theta 参数化。', 'Theta parameterization.')
+          : tx('使用 Delta 参数化。', 'Delta parameterization.')
         : ''),
     group && latent
+      ? ordinal
+        ? tx(
+            '各组测量指标的载荷和阈值相等，首组题目残差方差固定为 1，其他组自由估计。',
+            'Indicator loadings and thresholds are equal across groups. Indicator residual variances are fixed to 1 in the first group and free elsewhere.',
+          )
+        : tx(
+            '各组载荷相等，截距自由估计。',
+            'Loadings are equal across groups. Intercepts are free.',
+          )
+      : '',
+    orderedOutcomes.length
       ? tx(
-          '各组载荷设为相等，截距与路径自由估计。',
-          'Loadings are equal across groups. Intercepts and paths are free.',
+          '有序或二分类因变量 {0} 的路径和 R² 均针对潜在连续反应。各组分别估计阈值，条件残差方差固定为 1。',
+          'Paths and R² for ordinal or binary outcomes ({0}) refer to their underlying continuous responses. Each group has free thresholds and conditional residual variance fixed to 1.',
+          orderedOutcomes.map(reportLabel).join(tx('、', ', ')),
+        )
+      : '',
+    constrained
+      ? tx(
+          '拟合指标和效应来自指定非标准化路径系数相等的模型。路径差异检验另用自由路径模型。',
+          'Fit and effects use the model with the specified unstandardized paths constrained equal. Path differences use the free path model.',
         )
       : '',
     tx('### 拟合指标', '### Model fit'),
@@ -93,8 +216,8 @@ export async function structuralReport(
       : '',
     tx('### 直接路径', '### Direct paths'),
     parameters(
-      [tx('路径', 'Path'), ...headers, tx('标准化 β', 'Standardized β')],
-      result.paths.map(([g, i, ...r]) => [g, paths[i - 1], ...inference(r), stat(r[6])]),
+      [tx('路径', 'Path'), ...headers],
+      result.paths.map(([g, i, ...r]) => [g, paths[i - 1], ...inference(r)]),
     ),
   ]
   if (result.effects.length)
@@ -105,8 +228,47 @@ export async function structuralReport(
         'Intervals use the delta method and joint covariance of unstandardized coefficients.',
       ),
       parameters(
-        [tx('效应与路径', 'Effect and path'), ...headers, tx('标准化', 'Standardize')],
-        result.effects.map(([g, i, ...r]) => [g, products[i - 1], ...inference(r), stat(r[6])]),
+        [tx('效应与路径', 'Effect and path'), ...headers],
+        result.effects.map(([g, i, ...r]) => [g, products[i - 1], ...inference(r)]),
+      ),
+    )
+  if (contrastName.length)
+    parts.push(
+      tx('### 特定间接效应差', '### Specific indirect effect contrasts'),
+      tx(
+        '左侧效应减去右侧效应。Delta 法区间计入两个效应的协方差。',
+        'Each contrast subtracts the right effect from the left. Delta-method intervals account for their covariance.',
+      ),
+      table(
+        [tx('路径差', 'Path difference'), 'ΔB', 'SE', 'z', 'p', '95% CI'],
+        result.contrasts.map((r, i) => [contrastName[i], ...inference(r.slice(4))]),
+      ),
+    )
+  parts.push(
+    tx('### 标准化路径与效应', '### Standardized paths and effects'),
+    tx(
+      '按模型估计的{0}标准差换算。Delta 法区间同时计入路径系数和标准差的估计误差。',
+      'Standardization uses model-implied {0}standard deviations. Delta-method intervals account for uncertainty in both coefficients and standard deviations.',
+      group ? tx('组内', 'within-group ') : '',
+    ),
+    parameters(
+      [tx('效应与路径', 'Effect and path'), tx('标准化 β', 'Standardized β'), 'SE', '95% CI'],
+      [
+        ...standardized(result.paths, result.standardizedPaths, paths),
+        ...standardized(result.effects, result.standardizedEffects, products),
+      ],
+    ),
+  )
+  if (contrastName.length)
+    parts.push(
+      table(
+        [tx('标准化间接效应差', 'Standardized indirect contrast'), 'Δβ', 'SE', '95% CI'],
+        result.contrasts.map((r, i) => [
+          contrastName[i],
+          coefficient(r[10]),
+          coefficient(r[11]),
+          interval(r[12], r[13]),
+        ]),
       ),
     )
   if (result.boot) {
@@ -140,43 +302,20 @@ export async function structuralReport(
             'Intervals omitted because fewer than 90% of bootstrap samples were valid.',
           ),
     )
+    if (result.boot.contrasts.length)
+      parts.push(
+        table(
+          [tx('特定间接效应差', 'Specific indirect contrast'), 'Boot SE', '95% CI'],
+          result.boot.contrasts.map(([se, l, h], i) => [
+            contrastName[i],
+            coefficient(se),
+            interval(l, h),
+          ]),
+        ),
+      )
   }
-  if (group) {
-    const [delta, d, q] = result.lrt
-    const adjusted = adjust(
-      result.diff.map((r) => r[5]),
-      'holm',
-    )
-    parts.push(
-      tx('### 组间路径差异', '### Path differences between groups'),
-      Number.isFinite(q)
-        ? tx(
-            '将全部回归路径约束为跨组相等，与自由路径模型比较，差异 χ²({0}) = {1}，p = {2}。',
-            'Equal vs. freely estimated regression paths across groups: Δχ²({0}) = {1}, p = {2}.',
-            d,
-            stat(delta),
-            probability(q),
-          )
-        : tx(
-            '全路径约束模型无法可靠比较，已省略联合检验。',
-            'The constrained model gave an unstable comparison. The joint test is omitted.',
-          ),
-      tx(
-        '表中为各组减去 {0} 的非标准化系数差，按联合协方差进行 Wald 检验。Holm 校正覆盖所有列出的路径差异，区间为逐项 95% CI。',
-        'Wald tests use the joint covariance of unstandardized path differences relative to {0}. Holm adjustment covers all path comparisons. Each 95% CI is unadjusted.',
-        labels[0],
-      ),
-      parameters(
-        [tx('路径', 'Path'), 'ΔB', 'SE', 'z', 'p', '95% CI', 'Holm p'],
-        result.diff.map(([g, i, ...r], index) => [
-          g,
-          paths[i - 1],
-          ...inference(r),
-          probability(adjusted[index]),
-        ]),
-      ),
-    )
-  }
+  if (group || constrained)
+    parts.push(...pathComparisons(result, estimator, paths, labels, constrained))
   for (const key of ['loadings', 'covariances'] as const) {
     if (!result[key].length) continue
     parts.push(
@@ -191,7 +330,7 @@ export async function structuralReport(
           'SE',
           'z',
           'p',
-          tx('标准化', 'Standardize'),
+          tx('标准化', 'Standardized'),
         ],
         result[key].map(([g, a, b, est, se, z, q, s]) => [
           g,

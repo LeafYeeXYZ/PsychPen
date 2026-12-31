@@ -350,3 +350,100 @@ export const methodCases = {
 } as const satisfies Record<labels, { sample: string; parameters: object }>
 
 export const samples = new Set(Object.values(methodCases).map((m) => m.sample))
+
+export const partialCfaCase = {
+  group: 'school',
+  referenceGroup: 'Pasteur',
+  factors: Object.entries(factors).map(([name, items]) => ({ name, items: [...items] })),
+  estimator: 'ML',
+  invariance: 'scalar',
+  missing: 'listwise',
+  compare: false,
+  release: [{ group: 'Grant-White', item: 'x3', parameter: 'intercept' }],
+} as const
+
+export const extendedSemCases = {
+  longitudinal: {
+    kind: 'longitudinal',
+    estimator: 'ML',
+    waves: { Pre: { F: factors.A }, Post: { F: factors.B } },
+  },
+  secondOrderInvariance: {
+    kind: 'secondOrderInvariance',
+    estimator: 'ML',
+    group: 'school',
+    referenceGroup: 'North',
+    factors,
+  },
+  mimic: {
+    kind: 'mimic',
+    estimator: 'ML',
+    factors: { A: factors.A },
+    causes: ['z'],
+    dif: [{ item: 'x3', cause: 'z' }],
+  },
+  interaction: {
+    kind: 'interaction',
+    estimator: 'ML',
+    factors: { A: factors.A, B: factors.B },
+    predictor: 'A',
+    moderator: 'B',
+    mediator: 'm',
+    outcome: 'y',
+    values: [-1, 0, 1],
+  },
+  nonlinear: {
+    estimator: 'ML',
+    terms: [
+      { lhs: 'm', op: '~', rhs: 'x', label: 'a' },
+      { lhs: 'y', op: '~', rhs: 'm', label: 'b' },
+      { lhs: 'y', op: '~', rhs: 'x', label: 'c' },
+    ],
+    constraints: { c: 'a*b' },
+    defined: { total: 'a*b+c' },
+  },
+} as const
+
+// Orthogonal columns give the two schools the same covariance and a half-unit mean shift.
+export function extendedSemRows() {
+  return Array.from({ length: 512 }, (_, i) => {
+    function sign(mask: number, row = i): number {
+      return mask ? (row & mask & 1 ? -1 : 1) * sign(mask >> 1, row >> 1) : 1
+    }
+    const z = sign(1) + (i < 256 ? 0 : 0.5)
+    const x = z + sign(2)
+    const w = z + sign(4)
+    const v = z + sign(8)
+    const m = x / 2 + ((x - 0.25) * (w - 0.25)) / 4 + sign(128)
+    return {
+      school: i < 256 ? 'North' : 'South',
+      x1: x + sign(16),
+      x2: x + sign(17),
+      x3: x + sign(18),
+      x4: w + sign(32),
+      x5: w + sign(36),
+      x6: w + sign(40),
+      x7: v + sign(64),
+      x8: v + sign(65),
+      x9: v + sign(66),
+      z,
+      x,
+      m,
+      y: x / 4 + m / 2 + sign(129),
+    }
+  })
+}
+
+export const constrainedPathsCase = {
+  estimator: 'ML',
+  group: 'Sex',
+  equations: [
+    { outcome: 'Attention', predictors: ['Speed'] },
+    { outcome: 'Memory', predictors: ['Speed'] },
+    { outcome: 'Visual', predictors: ['Attention', 'Memory', 'Speed'] },
+  ],
+  equalPaths: [[['Speed', 'Attention']]],
+  indirectContrasts: [
+    { first: ['Speed', 'Attention', 'Visual'], second: ['Speed', 'Memory', 'Visual'] },
+  ],
+} as const

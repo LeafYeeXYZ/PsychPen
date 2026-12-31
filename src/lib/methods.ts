@@ -503,30 +503,31 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.CFA]: {
     enGuide:
-      'Name factors and assign indicators. Choose an estimator and missing-data method. Review CR, AVE and HTMT or test measurement invariance. Scalar invariance permits latent mean comparisons.',
+      'Assign items to factors and review CR, AVE and HTMT. To test invariance, select a grouping column and reference group. Release constraints by group and item. Under full or partial scalar invariance, compare latent means in raw units and reference-group SDs.',
     ...catalog[labels.CFA],
     shape: '按理论因子指定题项，每题一列',
     enShape: 'One column per item, assigned to factors',
     guide:
-      '为每个因子命名并指定所属题目，选择估计方法和缺失处理。可查看 CR、AVE、HTMT，比较单因子或做多组测量等价性。强等价模型可比较潜均值。',
+      '为每个因子指定题目，查看 CR、AVE 和 HTMT。检验测量等价性时，可选择分组列和参照组，按组别和题目释放约束。强等价或部分强等价时，比较潜均值差及以参照组潜标准差表示的效应量。',
   },
   [labels.STRUCTURAL_EQUATION_MODEL]: {
     enGuide:
-      'Specify each outcome and its predictors. Add latent variables and indicators as needed. Options include residual correlations, indirect effects, group differences and ML bootstrapping.',
+      'Enter predictors for each outcome. Add factors, residual correlations or path equality constraints and compare specific indirect effects. Use WLSMV for ordinal indicators or outcomes and ML for bootstrap intervals.',
     ...catalog[labels.STRUCTURAL_EQUATION_MODEL],
     shape: '每行一个对象，按方程指定预测和结果',
     enShape: 'One row per person and predictors for each outcome',
     guide:
-      '用因变量和预测变量列表指定各条回归方程。可先创建潜变量及其指标，或直接拟合观测变量模型。支持残差相关、间接效应、组间路径差异及 ML 重抽样。',
+      '为每个因变量选择预测变量。可添加潜变量、残差相关和路径相等约束，比较特定间接效应。有序指标或因变量用 WLSMV，重抽样区间用 ML。',
   },
   [labels.ADVANCED_SEM]: {
     ...catalog[labels.ADVANCED_SEM],
-    shape: '单组原始数据，或 ML 使用的协方差矩阵与样本量',
-    enShape: 'Single-group observations or a covariance matrix and sample size for ML',
+    shape: '每人一行，纵向数据按波次分列。部分单组 ML 模型可用协方差矩阵与样本量',
+    enShape:
+      'One row per person, with separate columns for each wave. Some single-group ML models accept a covariance matrix and sample size',
     guide:
-      '按因子分配题目，生成二阶、双因子、方法因子或 MTMM 模型，检查信效度。用 ESEM 联合估计探索性载荷和结果变量回归。也可用 JSON 数组比较观测变量、估计方法和均值结构一致的自定义模型。',
+      '按因子分配题目，检查信效度，拟合二阶、双因子、方法因子、MTMM 或 ESEM 模型。用原始记录检验纵向或二阶等价性、MIMIC 直接效应与潜变量交互。可在 JSON 中指定非线性约束或比较自定义模型。',
     enGuide:
-      'Assign items to factors to check reliability and validity in second-order, bifactor, method factor or MTMM models. Use ESEM to estimate exploratory loadings and outcome slopes jointly. To compare custom models, enter a JSON array with the same observations, variables, estimator and mean structure.',
+      'Assign items to check reliability and validity or fit second-order, bifactor, method factor, MTMM or ESEM models. Use individual observations to test longitudinal or second-order invariance, MIMIC direct effects and latent interactions. Use JSON for nonlinear constraints and custom model comparisons.',
   },
   [labels.LATENT_PROFILE]: {
     enGuide:

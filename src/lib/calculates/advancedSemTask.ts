@@ -1,5 +1,9 @@
 import {
   fitEsem,
+  fitLatentInteraction,
+  secondOrderInvariance,
+  type fitMimic,
+  type longitudinalInvariance,
   type MeasurementOptions,
   type MeasurementValidity,
   type SemComparison,
@@ -7,13 +11,27 @@ import {
   type SemModel,
 } from 'psychpen/sem'
 
-import { compareSemPlan, measurementPlan } from '#psychpen-parallel'
+import { compareSemPlan, longitudinalPlan, measurementPlan, mimicPlan } from '#psychpen-parallel'
 
 import type { AdvancedSemInput } from './advancedSem'
 import { runParallel } from './parallel'
 
-type Model = Omit<SemFit, 'maxGradient' | 'defined' | 'wald'> &
-  Partial<Pick<SemFit, 'maxGradient' | 'defined' | 'wald'>>
+type CustomFields = 'maxGradient' | 'defined' | 'wald' | 'constraints'
+type Model = Omit<SemFit, CustomFields> & Partial<Pick<SemFit, CustomFields>>
+
+type ExtendedModels = {
+  longitudinal: typeof longitudinalInvariance
+  secondOrderInvariance: typeof secondOrderInvariance
+  mimic: typeof fitMimic
+  interaction: typeof fitLatentInteraction
+}
+type Extension = {
+  [K in keyof ExtendedModels]: {
+    kind: K
+    options: Parameters<ExtendedModels[K]>[1]
+    result: ReturnType<ExtendedModels[K]>
+  }
+}[keyof ExtendedModels]
 
 export interface AdvancedSemResult {
   models: Model[]
@@ -24,6 +42,11 @@ export interface AdvancedSemResult {
     validity?: MeasurementValidity
   }
   rotation?: ReturnType<typeof fitEsem>['rotation']
+  extension?: Extension
+}
+
+function extended(extension: Extension): AdvancedSemResult {
+  return { models: [], specs: [], comparisons: [], extension }
 }
 
 export async function advancedSemTask(
@@ -31,6 +54,30 @@ export async function advancedSemTask(
   progress: (message: string) => void,
 ): Promise<AdvancedSemResult> {
   switch (input.analysis) {
+    case 'longitudinal':
+      return extended({
+        kind: input.analysis,
+        options: input.options,
+        result: await runParallel(longitudinalPlan(input.data, input.options)),
+      })
+    case 'secondOrderInvariance':
+      return extended({
+        kind: input.analysis,
+        options: input.options,
+        result: secondOrderInvariance(input.data, input.options),
+      })
+    case 'mimic':
+      return extended({
+        kind: input.analysis,
+        options: input.options,
+        result: await runParallel(mimicPlan(input.data, input.options)),
+      })
+    case 'interaction':
+      return extended({
+        kind: input.analysis,
+        options: input.options,
+        result: fitLatentInteraction(input.data, input.options),
+      })
     case 'custom':
       return { ...(await runParallel(compareSemPlan(input.data, input.specs))), specs: input.specs }
     case 'measurement': {

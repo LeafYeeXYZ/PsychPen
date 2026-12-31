@@ -3,6 +3,12 @@ import { exploratory, type FactorInput } from 'psychpen/factors'
 import {
   compareSem,
   fitMeasurement,
+  fitMimic,
+  longitudinalInvariance,
+  secondOrderInvariance,
+  fitLatentInteraction,
+  fitSem,
+  prepareCfa,
   fitEsem,
   latentModel,
   prepareSem,
@@ -50,7 +56,14 @@ import { reportTables } from '../src/lib/reportMarkdown'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
-import { measurementCases, methodCases, samples } from './fixtures/methods'
+import {
+  extendedSemCases,
+  extendedSemRows,
+  partialCfaCase,
+  measurementCases,
+  methodCases,
+  samples,
+} from './fixtures/methods'
 
 function get<T>(item: T | null, name: string): T {
   if (!item) throw new Error(name)
@@ -78,6 +91,9 @@ async function cancel(job: (signal: AbortSignal) => Promise<unknown>) {
   } catch (error) {
     if (error !== controller.signal.reason) throw error
   }
+}
+function modelOptions<T extends { kind: string }>({ kind: _kind, ...rest }: T) {
+  return rest
 }
 async function checkParallel(columns: number[][], signal: AbortSignal) {
   const factors: FactorInput = {
@@ -155,6 +171,44 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     JSON.stringify(rotated.models[0].parameters) ===
       JSON.stringify(fitEsem(hs, exploratoryModel).parameters),
     '双因子 ESEM 联合估计结果不一致',
+  )
+  const { input: partial } = prepareCfa(hs, partialCfaCase)
+  const paired = latentModel(partial)
+  check(
+    paired.pairwiseMeans.length === 3 &&
+      JSON.stringify(await runLatent(partial, signal)) === JSON.stringify(paired),
+    '部分等价模型的组间均值比较不一致',
+  )
+  const repeated = extendedSemRows()
+  const {
+    longitudinal,
+    mimic,
+    interaction,
+    secondOrderInvariance: higher,
+    nonlinear,
+  } = extendedSemCases
+  const extensions = [
+    [longitudinal, longitudinalInvariance(repeated, modelOptions(longitudinal))],
+    [higher, secondOrderInvariance(repeated, modelOptions(higher))],
+    [mimic, fitMimic(repeated, modelOptions(mimic))],
+    [interaction, fitLatentInteraction(repeated, modelOptions(interaction))],
+  ] as const
+  for (const [spec, direct] of extensions) {
+    const worker = await runAdvancedSem(repeated, { models: JSON.stringify([spec]) }, signal)
+    check(
+      worker.extension?.kind === spec.kind &&
+        JSON.stringify(worker.extension.result) === JSON.stringify(direct),
+      spec.kind + ' 在 Worker 中的结果不一致',
+    )
+  }
+  const constrained = await runAdvancedSem(
+    repeated,
+    { models: JSON.stringify([nonlinear]) },
+    signal,
+  )
+  check(
+    JSON.stringify(constrained.models[0]) === JSON.stringify(fitSem(repeated, nonlinear)),
+    '非线性参数约束的估计结果不一致',
   )
   const { input } = prepareSem(hs, {
     factors: ['A', 'B', 'C'].map((name, i) => ({

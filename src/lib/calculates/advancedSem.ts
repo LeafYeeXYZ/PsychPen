@@ -1,13 +1,24 @@
 import {
   measurementModel,
   type EsemOptions,
+  type LatentInteractionOptions,
+  type LongitudinalOptions,
   type MeasurementOptions,
+  type MimicOptions,
+  type SecondOrderOptions,
   type SemModel,
   type SemMoments,
 } from 'psychpen/sem'
 import { z } from 'zod'
 
-import { esemVariables, semVariables } from '#psychpen-parallel'
+import {
+  esemVariables,
+  interactionVariables,
+  longitudinalVariables,
+  mimicVariables,
+  secondOrderVariables,
+  semVariables,
+} from '#psychpen-parallel'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -16,6 +27,14 @@ export interface AdvancedSemSettings {
   models: string
   moments?: string
 }
+
+type NamedModel =
+  | MeasurementOptions
+  | (EsemOptions & { kind: 'esem' })
+  | (LongitudinalOptions & { kind: 'longitudinal' })
+  | (SecondOrderOptions & { kind: 'secondOrderInvariance' })
+  | (MimicOptions & { kind: 'mimic' })
+  | (LatentInteractionOptions & { kind: 'interaction' })
 
 const momentsSchema = z.strictObject({
   variables: z.array(z.string().min(1)).min(1),
@@ -33,7 +52,7 @@ function json(text: string, field: string): unknown {
   }
 }
 
-export function semSettings({ models, moments }: AdvancedSemSettings) {
+function modelSettings({ models, moments }: AdvancedSemSettings) {
   const specs = json(models, tx('模型', 'models'))
   if (
     !Array.isArray(specs) ||
@@ -57,8 +76,26 @@ export function semSettings({ models, moments }: AdvancedSemSettings) {
   }
   if (specs.some((model) => Object.hasOwn(model, 'kind'))) {
     if (specs.length !== 1)
-      throw new Error(tx('带 kind 的测量模型每次拟合一个', 'Fit one model with kind at a time.'))
-    const spec: MeasurementOptions | (EsemOptions & { kind: 'esem' }) = specs[0]
+      throw new Error(tx('带 kind 的模型每次拟合一个', 'Fit one model with kind at a time.'))
+    const spec: NamedModel = specs[0]
+    switch (spec.kind) {
+      case 'longitudinal': {
+        const { kind, ...options } = spec
+        return { analysis: kind, options, numeric: longitudinalVariables(options) }
+      }
+      case 'secondOrderInvariance': {
+        const { kind, ...options } = spec
+        return { analysis: kind, options, numeric: secondOrderVariables(options) }
+      }
+      case 'mimic': {
+        const { kind, ...options } = spec
+        return { analysis: kind, options, numeric: mimicVariables(options) }
+      }
+      case 'interaction': {
+        const { kind, ...options } = spec
+        return { analysis: kind, options, numeric: interactionVariables(options) }
+      }
+    }
     if (sample && spec.estimator !== 'ML')
       throw new Error(tx('样本矩输入请选择 ML', 'Choose ML for sample moments.'))
     if (spec.kind === 'esem') {
@@ -83,12 +120,30 @@ export function semSettings({ models, moments }: AdvancedSemSettings) {
   return { analysis: 'custom' as const, specs: custom, sample, numeric: sample ? [] : variables }
 }
 
+export function semSettings(options: AdvancedSemSettings) {
+  const settings = modelSettings(options)
+  if (!('sample' in settings) && options.moments?.trim())
+    throw new Error(
+      tx(
+        '此模型需要原始记录，请清空样本矩',
+        'Clear the sample moments. This model requires individual observations.',
+      ),
+    )
+  const groups = settings.analysis === 'secondOrderInvariance' ? [settings.options.group] : []
+  return { ...settings, groups }
+}
+
 export function advancedSemInput(rows: DataRow[], options: AdvancedSemSettings) {
-  const { sample, numeric, ...analysis } = semSettings(options)
+  const { numeric, groups, ...spec } = semSettings(options)
   // Only send the columns used by these models to the analysis Worker.
-  const data: DataRow[] | SemMoments =
-    sample ?? rows.map((row) => Object.fromEntries(numeric.map((key) => [key, row[key]])))
-  return { ...analysis, data }
+  const columns = [...numeric, ...groups]
+  const select = (): DataRow[] =>
+    rows.map((row) => Object.fromEntries(columns.map((key) => [key, row[key]])))
+  if (spec.analysis === 'custom' || spec.analysis === 'esem' || spec.analysis === 'measurement') {
+    const { sample, ...model } = spec
+    return { ...model, data: sample ?? select() }
+  }
+  return { ...spec, data: select() }
 }
 
 export type AdvancedSemInput = ReturnType<typeof advancedSemInput>

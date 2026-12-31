@@ -7,7 +7,7 @@ import {
   type AdvancedSemSettings,
 } from '../src/lib/calculates/advancedSem'
 import { advancedSemReport } from '../src/lib/calculates/advancedSemReport'
-import { calculate } from '../src/lib/calculates/pipeline'
+import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { setLanguage } from '../src/lib/locale'
 import { bookItems, bookMarkdown, initialSettings, sections } from '../src/lib/publication/book'
@@ -19,13 +19,17 @@ import { materialize, newStudy } from '../src/lib/records/recipe'
 import { readSteps, writeSteps } from '../src/lib/records/transfer'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
-import { measurementCases } from './fixtures/methods'
+import { extendedSemCases, extendedSemRows, measurementCases } from './fixtures/methods'
 
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 afterEach(() => setLanguage('zh'))
 
-const { cols, data } = await dataset(measurementCases.sample)
-const { dataRows: rows, dataCols } = calculate(cols, data)
+function prepareSample({ cols, data }: ReturnType<typeof prepareRows>) {
+  const { dataRows, dataCols } = calculate(cols, data)
+  return { data, rows: dataRows, dataCols }
+}
+const hs = prepareSample(await dataset(measurementCases.sample))
+const extended = prepareSample(prepareRows(extendedSemRows()))
 const signal = new AbortController().signal
 const { cfa, secondOrder } = measurementCases
 const { factors } = cfa
@@ -56,12 +60,23 @@ function population(kind: 'bifactor' | 'method' | 'mtmm') {
   }
 }
 
-async function replay(values: AdvancedSemSettings, expected: string[]) {
+async function replay(
+  values: AdvancedSemSettings,
+  expected: string[],
+  source = hs,
+  used: string[] = values.moments ? [] : variables,
+) {
+  const { data, rows, dataCols } = source
   const study = await newStudy(data, dataCols)
   const { tool, raw } = parameters(method, values)
   const output = await tool.execute(raw, { rows, cols: dataCols, signal })
   const { columns } = tool.resolve(raw, dataCols)
-  expect(columns).toEqual(values.moments ? [] : variables)
+  if (source === hs) expect(columns).toEqual(used)
+  else expect(columns.toSorted()).toEqual(used.toSorted())
+  if (!values.moments)
+    expect(advancedSemInput(rows.slice(0, 1), values).data).toEqual([
+      Object.fromEntries(columns.map((v) => [v, rows[0][v]])),
+    ])
   const entry = entryOf(output, columns, study, rows, 'assistant')
   expect(entry.inputRows).toBe(values.moments ? 512 : rows.length)
   const [plan] = readSteps(writeSteps([entry]), study.recipe.source)
@@ -83,13 +98,89 @@ async function replay(values: AdvancedSemSettings, expected: string[]) {
   })
   const xml = strFromU8(unzipSync(docx)['word/document.xml'])
   for (const text of [entry.report, markdown, xml]) {
-    for (const name of expected) expect(text).toContain(name)
+    for (const name of expected) expect(text.replaceAll('\\*', '*')).toContain(name)
     expect(text).not.toMatch(/undefined|NaN/)
   }
   for (const table of reportTables(markdown))
     for (const row of table.rows) expect(row).toHaveLength(table.header.length)
   return result.report
 }
+
+it.each(['zh', 'en'] as const)(
+  '等价性、DIF、交互和非线性约束使用同一组设置执行、回放及导出（%s）',
+  async (language) => {
+    setLanguage(language)
+    const zh = language === 'zh'
+    const { longitudinal, secondOrderInvariance, mimic, interaction, nonlinear } = extendedSemCases
+    const paired = [...factors.A, ...factors.B]
+    await replay(
+      settings(longitudinal),
+      [
+        zh ? '纵向测量等价性' : 'Longitudinal measurement invariance',
+        zh ? '参照波次' : 'Reference wave',
+        'Post − Pre',
+        'Δχ²',
+      ],
+      extended,
+      paired,
+    )
+    await replay(
+      settings(secondOrderInvariance),
+      [
+        zh ? '二阶因素测量等价性' : 'Second-order measurement invariance',
+        zh ? '参照组' : 'Reference group',
+        'South − North',
+        'Δχ²',
+      ],
+      extended,
+      [...variables, 'school'],
+    )
+    await replay(settings(mimic), ['MIMIC', 'Holm p', zh ? '锚题' : 'Anchor items'], extended, [
+      ...factors.A,
+      'z',
+    ])
+    await replay(
+      settings(interaction),
+      [
+        zh ? '简单斜率' : 'Simple slopes',
+        zh ? '条件间接效应' : 'Conditional indirect effects',
+        'A → m → y',
+      ],
+      extended,
+      [...paired, 'm', 'y'],
+    )
+    await replay(
+      settings(nonlinear),
+      [
+        zh ? '拟合时的参数约束' : 'Constraints imposed during fitting',
+        zh ? '派生参数' : 'Defined parameters',
+        'c = a*b',
+      ],
+      extended,
+      ['x', 'm', 'y'],
+    )
+  },
+)
+
+it('纵向、二阶等价、MIMIC 和交互需要原始记录，校验分组列、锚题和模型输入', () => {
+  const { longitudinal, secondOrderInvariance, mimic, interaction } = extendedSemCases
+  const { dataCols } = extended
+  const validate = (options: AdvancedSemSettings) => validateForm(method, options, dataCols)
+  const { moments } = population('bifactor')
+  for (const model of [longitudinal, secondOrderInvariance, mimic, interaction]) {
+    expect(() => validate({ ...settings(model), moments })).toThrow('原始记录')
+    expect(() => validate({ models: JSON.stringify([model, cfa]) })).toThrow()
+  }
+  for (const model of [
+    { ...longitudinal, reference: 'unknown' },
+    { ...secondOrderInvariance, group: 'unknown' },
+    { ...secondOrderInvariance, estimator: 'WLSMV' },
+    { ...mimic, dif: factors.A.map((item) => ({ item, cause: 'z' })) },
+    { ...interaction, stage: 'second' },
+    { ...interaction, estimator: 'WLSMV' },
+  ])
+    expect(() => validate(settings(model))).toThrow()
+})
 
 it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行、回放及导出（%s）', async (language) => {
   setLanguage(language)
@@ -154,6 +245,7 @@ it('有序指标的组合信度明确潜在反应口径，不输出原始分数�
 })
 
 it('解不恰当时不报告信效度', async () => {
+  const { rows } = hs
   const text = await advancedSemReport(
     rows,
     settings({ kind: 'bifactor', estimator: 'ML', factors }),
@@ -164,6 +256,7 @@ it('解不恰当时不报告信效度', async () => {
 })
 
 it('只传递模型用到的列并校验跨模型和估计方法限制', () => {
+  const { rows, dataCols } = hs
   const sample = population('bifactor')
   expect(advancedSemInput(rows.slice(0, 1), settings(esem)).data).toEqual([
     Object.fromEntries(variables.map((v) => [v, rows[0][v]])),

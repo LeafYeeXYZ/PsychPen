@@ -511,23 +511,25 @@ export const catalog: Record<
     title: 'Confirmatory factor analysis (CFA)',
     group: '因素与结构',
     summary: '测量等价性、组合信度与潜均值',
-    aliases: '验证性因子分析 lavaan 测量不变性 效度 HTMT CR AVE',
+    aliases:
+      '验证性因子分析 lavaan 测量不变性 部分等价性 锚题 效应量 partial invariance latent mean differences 效度 HTMT CR AVE',
     enSummary: 'Measurement invariance, composite reliability and latent means',
   },
   [labels.STRUCTURAL_EQUATION_MODEL]: {
     title: 'Path analysis and SEM',
     group: '因素与结构',
-    summary: '观测或潜变量路径与多组比较',
-    aliases: '结构方程 路径分析 潜变量中介 多组 lavaan path analysis structural equation modeling',
-    enSummary: 'Observed or latent paths and group comparisons',
+    summary: '路径约束、间接效应差与多组比较',
+    aliases:
+      '结构方程 路径分析 潜变量中介 多组 相等约束 有序因变量 二分类结果 lavaan WLSMV path analysis structural equation modeling indirect contrasts ordinal outcomes',
+    enSummary: 'Path constraints, indirect effect contrasts and group comparisons',
   },
   [labels.ADVANCED_SEM]: {
     title: 'Custom models and diagnostics (SEM)',
     group: '因素与结构',
-    summary: '复杂测量模型、信效度、约束与模型比较',
+    summary: '复杂测量模型、等价性、DIF、潜变量交互与约束',
     aliases:
-      '结构方程 量表 二阶 双因子 方法因子 多特质多方法 层级信度 Bifactor ESEM MTMM second-order method factor omega ωH ωHS ECV PUC FD HTMT AVE CR 交叉载荷 修正指数 相等约束 残差 MI EPC Score Wald modification indices constraints nested models',
-    enSummary: 'Measurement models, reliability, validity, constraints and model comparisons',
+      '结构方程 量表 二阶 双因子 方法因子 多特质多方法 层级信度 Bifactor ESEM MTMM second-order method factor omega ωH ωHS ECV PUC FD HTMT AVE CR 交叉载荷 修正指数 相等约束 残差 MI EPC Score Wald modification indices constraints nested models 纵向测量等价性 二阶因素测量等价性 潜均值 信效度 模型比较 MIMIC 差异项目功能 项目功能差异 潜变量调节 有调节的中介 乘积指标 简单斜率 非线性约束 longitudinal measurement invariance differential item functioning latent moderation moderated mediation product indicators nonlinear constraints reliability validity',
+    enSummary: 'Measurement models, invariance, DIF, latent interactions and constraints',
   },
   [labels.LATENT_PROFILE]: {
     title: 'Latent profile analysis (LPA)',

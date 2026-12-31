@@ -1,19 +1,28 @@
 import { type CfaPreparationOptions, prepareCfa } from 'psychpen/sem'
 
 import type { DataRow } from '../../types'
-import { tx } from '../locale'
+import { tx, type Translate } from '../locale'
 import { adjust } from './adjust'
 import { coefficient, interval, probability, stat, table } from './analysisResult'
-import { fitColumns, parameterTable } from './latentReport'
+import { correction, fitColumns, parameterTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
+
+export function releaseLabels(tr: Translate) {
+  return {
+    loading: tr('载荷', 'Loading'),
+    intercept: tr('截距', 'Intercept'),
+    threshold: tr('阈值', 'Threshold'),
+    residual: tr('残差方差', 'Residual variance'),
+  }
+}
 
 export async function cfaReport(
   rows: DataRow[],
   options: CfaPreparationOptions,
   signal: AbortSignal,
 ) {
-  const { factors, estimator, missing, group, invariance = 'strict' } = options
+  const { factors, estimator, missing, group, invariance = 'strict', release = [] } = options
   const { input, labels, items, ordinal, groupLabels, levels, orderedGroups, binary, last } =
     prepareCfa(rows, options)
   const result = await runLatent(input, signal)
@@ -39,6 +48,18 @@ export async function cfaReport(
       : tx('强等价（载荷、截距）', 'Scalar (loadings and intercepts)'),
     tx('严格等价（再约束残差）', 'Strict (plus residuals)'),
   ]
+  const firstStep = {
+    threshold: 1,
+    loading: ordinal ? 2 : 1,
+    intercept: ordinal ? 3 : 2,
+    residual: ordinal ? 4 : 3,
+  }
+  function stepLabel(i: number) {
+    return release.some((r) => firstStep[r.parameter] <= i)
+      ? tx('部分{0}', 'Partial · {0}', levelsText[i])
+      : levelsText[i]
+  }
+  const partialScalar = release.some((r) => r.parameter !== 'residual')
   const fit = result.fit
   const fits = [fitRow(group ? levelsText[0] : tx('指定模型', 'Specified model'), fit)]
   const differences: (number | string)[][] = []
@@ -46,10 +67,10 @@ export async function cfaReport(
     fits.push(fitRow(tx('单因子竞争模型', 'One-factor alternative'), result.single))
   let previous = fit
   for (const { level: i, fit: current, diff } of result.steps) {
-    fits.push(fitRow(levelsText[i], current))
+    fits.push(fitRow(stepLabel(i), current))
     const [delta, df, p] = diff
     differences.push([
-      levelsText[i],
+      stepLabel(i),
       stat(delta),
       Number.isFinite(df) ? df : '—',
       probability(p),
@@ -71,6 +92,11 @@ export async function cfaReport(
         '所有题均为三分类，阈值等价不单独检验。',
         ' All items have three categories. The separate threshold step is omitted.',
       )
+    else if (!input.steps.includes(1))
+      constraints = tx(
+        '释放约束后没有可单独检验的阈值等价约束。',
+        ' After releasing constraints, no separate threshold test is available.',
+      )
   }
   const parts = [
     tx('## 验证性因素分析（CFA）', '## Confirmatory factor analysis (CFA)'),
@@ -91,9 +117,10 @@ export async function cfaReport(
     ...(group
       ? [
           tx(
-            '{0}。',
-            '{0}.',
+            '{0}。参照组为 {1}。',
+            '{0}. Reference group is {1}.',
             groupNames.map((name, i) => `${name} n = ${n[i]}`).join(tx('，', ', ')),
+            groupNames[0],
           ),
         ]
       : []),
@@ -134,12 +161,31 @@ export async function cfaReport(
     parts.push(
       tx('> 指定模型恰好识别（df = 0）。', '> The specified model is just identified (df = 0).'),
     )
+  if (release.length) {
+    const parameterLabels = releaseLabels(tx)
+    parts.push(
+      tx('### 释放的跨组相等约束', '### Released equality constraints across groups'),
+      table(
+        [tx('组别', 'Group'), tx('题目', 'Item'), tx('参数', 'Parameter')],
+        release.map(({ group: label, item, parameter, threshold }) => [
+          reportLabel(label),
+          reportLabel(item),
+          parameter === 'threshold'
+            ? threshold === undefined
+              ? tx('全部阈值', 'All thresholds')
+              : tx('第 {0} 个阈值', 'Threshold {0}', threshold)
+            : parameterLabels[parameter],
+        ]),
+      ),
+    )
+  }
   if (differences.length)
     parts.push(
       tx('### 测量等价性', '### Measurement invariance'),
       tx(
-        '每层与前一层做嵌套模型比较。ΔCFI、ΔRMSEA 和 ΔSRMR 均为本层减前一层。',
-        'Each step compares nested models. ΔCFI, ΔRMSEA and ΔSRMR equal the current value minus the previous value.',
+        '每层与前一层做嵌套模型比较。ΔCFI、ΔRMSEA 和 ΔSRMR 均为本层减前一层。{0}',
+        'Each step compares nested models. ΔCFI, ΔRMSEA and ΔSRMR equal the current value minus the previous value.{0}',
+        correction(estimator),
       ),
       table(
         [
@@ -243,10 +289,6 @@ export async function cfaReport(
         result.htmt.map(([g, a, b, r]) => [g, names[a - 1], names[b - 1], stat(r)]),
       ),
     )
-  const adjusted = adjust(
-    result.means.map((r) => r[5]),
-    'holm',
-  )
   if (result.unstable)
     parts.push(
       tx(
@@ -254,16 +296,53 @@ export async function cfaReport(
         '> A latent mean SE exceeds 10 reference-group SDs under scalar invariance. Check category counts and scaling.',
       ),
     )
-  if (result.means.length)
+  const pairs = result.pairwiseMeans
+  if (pairs.length) {
+    const planned = (groupNames.length * (groupNames.length - 1) * names.length) / 2
+    const unavailable = planned - pairs.length
+    const adjusted = adjust(
+      pairs.map((r) => r[6]).concat(Array<number>(unavailable).fill(NaN)),
+      'holm',
+    )
+    if (unavailable)
+      parts.push(
+        tx(
+          '有 {0} 项潜均值比较无法可靠估计，已从表中省略，仍计入 Holm 校正。',
+          '{0} latent mean comparisons could not be estimated reliably. They count toward the Holm adjustment but are omitted from the table.',
+          unavailable,
+        ),
+      )
+    const pairLabel = (g: number, against: number) =>
+      groupNames.length === 2
+        ? groupNames[g - 1]
+        : `${groupNames[g - 1]} − ${groupNames[against - 1]}`
+    const pairHeader =
+      groupNames.length === 2 ? tx('组别', 'Group') : tx('组别差', 'Group contrast')
     parts.push(
-      tx('### 强等价模型的潜均值比较', '### Latent mean comparisons under scalar invariance'),
+      partialScalar
+        ? tx(
+            '### 部分强等价模型的潜均值比较',
+            '### Latent mean comparisons under partial scalar invariance',
+          )
+        : tx('### 强等价模型的潜均值比较', '### Latent mean comparisons under scalar invariance'),
+      groupNames.length === 2
+        ? tx(
+            '以 {0} 的潜均值为 0，报告另一组减去参照组的差值。',
+            'The latent mean of {0} is fixed to zero. Differences are the other group’s means minus those of {0}.',
+            groupNames[0],
+          )
+        : tx(
+            '以 {0} 的潜均值为 0，两两比较按表中前组减后组。',
+            'The latent mean of {0} is fixed to zero. Each contrast subtracts the second group from the first.',
+            groupNames[0],
+          ),
       tx(
-        '以 {0} 的潜均值为 0，报告各组减去参照组的非标准化差值。Holm 校正覆盖表内全部比较，区间为逐项 95% CI。',
-        'The latent mean of {0} is fixed to zero. Differences are unstandardized and relative to this group. Holm adjustment covers all comparisons. Each 95% CI is unadjusted.',
-        groupNames[0],
+        'Holm 校正覆盖全部因子和组别对的潜均值差检验，区间为逐项 95% CI。',
+        'Holm adjustment covers mean differences across all factors and group pairs. Each 95% CI is unadjusted.',
       ),
-      parameters(
+      table(
         [
+          pairHeader,
           tx('因子', 'Factor'),
           tx('潜均值差', 'Latent mean difference'),
           'SE',
@@ -272,8 +351,8 @@ export async function cfaReport(
           'Holm p',
           '95% CI',
         ],
-        result.means.map(([g, f, b, se, z, p, l, h], index) => [
-          g,
+        pairs.map(([g, against, f, b, se, z, p, l, h], index) => [
+          pairLabel(g, against),
           names[f - 1],
           coefficient(b),
           coefficient(se),
@@ -283,8 +362,41 @@ export async function cfaReport(
           interval(l, h),
         ]),
       ),
+      tx('### 潜均值差的效应量', '### Effect sizes for latent mean differences'),
+      ordinal
+        ? tx(
+            '参照组 {0} 的各因子标准差固定为 1，潜均值差即为标准化差值。',
+            'Each factor SD is fixed to 1 in the reference group {0}, so the mean differences are already standardized.',
+            groupNames[0],
+          )
+        : tx(
+            '潜均值差除以参照组 {0} 对应因子的潜标准差。标准误和区间计入该标准差的估计误差。',
+            'Each difference is divided by the corresponding factor SD in the reference group {0}. SEs and intervals account for uncertainty in this SD.',
+            groupNames[0],
+          ),
     )
-  else if (group && (invariance === 'strict' || invariance === 'scalar'))
+    if (!ordinal)
+      parts.push(
+        table(
+          [
+            pairHeader,
+            tx('因子', 'Factor'),
+            tx('参照组 SD', 'Reference SD'),
+            tx('标准化差值', 'Standardized difference'),
+            'SE',
+            '95% CI',
+          ],
+          pairs.map(([g, against, f, , , , , , , sd, effect, se, , , low, high]) => [
+            pairLabel(g, against),
+            names[f - 1],
+            coefficient(sd),
+            coefficient(effect),
+            coefficient(se),
+            interval(low, high),
+          ]),
+        ),
+      )
+  } else if (group && (invariance === 'strict' || invariance === 'scalar'))
     parts.push(
       tx(
         '强等价模型未能可靠估计潜均值差，已省略比较。',

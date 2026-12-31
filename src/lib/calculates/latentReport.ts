@@ -1,5 +1,24 @@
+import type { Estimator } from 'psychpen/sem'
+
 import { tx } from '../locale'
 import { interval, probability, stat, table } from './analysisResult'
+
+export function correction(estimator: Estimator) {
+  switch (estimator) {
+    case 'MLR':
+      return tx(
+        '差异 χ² 采用 Satorra–Bentler (2001) 校正。',
+        ' Δχ² uses the Satorra–Bentler (2001) correction.',
+      )
+    case 'WLSMV':
+      return tx(
+        '差异 χ² 采用 Satorra (2000) 均值和方差校正。',
+        ' Δχ² uses the Satorra (2000) mean and variance adjustment.',
+      )
+    case 'ML':
+      return ''
+  }
+}
 
 /**
  * Format fit indices in model order. Omit AIC and BIC for WLSMV.

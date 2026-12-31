@@ -11,6 +11,7 @@ import { TextArea } from '../controls/Inputs'
 import { FieldAction } from '../widgets/FieldAction'
 import { VariableSelect } from '../widgets/VariableSelect'
 import { AnalysisForm } from './AnalysisForm'
+import { ExtendedSemBuilder } from './ExtendedSemBuilder'
 import { MeasurementBuilder } from './MeasurementBuilder'
 
 function example(items: string[], compare: boolean) {
@@ -38,6 +39,7 @@ function ModelEditor() {
   return (
     <>
       <MeasurementBuilder />
+      <ExtendedSemBuilder />
       <details className="mb-4" open={!models}>
         <summary className="cursor-pointer font-semibold">
           {tr('用数据列生成示例', 'Build an example from columns')}
@@ -90,11 +92,11 @@ function ModelEditor() {
             check: (value, read) => {
               const sample = read('moments')
               try {
-                const { numeric } = semSettings({
+                const { numeric, groups } = semSettings({
                   models: String(value),
                   moments: typeof sample === 'string' ? sample : undefined,
                 })
-                checkColumns(columns, numeric, [])
+                checkColumns(columns, numeric, groups)
               } catch (error) {
                 return error instanceof Error ? error.message : tr('请检查输入', 'Check the input.')
               }
@@ -102,8 +104,8 @@ function ModelEditor() {
           },
         ]}
         extra={tr(
-          '比较时使用相同的观测变量、估计方法和均值结构。ML 可查修正指数和相等约束的 Score 检验。',
-          'Keep the observed variables, estimator and mean structure identical. Use ML for modification indices and score tests of equality constraints.',
+          '比较时使用相同的观测变量、估计方法和均值结构。带 kind 的模型每次拟合一个。',
+          'For comparisons, keep the observed variables, estimator and mean structure identical. Fit one model with kind at a time.',
         )}
       >
         <TextArea
@@ -119,8 +121,8 @@ function ModelEditor() {
         </summary>
         <p className="field-note">
           {tr(
-            '带 kind 的测量模型每次拟合一个。可用 residuals 指定残差相关的题目对，例如 [["x","y"]]。ESEM 使用连续指标，可选一个连续结果变量 outcome。',
-            'Fit one model with kind at a time. For CFA models, specify pairs of items with correlated residuals in residuals, e.g. [["x","y"]]. ESEM accepts continuous indicators and one optional continuous outcome.',
+            '用 residuals 指定残差相关的题目对，例如 [["x","y"]]。ESEM 使用连续指标，可选一个连续结果变量 outcome。',
+            'For CFA models, specify pairs of items with correlated residuals in residuals, e.g. [["x","y"]]. ESEM accepts continuous indicators and one optional continuous outcome.',
           )}
         </p>
         <p className="field-note">
@@ -145,6 +147,22 @@ function ModelEditor() {
           )}
         </p>
         <code className="block break-all">{'"defined":{"ab":"a*b"},"wald":["a-b"]'}</code>
+        <p className="field-note">
+          {tr(
+            'ML 或 MLR 拟合时可用 constraints 将参数标签设为其他标签的函数。下例将 c 约束为 a 与 b 的乘积。defined 仅在拟合后计算。',
+            'For ML or MLR, use constraints to fit a labeled parameter as a function of other labels. Here c equals the product of a and b during fitting. Definitions in defined are evaluated after fitting.',
+          )}
+        </p>
+        <code className="block break-all">{'"constraints":{"c":"a*b"}'}</code>
+        <p className="field-note">
+          {tr(
+            '纵向等价性可用 release 指定非参照波次的列名。二阶等价性还须在每项填写 group 标签，item 可填题目或一阶因子名。每个因子保留至少两个锚指标。',
+            'For longitudinal invariance, specify columns from nonreference waves in release. For second-order invariance, include a group label in each entry and use an item or first-order factor name for item. Keep at least two anchors per factor.',
+          )}
+        </p>
+        <code className="block break-all">
+          {'"release":[{"item":"x3","parameter":"intercept"}]'}
+        </code>
       </details>
       <details className="mb-4" open={!!moments}>
         <summary className="cursor-pointer font-semibold">

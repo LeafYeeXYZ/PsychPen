@@ -368,13 +368,39 @@ export const additionalTools = [
   analysis(
     Funcs.STRUCTURAL_EQUATION_MODEL,
     methods.STRUCTURAL_EQUATION_MODEL,
-    '自定义无环结构方程。factors 为空时做观测变量路径分析。每条 equation 用 predictors 预测 outcome，可填潜变量名。covariances 每对为两个残差相关项。多组潜变量路径比较假定载荷等价。ML 和 MLR 可选 fiml。WLSMV 仅用于单组有序指标，须用 listwise。ML 可设 B=100 至 10000 次重抽样，默认 0。',
+    '自定义无环结构方程。factors 为空时做观测变量路径分析。每条 equation 用 predictors 预测 outcome，可填潜变量名。covariances 每对为两个残差相关项。多组假定载荷等价。equalPaths 每个子数组内的非标准化路径系数相等，每条路径填 [起点,终点,组名]，省略组名即所有组。indirectContrasts 的 first 和 second 为起终点相同的两条间接路径，按顺序列出变量名，计算前者减后者，firstGroup 和 secondGroup 同时指定或都省略以逐组比较。ML 和 MLR 可选 fiml。WLSMV 须用 listwise，测量指标和 orderedOutcomes 指定的观测因变量按有序或二分类处理（各组 2–8 级一致），多组还假定测量指标阈值等价。ML 可设 B=100 至 10000 次重抽样，默认 0。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).default([]),
       equations: z
         .array(z.strictObject({ outcome: column, predictors: z.array(column).min(1) }))
         .min(1),
       covariances: z.array(z.array(column).length(2)).default([]),
+      orderedOutcomes: z.array(column).optional(),
+      equalPaths: z
+        .array(
+          z
+            .array(
+              z
+                .array(column)
+                .min(2)
+                .max(3)
+                .transform(([from, to, group]) =>
+                  group === undefined ? ([from, to] as const) : ([from, to, group] as const),
+                ),
+            )
+            .min(1),
+        )
+        .optional(),
+      indirectContrasts: z
+        .array(
+          z.strictObject({
+            first: z.array(column).min(3),
+            second: z.array(column).min(3),
+            firstGroup: column.optional(),
+            secondGroup: column.optional(),
+          }),
+        )
+        .optional(),
       estimator: z.enum(cfaEstimators).default('MLR'),
       missing: z.enum(['listwise', 'fiml']).default('listwise'),
       group: column.optional(),
@@ -388,11 +414,16 @@ export const additionalTools = [
   analysis(
     Funcs.ADVANCED_SEM,
     methods.ADVANCED_SEM,
-    '单组自定义模型与比较。models 是 JSON 数组字符串。模型示例 {"name":"M1","estimator":"ML","factors":{"F":["x","y","z"]},"terms":[{"lhs":"F","op":"=~","rhs":"y","label":"a"}],"defined":{"twice":"2*a"},"wald":["a-1"]}。terms 用 =~ 载荷、~ 回归、~~ 方差或协方差、~1 截距或均值（省略 rhs）、| 阈值（rhs 如 t1）。fixed 固定，start 初值，重复 label 约束相等。scaling 选 marker 或 variance，orthogonal 控制因子正交。ML 支持 MI、EPC 和 Score，默认 MLR，有序题用 WLSMV。模型间观测变量、估计方法和均值结构须一致。' +
-      '测量模型每次传一个对象。kind 选 cfa、secondOrder、bifactor、method 或 mtmm。factors 按特质或特定因子列题，general 指定二阶或一般因子名，methods 按方法列题，residuals 指定残差相关题对。报告组合信度、H、FD 等适用指标，双因子含 ωH、ωHS、ECV、I-ECV、PUC。用原始数据时可设 bootstrap 为 100 至 10000 和 seed，估计 CR、AVE、HTMT 区间。' +
-      '探索性结构方程用 {"kind":"esem","items":["x1","x2","x3","x4","x5","x6"],"factors":2,"rotation":"varimax","outcome":"y"}。仅连续变量，outcome 可省略。Bifactor-ESEM 选 biquartimin，因子数含一般因子。',
+    '单组自定义模型的 terms 用 =~ 载荷、~ 回归、~~ 方差协方差、~1 均值截距（省略 rhs）、| 阈值（rhs 如 t1）。fixed 固定，start 初值，重复 label 约束相等。ML/MLR 用 constraints 如 {"c":"a*b"} 在拟合时约束参数，defined 拟合后计算。scaling 选 marker 或 variance，orthogonal 控制正交。ML 支持 MI、EPC 和 Score。默认 MLR，有序题用 WLSMV。比较时观测变量、估计方法、均值结构须一致。' +
+      '带 kind 的模型每次一个。cfa、secondOrder、bifactor、method、mtmm 用 factors 按因子列题，general 指二阶或一般因子，methods 按方法列题，residuals 指残差相关题对。报告信效度，双因子含 ωH、ωHS、ECV、I-ECV、PUC。原始记录可设 bootstrap 100 至 10000 及 seed 求 CR、AVE、HTMT 区间。esem 选连续 items，factors 填因子数，可加 outcome，rotation 选 varimax 或 biquartimin（含一般因子）。' +
+      '以下仅用原始记录。longitudinal 按波次填 waves 如 {"Pre":{"F":["a","b","c"]},"Post":{"F":["d","e","f"]}}，同题同序，reference 指参照波次。secondOrderInvariance 填 factors、group，可选 general 和 referenceGroup。两者可用 release 如 [{"item":"e","parameter":"intercept"}]，多组逐项加 group 标签。mimic 填 factors、causes，可用 dif 如 [{"item":"b","cause":"x"}]，每因子每原因留锚题。interaction 填 factors、predictor、moderator、outcome，可加 mediator、stage（first 或 second）及中心化调节值 values。乘积指标按题序配对。二阶等价与交互仅 ML/MLR。',
     z.strictObject({
-      models: z.string().min(1),
+      models: z
+        .string()
+        .min(1)
+        .describe(
+          'JSON 数组字符串。示例 [{"estimator":"ML","factors":{"F":["x","y","z"]},"terms":[{"lhs":"F","op":"=~","rhs":"y","label":"a"}],"defined":{"twice":"2*a"},"wald":["a-1"]}]。',
+        ),
       moments: z
         .string()
         .optional()
@@ -400,7 +431,10 @@ export const additionalTools = [
           '仅用 ML 拟合样本矩时填写 JSON 对象字符串，含 variables、covariance、n，可选 means 和 divisor（n 或 n-1）。原始数据请省略。',
         ),
     }),
-    (values) => ({ values, numeric: semSettings(values).numeric }),
+    (values) => {
+      const { numeric, groups } = semSettings(values)
+      return { values, numeric, groups }
+    },
     async (values, { rows, signal }) =>
       (await import('../../../lib/calculates/advancedSemReport')).advancedSemReport(
         rows,
@@ -438,7 +472,7 @@ export const additionalTools = [
   analysis(
     Funcs.CFA,
     methods.CFA,
-    '每题只归属一个因子。报告 CR、AVE 和 HTMT。compare 比较单因子，group 检验测量等价性，强等价时比较潜均值。ML 和 MLR 可选 fiml。WLSMV 用于有序题，须用 listwise。含二分类题时联合约束阈值、载荷和截距，不单独检验 metric。',
+    '每题只归属一个因子。报告 CR、AVE 和 HTMT。compare 比较单因子，group 检验测量等价性，referenceGroup 指定参照组标签。release 按非参照组和题目释放约束，threshold 序号从 1 起，省略表示全部阈值。每因子保留至少两道锚题。强等价时两两比较潜均值，以参照组潜标准差计算效应量。ML 和 MLR 可选 fiml。WLSMV 用于有序题，须用 listwise。含二分类题时联合约束阈值、载荷和截距，不单独检验 metric。',
     z.strictObject({
       factors: z.array(z.strictObject({ name: column, items: z.array(column).min(2) })).min(1),
       estimator: z.enum(cfaEstimators).default('MLR'),
@@ -446,6 +480,17 @@ export const additionalTools = [
       compare: z.boolean().default(false),
       group: column.optional(),
       invariance: z.enum(invarianceLevels).default('strict'),
+      referenceGroup: column.optional(),
+      release: z
+        .array(
+          z.strictObject({
+            group: column,
+            item: column,
+            parameter: z.enum(['loading', 'intercept', 'threshold', 'residual']),
+            threshold: z.int().min(1).max(7).optional(),
+          }),
+        )
+        .optional(),
     }),
     (values) => ({
       values,

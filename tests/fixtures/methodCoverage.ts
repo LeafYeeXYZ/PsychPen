@@ -76,8 +76,9 @@ export const methodCoverage: Record<Method, Coverage> = {
   // The EFA benchmark has one factor. Tucker matching and stability require paired
   // loading matrices, so rotationReference.mjs uses fixed resamples instead.
   EFA: ['EFA', 'efa', 'tuckerCongruence'],
-  CFA: ['CFA', 'cfa'],
-  STRUCTURAL_EQUATION_MODEL: ['SEM', 'sem'],
+  // Known anchor changes and specified indirect contrasts need controlled samples.
+  CFA: [['CFA', 'CFAml', 'FIML', 'WLSMV'], 'cfa'],
+  STRUCTURAL_EQUATION_MODEL: [['SEM', 'SEMGroups', 'SEMSerial', 'SEMABC', 'WLSMV'], 'sem'],
   // The public cases exercise the shared estimators. Known loading partitions,
   // rotation optima and fixed draws for the additional models use constructed references.
   ADVANCED_SEM: [
@@ -87,6 +88,12 @@ export const methodCoverage: Record<Method, Coverage> = {
     'measurementModel',
     'fitMeasurement',
     'fitEsem',
+    // Repeated indicators, two-level anchors, DIF and matched products need
+    // constructed observations with known effects. See tests/precision in the library.
+    'longitudinalInvariance',
+    'secondOrderInvariance',
+    'fitMimic',
+    'fitLatentInteraction',
   ],
   LATENT_PROFILE: ['LPA', 'latentProfiles'],
 }
