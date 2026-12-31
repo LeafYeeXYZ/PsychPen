@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { completeHS, counts, totalBfi } from './data.mjs'
-import { big5Header } from './gpuData.mjs'
+import { readBig5Timings } from './gpuData.mjs'
 import { checkFit, labels } from './methods.mjs'
 
 const engines = ['psychpen', 'R', 'webR']
@@ -80,25 +80,10 @@ export function results(dir) {
 }
 
 export function addBig5Timings(rows) {
-  const [header, ...lines] = readFileSync(
-    new URL('./results/gpu-benchmarks.csv', import.meta.url),
-    'utf8',
-  )
-    .trim()
-    .split('\n')
-  assert.equal(header, big5Header)
-  assert.equal(lines.length, 16)
+  const lines = readBig5Timings()
   for (const [index, id] of ['WLSMV', 'LPA'].entries()) {
-    const rounds = lines
-      .slice(index * 8, index * 8 + 8)
-      .map((record, i) => {
-        const [method, sample, n, round, ...ms] = record.split(',')
-        assert.deepEqual([method, sample, n, round], [id, 'BIG5', '19718', String(i)])
-        assert(ms.length === 4 && ms.every((x) => Number.isFinite(+x) && +x > 0))
-        return ms.map(Number)
-      })
-      .slice(1)
-    const median = (j) => rounds.map((round) => round[j]).toSorted((a, b) => a - b)[3]
+    const rounds = lines.slice(index * 8 + 1, index * 8 + 8)
+    const median = (j) => rounds.map((round) => Number(round[j + 4])).toSorted((a, b) => a - b)[3]
     rows.set(id + 'Big5', {
       values: new Map(),
       maxR: 0,

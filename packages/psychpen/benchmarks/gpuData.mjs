@@ -44,19 +44,45 @@ export function big5Data() {
   )
 }
 
-export const big5Header = 'method,dataset,n,round,cpuMs,gpuMs,rMs,webRMs'
+const big5Header = 'method,dataset,n,round,cpuMs,gpuMs,rMs,webRMs'
+
+export function readBig5Timings() {
+  const [header, ...lines] = readFileSync(
+    new URL('./results/gpu-benchmarks.csv', import.meta.url),
+    'utf8',
+  )
+    .trim()
+    .split(/\r?\n/)
+  assert.equal(header, big5Header)
+  assert.equal(lines.length, 16)
+  return lines.map((line, i) => {
+    const row = line.split(',')
+    assert.deepEqual(row.slice(0, 4), [i < 8 ? 'WLSMV' : 'LPA', 'BIG5', '19718', String(i % 8)])
+    assert(row.length === 8 && row.slice(4).every((x) => Number.isFinite(+x) && +x > 0))
+    return row
+  })
+}
 
 export function big5Timings(timings, native, wasm) {
-  assert.equal(timings.length, 16)
-  for (const lines of [native, wasm]) {
-    assert.equal(lines.length, timings.length)
-    for (const [i, line] of lines.entries()) {
-      const [method, round, ms] = line.split(',')
-      assert.equal(method, timings[i][0])
-      assert.equal(round, String(timings[i][3]))
-      assert(Number.isFinite(+ms) && +ms > 0)
-      timings[i].push(ms)
-    }
+  const rows = timings.length === 16 && native ? [] : readBig5Timings()
+  if (native) {
+    assert.equal(native.length, timings.length)
+    assert.equal(wasm.length, timings.length)
   }
-  return [big5Header, ...timings.map((row) => row.join(','))]
+  for (const [i, row] of timings.entries()) {
+    const [method, , , round, cpu, gpu] = row
+    const index = (method === 'WLSMV' ? 0 : 8) + round
+    assert([cpu, gpu].every((x) => Number.isFinite(+x) && +x > 0))
+    const times = native
+      ? [native, wasm].map((lines) => {
+          const [id, r, ms] = lines[i].split(',')
+          assert.equal(id, method)
+          assert.equal(r, String(round))
+          assert(Number.isFinite(+ms) && +ms > 0)
+          return ms
+        })
+      : rows[index].slice(6)
+    rows[index] = [...row, ...times]
+  }
+  return [big5Header, ...rows.map((row) => row.join(','))]
 }

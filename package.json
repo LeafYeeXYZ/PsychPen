@@ -26,7 +26,7 @@
     "ci:size": "node scripts/size.ts && node scripts/package-size.mjs",
     "ci:browser": "node tests/browser.mjs",
     "ci:accuracy": "pnpm run build:lib && node packages/psychpen/benchmarks/accuracy.mjs",
-    "ci:bench": "node packages/psychpen/benchmarks/compare.mjs",
+    "ci:bench": "node --conditions=psychpen-source packages/psychpen/benchmarks/compare.mjs",
     "ci:release": "node scripts/check-release.mjs && pnpm run ci && pnpm run ci:browser && pnpm run ci:accuracy && pnpm run ci:bench && cf deploy --dry-run --prebuilt --mode production",
     "docs:build": "node packages/docs/build.mjs",
     "release:create": "commit-and-tag-version",

@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen'
 import { expect, it } from 'vite-plus/test'
@@ -37,6 +39,27 @@ it('逐项复算公开数据的 CPU 结果并与独立参考值比较', { timeou
     },
   )
   expect(replay).toContain(groups.length + ' public CPU cases, ' + total + ' results within limits')
+})
+
+it('单独计时只替换所选用例的 PsychPen 耗时，无需 R 或 webR', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'psychpen-timing-'))
+  try {
+    execFileSync(
+      process.execPath,
+      ['--conditions=psychpen-source', 'benchmarks/run.mjs', folder, '--only', 'CFA'],
+      { env: { ...process.env, PATH: '', NODE_PATH: '' } },
+    )
+    const file = 'package-benchmarks.csv'
+    expect(readdirSync(folder)).toEqual([file])
+    const before = readFileSync(join('benchmarks/results', file), 'utf8').split('\n')
+    const after = readFileSync(join(folder, file), 'utf8').split('\n')
+    const changed = after.filter((line, i) => line !== before[i])
+    expect(after).toHaveLength(before.length)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toMatch(/^CFA,HS1939,301,psychpen,/)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
 })
 
 it('公开基准与独立参考值和通过率一致', () => {

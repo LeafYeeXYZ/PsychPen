@@ -53,9 +53,9 @@ After installation, `pnpm run ci` runs offline. It recomputes the public CPU res
 
 Only public datasets count toward README results. Document constructed cases separately in the [benchmark guide](benchmarks.md). Version comparisons do not update public timings.
 
-- Run `pnpm run ci:accuracy` with the [benchmark dependencies](benchmarks.md#reproduction), including mpmath and the R packages carData, car, afex and emmeans. This checks the non-BIG5 reference files and factorial edge cases. BIG5 has a [separate verification procedure](benchmarks.md#webgpu-on-large-samples).
-- Use `pnpm run ci:bench` for seven alternating batches per case. It uses Git and tar to load the previous release. Set `BENCH_BASE` to a trusted local revision to override it. Append case IDs to select tests. Review increases above the median absolute deviation against the runtime criteria below.
-- For new or changed methods, [refresh the relevant timings](benchmarks.md#reproduction). Rerun all affected cases if shared code, hardware or timing procedures change. Rebuild references and tables, update both README summaries and run `pnpm run test:docs`.
+- Run the relevant tests during development. For optimization, use a command such as `pnpm run ci:bench Factorial` to compare CPU times with the previous release over seven alternating batches. This requires Git and tar. Set `BENCH_BASE` to select another trusted Git revision. Review increases above the median absolute deviation against the runtime criteria below. BIG5 runs only when you specify `WLSMVBig5`, `LPABig5` or `BIG5`.
+- [Refresh public timings](benchmarks.md#updating-timings) for PsychPen alone by default. Include all cases affected by shared code changes. For new cases or changes to comparison conditions, use `--full` for the affected cases. Rerun all engines and cases before a major release.
+- Rebuild independent references when numerical results change. Install the [benchmark dependencies](benchmarks.md#reproduction), including mpmath and the R packages carData, car, afex and emmeans. Run `pnpm run ci:accuracy` to check non-BIG5 reference files and factorial edge cases. [Verify BIG5 separately](benchmarks.md#verifying-big5). Update the tables, charts and README summaries in both languages and run `pnpm run test:docs`.
 
 ## Numerical accuracy and performance
 

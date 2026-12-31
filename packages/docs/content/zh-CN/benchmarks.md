@@ -804,7 +804,17 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-以下命令在临时目录中安装 webR，为全部 96 组测试重新计时，包括 [BIG5 的 WebGPU 对照](#大样本-webgpu-对照)。只更新部分用例时，在 `run.mjs` 后追加 `--only` 和用例编号，例如 `--only Factorial FactorialRM` 或 `--only BIG5`。计时后按上一步重建参考值和表格。
+### 更新计时
+
+只改动 PsychPen 时，在同一台机器上运行 `pnpm run build:lib`，再重测受影响的用例。默认保留 R、webR 的逐轮耗时和所有精度文件。下面的命令只更新两组方差分析的 PsychPen 耗时。
+
+```sh
+node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
+```
+
+用 `WLSMVBig5` 或 `LPABig5` 选择单个 [BIG5 模型](#大样本-webgpu-对照)，用 `BIG5` 同时选择两组。每组都交替测量 CPU 和 GPU。省略 `--only` 时运行全部 96 组。只想比较新旧版本时，用 `pnpm run ci:bench` 加用例编号，保留公开计时。
+
+默认模式不启动 R 和 webR，也不检测它们的版本。新增用例，或数据、模型参数、R、webR、依赖版本、硬件或计时方式变化时，用 `--full` 重测三个引擎。可在 `--full` 后追加 `--only` 和用例编号。以下命令在临时目录安装 webR，重测全部 96 组。
 
 ```sh
 (
@@ -813,9 +823,11 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
   trap 'rm -rf "$tools"' EXIT
   npm install --prefix "$tools" webr@0.6.1
   export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs
+  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs --full
 )
 ```
+
+计时后运行 `node packages/psychpen/benchmarks/report.mjs --docs`，按上文命令格式化并核对两种语言的汇总。数值结果变化时，先用 `--full` 更新默认结果并重建相应的独立参考值。BIG5 的数值结果按下节步骤单独复核。
 
 ### 复核 BIG5
 

@@ -804,7 +804,17 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-These commands install webR in a temporary directory and time all 96 tests, including the [WebGPU runs on BIG5](#webgpu-on-large-samples). To update selected cases, append `--only` and the case IDs to `run.mjs`, for example `--only Factorial FactorialRM` or `--only BIG5`. Then rebuild the references and tables as above.
+### Updating timings
+
+When only PsychPen changes, run `pnpm run build:lib` on the same machine and retime the affected cases. The default preserves every R and webR timing and all accuracy files. This example updates only the PsychPen timings for two ANOVA cases.
+
+```sh
+node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
+```
+
+Use `WLSMVBig5` or `LPABig5` for one [BIG5 model](#webgpu-on-large-samples), or `BIG5` for both. Each alternates CPU and GPU runs. Omit `--only` for all 96 tests. To compare revisions without updating public timings, append case IDs to `pnpm run ci:bench`.
+
+For new cases or changes to the data, model settings, R, webR, dependencies, hardware or timing procedures, use `--full` to time all three engines. The default run does not start R or webR to detect version changes. Append `--only` and case IDs after `--full` to select cases. These commands install webR in a temporary directory and retime all 96 tests.
 
 ```sh
 (
@@ -813,9 +823,11 @@ These commands install webR in a temporary directory and time all 96 tests, incl
   trap 'rm -rf "$tools"' EXIT
   npm install --prefix "$tools" webr@0.6.1
   export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs
+  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs --full
 )
 ```
+
+After timing, run `node packages/psychpen/benchmarks/report.mjs --docs`, format the files as above and check both summaries. If numerical results changed, first refresh the default outputs with `--full` and rebuild the corresponding independent references. Follow the separate BIG5 procedure below for its numerical results.
 
 ### Verifying BIG5
 

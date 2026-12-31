@@ -98,7 +98,10 @@ type Fit = ReturnType<
   | typeof estimateProfiles
 >
 
-export function big5Models(big: Series): Record<'WLSMV' | 'LPA', (compute?: Compute) => Fit> {
+export function big5Models(
+  big: Series,
+  cpu = { latentModel, estimateProfiles },
+): Record<'WLSMV' | 'LPA', (compute?: Compute) => Fit> {
   const reverse = new Set([2, 4, 6, 8, 10, 12, 14, 21, 23, 25, 27, 32, 34, 36, 38, 42, 44, 46])
   const scales5 = Array.from({ length: 5 }, (_dimension, d) =>
     big[d * 10].map((_, i) => {
@@ -110,11 +113,11 @@ export function big5Models(big: Series): Record<'WLSMV' | 'LPA', (compute?: Comp
   )
   const w = cfa(big.slice(0, 30), [10, 10, 10])
   return {
-    WLSMV: (compute?: Compute) => (compute ? acceleratedOrdinal(w, compute) : latentModel(w)),
+    WLSMV: (compute?: Compute) => (compute ? acceleratedOrdinal(w, compute) : cpu.latentModel(w)),
     LPA: (compute?: Compute) =>
       compute
         ? acceleratedProfiles(lpa(scales5, 20, 1234), compute)
-        : estimateProfiles(
+        : cpu.estimateProfiles(
             lpa(
               scales5.map((x) => x.slice()),
               20,

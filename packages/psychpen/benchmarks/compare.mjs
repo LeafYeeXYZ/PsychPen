@@ -1,13 +1,14 @@
 // Run both revisions in one process so the machine, runtime and input data match.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import * as current from '../src/index.ts'
 import { cases } from './cases.mjs'
+import { big5Data } from './gpuData.mjs'
 import { offlineData } from './offlineData.mjs'
 
 const git = (...args) =>
@@ -20,8 +21,37 @@ const commit = git('rev-parse', '--verify', '--end-of-options', base + '^{commit
   .trim()
 const data = await offlineData()
 const tests = cases({ ...current }, data)
-const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(tests)
-for (const id of ids) assert(Object.hasOwn(tests, id), 'Unknown benchmark: ' + id)
+const big5Ids = ['WLSMVBig5', 'LPABig5']
+const ids =
+  process.argv.length > 2
+    ? [...new Set(process.argv.slice(2).flatMap((id) => (id === 'BIG5' ? big5Ids : [id])))]
+    : Object.keys(tests)
+for (const id of ids)
+  assert(Object.hasOwn(tests, id) || big5Ids.includes(id), 'Unknown benchmark: ' + id)
+
+async function addBig5(latest, old, folder) {
+  const { big5Models, big5Fields } = await import('./big5.ts')
+  const big = big5Data().map((column) => Float64Array.from(column))
+  async function previous(file, name) {
+    const path = join(folder, 'core', file)
+    const fn = existsSync(path) && (await import(pathToFileURL(path).href))[name]
+    if (fn) return fn
+    return () => {
+      throw new MissingExport(name)
+    }
+  }
+  const latentModel = await previous('latent/index.ts', 'latentModel')
+  const estimateProfiles = await previous('profiles.ts', 'estimateProfiles')
+  function add(target, models) {
+    for (const [name, fit] of Object.entries(models))
+      target[name + 'Big5'] = {
+        sample: 'BIG5',
+        fn: async () => Object.values(big5Fields(await fit())),
+      }
+  }
+  add(latest, big5Models(big))
+  add(old, big5Models(big, { latentModel, estimateProfiles }))
+}
 
 async function batch(fn, count) {
   const start = performance.now()
@@ -76,6 +106,7 @@ try {
       }
   }
   const old = cases(baseline, data)
+  if (ids.some((id) => big5Ids.includes(id))) await addBig5(tests, old, folder)
   console.log(base, commit.slice(0, 10), '→ working tree', process.version)
   console.log('Method Dataset Baseline(ms) Current(ms) Change(%) MAD(pp) Review')
   let compared = 0

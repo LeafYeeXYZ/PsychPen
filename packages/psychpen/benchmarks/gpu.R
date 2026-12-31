@@ -33,7 +33,9 @@ if ("--precision" %in% commandArgs(TRUE)) {
   source("precision/big5.R")
   quit(status = 0)
 }
-for (method in names(cases)) {
+methods <- strsplit(Sys.getenv("BIG5_METHODS", "WLSMV,LPA"), ",", fixed = TRUE)[[1]]
+stopifnot(length(methods) > 0, all(methods %in% names(cases)), !anyDuplicated(methods))
+for (method in methods) {
   for (round in 0:7) {
     start <- clock()
     result <- cases[[method]]()

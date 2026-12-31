@@ -1,4 +1,4 @@
-// Build the ESM package first. Only timing runs need webR (via NODE_PATH).
+// Build the ESM package first. Only --full needs webR (via NODE_PATH).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,11 +17,17 @@ const read = (name) => readFileSync(name, 'utf8')
 const args = process.argv.slice(2)
 const check = args[0] === '--check'
 const destination = !check && args[0] && !args[0].startsWith('--') ? args.shift() : undefined
+const full = args[0] === '--full'
+if (full) args.shift()
+const reuse = !check && !full
 const only = args[0] === '--only' ? new Set(args.slice(1)) : null
 if (args.length && !(check && args.length === 1) && !only?.size)
-  throw new Error('Usage: run.mjs --check | [output] [--only ID ...]')
-const includeBig5 = !check && (!only || only.has('BIG5'))
+  throw new Error('Usage: run.mjs --check | [output] [--full] [--only ID ...]')
+const big5 = ['WLSMV', 'LPA'].filter(
+  (method) => !check && (!only || only.has('BIG5') || only.has(method + 'Big5')),
+)
 only?.delete('BIG5')
+for (const method of big5) only?.delete(method + 'Big5')
 if (only) for (const id of only) assert(labels.has(id), 'Unknown benchmark: ' + id)
 const selection = only
   ? ', only = c(' + [...only].map((id) => JSON.stringify(id)).join(',') + ')'
@@ -97,9 +103,17 @@ function wasmBench(files) {
 
 const methodOf = (line) => line.split(',', 1)[0]
 function merged(file, lines, ids) {
-  if (!only) return lines.join('\n') + '\n'
+  if (!only && !reuse) return lines.join('\n') + '\n'
   const [header, ...previous] = read(join(resultsDir, file)).trim().split(/\r?\n/)
   assert.equal(header, lines[0])
+  if (reuse) {
+    const updates = new Map(lines.slice(1).map((line) => [methodOf(line), line]))
+    const rows = previous.map((line) => {
+      const [id, , , engine] = line.split(',')
+      return engine === 'psychpen' && updates.has(id) ? updates.get(id) : line
+    })
+    return [header, ...rows].join('\n') + '\n'
+  }
   const kept = previous.filter((line) => !only.has(methodOf(line)))
   const rows = Map.groupBy([...kept, ...lines.slice(1)], methodOf)
   assert.deepEqual(new Set(rows.keys()), new Set(ids), file)
@@ -107,7 +121,7 @@ function merged(file, lines, ids) {
 }
 
 function report(tests, engines, cfaResults, ids) {
-  const published = check ? readResults(resultsDir) : null
+  const published = full ? null : readResults(resultsDir)
   const times = [
     'method,dataset,n,engine,batch,firstMs,medianMs,round1,round2,round3,round4,round5,round6,round7',
   ]
@@ -123,7 +137,7 @@ function report(tests, engines, cfaResults, ids) {
       assert.equal(row.n, base[2], name)
       assert.deepEqual([...row.values.keys()], fields, name)
     }
-    const medians = {}
+    const medians = { ...row?.time }
     for (const [engine, models] of Object.entries(engines)) {
       const { count, first, rounds, values } = models[name]
       if (engine !== 'webR') {
@@ -143,22 +157,14 @@ function report(tests, engines, cfaResults, ids) {
       medians[engine] = median
       times.push([...base, engine, count, first, median, ...rounds].join(','))
     }
+    const reference = reuse ? fields.map((key) => row.values.get(key).r) : engines.R[name].values
     let max = 0
     for (const [i, key] of fields.entries()) {
       const ts = engines.psychpen[name].values[i],
-        native = engines.R[name].values[i]
+        native = reference[i]
       const dr = Math.abs(ts - native)
       max = Math.max(max, dr)
-      if (
-        !checkFit(
-          name,
-          key,
-          ts,
-          native,
-          base[2],
-          (field) => engines.R[name].values[fields.indexOf(field)],
-        )
-      )
+      if (!checkFit(name, key, ts, native, base[2], (field) => reference[fields.indexOf(field)]))
         failures.push({ name, key, ts, native, dr })
       if (row) {
         const prior = row.values.get(key)
@@ -169,7 +175,7 @@ function report(tests, engines, cfaResults, ids) {
         )
           failures.push({ name, key, ts, native, prior })
       }
-      if (!check) accuracy.push([...base, key, ts, native, dr].join(','))
+      if (full) accuracy.push([...base, key, ts, native, dr].join(','))
     }
     const ratios = check
       ? []
@@ -179,9 +185,11 @@ function report(tests, engines, cfaResults, ids) {
   assert.deepEqual(failures, [])
   if (!check) {
     const timingCsv = merged('package-benchmarks.csv', times, ids)
-    const accuracyCsv = merged('package-accuracy.csv', accuracy, ids)
+    if (full) {
+      const accuracyCsv = merged('package-accuracy.csv', accuracy, ids)
+      writeFileSync(join(output, 'package-accuracy.csv'), accuracyCsv)
+    }
     writeFileSync(join(output, 'package-benchmarks.csv'), timingCsv)
-    writeFileSync(join(output, 'package-accuracy.csv'), accuracyCsv)
     if (cfaResults) writeFileSync(join(output, cfaFile), cfaResults)
   }
 }
@@ -195,7 +203,7 @@ async function runPackage() {
     'psychpen',
     JSON.parse(read(new URL('../package.json', import.meta.url))).version,
   )
-  const { data, files } = await prepare(folder)
+  const { data, files } = reuse ? { data: await offlineData() } : await prepare(folder)
   if (check) assert.deepEqual(await offlineData(), data, 'Offline inputs differ from data.R')
   const library = await import('psychpen')
   const all = cases(library, data)
@@ -204,10 +212,11 @@ async function runPackage() {
   const tests = only ? Object.fromEntries(Object.entries(all).filter(([id]) => only.has(id))) : all
   const psychpen = {}
   for (const [name, { fn }] of Object.entries(tests)) psychpen[name] = await measure(fn)
-  const engines = { psychpen, R: nativeBench() }
-  if (!check) engines.webR = await wasmBench(files)
+  const engines = { psychpen }
+  if (!reuse) engines.R = nativeBench()
+  if (full) engines.webR = await wasmBench(files)
   const cfaResults =
-    !only || ['CFA', 'CFAml', 'WLSMV', 'FIML'].some((id) => only.has(id))
+    !reuse && (!only || ['CFA', 'CFAml', 'WLSMV', 'FIML'].some((id) => only.has(id)))
       ? publicCfa(folder, library.cfa, check)
       : null
   console.log(check ? 'Method dataset N max_diff_R' : 'Method dataset N vs_R vs_webR max_diff_R')
@@ -215,11 +224,17 @@ async function runPackage() {
 }
 
 try {
+  if (reuse)
+    console.log(
+      'Timing PsychPen only. Using saved R and webR timings. Use --full to refresh all engines.',
+    )
   if (!only || only.size) await runPackage()
-  if (includeBig5)
-    execFileSync(process.execPath, [join(import.meta.dirname, 'gpu.mjs'), output], {
-      stdio: 'inherit',
-    })
+  if (big5.length)
+    execFileSync(
+      process.execPath,
+      [join(import.meta.dirname, 'gpu.mjs'), output, ...(full ? ['--full'] : []), ...big5],
+      { stdio: 'inherit' },
+    )
 } finally {
   rmSync(folder, { recursive: true, force: true })
 }

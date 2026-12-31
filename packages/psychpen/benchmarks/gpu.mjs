@@ -131,19 +131,37 @@ try {
       }),
     )
   } else {
+    const args = process.argv.slice(2)
+    const output = args.length && !args[0].startsWith('--') ? args.shift() : results
+    const full = args[0] === '--full'
+    if (full) args.shift()
+    const methods = args.length ? [...new Set(args)] : ['WLSMV', 'LPA']
     const timings = []
-    for (const method of ['WLSMV', 'LPA']) timings.push(...(await run(method)).timings)
-    const native = execFileSync('Rscript', ['--vanilla', 'gpu.R'], {
-      cwd: directory,
-      input: files.get('/big'),
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'inherit'],
-    })
-      .trim()
-      .split(/\r?\n/)
-    const wasm = await big5WebR(files.get('/big'))
+    for (const method of methods) {
+      assert(['WLSMV', 'LPA'].includes(method))
+      const { timings: rounds } = await run(method)
+      assert.deepEqual(
+        rounds.map((row) => row.slice(0, 4)),
+        Array.from({ length: 8 }, (_, i) => [method, 'BIG5', 19718, i]),
+      )
+      timings.push(...rounds)
+    }
+    let native, wasm
+    if (full) {
+      const selection = methods.join(',')
+      native = execFileSync('Rscript', ['--vanilla', 'gpu.R'], {
+        cwd: directory,
+        input: files.get('/big'),
+        encoding: 'utf8',
+        env: { ...process.env, BIG5_METHODS: selection },
+        stdio: ['pipe', 'pipe', 'inherit'],
+      })
+        .trim()
+        .split(/\r?\n/)
+      wasm = await big5WebR(files.get('/big'), selection)
+    }
     const rows = big5Timings(timings, native, wasm)
-    writeFileSync(join(process.argv[2] ?? results, 'gpu-benchmarks.csv'), rows.join('\n') + '\n')
+    writeFileSync(join(output, 'gpu-benchmarks.csv'), rows.join('\n') + '\n')
   }
 } finally {
   server.close()
