@@ -423,19 +423,16 @@ async function checkFigures(signal: AbortSignal) {
   note('静态 SVG、嵌入字体、300/600 dpi、过期图保护和相关热图通过')
 
   const study = newStudy(data, dataCols).id
-  const content = sections(
-    [
-      {
-        id: 'chart-1',
-        study,
-        title: '认知测验',
-        columns: [spec.stackVar, ...spec.variables],
-        figure,
-      },
-      { id: 'chart-2', study, title: '相关系数', columns: inputs.spec.variables, figure: heat },
-    ],
-    3,
-  )
+  const content = sections([
+    {
+      id: 'chart-1',
+      study,
+      title: '认知测验',
+      columns: [spec.stackVar, ...spec.variables],
+      figure,
+    },
+    { id: 'chart-2', study, title: '相关系数', columns: inputs.spec.variables, figure: heat },
+  ])
   const book = (kind: 'docx' | 'md', active = signal) =>
     generateBook(content, kind, active, () => {})
   await cancel((s) => book('docx', s))
@@ -708,7 +705,7 @@ async function checkReports(signal: AbortSignal) {
       tables += rendered.length
       tableCounts.set(label, rendered.length)
     }
-    const content = sections(entries, 3)
+    const content = sections(entries)
     const output = (kind: 'md' | 'docx') => generateBook(content, kind, signal, () => {})
     const markdown = await (await output('md')).text()
     check(

@@ -101,7 +101,7 @@ function CopyTables({ tables }: { tables: ResultTable[] }) {
   const label = tr('复制表格', 'Copy table')
   async function copy(table: ResultTable, exact: boolean) {
     try {
-      await navigator.clipboard.writeText(sheetText(table, table.precision ?? 3, exact))
+      await navigator.clipboard.writeText(sheetText(table, exact))
       notify.success(
         exact
           ? tr(

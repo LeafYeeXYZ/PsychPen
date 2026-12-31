@@ -8,12 +8,10 @@ import type { Entry, ReportItem } from './report'
 
 interface Draft {
   report: ReportItem[]
-  digits: number
   reportDirty: boolean
 }
 export const emptyReport: Draft & { reportNotice?: string } = {
   report: [],
-  digits: 3,
   reportDirty: false,
   reportNotice: undefined,
 }
@@ -126,7 +124,6 @@ async function restoreReport(study: string, draft?: Stored['report'], entries?: 
     draft = {
       study,
       report,
-      digits: emptyReport.digits,
       reportDirty: !!report.length,
       migrated: !!report.length,
     }
@@ -138,18 +135,16 @@ async function restoreReport(study: string, draft?: Stored['report'], entries?: 
     } catch {
       return {
         report,
-        digits: draft.digits,
         reportDirty: !!report.length,
         reportNotice: reportStorageWarning(),
       }
     }
   }
   if (draft?.study !== study) return emptyReport
-  const { report, reportDirty, digits, migrated } = draft
+  const { report, reportDirty, migrated } = draft
   return {
     report,
     reportDirty,
-    digits,
     reportNotice: migrated
       ? tx(
           '已将旧版分析记录按时间顺序转为统计报告草稿。',

@@ -37,7 +37,6 @@ interface DataState extends Snapshot {
   addNewVar: (name: string, expression: string, seed?: number) => Promise<void>
   setFilterExpression: (expression: string, seed?: number) => Promise<void>
   setReport: (items: ReportItem[]) => void
-  setDigits: (digits: number) => void
   markExported: () => void
 }
 export const useData = create<DataState>()((set, get) => {
@@ -82,18 +81,18 @@ export const useData = create<DataState>()((set, get) => {
       revise: (recipe: Recipe) => ({ ...study, recipe, revision: study.revision + 1 }),
     }
   }
-  function saveReport(report: ReportItem[], digits: number, reportDirty = !!report.length) {
+  function saveReport(report: ReportItem[], reportDirty = !!report.length) {
     const { study, temporary } = get()
     if (!study || report.some((item) => item.study !== study.id))
       throw new Error(
         tx('数据已更换，请重新生成结果', 'The dataset changed. Generate the result again.'),
       )
-    const draft = { report, digits, reportDirty }
+    const draft = { report, reportDirty }
     set({ ...draft, reportNotice: temporary ? reportStorageWarning() : undefined })
     if (!temporary)
       void storeReport(study.id, draft).catch(() => {
         const state = get()
-        if (state.report === report && state.digits === digits && state.reportDirty === reportDirty)
+        if (state.report === report && state.reportDirty === reportDirty)
           set({ reportNotice: reportStorageWarning() })
       })
   }
@@ -230,16 +229,10 @@ export const useData = create<DataState>()((set, get) => {
       )
     },
     setReport(items) {
-      saveReport(items, get().digits)
-    },
-    setDigits(digits) {
-      const state = get()
-      if (Number.isInteger(digits) && digits >= 2 && digits <= 6 && digits !== state.digits)
-        saveReport(state.report, digits)
+      saveReport(items)
     },
     markExported() {
-      const { report, digits } = get()
-      saveReport(report, digits, false)
+      saveReport(get().report, false)
     },
   }
 })

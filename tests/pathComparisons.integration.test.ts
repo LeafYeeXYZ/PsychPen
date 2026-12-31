@@ -35,7 +35,7 @@ async function checkExport(
   const output = await tool.execute(raw, { rows: dataRows, cols: dataCols, signal })
   const entry = entryOf(output, columns, study, dataRows)
   expect(entry.values).toMatchObject(options)
-  const content = sections([entry], 3)
+  const content = sections([entry])
   const markdown = bookMarkdown(content, new Map())
   const docx = createWord(content.map((s) => sectionData(s)))
   const xml = strFromU8(unzipSync(docx)['word/document.xml'])

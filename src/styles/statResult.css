@@ -156,10 +156,10 @@ body {
   .table-container[tabindex] tr > :first-child:not(:only-child) {
     box-shadow: 1px 0 color-mix(in srgb, currentColor 21%, transparent);
   }
-  .table-container tr:is(:hover, .cited-row) > * {
+  .table-container tr.cited-row > * {
     background: color-mix(in srgb, currentColor 8%, var(--paper));
   }
-  .table-container[tabindex] tr:is(:hover, .cited-row) > :first-child:not(:only-child) {
+  .table-container[tabindex] tr.cited-row > :first-child:not(:only-child) {
     background: color-mix(in srgb, currentColor 12%, var(--paper));
   }
   blockquote > p {

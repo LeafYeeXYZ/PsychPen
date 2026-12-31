@@ -10,11 +10,9 @@ Open **Statistical report** in **Statistics** or **Plots** at any time. The numb
 
 Changing filters or variable settings leaves existing items unchanged. To keep both versions, run the analysis or generate the plot again and select **Add to report**.
 
-## Decimal places and copying tables
+## Copy tables
 
-Set **Decimal places** to a value from 2 to 6 for supported tables, including descriptive statistics, Pearson correlations and linear regression. The default is 3. Other tables keep their original precision. P-values keep at least 3 decimal places. Significance stars use unrounded p-values.
-
-In **Statistics**, copy a supported table as displayed or copy unrounded values. When pasted into a spreadsheet, the unrounded values omit significance stars and put interval bounds in separate columns.
+In **Statistics**, select **Copy table** for supported methods such as descriptive statistics, Pearson correlation and linear regression. Choose **As displayed** or **Full precision**. Full precision omits significance stars and puts interval bounds in separate columns.
 
 ## Local storage
 

@@ -13,13 +13,10 @@ import { generateBook, saveBook } from '../../lib/publication/export'
 import { recordColumns } from '../../lib/records/report'
 import { uiText } from '../../lib/uiText'
 import { ConfirmAction } from '../controls/Overlays'
-import { Select } from '../controls/Select'
 import { errorMessage } from '../study/shared'
 import { Activity } from '../widgets/Activity'
 import { FigureView } from '../widgets/FigureView'
 import { SheetDialog } from '../widgets/SheetDialog'
-
-const precision = [2, 3, 4, 5, 6].map((value) => ({ value, label: String(value) }))
 
 function PreviewError({ error }: { error: unknown }) {
   return <p role="alert">{uiText(errorMessage(error))}</p>
@@ -55,11 +52,9 @@ export default function Builder({ close }: { close: () => void }) {
   const tr = useText()
   const language = useLanguage()
   const report = useData((s) => s.report)
-  const digits = useData((s) => s.digits)
   const notice = useData((s) => s.reportNotice)
   const setReport = useData((s) => s.setReport)
-  const setDigits = useData((s) => s.setDigits)
-  const content = useMemo(() => sections(report, digits), [report, digits])
+  const content = useMemo(() => sections(report), [report])
   const prefix = useId()
   const [active, select] = useState(report[0]?.id)
   const [drag, setDrag] = useState<{ from: number; to: number }>()
@@ -110,7 +105,7 @@ export default function Builder({ close }: { close: () => void }) {
       controller.signal.throwIfAborted()
       saveBook(file, kind)
       const current = useData.getState()
-      if (current.report === report && current.digits === digits) current.markExported()
+      if (current.report === report) current.markExported()
     } catch (e) {
       if (!controller.signal.aborted) warn(uiText(errorMessage(e)))
     } finally {
@@ -290,10 +285,6 @@ export default function Builder({ close }: { close: () => void }) {
                     {tr('清空', 'Clear')}
                   </button>
                 </ConfirmAction>
-                <label>
-                  {tr('小数位数', 'Decimal places')}
-                  <Select options={precision} value={digits} onChange={setDigits} />
-                </label>
                 <button type="button" className="action-button" onClick={() => void download('md')}>
                   <Download size={15} aria-hidden /> {tr('导出 Markdown', 'Export Markdown')}
                 </button>

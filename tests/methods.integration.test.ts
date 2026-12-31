@@ -142,7 +142,7 @@ describe('逐项验证统计分析与报告', () => {
         expect(entry.report).not.toMatch(/undefined|NaN/)
         expect(entry.report).not.toMatch(/TypeScript|webR|Worker|WebAssembly/i)
         expect(!!entry.tables?.length).toBe(structured.has(label))
-        const items = sections([entry], 6)
+        const items = sections([entry])
         const body = items[0]
         if (body.kind !== 'markdown') throw new Error(label)
         expect(items.filter((item) => item.kind === 'chart')).toHaveLength(
@@ -169,8 +169,7 @@ describe('逐项验证统计分析与报告', () => {
         expect(new Set(items.map((v) => v.key)).size).toBe(items.length)
         let position = -1
         for (const t of entry.tables ?? []) {
-          expect(t.precision).toBe(3)
-          expect(body.markdown).toContain(tableMarkdown(t, 6))
+          expect(body.markdown).toContain(tableMarkdown(t))
           expect(t.sample).toBeTruthy()
           expect(t.rows.every((r) => r.length === t.headers.length)).toBe(true)
           const offset = entry.report.indexOf(tableMarkdown(t), position + 1)
@@ -200,7 +199,7 @@ describe('相同输入下切换报告语言', () => {
         const run = async () => {
           const output = await tool.execute(input, { rows, cols, signal })
           const entry = entryOf(output, columns, study, rows)
-          const content = sections([entry], 3).filter((s) => s.kind === 'markdown')
+          const content = sections([entry]).filter((s) => s.kind === 'markdown')
           const blocks = wordBlocks(content.map((s) => sectionData(s)))
           const markdown = bookMarkdown(content, new Map())
           const link = linkedPlot(entry)

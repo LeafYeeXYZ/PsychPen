@@ -5,7 +5,7 @@ import { menuName } from '../menu'
 import type { Figure } from '../plots/paper'
 import type { Entry, ReportItem } from '../records/report'
 import { coefficientChart, type PublicationChart } from './linked'
-import { display, tableMarkdown, type Cell, type ResultTable } from './table'
+import { display, type Cell, type ResultTable } from './table'
 
 export type Section = { key: string; sourceId: string; caption: string; notes: string[] } & (
   | { kind: 'markdown'; markdown: string; repeats: number[] }
@@ -13,19 +13,7 @@ export type Section = { key: string; sourceId: string; caption: string; notes: s
   | { kind: 'plot'; figure: Figure }
 )
 
-function formatTables(markdown: string, tables: ResultTable[], digits: number) {
-  if (!tables.some((t) => digits !== (t.precision ?? 3))) return markdown
-  // Generated tables follow report order. Match their stored headers, since cell labels may be localized again.
-  let index = 0
-  return markdown.replace(/^\| .* \|(?:\n\| .* \|)+/gm, (block) => {
-    const table = tables[index]
-    if (!table || !block.startsWith(tableMarkdown({ ...table, rows: [] }))) return block
-    index++
-    return tableMarkdown(table, digits)
-  })
-}
-
-function resultSection(entry: Entry, digits: number): Section {
+function resultSection(entry: Entry): Section {
   const report = entry.report.trim()
   const heading = /^#{1,2} (.+)/.exec(report)
   const caption = heading
@@ -68,13 +56,13 @@ function resultSection(entry: Entry, digits: number): Section {
     sourceId: entry.id,
     kind: 'markdown',
     caption,
-    markdown: formatTables(body, tables, digits),
+    markdown: body,
     repeats,
     notes: [...notes].filter((n) => n && !report.includes(n)),
   }
 }
 
-export function sections(items: ReportItem[], digits: number): Section[] {
+export function sections(items: ReportItem[]): Section[] {
   const result: Section[] = []
   let count = 0
   const caption = (title: string) => tx('图 {0}　{1}', 'Figure {0} · {1}', ++count, title)
@@ -91,7 +79,7 @@ export function sections(items: ReportItem[], digits: number): Section[] {
       })
       continue
     }
-    result.push(resultSection(item, digits))
+    result.push(resultSection(item))
     for (const chart of [item.chart, coefficientChart(item.tables)]) {
       if (!chart) continue
       result.push({
@@ -137,7 +125,7 @@ function raw(cell: Cell) {
   if (cell.kind === 'coefficients') return cell.values.map(String)
   return [String(cell.value)]
 }
-export function sheetText(t: ResultTable, digits: number, exact = false) {
+export function sheetText(t: ResultTable, exact = false) {
   const widths = t.headers.map(() => 1)
   const names = t.headers.map((h) => [h])
   if (exact)
@@ -158,7 +146,7 @@ export function sheetText(t: ResultTable, digits: number, exact = false) {
     ...t.rows.map((row) =>
       row
         .flatMap((cell, j) => {
-          const values = exact ? raw(cell) : [display(cell, digits)]
+          const values = exact ? raw(cell) : [display(cell)]
           const output = values.map((v) =>
             typeof cell === 'string' ? safeCell(v) : v.replace(/[\r\n\t]+/g, ' '),
           )

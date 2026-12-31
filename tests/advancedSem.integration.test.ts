@@ -42,7 +42,7 @@ it.each(['zh', 'en'] as const)(
     const { columns } = tool.resolve(raw, dataCols)
     const entry = entryOf(output, columns, study, rows)
     expect(entry.values).toEqual(output.values)
-    const content = sections([entry], 3)
+    const content = sections([entry])
     const markdown = bookMarkdown(content, new Map())
     const docx = createWord(content.map((s) => sectionData(s)))
     const xml = strFromU8(unzipSync(docx)['word/document.xml'])
@@ -123,7 +123,7 @@ it('协方差输入显示派生参数、检验表达式和同自由度比较的�
   expect(entry.inputRows).toBe(250)
   expect(columns).toEqual([])
   const text = entry.report
-  const markdown = bookMarkdown(sections([entry], 3), new Map())
+  const markdown = bookMarkdown(sections([entry]), new Map())
   expect(markdown).toContain('样本协方差矩阵，N = 250')
   expect(markdown).not.toMatch(/筛选后|rows after filtering/)
   expect(text).toContain('样本协方差矩阵，N = 250')

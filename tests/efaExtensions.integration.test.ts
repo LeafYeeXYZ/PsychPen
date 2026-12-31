@@ -54,7 +54,7 @@ it.each(['zh', 'en'] as const)(
     const entry = entryOf(output, columns, study, rows)
     expect(entry).not.toHaveProperty('attachment')
     expect(entry.chart).toEqual(output.chart)
-    const content = sections([entry], 3).filter((s) => s.kind === 'markdown')
+    const content = sections([entry]).filter((s) => s.kind === 'markdown')
     const markdown = bookMarkdown(content, new Map())
     const docx = createWord(content.map((s) => sectionData(s)))
     const xml = strFromU8(unzipSync(docx)['word/document.xml'])

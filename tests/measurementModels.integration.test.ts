@@ -85,7 +85,7 @@ async function checkExport(
   const entry = entryOf(output, columns, study, rows)
   expect(entry.inputRows).toBe(values.moments ? 512 : rows.length)
   expect(entry.values).toEqual(values)
-  const content = sections([entry], 3)
+  const content = sections([entry])
   const markdown = bookMarkdown(content, new Map())
   const docx = createWord(content.map((s) => sectionData(s)))
   const xml = strFromU8(unzipSync(docx)['word/document.xml'])

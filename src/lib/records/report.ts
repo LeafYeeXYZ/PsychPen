@@ -79,7 +79,7 @@ export function entryOf(
     values: structuredClone(values),
     report,
     chart,
-    tables: tables?.map((t) => ({ ...t, precision: t.precision ?? 3 })),
+    tables,
     columns,
     inputRows,
   }

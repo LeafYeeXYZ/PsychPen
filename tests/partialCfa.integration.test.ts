@@ -33,7 +33,7 @@ it.each(['zh', 'en'] as const)('部分强等价的参照组、约束和效应量
   expect(result.report).toBe(await cfaReport(rows, options, signal))
   const entry = entryOf(result, columns, study, rows)
   expect(entry.values).toEqual(options)
-  const content = sections([entry], 3)
+  const content = sections([entry])
   const markdown = bookMarkdown(content, new Map())
   const docx = createWord(content.map((s) => sectionData(s)))
   const xml = strFromU8(unzipSync(docx)['word/document.xml'])

@@ -36,8 +36,7 @@ const entry = entryOf(
   study,
   rows,
 )
-const digits = 5
-const content = sections([entry], digits)
+const content = sections([entry])
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -106,7 +105,7 @@ it('回归系数与增量 F 保留完整精度，Bootstrap 保留方向、有效
   expect(effects.rows[4][1]).toMatchObject({ value: expect.closeTo(-0.0281610733794869, 10) })
   expect(effects.rows[4][4]).toMatchObject({ kind: 'interval' })
   expect(effects.notes?.join('')).toContain('1000')
-  const sheet = sheetText(effects, digits, true).split('\n')
+  const sheet = sheetText(effects, true).split('\n')
   expect(sheet[0]).toContain('下限\t95%置信区间 上限')
   expect(sheet[5].split('\t').slice(-2).map(Number).every(Number.isFinite)).toBe(true)
 })
@@ -127,16 +126,16 @@ it('粘贴电子表格可拆分区间和系数，文本不触发公式，合法�
       ['+SUM(A1)', value(0.001), '—', '—'],
     ],
   }
-  const lines = sheetText(t, digits, true).split('\n')
+  const lines = sheetText(t, true).split('\n')
   expect(lines[0]).toBe("'=变量\t系数\t区间 下限\t区间 上限\tb0\tb1")
   expect(lines[1]).toBe("'  @x 一\t-0.3333333333333333\t-0.4333333333333\t0.123456\t0.25\t0.35")
   expect(lines[2]).toMatch(/^'\+SUM/)
   expect(lines.every((s) => s.split('\t').length === 6)).toBe(true)
-  expect(sheetText(t, digits)).toContain('-.33333')
-  expect(display(probability(0.049999), 3)).toBe('.050*')
-  expect(display(probability(0.001), 3)).toBe('.001**')
-  expect(display(probability(0.0000001), 2)).toBe('<.001***')
-  expect(display(estimate(-1e-11), 3)).toBe('-1.000e-11')
+  expect(sheetText(t).split('\n')[1].split('\t')[1]).toBe('-.333')
+  expect(display(probability(0.049999))).toBe('.050*')
+  expect(display(probability(0.001))).toBe('.001**')
+  expect(display(probability(0.0000001))).toBe('<.001***')
+  expect(display(estimate(-1e-11))).toBe('-1.000e-11')
 })
 
 it('按加入顺序混排，附属图和系数图始终跟随完整的统计结果', () => {
@@ -155,7 +154,7 @@ it('按加入顺序混排，附属图和系数图始终跟随完整的统计结�
     id: 'regression',
     chart: trend,
   }
-  const parts = sections([entry, plot, regression], digits)
+  const parts = sections([entry, plot, regression])
   expect(parts.map((s) => s.sourceId)).toEqual([
     entry.id,
     plot.id,
@@ -193,28 +192,7 @@ it('按加入顺序混排，附属图和系数图始终跟随完整的统计结�
   }
 })
 
-it('相同的已舍入表格各自从原始值取精度，正文保持不变', () => {
-  const first = { ...correlation.tables[0], headers: ['数值'], rows: [[value(0.12341)]] }
-  const second = { ...first, rows: [[value(0.12342)]] }
-  const report = [
-    '## 标题',
-    '说明 .123',
-    tableMarkdown(first),
-    '下一张表',
-    tableMarkdown(second),
-  ].join('\n\n')
-  const result = { ...entry, tables: [first, second], report }
-  const [section] = sections([result], 5)
-  expect(section).toMatchObject({
-    caption: '标题',
-    markdown: ['说明 .123', tableMarkdown(first, 5), '下一张表', tableMarkdown(second, 5)].join(
-      '\n\n',
-    ),
-  })
-  expect(result.report).toBe(report)
-})
-
-it('切换语言后仍可调整含系数列表的表格精度', () => {
+it('切换语言后报告沿用计算时的三位小数和原表格文字', () => {
   const model: ResultTable = {
     id: 'comparison',
     title: '模型',
@@ -225,15 +203,16 @@ it('切换语言后仍可调整含系数列表的表格精度', () => {
   const result = { ...entry, tables: [model], report: tableMarkdown(model) }
   try {
     setLanguage('en')
-    expect(sections([result], 6)[0]).toMatchObject({ markdown: expect.stringContaining('.333333') })
+    expect(result.report).toContain('<i>.333</i> (截距)')
+    expect(sections([result])[0]).toMatchObject({ markdown: result.report })
   } finally {
     setLanguage('zh')
   }
 })
 
-it('预览、Markdown、制表符与 Word 共用原始精度、解释、显著性和可编辑表格', async () => {
+it('预览、Markdown、制表符与 Word 共用显示精度、解释、显著性和可编辑表格', async () => {
   const md = bookMarkdown(content, new Map())
-  expect(md).toContain(tableMarkdown(correlation.tables[0], digits))
+  expect(md).toContain(tableMarkdown(correlation.tables[0]))
   expect(md.match(/Pearson 相关检验/g)).toHaveLength(1)
   expect(md).toContain('α = 0.05')
   expect(md).toContain('***')
@@ -257,10 +236,10 @@ it('预览、Markdown、制表符与 Word 共用原始精度、解释、显著�
   expect(xml).toContain('Holm')
   expect(xml).toContain('w:orient="landscape"')
   for (const table of correlation.tables) {
-    const sheet = sheetText(table, digits)
+    const sheet = sheetText(table)
     for (const row of table.rows)
       for (const cell of row) {
-        const shown = display(cell, digits)
+        const shown = display(cell)
         expect(xml).toContain(shown.replaceAll('<', '&lt;'))
         expect(sheet).toContain(shown)
         expect(md.replace(/<\/?i>/g, '')).toContain(shown)
@@ -285,7 +264,7 @@ it('未保存原始数值的结果只转写显示文本，不推断未取整数�
     tables: undefined,
     report: '## 旧值\n\n| 变量 | p |\n|---|---|\n| 甲 | <i><.001***</i> |',
   }
-  const previous = sections([old], digits)
+  const previous = sections([old])
   expect(wordBlocks([sectionData(previous[0])])).toContainEqual({
     kind: 'grid',
     headers: ['变量', 'p'],

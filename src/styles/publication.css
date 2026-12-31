@@ -11,17 +11,18 @@
   overscroll-behavior: contain;
 }
 .book-list {
+  --indicator: 3px;
   border-right: 1px solid var(--rule);
   background: var(--panel);
 }
 .book-list li {
   display: flex;
   align-items: center;
-  padding-inline: 0.5rem;
+  padding-inline-end: 0.5rem;
   border-bottom: 1px solid var(--rule);
 }
 .book-list li:has([aria-current]) {
-  box-shadow: inset 3px 0 var(--accent);
+  box-shadow: inset var(--indicator) 0 var(--accent);
   background: var(--soft);
   color: var(--accent);
 }
@@ -33,12 +34,15 @@
 }
 .book-link {
   display: flex;
-  gap: 0.35rem;
+  gap: 0.625rem;
   align-items: center;
   flex: 1;
   min-width: 0;
   text-align: start;
-  padding: 0.85rem 0.4rem;
+  padding: 0.85rem 0.625rem;
+}
+.book-link[aria-current] svg {
+  translate: calc(var(--indicator) / 2);
 }
 .book-link svg {
   flex: none;
@@ -143,9 +147,6 @@
   white-space: normal;
   background: var(--surface);
 }
-.book-text tbody tr:hover > * {
-  background: var(--soft);
-}
 .book-notice {
   padding: 0.5rem 1.25rem;
   background: var(--soft);
@@ -156,23 +157,16 @@
 .book-preview [role='alert'] {
   color: var(--danger);
 }
-.book-bar,
-.book-bar label {
+.book-bar {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  white-space: nowrap;
-}
-.book-bar {
   justify-content: flex-end;
   padding: 0.75rem 1.25rem;
   border-top: 1px solid var(--rule);
 }
 .book-bar > button:first-child {
   margin-inline-end: auto;
-}
-.book-bar .native-select {
-  width: 4rem;
 }
 @media (max-width: 46rem) {
   .book-body {
@@ -202,20 +196,8 @@
     gap: 0.45rem;
   }
 }
-@media (max-width: 38rem) {
-  .book-bar:has(label) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .book-bar label {
-    justify-self: end;
-  }
-}
-@media (max-width: 22rem) {
-  .book-bar svg:not(.native-select svg) {
+@media (max-width: 26rem) {
+  .book-bar button svg {
     display: none;
-  }
-  .book-bar label {
-    font-size: 0.8rem;
   }
 }
