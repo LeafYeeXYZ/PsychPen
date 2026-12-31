@@ -38,7 +38,18 @@ In the [web app](https://psychpen.leaf.place), import your own data or choose fr
 
 ## Performance
 
-After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.3×** over R and **122×** over webR.
+PsychPen builds on optimizations in modern JavaScript engines and uses WebAssembly and SIMD to accelerate core numerical operations. It automatically enables multithreading when appropriate.
+
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets.
+
+| Workload | Tests | Median speedup vs R | Median speedup vs webR |
+| -------- | ----: | ------------------: | ---------------------: |
+| High     |    32 |               40.1× |                   133× |
+| Medium   |    32 |               19.3× |                   108× |
+| Low      |    32 |               15.4× |                   111× |
+| Overall  |    96 |               20.3× |                   122× |
+
+The chart below shows a few examples.
 
 ![Times per call for eight analyses, with ratios relative to PsychPen](readme/en/performance.svg)
 

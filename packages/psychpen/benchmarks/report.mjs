@@ -52,14 +52,42 @@ const peak = Math.max(...all.map((r) => r.maxR))
 const samples = new Set(all.map((row) => row.sample)).size
 const close = values.filter((v) => v.dr <= 1e-8).length
 const wins = all.filter(({ time: t }) => t.psychpen < Math.min(t.R, t.webR)).length
-function speedup(engine) {
-  const ratios = all.map(({ time }) => time[engine] / time.psychpen).toSorted((a, b) => a - b)
+function speedup(group, engine) {
+  const ratios = group.map(({ time }) => time[engine] / time.psychpen).toSorted((a, b) => a - b)
   const mid = ratios.length >> 1
   return ratio(ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2)
 }
+const ranked = all.toSorted((a, b) => b.time.R - a.time.R)
+const third = Math.round(ranked.length / 3)
+const workloads = [ranked.slice(0, third), ranked.slice(third, -third), ranked.slice(-third), all]
+function speedTable(lang) {
+  const labels = lang ? ['High', 'Medium', 'Low', 'Overall'] : ['高', '中', '低', '总体']
+  return [
+    lang
+      ? '| Workload | Tests | Median speedup vs R | Median speedup vs webR |'
+      : '| 计算负载 | 测试组数 | 相对 R 的中位加速 | 相对 webR 的中位加速 |',
+    '| --- | ---: | ---: | ---: |',
+    ...workloads.map(
+      (group, i) =>
+        `| ${labels[i]} | ${group.length} | ${speedup(group, 'R')}× | ${speedup(group, 'webR')}× |`,
+    ),
+  ].join('\n')
+}
 const read = (file) => readFileSync(file, 'utf8')
 const sameTable = (value) => value.replaceAll(/ +/g, ' ').replaceAll(/-{3,}/g, '---')
+const speedPattern = /^\| (?:Workload|计算负载) +\|.*?(?:\n\|[^\n]*)+/m
 const precisionPattern = /^\| (?:Method +\| Statistic|统计方法 +\| 统计量).*?(?:\n\|[^\n]*)+/m
+function syncTables(file, tables) {
+  let source = read(file)
+  for (const [pattern, markdown] of tables) {
+    const existing = source.match(pattern)?.[0]
+    assert(existing, 'Missing results table in ' + file)
+    if (check) assert.equal(sameTable(existing), sameTable(markdown), file)
+    else source = source.replace(existing, markdown)
+  }
+  if (!check) writeFileSync(file, source)
+  return source
+}
 if (process.argv.includes('--docs') && check) {
   const checklist = read(contentDir('zh') + '/verification.md')
     .split('## 公开数据复核')[1]
@@ -76,25 +104,15 @@ if (process.argv.includes('--docs'))
   for (const lang of [0, 1]) {
     const base = lang ? 'readme/en/' : 'readme/'
     const file = contentDir(lang ? 'en' : 'zh') + '/benchmarks.md'
-    let source = read(file)
-    for (const [pattern, markdown] of [
+    const speeds = [speedPattern, speedTable(lang)]
+    const source = syncTables(file, [
+      speeds,
       [precisionPattern, precisionTable(precision, lang)],
       [/^\| CFA · .*?(?:\n\|[^\n]*)+/m, cfaTable(rows, lang)],
       [/^\| (?:Method · dataset|方法 · 数据集).*?(?:\n\|[^\n]*)+/m, table(rows, lang)],
-    ]) {
-      const existing = source.match(pattern)?.[0]
-      assert(existing, 'Missing results table in ' + file)
-      if (check) assert.equal(sameTable(existing), sameTable(markdown), file)
-      else source = source.replace(existing, markdown)
-    }
-    if (!check) writeFileSync(file, source)
+    ])
     const home = lang ? 'README.md' : 'README.zh-CN.md'
-    const rates = rateTable(full, lang)
-    const homepage = read(home)
-    const existingRates = homepage.match(passPattern)?.[0]
-    assert(existingRates, home)
-    if (check) assert.equal(sameTable(existingRates), sameTable(rates), home)
-    else writeFileSync(home, homepage.replace(existingRates, rates))
+    const homepage = syncTables(home, [speeds, [passPattern, rateTable(full, lang)]])
     const path = base + 'performance.svg'
     const content = bars(rows, lang)
     if (check) {
@@ -162,11 +180,6 @@ if (process.argv.includes('--docs'))
         assert(summary.includes(String(value)), file + ' missing ' + value)
       }
       assert.equal(closer, largeDifferences, file + ' check which estimates are closer')
-      for (const engine of ['R', 'webR']) {
-        const speed = speedup(engine) + (lang ? '×' : ' 倍')
-        assert(summary.includes(speed), file + ' missing ' + speed)
-        assert(readme.includes(speed), 'README missing ' + speed)
-      }
     }
   }
 console.log(samples, 'datasets,', rows.size, 'cases,', fields, 'values, max |ΔR|', difference(peak))
@@ -192,7 +205,8 @@ console.log(
   fields - adjustedR.count,
   'unchanged',
 )
-console.log('Fastest', wins, 'Median speedup vs R', speedup('R'), 'vs webR', speedup('webR'))
+console.log('Fastest', wins)
+console.log(speedTable(0))
 for (const phase of ['time', 'first']) {
   for (const engine of ['R', 'webR']) {
     const faster = [...rows].filter(([, r]) => r[phase][engine] < r[phase].psychpen)

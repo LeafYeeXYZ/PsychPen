@@ -2,13 +2,22 @@
 
 # Performance and numerical accuracy
 
-After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.3×** over R and **122×** over webR.
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets.
 
 PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 tests** with default settings and **78** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **87.11%** and **88.43%**, respectively.
 
 [First 94 timings](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/big5-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
 ## Speed
+
+We ranked the 96 tests by R’s median time per call after warm-up, from longest to shortest, and split them into three workload groups of 32. Both comparisons use the same groups. For each test, we divided the median time for R or webR by the median time for PsychPen. We report the median of these ratios within each group and across all 96 tests.
+
+| Workload | Tests | Median speedup vs R | Median speedup vs webR |
+| -------- | ----: | ------------------: | ---------------------: |
+| High     |    32 |               40.1× |                   133× |
+| Medium   |    32 |               19.3× |                   108× |
+| Low      |    32 |               15.4× |                   111× |
+| Overall  |    96 |               20.3× |                   122× |
 
 The chart compares median times per call after warm-up for PsychPen, R and webR. Each row has its own scale, with PsychPen as the 1× baseline. Shorter bars indicate faster computation.
 
@@ -740,7 +749,7 @@ The engines read the same double-precision values in the same row order. We kept
 
 The run used an Apple M3, macOS 27.3.1 and arm64. webR 0.6.1 ran in Node.js 26.15.1. PsychPen ran in Chrome 159 for BIG5 and the same version of Node.js for the other tests. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
 
-For the first 94 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. For [both BIG5 tests](../../psychpen/benchmarks/results/big5-benchmarks.csv), each engine made one warm-up call followed by seven timed calls. We divided the median time for each comparison engine by the median PsychPen time per test, then took the median of the 96 ratios for each engine.
+For the first 94 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. For [both BIG5 tests](../../psychpen/benchmarks/results/big5-benchmarks.csv), each engine made one warm-up call followed by seven timed calls.
 
 First calls can reuse functions initialized by earlier tests. The webR clock resolves about 1 ms, so use batch timings for short computations.
 
