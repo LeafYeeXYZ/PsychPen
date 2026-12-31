@@ -484,6 +484,7 @@ export {
   type SecondOrderOptions,
   type SecondOrderFit,
 } from './core/latent/secondOrder.ts'
+export { fitMimic, type MimicOptions, type MimicFit } from './core/latent/mimic.ts'
 export {
   fitLatentInteraction,
   type LatentInteractionOptions,
