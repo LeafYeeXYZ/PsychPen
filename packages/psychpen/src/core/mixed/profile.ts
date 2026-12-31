@@ -1,5 +1,6 @@
 import { tx } from '../../locale.ts'
 import { dot, positive, symmetric, zeros } from '../matrix.ts'
+import { mixedWorkspace } from './accelerate.ts'
 import type { Design } from './design.ts'
 
 // Block sums limit roundoff when millions of rows contribute to a small matrix.
@@ -120,10 +121,16 @@ function covarianceScore(
     q11 -= (e1 * e1) / sigma2
     if (reml)
       for (let j = 0; j < p; j++) {
-        const projected = dot(inverse[j], u)
-        q00 -= projected * u[j]
-        q01 -= projected * v[j]
-        q11 -= dot(inverse[j], v) * v[j]
+        const row = inverse[j]
+        let pu = 0,
+          pv = 0
+        for (let k = 0; k < p; k++) {
+          pu += row[k] * u[k]
+          pv += row[k] * v[k]
+        }
+        q00 -= pu * u[j]
+        q01 -= pu * v[j]
+        q11 -= pv * v[j]
       }
   }
   const scale = 2 / d
@@ -150,7 +157,10 @@ function arScore(
   const m = p + 1
   const left = new Float64Array(p),
     right = new Float64Array(p)
-  let total = 0
+  let total = 0,
+    lastGap = -1,
+    r = 0,
+    dr = 0
   for (let g = 0; g < count; g++) {
     const u = 2 * g * m,
       v = u + m
@@ -161,9 +171,12 @@ function arScore(
       const i = order[k],
         prev = order[k - 1]
       const gap = time[i] - time[prev]
-      const r = rho ** gap,
-        variance = (1 - r) * (1 + r)
-      const dr = gap * rho ** (gap - 1) * (1 - rho) * (1 + rho)
+      if (gap !== lastGap) {
+        r = rho ** gap
+        dr = gap * rho ** (gap - 1) * (1 - rho) * (1 + rho)
+        lastGap = gap
+      }
+      const variance = (1 - r) * (1 + r)
       const z = 1 - r
       const a = random ? random.x[i] - r * random.x[prev] : 0
       const b = random ? r * random.x[i] - random.x[prev] : 0
@@ -240,7 +253,7 @@ function projectedGram(
   }
 }
 
-export function profiler(data: Design) {
+export function profiler(data: Design, iterative = true) {
   const {
     random,
     p,
@@ -249,6 +262,7 @@ export function profiler(data: Design) {
     time,
     groups: { count },
   } = data
+  const kernel = iterative ? mixedWorkspace(data) : undefined
   let cache: ReturnType<typeof crossProducts> | undefined
   // Parameterize G = LL′ in residual variance units so variances can reach zero.
   return (x: number[], diagnostics = false, differentiate = false) => {
@@ -257,7 +271,8 @@ export function profiler(data: Design) {
       c = random ? x[2] : 0
     const rho = time ? Math.tanh(x[x.length - 1]) : 0
     if (Math.abs(rho) >= 1 - 1e-8) return
-    if (!cache || cache.rho !== rho) cache = crossProducts(data, rho, cache?.local)
+    if (!cache || cache.rho !== rho)
+      cache = kernel?.crossProducts(rho) ?? crossProducts(data, rho, cache?.local)
     const { local, stride, cross } = cache
     const g00 = a * a,
       g01 = a * b,
@@ -270,50 +285,54 @@ export function profiler(data: Design) {
       (!!time || (g00 + g11) * data.n > 64 * count) &&
       Math.abs(a) >= 1e-5 &&
       (!random || Math.abs(c) >= 1e-5)
-    const info = project ? zeros(p + 1) : cross.map((row) => row.slice())
-    let logdet = 0,
-      logBlock = cache.logdet
-    const block = !project && count > 4096 ? zeros(p + 1) : info
+    const fast = !diagnostics ? kernel?.profile(a, b, c, cache.logdet, differentiate) : undefined
+    const info = fast?.info ?? (project ? zeros(p + 1) : cross.map((row) => row.slice()))
+    let logdet = fast?.logdet ?? 0,
+      logBlock = fast ? 0 : cache.logdet
+    const block = !fast && !project && count > 4096 ? zeros(p + 1) : info
     const m = p + 1
-    const conditional = time && differentiate ? new Float64Array(3 * count) : undefined
-    const best = diagnostics || conditional ? new Float64Array(2 * count * m) : undefined
-    for (let g = 0; g < count; g++) {
-      const start = g * stride,
-        u = start + 3,
-        v = u + m
-      const s = local[start],
-        t = local[start + 1],
-        w = local[start + 2]
-      // Woodbury and the determinant lemma avoid inverting a possibly singular G.
-      const h = 1 + g00 * s + 2 * g01 * t + g11 * w + det * Math.max(0, s * w - t * t)
-      logBlock += Math.log(h)
-      const d00 = (g00 + det * w) / h,
-        d01 = (g01 - det * t) / h,
-        d11 = (g11 + det * s) / h
-      if (conditional) {
-        conditional[3 * g] = d00
-        conditional[3 * g + 1] = d01
-        conditional[3 * g + 2] = d11
-      }
-      for (let j = 0; j < m; j++) {
-        const r = local[u + j],
-          q = random ? local[v + j] : 0
-        const e = d00 * r + d01 * q,
-          f = d01 * r + d11 * q
-        if (best) {
-          best[2 * g * m + j] = e
-          best[(2 * g + 1) * m + j] = f
+    const conditional =
+      fast?.conditional ?? (time && differentiate ? new Float64Array(3 * count) : undefined)
+    const best =
+      fast?.best ?? (diagnostics || conditional ? new Float64Array(2 * count * m) : undefined)
+    if (!fast)
+      for (let g = 0; g < count; g++) {
+        const start = g * stride,
+          u = start + 3,
+          v = u + m
+        const s = local[start],
+          t = local[start + 1],
+          w = local[start + 2]
+        // Woodbury and the determinant lemma avoid inverting a possibly singular G.
+        const h = 1 + g00 * s + 2 * g01 * t + g11 * w + det * Math.max(0, s * w - t * t)
+        logBlock += Math.log(h)
+        const d00 = (g00 + det * w) / h,
+          d01 = (g01 - det * t) / h,
+          d11 = (g11 + det * s) / h
+        if (conditional) {
+          conditional[3 * g] = d00
+          conditional[3 * g + 1] = d01
+          conditional[3 * g + 2] = d11
         }
-        if (!project)
-          for (let k = 0; k <= j; k++)
-            block[j][k] -= e * local[u + k] + (random ? f * local[v + k] : 0)
+        for (let j = 0; j < m; j++) {
+          const r = local[u + j],
+            q = random ? local[v + j] : 0
+          const e = d00 * r + d01 * q,
+            f = d01 * r + d11 * q
+          if (best) {
+            best[2 * g * m + j] = e
+            best[(2 * g + 1) * m + j] = f
+          }
+          if (!project)
+            for (let k = 0; k <= j; k++)
+              block[j][k] -= e * local[u + k] + (random ? f * local[v + k] : 0)
+        }
+        if (count > 4096 && ((g & 255) === 255 || g + 1 === count)) {
+          if (block !== info) mergeBlock(info, block)
+          logdet += logBlock
+          logBlock = 0
+        }
       }
-      if (count > 4096 && ((g & 255) === 255 || g + 1 === count)) {
-        if (block !== info) mergeBlock(info, block)
-        logdet += logBlock
-        logBlock = 0
-      }
-    }
     logdet += logBlock
     if (project && best) projectedGram(info, data, best, rho, a, b, c)
     const normal = positive(symmetric(p, (i, j) => info[i][j]))

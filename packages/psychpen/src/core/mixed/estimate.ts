@@ -99,9 +99,10 @@ function intercept(profile: Profile) {
 
 export function estimate(data: Design, initial?: number) {
   const { random, time } = data
-  const profile = profiler(data)
   let start: number[]
   const exact = !random && !time ? balancedIntercept(data) : undefined
+  // A closed-form fit needs only the final diagnostic projection.
+  const profile = profiler(data, exact === undefined)
   if (!random && !time) start = [exact ?? intercept(profile)]
   else {
     const scale = Math.max(0.15, Math.min(initial ?? 1, 5))
