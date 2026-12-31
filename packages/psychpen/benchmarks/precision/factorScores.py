@@ -39,6 +39,13 @@ def reference(digits):
         mp.cholesky(precision)
         weights = information * precision**-1
         result[method] = dict(weights=weights.tolist(), values=(z * weights).tolist())
+    # The normalized item vectors have cosine .6 between blocks and equal multiplicities.
+    # Symmetry around the 45-degree bisector gives primary : secondary = 3 : 1.
+    minor = [v / mp.sqrt(10 * (v**2 + 16)) for v in a]
+    result["diagnostics"] = {
+        "continuous": [[3*t, t, 2*t, mp.mpf(100)/82] for t in minor],
+        "discrete": [[j//4 + 1, 2 - j//4, int(v >= mp.mpf('.25'))] for j, v in enumerate(minor)],
+    }
     return result
 
 
@@ -51,7 +58,11 @@ import {efa} from './src/factors.ts'
 import {readFileSync} from 'node:fs'
 const items = JSON.parse(readFileSync(0, 'utf8'))
 const score = scores => efa(items, {factors:2, iterations:10, scores}).scores
-console.log(JSON.stringify({regression: score('regression'), bartlett: score('bartlett')}))
+const { diagnostics } = efa(items, {factors:2, iterations:10, rotation:'varimax', crossLoading:0.25})
+console.log(JSON.stringify({regression: score('regression'), bartlett: score('bartlett'), diagnostics: {
+  continuous: diagnostics.map(d => [d.primaryLoading, d.secondaryLoading, d.gap, d.complexity]),
+  discrete: diagnostics.map(d => [d.primary, d.secondary, Number(d.crossLoading)]),
+}}))
 """
 first, second = reference(100), reference(150)
 for engine, values in [('PsychPen', run(['node', '--input-type=module', '-e', node])),
@@ -64,6 +75,6 @@ for engine, values in [('PsychPen', run(['node', '--input-type=module', '-e', no
                     y = second[method][field][i][j]
                     assert abs(x - y) <= abs(y) * mp.mpf('1e-30')
                     error = abs(values[method][field][i][j] - y) / max(1, abs(y))
-                    assert error <= mp.mpf('1e-12'), (engine, method, field, i, j, error)
+                    assert error <= (0 if field == 'discrete' else mp.mpf('1e-12')), (engine, method, field, i, j, error)
                     errors.append(error)
     print(engine, len(errors), mp.nstr(max(errors), 5))
