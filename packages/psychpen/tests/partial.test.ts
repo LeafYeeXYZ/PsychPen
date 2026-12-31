@@ -152,6 +152,32 @@ it('keeps binary thresholds and loadings in a joint step and fixes the reference
   expect(() => fit({ ...cut, parameter: 'loading' })).toThrow(RangeError)
 })
 
+it.each(['listwise', 'fiml'] as const)(
+  'preserves group labels and row order with %s',
+  (missing) => {
+    const data = Array.from({ length: 40 }, (_, i) => ({
+      group: [10, '2', '10', 2][i % 4],
+      a: i,
+      b: i % 5 === 0 ? null : i * 2,
+      c: 40 - i,
+    }))
+    const { groupLabels, input } = prepareCfa(data, {
+      group: 'group',
+      estimator: 'ML',
+      missing,
+      factors: [{ name: 'F', items: ['a', 'b', 'c'] }],
+    })
+    expect(groupLabels).toEqual(['2', '10'])
+    for (const [g, label] of groupLabels.entries()) {
+      const kept = data.filter(
+        (r) => String(r.group) === label && (missing === 'fiml' || r.b !== null),
+      )
+      expect([...input.groups[g][0]]).toEqual(kept.map((r) => r.a))
+      expect([...input.groups[g][1]]).toEqual(kept.map((r) => r.b ?? NaN))
+    }
+  },
+)
+
 it('checks indexed releases again after a prepared model is edited', () => {
   const { input } = prepareCfa(exact, {
     ...options,

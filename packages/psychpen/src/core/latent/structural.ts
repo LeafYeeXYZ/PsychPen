@@ -194,10 +194,15 @@ export function structuralModel({
     )
   const items = factors.flatMap((f) => f.items)
   uniqueVariables([...items, ...latent])
-  const edges = equations.flatMap(({ outcome, predictors }) => {
+  const edges: { from: string; to: string }[] = []
+  const variables = new Set<string>()
+  for (const { outcome, predictors } of equations) {
     uniqueVariables(predictors)
-    return predictors.map((from) => ({ from, to: outcome }))
-  })
+    for (const from of predictors) {
+      edges.push({ from, to: outcome })
+      variables.add(from).add(outcome)
+    }
+  }
   const outcomes = equations.map((eq) => eq.outcome)
   if (new Set(outcomes).size !== outcomes.length)
     throw new Error(
@@ -206,8 +211,8 @@ export function structuralModel({
         'Place all predictors for an outcome in one equation.',
       ),
     )
-  const nodes = [...new Set(edges.flatMap((edge) => [edge.from, edge.to]))]
-  if (latent.some((v) => !nodes.includes(v)))
+  const nodes = [...variables]
+  if (latent.some((v) => !variables.has(v)))
     throw new Error(
       tx(
         '每个潜变量都需参与结构方程，请检查因子名',

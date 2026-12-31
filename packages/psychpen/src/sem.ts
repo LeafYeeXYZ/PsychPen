@@ -204,8 +204,20 @@ function estimate([value, se, z, p, low, high]: number[]) {
   const ci: [number, number] = [low, high]
   return { estimate: value, se, z, p, ci }
 }
-function standardizedInterval([standardizedSE, low, high]: number[]) {
-  return { standardizedSE, standardizedCI: [low, high] as [number, number] }
+function pathEstimate(
+  [, , value, se, z, p, low, high, standardized]: number[],
+  [standardizedSE, lower, upper]: number[],
+) {
+  return {
+    estimate: value,
+    se,
+    z,
+    p,
+    ci: [low, high] as [number, number],
+    standardized,
+    standardizedSE,
+    standardizedCI: [lower, upper] as [number, number],
+  }
 }
 function comparison([chiSquare, df, p]: number[]) {
   return { chiSquare, df, p }
@@ -375,34 +387,30 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     }
   }
   // Bootstraps index regression paths first, followed by derived effects.
-  const terms = [
-    ...edges.map(({ from, to }) => ({ kind: 'path' as const, nodes: [from, to] })),
-    ...effects.map(({ kind, nodes }) => ({ kind, nodes })),
-  ]
+  const terms = result.boot
+    ? [
+        ...edges.map(({ from, to }) => ({ kind: 'path' as const, nodes: [from, to] })),
+        ...effects.map(({ kind, nodes }) => ({ kind, nodes })),
+      ]
+    : []
   return {
     ...observations(groupLabels, result.n),
     estimator,
     fit: fitStatistics(result.fit),
-    paths: result.paths.map(([g, i, ...values], k) => ({
-      group: groupLabels[g - 1],
-      ...edges[i - 1],
-      ...estimate(values),
-      standardized: values[6],
-      ...standardizedInterval(result.standardizedPaths[k]),
+    paths: result.paths.map((row, k) => ({
+      group: groupLabels[row[0] - 1],
+      ...edges[row[1] - 1],
+      ...pathEstimate(row, result.standardizedPaths[k]),
     })),
-    effects: result.effects.map(([g, i, ...values], k) => ({
-      group: groupLabels[g - 1],
-      kind: effects[i - 1].kind,
-      nodes: effects[i - 1].nodes,
-      ...estimate(values),
-      standardized: values[6],
-      ...standardizedInterval(result.standardizedEffects[k]),
+    effects: result.effects.map((row, k) => ({
+      group: groupLabels[row[0] - 1],
+      kind: effects[row[1] - 1].kind,
+      nodes: effects[row[1] - 1].nodes,
+      ...pathEstimate(row, result.standardizedEffects[k]),
     })),
     contrasts: result.contrasts.map((row) => ({
       ...contrast(row),
-      ...estimate(row.slice(4)),
-      standardized: row[10],
-      ...standardizedInterval(row.slice(11)),
+      ...pathEstimate(row.slice(2), row.slice(11)),
     })),
     pathTests: result.pathTests.map(({ differences, ...test }) => ({
       ...test,

@@ -1,5 +1,5 @@
 import { tx } from '../../locale.ts'
-import { type Observation, encodeGroups } from '../groups.ts'
+import { checkGroupCount, type Observation, sortGroupLabels } from '../groups.ts'
 
 /**
  * Group the selected columns without reordering rows within groups. FIML keeps
@@ -16,19 +16,38 @@ export function latentColumns(
   ordered: number,
   cfa: boolean,
 ) {
-  const valid = rows.filter(
-    (r) =>
-      (!group || r[group] != null) &&
-      (fiml ? names.some((k) => Number.isFinite(r[k])) : names.every((k) => Number.isFinite(r[k]))),
-  )
-  const { labels, codes } = group
-    ? encodeGroups(valid, group, cfa ? 20 : 12)
-    : { labels: [tx('全样本', 'Full sample')], codes: valid.map(() => 0) }
-  const byGroup = labels.map(() => [] as number[])
-  for (let r = 0; r < codes.length; r++) byGroup[codes[r]].push(r)
+  function valid(r: Observation) {
+    if (fiml) {
+      for (const key of names) if (Number.isFinite(r[key])) return true
+      return false
+    }
+    for (const key of names) if (!Number.isFinite(r[key])) return false
+    return true
+  }
+  let labels: string[]
+  let byGroup: Observation[][]
+  if (group) {
+    const samples = new Map<string, Observation[]>()
+    let numeric = true
+    for (const row of rows) {
+      const value = row[group]
+      if (value == null || !valid(row)) continue
+      if (typeof value !== 'number') numeric = false
+      const key = String(value)
+      const sample = samples.get(key)
+      if (sample) sample.push(row)
+      else samples.set(key, [row])
+    }
+    checkGroupCount(group, samples.size, cfa ? 20 : 12)
+    labels = sortGroupLabels(samples.keys(), numeric)
+    byGroup = labels.map((label) => samples.get(label) ?? [])
+  } else {
+    labels = [tx('全样本', 'Full sample')]
+    byGroup = [rows.filter(valid)]
+  }
   const levels = names.slice(0, ordered).map(() => new Set<number>())
-  const groups = byGroup.map((indices, g) => {
-    if (indices.length <= names.length)
+  const groups = byGroup.map((sample, g) => {
+    if (sample.length <= names.length)
       throw new Error(
         tx(
           '{0} 的有效样本量须大于{1}',
@@ -38,11 +57,11 @@ export function latentColumns(
         ),
       )
     return names.map((key, j) => {
-      const col = new Float64Array(indices.length)
+      const col = new Float64Array(sample.length)
       let first: number | undefined,
         varied = false
-      for (let i = 0; i < indices.length; i++) {
-        const x = valid[indices[i]][key]
+      for (let i = 0; i < sample.length; i++) {
+        const x = sample[i][key]
         if (typeof x === 'number' && Number.isFinite(x)) {
           col[i] = x
           first ??= x

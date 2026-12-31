@@ -11,6 +11,11 @@ export function confidence(value: number, se: number) {
   return [value, se, z, Number.isFinite(z) ? 2 * z2p(-Math.abs(z)) : NaN, value - w, value + w]
 }
 
+export function pathRow(g: number, k: number, value: number, se: number, beta: number) {
+  const [estimate, error, z, p, low, high] = confidence(value, se)
+  return [g + 1, k + 1, estimate, error, z, p, low, high, beta]
+}
+
 export type EffectGradient = { raw: number[]; std: number[] }
 
 function standardError(gradient: number[], vcov: Matrix) {

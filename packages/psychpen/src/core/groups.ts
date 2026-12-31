@@ -31,9 +31,15 @@ export function encodeGroups(rows: readonly Observation[], name: string, max?: n
     new Set(values.map(String)),
     values.every((v) => typeof v === 'number'),
   )
-  if (labels.length < 2)
+  checkGroupCount(name, labels.length, max)
+  const codes = new Map(labels.map((label, i) => [label, i]))
+  return { labels, codes: values.map((v) => codes.get(String(v)) ?? -1) }
+}
+
+export function checkGroupCount(name: string, count: number, max?: number) {
+  if (count < 2)
     throw new Error(tx('{0} 至少需要两个有效水平', '{0} needs at least two valid levels', name))
-  if (max && labels.length > max)
+  if (max && count > max)
     throw new Error(
       tx(
         '{0} 最多支持 {1} 个水平，请确认选择了分类变量',
@@ -42,8 +48,6 @@ export function encodeGroups(rows: readonly Observation[], name: string, max?: n
         max,
       ),
     )
-  const codes = new Map(labels.map((label, i) => [label, i]))
-  return { labels, codes: values.map((v) => codes.get(String(v)) ?? -1) }
 }
 
 /**

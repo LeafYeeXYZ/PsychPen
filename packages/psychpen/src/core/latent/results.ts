@@ -8,6 +8,7 @@ import {
   confidence,
   indirectDifferences,
   pathGradients,
+  pathRow,
   type EffectGradient,
 } from './pathInference.ts'
 
@@ -147,7 +148,7 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
             'Invalid path covariance. Check identification and residual correlations',
           ),
         )
-      paths.push([g + 1, k + 1, ...confidence(b[k], Math.sqrt(variance)), beta[k]])
+      paths.push(pathRow(g, k, b[k], Math.sqrt(variance), beta[k]))
       standardizedPaths.push(uncertainty.inference(t.j, t.i, beta[k], t.id))
     }
     const raw = products(input.effects, b),
@@ -157,7 +158,7 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
       if (input.indirectContrasts?.length)
         gradients.push({ raw: uncertainty.raw.slice(), std: uncertainty.std.slice() })
       standardizedEffects.push(gradient.interval)
-      effects.push([g + 1, k + 1, ...confidence(raw[k], gradient.error), std[k]])
+      effects.push(pathRow(g, k, raw[k], gradient.error, std[k]))
     }
     const outcomes = new Set(terms.map((t) => t.i))
     for (let i = 0; i < cov.length; i++)
