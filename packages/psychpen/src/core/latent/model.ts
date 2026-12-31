@@ -114,7 +114,7 @@ export function starting(
   const beta = zeros(d),
     mu = sequence(d).map((i) => mean[i] ?? 0)
   for (const [i, pred] of parents.entries()) {
-    if (i < load.length) continue
+    if (load[i] !== undefined) continue
     psi[i] = sd[i] ** 2
     if (!pred.length) continue
     const w = positive(subset(proxy, pred))?.inverse
@@ -131,6 +131,22 @@ export function starting(
       )
   }
   return { load, psi, beta, proxy, mu }
+}
+
+export function numbering() {
+  const shared = new Map<string, number>(),
+    initial: number[] = [],
+    counts: number[] = []
+  function free(value: number, key?: string) {
+    const id = (key === undefined ? undefined : shared.get(key)) ?? initial.length
+    if (id === initial.length) {
+      initial.push(value)
+      counts.push(1)
+      if (key !== undefined) shared.set(key, id)
+    } else initial[id] += (value - initial[id]) / ++counts[id]
+    return id
+  }
+  return { initial, counts, free }
 }
 
 /**
@@ -163,9 +179,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   const order = topology(parents)
   const rank = Array<number>(order.length).fill(0)
   order.forEach((node, i) => (rank[node] = i))
-  const shared = new Map<string, number>(),
-    initial: number[] = [],
-    counts: number[] = []
+  const { initial, free } = numbering()
   const groups = samples.map((sample, g): Design => {
     const parameters: Parameter[] = []
     function param(
@@ -176,16 +190,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       equal = false,
       fixed = false,
     ) {
-      let id = -1
-      if (!fixed) {
-        const key = [kind, i, j].join('/')
-        id = (equal ? shared.get(key) : undefined) ?? initial.length
-        if (id === initial.length) {
-          initial.push(value)
-          counts.push(1)
-          if (equal) shared.set(key, id)
-        } else initial[id] += (value - initial[id]) / ++counts[id]
-      }
+      const id = fixed ? -1 : free(value, equal ? [kind, i, j].join('/') : undefined)
       const a = { kind, i, j, value, id }
       parameters.push(a)
       return a
