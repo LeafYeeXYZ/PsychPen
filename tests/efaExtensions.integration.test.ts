@@ -7,13 +7,12 @@ import { efaSchema } from '../src/lib/calculates/efaSettings'
 import { calculate } from '../src/lib/calculates/pipeline'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { setLanguage } from '../src/lib/locale'
-import { bookItems, bookMarkdown, initialSettings, sections } from '../src/lib/publication/book'
+import { bookMarkdown, sections } from '../src/lib/publication/book'
 import { sectionData } from '../src/lib/publication/content'
 import { createWord } from '../src/lib/publication/word'
-import { entryOf } from '../src/lib/records/archive'
 import { parameters } from '../src/lib/records/parameters'
-import { materialize, newStudy } from '../src/lib/records/recipe'
-import { readSteps, writeSteps } from '../src/lib/records/transfer'
+import { newStudy } from '../src/lib/records/recipe'
+import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
 import { methodCases } from './fixtures/methods'
@@ -26,7 +25,7 @@ const { variables } = fixture.parameters
 const { cols, data } = await dataset(fixture.sample)
 const { dataRows: rows, dataCols } = calculate(cols, data)
 const signal = new AbortController().signal
-const study = await newStudy(data, dataCols)
+const study = newStudy(data, dataCols)
 const options = {
   variables,
   factors: 2,
@@ -39,7 +38,7 @@ const options = {
 }
 
 it.each(['zh', 'en'] as const)(
-  'EFA settings survive replay and both publication formats (%s)',
+  'EFA settings appear in both publication formats (%s)',
   async (language) => {
     setLanguage(language)
     const { tool, raw } = parameters(labels.EFA, {
@@ -52,31 +51,12 @@ it.each(['zh', 'en'] as const)(
     })
     const output = await tool.execute(raw, { rows, cols: dataCols, signal })
     const { columns } = tool.resolve(raw, dataCols)
-    const entry = entryOf(output, columns, study, rows, 'assistant')
+    const entry = entryOf(output, columns, study, rows)
     expect(entry).not.toHaveProperty('attachment')
-    const [plan] = readSteps(writeSteps([entry]), study.recipe.source)
-    const replay = parameters(labels[plan.method], plan.values)
-    const restored = materialize(data, plan.recipe)
-    const result = await replay.tool.execute(replay.raw, {
-      rows: restored.dataRows,
-      cols: restored.dataCols,
-      signal,
-    })
-    expect(result.values).toEqual(output.values)
-    expect(result.report).toBe(entry.report)
-    expect(result.chart).toEqual(entry.chart)
-    expect(await result.attachment?.text()).toBe(await output.attachment?.text())
-    const content = sections(
-      bookItems([entry]).filter((item) => item.kind === 'original'),
-      initialSettings,
-      study,
-    )
-    const markdown = bookMarkdown(content, initialSettings, new Map())
-    const docx = createWord({
-      ...initialSettings,
-      style: initialSettings,
-      sections: content.map((s) => sectionData(s)),
-    })
+    expect(entry.chart).toEqual(output.chart)
+    const content = sections([entry], 3).filter((s) => s.kind === 'markdown')
+    const markdown = bookMarkdown(content, new Map())
+    const docx = createWord(content.map((s) => sectionData(s)))
     const xml = strFromU8(unzipSync(docx)['word/document.xml'])
     const required =
       language === 'zh'

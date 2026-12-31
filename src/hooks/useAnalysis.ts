@@ -8,16 +8,18 @@ import {
 } from '../lib/calculates/analysisResult'
 import { trackTask } from '../lib/calculates/task'
 import { tx } from '../lib/locale'
+import { validateForm } from '../lib/records/parameters'
+import { entryOf, type Completed, type Entry } from '../lib/records/report'
 import { checkReverse } from '../lib/study/score'
 import { yieldToPaint } from '../lib/utils'
 import type { DataRow } from '../types'
-import { remember } from './records'
 import { useData } from './useData'
 import { useNav, STATISTICS_SUB_PAGES_LABELS } from './useNav'
 
 interface AnalysisState extends AnalysisOutput {
-  recordId?: string
+  entry?: Entry
   notice?: string | { startedAt: number; label: string }
+  recent: STATISTICS_SUB_PAGES_LABELS[]
   initialValues: object
   version: number
 }
@@ -26,6 +28,7 @@ export const useAnalysisState = create<AnalysisState>(() => ({
   report: '',
   initialValues: {},
   version: 0,
+  recent: [],
 }))
 
 function resetAnalysis() {
@@ -34,7 +37,7 @@ function resetAnalysis() {
     chart: undefined,
     attachment: undefined,
     tables: undefined,
-    recordId: undefined,
+    entry: undefined,
     notice: undefined,
     initialValues: {},
   })
@@ -50,6 +53,7 @@ const unsubscribeNav = useNav.subscribe((next, prev) => {
     resetAnalysis()
 })
 const unsubscribeData = useData.subscribe((next, prev) => {
+  if (next.dataset !== prev.dataset) useAnalysisState.setState({ recent: [] })
   if (next.revision !== prev.revision) resetAnalysis()
 })
 
@@ -59,8 +63,23 @@ if (import.meta.hot)
     unsubscribeData()
   })
 
+export function analysisEntry(result: Completed) {
+  const { study, dataRows, dataCols } = useData.getState()
+  if (!study) return
+  useAnalysisState.setState(({ recent }) => ({
+    recent: [result.method, ...recent.filter((name) => name !== result.method)].slice(0, 5),
+  }))
+  let columns: string[] = []
+  try {
+    columns = validateForm(result.method, result.values, dataCols).columns
+  } catch {
+    // Results from forms without a matching assistant schema still belong in the report.
+  }
+  return entryOf(result, columns, study, dataRows)
+}
+
 export interface Analysis extends AnalysisOutput {
-  recordId?: string
+  entry?: Entry
   method: STATISTICS_SUB_PAGES_LABELS
   values: object
 }
@@ -72,7 +91,7 @@ export function showAnalysis({
   chart,
   attachment,
   tables,
-  recordId,
+  entry,
 }: Analysis) {
   useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: method })
   useAnalysisState.setState((s) => ({
@@ -81,7 +100,7 @@ export function showAnalysis({
     chart,
     attachment,
     tables,
-    recordId,
+    entry,
     notice: undefined,
     version: s.version + 1,
   }))
@@ -116,7 +135,7 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       chart: undefined,
       attachment: undefined,
       tables: undefined,
-      recordId: undefined,
+      entry: undefined,
       notice,
     })
     const isCurrent = () => useAnalysisState.getState().notice === notice
@@ -138,15 +157,11 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       const output = analysisOutput(await calculate(dataRows, values, signal))
       if (signal.aborted || !isCurrent()) return
       const nav = useNav.getState()
-      const recordId =
+      const entry =
         nav.activeMainPage === '统计'
-          ? remember(
-              { ...output, method: nav.activeStatisticsViewSubPage, values },
-              'manual',
-              signal,
-            )
+          ? analysisEntry({ ...output, method: nav.activeStatisticsViewSubPage, values })
           : undefined
-      useAnalysisState.setState({ ...output, recordId, initialValues: values, notice: undefined })
+      useAnalysisState.setState({ ...output, entry, initialValues: values, notice: undefined })
     } catch (error) {
       if (isCurrent()) {
         const message = signal.aborted

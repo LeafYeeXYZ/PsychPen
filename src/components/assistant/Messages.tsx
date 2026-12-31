@@ -202,10 +202,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                         disabled={loading || Boolean(drawing)}
                         onClick={() => {
                           if (useData.getState().revision !== display.revision) return
-                          const record = useData
-                            .getState()
-                            .records.find((e) => e.id === analysis.recordId)
-                          showAnalysis({ ...analysis, tables: record?.tables })
+                          showAnalysis(analysis)
                           close()
                         }}
                       >

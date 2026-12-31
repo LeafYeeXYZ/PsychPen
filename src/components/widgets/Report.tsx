@@ -7,8 +7,7 @@ import {
   ChartSpline,
   ChartNoAxesCombined,
   FileText,
-  FilePenLine,
-  History,
+  Table2,
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
@@ -20,16 +19,18 @@ import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
 import { downloadFile, downloadReport } from '../../lib/download'
 import { menuName } from '../../lib/menu'
+import { sheetText } from '../../lib/publication/book'
 import { linkedPlot, coefficientChart } from '../../lib/publication/linked'
-import { isCurrent, type Entry } from '../../lib/records/archive'
+import type { ResultTable } from '../../lib/publication/table'
+import { isCurrent, type Entry } from '../../lib/records/report'
 import { notify } from '../controls/notify'
 import { Popover } from '../controls/Overlays'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
+import { ReportButtons, ReportNotice } from './ReportButtons'
 import { Result } from './Result'
 
 const Posterior = lazy(() => import('../study/Posterior').then((m) => ({ default: m.Posterior })))
-const RecordBook = lazy(() => import('./Records').then((m) => ({ default: m.RecordBook })))
 const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
 
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
@@ -72,27 +73,15 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
           {tr('计算', 'Calculate')}
         </button>
       )}
-      <Popover
-        content={
-          <div className="max-w-60 text-sm">
-            {tr(
-              '复制或下载 Markdown。统计结果可通过「编排报告」导出 Word 或复制到电子表格',
-              'Copy or download Markdown. Use Build report to export Word or copy tables to a spreadsheet.',
-            )}
-          </div>
-        }
-        tooltip
+      <button
+        className="action-button"
+        type="button"
+        disabled={!report}
+        onClick={() => void copy()}
       >
-        <button
-          className="action-button"
-          type="button"
-          disabled={!report}
-          onClick={() => void copy()}
-        >
-          <Copy size={16} aria-hidden />
-          {tr('复制结果', 'Copy results')}
-        </button>
-      </Popover>
+        <Copy size={16} aria-hidden />
+        {tr('复制结果', 'Copy results')}
+      </button>
       <button
         type="button"
         className="action-button icon-only"
@@ -104,6 +93,58 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
         <Download size={16} aria-hidden />
       </button>
     </div>
+  )
+}
+
+function CopyTables({ tables }: { tables: ResultTable[] }) {
+  const tr = useText()
+  const label = tr('复制表格', 'Copy table')
+  async function copy(table: ResultTable, exact: boolean) {
+    try {
+      await navigator.clipboard.writeText(sheetText(table, table.precision ?? 3, exact))
+      notify.success(
+        exact
+          ? tr(
+              '已复制未舍入数值，区间上下限分列',
+              'Copied full precision values with separate interval bounds.',
+            )
+          : tr('已复制表格', 'Table copied'),
+      )
+    } catch {
+      notify.error(tr('无法访问剪贴板，请允许复制', 'Allow clipboard access to copy the table.'))
+    }
+  }
+  return (
+    <Popover
+      content={
+        <div className="copy-tables">
+          {tables.map((table, i) => (
+            <div key={i} role="group" aria-label={table.title}>
+              <strong>{table.title}</strong>
+              <button
+                className="action-button"
+                type="button"
+                onClick={() => void copy(table, false)}
+              >
+                {tr('显示值', 'As displayed')}
+              </button>
+              <button
+                className="action-button"
+                type="button"
+                onClick={() => void copy(table, true)}
+              >
+                {tr('未舍入值', 'Full precision')}
+              </button>
+            </div>
+          ))}
+        </div>
+      }
+    >
+      <button type="button" className="action-button" title={label} aria-label={label}>
+        <Table2 size={16} aria-hidden />
+        <span>{label}</span>
+      </button>
+    </Popover>
   )
 }
 
@@ -138,7 +179,8 @@ function PlotShortcut({ entry }: { entry: Entry }) {
       const { plotSchema } = await import('../../lib/plots/schema')
       const { plotFields } = await import('../../lib/plots/fields')
       const data = useData.getState()
-      if (!isCurrent(entry, data.study) || useAnalysisState.getState().recordId !== entry.id) return
+      if (!isCurrent(entry, data.study) || useAnalysisState.getState().entry?.id !== entry.id)
+        return
       const spec = plotSchema.parse(shortcut)
       const fields = plotFields(spec, data.dataCols, data.dataRows)
       await requestPlot(spec.page, fields, new AbortController().signal)
@@ -180,14 +222,8 @@ export function Report() {
     Boolean(report || typeof notice === 'string'),
   )
   const statistics = useNav((s) => s.activeMainPage === '统计')
-  const count = useData((s) => s.records.length)
-  const warning = useData((s) => s.archiveNotice)
   const [align, setAlign] = useState(false)
-  const recordId = useAnalysisState((s) => s.recordId)
-  const current = useData((s) =>
-    recordId ? s.records.find((entry) => entry.id === recordId) : undefined,
-  )
-  const [open, setOpen] = useState<'list' | 'compose'>()
+  const current = useAnalysisState((s) => s.entry)
   const [panel, setPanel] = useState<'report' | 'chart' | 'coefficients'>('report')
   const coefficients = coefficientChart(current?.tables)
   const selected = panel === 'chart' ? chart : panel === 'coefficients' ? coefficients : undefined
@@ -215,7 +251,7 @@ export function Report() {
             >
               <button type="button" aria-pressed={!selected} onClick={() => setPanel('report')}>
                 <FileText size={15} aria-hidden />
-                {tr('统计报告', 'Report')}
+                {tr('统计结果', 'Results')}
               </button>
               {chart && (
                 <button
@@ -261,55 +297,18 @@ export function Report() {
                 <span>{fileLabel}</span>
               </button>
             )}
-            {statistics && current && (
-              <button
-                type="button"
-                className="action-button compose-current"
-                title={tr('编排报告', 'Build report')}
-                aria-label={tr('编排报告', 'Build report')}
-                aria-haspopup="dialog"
-                onClick={() => setOpen('compose')}
-              >
-                <FilePenLine size={16} aria-hidden />
-                <span>{tr('编排报告', 'Build report')}</span>
-              </button>
-            )}
-            {statistics && (
-              <button
-                type="button"
-                className="action-button record-toggle"
-                disabled={busy}
-                onClick={() => setOpen('list')}
-                aria-haspopup="dialog"
-              >
-                <History size={16} aria-hidden />
-                {tr('分析记录', 'Analysis history')} {count > 0 && <span>{count}</span>}
-              </button>
-            )}
+            {!!current?.tables?.length && !selected && <CopyTables tables={current.tables} />}
+            {statistics && <ReportButtons item={current} />}
             {report && <ExpandResult expanded={expanded} toggle={toggle} />}
           </div>
         </div>
       )}
-      {statistics && warning && (
-        <p className="sheet-warning" role="status">
-          {warning}
-        </p>
-      )}
+      {statistics && <ReportNotice />}
       {attachment && !scores && align && (
         <Suspense
           fallback={<Activity label={tr('正在准备后验表', 'Preparing posterior probabilities')} />}
         >
           <Posterior file={attachment} close={() => setAlign(false)} />
-        </Suspense>
-      )}
-      {statistics && open && (
-        <Suspense
-          fallback={<Activity label={tr('正在读取分析记录', 'Loading analysis history')} />}
-        >
-          <RecordBook
-            initial={open === 'compose' ? current : undefined}
-            close={() => setOpen(undefined)}
-          />
         </Suspense>
       )}
       <div className="report-body" data-output={Boolean(report || chart)}>

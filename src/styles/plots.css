@@ -99,8 +99,7 @@
   border: 1px solid var(--field);
   background: var(--surface);
 }
-.plot-actions,
-.plot-result .report-actions {
+.plot-actions {
   flex-wrap: wrap;
 }
 .save-figure {

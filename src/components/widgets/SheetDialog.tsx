@@ -1,17 +1,7 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
-
-const narrow = () => matchMedia('(max-width: 46rem)')
-function subscribe(listener: () => void) {
-  const query = narrow()
-  query.addEventListener('change', listener)
-  return () => query.removeEventListener('change', listener)
-}
-export function useNarrowSheet() {
-  return useSyncExternalStore(subscribe, () => narrow().matches)
-}
 
 export function SheetDialog({
   title,

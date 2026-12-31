@@ -5,13 +5,12 @@ import { advancedSemReport } from '../src/lib/calculates/advancedSemReport'
 import { calculate } from '../src/lib/calculates/pipeline'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { setLanguage } from '../src/lib/locale'
-import { bookItems, bookMarkdown, initialSettings, sections } from '../src/lib/publication/book'
+import { bookMarkdown, sections } from '../src/lib/publication/book'
 import { sectionData } from '../src/lib/publication/content'
 import { createWord } from '../src/lib/publication/word'
-import { entryOf } from '../src/lib/records/archive'
 import { parameters } from '../src/lib/records/parameters'
-import { materialize, newStudy } from '../src/lib/records/recipe'
-import { readSteps, writeSteps } from '../src/lib/records/transfer'
+import { newStudy } from '../src/lib/records/recipe'
+import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
 import { methodCases } from './fixtures/methods'
@@ -34,32 +33,18 @@ function checkDifference(tables: ReturnType<typeof reportTables>, chi: string, p
 }
 
 it.each(['zh', 'en'] as const)(
-  '复算后保留约束、比较与诊断，Markdown 和 Word 导出完整（%s）',
+  'Markdown 和 Word 导出保留约束、比较与诊断（%s）',
   async (language) => {
     setLanguage(language)
-    const study = await newStudy(data, dataCols)
+    const study = newStudy(data, dataCols)
     const { tool, raw } = parameters(labels.ADVANCED_SEM, fixture.parameters)
     const output = await tool.execute(raw, { rows, cols: dataCols, signal })
     const { columns } = tool.resolve(raw, dataCols)
-    const entry = entryOf(output, columns, study, rows, 'assistant')
-    const [plan] = readSteps(writeSteps([entry]), study.recipe.source)
-    const replay = parameters(labels[plan.method], plan.values)
-    const restored = materialize(data, plan.recipe)
-    const result = await replay.tool.execute(replay.raw, {
-      rows: restored.dataRows,
-      cols: restored.dataCols,
-      signal,
-    })
-    expect(result.values).toEqual(output.values)
-    expect(result.report).toBe(entry.report)
-
-    const content = sections(bookItems([entry]), initialSettings, study)
-    const markdown = bookMarkdown(content, initialSettings, new Map())
-    const docx = createWord({
-      ...initialSettings,
-      style: initialSettings,
-      sections: content.map((s) => sectionData(s)),
-    })
+    const entry = entryOf(output, columns, study, rows)
+    expect(entry.values).toEqual(output.values)
+    const content = sections([entry], 3)
+    const markdown = bookMarkdown(content, new Map())
+    const docx = createWord(content.map((s) => sectionData(s)))
     const xml = strFromU8(unzipSync(docx)['word/document.xml'])
     const required =
       language === 'zh'
@@ -133,20 +118,14 @@ it('协方差输入显示派生参数、检验表达式和同自由度比较的�
   const { tool, raw } = parameters(labels.ADVANCED_SEM, { models, moments })
   const output = await tool.execute(raw, { rows, cols: dataCols, signal })
   const { columns } = tool.resolve(raw, dataCols)
-  const study = await newStudy(data, dataCols)
-  const entry = entryOf(output, columns, study, rows, 'assistant')
+  const study = newStudy(data, dataCols)
+  const entry = entryOf(output, columns, study, rows)
   expect(entry.inputRows).toBe(250)
   expect(columns).toEqual([])
   const text = entry.report
-  for (const language of ['zh', 'en'] as const) {
-    setLanguage(language)
-    const [section] = sections(bookItems([entry]), initialSettings, study)
-    const note = section.notes.join(' ')
-    expect(note).toContain(
-      language === 'zh' ? '样本协方差矩阵，N = 250' : 'sample covariance matrix, N = 250',
-    )
-    expect(note).not.toMatch(/筛选后|rows after filtering/)
-  }
+  const markdown = bookMarkdown(sections([entry], 3), new Map())
+  expect(markdown).toContain('样本协方差矩阵，N = 250')
+  expect(markdown).not.toMatch(/筛选后|rows after filtering/)
   expect(text).toContain('样本协方差矩阵，N = 250')
   expect(text).toContain('自由度相同')
   expect(text).toContain('Wald 联合检验')

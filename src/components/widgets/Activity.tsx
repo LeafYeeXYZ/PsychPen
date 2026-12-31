@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'
+import { menuName } from '../../lib/menu'
 import { uiText } from '../../lib/uiText'
 import { methodDetails } from '../views/methodCatalog'
 
@@ -60,7 +61,9 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
               : tr('未能完成计算', 'Analysis failed')
           : plot
             ? tr('图表预览', 'Plot preview')
-            : tr('统计报告', 'Report')}
+            : power
+              ? tr('计算结果', 'Result')
+              : menuName(method)}
       </h2>
       <p>
         {notice

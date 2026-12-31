@@ -8,7 +8,7 @@ On the [home page](data.md), select **Import data** or **Public datasets** to op
 - [Statistics](statistics.md) lets you choose and run an analysis.
 - [Plots](plots.md) lets you create scatterplots, distribution charts, composition charts and more.
 
-In Analysis history, you can [build a report](reports.md#build-a-report) from statistical results and plots and export it as Word or Markdown.
+You can add statistical results and plots to a [statistical report](reports.md#build-a-report) and export it as Word or Markdown.
 
 ## AI assistant
 

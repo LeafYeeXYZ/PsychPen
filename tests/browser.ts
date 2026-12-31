@@ -46,12 +46,12 @@ import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
 import { drawPlot } from '../src/lib/plots/draw'
 import { generateFigure } from '../src/lib/plots/generate'
 import { figureSVG, readyFonts } from '../src/lib/plots/svg'
-import { bookItems, initialSettings, sections } from '../src/lib/publication/book'
+import { reportTitle, sections } from '../src/lib/publication/book'
 import { printChart } from '../src/lib/publication/capture'
 import { reportFigure } from '../src/lib/publication/chart'
 import { generateBook } from '../src/lib/publication/export'
-import { entryOf, type Entry } from '../src/lib/records/archive'
 import { newStudy } from '../src/lib/records/recipe'
+import { entryOf, type Entry } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
@@ -422,40 +422,23 @@ async function checkFigures(signal: AbortSignal) {
   check(heat.table[1][2] === '0.501' && activeWorkers() === 0, '后台绘图结果或清理异常')
   note('静态 SVG、嵌入字体、300/600 dpi、过期图保护和相关热图通过')
 
-  const study = await newStudy(data, dataCols)
-  const source = {
-    page: spec.page,
-    study: study.id,
-    revision: study.revision,
-    created: Date.now(),
-    app: 'test',
-    recipe: study.recipe,
-    columns: [spec.stackVar, ...spec.variables],
-    inputRows: rows.length,
-  }
-  const plots = bookItems(
-    [],
+  const study = newStudy(data, dataCols).id
+  const content = sections(
     [
-      { spec, title: '认知测验', source, revision: 1, key: 'chart-1' },
       {
-        spec: inputs.spec,
-        title: '相关系数',
-        source: { ...source, page: inputs.spec.page, columns: inputs.spec.variables },
-        revision: 1,
-        key: 'chart-2',
+        id: 'chart-1',
+        study,
+        title: '认知测验',
+        columns: [spec.stackVar, ...spec.variables],
+        figure,
       },
+      { id: 'chart-2', study, title: '相关系数', columns: inputs.spec.variables, figure: heat },
     ],
+    3,
   )
-  const content = sections(plots, initialSettings, study)
-  const book = (kind: 'docx' | 'md', revision = 1, active = signal) =>
-    generateBook(content, initialSettings, kind, active, () => {}, {
-      revision,
-      dataRows: rows,
-      dataCols,
-    })
-  await cancel((s) => book('docx', 1, s))
-  const [previous] = await Promise.allSettled([book('md', 2)])
-  check(previous.status === 'rejected', '导出旧数据插图未被拦截')
+  const book = (kind: 'docx' | 'md', active = signal) =>
+    generateBook(content, kind, active, () => {})
+  await cancel((s) => book('docx', s))
   const md = await (await book('md')).text()
   const files = unzipSync(new Uint8Array(await (await book('docx')).arrayBuffer()))
   const xml = strFromU8(files['word/document.xml'])
@@ -472,7 +455,7 @@ async function checkFigures(signal: AbortSignal) {
     check(md.includes(section.caption) && xml.includes(section.caption), '独立图编号或标题丢失')
   }
   check(activeWorkers() === 0, '报告绘图任务未释放')
-  note('独立图、Word 图题和纵横比、Markdown、撤销与数据版本检查通过')
+  note('独立图快照、Word 图题和纵横比、Markdown 与取消导出通过')
 }
 
 async function checkNative(signal: AbortSignal) {
@@ -681,7 +664,7 @@ async function checkReports(signal: AbortSignal) {
     const sheet = await fixtureSheet(signal, sample)
     const { cols, data } = prepareRows(sheet.rows)
     const { dataCols, dataRows } = calculate(cols, data)
-    const study = await newStudy(data, dataCols)
+    const study = newStudy(data, dataCols)
     const entries: Entry[] = []
     for (const label of Object.values(labels)) {
       const method = methodCases[label]
@@ -698,7 +681,7 @@ async function checkReports(signal: AbortSignal) {
         cols: dataCols,
         signal,
       })
-      const entry = entryOf(result, columns, study, dataRows, 'manual')
+      const entry = entryOf(result, columns, study, dataRows)
       template.innerHTML = renderMarkdown(entry.report)
       check(
         template.content.textContent.trim() && clean(template.content.textContent),
@@ -725,9 +708,8 @@ async function checkReports(signal: AbortSignal) {
       tables += rendered.length
       tableCounts.set(label, rendered.length)
     }
-    const content = sections(bookItems(entries), initialSettings, study)
-    const output = (kind: 'md' | 'docx') =>
-      generateBook(content, initialSettings, kind, signal, () => {})
+    const content = sections(entries, 3)
+    const output = (kind: 'md' | 'docx') => generateBook(content, kind, signal, () => {})
     const markdown = await (await output('md')).text()
     check(
       clean(markdown.replaceAll(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, '')),
@@ -739,14 +721,13 @@ async function checkReports(signal: AbortSignal) {
     const doc = new DOMParser().parseFromString(strFromU8(xml), 'application/xml')
     const text = doc.documentElement.textContent
     check(
-      !doc.querySelector('parsererror') && clean(text) && text.includes(initialSettings.title),
+      !doc.querySelector('parsererror') && clean(text) && text.includes(reportTitle()),
       'Word 导出正文异常 ' + sample,
     )
-    for (const section of content)
-      if (section.item.kind !== 'chart') {
-        check(text.includes(section.caption), 'Word 缺少 ' + section.caption)
-        check(markdown.includes(reportLabel(section.caption)), 'Markdown 缺少 ' + section.caption)
-      }
+    for (const section of content) {
+      check(text.includes(section.caption), 'Word 缺少 ' + section.caption)
+      check(markdown.includes(reportLabel(section.caption)), 'Markdown 缺少 ' + section.caption)
+    }
     check(!activeWorkers(), '导出任务未释放')
   }
   check(tableCounts.size === Object.keys(methodCases).length, '统计报告检查不完整')

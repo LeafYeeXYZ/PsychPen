@@ -150,8 +150,8 @@ export function Waves() {
         <>
           <p>
             {tr(
-              '将筛选后的 {0} 行转为 {1} 行，保留源行号。新表使用当前处理后的值，原有筛选和变量设置归入历史。',
-              'Reshape {0} filtered rows into {1} rows. Keep source row numbers and processed values. Current filters and settings move to history.',
+              '将筛选后的 {0} 行转为 {1} 行，保留源行号。新表使用处理后的值，原有筛选和变量设置不再生效。',
+              'Reshape {0} filtered rows into {1} rows. Keep source row numbers and processed values. The original filters and variable settings no longer apply.',
               rows.length,
               result.count,
             )}

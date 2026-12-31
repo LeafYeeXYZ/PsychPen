@@ -8,7 +8,7 @@
 - 「[统计](statistics.md)」页可选择需要的统计方法进行计算。
 - 「[绘图](plots.md)」页可绘制散点图、分布图、构成图等统计图表。
 
-统计和绘图结果会进入分析记录中，可在其中[编排报告](reports.md#编排报告)并导出 Word 或 Markdown。
+可将统计结果和图表加入[统计报告](reports.md#编排报告)，导出为 Word 或 Markdown。
 
 ## AI 助手
 

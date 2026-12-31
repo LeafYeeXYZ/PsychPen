@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { Message } from '../src/agent/completion'
 import { reportLinks } from '../src/agent/sources'
 import { runTurn } from '../src/agent/turn'
-import { showAnalysis, useAnalysisState } from '../src/hooks/useAnalysis'
+import { analysisEntry, showAnalysis, useAnalysisState } from '../src/hooks/useAnalysis'
 import { useData } from '../src/hooks/useData'
 import { useNav, STATISTICS_SUB_PAGES_LABELS } from '../src/hooks/useNav'
 import { usePlotRequest } from '../src/hooks/usePlotRequest'
@@ -144,6 +144,31 @@ afterEach(() => {
 })
 
 describe('助手与软件集成', () => {
+  it('最近使用仅保留当前数据的五种不同方法，重复计算不自动加入报告', async () => {
+    const m = STATISTICS_SUB_PAGES_LABELS
+    for (const method of [
+      m.SHAPIRO,
+      m.FREQUENCY,
+      m.CFA,
+      m.DESCRIPTION,
+      m.EFA,
+      m.CROSS_TAB,
+      m.CFA,
+      m.CFA,
+    ]) {
+      analysisEntry({ method, values: {}, report: 'result' })
+    }
+    expect(useAnalysisState.getState().recent).toEqual([
+      m.CFA,
+      m.CROSS_TAB,
+      m.EFA,
+      m.DESCRIPTION,
+      m.FREQUENCY,
+    ])
+    expect(useData.getState().report).toEqual([])
+    await useData.getState().setData(rows)
+    expect(useAnalysisState.getState().recent).toEqual([])
+  })
   it('只把同一轮成功的完整计算报告连接到存在的表格行，原始数值和内部编号只保留在本地', async () => {
     const { request, submit, body, history } = runner()
     request
@@ -153,10 +178,13 @@ describe('助手与软件集成', () => {
     const messages = history()
     expect(body(1)).toContain('本轮报告 R1')
     expect(body(1)).toContain('本轮报告 R2')
-    const entry = useData.getState().records[0]
+    expect(useData.getState().report).toEqual([])
+    const entry = useAnalysisState.getState().entry
+    if (!entry) throw new Error('未生成统计结果')
+    expect(messages.filter((m) => m.display?.analysis?.entry?.id === entry.id)).toHaveLength(2)
     expect(entry.tables).toHaveLength(1)
     expect(body(1)).not.toContain(entry.id)
-    expect(body(1)).not.toContain('recordId')
+    expect(body(1)).not.toContain('"entry"')
     expect(body(1)).not.toContain('"tables"')
     const answer = {
       role: 'assistant',

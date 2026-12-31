@@ -1,7 +1,7 @@
 import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
 import type { ReportChart } from '../calculates/analysisResult'
 import { tx } from '../locale'
-import type { Entry } from '../records/archive'
+import type { Entry } from '../records/report'
 import type { ResultTable } from './table'
 
 interface CoefficientChart {

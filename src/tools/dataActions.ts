@@ -41,7 +41,8 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
           throw new Error(
             tx('已有数据，请勿覆盖', 'Clear the current data before opening a public dataset.'),
           )
-        await useData.getState().setData(rows, large)
+        if (!(await useData.getState().setData(rows, large)))
+          throw new Error(tx('已取消导入数据', 'Data import canceled.'))
         useNav.getState().setMainPage('数据')
       },
     }

@@ -58,6 +58,7 @@ export function DataActions() {
   const tr = useText()
   const dataRows = useData((s) => s.dataRows)
   const setData = useData((s) => s.setData)
+  const reportDirty = useData((s) => s.reportDirty)
   const { disabled, setDisabled } = useStates()
   const [exportOpen, setExportOpen] = useState(false)
   const [filename, setFilename] = useState('')
@@ -116,10 +117,17 @@ export function DataActions() {
         </button>
         <ConfirmAction
           title={tr('清除当前数据', 'Clear this dataset?')}
-          description={tr(
-            '将同时清除本机分析记录和未导出的修改',
-            'This also removes local analysis history and unsaved changes.',
-          )}
+          description={
+            reportDirty
+              ? tr(
+                  '统计报告有未导出的更改。清除数据后，报告和数据修改将一并删除。',
+                  'Clearing the data will delete the statistical report, including changes you haven’t exported.',
+                )
+              : tr(
+                  '本机统计报告和未导出的数据修改也会被清除。',
+                  'This also removes the local statistical report and any unexported data edits.',
+                )
+          }
           confirmText={tr('清除', 'Clear')}
           danger
           confirm={() => void clear()}

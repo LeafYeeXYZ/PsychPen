@@ -30,7 +30,7 @@ const opt = {
 }
 const signal = new AbortController().signal
 
-it('uses a common complete sample for model, slices and panels and replays saved values', async () => {
+it('uses a common complete sample for model, slices and panels and matches the analysis tool', async () => {
   const incomplete = [...rows, { ...rows[0], a1: undefined }]
   const result = await runFactorial(incomplete, opt, signal)
   expect(result.report).toContain('纳入 40 条完整记录，因缺失排除 1 条')
@@ -58,9 +58,9 @@ it('uses a common complete sample for model, slices and panels and replays saved
     type: '等距或等比数据',
   }))
   const { tool, raw } = parameters(methods.FACTORIAL_REPEATED_ANOVA, opt)
-  const replay = await tool.execute(raw, { rows: incomplete, cols, signal })
-  expect(replay.report).toEqual(result.report)
-  expect(replay.chart).toEqual(result.chart)
+  const output = await tool.execute(raw, { rows: incomplete, cols, signal })
+  expect(output.report).toEqual(result.report)
+  expect(output.chart).toEqual(result.chart)
 })
 
 it('rejects reused columns, unmatched cells and invalid plot dimensions', async () => {

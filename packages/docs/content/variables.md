@@ -27,7 +27,7 @@ With value labels enabled, Data shows entries such as “1 · Baseline”. Analy
 3. The score stays blank if too few items are valid or a response is out of range or nonnumeric. Identical responses across all items (at least three) and durations outside the specified limits are flagged for review. You decide which records to exclude.
 4. Select **Create score columns**. PsychPen keeps the original items and adds the scale score, aligned item scores and a check column. The default names are `ScaleScore` and `ScaleScore_check`. Use the scale score for modeling. For [reliability or item analysis](statistics.md#reliability-and-agreement), use the aligned items and leave the reverse selection empty. When using individual items, check how the method handles missing responses.
 
-Changing missing codes does not update existing scores. To rescore with the current settings, clear **Use saved missing codes by item**, review any extra missing codes and choose **Revise scoring**. Revising a score under the same name reruns subsequent steps and retains previous reports in the analysis history. Use a new name to keep both scores.
+Changing missing codes does not update existing scores. To rescore with the current settings, clear **Use saved missing codes by item**, review any extra missing codes and choose **Revise scoring**. Revising a score under the same name reruns subsequent processing steps. Use a new name to keep both scores.
 
 **Save template** downloads the item names and scoring rules as a JSON file of up to 1 MiB. Before loading it for another questionnaire, check that items with the same names have the same meaning.
 
@@ -49,7 +49,7 @@ Checks reflect the current filter and selected score. Compare the number of part
 
 Reshaping takes the filtered, processed values, including any imputations. It clears the current filter and records earlier operations in the processing steps. To score original responses, do so before reshaping or select **Restore original data**.
 
-Restoring the original data removes later processing and derived columns but keeps field descriptions and previous reports. To hand off an analysis, [export the steps](reports.md) first and keep the source data separately.
+Restoring the original data removes later processing and derived columns but keeps field descriptions and the contents of your [statistical report](reports.md).
 
 ## Define missing values
 
@@ -82,7 +82,7 @@ Select **Apply transformations** and inspect the results in Variables or Data. D
 
 Search for columns and insert them into an [expression](#expression-syntax). In the public dataset `HS1939`, `:::x1::: >= mean(:::x1:::)` keeps rows where `x1` is at or above its mean. A missing value in a referenced column excludes that row. Preview the first five rows, then choose **Apply filter**. Choose **Clear filter** to restore all rows.
 
-Using `Math.random()` reveals the random seed. To repeat a sample, use the same source table, steps and seed. See [analysis history and reruns](reports.md).
+Using `Math.random()` reveals the random seed. To repeat a sample, use the same source table, steps and seed.
 
 ## Compute a variable
 

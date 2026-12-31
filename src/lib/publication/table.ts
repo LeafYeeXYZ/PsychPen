@@ -3,11 +3,6 @@ import { reportLabel } from '../calculates/reportLabel'
 import { tx } from '../locale'
 import { markS, markP, markCoefficient } from '../utils'
 
-export interface TableStyle {
-  digits: number
-  stars: boolean
-}
-const standardStyle: TableStyle = { digits: 3, stars: true }
 /**
  * Use plain numbers for counts and indices. Keep estimates and intervals at full precision.
  * 计数和序号用普通数值，估计值和区间保留完整精度。
@@ -53,12 +48,11 @@ export function bounds(lower: number, upper: number, asEstimate = true): Cell {
  * In Markdown, escape text cells and apply formatting only to numeric results.
  * 输出 Markdown 时转义文本单元格，仅为数值结果添加格式标记。
  */
-export function display(cell: Cell, style: TableStyle, markdown = false): string {
+export function display(cell: Cell, digits: number, markdown = false): string {
   if (typeof cell === 'string') return markdown ? reportLabel(cell) : cell
   if (typeof cell === 'number') return String(cell)
-  const digits = style.digits
   const number = (x: number, asEstimate: boolean, p?: number) =>
-    (asEstimate ? markCoefficient : markS)(x, style.stars ? p : undefined, true, digits)
+    (asEstimate ? markCoefficient : markS)(x, p, true, digits)
   let result: string
   if (cell.kind === 'coefficients')
     result = cell.values
@@ -67,16 +61,13 @@ export function display(cell: Cell, style: TableStyle, markdown = false): string
   else if (cell.kind === 'interval')
     result =
       '[' + number(cell.lower, cell.estimate) + ', ' + number(cell.upper, cell.estimate) + ']'
-  else if (cell.kind === 'probability') result = markP(cell.value, true, digits, style.stars)
+  else if (cell.kind === 'probability') result = markP(cell.value, true, digits)
   else result = number(cell.value, cell.kind === 'estimate', cell.p)
   return markdown ? result : result.replace(/<\/?i>/g, '')
 }
-export function tableMarkdown(
-  t: ResultTable,
-  style: TableStyle = { ...standardStyle, digits: t.precision ?? 3 },
-) {
+export function tableMarkdown(t: ResultTable, digits = t.precision ?? 3) {
   return table(
     t.headers.map(reportLabel),
-    t.rows.map((row) => row.map((c) => display(c, style, true))),
+    t.rows.map((row) => row.map((c) => display(c, digits, true))),
   )
 }

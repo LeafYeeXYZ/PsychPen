@@ -9,14 +9,14 @@ import { setLanguage } from '../src/lib/locale'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
 import { drawPlot } from '../src/lib/plots/draw'
 import { plotSchema } from '../src/lib/plots/schema'
-import { bookItems, sections, initialSettings, bookMarkdown } from '../src/lib/publication/book'
+import { sections, bookMarkdown } from '../src/lib/publication/book'
 import { reportFigure } from '../src/lib/publication/chart'
 import { wordBlocks, sectionData } from '../src/lib/publication/content'
 import { coefficientChart, linkedPlot } from '../src/lib/publication/linked'
 import { tableMarkdown } from '../src/lib/publication/table'
-import { entryOf } from '../src/lib/records/archive'
 import { validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
+import { entryOf } from '../src/lib/records/report'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import { dataset } from './fixtures/datasets'
 import { methodCoverage } from './fixtures/methodCoverage'
@@ -39,10 +39,7 @@ const datasets = Object.fromEntries(
     Array.from(samples, async (name) => {
       const { cols, data } = await dataset(name)
       const { dataCols, dataRows } = calculate(cols, data)
-      return [
-        name,
-        { cols: dataCols, rows: dataRows, study: await newStudy(data, dataCols) },
-      ] as const
+      return [name, { cols: dataCols, rows: dataRows, study: newStudy(data, dataCols) }] as const
     }),
   ),
 )
@@ -139,13 +136,18 @@ describe('逐项验证统计分析与报告', () => {
         const signal = new AbortController().signal
         const output = await tool.execute(m.parameters, { rows, cols, signal })
         const { columns } = tool.resolve(m.parameters, cols)
-        const entry = entryOf(output, columns, study, rows, 'assistant')
+        const entry = entryOf(output, columns, study, rows)
         expect(entry.method).toBe(id)
         expect(entry.report.trim()).not.toHaveLength(0)
         expect(entry.report).not.toMatch(/undefined|NaN/)
         expect(entry.report).not.toMatch(/TypeScript|webR|Worker|WebAssembly/i)
         expect(!!entry.tables?.length).toBe(structured.has(label))
-        const items = bookItems([entry])
+        const items = sections([entry], 6)
+        const body = items[0]
+        if (body.kind !== 'markdown') throw new Error(label)
+        expect(items.filter((item) => item.kind === 'chart')).toHaveLength(
+          Number(!!entry.chart) + Number(!!coefficientChart(entry.tables)),
+        )
         const link = linkedPlot(entry)
         expect(!!link).toBe(withPlot.has(id))
         if (link) {
@@ -156,7 +158,11 @@ describe('逐项验证统计分析与报告', () => {
         const coefficient = coefficientChart(entry.tables)
         if (['BLOCK_REGRESSION', 'MULTI_LINEAR_REGRESSION', 'ONE_LINEAR_REGRESSION'].includes(id)) {
           expect(coefficient, id).toBeDefined()
-          expect(items.find((item) => item.key.endsWith('/coefficients'))?.included).toBe(false)
+          expect(items.at(-1)).toMatchObject({
+            kind: 'chart',
+            chart: coefficient,
+            sourceId: entry.id,
+          })
         }
         if (coefficient)
           expect(reportFigure(coefficient).table.length).toBe(coefficient.coefficients.length + 1)
@@ -164,6 +170,7 @@ describe('逐项验证统计分析与报告', () => {
         let position = -1
         for (const t of entry.tables ?? []) {
           expect(t.precision).toBe(3)
+          expect(body.markdown).toContain(tableMarkdown(t, 6))
           expect(t.sample).toBeTruthy()
           expect(t.rows.every((r) => r.length === t.headers.length)).toBe(true)
           const offset = entry.report.indexOf(tableMarkdown(t), position + 1)
@@ -192,19 +199,10 @@ describe('相同输入下切换报告语言', () => {
         const signal = new AbortController().signal
         const run = async () => {
           const output = await tool.execute(input, { rows, cols, signal })
-          const entry = entryOf(output, columns, study, rows, 'manual')
-          const content = sections(
-            bookItems([entry]).filter((i) => i.kind !== 'chart'),
-            initialSettings,
-            study,
-          )
-          const blocks = wordBlocks({
-            title: initialSettings.title,
-            note: '',
-            style: initialSettings,
-            sections: content.map((s) => sectionData(s)),
-          })
-          const markdown = bookMarkdown(content, initialSettings, new Map())
+          const entry = entryOf(output, columns, study, rows)
+          const content = sections([entry], 3).filter((s) => s.kind === 'markdown')
+          const blocks = wordBlocks(content.map((s) => sectionData(s)))
+          const markdown = bookMarkdown(content, new Map())
           const link = linkedPlot(entry)
           const coefficient = coefficientChart(entry.tables)
           const printed = JSON.stringify([

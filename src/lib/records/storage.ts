@@ -1,11 +1,24 @@
 import { delMany, getMany, set, setMany, update } from 'idb-keyval'
 
 import type { DataRow, Variable } from '../../types'
+import { STATISTICS_SUB_PAGES_LABELS } from '../catalog'
 import { tx } from '../locale'
-import type { Entry } from './archive'
 import type { Study } from './recipe'
+import type { Entry, ReportItem } from './report'
 
-export interface Snapshot {
+interface Draft {
+  report: ReportItem[]
+  digits: number
+  reportDirty: boolean
+}
+export const emptyReport: Draft & { reportNotice?: string } = {
+  report: [],
+  digits: 3,
+  reportDirty: false,
+  reportNotice: undefined,
+}
+
+export interface Snapshot extends Draft {
   base: DataRow[] | null
   data: DataRow[] | null
   dataCols: Variable[]
@@ -20,8 +33,7 @@ export interface Snapshot {
   temporary: boolean
   legacySnapshot: boolean
   study: Study | null
-  records: Entry[]
-  archiveNotice?: string
+  reportNotice?: string
 }
 
 interface Stored {
@@ -33,6 +45,7 @@ interface Stored {
   filter_expression: string
   snapshot_version: number
   study: Study
+  report: Draft & { study: string; migrated?: boolean }
   records: Entry[]
 }
 const keys: (keyof Stored)[] = [
@@ -44,6 +57,7 @@ const keys: (keyof Stored)[] = [
   'filter_expression',
   'snapshot_version',
   'study',
+  'report',
   'records',
 ]
 export const empty: Snapshot = {
@@ -57,16 +71,92 @@ export const empty: Snapshot = {
   temporary: false,
   legacySnapshot: false,
   study: null,
-  records: [],
-  archiveNotice: undefined,
+  ...emptyReport,
 }
 
 export function clearSnapshot() {
   return delMany(keys)
 }
 
-export function storeRecords(records: Entry[]) {
-  return set('records', records)
+export function reportStorageWarning() {
+  return tx(
+    '统计报告未能保存到本机，请在离开前导出。',
+    'The statistical report couldn’t be saved locally. Export it before leaving.',
+  )
+}
+
+export async function storeReport(study: string, draft: Draft) {
+  await update<Stored['report']>('report', (stored) => {
+    if (stored && stored.study !== study)
+      throw new Error(tx('其他页面已替换数据', 'Data replaced in another tab'))
+    return { study, ...draft }
+  })
+}
+
+async function restoreReport(study: string, draft?: Stored['report'], entries?: Entry[]) {
+  if (!draft && Array.isArray(entries) && entries.length) {
+    // The old archive was newest first. Replace it atomically so clearing a draft stays final.
+    const report = entries
+      .filter(
+        (entry) =>
+          entry?.study === study &&
+          typeof entry.id === 'string' &&
+          entry.id &&
+          Object.hasOwn(STATISTICS_SUB_PAGES_LABELS, entry.method) &&
+          Array.isArray(entry.columns) &&
+          entry.columns.every((column) => typeof column === 'string') &&
+          entry.values &&
+          typeof entry.values === 'object' &&
+          typeof entry.report === 'string' &&
+          entry.report.trim(),
+      )
+      .toReversed()
+      .map((entry): Entry => ({
+        id: entry.id,
+        study,
+        method: entry.method,
+        revision: entry.revision,
+        columns: entry.columns,
+        values: entry.values,
+        report: entry.report,
+        chart: entry.chart,
+        tables: entry.tables,
+        inputRows: entry.inputRows,
+      }))
+    draft = {
+      study,
+      report,
+      digits: emptyReport.digits,
+      reportDirty: !!report.length,
+      migrated: !!report.length,
+    }
+    try {
+      await setMany([
+        ['report', draft],
+        ['records', []],
+      ])
+    } catch {
+      return {
+        report,
+        digits: draft.digits,
+        reportDirty: !!report.length,
+        reportNotice: reportStorageWarning(),
+      }
+    }
+  }
+  if (draft?.study !== study) return emptyReport
+  const { report, reportDirty, digits, migrated } = draft
+  return {
+    report,
+    reportDirty,
+    digits,
+    reportNotice: migrated
+      ? tx(
+          '已将旧版分析记录按时间顺序转为统计报告草稿。',
+          'Previous analyses were added to this draft in chronological order.',
+        )
+      : undefined,
+  }
 }
 
 export function storeFilter(study: Study) {
@@ -98,7 +188,7 @@ export function storeSnapshot(next: Contents, previous: Snapshot, replace: boole
     study: next.study,
   }
   if (replace || previous.base !== next.base) writes.source_rows = next.base
-  if (replace) writes.records = []
+  if (replace) writes.report = { study: next.study.id, ...emptyReport }
   return setMany(Object.entries(writes))
 }
 
@@ -114,6 +204,7 @@ export async function restore(): Promise<Snapshot> {
     filter_expression: filterExpression,
     snapshot_version: version,
     study: saved,
+    report: draft,
     records: entries,
   } = Object.fromEntries(keys.map((key, i) => [key, values[i]])) as Partial<Stored>
   if (!data?.length) return empty
@@ -121,7 +212,7 @@ export async function restore(): Promise<Snapshot> {
     ? dataCols
     : (await import('../calculates/pipeline')).prepareRows(data).cols
   const expression = (version === 2 ? saved?.recipe.filter : filterExpression) ?? ''
-  const study = saved ?? (await (await import('./recipe')).newStudy(data, cols, true, expression))
+  const study = saved ?? (await import('./recipe')).newStudy(data, cols, expression)
   let temporary = false
   if (!saved)
     try {
@@ -137,7 +228,7 @@ export async function restore(): Promise<Snapshot> {
     isLargeData: isLargeData ?? false,
     filterExpression: expression,
     base: base ?? null,
-    records: entries?.filter((r) => r.study === study.id) ?? [],
+    ...(await restoreReport(study.id, draft, entries)),
   }
   if (version === 1 && dataCols?.length && dataRows !== undefined)
     return { ...result, dataCols, dataRows: dataRows ?? data }

@@ -35,12 +35,12 @@ export function workspaceSnapshot({
   revision: number
   vars: Variable[]
   page: string
-  currentResult?: '统计报告' | '图表'
+  currentResult?: '统计结果' | '图表'
   filterExpression: string
   totalCount: number
   usableCount: number
 }) {
-  const currentResult = result && tx(result, result === '图表' ? 'Plot' : 'Report')
+  const currentResult = result && tx(result, result === '图表' ? 'Plot' : 'Statistical results')
   const context = totalCount
     ? {
         page,

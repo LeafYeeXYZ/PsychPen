@@ -327,9 +327,6 @@ textarea.text-control {
 .popover-host {
   display: flex;
 }
-.form-actions > .popover-host {
-  flex: 1 1 0;
-}
 .info-popup {
   padding: 0.75rem 0.9rem;
   max-width: 24rem;

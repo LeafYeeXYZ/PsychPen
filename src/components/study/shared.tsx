@@ -119,12 +119,7 @@ export function useConfirmChange() {
         throw new Error(tr('数据已变更，请重新预览', 'The data changed. Refresh the preview.'))
       await next.action()
       set(undefined)
-      notify.success(
-        tr(
-          '已更新数据，旧报告保留在分析记录中',
-          'Data updated. Previous reports remain in the analysis history.',
-        ),
-      )
+      notify.success(tr('已更新数据', 'Data updated.'))
     } catch (e) {
       warn(errorMessage(e))
     } finally {
@@ -192,8 +187,8 @@ function resetRequest(): Request {
     body: (
       <p>
         {tx(
-          '保留原始行、变量说明和历史报告。移除缺失规则、插值、生成列、筛选和宽长转换。可先从分析记录导出处理步骤',
-          'Keep original rows, variable labels and report history. Remove missing rules, imputation, generated columns, filters and reshaping. Export steps from the analysis history to keep a copy.',
+          '保留原始行、变量说明和统计报告。移除缺失规则、插值、生成列、筛选和宽长转换。',
+          'Keep original rows, variable labels and the statistical report. Remove missing rules, imputation, generated columns, filters and reshaping.',
         )}
       </p>
     ),

@@ -11,10 +11,9 @@ import {
   plotFromForm,
   type PlotValues,
 } from '../lib/plots/form'
-import { generateFigure } from '../lib/plots/generate'
-import type { Figure } from '../lib/plots/paper'
-import type { PlotSpec } from '../lib/plots/schema'
+import { generateFigure, plotColumns } from '../lib/plots/generate'
 import { prepareFonts } from '../lib/plots/svg'
+import type { SavedPlot } from '../lib/records/report'
 import { yieldToPaint } from '../lib/utils'
 import { useData } from './useData'
 import { useNav, type PLOTS_SUB_PAGES_LABELS as Page } from './useNav'
@@ -28,8 +27,7 @@ function plotError(error: unknown) {
   )
 }
 interface Result {
-  figure: Figure
-  spec: PlotSpec
+  item: SavedPlot
   values: PlotValues
 }
 export function usePlot(page: Page, revision: number) {
@@ -73,13 +71,20 @@ export function usePlot(page: Page, revision: number) {
       revision,
       values: form.snapshot(),
       applied: result?.values ?? draft?.applied,
+      resultId: result?.item.id ?? draft?.resultId,
       dirty: true,
     })
   }
   function undo() {
     const applied = result?.values ?? draft?.applied
     if (!applied) return
-    storeDraft(page, { revision, values: applied, applied, dirty: false })
+    storeDraft(page, {
+      revision,
+      values: applied,
+      applied,
+      resultId: result?.item.id ?? draft?.resultId,
+      dirty: false,
+    })
     usePlotRequest.setState((s) => ({ sequence: s.sequence + 1 }))
   }
   async function draw(mode: 'manual' | 'restore' | 'request', submitted?: PlotValues) {
@@ -104,7 +109,7 @@ export function usePlot(page: Page, revision: number) {
       const values = submitted ?? (mode === 'restore' ? draft?.applied : form.requireValues())
       if (!values) throw new Error(tx('请重新选择变量。', 'Select variables again.'))
       const spec = plotFromForm(page, values)
-      const { dataRows, dataCols } = useData.getState()
+      const { dataRows, dataCols, study } = useData.getState()
       await yieldToPaint(signal)
       const figure = await generateFigure({ spec, rows: dataRows, cols: dataCols }, signal)
       signal.throwIfAborted()
@@ -112,19 +117,29 @@ export function usePlot(page: Page, revision: number) {
       await prepareFonts(figure)
       signal.throwIfAborted()
       if (
+        !study ||
         useData.getState().revision !== revision ||
         useNav.getState().activePlotsViewSubPage !== page
       )
         throw new Error(tx('数据或页面已更改，请重画。', 'Data or page changed. Redraw the plot.'))
       const applied = { ...values }
+      const resultId = mode === 'restore' && draft?.resultId ? draft.resultId : crypto.randomUUID()
+      const item = {
+        id: resultId,
+        study: study.id,
+        title: figure.title,
+        columns: [...plotColumns(spec)],
+        figure,
+      }
       storeDraft(page, {
         revision,
         values: restoringDirty ? initialValues : applied,
         applied,
+        resultId,
         dirty: restoringDirty,
       })
       flushSync(() => {
-        setResult({ figure, spec, values: applied })
+        setResult({ item, values: applied })
         setDirty(restoringDirty)
         setBusy(false)
       })
@@ -142,13 +157,14 @@ export function usePlot(page: Page, revision: number) {
           revision,
           values: form.snapshot(),
           applied: result?.values ?? draft?.applied,
+          resultId: result?.item.id ?? draft?.resultId,
           dirty: true,
         })
         if (task && !task.signal.aborted) task.fail(reason)
       }
     } finally {
       untrack()
-      drawing.current = null
+      if (drawing.current === controller) drawing.current = null
       if (!mounted.signal.aborted) setBusy(false)
     }
   }
@@ -164,6 +180,8 @@ export function usePlot(page: Page, revision: number) {
       })
     return () => {
       mounted.abort()
+      // A remount can start a replacement draw before the cancelled one settles.
+      drawing.current = null
       clear()
       lifecycle.current = null
     }
@@ -181,9 +199,7 @@ export function usePlot(page: Page, revision: number) {
       stale,
       progress,
       notice: message,
-      figure: result?.figure,
-      spec: result?.spec,
-      revision,
+      item: result?.item,
       cancel: () => drawing.current?.abort(),
       undo: dirty && (result || draft?.applied) ? undo : undefined,
     },

@@ -311,35 +311,3 @@ export function reshape(data: DataRow[], cols: Variable[], step: Shape) {
     ? toWide(before.rows, before.cols, step)
     : toLong(before.rows, before.cols, step)
 }
-export function describeShape(step: Shape) {
-  const details =
-    step.kind === 'wide'
-      ? tx(
-          '长转宽 · {0}',
-          'Long to wide · {0}',
-          {
-            ask: tx('要求键唯一', 'Require unique keys'),
-            hold: tx('暂缓全部重复键', 'Set aside all duplicate keys'),
-            first: tx('重复键保留首条', 'Keep the first occurrence'),
-            last: tx('重复键保留末条', 'Keep the last occurrence'),
-          }[step.policy],
-        )
-      : tx(
-          '宽转长 · {0} · {1}',
-          'Wide to long · {0} · {1}',
-          step.waves.join(tx('、', ', ')),
-          step.series
-            .map((s) => s.name + ' ← ' + s.columns.join(tx('、', ', ')))
-            .join(tx('，', ', ')),
-        )
-  return (
-    details +
-    ' · ' +
-    step.id +
-    ' × ' +
-    step.time +
-    (step.filter
-      ? tx(' · 筛选 {0} · 种子 {1}', ' · Filter: {0} · Seed: {1}', step.filter, step.seed)
-      : '')
-  )
-}

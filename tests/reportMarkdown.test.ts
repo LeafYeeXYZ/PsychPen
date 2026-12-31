@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { reportLabel } from '../src/lib/calculates/reportLabel'
-import { initialSettings } from '../src/lib/publication/book'
 import { wordBlocks } from '../src/lib/publication/content'
 import { reportHTML, reportTables } from '../src/lib/reportMarkdown'
 
 function transcript(text: string) {
-  return wordBlocks({
-    title: '',
-    note: '',
-    style: initialSettings,
-    sections: [{ kind: 'original', caption: '旧记录', notes: [], text }],
-  }).slice(1)
+  return wordBlocks([
+    { kind: 'markdown', caption: '统计结果', notes: [], markdown: text, repeats: [] },
+  ]).slice(1)
 }
 
 describe('统计报告、Word 与助手引用共用的 Markdown', () => {

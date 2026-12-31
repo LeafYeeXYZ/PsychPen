@@ -103,14 +103,6 @@ export const methodDetails: Record<
   },
   ...catalog,
 }
-export function recentMethods(records: readonly { method: keyof typeof stats }[]) {
-  const names = new Set<stats>()
-  for (const entry of records) {
-    names.add(stats[entry.method])
-    if (names.size === 5) break
-  }
-  return [...names]
-}
 function normalize(value: string) {
   return value
     .normalize('NFKC')

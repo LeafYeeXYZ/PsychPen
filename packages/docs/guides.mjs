@@ -48,7 +48,7 @@ function navigation(lang) {
         ['statistics', t('统计', 'Statistics')],
         ['plots', t('绘图', 'Plots')],
         ['tools', t('工具', 'Tools')],
-        ['reports', t('报告', 'Reports')],
+        ['reports', t('统计报告', 'Statistical report')],
       ],
     ],
   ]

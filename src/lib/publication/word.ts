@@ -192,7 +192,7 @@ function relationships(body: string) {
 }
 export function createWord(input: DocumentInput) {
   const blocks = wordBlocks(input)
-  if (!blocks.length) throw new Error(tx('请先选择要导出的内容', 'Select content to export.'))
+  if (!blocks.length) throw new Error(tx('请先加入统计结果或图表', 'Add a result or figure first.'))
   const wide = blocks.some((b) => b.kind === 'grid' && b.headers.length > 8)
   const page = wide
     ? '<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>'
@@ -201,7 +201,7 @@ export function createWord(input: DocumentInput) {
   let links = `<Relationship Id="styles" Type="${rel}/styles" Target="styles.xml"/>`
   let count = 0,
     remaining = 48 * 1024 * 1024
-  const parts = [paragraph(input.title, 'Title')]
+  const parts = [paragraph(tx('统计报告', 'Statistical report'), 'Title')]
   for (const [position, b] of blocks.entries()) {
     let text: string
     if (b.kind === 'image') {

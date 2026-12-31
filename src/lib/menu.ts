@@ -7,7 +7,7 @@ import type {
 import { catalog } from './catalog.ts'
 import { getLanguage } from './locale.ts'
 
-// Replay and assistant tools depend on stable menu values. Localize only the display names.
+// Assistant tools depend on stable menu values. Localize only the display names.
 type Page =
   | MAIN_PAGES_LABELS
   | PLOTS_SUB_PAGES_LABELS

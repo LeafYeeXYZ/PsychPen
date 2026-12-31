@@ -2,7 +2,7 @@
 
 ## Overview
 
-In **Statistics**, open the menu at the top left. Choose a category or search for a method such as Welch, ANOVA or CFA. Press `/` outside an input field to search, use the arrow keys to browse, Enter to select and Esc to close. **Recent** lists the last five distinct methods used with this dataset.
+In **Statistics**, open the menu at the top left. Choose a category or search for a method such as Welch, ANOVA or CFA. Press `/` outside an input field to search, use the arrow keys to browse, Enter to select and Esc to close. **Recent** lists the last five distinct methods used with this dataset since opening the page.
 
 | Question                                                                     | Where to start                                                                                                                                       |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ To plan a sample size before collecting data, open [Tools](tools.md).
 
 1. Check missing codes and filters in [Variables](variables.md). Select the columns and options, then click **Calculate**. Cancel a long calculation to keep the settings and revise them.
 2. Check the sample size, group order and reference categories. Read estimates, confidence intervals and effect sizes together. The symbols `*`, `**` and `***` indicate p < .05, .01 and .001, respectively. For multiple comparisons, check which p-values the report adjusts.
-3. Use **Expand results** to inspect a wide table and Esc to return to the settings. Copy the result, download Markdown or choose **Build report** to [combine results and export Word or Markdown](reports.md). Open **Analysis history** to restore settings or rerun an analysis after changing the data.
+3. Use **Expand results** to inspect a wide table and Esc to return to the settings. Copy the result, download Markdown or select **Add to report** to [combine results and export Word or Markdown](reports.md).
 
 ## Descriptives
 
@@ -492,7 +492,7 @@ A [χ² difference test](https://search.r-project.org/CRAN/refmans/lavaan/html/l
 
 #### Repeated measures and higher-order invariance
 
-Open **Custom models and diagnostics (SEM) → Invariance, MIMIC and latent interactions**. These four analyses require complete individual records. Clear the sample moments field. Select columns and click **Generate model**, then review the single object in **Models (JSON array)**. Analysis and replay use this JSON.
+Open **Custom models and diagnostics (SEM) → Invariance, MIMIC and latent interactions**. These four analyses require complete individual records. Clear the sample moments field. Select columns and click **Generate model**, then review the single object in **Models (JSON array)**. The analysis uses this JSON.
 
 - **Longitudinal measurement invariance** (`longitudinal`). For two or more waves, keep all measurements of a participant on one row. Give each wave its own columns, reuse factor names and pair at least three items per factor in the same order. A joint model estimates factor correlations and residual covariances between repeated measurements of each item. Choose ML or MLR for continuous items. WLSMV uses Theta with matching categories across waves. The multigroup CFA anchor rules apply. Use `reference` to set the reference wave (default first) and `release` to name a column at another wave.
 - **Second-order measurement invariance** (`secondOrderInvariance`). Specify at least three first-order factors with two or more items each. Use ML or MLR for continuous items. For ordinal items, WLSMV uses Theta parameterization. A separate threshold test requires at least three shared thresholds on an item. With any binary item, the first test after the configural model jointly constrains thresholds, first-order loadings and item intercepts. It precedes the test of second-order loadings. Supply `group` and optionally `referenceGroup`. At each level, test item constraints before first-order factor constraints. The last two steps constrain item residual variances and factor disturbance variances. In `release`, use the item or first-order factor name and a nonreference group. Each factor needs at least two anchors at each level. The first indicator with a shared loading in every group sets the scale.
@@ -540,7 +540,7 @@ Use `"kind": "interaction"` with one group of continuous observations and MLR (d
 
 #### Second-order CFA, bifactor and method factors
 
-Open **Custom models and diagnostics (SEM) → Build a measurement model**. Choose the model and estimator, then assign items to factors. Click **Generate model**, review **Models (JSON array)** and calculate. Generation replaces the JSON. Analysis and replay use the JSON, so regenerate it after editing the form. Fit one model with a `kind` field at a time.
+Open **Custom models and diagnostics (SEM) → Build a measurement model**. Choose the model and estimator, then assign items to factors. Click **Generate model**, review **Models (JSON array)** and calculate. Generation replaces the JSON. The analysis uses the JSON, so regenerate it after editing the form. Fit one model with a `kind` field at a time.
 
 These models use one group and complete rows. Choose ML or MLR for continuous items, WLSMV for all ordinal items or ML for sample moments. Assign each item to one trait or specific factor. Use distinct names for items, traits, methods and the general factor. The model fixes each factor variance at 1. For first-order factors predicted by a second-order factor, it fixes the disturbance variance at 1. Check local identification, residual variances and fit before interpreting the factors.
 

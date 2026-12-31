@@ -60,7 +60,7 @@ export function Sources({
               {tr('这是数据变更前的历史报告', 'This report predates the latest data change.')}
             </p>
           )}
-          <div className="record-result">
+          <div className="sheet-result">
             <Result
               result={open.report}
               title={tr('引用的计算报告', 'Cited report')}

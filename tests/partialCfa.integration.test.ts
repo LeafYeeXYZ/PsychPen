@@ -5,13 +5,12 @@ import { cfaReport } from '../src/lib/calculates/cfaReport'
 import { calculate } from '../src/lib/calculates/pipeline'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { setLanguage } from '../src/lib/locale'
-import { bookItems, bookMarkdown, initialSettings, sections } from '../src/lib/publication/book'
+import { bookMarkdown, sections } from '../src/lib/publication/book'
 import { sectionData } from '../src/lib/publication/content'
 import { createWord } from '../src/lib/publication/word'
-import { entryOf } from '../src/lib/records/archive'
 import { parameters, validateForm } from '../src/lib/records/parameters'
-import { materialize, newStudy } from '../src/lib/records/recipe'
-import { readSteps, writeSteps } from '../src/lib/records/transfer'
+import { newStudy } from '../src/lib/records/recipe'
+import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
 import { measurementCases, partialCfaCase as options } from './fixtures/methods'
@@ -24,53 +23,37 @@ const { cols, data } = await dataset(measurementCases.sample)
 const { dataRows: rows, dataCols } = calculate(cols, data)
 const method = labels.CFA
 
-it.each(['zh', 'en'] as const)(
-  '部分强等价的参照组、约束和效应量可回放与导出（%s）',
-  async (language) => {
-    setLanguage(language)
-    const study = await newStudy(data, dataCols)
-    const { tool, raw } = parameters(method, options)
-    const { columns } = validateForm(method, options, dataCols)
-    expect(columns).toEqual([...options.factors.flatMap(({ items }) => items), 'school'])
-    const result = await tool.execute(raw, { rows, cols: dataCols, signal })
-    expect(result.report).toBe(await cfaReport(rows, options, signal))
-    const entry = entryOf(result, columns, study, rows, 'assistant')
-    const [plan] = readSteps(writeSteps([entry]), study.recipe.source)
-    expect(plan.values).toEqual(options)
-    const restored = materialize(data, plan.recipe)
-    const task = parameters(labels[plan.method], plan.values)
-    const replay = await task.tool.execute(task.raw, {
-      rows: restored.dataRows,
-      cols: restored.dataCols,
-      signal,
-    })
-    expect(replay.report).toBe(entry.report)
-    const content = sections(bookItems([entry]), initialSettings, study)
-    const markdown = bookMarkdown(content, initialSettings, new Map())
-    const docx = createWord({
-      ...initialSettings,
-      style: initialSettings,
-      sections: content.map((s) => sectionData(s)),
-    })
-    const xml = strFromU8(unzipSync(docx)['word/document.xml'])
-    const expected =
-      language === 'zh'
-        ? ['参照组为 Pasteur', '部分强等价', '截距', '标准化差值']
-        : [
-            'Reference group is Pasteur',
-            'partial scalar invariance',
-            'Intercept',
-            'Standardized difference',
-          ]
-    for (const text of [entry.report, markdown, xml]) {
-      for (const key of [...expected, 'Grant-White', 'x3', 'Holm', '.893', '.057', '.145', '.098'])
-        expect(text).toContain(key)
-      expect(text).not.toMatch(/NaN|undefined/)
-    }
-    for (const table of reportTables(markdown))
-      for (const row of table.rows) expect(row).toHaveLength(table.header.length)
-  },
-)
+it.each(['zh', 'en'] as const)('部分强等价的参照组、约束和效应量可导出（%s）', async (language) => {
+  setLanguage(language)
+  const study = newStudy(data, dataCols)
+  const { tool, raw } = parameters(method, options)
+  const { columns } = validateForm(method, options, dataCols)
+  expect(columns).toEqual([...options.factors.flatMap(({ items }) => items), 'school'])
+  const result = await tool.execute(raw, { rows, cols: dataCols, signal })
+  expect(result.report).toBe(await cfaReport(rows, options, signal))
+  const entry = entryOf(result, columns, study, rows)
+  expect(entry.values).toEqual(options)
+  const content = sections([entry], 3)
+  const markdown = bookMarkdown(content, new Map())
+  const docx = createWord(content.map((s) => sectionData(s)))
+  const xml = strFromU8(unzipSync(docx)['word/document.xml'])
+  const expected =
+    language === 'zh'
+      ? ['参照组为 Pasteur', '部分强等价', '截距', '标准化差值']
+      : [
+          'Reference group is Pasteur',
+          'partial scalar invariance',
+          'Intercept',
+          'Standardized difference',
+        ]
+  for (const text of [entry.report, markdown, xml]) {
+    for (const key of [...expected, 'Grant-White', 'x3', 'Holm', '.893', '.057', '.145', '.098'])
+      expect(text).toContain(key)
+    expect(text).not.toMatch(/NaN|undefined/)
+  }
+  for (const table of reportTables(markdown))
+    for (const row of table.rows) expect(row).toHaveLength(table.header.length)
+})
 
 it('三组模型比较所有组别对，释放残差不影响强等价的标注', async () => {
   const groups = ['a', 'b', 'c']

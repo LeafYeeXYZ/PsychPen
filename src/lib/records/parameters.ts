@@ -1,13 +1,13 @@
-import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
 import { analysisTools } from '../../tools/funcs/statistics'
 import type { Variable } from '../../types'
+import { STATISTICS_SUB_PAGES_LABELS as methods } from '../catalog'
 import { tx } from '../locale'
 import { menuName } from '../menu'
-import type { Method } from './archive'
+import type { Method } from './report'
 
 /**
- * Convert saved form fields to validated tool arguments for replay.
- * 将已保存的表单字段转换为工具参数并校验，供复算使用。
+ * Map form values to the corresponding analysis tool and validate its arguments.
+ * 将表单值映射到对应的分析工具并校验参数。
  */
 export function parameters(method: Method, form: object) {
   const v: Record<string, unknown> = { ...form }
@@ -38,11 +38,7 @@ export function parameters(method: Method, form: object) {
   const tool = candidates.find((t) => t.schema.safeParse(raw).success)
   if (!tool)
     throw new Error(
-      tx(
-        '{0} 的参数不完整或当前版本不支持，请恢复参数后检查',
-        'Restore and check the settings for {0}',
-        menuName(method),
-      ),
+      tx('{0} 的参数无效，请检查设置', 'Check the settings for {0}', menuName(method)),
     )
   return { tool, raw }
 }

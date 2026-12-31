@@ -86,19 +86,16 @@ function significant(formattedStat: string, p: unknown) {
 }
 
 /**
- * Report very small p-values as upper bounds. Significance stars are optional.
- * 用上界表示过小的 p 值，可选择标注显著性星号。
+ * Report very small p-values as upper bounds.
+ * 用上界表示过小的 p 值。
  */
-export function markP(p: unknown, hideZero = true, digits = 3, stars = true): string {
+export function markP(p: unknown, hideZero = true, digits = 3): string {
   if (typeof p !== 'number' || Number.isNaN(p)) return tx('(无)', '—')
   const places = Math.max(3, digits)
   if (p >= 1 || +p.toFixed(places) === 1) return '<i>1</i>'
   const bound = 10 ** -places
   const numeric = (p < bound ? bound : p).toFixed(places)
-  return significant(
-    (p < bound ? '<' : '') + (hideZero ? numeric.slice(1) : numeric),
-    stars ? p : undefined,
-  )
+  return significant((p < bound ? '<' : '') + (hideZero ? numeric.slice(1) : numeric), p)
 }
 
 /**

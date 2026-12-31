@@ -6,8 +6,8 @@ import { useText, useLanguage } from '../../hooks/useLanguage'
 import { useNav, VARIABLE_SUB_PAGES_LABELS as pages } from '../../hooks/useNav'
 import { downloadFile } from '../../lib/download'
 import { tx } from '../../lib/locale'
-import { scaleSchema } from '../../lib/records/transfer'
 import { suggestRole, uniqueRole } from '../../lib/study/fields'
+import { scaleSchema } from '../../lib/study/scaleSchema'
 import { captureRule, describeRule, scorer, type ScaleRule } from '../../lib/study/score'
 import type { DataRow, Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
@@ -187,8 +187,8 @@ export function Scale() {
           {old && (
             <p>
               {tr(
-                '将替换同名量表上一次的计分规则，并重算后续处理。历史报告仍可回看。若要并排保留两套得分，请取消并修改列名',
-                'Replace the existing rule and rerun subsequent steps. Earlier reports remain available. To keep both scores, use a new column name.',
+                '将替换同名量表上一次的计分规则，并重算后续处理。若要并排保留两套得分，请取消并修改列名',
+                'Replace the existing rule and rerun subsequent steps. To keep both scores, use a new column name.',
               )}
             </p>
           )}

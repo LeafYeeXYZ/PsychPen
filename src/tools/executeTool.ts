@@ -1,7 +1,6 @@
 import type OpenAI from 'openai'
 
-import { remember } from '../hooks/records'
-import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysis'
+import { analysisEntry, showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysis'
 import { useData } from '../hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
@@ -127,7 +126,7 @@ export async function executeTool(
         chart: undefined,
         attachment: undefined,
         tables: undefined,
-        recordId: undefined,
+        entry: undefined,
         version: s.version + 1,
       }))
       return workspace(report, 'utility')
@@ -165,7 +164,7 @@ export async function executeTool(
     }
     case Funcs.GET_USER_STAT_RESULT: {
       get_user_stat_result.schema.parse(raw)
-      const { report, chart, initialValues, recordId } = useAnalysisState.getState()
+      const { report, chart, tables, initialValues, entry } = useAnalysisState.getState()
       const nav = useNav.getState()
       if (!report || nav.activeMainPage !== '统计')
         throw new Error(tx('当前页面没有统计结果', 'No report on this page.'))
@@ -173,7 +172,8 @@ export async function executeTool(
         method: nav.activeStatisticsViewSubPage,
         values: initialValues,
         report,
-        recordId,
+        entry,
+        tables,
         chart,
       }
       return { content: report, display: { label, kind: 'report', revision, analysis } }
@@ -246,18 +246,19 @@ export async function executeTool(
   if (tool) {
     if (!rows.length) throw new Error(tx('筛选后没有可用数据', 'No rows left after filtering.'))
     const before = captureWorkspace()
-    const { attachment, tables, ...analysis } = await tool.execute(raw, {
+    const { attachment, ...result } = await tool.execute(raw, {
       rows,
       cols,
       signal,
     })
     checkRevision(revision)
     const detached = before.changed()
-    const recordId = remember({ ...analysis, tables }, 'assistant', signal)
-    if (!detached) showAnalysis({ ...analysis, attachment, tables, recordId })
+    signal.throwIfAborted()
+    const analysis = { ...result, entry: analysisEntry(result) }
+    if (!detached) showAnalysis({ ...analysis, attachment })
     return {
       content: analysis.report,
-      display: { label, kind: 'report', analysis: { ...analysis, recordId }, revision, detached },
+      display: { label, kind: 'report', analysis, revision, detached },
     }
   }
 

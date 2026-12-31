@@ -3,7 +3,7 @@
 ## Architecture
 
 - Use the library’s public exports through `psychpen-source`. Forms and assistant tools share report functions. Preserve unrounded table values and reuse plot coordinates and labels across previews, reports and exports.
-- Use `menuName`, `useText()` and `tx` with numbered placeholders. Preserve imported names, values, expressions and historical reports. Keep individual profile probabilities out of saved records.
+- Use `menuName`, `useText()` and `tx` with numbered placeholders. Preserve imported names, values, expressions and historical reports. Keep individual profile probabilities out of statistical reports.
 - Run expensive tasks with `runWorker`. Name Workers `psychpen-` plus the language at launch. Release Workers, listeners and temporary plots on completion, failure, cancellation or navigation.
 - For latent models, check matrix sizes before allocation. Preserve row order within groups and bootstrap whole rows within each group. Solve recursive paths equation by equation only for complete data without correlated residuals.
 - When upgrading spreadsheet dependencies, retest signed DTA values and the Numbers negative-value patch. Preserve [third-party notices](../../../public/licenses) and font licenses.
@@ -21,7 +21,7 @@
 1. Export the function and types explicitly. Test valid and invalid inputs and the installed package. Verify estimates against independent references and R.
 2. Register a stable ID, bilingual names, aliases, summary, input requirements and instructions. Preserve saved settings. Connect the lazy-loaded form, validation, report and assistant tool.
 3. Add an example in `tests/fixtures/methods.ts`. Map the ID to public functions and benchmarks in `tests/fixtures/methodCoverage.ts` or explain why no public benchmark applies.
-4. Update both guides and JSDoc. Use the same example in both languages to check saved records, replay and exports.
+4. Update both guides and JSDoc. Use the same example in both languages to check adding results to a report and exporting it.
 
 ## Numerical accuracy and performance
 

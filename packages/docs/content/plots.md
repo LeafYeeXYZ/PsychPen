@@ -10,7 +10,7 @@ For means, error bars can show a multiple of the sample SD, one SE or a 95% conf
 
 **Save image** offers SVG, PNG 300 dpi and PNG 600 dpi. SVG preserves text and embeds the fonts used in the figure. Numbers and Latin letters use Maple Mono. Chinese labels use Chill Round Gothic. Check labels if the preview warns of missing characters. Choose PNG for editors that ignore embedded SVG fonts.
 
-Select **Add to report** to [arrange figures](reports.md) on their own or with saved analyses. Export Word or Markdown before refreshing, closing the tab or changing the data. Standalone figures belong to the current page and data version.
+Select **Add to report**, then open [Statistical report](reports.md) to export plots and statistical results together as Word or Markdown.
 
 Switching plot types preserves drafts in the current tab. After editing settings, regenerate the plot or select **Undo changes** before saving or adding it to a report. Changes to data, filters, missing values or imputation require a new plot.
 

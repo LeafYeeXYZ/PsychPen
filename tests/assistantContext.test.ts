@@ -402,7 +402,7 @@ describe('助手发送的上下文', () => {
       revision: 2,
       vars: [{ name: '仅当前工作区的变量', mean: 1.25 }],
       page: '统计',
-      currentResult: '统计报告',
+      currentResult: '统计结果',
       filterExpression: '',
       totalCount: 12,
       usableCount: 12,
@@ -412,7 +412,7 @@ describe('助手发送的上下文', () => {
     expect(second.messages.at(-1)?.content).not.toContain('仅当前工作区的变量')
     const next = prepareHistory([...second.history, answer(400_000), user('继续')], page)
     expect(next.messages[0].content).toContain('仅当前工作区的变量')
-    expect(next.messages[0].content).toContain('统计报告')
+    expect(next.messages[0].content).toContain('统计结果')
     expect(next.messages[0].content).toContain('过往摘要')
     expect(next.messages[0].content).not.toContain('页面更新')
     expect(JSON.stringify(next.messages)).not.toContain('"compaction":')

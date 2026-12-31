@@ -2,14 +2,11 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, it, describe, beforeEach } from 'vite-plus/test'
 
-import { remember, rerun } from '../src/hooks/records'
 import { useData } from '../src/hooks/useData'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../src/hooks/useNav'
 import { prepareRows, calculate } from '../src/lib/calculates/pipeline'
-import { isCurrent } from '../src/lib/records/archive'
 import { validateForm } from '../src/lib/records/parameters'
-import { materialize } from '../src/lib/records/recipe'
-import { readSteps, writeSteps } from '../src/lib/records/transfer'
+import { replaySteps } from '../src/lib/records/recipe'
 import { parseSheet } from '../src/lib/sheet'
 import { labelsFor, validateFields } from '../src/lib/study/fields'
 import { alignPosterior } from '../src/lib/study/posterior'
@@ -46,7 +43,6 @@ const wide: WideStep = {
   filter: '',
   seed: 2026,
 }
-const signal = () => new AbortController().signal
 function preview(minimum: number) {
   const computed = addScale(original.data, original.cols, { ...rule, minimum })
   const { rows } = observations(computed.data, computed.columns)
@@ -175,51 +171,31 @@ describe('量表计分和追踪', () => {
     ).toThrow('重复')
   })
 })
-describe('与数据修订和分析记录联动', () => {
+describe('修订数据与恢复原表', () => {
   beforeEach(async () => {
     useData.setState({ temporary: true })
     await data().setData(original.data)
   })
-  it('修订量表后可同时复算旧计分、当前计分，原始作答和历史不丢失', async () => {
+  it('修改量表有效题数后更新计分，宽长转换可还原，原始作答不变', async () => {
+    const validScores = () => data().dataRows.filter((row) => row.量表分 !== undefined)
     await data().applyScale(rule)
-    remember(
-      {
-        method: methods.DESCRIPTION,
-        values: { type: 'peer', variables: ['量表分'], statistic: ['mean'] },
-        report: '首次结果',
-      },
-      'manual',
-      signal(),
-    )
-    const old = data().records[0]
-    expect(old.complete).toBe(6)
+    expect(validScores()).toHaveLength(6)
     await data().applyScale({ ...rule, minimum: 4 }, true)
-    expect(isCurrent(old, data().study)).toBe(false)
-    expect((await rerun(old, false, signal(), old)).complete).toBe(4)
+    expect(validScores()).toHaveLength(4)
     await data().convert(wide)
-    const first = await rerun(old, true, signal(), old)
-    expect(first.complete).toBe(6)
     expect(data().data).toHaveLength(3)
     const inv = data().study?.inverse
     if (!inv) throw new Error('未保存还原映射')
     await data().convert(inv)
     expect(data().data).toHaveLength(6)
-    remember(
-      {
-        method: methods.DESCRIPTION,
-        values: { type: 'peer', variables: ['量表分'], statistic: ['mean'] },
-        report: '重排',
-      },
-      'manual',
-      signal(),
-    )
-    const entry = data().records[0]
-    const [plan] = readSteps(writeSteps([entry]), entry.recipe.source)
-    expect(materialize(original.data, plan.recipe).dataRows).toEqual(data().dataRows)
+    expect(validScores()).toHaveLength(2)
+    const recipe = data().study?.recipe
+    if (!recipe) throw new Error('未加载测试数据')
+    const restored = replaySteps(original.data, recipe)
+    expect(calculate(restored.columns, restored.data).dataRows).toEqual(data().dataRows)
     await data().restoreSource()
     expect(data().data).toEqual(original.data)
     expect(data().base).toBeNull()
-    expect((await rerun(plan, true, signal())).complete).toBe(2)
   })
   it('计分读取原始答卷与已确认的缺失设置，不采用插值', async () => {
     await data().updateData(

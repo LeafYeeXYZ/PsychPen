@@ -1,14 +1,16 @@
 import { create } from 'zustand'
 
 import { tx } from '../lib/locale'
-import { prepend, type Entry } from '../lib/records/archive'
 import type { Study, Recipe } from '../lib/records/recipe'
+import type { ReportItem } from '../lib/records/report'
 import {
   clearSnapshot,
   empty,
+  emptyReport,
+  reportStorageWarning,
   restore,
   storeFilter,
-  storeRecords,
+  storeReport,
   storeSnapshot,
   type Snapshot,
 } from '../lib/records/storage'
@@ -27,15 +29,16 @@ interface DataState extends Snapshot {
     rows: Record<string, unknown>[] | null,
     isLarge?: boolean,
     fields?: Field[],
-  ) => Promise<void>
+  ) => Promise<boolean>
   applyScale: (rule: ScaleRule, replace?: boolean) => Promise<void>
   convert: (shape: Shape) => Promise<void>
   restoreSource: () => Promise<void>
   updateData: (cols: Variable[], fields?: Field[]) => Promise<void>
   addNewVar: (name: string, expression: string, seed?: number) => Promise<void>
   setFilterExpression: (expression: string, seed?: number) => Promise<void>
-  record: (entry: Entry) => void
-  removeEntries: (ids: string[]) => void
+  setReport: (items: ReportItem[]) => void
+  setDigits: (digits: number) => void
+  markExported: () => void
 }
 export const useData = create<DataState>()((set, get) => {
   async function save(
@@ -63,7 +66,7 @@ export const useData = create<DataState>()((set, get) => {
     if (!previous.temporary) await storeSnapshot(next, previous, replace)
     set((state) => ({
       ...next,
-      ...(replace ? { records: [], archiveNotice: undefined } : {}),
+      ...(replace ? emptyReport : {}),
       dataset: replace && state.data ? state.dataset + 1 : state.dataset,
       revision: state.revision + 1,
     }))
@@ -79,17 +82,19 @@ export const useData = create<DataState>()((set, get) => {
       revise: (recipe: Recipe) => ({ ...study, recipe, revision: study.revision + 1 }),
     }
   }
-  function saveRecords(records: Entry[], archiveNotice?: string) {
-    set({ records, archiveNotice })
-    if (!get().temporary)
-      void storeRecords(records).catch(() => {
-        if (get().records === records)
-          set({
-            archiveNotice: tx(
-              '本机存储空间不足或不可用，记录更改仅在本次会话生效，请及时导出',
-              'Storage unavailable or full. Export your changes before leaving',
-            ),
-          })
+  function saveReport(report: ReportItem[], digits: number, reportDirty = !!report.length) {
+    const { study, temporary } = get()
+    if (!study || report.some((item) => item.study !== study.id))
+      throw new Error(
+        tx('数据已更换，请重新生成结果', 'The dataset changed. Generate the result again.'),
+      )
+    const draft = { report, digits, reportDirty }
+    set({ ...draft, reportNotice: temporary ? reportStorageWarning() : undefined })
+    if (!temporary)
+      void storeReport(study.id, draft).catch(() => {
+        const state = get()
+        if (state.report === report && state.digits === digits && state.reportDirty === reportDirty)
+          set({ reportNotice: reportStorageWarning() })
       })
   }
   return {
@@ -106,16 +111,28 @@ export const useData = create<DataState>()((set, get) => {
           dataset: state.dataset + 1,
           revision: state.revision + 1,
         }))
-        return
+        return true
       }
       const [{ prepareRows }, { newStudy }] = await Promise.all([loadPipeline(), loadRecipe()])
+      if (
+        get().reportDirty &&
+        typeof window !== 'undefined' &&
+        !window.confirm(
+          tx(
+            '替换数据会清除尚未导出的统计报告。仍要替换吗？',
+            'Replacing the data will clear unexported changes to the statistical report. Continue?',
+          ),
+        )
+      )
+        return false
       const { data, cols } = prepareRows(raw)
       await save(
         data,
         cols,
-        { ...(await newStudy(data, cols)), fields },
+        { ...newStudy(data, cols), fields },
         { replace: true, base: null, isLargeData: isLarge },
       )
+      return true
     },
     async applyScale(rule, replace = false) {
       const [{ replaySteps, sourceRows }, { addScale }] = await Promise.all([
@@ -212,32 +229,17 @@ export const useData = create<DataState>()((set, get) => {
         next,
       )
     },
-    record(entry) {
-      const { study, records } = get()
-      if (!study || entry.study !== study.id) return
-      try {
-        const next = prepend(records, entry)
-        saveRecords(
-          next,
-          next.length <= records.length
-            ? tx(
-                '已达到本机容量上限，最早的记录已移出',
-                'Storage limit reached. The oldest entry was removed',
-              )
-            : undefined,
-        )
-      } catch (error) {
-        set({
-          archiveNotice:
-            error instanceof Error
-              ? error.message
-              : tx('记录保存失败', 'Could not save the analysis'),
-        })
-      }
+    setReport(items) {
+      saveReport(items, get().digits)
     },
-    removeEntries(ids) {
-      const remove = new Set(ids)
-      saveRecords(get().records.filter((r) => !remove.has(r.id)))
+    setDigits(digits) {
+      const state = get()
+      if (Number.isInteger(digits) && digits >= 2 && digits <= 6 && digits !== state.digits)
+        saveReport(state.report, digits)
+    },
+    markExported() {
+      const { report, digits } = get()
+      saveReport(report, digits, false)
     },
   }
 })

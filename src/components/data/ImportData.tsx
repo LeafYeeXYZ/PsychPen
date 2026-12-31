@@ -60,7 +60,7 @@ export function ImportData() {
       signal.throwIfAborted()
       setReading(false)
       setProgress(tr('正在汇总变量', 'Summarizing variables'))
-      await setData(rows, large, fields)
+      if (!(await setData(rows, large, fields))) return
       if (fields?.length)
         useNav.setState({
           activeMainPage: '变量',

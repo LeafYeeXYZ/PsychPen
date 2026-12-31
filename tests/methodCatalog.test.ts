@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import {
-  groupFor,
-  methodDetails,
-  recentMethods,
-  searchMethods,
-} from '../src/components/views/methodCatalog'
+import { groupFor, methodDetails, searchMethods } from '../src/components/views/methodCatalog'
 import {
   PLOTS_SUB_PAGES_LABELS as plot,
   PLOTS_SUB_PAGES_MAP as plots,
@@ -47,19 +42,7 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, 'KendallW')[0]).toBe(stat.KENDALL_W)
     expect(searchMethods(stats, 'Kendall τ-b')[0]).toBe(stat.KENDALL)
   })
-  it('优先展示本机最新的五种不同方法，分类搜索仍只命中一次', () => {
-    expect(recentMethods([])).toEqual([])
-    const recent = recentMethods([
-      { method: 'CFA' },
-      { method: 'CFA' },
-      { method: 'CROSS_TAB' },
-      { method: 'EFA' },
-      { method: 'DESCRIPTION' },
-      { method: 'CFA' },
-      { method: 'FREQUENCY' },
-      { method: 'SHAPIRO' },
-    ])
-    expect(recent).toEqual([stat.CFA, stat.CROSS_TAB, stat.EFA, stat.DESCRIPTION, stat.FREQUENCY])
+  it('分类搜索只命中一次', () => {
     expect(searchMethods(stats, 'CFA')).toEqual([stat.CFA])
   })
   it('跨分类查找别名、缩写和带连字符的方法', () => {

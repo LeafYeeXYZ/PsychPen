@@ -236,8 +236,8 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         scores.weights.map((row, i) => [names[i], ...row.map(coefficient)]),
       ),
       tx(
-        '得分 CSV 的行号从筛选后的第 1 行算起，跳过缺失记录。逐人得分不写入历史记录。再次下载时请先恢复参数并点击「计算」。',
-        'CSV row numbers start at 1 after filtering and skip incomplete cases. History excludes individual scores. To download them again, restore the settings and select Calculate.',
+        '得分 CSV 的行号从筛选后的第 1 行算起，跳过缺失记录。逐人得分需在当前结果中单独下载。',
+        'CSV row numbers start at 1 after filtering and skip incomplete cases. Download individual scores separately from the current results.',
       ),
     )
   }

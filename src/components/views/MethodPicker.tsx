@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
-import { useData } from '../../hooks/useData'
+import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useLanguage } from '../../hooks/useLanguage'
 import {
   MAIN_PAGES_LABELS,
@@ -14,7 +14,6 @@ import {
 import { useStates } from '../../hooks/useStates'
 import { menuName } from '../../lib/menu'
 import { CatalogPicker } from './CatalogPicker'
-import { recentMethods } from './methodCatalog'
 
 function Picker<T extends string>({
   active,
@@ -153,7 +152,7 @@ function Picker<T extends string>({
 
 export function MethodPicker() {
   const nav = useNav()
-  const records = useData((s) => (nav.activeMainPage === '统计' ? s.records : undefined))
+  const recent = useAnalysisState((s) => s.recent)
   switch (nav.activeMainPage) {
     case MAIN_PAGES_LABELS.DATA:
       return null
@@ -181,7 +180,7 @@ export function MethodPicker() {
           title="统计"
           key="statistics"
           groups={STATISTICS_SUB_PAGES_MAP}
-          recent={records && recentMethods(records)}
+          recent={recent}
           active={nav.activeStatisticsViewSubPage}
           onChange={nav.setStatisticsViewSubPage}
         />

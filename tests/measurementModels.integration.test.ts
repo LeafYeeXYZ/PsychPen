@@ -10,13 +10,12 @@ import { advancedSemReport } from '../src/lib/calculates/advancedSemReport'
 import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { setLanguage } from '../src/lib/locale'
-import { bookItems, bookMarkdown, initialSettings, sections } from '../src/lib/publication/book'
+import { bookMarkdown, sections } from '../src/lib/publication/book'
 import { sectionData } from '../src/lib/publication/content'
 import { createWord } from '../src/lib/publication/word'
-import { entryOf } from '../src/lib/records/archive'
 import { parameters, validateForm } from '../src/lib/records/parameters'
-import { materialize, newStudy } from '../src/lib/records/recipe'
-import { readSteps, writeSteps } from '../src/lib/records/transfer'
+import { newStudy } from '../src/lib/records/recipe'
+import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
 import {
@@ -66,14 +65,14 @@ function population(kind: 'bifactor' | 'method' | 'mtmm') {
   }
 }
 
-async function replay(
+async function checkExport(
   values: AdvancedSemSettings,
   expected: string[],
   source = hs,
   used: string[] = values.moments ? [] : variables,
 ) {
   const { data, rows, dataCols } = source
-  const study = await newStudy(data, dataCols)
+  const study = newStudy(data, dataCols)
   const { tool, raw } = parameters(method, values)
   const output = await tool.execute(raw, { rows, cols: dataCols, signal })
   const { columns } = tool.resolve(raw, dataCols)
@@ -83,25 +82,12 @@ async function replay(
     expect(advancedSemInput(rows.slice(0, 1), values).data).toEqual([
       Object.fromEntries(columns.map((v) => [v, rows[0][v]])),
     ])
-  const entry = entryOf(output, columns, study, rows, 'assistant')
+  const entry = entryOf(output, columns, study, rows)
   expect(entry.inputRows).toBe(values.moments ? 512 : rows.length)
-  const [plan] = readSteps(writeSteps([entry]), study.recipe.source)
-  expect(plan.values).toEqual(values)
-  const restored = materialize(data, plan.recipe)
-  const task = parameters(labels[plan.method], plan.values)
-  const result = await task.tool.execute(task.raw, {
-    rows: restored.dataRows,
-    cols: restored.dataCols,
-    signal,
-  })
-  expect(result.report).toBe(entry.report)
-  const content = sections(bookItems([entry]), initialSettings, study)
-  const markdown = bookMarkdown(content, initialSettings, new Map())
-  const docx = createWord({
-    ...initialSettings,
-    style: initialSettings,
-    sections: content.map((s) => sectionData(s)),
-  })
+  expect(entry.values).toEqual(values)
+  const content = sections([entry], 3)
+  const markdown = bookMarkdown(content, new Map())
+  const docx = createWord(content.map((s) => sectionData(s)))
   const xml = strFromU8(unzipSync(docx)['word/document.xml'])
   for (const text of [entry.report, markdown, xml]) {
     for (const name of expected) expect(text.replaceAll('\\*', '*')).toContain(name)
@@ -109,17 +95,17 @@ async function replay(
   }
   for (const table of reportTables(markdown))
     for (const row of table.rows) expect(row).toHaveLength(table.header.length)
-  return result.report
+  return entry.report
 }
 
 it.each(['zh', 'en'] as const)(
-  '等价性、DIF、交互和非线性约束使用同一组设置执行、回放及导出（%s）',
+  '等价性、DIF、交互和非线性约束使用同一组设置执行及导出（%s）',
   async (language) => {
     setLanguage(language)
     const zh = language === 'zh'
     const { longitudinal, secondOrderInvariance, mimic, interaction, nonlinear } = extendedSemCases
     const paired = [...factors.A, ...factors.B]
-    await replay(
+    await checkExport(
       settings(longitudinal),
       [
         zh ? '纵向测量等价性' : 'Longitudinal measurement invariance',
@@ -130,7 +116,7 @@ it.each(['zh', 'en'] as const)(
       extended,
       paired,
     )
-    await replay(
+    await checkExport(
       settings(secondOrderInvariance),
       [
         zh ? '二阶因素测量等价性' : 'Second-order measurement invariance',
@@ -141,7 +127,7 @@ it.each(['zh', 'en'] as const)(
       extended,
       [...variables, 'school'],
     )
-    await replay(
+    await checkExport(
       settings(binaryHigher),
       [
         'Theta',
@@ -151,11 +137,13 @@ it.each(['zh', 'en'] as const)(
       prepareSample(prepareRows(binaryHsRows(hs.data))),
       [...variables, 'sex'],
     )
-    await replay(settings(mimic), ['MIMIC', 'Holm p', zh ? '锚题' : 'Anchor items'], extended, [
-      ...factors.A,
-      'z',
-    ])
-    await replay(
+    await checkExport(
+      settings(mimic),
+      ['MIMIC', 'Holm p', zh ? '锚题' : 'Anchor items'],
+      extended,
+      [...factors.A, 'z'],
+    )
+    await checkExport(
       settings(interaction),
       [
         zh ? '简单斜率' : 'Simple slopes',
@@ -165,7 +153,7 @@ it.each(['zh', 'en'] as const)(
       extended,
       [...paired, 'm', 'y'],
     )
-    await replay(
+    await checkExport(
       settings(nonlinear),
       [
         zh ? '拟合时的参数约束' : 'Constraints imposed during fitting',
@@ -220,10 +208,10 @@ it('纵向、二阶等价、MIMIC 和交互需要原始记录，校验分组列�
     expect(() => validate(settings(model))).toThrow()
 })
 
-it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行、回放及导出（%s）', async (language) => {
+it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行及导出（%s）', async (language) => {
   setLanguage(language)
   const zh = language === 'zh'
-  await replay(settings(cfa), [
+  await checkExport(settings(cfa), [
     'CR 95% CI',
     'AVE 95% CI',
     'HTMT',
@@ -233,8 +221,12 @@ it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行、回放
     '.865',
     zh ? '得分确定性 FD' : 'Score determinacy FD',
   ])
-  await replay(settings(secondOrder), ['Higher → A', 'HTMT', zh ? '二阶 CFA' : 'Second-order CFA'])
-  await replay(population('bifactor'), [
+  await checkExport(settings(secondOrder), [
+    'Higher → A',
+    'HTMT',
+    zh ? '二阶 CFA' : 'Second-order CFA',
+  ])
+  await checkExport(population('bifactor'), [
     'ωH',
     'ωHS',
     'I-ECV',
@@ -243,20 +235,20 @@ it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行、回放
     zh ? '构念可复制性 H' : 'Construct replicability H',
   ])
   for (const kind of ['method', 'mtmm'] as const) {
-    const text = await replay(population(kind), [
+    const text = await checkExport(population(kind), [
       'U → x1',
       'A → x1',
       zh ? '方法效应' : 'Method effects',
     ])
     expect(text).not.toMatch(/HTMT|AVE|ωH|I-ECV|PUC|replicability|可复制性/)
   }
-  const ordinary = await replay(settings(esem), [
+  const ordinary = await checkExport(settings(esem), [
     'Varimax',
     'F1 → x9',
     '22.897',
     zh ? '联合估计' : 'estimated jointly',
   ])
-  const bifactor = await replay(settings({ ...esem, rotation: 'biquartimin' }), [
+  const bifactor = await checkExport(settings({ ...esem, rotation: 'biquartimin' }), [
     'Bifactor-ESEM',
     'Bi-quartimin',
     'G → x9',

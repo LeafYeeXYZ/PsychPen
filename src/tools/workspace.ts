@@ -31,7 +31,7 @@ export function captureWorkspace() {
   return {
     page: pageName(nav),
     currentResult: analysis.report
-      ? ('统计报告' as const)
+      ? ('统计结果' as const)
       : plot.current
         ? ('图表' as const)
         : undefined,
