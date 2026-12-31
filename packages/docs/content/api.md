@@ -114,23 +114,27 @@ The t and Z tests compare a mean or mean difference with `mu` (default 0) at sig
 
 ### Factor analysis, structural equations and latent profiles
 
-| Function           | Usage                                                                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `efa`              | Pass one column per item. Set `factors` or let parallel analysis choose the factor count. In `loadings`, rows are items and columns are factors.      |
-| `tuckerCongruence` | Match factor order and signs and compare loadings on the same items in the same order.                                                                |
-| `cfa`              | Check model fit, factor loadings and measurement quality. Supply `group` to test measurement invariance.                                              |
-| `sem`              | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
-| `measurementModel` | Build a `SemModel` for first-order, second-order, bifactor, method factor or MTMM analysis.                                                           |
-| `fitMeasurement`   | Fit a measurement model and inspect total and subscale reliability, factor quality and applicable validity indices.                                   |
-| `fitEsem`          | Fit an exploratory block and optional outcome regression jointly. Read rotated loadings, slopes and their standard errors.                            |
-| `fitSem`           | Fit a single-group `SemModel` with parameter constraints. Inspect estimates, derived effects, Wald tests and diagnostics.                             |
-| `compareSem`       | Fit competing models to the same data. Read each fit in `models` and pairwise changes and eligible difference tests in `comparisons`.                 |
-| `latentProfiles`   | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
+| Function                 | Usage                                                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `efa`                    | Pass one column per item. Set `factors` or let parallel analysis choose the factor count. In `loadings`, rows are items and columns are factors.      |
+| `tuckerCongruence`       | Match factor order and signs and compare loadings on the same items in the same order.                                                                |
+| `cfa`                    | Check model fit, factor loadings and measurement quality. Supply `group` to test measurement invariance.                                              |
+| `sem`                    | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
+| `longitudinalInvariance` | Test invariance across waves in one joint model for repeated measurements.                                                                            |
+| `secondOrderInvariance`  | Test item and first-order factor constraints separately and compare second-order means across groups.                                                 |
+| `fitMimic`               | Regress factors on observed covariates and test direct effects on selected items for uniform DIF.                                                     |
+| `fitLatentInteraction`   | Estimate simple slopes and conditional indirect effects with matched product indicators.                                                              |
+| `measurementModel`       | Build a `SemModel` for first-order, second-order, bifactor, method factor or MTMM analysis.                                                           |
+| `fitMeasurement`         | Fit a measurement model and inspect total and subscale reliability, factor quality and applicable validity indices.                                   |
+| `fitEsem`                | Fit an exploratory block and optional outcome regression jointly. Read rotated loadings, slopes and their standard errors.                            |
+| `fitSem`                 | Fit a single-group `SemModel` with parameter constraints. Inspect estimates, derived effects, Wald tests and diagnostics.                             |
+| `compareSem`             | Fit competing models to the same data. Read each fit in `models` and pairwise changes and eligible difference tests in `comparisons`.                 |
+| `latentProfiles`         | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
 
 Pass `cfa` and `sem` an array of records, one per participant. List each factor’s items in `factors`. Both functions default to MLR and drop records with missing values in any model variable. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
 
 - In single-group CFA, the first item sets each factor’s scale. With listwise deletion, single-group ML and MLR fit covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and all FIML models include a mean structure.
-- With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV in SEM requires a single group, latent variables and listwise deletion.
+- With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV uses complete rows. In SEM, supply ordinal indicators, ordinal outcomes or both.
 - In SEM results, read regression paths in `paths` and indirect and total effects in `effects`. For bootstrap confidence intervals, use ML and set `bootstrap` to an integer from 100 to 10,000. The default of 0 disables resampling. Match intervals to paths or effects by `kind` and `nodes`.
 
 #### Explore a scale
@@ -214,6 +218,98 @@ const mtmm = measurementModel({
 })
 ```
 
+#### Measurement invariance and differential item functioning
+
+Pass the HS1939 records to `checkItems`. The first model lets the intercept of x6 vary by school, keeping x4 and x5 as anchors. The second tests a higher-order structure across schools. The third checks whether x1 predicts x5 at a given level of the text factor.
+
+```js
+import { cfa, secondOrderInvariance, fitMimic } from 'psychpen/sem'
+
+function checkItems(rows) {
+  const text = ['x4', 'x5', 'x6']
+  const groups = { group: 'school', referenceGroup: 'Pasteur', estimator: 'ML' }
+  const partial = cfa(rows, {
+    ...groups,
+    factors: { text },
+    invariance: 'scalar',
+    release: [{ group: 'Grant-White', item: 'x6', parameter: 'intercept' }],
+  })
+  const higher = secondOrderInvariance(rows, {
+    ...groups,
+    factors: { visual: ['x1', 'x2', 'x3'], text, speed: ['x7', 'x8', 'x9'] },
+  })
+  const mimic = fitMimic(rows, {
+    estimator: 'ML',
+    factors: { text },
+    causes: ['x1'],
+    dif: [{ item: 'x5', cause: 'x1' }],
+  })
+  return { partial, higher, mimic }
+}
+```
+
+- Set `referenceGroup` to a group label as a string. By default the first sorted group is the reference. Specify each exception in `release` by nonreference group and item. Use `loading`, `intercept` or `residual`. For ordinal CFA use `parameter: 'threshold', threshold: 2` for the second threshold. Omit the number to free all thresholds. Retain at least two anchors per factor in each group.
+- In `pairwiseMeans`, `estimate` is the latent mean in `group` minus that in `against`. Check `level` for full or partial scalar invariance. `standardized.estimate` divides the difference by the reference factor SD (`referenceSD`).
+- `secondOrderInvariance` uses complete rows with ML or MLR. In `release`, `item` can also name a first-order factor. Check `invariance` before interpreting `pairwiseMeans`. In HS1939, requiring the first-order intercepts to be equal worsens fit (Δχ²(2) = 40.50, p < .001), so the second-order mean comparison warrants caution.
+- `fitMimic` uses complete rows. Inspect `effects` for factor regressions and `anchors` for the items without a direct path from each cause. `dif` includes Holm-adjusted p-values. `difference`, when available, tests all specified direct paths against zero.
+
+For repeated measurement, use one complete row per person and match at least three items by position within each factor. Choose ML or MLR for continuous items, WLSMV for ordinal items. The example pairs a1 with b1 and frees the posttest intercept of b3. Read adjacent comparisons in `steps` and latent changes in `pairwiseMeans`.
+
+```js
+import { longitudinalInvariance } from 'psychpen/sem'
+
+function change(rows) {
+  return longitudinalInvariance(rows, {
+    waves: { pre: { F: ['a1', 'a2', 'a3'] }, post: { F: ['b1', 'b2', 'b3'] } },
+    reference: 'pre',
+    release: [{ item: 'b3', parameter: 'intercept' }],
+  })
+}
+```
+
+#### Path constraints and indirect effects
+
+With HS1939, constrain only the direct path x1 → x9 across schools and contrast two indirect routes within each school.
+
+```js
+import { sem } from 'psychpen/sem'
+
+function compareRoutes(rows) {
+  return sem(rows, {
+    group: 'school',
+    equations: { x4: ['x1'], x5: ['x1'], x9: ['x4', 'x5', 'x1'] },
+    equalPaths: [[['x1', 'x9']]],
+    indirectContrasts: [{ first: ['x1', 'x4', 'x9'], second: ['x1', 'x5', 'x9'] }],
+  })
+}
+```
+
+- Each block in `equalPaths` equates at least two unstandardized coefficients. Enter `[from, to]` for all groups or `[from, to, group]` for one. A coefficient may appear only once. The main estimates include the constraints. `likelihoodRatio` compares the joint restrictions to the free model. `pathTests` gives each block’s Wald test and differences from its first coefficient in the free model.
+- `contrasts` subtracts `second` from `first` for routes with the same endpoints. To compare groups, supply both `firstGroup` and `secondGroup`. In `paths`, `effects` and `contrasts`, read `standardized`, `standardizedSE` and `standardizedCI` for fully standardized estimates and delta-method inference. ML resampling adds intervals for unstandardized differences in `bootstrap.contrasts`.
+- For a binary or ordinal observed outcome use `sem(rows, { estimator: 'WLSMV', equations: { y: ['x'] }, orderedOutcomes: ['y'], group: 'g' })`. Omit `group` for a single sample. Interpret slopes on the underlying response scale.
+
+#### Latent moderation
+
+The example tests moderation of X → m. Use MLR (default) or ML with complete continuous observations for the two indicator sets, m and y. The moderator values use centered marker units. Read the simple slopes and conditional indirect effects in `probes` and the change in the indirect effect per unit of W in `index`.
+
+```js
+import { fitLatentInteraction } from 'psychpen/sem'
+
+function probe(rows) {
+  return fitLatentInteraction(rows, {
+    factors: { X: ['x1', 'x2', 'x3'], W: ['w1', 'w2', 'w3'] },
+    predictor: 'X',
+    moderator: 'W',
+    mediator: 'm',
+    outcome: 'y',
+    stage: 'first',
+    values: [-1, 0, 1],
+  })
+}
+```
+
+Omit `mediator` and `stage` for simple moderation. For moderation of M → y, add a latent M to `factors` and set `mediator: 'M', stage: 'second'`. Each factor in the product needs the same number of indicators, at least three.
+
 #### Custom models
 
 `fitSem(data, model)` and `compareSem(data, models)` accept one record per participant. Both use listwise deletion and default to MLR. To use a covariance matrix, select ML and supply `variables`, `covariance` and the sample size `n`. The default divisor is `n − 1`. Set `divisor: 'n'` for covariances already divided by `n`. Include `means` in the same variable order for a mean structure.
@@ -253,6 +349,8 @@ const result = fitSem(data, full)
 console.log(result.defined, result.wald)
 console.log(compareSem(data, [full, reduced]).comparisons)
 ```
+
+To require the direct and indirect effects to be equal during estimation, use `fitSem(data, { ...full, constraints: { c: 'a*b' } })`. ML and MLR allow acyclic formulas over free parameter labels. Omit `start` on the dependent parameter. The fitted c in `constraints` and the indirect effect in `defined` both equal 0.226. A formula in `defined` alone leaves the fit unchanged.
 
 Expressions can refer to free parameter labels and earlier definitions. Use numbers, parentheses and `+`, `-`, `*`, `/`. `defined` returns estimates, delta-method standard errors and 95% intervals. `wald` jointly tests that all listed expressions equal zero. Read the rows and columns of `diagnostics.implied`, `diagnostics.residuals` and `diagnostics.standardizedResiduals` in `result.variables` order.
 

@@ -396,13 +396,38 @@ Name each factor and assign each item to one factor. A single factor needs at le
 - For continuous items choose ML or robust ML (MLR, the default), with listwise deletion or full information maximum likelihood (FIML).
 - For ordinal items choose WLSMV with 2 to 8 levels per item and listwise deletion. Single-group CFA uses Delta parameterization, fixing each underlying response variance at 1. Compare standardized loadings when another model uses Theta with residual variances fixed at 1.
 
-For [measurement invariance](https://lavaan.ugent.be/tutorial/groups.html), select the grouping column and compare successive constraints on loadings, intercepts and residuals. Multigroup ordinal CFA uses Theta with unit factor variances for identification. With binary items, constrain thresholds, loadings and intercepts together. Examine the change in fit before interpreting latent mean differences from the scalar model.
+#### Multigroup measurement invariance
+
+Select a grouping column and a **Reference group**. Leaving it blank uses the first sorted group. For continuous items, test the same factor pattern (configural), then equal loadings (metric), intercepts (scalar) and residual variances (strict). Compare each step with the preceding one. Consider both the [nested test](https://lavaan.ugent.be/tutorial/groups.html) and changes in CFI, RMSEA and SRMR.
+
+Ordinal items must have matching categories across groups. Multigroup CFA uses [Theta parameterization](https://rdrr.io/cran/semTools/man/measEq.syntax.html) with factor variances initially fixed at 1. For items with three or more categories, equate thresholds before loadings. A separate threshold test requires more than two shared thresholds on at least one item. If any item is binary, test thresholds, loadings and intercepts together at the scalar step.
+
+For **partial invariance**, click **Release constraint**. Choose a nonreference group, item and parameter. For example, in HS1939, fit x4, x5 and x6 as one factor by school. Use Pasteur as the reference and free the intercept of x6 in Grant-White. Under ML, the estimated latent mean in Grant-White exceeds that in Pasteur by 0.570 units (SE 0.120), or 0.604 reference SDs.
+
+- Keep at least two anchor items per factor in each group. They share loadings with the reference group and, for ordinal items, at least two thresholds per polytomous item or the single threshold per binary item. At the scalar step they must also share intercepts. For continuous items, the first loading is fixed at 1. Move another anchor to the front before freeing that loading.
+- For ordinal items, count thresholds from 1 or leave the number blank for all. To free a loading, retain at least two shared thresholds. To free an intercept, retain at least one. For a binary item you can free its threshold or its intercept. The loading must remain shared. Only the strict step constrains residual variances.
+
+Interpret pairwise latent mean differences only if the full or partial scalar model is defensible. That model supplies the estimates even when you also fit strict invariance. The effect size divides each difference by the same factor’s SD in the reference group. The report gives pointwise 95% intervals and applies Holm adjustment across the unstandardized mean comparisons.
 
 ### Path analysis and SEM
 
-For observed scores, define one equation per outcome. For example, predict study habits from motivation, then engagement from both motivation and study habits. Including motivation in the second equation retains the direct path. For latent constructs, define the measurement model first. Check loading invariance before comparing paths across groups.
+For observed scores, define one equation per outcome. For example, predict study habits from motivation, then engagement from both motivation and study habits. Including motivation in the second equation retains the direct path. For latent constructs, define the measurement model first. Continuous models allow ML or MLR with listwise deletion or FIML.
 
-Inspect direct paths, specific indirect effects and total effects with their intervals. With ML, choose 100 to 10,000 bootstrap draws for percentile intervals. WLSMV requires one group and ordinal indicators.
+#### Compare paths and indirect effects
+
+By default, selecting a grouping column tests all structural paths for equality across groups. For continuous indicators, the model assumes equal loadings. Check that assumption in CFA first.
+
+- Choose **Add path equality constraint** to equate selected unstandardized coefficients. Select **All groups** for one common slope or specify the groups and paths to equate. Each coefficient can belong to only one set. The main estimates use the constraints. Read the joint comparison against the free model and the Wald test for each set in the free model.
+- Choose **Compare specific indirect effects** to subtract route B from route A. Select routes with the same endpoints. Leave both groups blank for a comparison within each group or select both to compare across groups. You can compare the same route in different groups.
+- For standardized paths and effects the model uses the implied SDs of the predictor and outcome. Delta-method intervals account for covariance between estimates, including uncertainty in the SDs. With ML, choose 100 to 10,000 bootstrap draws for percentile intervals in original units. Resampling uses whole rows within groups and requires at least 90% usable draws.
+
+#### Ordinal indicators and outcomes
+
+Choose WLSMV for ordinal indicators or outcomes. Select any observed ordinal outcomes under **Ordinal or binary outcomes**. Use 2 to 8 numerically ordered categories, with the same categories in each group. Other observed variables are continuous. WLSMV uses complete rows.
+
+An ordinal outcome has an underlying continuous response with residual variance fixed at 1 and group-specific thresholds. Slopes describe that response, including when it predicts another variable. They do not give changes in category probabilities.
+
+WLSMV uses Delta scaling in single-group models without ordinal outcomes. It uses Theta in multigroup models or with ordinal outcomes. For multigroup SEM with ordinal indicators, check scalar invariance in CFA first. The SEM shares indicator loadings and thresholds across groups. The first loading sets each factor’s scale. The first group fixes indicator residual variances at 1 and latent intercepts at zero. Other groups estimate both.
 
 CFA and SEM use lavaan’s defaults for RMSEA intervals. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size. Models with zero degrees of freedom omit the interval.
 
@@ -444,6 +469,7 @@ With 197 complete cases, the constraint adds one degree of freedom and changes �
 - List indicators in `factors`. The first loading of each factor is fixed at 1. Use `"scaling": "variance"` to fix the factor variance at 1 instead (the disturbance variance for a factor with predictors). Set `"orthogonal": true` to suppress automatic covariances between exogenous factors.
 - Each entry in `terms` sets or overrides one parameter. Use `=~` for a loading, including a cross-loading, and `~` with the outcome on the left and predictor on the right for a regression. Keep paths acyclic. Use `~~` with two names for a covariance, including a residual covariance between indicators, or repeat a name for a variance. Specify covariances between observed predictors explicitly.
 - A term is free unless you supply `fixed`. Use `start` for an initial estimate or `label` to name a free parameter. For a Wald test of equal loadings in M1, copy the two M2 terms into M1, give them distinct labels `a` and `b`, then add `"wald": ["a-b"]`. Add `"defined": {"gap": "a-b"}` for the difference, its standard error and 95% interval.
+- To constrain a direct effect c to equal the indirect effect a × b **during fitting**, add `"constraints": {"c": "a*b"}` with ML or MLR. Use free parameter labels and acyclic arithmetic expressions. Omit `start` on c. To estimate their difference **after fitting**, use `"defined": {"gap": "c-a*b"}` alone. Models with formula constraints omit modification indices and score tests.
 - For ML or MLR, set `"meanStructure": true` to estimate observed intercepts. Use `~1` without `rhs` for an intercept or latent mean. To estimate a factor mean, anchor its location, for example by fixing a marker intercept.
 - With WLSMV, all observed variables are ordinal indicators. Delta parameterization fixes each underlying response variance at 1. Use `"op": "|"` with the item on the left and `"rhs": "t1"` for its first threshold. Keep thresholds in increasing order. Omit `meanStructure`. Regressions, variances and means apply only to factors. For example, to estimate the F1 mean with `{"lhs":"F1","op":"~1"}`, anchor the first threshold of `anxious` at zero.
 
@@ -463,6 +489,54 @@ Two further diagnostics are available for identified, admissible ML fits. Large 
 Use the same observed variables, cases, estimator and mean structure for all models. The analysis uses one group and drops incomplete rows. The report subtracts the model with fewer degrees of freedom from the model with more (M2 − M1 here). For ties, it subtracts the earlier entry from the later one. A negative ΔCFI or positive ΔRMSEA indicates worse fit on that index. Lower AIC or BIC favors a model under that criterion (ML and MLR only).
 
 A [χ² difference test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestLRT.html) requires a nested pair. For example, M2 follows from M1 by imposing one equality. ML uses the likelihood ratio, MLR uses the Satorra–Bentler (2001) correction and WLSMV uses the Satorra (2000) scaled and shifted test. Subtracting the two corrected χ² values gives an invalid test. If nesting cannot be established or the correction is invalid, compare fit indices and examine the constraints.
+
+#### Repeated measures and higher-order invariance
+
+Open **Custom models and diagnostics (SEM) → Invariance, MIMIC and latent interactions**. These four analyses require complete individual records. Clear the sample moments field. Select columns and click **Generate model**, then review the single object in **Models (JSON array)**. Analysis and replay use this JSON.
+
+- **Longitudinal measurement invariance** (`longitudinal`). For two or more waves, keep all measurements of a participant on one row. Give each wave its own columns, reuse factor names and pair at least three items per factor in the same order. A joint model estimates factor correlations and residual covariances between repeated measurements of each item. Choose ML or MLR for continuous items. WLSMV uses Theta with matching categories across waves. The multigroup CFA anchor rules apply. Use `reference` to set the reference wave (default first) and `release` to name a column at another wave.
+- **Second-order measurement invariance** (`secondOrderInvariance`). Use ML or MLR and at least three first-order factors with two or more continuous items each. Supply `group` and optionally `referenceGroup`. At each level, test item constraints before first-order factor constraints. The last two steps constrain item residual variances and factor disturbance variances. In `release`, use the item or first-order factor name and a nonreference group. Each factor needs at least two anchors at each level. The first indicator with a shared loading in every group sets the scale.
+
+For both designs, check the change in fit at each step. Interpret latent mean contrasts under full or partial scalar invariance. Standardization uses the corresponding factor SD at the reference wave or in the reference group.
+
+In this two-wave example, only the intercept of the third posttest item can differ at the scalar step.
+
+```json
+[
+  {
+    "kind": "longitudinal",
+    "waves": { "pre": { "F": ["a1", "a2", "a3"] }, "post": { "F": ["b1", "b2", "b3"] } },
+    "reference": "pre",
+    "release": [{ "item": "b3", "parameter": "intercept" }]
+  }
+]
+```
+
+#### MIMIC and differential item functioning
+
+Use `"kind": "mimic"` to test whether a covariate predicts an item at the same latent trait level (uniform DIF). All variables in `causes` predict each factor. Assign at least three items per factor and retain at least one anchor without a direct effect for each factor and covariate. Covariates can correlate, as can factor disturbances. ML and MLR use continuous items. WLSMV treats every item as ordinal and estimates direct effects on the underlying Delta response scale. Covariates enter as continuous variables. The builder connects each selected cause to each selected DIF item. Edit `dif` in the JSON to keep specific pairs.
+
+In HS1939, the model below tests the direct effect of x1 on x5, using x4 and x6 as anchors. For multiple direct effects, check the joint test and Holm-adjusted item tests. Interpretation depends on the anchors.
+
+```json
+[
+  {
+    "kind": "mimic",
+    "estimator": "ML",
+    "factors": { "text": ["x4", "x5", "x6"] },
+    "causes": ["x1"],
+    "dif": [{ "item": "x5", "cause": "x1" }]
+  }
+]
+```
+
+#### Latent interactions and moderated mediation
+
+Use `"kind": "interaction"` with one group of continuous observations and MLR (default) or ML. Define latent predictor X and moderator W in `factors`. Each factor needs three or more indicators. Match the interacting factors’ items in order, with the same number in each. The model centers the items, multiplies each pair and centers the products. The first product loading is fixed at 1 and the rest are free.
+
+- For simple slopes, set `predictor`, `moderator` and `outcome`. Select an observed outcome in the form or define a latent outcome in the JSON. Set `values` in centered moderator marker units. The default −1, 0 and 1 correspond to one unit below the mean, the mean and one unit above.
+- With `mediator`, `"stage": "first"` (default) moderates X → M. The mediator can be a column or a factor. For `"stage": "second"`, define a latent mediator and pair its indicators with W’s to moderate M → Y.
+- Read the conditional indirect effect at each moderator value. The index of moderated mediation gives its change per unit increase in W. Delta-method intervals account for parameter covariance, treating the constructed products as observed indicators.
 
 #### Second-order CFA, bifactor and method factors
 

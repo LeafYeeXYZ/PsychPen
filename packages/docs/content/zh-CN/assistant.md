@@ -27,6 +27,8 @@ AI 助手默认关闭。首次点击顶部「AI」会打开设置。选择服务
 
 探索[量表结构](statistics.md#探索性因素分析-efa)时，可说明题型和希望核对的结果。例如，“把 small.msq 的 anxious、jittery、nervous、calm、relaxed 和 at.ease 作为有序题。逐题置换 100 次做平行分析，另算 MAP。提取两个因子，用 Geomin 旋转，找出主次载荷差最小的题目。”
 
+检验[部分等价性](statistics.md#多组测量等价性)时，说明参照组和要释放的约束。例如，“用 HS1939 数据，将 x4、x5、x6 设为一个因子，按 school 分组，用 ML 检验到强等价。以 Pasteur 为参照，释放 Grant-White 组 x6 的截距。两组的潜均值相差多少个 Pasteur 组的因子标准差？”
+
 比较[自定义模型](statistics.md#自定义模型与诊断-sem)时，说明要约束哪些参数。例如，“用 ML 拟合 small.msq 的两个相关因子。第一个因子用 anxious、jittery、nervous，第二个用 calm、relaxed、at.ease。再约束 jittery 与 nervous 的载荷相等，比较两个模型。”
 
 要同时查看[测量模型和信效度](statistics.md#二阶-cfa双因子与方法因子)，可直接指定题组和重抽样方法。例如，“用 HS1939 数据做一阶 CFA 与信效度分析。三个一阶因子分别使用 x1 到 x3、x4 到 x6、x7 到 x9。采用 ML，按种子 2026 重抽样 500 次。请解释各分量表的组合信度和区间。”
