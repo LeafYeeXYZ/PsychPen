@@ -6,15 +6,17 @@
 
 ### Descriptive statistics and counts
 
-| Function        | Usage                                                                                                                                                |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `describe`      | Summarize one column with the sample size, mean, sample standard deviation and quartiles.                                                            |
-| `kmeans1d`      | Split one variable into `k` groups without separating ties. Labels start at 0 for the lowest group mean and follow the input order.                  |
-| `frequencies`   | Count categories in a `Map` in order of first appearance. Optional weights must be nonnegative integer counts.                                       |
-| `goodnessOfFit` | Compare observed counts with expected proportions using Pearson’s χ². Categories have equal expected proportions unless you supply positive weights. |
-| `binomialTest`  | Supply the event count, total and null proportion (default 0.5). Returns the observed proportion, exact p-value and Clopper–Pearson interval.        |
-| `chiSquare`     | Test independence in a contingency table. For a 2 × 2 table, `association` also includes φ and Fisher’s two-sided exact p-value.                     |
-| `mcnemar`       | For paired binary outcomes, count changes in each direction separately. If neither occurs, the test returns `null`.                                  |
+| Function               | Usage                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `describe`             | Summarize one column with the sample size, mean, sample standard deviation and quartiles.                                                                                |
+| `extendedDescriptives` | Use `percentiles` (0–100) for quantiles and `scores` for percentile ranks. Also returns the mean SE and t interval, IQR, CV, unscaled MAD, skewness and excess kurtosis. |
+| `kmeans1d`             | Split one variable into `k` groups without separating ties. Labels start at 0 for the lowest group mean and follow the input order.                                      |
+| `frequencies`          | Count categories in a `Map` in order of first appearance. Optional weights must be nonnegative integer counts.                                                           |
+| `goodnessOfFit`        | Compare observed counts with expected proportions using Pearson’s χ². Categories have equal expected proportions unless you supply positive weights.                     |
+| `binomialTest`         | Supply the event count, total and null proportion (default 0.5). Returns the observed proportion, exact p-value and Clopper–Pearson interval.                            |
+| `twoProportionTest`    | Supply a pair of event counts and a pair of totals. The difference is first minus second. Continuity correction is on by default.                                        |
+| `chiSquare`            | Test independence in a contingency table. For a 2 × 2 table, `association` also includes φ and Fisher’s two-sided exact p-value.                                         |
+| `mcnemar`              | For paired binary outcomes, count changes in each direction separately. If neither occurs, the test returns `null`.                                                      |
 
 ### Normality and equal variances
 
@@ -43,8 +45,11 @@ The t tests compare a mean or mean difference with `mu` (default 0) at significa
 | `friedman`         | Compare conditions using ranks within each participant. Pass one column per condition.                                                         |
 
 ```ts
-import { binomialTest, signTest } from 'psychpen'
+import { binomialTest, signTest, twoProportionTest, kendall, extendedDescriptives } from 'psychpen'
 
+const summary = extendedDescriptives([1, 2, 2, 5], { percentiles: [10, 90], scores: [2] })
+const association = kendall([1, 2, 2, 4], [1, 3, 2, 4])
+const rates = twoProportionTest([18, 11], [24, 25])
 const passRate = binomialTest(18, 24, 0.6, 'greater')
 const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
 ```
@@ -90,6 +95,7 @@ const mixed = await factorialRepeatedMeasuresAnova(
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pearson`             | Get Pearson’s `r` and a two-sided p-value from at least three pairs. The Fisher confidence interval requires four or more pairs.                      |
 | `spearman`            | Get Spearman’s `rho` and a two-sided p-value. Ties receive average ranks.                                                                             |
+| `kendall`             | Compute Kendall’s τ-b from at least two pairs. The two-sided p-value is exact for fewer than 50 pairs without ties.                                   |
 | `partialCorrelation`  | Estimate the correlation between two variables after controlling for one or more other variables, one per column.                                     |
 | `compareCorrelations` | Compare two independent correlations using Fisher’s z. Supply two paired columns per group. The difference is the first group’s r minus the second’s. |
 

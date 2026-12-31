@@ -80,6 +80,25 @@ export function cases(p, data) {
     const v = p.describe(vocabulary)
     return [v.mean, v.sd, v.median, v.q1, v.q3, v.min, v.max, v.unique, v.mode]
   })
+  add(
+    'Extended',
+    'NeuroCog',
+    'se lower upper iqr cv mad skewness excess percentile90 rank40',
+    () => {
+      const v = p.extendedDescriptives(x, { percentiles: [90], scores: [40] })
+      return [
+        v.se,
+        ...v.ci,
+        v.iqr,
+        v.cv,
+        v.mad,
+        v.skewness,
+        v.excess,
+        ...v.percentiles,
+        ...v.percentileRanks,
+      ]
+    },
+  )
   add('Box', 'VerbAgg', 'lo Q1 median Q3 hi outliers', () => {
     const v = p.boxSummary(anger)
     return [...v.box, v.outliers.length]
@@ -111,6 +130,12 @@ export function cases(p, data) {
   add('Binomial', 'NeuroCog', 'proportion p lower upper', () => {
     const v = p.binomialTest(successes, male.length, 0.6)
     return [v.proportion, v.p, ...v.ci]
+  })
+  const events = binary.map((row) => row[1])
+  const totals = binary.map((row) => row[0] + row[1])
+  add('Proportions', 'VerbAgg', 'rateDiff chiSquare p lower upper', () => {
+    const v = p.twoProportionTest(events, totals)
+    return [v.difference, v.chiSquare, v.p, ...v.ci]
   })
   add('McNemar', 'schizophrenia2', 'chiSquare p exact', () => {
     const v = p.mcnemar(paired[0][1], paired[1][0])
@@ -244,6 +269,10 @@ export function cases(p, data) {
     return [v.w, v.dfB, v.dfW, v.p]
   })
   add('Pearson', 'sat.act', 'r t p lower upper', () => corr(p.pearson(verbal, math)))
+  add('Kendall', 'NeuroCog', 'tau p', () => {
+    const v = p.kendall(x, m)
+    return [v.tau, v.p]
+  })
   add('Spearman', 'sat.act', 'rho p', () => {
     const v = p.spearman(verbal, math)
     return [v.rho, v.p]

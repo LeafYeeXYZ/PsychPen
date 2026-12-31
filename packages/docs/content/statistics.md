@@ -30,6 +30,10 @@ To plan a sample size before collecting data, open [Tools](tools.md).
 
 Select several numeric columns or one numeric column and a grouping variable. Compare valid counts before interpreting means, standard deviations and quartiles. You can also display the number of distinct values, sum, median, variance, mode, minimum, maximum and range.
 
+Choose the SE and confidence interval to assess the precision of the mean. The interval uses the t distribution and defaults to 95%. IQR is Q3 − Q1. MAD is the unscaled median absolute deviation. CV divides the sample SD by a positive mean and is meaningful on a ratio scale. Skewness and excess kurtosis use standardized central moments. Normal excess kurtosis is zero.
+
+Choose custom percentiles and enter 10 and 90 for P10 and P90. Values between observations use linear interpolation. To find the percentage scoring at or below 80, choose percentile ranks and enter 80. Grouped analyses calculate each statistic within each group.
+
 ### Frequencies and χ² goodness of fit
 
 Select a categorical variable to see counts and percentages. Leave the frequency column blank for individual responses. For summarized data, supply nonnegative integer counts.
@@ -41,6 +45,10 @@ To test a proposed distribution, choose equal proportions or specify a positive 
 To test whether a pass rate exceeds 60%, select the binary outcome, enter the raw value for a pass, set the null proportion to 0.6 and choose the right tail. Leave the count column blank for individual records. Use nonnegative integer counts for aggregated data. You can enter an unobserved target value if nobody passed.
 
 The report gives the event count, proportion, exact p-value and Clopper–Pearson confidence interval. The two-sided test sums the probabilities of outcomes no more likely than the observed count under the null. The two-sided interval uses equal tails, so the two criteria can disagree near the cutoff. See [R: binom.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html).
+
+### Two-sample proportion test
+
+To compare pass rates, choose the binary outcome, target event and class. Add counts for aggregated data. Check group order. A difference of 0.08 means the first rate is 8 percentage points higher. The report gives an interval for the difference and a test of equal rates with Yates’ correction enabled by default. For sparse counts see Fisher’s test in Crosstabs. Use McNemar for paired responses. See [R: prop.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/prop.test.html).
 
 ### Crosstabs and χ² test of independence
 
@@ -190,7 +198,11 @@ Use Pearson’s r for a linear association. Select the significance level and in
 
 Use Spearman’s ρ for a monotonic association. Ties receive average ranks. With up to nine observations and no ties, the two-sided p-value is exact. Other samples use a t approximation.
 
-Pearson and Spearman p-values are unadjusted by default. You can choose Holm, Bonferroni or Benjamini–Hochberg correction. Confidence intervals apply to individual pairs.
+Pearson, Spearman and Kendall p-values are unadjusted by default. You can choose Holm, Bonferroni or Benjamini–Hochberg correction. Confidence intervals apply to individual pairs.
+
+### Kendall’s τ-b rank correlation
+
+Select at least two columns coded in rank order. τ-b compares concordant and discordant pairs and adjusts for ties. Positive values indicate a tendency to order observations alike. Each pair of columns uses an exact two-sided test for fewer than 50 complete rows without ties. Otherwise it uses a tie-adjusted normal approximation. See [R: cor.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.test.html).
 
 ### Partial correlations
 

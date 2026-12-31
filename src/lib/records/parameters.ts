@@ -18,6 +18,9 @@ export function parameters(method: Method, form: object) {
       variables: v.type === 'independent' ? [v.variable] : v.variables,
       group: v.type === 'independent' ? v.group : undefined,
       statistic: v.statistic,
+      ...(v.percentiles !== undefined && { percentiles: v.percentiles }),
+      ...(v.scores !== undefined && { scores: v.scores }),
+      ...(v.alpha !== undefined && { alpha: v.alpha }),
     }
   } else if (method === methods.PEARSON_CORRELATION_TEST) {
     raw = { variables: v.variable, alpha: v.alpha, correction: v.correction }

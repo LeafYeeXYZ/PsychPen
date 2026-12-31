@@ -101,6 +101,7 @@ it('目录、稳定编号、操作说明和工具入口同步', () => {
 const structured = new Set<string>([
   labels.DESCRIPTION,
   labels.PEARSON_CORRELATION_TEST,
+  labels.KENDALL,
   labels.SPEARMAN,
   labels.PARTIAL_CORRELATION,
   labels.ONE_LINEAR_REGRESSION,

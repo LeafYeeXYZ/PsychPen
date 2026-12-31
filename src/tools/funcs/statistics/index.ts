@@ -2,7 +2,12 @@ import { alternatives } from 'psychpen/tests'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
-import { metricKeys, postHocKeys, regressionKeys } from '../../../lib/calculates/analysisOptions'
+import {
+  descriptionKeys,
+  postHocKeys,
+  regressionKeys,
+} from '../../../lib/calculates/analysisOptions'
+import { tx } from '../../../lib/locale'
 import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'
@@ -44,19 +49,34 @@ export const analysisTools = [
   analysis(
     Funcs.DESCRIPTION,
     methods.DESCRIPTION,
-    '筛选后各数值列的描述统计。按 group 分组时，variables 只填一个数值列。',
+    '按 group 分组时只选一列。percentiles 指定百分位（0–100），percentileRanks 需用 scores 指定原始分数，ci 为均值的双侧 t 区间。',
     z.strictObject({
       variables: z.array(column).min(1),
       group: column.optional(),
-      statistic: z.array(z.enum(metricKeys)).min(1).optional(),
+      statistic: z.array(z.enum(descriptionKeys)).min(1).optional(),
+      percentiles: z.array(z.number().min(0).max(100)).min(1).optional(),
+      scores: z.array(z.number()).min(1).optional(),
+      alpha: alpha.optional(),
     }),
-    ({ variables, group, statistic }) => {
+    ({ variables, group, statistic, ...options }) => {
       if (group && variables.length !== 1) throw new Error('分组描述统计每次请选择一个数据变量')
       const metrics = statistic ?? ['count', 'mean', 'std', 'median', 'min', 'max']
+      if (options.percentiles && !metrics.includes('percentiles')) metrics.push('percentiles')
+      if (options.scores && !metrics.includes('percentileRanks')) metrics.push('percentileRanks')
+      if (metrics.includes('percentiles') && !options.percentiles)
+        throw new Error(tx('请指定百分位', 'Specify percentile levels.'))
+      if (metrics.includes('percentileRanks') && !options.scores)
+        throw new Error(tx('请指定原始分数', 'Specify scores for percentile ranks.'))
       return {
         values: group
-          ? { type: 'independent' as const, variable: variables[0], group, statistic: metrics }
-          : { type: 'peer' as const, variables, statistic: metrics },
+          ? {
+              type: 'independent' as const,
+              variable: variables[0],
+              group,
+              statistic: metrics,
+              ...options,
+            }
+          : { type: 'peer' as const, variables, statistic: metrics, ...options },
         numeric: variables,
         group,
       }

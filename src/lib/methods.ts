@@ -39,6 +39,14 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enGuide:
       'Choose a binary column, the target event and the null proportion. Add a count column for aggregated data.',
   },
+  [labels.TWO_PROPORTIONS]: {
+    ...catalog[labels.TWO_PROPORTIONS],
+    shape: '二分类结果和两个独立组，可指定频数',
+    enShape: 'A binary outcome and two groups, with optional counts',
+    guide: '选二分类结果、目标事件和分组列。比例差按第一组减第二组计算。',
+    enGuide:
+      'Select the outcome, target event and group. The difference is the first rate minus the second.',
+  },
   [labels.CROSS_TAB]: {
     enGuide:
       'Choose row and column categories. Add counts for aggregated data. A 2 × 2 table includes a two-sided Fisher exact test.',
@@ -251,6 +259,13 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     shape: '同一批对象的多列有序数值',
     enShape: 'Two or more ordinal or numeric columns',
     guide: '选择至少两列按等级顺序编码的数值，查看相关矩阵和双侧检验。',
+  },
+  [labels.KENDALL]: {
+    ...catalog[labels.KENDALL],
+    shape: '至少两列有序数值',
+    enShape: 'Two or more ordered numeric columns',
+    guide: '选至少两列数值，等级按顺序编码。仅使用完整记录。',
+    enGuide: 'Choose at least two columns in rank order. Only complete rows are included.',
   },
   [labels.PARTIAL_CORRELATION]: {
     enGuide: 'Choose at least two variables to correlate, then separate numeric control variables.',

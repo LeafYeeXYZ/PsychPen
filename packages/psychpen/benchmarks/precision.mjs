@@ -6,6 +6,13 @@ import { labels } from './methods.mjs'
 import { difference } from './results.mjs'
 
 const names = {
+  iqr: ['四分位距', 'IQR'],
+  mad: ['绝对离差中位数', 'MAD'],
+  cv: ['变异系数', 'CV'],
+  percentile90: ['第 90 百分位数', '90th percentile'],
+  rank40: ['40 分的百分等级', 'Percentile rank of 40'],
+  rateDiff: ['比例差', 'Proportion difference'],
+  tau: ['τ-b', 'τ-b'],
   ss: ['效应平方和', 'Effect SS'],
   ms: ['效应均方', 'Effect MS'],
   errorSS: ['误差平方和', 'Error SS'],

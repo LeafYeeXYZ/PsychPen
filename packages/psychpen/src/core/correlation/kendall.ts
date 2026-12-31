@@ -1,0 +1,111 @@
+import { tx } from '../../locale.ts'
+import { vector } from '../../validation.ts'
+import { z2p } from '../distribution/z.ts'
+
+// Inserting the largest rank into permutations of size n − 1 adds 0 to n − 1 inversions.
+// Build each half from the smaller tail so rounding never erases rare outcomes.
+const counts = [new Float64Array([1])]
+function exactP(n: number, score: number) {
+  while (counts.length <= n) {
+    const k = counts.length
+    const previous = counts[k - 1]
+    const last = (k * (k - 1)) / 2
+    const next = new Float64Array(last + 1)
+    let sum = 0
+    for (let j = 0; j <= last / 2; j++) {
+      sum += previous[j] ?? 0
+      if (j >= k) sum -= previous[j - k]
+      next[j] = next[last - j] = sum
+    }
+    counts.push(next)
+  }
+  const ways = counts[n]
+  const end = (ways.length - 1 - Math.abs(score)) / 2
+  let tail = 0,
+    total = 1
+  for (let i = 0; i <= end; i++) tail += ways[i]
+  for (let i = 2; i <= n; i++) total *= i
+  return Math.min(1, (2 * tail) / total)
+}
+
+/**
+ * Cache ordered indices, dense ranks and tie corrections for one nonconstant column.
+ * 为非常数列缓存排序索引、密集秩和并列校正量。
+ */
+export function kendallSample(values: number[]) {
+  vector(values, 2)
+  const n = values.length
+  const order = Uint32Array.from(values, (_, i) => i)
+  order.sort((i, j) => values[i] - values[j])
+  const rank = new Uint32Array(n)
+  let levels = 0,
+    pairs = 0,
+    triples = 0
+  for (let i = 0; i < n;) {
+    let j = i + 1
+    while (j < n && values[order[j]] === values[order[i]]) j++
+    const size = j - i
+    // Count ordered pairs and triples that are not entirely tied.
+    pairs += size * (n - size)
+    triples += size * (n - size) * (n + size - 3)
+    levels++
+    for (; i < j; i++) rank[order[i]] = levels
+  }
+  if (!pairs)
+    throw new RangeError(
+      tx(
+        'Kendall 相关需要两列数值均有变异。',
+        'Kendall correlation requires variation in both columns.',
+      ),
+    )
+  return { order, rank, levels, pairs, triples, tied: levels < n }
+}
+
+type Sample = ReturnType<typeof kendallSample>
+
+/**
+ * Compute Kendall’s τ-b on cached columns with the same pairs in the same order.
+ * 使用按相同行序配对的缓存列计算 Kendall 等级相关系数 τ-b。
+ */
+export function kendallRanks(x: Sample, y: Sample) {
+  const n = x.order.length
+  if (n !== y.order.length)
+    throw new RangeError(tx('各列行数须相同', 'Columns must have the same length'))
+  // Delay Fenwick tree updates until the entire block of ties in x has been queried.
+  const tree = new Uint32Array(y.levels + 1)
+  let score = 0
+  for (let i = 0; i < n;) {
+    let j = i
+    while (j < n && x.rank[x.order[j]] === x.rank[x.order[i]]) {
+      const r = y.rank[x.order[j++]]
+      score -= i
+      for (let t = r - 1; t > 0; t -= t & -t) score += tree[t]
+      for (let t = r; t > 0; t -= t & -t) score += tree[t]
+    }
+    for (; i < j; i++) for (let t = y.rank[x.order[i]]; t < tree.length; t += t & -t) tree[t]++
+  }
+  const tau = (2 * score) / Math.sqrt(x.pairs * y.pairs)
+  const exact = n < 50 && !x.tied && !y.tied
+  // Factoring the tie-corrected variance avoids subtracting nearly equal cubic sums.
+  const pairs = n * (n - 1)
+  const variance =
+    (x.pairs * y.pairs) / (2 * pairs) +
+    (n > 2 ? (x.triples * y.triples) / (9 * pairs * (n - 2)) : 0)
+  const p = exact ? exactP(n, score) : 2 * z2p(-Math.abs(score) / Math.sqrt(variance))
+  return { tau, p, exact }
+}
+
+/**
+ * Compute Kendall’s τ-b from at least two finite pairs with variation in both columns.
+ * The two-sided test is exact below 50 pairs without ties. Otherwise it uses a
+ * tie-adjusted normal approximation without continuity correction.
+ *
+ * 用至少两对有限数值计算 Kendall 等级相关系数 τ-b，两列均须有变异。
+ * 少于 50 对且没有并列值时做双侧精确检验，否则采用校正并列值的正态近似，不做连续性校正。
+ */
+export function kendall(x: number[], y: number[]) {
+  return kendallRanks(kendallSample(x), kendallSample(y))
+}
+
+/** Kendall coefficient and two-sided test. Kendall 相关系数与双侧检验。 */
+export type KendallResult = ReturnType<typeof kendall>

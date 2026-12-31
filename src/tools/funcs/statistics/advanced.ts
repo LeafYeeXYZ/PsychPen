@@ -86,6 +86,37 @@ export const additionalTools = [
     async (values, { rows }) => (await categorical()).signReport(rows, values),
   ),
   analysis(
+    Funcs.TWO_PROPORTIONS,
+    methods.TWO_PROPORTIONS,
+    '比较两个独立组的事件比例，event 填原始值。按组别升序，比例差为第一组减第二组。',
+    z.strictObject({
+      variable: column,
+      group: column,
+      event: column,
+      count,
+      correct: z.boolean().default(true),
+      ...exactOptions,
+    }),
+    (values) => ({
+      values,
+      numeric: values.count ? [values.count] : [],
+      groups: [values.variable, values.group],
+    }),
+    async (values, { rows }) =>
+      (await import('../../../lib/calculates/proportionReport')).proportionReport(rows, values),
+  ),
+  analysis(
+    Funcs.KENDALL,
+    methods.KENDALL,
+    '按完整行计算 Kendall τ-b 等级相关矩阵、双侧检验和可选多重比较校正。',
+    z.strictObject({
+      variables: z.array(column).min(2),
+      correction: z.enum(['none', ...adjustments]).default('none'),
+    }),
+    byVariables,
+    async (values, { rows }) => (await categorical()).kendallAnalysis(rows, values),
+  ),
+  analysis(
     Funcs.CROSS_TAB,
     methods.CROSS_TAB,
     '两个分类变量，输出期望频数、效应量，2×2 表附双侧 Fisher 精确检验。',

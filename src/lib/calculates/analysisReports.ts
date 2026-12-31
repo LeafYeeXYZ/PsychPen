@@ -1,6 +1,17 @@
 import { OneWayAnova, PeerAnova } from 'psychpen/anova'
 import { PearsonCorrTest, pearsonSample } from 'psychpen/correlation'
-import { max, mean, min, mode, quantile, range, std, sum, vari } from 'psychpen/descriptive'
+import {
+  extendedDescriptives,
+  max,
+  mean,
+  min,
+  mode,
+  quantile,
+  range,
+  std,
+  sum,
+  vari,
+} from 'psychpen/descriptive'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
@@ -10,7 +21,7 @@ import { adjust, correlationCorrections } from './adjust'
 import {
   metricLabels,
   type DescriptionOptions,
-  type Metric,
+  type metricKeys,
   type OneWayAnovaOptions,
   type PearsonOptions,
   type PeerAnovaOptions,
@@ -18,7 +29,7 @@ import {
 import { checkPairCount, numericColumns, splitGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
-const metrics: Record<Metric, (rows: number[]) => number | undefined> = {
+const metrics: Record<(typeof metricKeys)[number], (rows: number[]) => number | undefined> = {
   count: (rows) => rows.length,
   unique: (rows) => new Set(rows).size,
   total: sum,
@@ -35,9 +46,29 @@ const metrics: Record<Metric, (rows: number[]) => number | undefined> = {
   range,
 }
 
-function describeSample(sample: number[], statistic: Metric[]) {
+function describeSample(sample: number[], options: DescriptionOptions) {
   let sorted: number[] | undefined
-  return statistic.map((key) => {
+  let extended: ReturnType<typeof extendedDescriptives> | undefined
+  const extra = () =>
+    sample.length ? (extended ??= extendedDescriptives(sample, options)) : undefined
+  return options.statistic.flatMap<pub.Cell>((key) => {
+    switch (key) {
+      case 'percentiles':
+        return (options.percentiles ?? []).map((_, i) => pub.value(extra()?.percentiles[i]))
+      case 'percentileRanks':
+        return (options.scores ?? []).map((_, i) => pub.value(extra()?.percentileRanks[i]))
+      case 'ci': {
+        const ci = extra()?.ci
+        return ci ? pub.bounds(...ci, false) : '—'
+      }
+      case 'se':
+      case 'iqr':
+      case 'cv':
+      case 'mad':
+      case 'skewness':
+      case 'excess':
+        return pub.value(extra()?.[key])
+    }
     const values =
       key === 'median' || key === 'q1' || key === 'q2' || key === 'q3'
         ? (sorted ??= sample.toSorted((a, b) => a - b))
@@ -54,6 +85,24 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
   if (!statistic.length) throw new Error(tx('请选择描述统计量', 'Select statistics'))
   if (new Set(statistic).size !== statistic.length)
     throw new Error(tx('描述统计量有重复', 'Select each statistic once.'))
+  const { percentiles = [], scores = [], alpha = 0.05 } = options
+  if (statistic.includes('percentiles') && !percentiles.length)
+    throw new Error(tx('请指定百分位（0 到 100）', 'Specify percentile levels from 0 to 100.'))
+  if (statistic.includes('percentileRanks') && !scores.length)
+    throw new Error(tx('请指定计算百分等级的原始分数', 'Enter scores for percentile ranks.'))
+  const names = metricLabels()
+  const headers = statistic.flatMap((key) => {
+    if (key === 'percentiles') return percentiles.map((p) => 'P' + p)
+    if (key === 'percentileRanks')
+      return scores.map((score) => tx('≤ {0} 的比例 (%)', 'Percent ≤ {0}', score))
+    if (key === 'ci')
+      return tx(
+        '均值 {0}% 置信区间',
+        '{0}% CI for mean',
+        Number(((1 - alpha) * 100).toPrecision(12)),
+      )
+    return names[key]
+  })
   let summary: string
   let labels: string[]
   let samples: number[][]
@@ -99,14 +148,19 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
         ),
       ]
     : []
+  if (statistic.includes('cv'))
+    notes.push(
+      tx(
+        '变异系数为样本标准差除以均值，适用于有实际零点且均值为正的数据。',
+        'CV divides the sample SD by the mean. Use it for ratio scales with a positive mean.',
+      ),
+    )
+  if (statistic.includes('mad')) notes.push(tx('绝对离差中位数未作缩放。', 'MAD is unscaled.'))
   const result: pub.ResultTable = {
     id: 'summary',
     title: tx('描述统计结果', 'Descriptive statistics'),
-    headers: [
-      type === 'peer' ? tx('变量', 'Variable') : tx('组别', 'Group'),
-      ...statistic.map((k) => metricLabels()[k]),
-    ],
-    rows: samples.map((sample, i) => [labels[i], ...describeSample(sample, statistic)]),
+    headers: [type === 'peer' ? tx('变量', 'Variable') : tx('组别', 'Group'), ...headers],
+    rows: samples.map((sample, i) => [labels[i], ...describeSample(sample, options)]),
     sample:
       type === 'peer'
         ? summary

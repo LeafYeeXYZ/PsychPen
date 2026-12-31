@@ -6,6 +6,7 @@ import {
   chiSquare,
   goodnessOfFit,
 } from 'psychpen/categorical'
+import { kendallRanks, kendallSample } from 'psychpen/correlation'
 import { ranks, signTest, spearmanRanks } from 'psychpen/ranks'
 import type { Alternative } from 'psychpen/tests'
 
@@ -26,13 +27,34 @@ import { reportLabel } from './reportLabel'
 
 type RankOptions = { variables: string[]; correction?: Correction }
 
-export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'none' }: RankOptions) {
+export function spearmanAnalysis(rows: DataRow[], options: RankOptions) {
+  return rankCorrelation(rows, options, 'spearman')
+}
+
+export function kendallAnalysis(rows: DataRow[], options: RankOptions) {
+  return rankCorrelation(rows, options, 'kendall')
+}
+
+function rankCorrelation(
+  rows: DataRow[],
+  { variables, correction = 'none' }: RankOptions,
+  method: 'spearman' | 'kendall',
+) {
   if (variables.length < 2)
     throw new Error(tx('请至少选择两个变量', 'Select at least two variables.'))
   uniqueVariables(variables)
   checkPairCount(variables.length)
-  const columns = numericColumns(rows, variables).map(ranks)
-  const n = columns[0].values.length
+  const columns = numericColumns(rows, variables)
+  const n = columns[0].length
+  const kendall = method === 'kendall'
+  const symbol = kendall ? 'τ-b' : 'ρ'
+  const name = kendall ? 'Kendall τ-b' : 'Spearman'
+  const approximation = kendall
+    ? tx('正态近似', 'Normal approximation')
+    : tx('t 近似', 't approximation')
+  const samples = kendall
+    ? ({ kind: method, columns: columns.map(kendallSample) } as const)
+    : ({ kind: method, columns: columns.map(ranks) } as const)
   const matrix: pub.Cell[][] = variables.map((_, i) =>
     variables.map((_name, j) => (i === j ? '1' : '')),
   )
@@ -40,22 +62,27 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
   const ps: number[] = []
   for (let i = 0; i < columns.length; i++) {
     for (let j = i + 1; j < columns.length; j++) {
-      const { rho, p, exact } = spearmanRanks(columns[i], columns[j])
-      matrix[i][j] = matrix[j][i] = pub.value(rho)
+      const test =
+        samples.kind === 'kendall'
+          ? kendallRanks(samples.columns[i], samples.columns[j])
+          : spearmanRanks(samples.columns[i], samples.columns[j])
+      const { p, exact } = test
+      const coefficient = pub.value('tau' in test ? test.tau : test.rho)
+      matrix[i][j] = matrix[j][i] = coefficient
       ps.push(p)
       pairs.push([
         variables[i],
         variables[j],
-        pub.value(rho),
+        coefficient,
         pub.probability(p),
-        exact ? tx('精确置换', 'Exact permutation') : tx('t 近似', 't approximation'),
+        exact ? tx('精确置换', 'Exact permutation') : approximation,
       ])
     }
   }
   const headers = [
     tx('变量 A', 'Variable A'),
     tx('变量 B', 'Variable B'),
-    'ρ',
+    symbol,
     tx('双侧 p', 'Two-tailed p'),
     tx('检验方法', 'Test'),
   ]
@@ -64,7 +91,15 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
     adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   }
   const notes = []
-  if (columns.some((col) => col.tied)) notes.push(tx('并列值取平均秩。', 'Ties use average ranks.'))
+  if (samples.columns.some((col) => col.tied))
+    notes.push(
+      kendall
+        ? tx(
+            '有并列值的变量对采用并列校正的正态近似。',
+            'Pairs with ties use a tie-adjusted normal approximation.',
+          )
+        : tx('并列值取平均秩。', 'Ties use average ranks.'),
+    )
   if (correction === 'none' && pairs.length > 1)
     notes.push(tx('p 值未校正。', 'Unadjusted p values.'))
   const sample = {
@@ -77,20 +112,20 @@ export function spearmanAnalysis(rows: DataRow[], { variables, correction = 'non
     {
       ...sample,
       id: 'matrix',
-      title: tx('Spearman 等级相关矩阵', 'Spearman rank correlation matrix'),
-      headers: ['ρ', ...variables],
+      title: tx('{0} 等级相关矩阵', '{0} rank correlation matrix', name),
+      headers: [symbol, ...variables],
       rows: matrix.map((row, i) => [variables[i], ...row]),
     },
     {
       ...sample,
       id: 'pairs',
-      title: tx('Spearman 等级相关检验', 'Spearman rank correlation tests'),
+      title: tx('{0} 等级相关检验', '{0} rank correlation tests', name),
       headers,
       rows: pairs,
     },
   ]
   const report = [
-    tx('## Spearman 等级相关', '## Spearman rank correlation'),
+    tx('## {0} 等级相关', '## {0} rank correlation', name),
     (sampleSize(n, rows.length) + notes.join(tx('', ' '))).trimEnd(),
     ...tables.map((t) => pub.tableMarkdown(t)),
   ].join('\n\n')

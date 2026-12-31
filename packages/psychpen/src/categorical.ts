@@ -1,3 +1,8 @@
+export {
+  twoProportionTest,
+  type TwoProportionOptions,
+  type TwoProportionResult,
+} from './core/nonparam/proportions.ts'
 export { binomialTest, type BinomialTestResult } from './core/nonparam/binomial.ts'
 export * from './core/nonparam/mcnemar.ts'
 

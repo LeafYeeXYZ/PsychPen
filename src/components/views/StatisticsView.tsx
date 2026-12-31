@@ -38,6 +38,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.SHAPIRO]: lazy(() =>
     research().then((m) => ({ default: m.Shapiro })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.KENDALL]: lazy(() =>
+    import('../statistics/GroupAnalyses').then((m) => ({ default: m.Kendall })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.PARTIAL_CORRELATION]: lazy(() =>
     research().then((m) => ({ default: m.PartialCorrelation })),
   ),
@@ -67,6 +70,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   ),
   [STATISTICS_SUB_PAGES_LABELS.FREQUENCY]: lazy(() =>
     group().then((m) => ({ default: m.Frequency })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.TWO_PROPORTIONS]: lazy(() =>
+    import('../statistics/Proportions').then((m) => ({ default: m.Proportions })),
   ),
   [STATISTICS_SUB_PAGES_LABELS.CROSS_TAB]: lazy(() =>
     group().then((m) => ({ default: m.CrossTab })),

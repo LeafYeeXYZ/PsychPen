@@ -66,6 +66,7 @@ if __name__ == "__main__":
     for fn in [
         basic.counts,
         basic.tests,
+        basic.foundational,
         basic.normality,
         anova.tests,
         factorial.tests,

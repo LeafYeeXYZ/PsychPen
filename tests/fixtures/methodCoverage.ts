@@ -6,9 +6,10 @@ type Coverage = [benchmark: string | { reason: string }, api: Api, ...otherApis:
 
 // Use saved method IDs so a display-name change cannot silently drop coverage.
 export const methodCoverage: Record<Method, Coverage> = {
-  DESCRIPTION: ['Describe', 'describe'],
+  DESCRIPTION: ['Describe', 'describe', 'extendedDescriptives'],
   FREQUENCY: ['Frequency', 'frequencies', 'goodnessOfFit'],
   BINOMIAL: ['Binomial', 'binomialTest'],
+  TWO_PROPORTIONS: ['Proportions', 'twoProportionTest'],
   CROSS_TAB: ['Independence', 'chiSquare'],
   MCNEMAR: ['McNemar', 'mcnemar'],
   SHAPIRO: ['Shapiro', 'shapiroWilk'],
@@ -35,6 +36,7 @@ export const methodCoverage: Record<Method, Coverage> = {
   FRIEDMAN: ['Friedman', 'friedman'],
   PEARSON_CORRELATION_TEST: ['Pearson', 'pearson'],
   SPEARMAN: ['Spearman', 'spearman'],
+  KENDALL: ['Kendall', 'kendall'],
   PARTIAL_CORRELATION: ['Partial', 'partialCorrelation'],
   CORRELATION_DIFFERENCE: ['CompareR', 'compareCorrelations'],
   ONE_LINEAR_REGRESSION: ['SimpleOLS', 'linearRegression'],

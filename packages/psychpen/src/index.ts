@@ -14,6 +14,9 @@ export {
   manova,
 } from './anova.ts'
 export {
+  twoProportionTest,
+  type TwoProportionOptions,
+  type TwoProportionResult,
   binomialTest,
   type BinomialTestResult,
   frequencies,
@@ -21,8 +24,17 @@ export {
   chiSquare,
   mcnemar,
 } from './categorical.ts'
-export { pearson, spearman, partialCorrelation, compareCorrelations } from './correlation.ts'
 export {
+  kendall,
+  type KendallResult,
+  pearson,
+  spearman,
+  partialCorrelation,
+  compareCorrelations,
+} from './correlation.ts'
+export {
+  extendedDescriptives,
+  type ExtendedDescriptiveOptions,
   describe,
   kmeans1d,
   meanSummary,

@@ -292,6 +292,8 @@ models <- function() {
   words <- readSample("WordMemory")
   responses <- readSample("VerbAgg")
   binary <- table(responses$male, responses$yes)
+  events <- binary[,2]
+  totals <- rowSums(binary)
   trial <- readSample("Garcia")
   anxiety <- readSample("StressAnxiety")
   recall <- readSample("Friendly")
@@ -364,6 +366,13 @@ models <- function() {
       c(mean(q), sd(q), median(q), quantile(q,c(.25,.75)), range(q), length(counts),
         as.numeric(names(which.max(counts))))
     },
+    Extended = function() {
+      u <- x - mean(x)
+      scale <- sqrt(mean(u^2))
+      c(sd(x)/sqrt(length(x)), t.test(x)$conf.int, IQR(x), sd(x)/mean(x),
+        mad(x, constant=1), mean((u/scale)^3), mean((u/scale)^4)-3,
+        quantile(x, .9), 100*mean(x<=40))
+    },
     Box = function() {
       x <- responses$anger
       q <- quantile(x, c(.25, .5, .75))
@@ -392,6 +401,10 @@ models <- function() {
     Binomial = function() {
       fit <- binom.test(successes, length(x), p = .6)
       c(fit$estimate, fit$p.value, fit$conf.int)
+    },
+    Proportions = function() {
+      fit <- prop.test(events, totals)
+      c(fit$estimate[1] - fit$estimate[2], fit$statistic, fit$p.value, fit$conf.int)
     },
     McNemar = function() {
       test <- mcnemar.test(paired)
@@ -475,6 +488,10 @@ models <- function() {
     },
     Levene = function() fTest(oneway.test(abs(x - ave(x,g)) ~ g, var.equal = TRUE)),
     Pearson = function() pearson(s$SATV, s$SATQ),
+    Kendall = function() {
+      fit <- cor.test(x, m, method="kendall")
+      c(fit$estimate, fit$p.value)
+    },
     Spearman = function() spearman(s$SATV, s$SATQ),
     Partial = function() {
       fit <- lm(cbind(SATV, SATQ) ~ age + ACT, s)

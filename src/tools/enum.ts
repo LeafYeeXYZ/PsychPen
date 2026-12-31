@@ -12,6 +12,8 @@ export const Funcs = {
   CORRELATION_DIFFERENCE: 'correlation_difference',
   BINOMIAL: 'binomial_test',
   SIGN_TEST: 'sign_test',
+  KENDALL: 'kendall',
+  TWO_PROPORTIONS: 'two_proportions',
   MCNEMAR: 'mcnemar',
   KAPPA: 'kappa',
   ICC: 'icc',

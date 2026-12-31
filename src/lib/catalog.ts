@@ -6,6 +6,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   DESCRIPTION: '描述统计',
   FREQUENCY: '频数与 χ² 拟合优度检验',
   BINOMIAL: '精确二项检验',
+  TWO_PROPORTIONS: '两独立样本比例检验',
   CROSS_TAB: '交叉表与 χ² 独立性检验',
   MCNEMAR: 'McNemar 配对检验',
   SHAPIRO: 'Shapiro–Wilk 正态性检验',
@@ -32,6 +33,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   FRIEDMAN: 'Friedman 检验',
   PEARSON_CORRELATION_TEST: 'Pearson 相关检验',
   SPEARMAN: 'Spearman 等级相关',
+  KENDALL: 'Kendall τ-b 等级相关',
   PARTIAL_CORRELATION: '偏相关矩阵',
   CORRELATION_DIFFERENCE: '相关系数差异检验',
   ONE_LINEAR_REGRESSION: '一元线性回归',
@@ -68,7 +70,7 @@ export const catalog: Record<
     title: 'Descriptive statistics',
     group: '描述与频数',
     summary: '均值、标准差、分位数等',
-    aliases: 'descriptive',
+    aliases: 'descriptive IQR CV MAD 变异系数 四分位距 百分等级 百分位数 偏度 峰度 标准误',
     enSummary: 'Means, standard deviations and quantiles',
   },
   [labels.FREQUENCY]: {
@@ -84,6 +86,13 @@ export const catalog: Record<
     summary: '检验二分类结果中某一类的比例',
     aliases: '单样本比例检验 通过率 成功率 binom.test proportion',
     enSummary: 'Compare a binary event rate with a specified proportion',
+  },
+  [labels.TWO_PROPORTIONS]: {
+    title: 'Two-sample proportion test',
+    group: '描述与频数',
+    summary: '比较两组的事件比例并估计比例差',
+    enSummary: 'Compare event rates and estimate their difference',
+    aliases: '两比例检验 率差 独立组 prop.test two proportions',
   },
   [labels.CROSS_TAB]: {
     title: 'Crosstabs and χ² test of independence',
@@ -266,6 +275,13 @@ export const catalog: Record<
     summary: '按秩计算单调关联',
     aliases: '斯皮尔曼 秩相关 非参数',
     enSummary: 'Monotonic association between ranked values',
+  },
+  [labels.KENDALL]: {
+    title: 'Kendall’s τ-b rank correlation',
+    group: '相关分析',
+    summary: '按一致对和不一致对衡量等级关联',
+    enSummary: 'Measure ordinal association with ties',
+    aliases: '肯德尔 秩相关 tau b kendall tau-b',
   },
   [labels.PARTIAL_CORRELATION]: {
     title: 'Partial correlations',

@@ -6,15 +6,17 @@
 
 ### 描述统计与频数
 
-| 函数            | 用法                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------------- |
-| `describe`      | 汇总一列数据，得到样本量、均值、样本标准差和四分位数。                                                    |
-| `kmeans1d`      | 把一列数据分成 `k` 组，相同的值归入同一组。各组按均值升序编号，最小组号为 0。返回的组号与原数据逐项对应。 |
-| `frequencies`   | 按类别首次出现的顺序返回频数表（`Map`）。若指定权重，请用非负整数表示频数。                               |
-| `goodnessOfFit` | 用 Pearson χ² 检验各类别的实际频数是否符合预期比例。默认各类别比例相同，也可用正权重指定比例。            |
-| `binomialTest`  | 传入目标事件次数、总次数和假设比例（默认 0.5）。返回观测比例、精确 p 值和 Clopper–Pearson 区间。          |
-| `chiSquare`     | 检验列联表中两个变量是否独立。对于 2 × 2 表，`association` 还包含 φ 系数和 Fisher 精确检验的双侧 p 值。   |
-| `mcnemar`       | 比较配对的二分类结果。分别统计由 0 变为 1 和由 1 变为 0 的次数。两者均为零时返回 `null`。                 |
+| 函数                   | 用法                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `describe`             | 汇总一列数据，得到样本量、均值、样本标准差和四分位数。                                                                      |
+| `extendedDescriptives` | 按 `percentiles`（0–100）求分位数，按 `scores` 求百分等级。另给出均值标准误与 t 区间、IQR、CV、未缩放 MAD、偏度及超额峰度。 |
+| `kmeans1d`             | 把一列数据分成 `k` 组，相同的值归入同一组。各组按均值升序编号，最小组号为 0。返回的组号与原数据逐项对应。                   |
+| `frequencies`          | 按类别首次出现的顺序返回频数表（`Map`）。若指定权重，请用非负整数表示频数。                                                 |
+| `goodnessOfFit`        | 用 Pearson χ² 检验各类别的实际频数是否符合预期比例。默认各类别比例相同，也可用正权重指定比例。                              |
+| `binomialTest`         | 传入目标事件次数、总次数和假设比例（默认 0.5）。返回观测比例、精确 p 值和 Clopper–Pearson 区间。                            |
+| `twoProportionTest`    | 传入两组事件次数和两组总次数。比例差按第一组减第二组，默认做连续性校正。                                                    |
+| `chiSquare`            | 检验列联表中两个变量是否独立。对于 2 × 2 表，`association` 还包含 φ 系数和 Fisher 精确检验的双侧 p 值。                     |
+| `mcnemar`              | 比较配对的二分类结果。分别统计由 0 变为 1 和由 1 变为 0 的次数。两者均为零时返回 `null`。                                   |
 
 ### 正态性与方差齐性
 
@@ -43,8 +45,11 @@ t 检验用 `mu` 指定假设的均值或均值差，默认值为 0。显著性�
 | `friedman`         | 在每名被试内排序，比较不同条件。每个条件传入一列数据。                                         |
 
 ```ts
-import { binomialTest, signTest } from 'psychpen'
+import { binomialTest, signTest, twoProportionTest, kendall, extendedDescriptives } from 'psychpen'
 
+const summary = extendedDescriptives([1, 2, 2, 5], { percentiles: [10, 90], scores: [2] })
+const association = kendall([1, 2, 2, 4], [1, 3, 2, 4])
+const rates = twoProportionTest([18, 11], [24, 25])
 const passRate = binomialTest(18, 24, 0.6, 'greater')
 const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
 ```
@@ -90,6 +95,7 @@ const mixed = await factorialRepeatedMeasuresAnova(
 | --------------------- | ------------------------------------------------------------------------------------------------- |
 | `pearson`             | 至少传入三对数据，得到 Pearson 相关系数 `r` 和双侧 p 值。Fisher 置信区间至少需要四对数据。        |
 | `spearman`            | 计算 Spearman 秩相关系数 `rho` 和双侧 p 值。并列值取平均秩。                                      |
+| `kendall`             | 用至少两对观测计算 Kendall τ-b。无并列且少于 50 对时返回精确双侧 p 值。                           |
 | `partialCorrelation`  | 计算控制一个或多个变量后的偏相关。每个控制变量占一列。                                            |
 | `compareCorrelations` | 用 Fisher z 变换比较两个独立组的相关系数。每组传入两列配对数据，差值为第一组的 r 减去第二组的 r。 |
 

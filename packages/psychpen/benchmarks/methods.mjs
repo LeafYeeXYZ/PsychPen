@@ -7,6 +7,7 @@ export const groups = [
     'Descriptives & counts',
     [
       ['Describe', '描述统计', 'Descriptive statistics'],
+      ['Extended', '扩展描述统计', 'Extended descriptives'],
       ['Box', '箱线图', 'Box plot'],
       ['QQ', '正态 Q–Q 图', 'Normal Q–Q plot'],
       ['KMeans', '一维 K-means', '1D K-means'],
@@ -14,6 +15,7 @@ export const groups = [
       ['Independence', '独立性检验', 'Independence'],
       ['Fisher', 'Fisher 精确检验', 'Fisher’s exact test'],
       ['Binomial', '精确二项检验', 'Exact binomial test'],
+      ['Proportions', '两独立样本比例检验', 'Two proportions'],
       ['McNemar', 'McNemar 检验', 'McNemar’s test'],
     ],
   ],
@@ -63,6 +65,7 @@ export const groups = [
     [
       ['Pearson', 'Pearson 相关', 'Pearson'],
       ['PearsonLarge', 'Pearson 相关', 'Pearson'],
+      ['Kendall', 'Kendall 等级相关', 'Kendall’s τ-b'],
       ['Spearman', 'Spearman 相关', 'Spearman'],
       ['SpearmanLarge', 'Spearman 相关', 'Spearman'],
       ['Partial', '偏相关', 'Partial correlation'],

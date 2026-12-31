@@ -16,7 +16,19 @@ export const metricKeys = [
   'max',
   'range',
 ] as const
-export type Metric = (typeof metricKeys)[number]
+export const descriptionKeys = [
+  ...metricKeys,
+  'se',
+  'ci',
+  'iqr',
+  'cv',
+  'mad',
+  'skewness',
+  'excess',
+  'percentiles',
+  'percentileRanks',
+] as const
+export type Metric = (typeof descriptionKeys)[number]
 export const metricLabels = (tr: Translate = tx): Record<Metric, string> => ({
   count: tr('有效值数', 'Valid n'),
   unique: tr('唯一值数', 'Distinct values'),
@@ -32,6 +44,15 @@ export const metricLabels = (tr: Translate = tx): Record<Metric, string> => ({
   min: tr('最小值', 'Minimum'),
   max: tr('最大值', 'Maximum'),
   range: tr('极差', 'Range'),
+  se: tr('均值标准误', 'SE of the mean'),
+  ci: tr('均值置信区间', 'Mean confidence interval'),
+  iqr: tr('四分位距', 'Interquartile range'),
+  cv: tr('变异系数', 'Coefficient of variation'),
+  mad: tr('绝对离差中位数', 'Median absolute deviation'),
+  skewness: tr('偏度', 'Skewness'),
+  excess: tr('超额峰度', 'Excess kurtosis'),
+  percentiles: tr('自定义百分位数', 'Custom percentiles'),
+  percentileRanks: tr('百分等级', 'Percentile ranks'),
 })
 
 export const postHocKeys = ['Scheffe', 'Bonferroni', 'Tukey'] as const
@@ -58,7 +79,7 @@ export const regressionLabels = (tr: Translate = tx): Record<RegressionMethod, s
   sequence: tr('序列回归 (分层回归)', 'Sequential entry'),
 })
 
-export type DescriptionOptions = {
+export type DescriptionOptions = import('psychpen/descriptive').ExtendedDescriptiveOptions & {
   type: 'peer' | 'independent'
   variable?: string
   group?: string

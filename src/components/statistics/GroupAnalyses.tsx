@@ -11,6 +11,7 @@ import {
   signReport,
   crossReport,
   frequencyReport,
+  kendallAnalysis,
   spearmanAnalysis,
 } from '../../lib/calculates/categoricalReports'
 import {
@@ -27,16 +28,29 @@ import { TestDirection } from '../widgets/TestInputs'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function Spearman() {
+  return <RankCorrelation kendall={false} />
+}
+export function Kendall() {
+  return <RankCorrelation kendall />
+}
+function RankCorrelation({ kendall }: { kendall: boolean }) {
   const tr = useText()
 
   return (
     <AnalysisForm
-      calculate={spearmanAnalysis}
+      calculate={kendall ? kendallAnalysis : spearmanAnalysis}
       defaults={{ correction: 'none' }}
-      note={tr(
-        '至少选两列。等级请按顺序编码为数值，并列值使用平均秩',
-        'Select at least two columns. Use numeric codes in rank order. Ties receive average ranks',
-      )}
+      note={
+        kendall
+          ? tr(
+              '至少选两列，按等级顺序编码。τ-b 会校正并列值。',
+              'Choose at least two columns coded in rank order. τ-b adjusts for ties.',
+            )
+          : tr(
+              '至少选两列。等级请按顺序编码为数值，并列值使用平均秩',
+              'Select at least two columns. Use numeric codes in rank order. Ties receive average ranks',
+            )
+      }
     >
       <VariableField name="variables" label={tr('变量', 'Variable')} multiple />
       <Choice
@@ -48,7 +62,7 @@ export function Spearman() {
   )
 }
 
-function Counts() {
+export function Counts() {
   const tr = useText()
 
   return (
@@ -165,7 +179,7 @@ export function Frequency() {
   )
 }
 
-function TargetEvent() {
+export function TargetEvent() {
   const tr = useText()
   const id = useId()
   const variable = useWatch<string>('variable')

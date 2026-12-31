@@ -65,6 +65,8 @@ const examples: Record<MethodId, object> = {
   CORRELATION_DIFFERENCE: { x: 'x', y: 'y', group: 'g' },
   BINOMIAL: { variable: 'g', event: '1', proportion: 0.4 },
   SIGN_TEST: pair,
+  KENDALL: pair,
+  TWO_PROPORTIONS: { variable: 'g', group: 't', event: '1' },
   MCNEMAR: pair,
   KAPPA: pair,
   ICC: pair,

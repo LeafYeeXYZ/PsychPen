@@ -1,5 +1,8 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import {
+  twoProportionTest,
+  kendall,
+  extendedDescriptives,
   signTest,
   binomialTest,
   factorialAnova,
@@ -24,6 +27,11 @@ import {
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { cfa, sem } from 'psychpen/sem'
 
+export const foundations = [
+  twoProportionTest([5, 2], [10, 10]).difference,
+  kendall([1, 2, 3], [3, 2, 1]).tau,
+  extendedDescriptives([1, 2, 3]).iqr,
+]
 export const exactTests = [binomialTest(0, 4).p, signTest([3, 4, 5, 6], 2).test?.p]
 
 export async function factorialModels() {

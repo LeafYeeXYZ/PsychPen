@@ -15,7 +15,22 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: {
       variables: ['Attention', 'Verbal', 'Visual'],
-      statistic: ['count', 'mean', 'std', 'min', 'max'],
+      statistic: [
+        'count',
+        'mean',
+        'se',
+        'ci',
+        'iqr',
+        'cv',
+        'mad',
+        'skewness',
+        'excess',
+        'percentiles',
+        'percentileRanks',
+      ],
+      alpha: 0.05,
+      percentiles: [10, 90],
+      scores: [8, 12],
     },
   },
   [labels.FREQUENCY]: {
@@ -25,6 +40,10 @@ export const methodCases = {
   [labels.BINOMIAL]: {
     sample: 'NeuroCog',
     parameters: { variable: 'Sex', event: 'Male', proportion: 0.6 },
+  },
+  [labels.TWO_PROPORTIONS]: {
+    sample: 'ADHD_df',
+    parameters: { variable: 'distract', event: '1', group: 'group' },
   },
   [labels.CROSS_TAB]: {
     sample: 'NeuroCog',
@@ -145,6 +164,10 @@ export const methodCases = {
   [labels.SPEARMAN]: {
     sample: 'NeuroCog',
     parameters: { variables: ['Attention', 'Verbal', 'Visual'], correction: 'holm' },
+  },
+  [labels.KENDALL]: {
+    sample: 'NeuroCog',
+    parameters: { variables: ['Speed', 'Attention', 'Memory'], correction: 'holm' },
   },
   [labels.PARTIAL_CORRELATION]: {
     sample: 'NeuroCog',

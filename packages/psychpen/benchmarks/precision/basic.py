@@ -224,6 +224,45 @@ def tests():
     record("CompareR", [r, s, r - s, z, normalp(z)], ["p"])
 
 
+def foundational():
+    _, _, x, y, *_ = sample("NeuroCog")
+    n = len(x)
+    mu, sd = mean(x), mp.sqrt(var(x))
+    se = sd / mp.sqrt(n)
+    margin = tcrit(n - 1) * se
+    center = quantile(x, ".5")
+    scale = mp.sqrt(ss(x) / n)
+    record("Extended", [
+        se, mu - margin, mu + margin, quantile(x, ".75") - quantile(x, ".25"),
+        sd / mu, quantile([abs(t-center) for t in x], ".5"),
+        mean([((t-mu)/scale)**3 for t in x]), mean([((t-mu)/scale)**4 for t in x])-3,
+        quantile(x, ".9"), 100 * mp.mpf(sum(t <= 40 for t in x)) / n,
+    ], ["lower", "upper"])
+
+    # Count concordance directly, independent of the rank tree.
+    score = sum(mp.sign((x[i]-x[j])*(y[i]-y[j])) for i, j in combinations(range(n), 2))
+    def terms(col):
+        sizes = Counter(col).values()
+        return [sum(t*(t-1)*fn(t) for t in sizes) for fn in (lambda t: 1, lambda t: 2*t+5, lambda t: t-2)]
+    a, b, c = terms(x)
+    d, e, f = terms(y)
+    pairs = mp.mpf(n*(n-1))
+    tau = 2 * score / mp.sqrt((pairs-a)*(pairs-d))
+    variance = (pairs*(2*n+5)-b-e)/18 + a*d/(2*pairs) + c*f/(9*pairs*(n-2))
+    record("Kendall", [tau, normalp(score / mp.sqrt(variance))], ["p"])
+
+    male, yes, _ = sample("VerbAgg")
+    groups = [[t for t, g in zip(yes, male) if g == level] for level in (0, 1)]
+    n, m = map(mp.mpf, map(len, groups))
+    u, v = map(mean, groups)
+    delta = u - v
+    correction = min(abs(delta), (1/n + 1/m)/2)
+    pooled = mean(yes)
+    stat = (abs(delta)-correction)**2 / (pooled*(1-pooled)*(1/n+1/m))
+    margin = correction + zcrit()*mp.sqrt(u*(1-u)/n + v*(1-v)/m)
+    record("Proportions", [delta, stat, chi(stat, 1), delta-margin, delta+margin], ["p","lower","upper"])
+
+
 def normality():
     # Evaluate the specified large-sample approximations, not exact null probabilities.
     # Royston AS R94, as in R stats swilk.c. Coefficients are decimal inputs.

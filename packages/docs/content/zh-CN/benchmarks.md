@@ -2,11 +2,11 @@
 
 # 统计性能与数值精度
 
-在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **83 组测试中均快于 R**，中位加速 **21.6 倍**。在有 webR 对照的 81 组测试中，PsychPen 均快于 webR，中位加速 **116 倍**。
+在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **86 组测试中均快于 R**，中位加速 **21.3 倍**。在有 webR 对照的 84 组测试中，PsychPen 均快于 webR，中位加速 **115 倍**。
 
-PsychPen 在 **83 组测试中的 2,213 项结果全部通过**。R 在默认设置下有 **64 组**全部通过，[调整设置](#r-的调整设置)后有 **65 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**85.09%** 和 **86.62%**。
+PsychPen 在 **86 组测试中的 2,230 项结果全部通过**。R 在默认设置下有 **67 组**全部通过，[调整设置](#r-的调整设置)后有 **68 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**85.61%** 和 **87.09%**。
 
-[前 81 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
+[前 84 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
 
 ## 计算速度
 
@@ -26,27 +26,27 @@ PsychPen 在 **83 组测试中的 2,213 项结果全部通过**。R 在默认设
 
 ## 数值精度与 R 对照
 
-计划核验的 2,213 项结果均有独立参考值，双方的统计定义一致。每项都符合[误差上限](development.md#数值精度与性能)，该组才算通过。先用各组的通过项数除以该组总项数，再对 83 个未经舍入的比例取算术平均。每组权重相同。
+计划核验的 2,230 项结果均有独立参考值，双方的统计定义一致。每项都符合[误差上限](development.md#数值精度与性能)，该组才算通过。先用各组的通过项数除以该组总项数，再对 86 个未经舍入的比例取算术平均。每组权重相同。
 
 计数、样本量、整数自由度和确定的离散选择须完全一致。所有连续统计量的误差上限均为 10⁻¹²。
 
-[各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 2,213 项，R 默认设置下通过 1,732 项，调整后通过 1,772 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
+[各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)列出通过项数、最大标准化误差和超限字段。按项计，PsychPen 通过 2,230 项，R 默认设置下通过 1,749 项，调整后通过 1,789 项。例如，sleepstudy 随机斜率模型共 31 项，R 默认设置下通过 13 项，调整后全部通过。
 
-共核验 809 项主要结果和 1,404 项扩展结果。前 81 组包含[计时脚本选取的 714 项](../../../psychpen/benchmarks/cases.mjs)和[另行提取的 1,309 项](../../../psychpen/benchmarks/results/package-expanded.csv)。[BIG5](../../../psychpen/benchmarks/results/big5-precision.csv) 两组各项按 `section` 区分，主要结果和扩展结果各 95 项。扩展结果包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，重复字段和对称矩阵的镜像元素只计一次。
+共核验 826 项主要结果和 1,404 项扩展结果。前 84 组包含[计时脚本选取的 731 项](../../../psychpen/benchmarks/cases.mjs)和[另行提取的 1,309 项](../../../psychpen/benchmarks/results/package-expanded.csv)。[BIG5](../../../psychpen/benchmarks/results/big5-precision.csv) 两组各项按 `section` 区分，主要结果和扩展结果各 95 项。扩展结果包括标准误、区间端点、简单效应、两两比较和诊断指标等。区间上下限各计一项，重复字段和对称矩阵的镜像元素只计一次。
 
 扩展结果中，`rSource` 标明 R 的结果来源。`output` 表示模型或标准汇总直接返回的值，`formula` 表示用原始数据或拟合参数按[公式计算](../../../psychpen/benchmarks/expanded/expanded.R)的值。`adjustedR` 留空时沿用默认结果。[独立参考值](../../../psychpen/benchmarks/expanded/reference.py)与计时部分采用相同的复核标准。
 
-### 计时脚本中的 809 项结果
+### 计时脚本中的 826 项结果
 
-PsychPen 通过全部 809 项，R 默认设置下通过 539 项（66.63%），调整后通过 556 项（68.73%）。逐项参考值和误差见[前 81 组](../../../psychpen/benchmarks/results/package-precision.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)。
+PsychPen 通过全部 826 项，R 默认设置下通过 556 项（67.31%），调整后通过 573 项（69.37%）。逐项参考值和误差见[前 84 组](../../../psychpen/benchmarks/results/package-precision.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)。
 
-**计算精度**以独立参考值为准。对同一统计量，PsychPen 和 R 采用[相同的误差上限](development.md#数值精度与性能)。参考值包括 414 项直接计算值和 395 项高精度数值解。
+**计算精度**以独立参考值为准。对同一统计量，PsychPen 和 R 采用[相同的误差上限](development.md#数值精度与性能)。参考值包括 425 项直接计算值和 401 项高精度数值解。
 
-**与 R 的一致程度**用双方默认结果的绝对差衡量。598 项（73.92%）相差不超过 10⁻⁸。相差超过 10⁻⁶ 的 39 项中，PsychPen 均更接近独立参考值。
+**与 R 的一致程度**用双方默认结果的绝对差衡量。615 项（74.46%）相差不超过 10⁻⁸。相差超过 10⁻⁶ 的 39 项中，PsychPen 均更接近独立参考值。
 
-下表按统计方法和统计量将 809 项结果合并为 382 行。前两列数值是 PsychPen 相对独立参考值的绝对误差，后两列是 PsychPen 与 R 的绝对差。**每列分别取最大值**，保留原单位，最后再舍入。各列最大值可能来自不同参数、题目或数据集。横线表示该列不适用或未调整 R 设置，0 表示数值相等。
+下表按统计方法和统计量将 826 项结果合并为 399 行。前两列数值是 PsychPen 相对独立参考值的绝对误差，后两列是 PsychPen 与 R 的绝对差。**每列分别取最大值**，保留原单位，最后再舍入。各列最大值可能来自不同参数、题目或数据集。横线表示该列不适用或未调整 R 设置，0 表示数值相等。
 
-[前 81 组默认结果](../../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 逐项结果](../../../psychpen/benchmarks/results/big5-precision.csv) · [独立参考值的计算方法](#独立参考值)
+[前 84 组默认结果](../../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 逐项结果](../../../psychpen/benchmarks/results/big5-precision.csv) · [独立参考值的计算方法](#独立参考值)
 
 | 统计方法                   | 统计量              | 与直接计算值之差 | 与高精度数值解之差 | 与 R（默认）之差 |       与 R（调整后）之差 |
 | -------------------------- | ------------------- | ---------------: | -----------------: | ---------------: | -----------------------: |
@@ -59,6 +59,16 @@ PsychPen 通过全部 809 项，R 默认设置下通过 539 项（66.63%），�
 | 描述统计                   | 最大值              |                0 |                  – |                0 |                        – |
 | 描述统计                   | 不同取值数          |                0 |                  – |                0 |                        – |
 | 描述统计                   | 众数                |                0 |                  – |                0 |                        – |
+| 扩展描述统计               | 标准误              |     4.39 × 10⁻¹⁷ |                  – |     2.22 × 10⁻¹⁶ |                        – |
+| 扩展描述统计               | 区间下限            |                – |       3.27 × 10⁻¹⁵ |     7.11 × 10⁻¹⁵ |                        – |
+| 扩展描述统计               | 区间上限            |                – |       2.45 × 10⁻¹⁵ |     7.11 × 10⁻¹⁵ |                        – |
+| 扩展描述统计               | 四分位距            |                0 |                  – |                0 |                        – |
+| 扩展描述统计               | 变异系数            |     1.26 × 10⁻¹⁷ |                  – |     5.55 × 10⁻¹⁷ |                        – |
+| 扩展描述统计               | 绝对离差中位数      |                0 |                  – |                0 |                        – |
+| 扩展描述统计               | 偏度                |     1.48 × 10⁻¹⁵ |                  – |     3.66 × 10⁻¹⁵ |                        – |
+| 扩展描述统计               | 超额峰度            |     2.46 × 10⁻¹⁵ |                  – |     6.22 × 10⁻¹⁵ |                        – |
+| 扩展描述统计               | 第 90 百分位数      |                0 |                  – |                0 |                        – |
+| 扩展描述统计               | 40 分的百分等级     |     1.82 × 10⁻¹⁵ |                  – |                0 |                        – |
 | 箱线图                     | 下须                |                0 |                  – |                0 |                        – |
 | 箱线图                     | Q1                  |                0 |                  – |                0 |                        – |
 | 箱线图                     | 中位数              |                0 |                  – |                0 |                        – |
@@ -82,6 +92,11 @@ PsychPen 通过全部 809 项，R 默认设置下通过 539 项（66.63%），�
 | 精确二项检验               | p                   |     1.92 × 10⁻¹⁶ |                  – |     1.11 × 10⁻¹⁶ |                        – |
 | 精确二项检验               | 区间下限            |                – |       4.25 × 10⁻¹⁷ |                0 |                        – |
 | 精确二项检验               | 区间上限            |                – |       7.94 × 10⁻¹⁷ |                0 |                        – |
+| 两独立样本比例检验         | 比例差              |     9.67 × 10⁻¹⁹ |                  – |     5.55 × 10⁻¹⁷ |                        – |
+| 两独立样本比例检验         | χ²                  |     5.83 × 10⁻¹⁸ |                  – |     1.39 × 10⁻¹⁷ |                        – |
+| 两独立样本比例检验         | p                   |                – |       1.17 × 10⁻¹⁶ |     1.11 × 10⁻¹⁶ |                        – |
+| 两独立样本比例检验         | 区间下限            |                – |       1.29 × 10⁻¹⁷ |                0 |                        – |
+| 两独立样本比例检验         | 区间上限            |                – |       1.48 × 10⁻¹⁷ |     1.11 × 10⁻¹⁶ |                        – |
 | McNemar 检验               | χ²                  |     9.69 × 10⁻¹⁶ |                  – |                0 |                        – |
 | McNemar 检验               | p                   |                – |       2.85 × 10⁻²¹ |     3.39 × 10⁻²⁰ |                        – |
 | McNemar 检验               | 精确 p              |     6.78 × 10⁻²¹ |                  – |     3.39 × 10⁻²¹ |                        – |
@@ -193,6 +208,8 @@ PsychPen 通过全部 809 项，R 默认设置下通过 539 项（66.63%），�
 | Pearson 相关               | p                   |                – |       3.21 × 10⁻⁹⁵ |     5.02 × 10⁻⁹⁵ |                        – |
 | Pearson 相关               | 区间下限            |                – |       2.57 × 10⁻¹⁶ |     2.07 × 10⁻¹⁴ |                        – |
 | Pearson 相关               | 区间上限            |                – |       6.98 × 10⁻¹⁷ |     2.04 × 10⁻¹⁴ |                        – |
+| Kendall 等级相关           | τ-b                 |     8.91 × 10⁻¹⁸ |                  – |                0 |                        – |
+| Kendall 等级相关           | p                   |                – |       7.77 × 10⁻⁴¹ |     3.44 × 10⁻⁴⁰ |                        – |
 | Spearman 相关              | ρ                   |      1.9 × 10⁻¹⁷ |                  – |     5.55 × 10⁻¹⁷ |                        – |
 | Spearman 相关              | p                   |                – |       4.75 × 10⁻⁸⁵ |     1.11 × 10⁻⁸⁴ |                        – |
 | 偏相关                     | r                   |     6.92 × 10⁻¹⁷ |                  – |     1.67 × 10⁻¹⁶ |                        – |
@@ -435,7 +452,7 @@ PsychPen 通过全部 809 项，R 默认设置下通过 539 项（66.63%），�
 
 ### R 的调整设置
 
-按[前 81 组](../../../psychpen/benchmarks/precision/adjusted.R)和 [BIG5](../../../psychpen/benchmarks/precision/big5.R) 的调整设置重新拟合 9 组模型。2,213 项中有 367 项取自调整后的运行，另 1,846 项沿用默认值。809 项主要结果中有 145 项取自调整后的运行，达标数由 16 项增至 33 项，其余 664 项沿用默认值。
+按[前 84 组](../../../psychpen/benchmarks/precision/adjusted.R)和 [BIG5](../../../psychpen/benchmarks/precision/big5.R) 的调整设置重新拟合 9 组模型。2,230 项中有 367 项取自调整后的运行，另 1,863 项沿用默认值。826 项主要结果中有 145 项取自调整后的运行，达标数由 16 项增至 33 项，其余 681 项沿用默认值。
 
 - <sup>a</sup> 二元 Logistic 用 `stats::glm`，设置 `glm.control(epsilon = 1e-14)`。
 - <sup>b</sup> 有序 Logistic 用 `MASS::polr`，设置 `control = list(reltol = 1e-12)`。
@@ -523,7 +540,7 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 ### 多因子 EFA
 
-4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于上述 2,213 项精度测试。
+4 个公开数据集的 105 组解均达到 10⁻¹² 的[误差上限](development.md#数值精度与性能)。Pearson 相关下的最大误差为 1.75 × 10⁻¹³，多分相关下为 3.75 × 10⁻¹³。这项核验独立于上述 2,230 项精度测试。
 
 | 数据            | 完整记录 | 题数 | 因子数 | Pearson 最大误差 | 多分相关最大误差 |
 | --------------- | -------: | ---: | -----: | ---------------: | ---------------: |
@@ -539,13 +556,14 @@ R 用 `stats::factanal` 估计 ML 载荷，用 `stats::optim` 的 L-BFGS-B 算�
 
 ## 全部结果
 
-N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 809 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
+N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。ΔR 只统计计时脚本中的 826 项结果，表示各组中 PsychPen 与 R 默认结果的最大绝对差。0 表示该组所选统计量的结果均相同。
 
-每项差值保留原统计量的单位。[前 81 组](../../../psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
+每项差值保留原统计量的单位。[前 84 组](../../../psychpen/benchmarks/results/package-accuracy.csv)和 [BIG5 两组](../../../psychpen/benchmarks/results/big5-precision.csv)可查到对应的统计量和两边的原值。表中横线表示未测试 webR。
 
 | 方法 · 数据集                       |      N | 相对 R | 相对 webR |           ΔR |
 | ----------------------------------- | -----: | -----: | --------: | -----------: |
 | 描述统计 · Vocab                    | 30,351 |    43× |      113× | 2.98 × 10⁻¹⁴ |
+| 扩展描述统计 · NeuroCog             |    242 |  14.3× |      101× | 7.11 × 10⁻¹⁵ |
 | 箱线图 · VerbAgg                    |    316 |  26.8× |      175× |            0 |
 | 正态 Q–Q 图 · VerbAgg               |    316 |  13.8× |     78.1× |    4 × 10⁻¹⁵ |
 | 一维 K-means · Vocab                | 30,351 |  7.18× |     40.5× |            0 |
@@ -553,6 +571,7 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 | 独立性检验 · NeuroCog               |    242 |    58× |      313× |    5 × 10⁻¹⁶ |
 | Fisher 精确检验 · VerbAgg           |    316 |   295× |     1940× | 2.22 × 10⁻¹⁶ |
 | 精确二项检验 · NeuroCog             |    242 |  11.8× |     61.8× | 1.11 × 10⁻¹⁶ |
+| 两独立样本比例检验 · VerbAgg        |    316 |   216× |     1220× | 1.11 × 10⁻¹⁶ |
 | McNemar 检验 · schizophrenia2       |     38 |   345× |     1760× | 3.39 × 10⁻²⁰ |
 | 单样本 t 检验 · sat.act             |    687 |  14.9× |      116× | 2.84 × 10⁻¹⁴ |
 | 独立样本 t 检验 · NeuroCog          |    242 |  19.8× |      136× | 3.02 × 10⁻¹⁴ |
@@ -584,6 +603,7 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 | Holm 与 BH 校正 · Friendly          |     30 |  48.7× |      332× | 6.94 × 10⁻¹⁶ |
 | Pearson 相关 · sat.act              |    687 |  19.4× |      154× | 3.55 × 10⁻¹⁵ |
 | Pearson 相关 · Vocab                | 30,351 |  4.39× |     72.5× |  5.3 × 10⁻¹² |
+| Kendall 等级相关 · NeuroCog         |    242 |  6.94× |     45.5× | 3.44 × 10⁻⁴⁰ |
 | Spearman 相关 · sat.act             |    687 |  5.91× |     31.8× | 1.11 × 10⁻⁸⁴ |
 | Spearman 相关 · Vocab               | 30,351 |  14.3× |     33.1× | 5.55 × 10⁻¹⁷ |
 | 偏相关 · sat.act                    |    687 |  7.22× |     36.9× | 7.11 × 10⁻¹⁵ |
@@ -648,7 +668,7 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 - [carData · Friendly](https://vincentarelbundock.github.io/Rdatasets/doc/carData/Friendly.html) 比较三种呈现条件下正确回忆的词数。事后比较用 Tukey HSD 和 Games–Howell，另对三次 Welch 检验做 Holm 和 BH 校正。
 - [heplots · MockJury](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/MockJury.html) 用双因素方差分析比较不同外貌条件和案件类型下的建议刑期。
 - [Stat2Data · WordMemory](https://vincentarelbundock.github.io/Rdatasets/doc/Stat2Data/WordMemory.html) 取 10 名被试对常见和罕见抽象词的回忆率，剔除一对零差值后做符号检验和精确 Wilcoxon 符号秩检验。重复测量方差分析按被试配对全部四个条件，检验抽象性、词频及其交互作用。
-- [lme4 · VerbAgg](https://vincentarelbundock.github.io/Rdatasets/doc/lme4/VerbAgg.html) 每人只取 S1WantCurse 一题。按性别和二分类作答做 Fisher 精确检验，特质愤怒得分用于箱线图和正态 Q–Q 图。
+- [lme4 · VerbAgg](https://vincentarelbundock.github.io/Rdatasets/doc/lme4/VerbAgg.html) 每人只取 S1WantCurse 一题。按性别和二分类作答做 Fisher 精确检验，并比较女性与男性回答 Y 的比例，特质愤怒得分用于箱线图和正态 Q–Q 图。
 - [psych · Garcia](https://vincentarelbundock.github.io/Rdatasets/doc/psych/Garcia.html) 用是否抗议（prot2）预测反应恰当性评分（respappr），再预测好感度（liking）。性别歧视知觉（sexism）调节第一段路径。
 - [betareg · StressAnxiety](https://vincentarelbundock.github.io/Rdatasets/doc/betareg/StressAnxiety.html) 在数据集提供的变换尺度上，用压力及其平方预测焦虑。
 - [lme4 · sleepstudy](https://lme4.github.io/lme4/reference/sleepstudy.html) 使用 18 名被试各 10 天的反应时，共 180 条记录。天数为固定效应，允许随机截距和随机斜率相关。
@@ -657,7 +677,7 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 ### 认知与临床研究
 
 - [heplots · AddHealth](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/AddHealth.html) 比较七至十二年级学生情绪低落和难以放松的频率，多元检验取 Pillai 迹。
-- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) 按诊断组比较加工速度。精确二项检验比较男性比例与假设值 0.6。两组检验和 ROC 曲线将两个患者组合并，对照组编码为 1。Logistic 回归以速度和年龄为预测变量。中介及路径分析依次使用速度、注意和记忆，言语成绩作为第二个中介或调节变量。潜在剖面分析使用这四个标准化指标，拟合两类等方差、类内协方差为零的模型，各用 5 个起点。
+- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) 按诊断组比较加工速度。扩展描述统计包含加工速度的第 90 百分位数和 40 分的百分等级，Kendall τ-b 检验加工速度与注意的关联。精确二项检验比较男性比例与假设值 0.6。两组检验和 ROC 曲线将两个患者组合并，对照组编码为 1。Logistic 回归以速度和年龄为预测变量。中介及路径分析依次使用速度、注意和记忆，言语成绩作为第二个中介或调节变量。潜在剖面分析使用这四个标准化指标，拟合两类等方差、类内协方差为零的模型，各用 5 个起点。
 - [MASS · anorexia](https://vincentarelbundock.github.io/Rdatasets/doc/MASS/anorexia.html) 比较三个治疗组的前后测体重。协方差分析以基线体重为协变量。
 - [HSAUR · schizophrenia2](https://vincentarelbundock.github.io/Rdatasets/doc/HSAUR/schizophrenia2.html) 取 44 人中基线和第 10 个月均记录思维障碍状态的 38 人，核对 McNemar 检验和 Cohen’s κ。
 
@@ -672,13 +692,13 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 
 ### 计时
 
-Apple M3，macOS 27.3.1，arm64。前 81 组的 PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 中运行。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
+Apple M3，macOS 27.3.1，arm64。前 84 组的 PsychPen 和 webR 0.6.1 在 Node.js 26.15.1 中运行。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
 
-前 81 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别对 R 的 83 组比值和 webR 的 81 组比值取中位数。
+前 84 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别对 R 的 86 组比值和 webR 的 84 组比值取中位数。
 
 首次调用可能复用先前加载的函数。webR 的时钟精度约为 1 毫秒，短时计算请参考多轮结果。
 
-计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 81 组中，R 与 webR 运行同一份 [R 脚本](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
+计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。前 84 组中，R 与 webR 运行同一份 [R 脚本](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
 
 ### 统计设置
 
@@ -710,7 +730,7 @@ Vocab 的 Pearson 和 Spearman 检验、BIG5 的校正 χ² 检验和 27 个载�
 
 [变量筛选](../../../psychpen/benchmarks/data.R) · [逐项计算](../../../psychpen/benchmarks/cases.mjs) · [复核标准](../../../psychpen/benchmarks/methods.mjs)
 
-安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 81 组的数值。基准脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据，结果保存在 `packages/psychpen/benchmarks/results/`。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
+安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 84 组的数值。基准脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据，结果保存在 `packages/psychpen/benchmarks/results/`。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -718,7 +738,7 @@ pnpm run build:lib
 node packages/psychpen/benchmarks/run.mjs --check
 ```
 
-重建前 81 组的[独立参考值和误差](../../../psychpen/benchmarks/results/package-precision.csv)及调整后的 R 结果需要 Python 3 和 `mpmath==1.3.0`。以下命令保留默认结果和计时，更新中英文基准表和性能图。按脚本输出核对两份 README 和本文开头的汇总数字。
+重建前 84 组的[独立参考值和误差](../../../psychpen/benchmarks/results/package-precision.csv)及调整后的 R 结果需要 Python 3 和 `mpmath==1.3.0`。以下命令保留默认结果和计时，更新中英文基准表和性能图。按脚本输出核对两份 README 和本文开头的汇总数字。
 
 ```sh
 node packages/psychpen/benchmarks/precision/run.mjs
@@ -727,7 +747,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-如需为前 81 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。只更新指定用例时，在下方以 `run.mjs` 结尾的命令后追加 `--only Factorial FactorialRM`，按需替换方法编号。其他用例的计时和默认结果保持不变。
+如需为前 84 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。只更新指定用例时，在下方以 `run.mjs` 结尾的命令后追加 `--only Factorial FactorialRM`，按需替换方法编号。其他用例的计时和默认结果保持不变。
 
 ```sh
 (
