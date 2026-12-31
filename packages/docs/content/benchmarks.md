@@ -544,6 +544,14 @@ The [independent calculation](../../psychpen/benchmarks/precision/structural.py)
 
 An [independent WLSMV check](../../psychpen/benchmarks/precision/wlsmv.py) uses 2,447 complete bfi records. Items N1–N4 and E1–E4 measure two factors. The adjusted χ² references are 923.433694176568 for the two-factor CFA and 901.773769559334 for the mixed SEM with age and education. PsychPen’s relative error was below 2 × 10⁻¹³ in both models. Run `pnpm run ci:accuracy` to recompute the references at 100 and 150 digits. These checks are excluded from the public benchmark totals.
 
+#### Custom models and diagnostics
+
+All 100 [custom model checks](../../psychpen/benchmarks/sem.mjs) passed. We refit five public models with `fitSem` and `compareSem`, reusing 91 references for the HS1939 three-factor CFA (ML and MLR), both latent mediation models and the bfi WLSMV model. The two mediation models have the same degrees of freedom, so the comparison omits the difference test.
+
+In the HS1939 ML model, the modification indices were 36.4110 for the visual factor loading on x9 and 34.1451 for the x7–x8 residual covariance. The [nine diagnostic checks](../../psychpen/benchmarks/results/sem-diagnostics.csv) cover both indices, expected parameter changes in original and standardized units, and the implied covariance and raw and standardized residuals for x7 and x8. The [independent calculation](../../psychpen/benchmarks/precision/latent.py) uses expected information at 100 and 150 digits. The largest absolute difference from R was 0.0000153 for the second modification index.
+
+Separate checks cover [equal loadings, derived parameters, score and Wald tests](../../psychpen/tests/precision/semConstraints.py) and [nested comparisons with ML, MLR and WLSMV](../../psychpen/tests/precision/semComparison.py). These checks and the custom model fits are excluded from the timing and accuracy totals.
+
 ### Mixed models
 
 The largest difference in the sleepstudy random-slope model was in the random intercept variance. PsychPen estimated 612.08994 ms² and R estimated 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate.

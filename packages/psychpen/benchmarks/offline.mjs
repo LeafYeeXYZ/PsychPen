@@ -12,6 +12,7 @@ import { additional } from './expanded/fields.mjs'
 import { offlineData } from './offlineData.mjs'
 import { boundFor, error } from './precision.mjs'
 import { addBig5Timings, results } from './results.mjs'
+import { checkSem } from './sem.mjs'
 
 const folder = import.meta.dirname + '/results'
 const saved = results(folder)
@@ -64,4 +65,5 @@ for (const file of ['package-precision', 'package-expanded', 'big5-precision']) 
   }
 }
 assert.deepEqual([...computed.keys()], [])
+checkSem(library, data)
 console.log(saved.size, 'public cases,', total, 'results within limits')

@@ -3,11 +3,45 @@
 按缺失模式汇总似然得分，计算极大似然估计（ML）和稳健极大似然估计（MLR）。
 """
 
+import csv
 from collections import Counter, defaultdict
+from pathlib import Path
 
 from common import chi, cross, matrix, mean, newton, record, sample
 from mpmath import mp
 from structural import latent
+
+
+def diagnostics(S0, S, L, P, n, W, V, gradient):
+    # Profile out the freely estimated terms using the expected Fisher information.
+    def release(D, scale):
+        weight = W * D * W
+        cross = n * mp.matrix(gradient(mp.zeros(S.rows, 1), weight, L, P))
+        info = n * mp.fdot(D, weight) / 2 - mp.fdot(cross, V * cross)
+        assert info > 0
+        score = n * mp.fdot(S0 - S, weight) / 2
+        epc = score / info
+        return [score * epc, epc, epc * scale]
+
+    loading = mp.zeros(L.rows, L.cols)
+    loading[8, 0] = 1
+    change = loading * P * L.T
+    covariance = mp.zeros(S.rows)
+    covariance[6, 7] = covariance[7, 6] = 1
+    theta = S - L * P * L.T
+    residual = S0[6, 7] - S[6, 7]
+    values = [
+        *release(change + change.T, mp.sqrt(P[0, 0] / S[8, 8])),
+        *release(covariance, 1 / mp.sqrt(theta[6, 6] * theta[7, 7])),
+        S[6, 7],
+        residual,
+        residual / mp.sqrt(S0[6, 6] * S0[7, 7]),
+    ]
+    path = Path(__file__).resolve().parents[1] / "results/sem-diagnostics.csv"
+    saved = list(csv.DictReader(path.read_text().splitlines()))
+    assert len(values) == len(saved)
+    for row, value in zip(saved, values):
+        assert mp.nstr(value, 40) == row["reference"], (row["field"], value)
 
 
 def indices(x, df, base, df0, n):
@@ -190,6 +224,7 @@ def continuous(missing):
 
         fisher = mp.jacobian(expected, z) * n
         V = fisher**-1
+        diagnostics(S0, S, L, P, n, W, V, gradient)
         record("CFAml", indices(raw, df, base, df0, n) + fit + loadings(V), "all")
         start = p + len(free)
         block = slice(start, start + len(phi))

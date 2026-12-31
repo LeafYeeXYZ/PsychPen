@@ -36,3 +36,17 @@ for (i in 1:10) {
   direction <- sign(eigen(r, symmetric = TRUE)$vectors[, 1])
   writeBin(c(sim, direction * sqrt(h)), paste0("parallel", i, ".bin"), endian = "little")
 }
+
+# Check the separate diagnostic table with the default ML fit.
+fit <- confirm(readSample("HS1939"), "ML", TRUE)
+mi <- as.data.frame(modindices(fit))
+modification <- function(lhs, op, rhs) {
+  pick <- mi$lhs == lhs & mi$op == op & mi$rhs == rhs
+  stopifnot(sum(pick) == 1)
+  unlist(mi[pick, c("mi", "epc", "sepc.all")])
+}
+diagnostics <- c(modification("visual", "=~", "x9"), modification("x7", "~~", "x8"),
+                 fitted(fit)$cov[7, 8], residuals(fit)$cov[7, 8],
+                 lavResiduals(fit, type = "cor.bentler")$cov[7, 8])
+saved <- read.csv(file.path(dirname(commandArgs(TRUE)[1]), "results", "sem-diagnostics.csv"))
+stopifnot(length(diagnostics) == nrow(saved), all(abs(diagnostics - saved$R) < 1e-10))

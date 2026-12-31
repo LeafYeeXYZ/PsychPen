@@ -544,6 +544,14 @@ PsychPen 通过全部 873 项，R 默认设置下通过 603 项（69.07%），�
 
 另用 bfi 的 2,447 条完整记录[独立复核 WLSMV](../../../psychpen/benchmarks/precision/wlsmv.py)。N1–N4 和 E1–E4 分别测量两个因子。两因子 CFA 和加入年龄、教育程度的混合 SEM 的校正 χ² 参考值分别为 923.433694176568 和 901.773769559334。PsychPen 的相对误差均小于 2 × 10⁻¹³。用 `pnpm run ci:accuracy` 在 100 位和 150 位精度下复算。这两组测试不计入公开基准汇总。
 
+#### 自定义模型与诊断
+
+[自定义模型](../../../psychpen/benchmarks/sem.mjs)的 100 项核验全部通过。用 `fitSem` 和 `compareSem` 重新拟合 5 个公开模型，沿用 91 项独立参考值。模型包括 HS1939 三因子 CFA（ML、MLR）、两个潜变量中介模型和 bfi 的 WLSMV 模型。两个中介模型的自由度相同，比较时不做差异检验。
+
+在 HS1939 的 ML 模型中，视觉因子对 x9 的交叉载荷和 x7、x8 的残差协方差对应的修正指数分别为 36.4110 和 34.1451。[9 项诊断结果](../../../psychpen/benchmarks/results/sem-diagnostics.csv)包括这两个修正指数、对应的原始和标准化预期参数变化量，以及 x7、x8 的模型隐含协方差、原始残差和标准化残差。[独立计算](../../../psychpen/benchmarks/precision/latent.py)使用期望信息矩阵，在 100 位和 150 位精度下复核。与 R 的最大绝对差为 0.0000153，出现在第二个修正指数上。
+
+另行核验[载荷相等约束、派生参数、得分检验和 Wald 检验](../../../psychpen/tests/precision/semConstraints.py)及 [ML、MLR 和 WLSMV 的嵌套模型比较](../../../psychpen/tests/precision/semComparison.py)。这些核验和自定义模型复核均不计入速度与精度汇总。
+
 ### 混合模型
 
 sleepstudy 的随机斜率模型中，随机截距方差的估计值相差最大。PsychPen 估计为 612.08994 毫秒²，R 默认为 612.07951 毫秒²，相差 0.0104 毫秒²，约占 R 估计值的 0.0017%。
