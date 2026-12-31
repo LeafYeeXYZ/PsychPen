@@ -25,6 +25,9 @@ import {
   spearman,
   power,
   type CFAOptions,
+  fitSem,
+  type SemModel,
+  type SemFit,
 } from 'psychpen'
 import { factorialRepeatedMeasuresAnova, type FactorialOptions } from 'psychpen/anova'
 import {
@@ -39,7 +42,7 @@ import {
   quantilePairs,
 } from 'psychpen/descriptive'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
-import { cfa, sem } from 'psychpen/sem'
+import { cfa, sem, compareSem, type SemComparison } from 'psychpen/sem'
 
 const bootstrapOptions: BootstrapOptions = { samples: 200, seed: 3, confidence: 0.9, method: 'bca' }
 export const interval: BootstrapResult = bootstrap(
@@ -147,3 +150,23 @@ export function figureStatistics(x: number[], y: number[]) {
     slope: new LinearRegressionOne(x, y).slopeInterval(),
   }
 }
+
+const moments = {
+  variables: ['x', 'y'],
+  n: 100,
+  divisor: 'n',
+  covariance: [
+    [4, 2],
+    [2, 2],
+  ],
+} as const
+const custom: SemModel = {
+  estimator: 'ML',
+  terms: [{ lhs: 'y', op: '~', rhs: 'x', label: 'a' }],
+  defined: { twice: '2*a' },
+}
+export const customFit: SemFit = fitSem(moments, custom)
+export const competing: SemComparison = compareSem(moments, [
+  custom,
+  { estimator: 'ML', terms: [{ lhs: 'y', op: '~', rhs: 'x', fixed: 0 }] },
+])

@@ -128,7 +128,22 @@ export {
   moderation,
 } from './regression.ts'
 export { cronbachAlpha, kappa, itemAnalysis, splitHalf, testRetest, icc } from './reliability.ts'
-export { cfa, sem, type CFAOptions, type SEMOptions, type Estimator, type Factors } from './sem.ts'
+export {
+  cfa,
+  sem,
+  fitSem,
+  compareSem,
+  type SemDiagnostics,
+  type SemModel,
+  type SemTerm,
+  type SemMoments,
+  type SemFit,
+  type SemComparison,
+  type CFAOptions,
+  type SEMOptions,
+  type Estimator,
+  type Factors,
+} from './sem.ts'
 export {
   oneSampleZTest,
   independentZTest,

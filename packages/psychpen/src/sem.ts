@@ -365,3 +365,13 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     },
   }
 }
+
+export {
+  fitSem,
+  compareSem,
+  type SemMoments,
+  type SemFit,
+  type SemComparison,
+} from './core/latent/advanced.ts'
+export type { SemModel, SemTerm } from './core/latent/specification.ts'
+export type { SemDiagnostics } from './core/latent/diagnostics.ts'
