@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { readBig5Timings } from './big5Data.mjs'
 import { completeHS, counts, totalBfi } from './data.mjs'
-import { readBig5Timings } from './gpuData.mjs'
 import { checkFit, labels } from './methods.mjs'
 
 const engines = ['psychpen', 'R', 'webR']
@@ -90,7 +90,7 @@ export function addBig5Timings(rows) {
       first: {},
       n: 19718,
       sample: 'BIG5',
-      time: { psychpen: median(0), gpu: median(1), R: median(2), webR: median(3) },
+      time: { psychpen: median(0), R: median(1), webR: median(2) },
     })
   }
 }

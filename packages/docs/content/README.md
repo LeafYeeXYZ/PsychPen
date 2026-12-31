@@ -23,7 +23,7 @@
 
 ## Statistics library
 
-PsychPen uses ES modules. It runs in Node.js 20+ or a browser with ES2023 support.
+PsychPen uses ES modules. It runs in Node.js 20+ or a browser with ES2023 support. PsychPen can use WebAssembly SIMD for WLSMV, latent profile analysis and bootstrap resampling. If unavailable, it uses JavaScript automatically.
 
 ```sh
 npm install psychpen

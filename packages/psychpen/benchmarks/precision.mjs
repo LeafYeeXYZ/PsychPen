@@ -230,8 +230,6 @@ export function boundFor(method, field, ref, sampleSize) {
   return 1e-12 * scaleFor(field, ref, sampleSize)
 }
 
-// A BIG5 statistic enters the aggregate once. Verify both implementations
-// against the reference before counting the CPU value in the common table.
 export function big5Precision(rows) {
   const [header, ...lines] = readFileSync(
     new URL('./results/big5-precision.csv', import.meta.url),
@@ -241,35 +239,30 @@ export function big5Precision(rows) {
     .split(/\r?\n/)
   assert.equal(
     header,
-    'method,field,section,psychpen,gpu,R,adjustedR,rSource,referenceType,reference,relativeDrift,absError,gpuAbsError',
+    'method,field,section,psychpen,R,adjustedR,rSource,referenceType,reference,relativeDrift,absError',
   )
   const primary = [],
     expanded = []
   const keys = new Set()
   for (const line of lines) {
     const cells = line.split(',')
-    const [m, f, section, x, gpu, r, adjusted, source, kind, ref, drift, gap, gpuGap] = cells
+    const [m, f, section, x, r, adjusted, source, kind, ref, drift, gap] = cells
     const key = m + '.' + f
     const row = rows.get(m)
-    assert(cells.length === 13 && row?.sample === 'BIG5' && f && !keys.has(key), key)
+    assert(cells.length === 11 && row?.sample === 'BIG5' && f && !keys.has(key), key)
     keys.add(key)
     assert(
-      [x, gpu, r, adjusted, ref, drift, gap, gpuGap].every((v) => v && Number.isFinite(+v)),
+      [x, r, adjusted, ref, drift, gap].every((v) => v && Number.isFinite(+v)),
       key,
     )
     assert(+drift >= 0 && +drift <= 1e-30, key)
     const bound = boundFor(m, f, ref, row.n)
-    for (const [value, delta] of [
-      [x, gap],
-      [gpu, gpuGap],
-    ]) {
-      const e = error(+value, ref)
-      assert(e <= bound && Math.abs(e - Number(delta)) <= e * 1e-14, key)
-      if (+ref === 0 && Number(ref.split('e')[0]) !== 0) {
-        assert.equal(+value, 0, key)
-        assert.equal(delta.split('e')[1], ref.split('e')[1], key)
-        assert.equal(+delta.split('e')[0], +ref.split('e')[0], key)
-      }
+    const e = error(+x, ref)
+    assert(e <= bound && Math.abs(e - Number(gap)) <= e * 1e-14, key)
+    if (+ref === 0 && Number(ref.split('e')[0]) !== 0) {
+      assert.equal(+x, 0, key)
+      assert.equal(gap.split('e')[1], ref.split('e')[1], key)
+      assert.equal(+gap.split('e')[0], +ref.split('e')[0], key)
     }
     if (section === 'primary') {
       const dr = Math.abs(+x - Number(r))

@@ -2,7 +2,9 @@ import { tx } from '../../locale.ts'
 import { quantile, sortedCopy, ss, std } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 import { t2p } from '../distribution/index.ts'
+import { bootstrapKernel } from '../kernels.ts'
 import { reflect, solveUpper } from '../qr.ts'
+import { wasm } from '../wasm.ts'
 
 /**
  * Input columns and resampling settings for conditional indirect effects.
@@ -66,10 +68,26 @@ export function center(source: Float64Array, target: Float64Array, rows?: Uint32
 export function regressions(columns: Float64Array[]) {
   const p = columns.length - 1
   const n = columns[0].length
-  const matrix = columns.map(() => new Float64Array(n))
+  const bytes = columns.length * n * 8
+  const w =
+    n > p && columns.every((column) => column.length === n)
+      ? wasm(bootstrapKernel, 2 * bytes + n * 4, 'qr')
+      : undefined
+  const matrix = columns.map((column, j) => {
+    if (!w) return new Float64Array(n)
+    const offset = w.base + j * n * 8
+    new Float64Array(w.memory.buffer, offset, n).set(column)
+    return new Float64Array(w.memory.buffer, offset + bytes, n)
+  })
+  const indices = w && new Uint32Array(w.memory.buffer, w.base + 2 * bytes, n)
   const means = new Float64Array(columns.length)
   const sums = new Float64Array(columns.length)
   function fit(rows?: Uint32Array) {
+    // Resamples only need the upper triangle for the path regressions.
+    if (rows && w && indices) {
+      indices.set(rows)
+      return !!w.qr(w.base, indices.byteOffset, w.base + bytes, n, p)
+    }
     for (let i = 0; i <= p; i++) {
       means[i] = center(columns[i], matrix[i], rows)
       if (!rows) sums[i] = ss(matrix[i], 0)

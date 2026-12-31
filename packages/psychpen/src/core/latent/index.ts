@@ -1,10 +1,8 @@
 import { tx } from '../../locale.ts'
-import type { Compute } from '../compute.ts'
 import { bootstrap } from './bootstrap.ts'
 import { standardize, type CfaInput, type SemInput, type LatentInput } from './data.ts'
 import { likelihoodDifference } from './measures.ts'
 import { fitNormal, normalContext, type ModelFit } from './normal.ts'
-import { ordinalSampleGpu } from './ordinalSample.ts'
 import { coefficients, meanDifferences, measurementQuality, pathResults } from './results.ts'
 import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
 
@@ -18,11 +16,10 @@ export type { CfaInput, SemInput, LatentInput } from './data.ts'
  */
 type Progress = (label: string) => void
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
-type Context = ReturnType<typeof ordinalContext>
-function prepare(input: LatentInput, context?: Context) {
-  const data = context?.data ?? standardize(input)
+function prepare(input: LatentInput) {
+  const data = standardize(input)
   if (input.estimator === 'WLSMV') {
-    const ctx = context ?? ordinalContext(data)
+    const ctx = ordinalContext(data)
     return {
       data,
       samples: ctx.samples,
@@ -54,7 +51,7 @@ function row(fit?: ModelFit) {
   return fit ? [fit.proper ? 2 : 1, ...fit.stats] : [0, ...Array<number>(11).fill(NaN)]
 }
 
-function cfa(input: CfaInput, progress: Progress, context?: Context) {
+function cfa(input: CfaInput, progress: Progress) {
   if (input.meanStructure !== undefined) {
     if (typeof input.meanStructure !== 'boolean' || input.estimator === 'WLSMV')
       throw new RangeError(
@@ -68,7 +65,7 @@ function cfa(input: CfaInput, progress: Progress, context?: Context) {
         tx('多组 CFA 和 FIML 需要均值结构', 'Multigroup CFA and FIML require a mean structure.'),
       )
   }
-  const { data, samples, fit } = prepare(input, context)
+  const { data, samples, fit } = prepare(input)
   const target = fit(input)
   const { loadings, covariances } = coefficients(target, data, true)
   const quality = measurementQuality(target, input.sizes, samples, loadings)
@@ -174,8 +171,8 @@ function cfa(input: CfaInput, progress: Progress, context?: Context) {
   }
 }
 
-function sem(input: SemInput, progress: Progress, context?: Context) {
-  const { data, samples, fit } = prepare(input, context)
+function sem(input: SemInput, progress: Progress) {
+  const { data, samples, fit } = prepare(input)
   const target = fit(input)
   if (!target.proper)
     throw new Error(
@@ -271,27 +268,4 @@ export function latentModel(input: LatentInput, progress: Progress = () => {}) {
       : tx('估计模型与样本矩', 'Estimating the model and sample moments'),
   )
   return input.kind === 'cfa' ? cfa(input, progress) : sem(input, progress)
-}
-
-/**
- * Fit CFA or SEM asynchronously. WLSMV uses `compute` for integer Gram products.
- * ML and MLR use `latentModel` directly.
- *
- * 异步拟合 CFA 或 SEM。WLSMV 通过 `compute` 用整数运算计算格拉姆矩阵。
- * ML 和 MLR 直接调用 `latentModel`。
- */
-export async function acceleratedOrdinal(
-  input: LatentInput,
-  compute: Compute,
-  progress: Progress = () => {},
-) {
-  if (input.estimator !== 'WLSMV') return latentModel(input, progress)
-  const data = standardize(input)
-  const samples = []
-  for (const cols of data.data) {
-    progress(tx('估计阈值与有序题相关', 'Estimating thresholds and ordinal correlations'))
-    samples.push(await ordinalSampleGpu(cols, data.ordinal, data.data.length, compute))
-  }
-  const context = ordinalContext(data, samples)
-  return input.kind === 'cfa' ? cfa(input, progress, context) : sem(input, progress, context)
 }

@@ -8,7 +8,6 @@
 
 export {
   latentModel,
-  acceleratedOrdinal,
   type CfaInput,
   type SemInput,
   type LatentInput,

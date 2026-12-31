@@ -5,7 +5,7 @@
 [![TypeScript 类型声明](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](https://psychpen.leaf.place/docs/zh-CN/api/)
 [![许可证](https://img.shields.io/npm/l/psychpen?logo=gnu&logoColor=white&color=4053A4)](LICENSE)
 
-**纯 TypeScript 统计库与在线统计分析软件 · 零运行时依赖**
+**TypeScript 统计库与在线统计分析软件 · 零运行时依赖**
 
 [在线使用](https://psychpen.leaf.place) · [文档](https://psychpen.leaf.place/docs/zh-CN/) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [English](README.md)
 
@@ -38,11 +38,9 @@ console.table(loadings)
 
 ## 性能
 
-在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **111 倍**。
+在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **113 倍**。
 
-在大样本数据与支持的环境中，PsychPen 自动启用 [**GPU 加速**](https://psychpen.leaf.place/docs/zh-CN/benchmarks/#大样本-webgpu-对照)。N = 19,718（BIG5）时，相比无 GPU 加速，有序题 CFA（WLSMV）加速 **3.66 倍**，潜在剖面分析加速 **2.12 倍**。
-
-![八组统计分析的单次耗时与相对 PsychPen CPU 版的耗时倍数](readme/performance.svg)
+![八组统计分析的单次耗时与相对 PsychPen 的耗时倍数](readme/performance.svg)
 
 ## 数值精度
 

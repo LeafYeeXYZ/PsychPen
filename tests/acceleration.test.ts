@@ -1,29 +1,7 @@
-import { expect, it, vi } from 'vite-plus/test'
+import { expect, it } from 'vite-plus/test'
 
-import { withGpu } from '../src/lib/calculates/gpu'
 import { multilevelDesign, longitudinalDesign } from '../src/lib/calculates/mixedDesign'
 import { profileInput } from '../src/lib/calculates/profileReport'
-
-it('runs CPU exactly once if the GPU is absent or device creation fails', async () => {
-  for (const gpu of [
-    undefined,
-    {
-      requestAdapter: () =>
-        Promise.resolve({
-          requestDevice: () => Promise.reject(Error('lost')),
-        }),
-    },
-  ]) {
-    vi.stubGlobal('navigator', { gpu })
-    try {
-      const cpu = vi.fn(() => 123)
-      expect(await withGpu(() => Promise.resolve(0), cpu)).toBe(123)
-      expect(cpu).toHaveBeenCalledTimes(1)
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  }
-})
 
 it('preserves all rows when preparing a large profile sample', () => {
   const rows = Array.from({ length: 50001 }, (_, i) => ({ x: i % 7, y: i % 17 }))

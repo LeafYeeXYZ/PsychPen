@@ -458,9 +458,9 @@ def verify():
         first, second = [
             json.loads((folder / f"{method}-{d}.json").read_text()) for d in (100, 150)
         ]
-        cpu, gpu = browser[method]
-        assert len(first) == size and first.keys() == second.keys() == cpu.keys() == gpu.keys()
-        peak = [mp.zero] * 3
+        psychpen = browser[method]
+        assert len(first) == size and first.keys() == second.keys() == psychpen.keys()
+        peak = [mp.zero] * 2
         assert primary[method] <= first.keys()
         for key, ref in first.items():
             x = mp.mpf(ref)
@@ -468,24 +468,24 @@ def verify():
             drift = abs(x - y) / abs(x) if x else abs(y)
             assert drift <= (mp.mpf("1e-30") if x else 0), (key, drift)
             peak[0] = max(peak[0], drift)
-            values = [cpu[key], gpu[key], r[method, key], r[method + ".adjusted", key]]
+            values = [psychpen[key], r[method, key], r[method + ".adjusted", key]]
             assert all(mp.isfinite(v) for v in values)
-            errors = [abs(mp.mpf(v) - x) for v in values[:2]]
+            error = abs(mp.mpf(psychpen[key]) - x)
             scale = max(
                 abs(x),
                 n if key.split(".")[-1].lower() in {"loglik", "ll", "aic", "bic", "sabic"} else 1,
             )
-            for j, e in enumerate(errors):
-                peak[j + 1] = max(peak[j + 1], e / scale)
-                assert e <= (0 if key in discrete else mp.mpf("1e-12") * scale), (method, key, j, e)
-                if key == "p" or key.endswith(".p"):
-                    assert x > 0
-                    if x < mp.power(2, -1075):
-                        assert values[j] == 0
-                    else:
-                        assert values[j] > 0 and abs(mp.log(values[j]) / mp.log(x) - 1) <= mp.mpf(
-                            "1e-12"
-                        )
+            peak[1] = max(peak[1], error / scale)
+            limit = 0 if key in discrete else mp.mpf("1e-12") * scale
+            assert error <= limit, (method, key, error)
+            if key == "p" or key.endswith(".p"):
+                assert x > 0
+                if x < mp.power(2, -1075):
+                    assert psychpen[key] == 0
+                else:
+                    assert psychpen[key] > 0 and abs(mp.log(psychpen[key]) / mp.log(x) - 1) <= mp.mpf(
+                        "1e-12"
+                    )
             output = method == "WLSMV" and not (
                 key.startswith(("quality", "htmt")) or key.endswith(".p")
             )
@@ -500,11 +500,11 @@ def verify():
                     "direct" if direct else "numeric",
                     ref,
                     mp.nstr(drift, 18),
-                    *(mp.nstr(e, 18) for e in errors),
+                    mp.nstr(error, 18),
                 ]
             )
         print(
-            method, size, "max reference drift, CPU and GPU errors", *[mp.nstr(e, 8) for e in peak]
+            method, size, "max reference drift and PsychPen error", *[mp.nstr(e, 8) for e in peak]
         )
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
@@ -514,7 +514,6 @@ def verify():
             "field",
             "section",
             "psychpen",
-            "gpu",
             "R",
             "adjustedR",
             "rSource",
@@ -522,7 +521,6 @@ def verify():
             "reference",
             "relativeDrift",
             "absError",
-            "gpuAbsError",
         ]
     )
     writer.writerows(lines)

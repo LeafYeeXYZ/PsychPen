@@ -1,14 +1,14 @@
-// Run the same CPU fits as the public benchmarks, without fitting R or refreshing reference files.
+// Run the same fits as the public benchmarks, without fitting R or refreshing reference files.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import * as library from 'psychpen'
 
 import { big5Models, big5Fields } from './big5.ts'
+import { big5Data } from './big5Data.mjs'
 import { cases } from './cases.mjs'
 import { counts } from './data.mjs'
 import { additional } from './expanded/fields.mjs'
-import { big5Data } from './gpuData.mjs'
 import { offlineData } from './offlineData.mjs'
 import { boundFor, error } from './precision.mjs'
 import { addBig5Timings, results } from './results.mjs'
@@ -39,7 +39,7 @@ for (const [id, { fn, fields, n, sample }] of Object.entries(models)) {
 for (const [id, fields] of Object.entries(await additional(library, data))) add(id, fields)
 addBig5Timings(saved)
 const big = big5Data().map((col) => Float64Array.from(col))
-for (const [id, fit] of Object.entries(big5Models(big))) add(id + 'Big5', big5Fields(await fit()))
+for (const [id, fit] of Object.entries(big5Models(big))) add(id + 'Big5', big5Fields(fit()))
 
 const total = computed.size
 for (const file of ['package-precision', 'package-expanded', 'big5-precision']) {
@@ -64,4 +64,4 @@ for (const file of ['package-precision', 'package-expanded', 'big5-precision']) 
   }
 }
 assert.deepEqual([...computed.keys()], [])
-console.log(saved.size, 'public CPU cases,', total, 'results within limits')
+console.log(saved.size, 'public cases,', total, 'results within limits')

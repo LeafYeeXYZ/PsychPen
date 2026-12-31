@@ -1,5 +1,7 @@
 import { tx } from '../../locale.ts'
 import { mean, quantile, sp, ss } from '../base.ts'
+import { bootstrapKernel } from '../kernels.ts'
+import { wasm } from '../wasm.ts'
 
 function interval(values: Float64Array, alpha: number): [number, number] {
   values.sort()
@@ -53,9 +55,21 @@ export function mediationBootstrap(
     c = new Float64Array(times),
     cPrime = new Float64Array(times),
     ab = new Float64Array(times)
-  const xs = Array<number>(n),
-    ms = Array<number>(n),
-    ys = Array<number>(n)
+  const w = wasm(bootstrapKernel, 3 * n * 8, 'average', 'cross')
+  function column(i: number) {
+    return w ? new Float64Array(w.memory.buffer, w.base + i * n * 8, n) : new Float64Array(n)
+  }
+  const xs = column(0),
+    ms = column(1),
+    ys = column(2)
+  function average(values: Float64Array) {
+    const value = w?.average(values.byteOffset, n)
+    return value !== undefined && Number.isFinite(value) ? value : mean(values)
+  }
+  function product(left: Float64Array, right: Float64Array, lm: number, rm: number) {
+    if (w) return w.cross(left.byteOffset, right.byteOffset, n, lm, rm)
+    return left === right ? ss(left, lm) : sp(left, right, [lm, rm])
+  }
   let count = 0
   for (let attempt = 0; count < times; attempt++) {
     // Limit retries when resampling repeatedly produces a singular design.
@@ -72,14 +86,14 @@ export function mediationBootstrap(
       ms[i] = m[index]
       ys[i] = y[index]
     }
-    const xm = mean(xs),
-      mm = mean(ms),
-      ym = mean(ys)
-    const xx = ss(xs, xm),
-      mm2 = ss(ms, mm)
-    const mx = sp(xs, ms, [xm, mm])
-    const xy = sp(xs, ys, [xm, ym])
-    const my = sp(ms, ys, [mm, ym])
+    const xm = average(xs),
+      mm = average(ms),
+      ym = average(ys)
+    const xx = product(xs, xs, xm, xm),
+      mm2 = product(ms, ms, mm, mm)
+    const mx = product(xs, ms, xm, mm)
+    const xy = product(xs, ys, xm, ym)
+    const my = product(ms, ys, mm, ym)
     const determinant = xx * mm2 - mx * mx
     if (!(determinant > Number.EPSILON * n * xx * mm2)) continue
     const aPath = mx / xx

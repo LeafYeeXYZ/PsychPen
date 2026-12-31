@@ -29,7 +29,7 @@ const output = execFileSync(process.execPath, ['benchmarks/report.mjs', '--check
 })
 const total = groups.reduce((sum, row) => sum + Number(row[1]), 0)
 
-it('逐项复算公开数据的 CPU 结果并与独立参考值比较', { timeout: 90000 }, () => {
+it('逐项复算公开数据的 PsychPen 结果并与独立参考值比较', { timeout: 90000 }, () => {
   const replay = execFileSync(
     process.execPath,
     ['--conditions=psychpen-source', 'benchmarks/offline.mjs'],
@@ -38,7 +38,7 @@ it('逐项复算公开数据的 CPU 结果并与独立参考值比较', { timeou
       timeout: 85000,
     },
   )
-  expect(replay).toContain(groups.length + ' public CPU cases, ' + total + ' results within limits')
+  expect(replay).toContain(groups.length + ' public cases, ' + total + ' results within limits')
 })
 
 it('单独计时只替换所选用例的 PsychPen 耗时，无需 R 或 webR', () => {
@@ -76,7 +76,7 @@ it('公开基准与独立参考值和通过率一致', () => {
   expect(output).toContain(', 0 above limits')
   const differences =
     accuracy.filter((row) => Number(row[6]) > 1e-6).length +
-    bigPrimary.filter((row) => Math.abs(Number(row[3]) - Number(row[5])) > 1e-6).length
+    bigPrimary.filter((row) => Math.abs(Number(row[3]) - Number(row[4])) > 1e-6).length
   expect(output).toContain(
     differences +
       ' differences above 1e-6, ' +
@@ -85,7 +85,7 @@ it('公开基准与独立参考值和通过率一致', () => {
   )
   const adjusted =
     readFields('precision').filter((row) => row[6]).length +
-    bigPrimary.filter((row) => row[6]).length
+    bigPrimary.filter((row) => row[5]).length
   expect(output).toContain('Refitted ' + adjusted + ' results:')
   expect(output).toContain(', ' + (primary - adjusted) + ' unchanged')
   const strict = [2, 3, 4].map((i) => groups.filter((row) => row[1] === row[i]).length)
@@ -191,7 +191,7 @@ it('保留历史基准覆盖，新增统计量不影响既有用例', () => {
   expect(total).toBe(lines.length + readFields('expanded').length + big5.length)
 })
 
-it('BIG5 两组各有一套独立参考值，CPU 和 GPU 分别核验，极小尾概率保留非零参考值', () => {
+it('BIG5 两组各有一套独立参考值，极小尾概率保留非零参考值', () => {
   expect(big5).toHaveLength(190)
   expect(new Set(big5.map(([m, f]) => m + '.' + f)).size).toBe(190)
   for (const [id, count, primary] of [
@@ -201,28 +201,28 @@ it('BIG5 两组各有一套独立参考值，CPU 和 GPU 分别核验，极小�
     const rows = big5.filter(([m]) => m === id)
     expect(rows).toHaveLength(count)
     expect(rows.filter(([, , section]) => section === 'primary')).toHaveLength(primary)
-    for (const [, field, , cpu, gpu, , , , , ref, drift, gap, gpuGap] of rows) {
+    for (const [, field, , x, , , , , ref, drift, gap] of rows) {
       expect(Number(drift)).toBeLessThanOrEqual(1e-30)
       const discrete = ['df', 'count1', 'count2', 'one.parameters', 'parameters', 'bestK'].includes(
         field,
       )
       const limit = discrete ? 0 : 1e-12 * Math.max(1, Math.abs(Number(ref)))
-      expect(Math.max(Number(gap), Number(gpuGap))).toBeLessThanOrEqual(limit)
-      if (discrete) expect([Number(cpu), Number(gpu)]).toEqual([Number(ref), Number(ref)])
+      expect(Number(gap)).toBeLessThanOrEqual(limit)
+      if (discrete) expect(Number(x)).toBe(Number(ref))
     }
   }
   const tails = big5.filter(([, f]) => /(^|\.)p$/.test(f))
   expect(tails).toHaveLength(28)
-  for (const [, , , cpu, gpu, , , , , ref] of tails) {
+  for (const [, , , x, , , , , ref] of tails) {
     expect(Number(ref.split('e')[0])).toBeGreaterThan(0)
-    expect([Number(cpu), Number(gpu), Number(ref)]).toEqual([0, 0, 0])
+    expect([Number(x), Number(ref)]).toEqual([0, 0])
   }
 })
 
 it('默认差值比例覆盖所有精度测试', () => {
   const adjusted = new Map(readFields('precision').map(([m, f, , , , , v]) => [m + '.' + f, v]))
   const values = [
-    ...big5.map(([m, f, , x, , r, v]) => [m, x, r, v, f]),
+    ...big5.map(([m, f, , x, r, v]) => [m, x, r, v, f]),
     ...lines.map((line) => {
       const [m, , , f, x, r] = line.split(',')
       return [m, x, r, adjusted.get(m + '.' + f) || r]

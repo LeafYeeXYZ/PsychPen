@@ -27,6 +27,20 @@ it('preserves small bias relative to a large baseline', () => {
   expect(shifted.bias).toBeCloseTo(-1.49625, 12)
 })
 
+it('isolates the random stream when a statistic performs nested resampling', () => {
+  let calls = 0
+  const result = bootstrap(
+    values,
+    (sample) => {
+      if (++calls === 3) bootstrap(sample, median, { samples: 100, seed: 9 })
+      return mean(sample)
+    },
+    options,
+  )
+  expect(result).toEqual(bootstrap(values, mean, options))
+  expect(calls).toBe(options.samples + 1)
+})
+
 it('resamples whole rows and preserves the input when a callback reorders its sample', () => {
   const rows = values.map((v, i) => ({ before: i, after: i + v }))
   const settings = { ...options, method: 'bca' } as const

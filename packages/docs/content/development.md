@@ -17,6 +17,8 @@ pnpm run dev
 - Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and verifies public exports and runtime dependencies. `node scripts/package-size.mjs` measures minified imports.
 - Keep both package versions and the Git tag in sync. Update the versioned links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
 
+The package includes precompiled Wasm SIMD kernels. After editing the C files in `packages/psychpen/wasm`, run `node packages/psychpen/wasm/build.mjs` with Zig 0.14.1 on the path and commit the regenerated `src/core/kernels.ts` in the package. Keep the TypeScript fallback and check that results agree with and without WebAssembly.
+
 ## Verification
 
 | Task                                                                   | Command                     |
@@ -30,13 +32,13 @@ pnpm run dev
 | Compare app, Worker and package sizes after building                   | `pnpm run ci:size`          |
 | Run ten rounds in Chromium and WebKit                                  | `pnpm run ci:browser`       |
 | Verify R outputs and rebuild independent references in temporary files | `pnpm run ci:accuracy`      |
-| Compare CPU performance with the previous release                      | `pnpm run ci:bench`         |
+| Compare performance with the previous release                          | `pnpm run ci:bench`         |
 | Check release metadata, run all four checks and dry-run deployment     | `pnpm run ci:release`       |
 | Check deployment locally                                               | `pnpm run deploy:check`     |
 
 Statistical benchmarks, pinned public data and reference results live in `packages/psychpen/benchmarks`. The app and library tests read the same public CSVs from `packages/psychpen/benchmarks/datasets`. Run `pnpm test` in `packages/psychpen` to test the library independently. App tests use the public package exports. Integration tests live in `tests/*.integration.test.ts`.
 
-After installation, `pnpm run ci` runs offline. It recomputes the public CPU results against saved independent references. Install browsers once with `pnpm exec playwright install chromium webkit`. GitHub Actions runs the same CI and browser checks on pull requests and pushes to main. Browser checks cover import, cancellation, chart disposal and bilingual Word and Markdown exports.
+After installation, `pnpm run ci` runs offline. It recomputes the public benchmark results against saved independent references. Install browsers once with `pnpm exec playwright install chromium webkit`. GitHub Actions runs the same CI and browser checks on pull requests and pushes to main. Browser checks cover import, cancellation, chart disposal and bilingual Word and Markdown exports.
 
 `ci:size` reports changes from `scripts/size-baseline.json`. To refresh reviewed sizes, run `node scripts/size.ts --update` and `node scripts/package-size.mjs --update` after building both packages. `ci:release` does not publish. After tagging, `node scripts/check-release.mjs --tag` verifies the tag at HEAD.
 
@@ -53,7 +55,7 @@ After installation, `pnpm run ci` runs offline. It recomputes the public CPU res
 
 Only public datasets count toward README results. Document constructed cases separately in the [benchmark guide](benchmarks.md). Version comparisons do not update public timings.
 
-- Run the relevant tests during development. For optimization, use a command such as `pnpm run ci:bench Factorial` to compare CPU times with the previous release over seven alternating batches. This requires Git and tar. Set `BENCH_BASE` to select another trusted Git revision. Review increases above the median absolute deviation against the runtime criteria below. BIG5 runs only when you specify `WLSMVBig5`, `LPABig5` or `BIG5`.
+- Run the relevant tests during development. For optimization, use a command such as `pnpm run ci:bench Factorial` to compare runtimes with the previous release over seven alternating batches. This requires Git and tar. Set `BENCH_BASE` to select another trusted Git revision. Review increases above the median absolute deviation against the runtime criteria below. BIG5 runs only when you specify `WLSMVBig5`, `LPABig5` or `BIG5`.
 - [Refresh public timings](benchmarks.md#updating-timings) for PsychPen alone by default. Include all cases affected by shared code changes. For new cases or changes to comparison conditions, use `--full` for the affected cases. Rerun all engines and cases before a major release.
 - Rebuild independent references when numerical results change. Install the [benchmark dependencies](benchmarks.md#reproduction), including mpmath and the R packages carData, car, afex and emmeans. Run `pnpm run ci:accuracy` to check non-BIG5 reference files and factorial edge cases. [Verify BIG5 separately](benchmarks.md#verifying-big5). Update the tables, charts and README summaries in both languages and run `pnpm run test:docs`.
 

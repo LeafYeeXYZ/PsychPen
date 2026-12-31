@@ -6,7 +6,7 @@
 
 [统计性能与数值精度](benchmarks.md)列出 22 个公开数据集的筛选条件、模型设置和对照结果。常规 CI 离线核验样本量、计时、逐项误差、双语精度表和性能图。
 
-- **核对计算精度**。对 2,277 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 778 项，运行 `node packages/psychpen/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)分别核对 CPU 和 GPU 的 190 项结果，每项计一次。
+- **核对计算精度**。对 2,277 项结果应用[误差上限](development.md#数值精度与性能)。按[独立参考值的计算方法](benchmarks.md#独立参考值)复算 778 项，运行 `node packages/psychpen/benchmarks/expanded/run.mjs --check` 复算另 1,309 项。按 [BIG5 复核步骤](benchmarks.md#复核-big5)核对其余 190 项结果。
 - **核对通过率**。运行 `node packages/psychpen/benchmarks/report.mjs --check --docs`，核对 [96 组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv)及中英文 README。整组通过要求组内全部通过。各组通过率先按原值等权平均，最后再舍入。
 - **核对默认结果**。构建统计库后运行 `node packages/psychpen/benchmarks/run.mjs --check`。前 94 组分别核对 PsychPen 和 R 的原值，并检查两者的差值是否扩大。混合模型按方差的量级核对方差成分，按每条观测核对对数似然。表中保留原单位的绝对差。[扩展 CFA](../../../psychpen/benchmarks/results/package-cfa.csv)用 lavaan 默认设置核对 35 组模型，含主表的前 4 组。
 

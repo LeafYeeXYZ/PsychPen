@@ -28,10 +28,19 @@ try {
   assert.equal(archive.name, 'psychpen')
   assert.equal(archive.version, manifest.version)
   const files = new Set(archive.files.map((v) => v.path))
-  for (const f of ['LICENSE', 'README.md', 'package.json', 'licenses/jstat.txt'])
-    assert(files.has(f), f)
+  const assets = [
+    'LICENSE',
+    'README.md',
+    'package.json',
+    'licenses/jstat.txt',
+    'wasm/build.mjs',
+    'wasm/bootstrap.c',
+    'wasm/gram.c',
+    'wasm/profiles.c',
+  ]
+  for (const f of assets) assert(files.has(f), f)
   for (const f of files) {
-    if (['LICENSE', 'README.md', 'package.json', 'licenses/jstat.txt'].includes(f)) continue
+    if (assets.includes(f)) continue
     const match = /^(src|dist)\/(.+?)\.(d\.ts|ts|js)$/.exec(f)
     assert(match, f)
     const base = match[2]

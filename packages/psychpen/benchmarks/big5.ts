@@ -1,30 +1,10 @@
-import { acceleratedProfiles, estimateProfiles, type ProfileInput } from 'psychpen/profiles'
-import { acceleratedOrdinal, latentModel, type CfaInput } from 'psychpen/sem'
-
-import type { Compute } from '../src/core/compute.ts'
+import { estimateProfiles } from 'psychpen/profiles'
+import { latentModel, type CfaInput, type CfaResult } from 'psychpen/sem'
 
 type Series = Float64Array[]
-export const cfa = (columns: Series, sizes: number[]): CfaInput => ({
-  kind: 'cfa',
-  groups: [columns],
-  sizes,
-  estimator: 'WLSMV',
-  fiml: false,
-  compare: false,
-  steps: [],
-})
-export const lpa = (columns: Series, starts: number, seed: number): ProfileInput => ({
-  columns,
-  maxClasses: 2,
-  starts,
-  seed,
-  varying: false,
-  standardized: true,
-})
+type Fit = CfaResult | ReturnType<typeof estimateProfiles>
 
-export function big5Fields(
-  result: Awaited<ReturnType<typeof acceleratedProfiles | typeof acceleratedOrdinal>>,
-) {
+export function big5Fields(result: Fit) {
   const fields: Record<string, number> = {}
   if ('candidates' in result) {
     const {
@@ -91,17 +71,10 @@ export function big5Fields(
   return fields
 }
 
-type Fit = ReturnType<
-  | typeof acceleratedOrdinal
-  | typeof acceleratedProfiles
-  | typeof latentModel
-  | typeof estimateProfiles
->
-
 export function big5Models(
   big: Series,
-  cpu = { latentModel, estimateProfiles },
-): Record<'WLSMV' | 'LPA', (compute?: Compute) => Fit> {
+  library = { latentModel, estimateProfiles },
+): Record<'WLSMV' | 'LPA', () => Fit> {
   const reverse = new Set([2, 4, 6, 8, 10, 12, 14, 21, 23, 25, 27, 32, 34, 36, 38, 42, 44, 46])
   const scales5 = Array.from({ length: 5 }, (_dimension, d) =>
     big[d * 10].map((_, i) => {
@@ -111,18 +84,25 @@ export function big5Models(
       return total
     }),
   )
-  const w = cfa(big.slice(0, 30), [10, 10, 10])
+  const input: CfaInput = {
+    kind: 'cfa',
+    groups: [big.slice(0, 30)],
+    sizes: [10, 10, 10],
+    estimator: 'WLSMV',
+    fiml: false,
+    compare: false,
+    steps: [],
+  }
   return {
-    WLSMV: (compute?: Compute) => (compute ? acceleratedOrdinal(w, compute) : cpu.latentModel(w)),
-    LPA: (compute?: Compute) =>
-      compute
-        ? acceleratedProfiles(lpa(scales5, 20, 1234), compute)
-        : cpu.estimateProfiles(
-            lpa(
-              scales5.map((x) => x.slice()),
-              20,
-              1234,
-            ),
-          ),
+    WLSMV: () => library.latentModel(input),
+    LPA: () =>
+      library.estimateProfiles({
+        columns: scales5.map((x) => x.slice()),
+        maxClasses: 2,
+        starts: 20,
+        seed: 1234,
+        varying: false,
+        standardized: true,
+      }),
   }
 }

@@ -2,27 +2,17 @@
 
 # 统计性能与数值精度
 
-在 Apple M3 上预热后，PsychPen CPU 版在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **111 倍**。
+在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.4 倍**和 **113 倍**。
 
 PsychPen 在 **96 组测试中的 2,277 项结果全部通过**。R 在默认设置下有 **77 组**全部通过，[调整设置](#r-的调整设置)后有 **78 组**全部通过。三者的组内通过率均值分别为 **100.00%**、**87.11%** 和 **88.43%**。
 
-[前 94 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
+[前 94 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/big5-benchmarks.csv) · [精度对照表](#数值精度与-r-对照) · [各组结果](../../../psychpen/benchmarks/results/package-pass-rates.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法)
 
 ## 计算速度
 
-下图比较 8 种统计分析预热后的单次耗时中位数。每组都以 PsychPen CPU 版为 1 倍，与 R 和 webR 对照。BIG5 两组还列出 GPU 耗时。每组单独设定刻度，柱子越短，计算越快。
+下图比较 8 种统计分析预热后的单次耗时中位数。每组都以 PsychPen 为 1 倍，与 R 和 webR 对照。每组单独设定刻度，柱子越短，计算越快。
 
-[![八组统计分析的单次耗时与相对 PsychPen CPU 版的耗时倍数](../../../../readme/performance.svg)](../../../../readme/performance.svg)
-
-### 大样本 WebGPU 对照
-
-在 Chrome 159 中启用 WebGPU 后，有序题 CFA 的耗时中位数从 **2,032.1 降至 555.8 毫秒**（加速 3.66 倍），潜在剖面分析从 **1,634.3 降至 770.7 毫秒**（加速 2.12 倍）。GPU 相对 CPU 的逐轮配对耗时变化的中位数分别为 −72.69% 和 −52.82%，中位绝对偏差分别为 0.30 和 0.17 个百分点。
-
-从 [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/) 中保留全部 50 题作答有效的 19,718 人。WLSMV 模型包含 E、N、A 三个相关因子，每个因子 10 题。潜在剖面分析先反向计分，再将五个分量表总分标准化，拟合一类和两类等方差模型。各引擎拟合两类模型时均用 20 个起点。PsychPen 的随机种子为 1234。R 和 webR 用 lavaan 拟合 WLSMV，用 BFGS 方法拟合潜在剖面，两类的初始均值对称设置，幅度从 0.2 到 1 等距取值。
-
-[逐轮耗时](../../../psychpen/benchmarks/results/gpu-benchmarks.csv)不含数据加载、设备初始化和报告生成。各版本均用第 0 轮预热，图中显示随后 7 轮的中位数。CPU 与 GPU 交替运行，每轮逐项核对输出，包括个体分类。R 和 webR 分别运行同一份[计时脚本](../../../psychpen/benchmarks/gpu.R)，检查模型收敛和各轮结果的一致性。[逐项核验](../../../psychpen/benchmarks/results/big5-precision.csv)中，CPU 和 GPU 的 159 项 WLSMV 结果和 31 项潜在剖面结果均通过独立参考值验证。两种运行方式的最大标准化误差均为 WLSMV 2.75 × 10⁻¹³、潜在剖面 4.04 × 10⁻¹⁴。汇总时每项只计一次，采用 CPU 结果。
-
-[BIG5 计时](../../../psychpen/benchmarks/gpu.mjs)需要 Chrome、Playwright 和硬件 WebGPU 适配器。脚本会校验 BIG5.zip、bfi.csv 和 NeuroCog.csv 的哈希值。运行命令见[复核方法](#复核方法)。
+[![八组统计分析的单次耗时与相对 PsychPen 的耗时倍数](../../../../readme/performance.svg)](../../../../readme/performance.svg)
 
 ## 数值精度与 R 对照
 
@@ -677,9 +667,9 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 | 随机截距模型 · MathAchieve             |  7,185 |  33.9× |     62.5× | 7.28 × 10⁻¹² |
 | 随机斜率模型 · sleepstudy              |    180 |  80.8× |      273× |       0.0104 |
 | 简单中介 · NeuroCog                    |    242 |  36.2× |      188× | 5.55 × 10⁻¹⁶ |
-| 平行中介 · NeuroCog                    |    242 |  6.58× |     25.8× | 8.33 × 10⁻¹⁷ |
+| 平行中介 · NeuroCog                    |    242 |  18.6× |     72.9× | 8.33 × 10⁻¹⁷ |
 | 调节分析 · NeuroCog                    |    242 |  4.95× |     26.2× | 1.94 × 10⁻¹⁵ |
-| 调节中介 · Garcia                      |    129 |  6.54× |     25.1× | 2.22 × 10⁻¹⁵ |
+| 调节中介 · Garcia                      |    129 |  12.6× |     48.7× | 2.22 × 10⁻¹⁵ |
 | 组内相关系数 · VocabGrowth             |     64 |   135× |      365× | 1.11 × 10⁻¹⁶ |
 | 组内相关系数 · sleep_disorder_df       |     82 |   153× |      368× | 5.55 × 10⁻¹⁶ |
 | Cohen’s κ · schizophrenia2             |     38 |  59.6× |      303× | 5.55 × 10⁻¹⁷ |
@@ -695,16 +685,16 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 | 验证性因子分析（ML） · HS1939          |    301 |  36.3× |      138× |  6.29 × 10⁻⁷ |
 | 验证性因子分析（MLR） · HS1939         |    301 |  29.4× |      106× |  9.52 × 10⁻⁶ |
 | 缺失数据 CFA（FIML） · bfi             |  2,800 |  35.2× |      138× |  2.91 × 10⁻⁵ |
-| 有序题 CFA（WLSMV） · bfi              |  2,694 |    28× |     90.1× |  3.83 × 10⁻⁶ |
+| 有序题 CFA（WLSMV） · bfi              |  2,694 |  45.2× |      145× |  3.83 × 10⁻⁶ |
 | 路径分析 · NeuroCog                    |    242 |   247× |     1040× | 8.88 × 10⁻¹⁶ |
 | 潜变量中介 A→B→C · HS1939              |    301 |  30.3× |      126× |  3.35 × 10⁻⁶ |
 | 潜变量中介 A→C→B · HS1939              |    301 |  37.3× |      154× |  8.69 × 10⁻⁷ |
 | 认知测验串联中介 · NeuroCog            |    242 |   204× |      900× | 5.12 × 10⁻¹³ |
 | 词汇测验串联中介 · VocabGrowth         |     64 |   319× |     1230× | 1.99 × 10⁻¹³ |
 | 多组路径分析 · NeuroCog                |    242 |   279× |     1120× | 7.59 × 10⁻¹³ |
-| 潜在剖面分析 · NeuroCog                |    242 |  8.19× |     41.6× |  4.83 × 10⁻⁸ |
-| 有序题 CFA（WLSMV） · BIG5             | 19,718 |  3.96× |      7.4× |      0.00178 |
-| 潜在剖面分析 · BIG5                    | 19,718 |  2.96× |     6.95× |  3.62 × 10⁻⁶ |
+| 潜在剖面分析 · NeuroCog                |    242 |  7.27× |       37× |  4.83 × 10⁻⁸ |
+| 有序题 CFA（WLSMV） · BIG5             | 19,718 |  15.5× |     28.9× |      0.00178 |
+| 潜在剖面分析 · BIG5                    | 19,718 |  4.14× |     9.72× |  3.62 × 10⁻⁶ |
 
 ## 数据与模型
 
@@ -712,8 +702,7 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 
 ### 人格与能力
 
-- [BIG5](#大样本-webgpu-对照) 取 19,718 份完整答卷，用前 30 题拟合有序题 CFA，用全部 50 题计算潜在剖面分析的五个分量表总分。
-
+- [BIG5 · Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/) 保留 50 题均有效的 19,718 份答卷。WLSMV 用前 30 题拟合 E、N、A 三个相关因子，每个因子 10 题。潜在剖面分析按量表反向计分，将五个分量表总分标准化，拟合一类和两类等方差模型。各引擎拟合两类模型时均用 20 个起点。PsychPen 的种子为 1234。R 和 webR 用 lavaan 拟合 WLSMV，用 BFGS 拟合潜在剖面，两类初始均值对称设置，幅度从 0.2 到 1 等距取值。
 - [psych · bfi](https://vincentarelbundock.github.io/Rdatasets/doc/psych/bfi.html) 取 SAPA 项目中的 IPIP 神经质题 N1–N5。2,800 人中 106 人漏答部分题目。FIML 使用全部记录，其余分析使用 2,694 条完整记录。分半信度比较 N1 + N3 与 N2 + N4。有序 Logistic 回归用 N1、N2 预测 N5。
 - [psych · sat.act](https://vincentarelbundock.github.io/Rdatasets/doc/psych/sat.act.html) 保留 700 人中 ACT、SAT 语文和数学、年龄与性别均完整的 687 人。以 20 为 ACT 检验值。偏相关控制年龄和 ACT。回归用两项 SAT 成绩和年龄预测 ACT，分层回归先纳入年龄，向前选择另考虑性别，进入标准为 p < .05。
 - [carData · Vocab](https://vincentarelbundock.github.io/Rdatasets/doc/carData/Vocab.html) 使用美国综合社会调查的教育年限和词汇成绩。词汇成绩另分为三组，与 Ckmeans.1d.dp 核对各组人数和中心。
@@ -751,11 +740,11 @@ N 为有效样本量。速度倍数为 R 或 webR 的耗时除以 PsychPen 的�
 
 Apple M3，macOS 27.3.1，arm64。webR 0.6.1 在 Node.js 26.15.1 中运行。PsychPen 在 BIG5 上使用 Chrome 159，其余测试使用同一版本的 Node.js。R 4.6.2 使用 lavaan 0.7-4，webR 的 R 4.6.0 使用 lavaan 0.7-3。两端均用 nlme 3.1-171、nortest 1.0-4、MASS 7.3-66、nnet 7.3-21 和 Ckmeans.1d.dp 4.3.6。
 
-前 94 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。BIG5 两组按[大样本 WebGPU 对照](#大样本-webgpu-对照)计时。每组用 R 或 webR 的耗时中位数除以 PsychPen CPU 版的耗时中位数，再分别取 96 组比值的中位数。
+前 94 组中，每个引擎单独记录首次调用，再逐步增加调用次数，直到一轮预热至少用时 25 毫秒。随后按相同次数测 7 轮，每轮用总耗时除以调用次数。[BIG5 两组](../../../psychpen/benchmarks/results/big5-benchmarks.csv)各预热 1 次，再测 7 轮，每轮调用 1 次。每组用 R 或 webR 的耗时中位数除以 PsychPen 的耗时中位数，再分别取 96 组比值的中位数。
 
 首次调用可能复用先前加载的函数。webR 的时钟精度约为 1 毫秒，短时计算请参考多轮结果。
 
-计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。R 和 webR 共用[模型代码](../../../psychpen/benchmarks/run.R)。webR 只参与计时。
+计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。R 和 webR 共用[前 94 组](../../../psychpen/benchmarks/run.R)和 [BIG5](../../../psychpen/benchmarks/big5.R) 的模型代码。webR 只参与计时。
 
 ### 统计设置
 
@@ -812,7 +801,7 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
 ```
 
-用 `WLSMVBig5` 或 `LPABig5` 选择单个 [BIG5 模型](#大样本-webgpu-对照)，用 `BIG5` 同时选择两组。每组都交替测量 CPU 和 GPU。省略 `--only` 时运行全部 96 组。只想比较新旧版本时，用 `pnpm run ci:bench` 加用例编号，保留公开计时。
+用 `WLSMVBig5` 或 `LPABig5` 选择单个 [BIG5 模型](#人格与能力)，用 `BIG5` 同时选择两组。[BIG5 计时](../../../psychpen/benchmarks/big5.mjs)需要 Chrome 和 Playwright。省略 `--only` 时运行全部 96 组。只想比较新旧版本时，用 `pnpm run ci:bench` 加用例编号，保留公开计时。
 
 默认模式不启动 R 和 webR，也不检测它们的版本。新增用例，或数据、模型参数、R、webR、依赖版本、硬件或计时方式变化时，用 `--full` 重测三个引擎。可在 `--full` 后追加 `--only` 和用例编号。以下命令在临时目录安装 webR，重测全部 96 组。
 
@@ -833,11 +822,11 @@ node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
 
 [独立复核脚本](../../../psychpen/benchmarks/precision/big5.py)直接读取原始答卷，在 100 位和 150 位十进制精度下分别求解。WLSMV 从 435 个题目对的列联表估计多分相关，重建渐近协方差矩阵，求解三因子模型并计算校正 χ² 和稳健标准误。潜在剖面分析用多个 EM 起点选择初值，再用牛顿法求解得分方程，检查观测信息矩阵正定，按外向性均值排列类别。两次求解的非零结果最大相对差为 2.46 × 10⁻⁴⁶。
 
-按[大样本 WebGPU 对照](#大样本-webgpu-对照)准备数据和运行环境。Python 复核使用 `mpmath==1.3.0`、`numpy==2.6.0` 和 `gmpy2==2.3.2`。以下命令单独提取 CPU、GPU 和 [R](../../../psychpen/benchmarks/precision/big5.R) 的结果，保留原计时。两种精度的参考值一致且 CPU、GPU 全部达标后，脚本才会生成 CSV。
+[BIG5 复核](../../../psychpen/benchmarks/results/big5-precision.csv)包括 159 项 WLSMV 结果和 31 项潜在剖面结果。使用 Chrome、Playwright 和 Python 的 `mpmath==1.3.0`、`numpy==2.6.0`、`gmpy2==2.3.2`。以下命令提取 PsychPen 和 [R](../../../psychpen/benchmarks/precision/big5.R) 的结果，保留原计时。两种精度的参考值一致且 PsychPen 全部达标后，脚本才会生成 CSV。
 
 ```sh
 work=$(mktemp -d)
-node packages/psychpen/benchmarks/gpu.mjs --precision "$work"
+node packages/psychpen/benchmarks/big5.mjs --precision "$work"
 python3 packages/psychpen/benchmarks/precision/big5.py "$work"
 cp "$work/big5-precision.csv" packages/psychpen/benchmarks/results/
 node packages/psychpen/benchmarks/report.mjs --docs
@@ -858,6 +847,6 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 
 在 141 组、自由度为 2.001 的边界测试中，95% 临界值的独立参考解为 23.32115237。PsychPen 与参考解的绝对误差为 2.50 × 10⁻¹⁴，R 4.6.2 默认得到 22.69387848。
 
-[大样本测试](../../../psychpen/tests/acceleration.test.ts)用 100,002 个 ID、每个 ID 5 次测量的平衡数据，按解析解核对多层模型和追踪模型的固定效应及方差分量。另用 50,001 人的单类剖面模型检查样本量处理，并验证 WLSMV 跨分块的计算和 WebGPU 不可用时的 CPU 回退。
+[大样本测试](../../../psychpen/tests/acceleration.test.ts)用 100,002 个 ID、每个 ID 5 次测量的平衡数据，按解析解核对多层模型和追踪模型的固定效应及方差分量。另用 50,001 人的单类剖面模型检查样本量处理。分别启用和禁用 WebAssembly，核对 WLSMV 跨分块的计算结果、潜在剖面的个体分类，以及[中介模型的重抽样序列与置信区间](../../../psychpen/tests/nativeMediation.test.ts)。
 
 [本地构建数据](../../../psychpen/tests/numericalEdges.test.ts)专测极小尾概率、并列切点和量尺平移等情况。[混合模型测试](../../../psychpen/tests/mixed.test.ts)另查缺测时点与零方差边界。这些结果不计入上述统计和图表。

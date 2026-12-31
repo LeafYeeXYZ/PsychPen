@@ -1,6 +1,6 @@
 import { tx } from '../locale.ts'
-import type { Compute } from './compute.ts'
-import { profileStarts, type Start } from './profileStarts.ts'
+import { profilesKernel } from './kernels.ts'
+import { wasm } from './wasm.ts'
 
 /**
  * Inputs for a Gaussian mixture with conditionally independent indicators.
@@ -175,28 +175,86 @@ function initialize(x: Float64Array[], k: number, random: () => number) {
   return means
 }
 
+function workspace(columns: Float64Array[], max: number) {
+  const n = columns[0].length,
+    p = columns.length
+  // One padding element lets the last unpaired class use the same SIMD load.
+  const bytes = 8 * (n * (p + max) + 1 + max * (2 + 3 * p))
+  if (bytes + 8 * n * (2 * p + 3 * max + 5) > 512 * 1024 ** 2) return
+  const mod = wasm(profilesKernel, bytes, 'expectation', 'moments')
+  if (!mod) return
+  const { buffer } = mod.memory
+  let offset = mod.base
+  function take(size: number) {
+    const view = new Float64Array(buffer, offset, size)
+    offset += view.byteLength
+    return view
+  }
+  for (const col of columns) take(n).set(col)
+  const posterior = take(n * max + 1),
+    weights = take(max),
+    means = take(p * max),
+    variances = take(p * max),
+    precision = take(p * max),
+    normalizer = take(max)
+  return {
+    posterior,
+    weights,
+    means,
+    variances,
+    precision,
+    normalizer,
+    expectation: (k: number) =>
+      mod.expectation(
+        mod.base,
+        posterior.byteOffset,
+        weights.byteOffset,
+        means.byteOffset,
+        precision.byteOffset,
+        normalizer.byteOffset,
+        n,
+        p,
+        k,
+      ),
+    moments: (k: number, varying: boolean) =>
+      mod.moments(
+        mod.base,
+        posterior.byteOffset,
+        weights.byteOffset,
+        means.byteOffset,
+        variances.byteOffset,
+        n,
+        p,
+        k,
+        Number(varying),
+      ),
+  }
+}
+
 function fit(
   x: Float64Array[],
   k: number,
   varying: boolean,
   random: () => number,
+  kernel: ReturnType<typeof workspace>,
   refine?: Fit,
-  warm?: Start,
-  seed?: Float64Array,
 ): Fit | undefined {
   const p = x.length,
     n = x[0].length
-  const init = refine ?? warm
-  const means = init?.means.slice() ?? seed?.slice() ?? initialize(x, k, random)
-  if (!means) return
-  const variances = init?.variances.slice() ?? new Float64Array(k * p).fill((n - 1) / n)
-  const prior = init?.prior.slice() ?? new Float64Array(k).fill(1 / k)
-  const posterior = new Float64Array(n * k)
-  const weights = new Float64Array(k)
-  const normalizer = new Float64Array(k)
-  const precision = new Float64Array(k * p)
+  const initial = refine?.means ?? initialize(x, k, random)
+  if (!initial) return
+  const means = kernel?.means.subarray(0, k * p) ?? new Float64Array(k * p)
+  means.set(initial)
+  const variances = kernel?.variances.subarray(0, k * p) ?? new Float64Array(k * p)
+  if (refine) variances.set(refine.variances)
+  else variances.fill((n - 1) / n)
+  const prior = refine?.prior.slice() ?? new Float64Array(k).fill(1 / k)
+  const posterior = kernel?.posterior.subarray(0, n * k) ?? new Float64Array(n * k)
+  const weights = kernel?.weights.subarray(0, k) ?? new Float64Array(k)
+  const normalizer = kernel?.normalizer ?? new Float64Array(k)
+  const precision = kernel?.precision.subarray(0, k * p) ?? new Float64Array(k * p)
   const tolerance = refine ? 1e-14 : 1e-9
-  const limit = refine ? 250 : 500 - (warm?.iterations ?? 0)
+  const limit = refine ? 250 : 500
   let change = Infinity
   let previous = -Infinity
   for (let step = 1; step <= limit; step++) {
@@ -212,55 +270,57 @@ function fit(
     let ll = 0,
       correction = 0
     weights.fill(0)
-    for (let i = 0; i < n; i++) {
-      const offset = i * k
-      let peak: number
-      if (k === 2) {
-        let left = normalizer[0],
-          right = normalizer[1]
-        for (let j = 0; j < p; j++) {
-          const value = x[j][i]
-          left -= (value - means[j]) ** 2 * precision[j]
-          right -= (value - means[j + p]) ** 2 * precision[j + p]
+    if (kernel) ll = kernel.expectation(k)
+    else
+      for (let i = 0; i < n; i++) {
+        const offset = i * k
+        let peak: number
+        if (k === 2) {
+          let left = normalizer[0],
+            right = normalizer[1]
+          for (let j = 0; j < p; j++) {
+            const value = x[j][i]
+            left -= (value - means[j]) ** 2 * precision[j]
+            right -= (value - means[j + p]) ** 2 * precision[j + p]
+          }
+          peak = Math.max(left, right)
+          // Subtracting the larger posterior from one would erase tiny probabilities.
+          const first = left >= right
+          const ratio = Math.exp(-Math.abs(left - right))
+          const high = 1 / (1 + ratio),
+            low = ratio * high
+          posterior[offset] = first ? high : low
+          posterior[offset + 1] = first ? low : high
+          weights[0] += posterior[offset]
+          weights[1] += posterior[offset + 1]
+          peak += Math.log1p(ratio)
+        } else {
+          peak = -Infinity
+          for (let c = 0; c < k; c++) {
+            let log = normalizer[c]
+            for (let j = 0; j < p; j++)
+              log -= (x[j][i] - means[c * p + j]) ** 2 * precision[c * p + j]
+            posterior[offset + c] = log
+            peak = Math.max(peak, log)
+          }
+          let sum = 0
+          for (let c = 0; c < k; c++) {
+            const prob = Math.exp(posterior[offset + c] - peak)
+            posterior[offset + c] = prob
+            sum += prob
+          }
+          peak += Math.log(sum)
+          for (let c = 0; c < k; c++) {
+            posterior[offset + c] /= sum
+            weights[c] += posterior[offset + c]
+          }
         }
-        peak = Math.max(left, right)
-        // Subtracting the larger posterior from one would erase tiny probabilities.
-        const first = left >= right
-        const ratio = Math.exp(-Math.abs(left - right))
-        const high = 1 / (1 + ratio),
-          low = ratio * high
-        posterior[offset] = first ? high : low
-        posterior[offset + 1] = first ? low : high
-        weights[0] += posterior[offset]
-        weights[1] += posterior[offset + 1]
-        peak += Math.log1p(ratio)
-      } else {
-        peak = -Infinity
-        for (let c = 0; c < k; c++) {
-          let log = normalizer[c]
-          for (let j = 0; j < p; j++)
-            log -= (x[j][i] - means[c * p + j]) ** 2 * precision[c * p + j]
-          posterior[offset + c] = log
-          peak = Math.max(peak, log)
-        }
-        let sum = 0
-        for (let c = 0; c < k; c++) {
-          const prob = Math.exp(posterior[offset + c] - peak)
-          posterior[offset + c] = prob
-          sum += prob
-        }
-        peak += Math.log(sum)
-        for (let c = 0; c < k; c++) {
-          posterior[offset + c] /= sum
-          weights[c] += posterior[offset + c]
-        }
+        // Compensate for rounding so late EM steps remain distinguishable in large samples.
+        const term = peak - correction
+        const next = ll + term
+        correction = next - ll - term
+        ll = next
       }
-      // Compensate for rounding so late EM steps remain distinguishable in large samples.
-      const term = peak - correction
-      const next = ll + term
-      correction = next - ll - term
-      ll = next
-    }
     if (!Number.isFinite(ll) || ll < previous - 1e-7) return
     // Class proportions can still shift after the log likelihood stabilizes.
     const stable = Math.abs(ll - previous) <= tolerance * (1 + Math.abs(ll))
@@ -268,12 +328,12 @@ function fit(
       if (weights.some((v) => v < 2 - 1e-8)) return
       return {
         k,
-        means,
-        variances,
+        means: kernel ? means.slice() : means,
+        variances: kernel ? variances.slice() : variances,
         prior,
-        posterior,
+        posterior: kernel ? posterior.slice() : posterior,
         ll,
-        iterations: step + (init?.iterations ?? 0),
+        iterations: step + (refine?.iterations ?? 0),
       }
     }
     if (weights.some((v) => v < 1e-8)) return
@@ -283,19 +343,23 @@ function fit(
     for (let c = 0; c < k; c++) {
       if (refine) change = Math.max(change, Math.abs(prior[c] - weights[c] / n))
       prior[c] = weights[c] / n
-      for (let j = 0; j < p; j++) {
-        const index = c * p + j
-        let sum = 0,
-          ss = 0
-        for (let i = 0; i < n; i++) sum += posterior[i * k + c] * x[j][i]
-        const mean = sum / weights[c]
-        if (refine) change = Math.max(change, Math.abs(mean - means[index]))
-        means[index] = mean
-        for (let i = 0; i < n; i++) ss += posterior[i * k + c] * (x[j][i] - means[index]) ** 2
-        if (varying) variances[index] = ss / weights[c]
-        else variances[j] += ss / n
-      }
     }
+    if (kernel && !refine) kernel.moments(k, varying)
+    else
+      for (let c = 0; c < k; c++) {
+        for (let j = 0; j < p; j++) {
+          const index = c * p + j
+          let sum = 0,
+            ss = 0
+          for (let i = 0; i < n; i++) sum += posterior[i * k + c] * x[j][i]
+          const mean = sum / weights[c]
+          if (refine) change = Math.max(change, Math.abs(mean - means[index]))
+          means[index] = mean
+          for (let i = 0; i < n; i++) ss += posterior[i * k + c] * (x[j][i] - means[index]) ** 2
+          if (varying) variances[index] = ss / weights[c]
+          else variances[j] += ss / n
+        }
+      }
     if (!varying) for (let c = 1; c < k; c++) variances.copyWithin(c * p, 0, p)
     if (variances.some((v) => !Number.isFinite(v) || v <= 1e-6)) return
     // The previous precision is 1/(2σ²), so this measures relative change even for small variances.
@@ -376,7 +440,6 @@ function standardize(column: Float64Array) {
  * @inline
  */
 type Progress = (message: string) => void
-type Seeds = { initial: Float64Array[]; starts: (Start | undefined)[] }
 
 /**
  * Fit Gaussian latent profiles, standardizing the input columns in place.
@@ -386,47 +449,7 @@ type Seeds = { initial: Float64Array[]; starts: (Start | undefined)[] }
  * `scales` 保留原始均值和标准差。`membership` 中的类别编号从 0 开始。
  */
 export function estimateProfiles(input: ProfileInput, progress?: Progress) {
-  return estimate(input, input.columns.map(standardize), progress)
-}
-
-/**
- * Run early EM steps in parallel, then compare starts and refine the best fit in double precision.
- * The input columns are copied before standardization. Class indices in `membership` start at 0.
- *
- * 并行执行 EM 初始迭代，再以双精度比较各起点的结果并对最优解进一步迭代。
- * 标准化前先复制输入列。`membership` 中的类别编号从 0 开始。
- */
-export async function acceleratedProfiles(
-  input: ProfileInput,
-  compute: Compute,
-  progress?: Progress,
-) {
-  const columns = input.columns.map((x) => x.slice())
-  const scales = columns.map(standardize)
-  const batches = new Map<number, Seeds>()
-  for (let k = 2; k <= input.maxClasses; k++) {
-    progress?.(tx('拟合 {0} 类模型', 'Fitting {0} classes', k))
-    const random = generator(input.seed + Math.imul(k, 2654435761))
-    const initial: Float64Array[] = []
-    for (let i = 0; i < input.starts; i++) {
-      const means = initialize(columns, k, random)
-      if (!means) break
-      initial.push(means)
-    }
-    if (initial.length === input.starts) {
-      const starts = await profileStarts(columns, k, input.varying, initial, compute)
-      batches.set(k, { initial, starts })
-    }
-  }
-  return estimate({ ...input, columns }, scales, progress, batches)
-}
-
-function estimate(
-  input: ProfileInput,
-  scales: ReturnType<typeof standardize>[],
-  progress?: Progress,
-  batches?: Map<number, Seeds>,
-) {
+  const scales = input.columns.map(standardize)
   const { columns, maxClasses, seed, starts, selected, varying, standardized } = input
   const p = columns.length,
     n = columns[0].length
@@ -435,11 +458,14 @@ function estimate(
     lowest = Infinity,
     bestK = 1
   const candidates: Candidate[] = []
+  const kernel =
+    maxClasses > 1 && n * p * starts * maxClasses >= 100_000
+      ? workspace(columns, maxClasses)
+      : undefined
   for (let k = 1; k <= maxClasses; k++) {
     const attempts = k === 1 ? 1 : starts
     const random = generator(seed + Math.imul(k, 2654435761))
     let best: Fit | undefined
-    let winner = -1
     const likelihoods: number[] = []
     for (let start = 0; start < attempts; start++) {
       progress?.(
@@ -451,43 +477,17 @@ function estimate(
           attempts,
         ),
       )
-      const batch = batches?.get(k),
-        warm = batch?.starts[start]
-      let result = fit(columns, k, varying, random, undefined, warm, batch?.initial[start])
-      if (!result && warm)
-        result = fit(columns, k, varying, random, undefined, undefined, batch?.initial[start])
+      const result = fit(columns, k, varying, random, kernel)
       if (!result) continue
       likelihoods.push(result.ll)
       if (!best || result.ll > best.ll) {
         best = result
-        winner = start
       }
-    }
-    // Replay the winning seed in double precision. Retry all starts if this changes the
-    // ranking or makes the count of repeated maxima uncertain.
-    const batch = batches?.get(k)
-    if (best && batch?.starts[winner]) {
-      const replay = fit(columns, k, varying, random, undefined, undefined, batch.initial[winner])
-      if (
-        !replay ||
-        Math.abs(replay.ll - best.ll) > 1e-5 ||
-        likelihoods.some((ll) => ll > replay.ll + 1e-6)
-      ) {
-        batches?.delete(k)
-        k--
-        continue
-      }
-      best = replay
     }
     const peak = best?.ll ?? NaN
-    if (batches?.has(k) && likelihoods.some((l) => Math.abs(Math.abs(l - peak) - 1e-4) < 1e-6)) {
-      batches.delete(k)
-      k--
-      continue
-    }
     const repeated = likelihoods.filter((l) => Math.abs(l - peak) <= 1e-4).length
     if (best && k > 1) {
-      const refined = fit(columns, k, varying, random, best)
+      const refined = fit(columns, k, varying, random, kernel, best)
       if (refined && refined.ll >= best.ll) best = refined
     }
     const parameters = k * p + (varying ? k : 1) * p + k - 1

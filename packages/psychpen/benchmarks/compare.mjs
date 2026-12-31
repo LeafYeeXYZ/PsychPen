@@ -7,8 +7,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import * as current from '../src/index.ts'
+import { big5Data } from './big5Data.mjs'
 import { cases } from './cases.mjs'
-import { big5Data } from './gpuData.mjs'
 import { offlineData } from './offlineData.mjs'
 
 const git = (...args) =>
@@ -46,7 +46,7 @@ async function addBig5(latest, old, folder) {
     for (const [name, fit] of Object.entries(models))
       target[name + 'Big5'] = {
         sample: 'BIG5',
-        fn: async () => Object.values(big5Fields(await fit())),
+        fn: () => Object.values(big5Fields(fit())),
       }
   }
   add(latest, big5Models(big))

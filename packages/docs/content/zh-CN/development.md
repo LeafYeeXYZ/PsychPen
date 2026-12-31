@@ -26,6 +26,8 @@ Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 
 
 `pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
 
+统计包内置已编译的 Wasm SIMD 模块。修改 `packages/psychpen/wasm` 下的 C 源码后，将 Zig 0.14.1 加入 PATH，运行 `node packages/psychpen/wasm/build.mjs`，一并提交包内重新生成的 `src/core/kernels.ts`。保留 TypeScript 回退实现，并核对启用和禁用 WebAssembly 时的结果。
+
 ## 开发说明
 
 请使用 Node.js 24.22.0 或更高版本和项目指定的 pnpm 12.29.0。项目采用 Vite+，由 `vite.config.ts` 统一配置 React Compiler、Tailwind CSS、格式化、类型感知 lint 和暂存区检查。以下命令均在项目根目录运行。
@@ -48,12 +50,12 @@ pnpm run dev
 | 构建后对比网页、Worker 和 npm 包体积                        | `pnpm run ci:size`                        |
 | 在 Chromium 和 WebKit 各检查十轮                            | `pnpm run ci:browser`                     |
 | 核对 R 输出，在临时目录重建独立参考值                       | `pnpm run ci:accuracy`                    |
-| 与上一发布版交替比较 CPU 耗时                               | `pnpm run ci:bench`                       |
+| 与上一发布版交替比较耗时                                    | `pnpm run ci:bench`                       |
 | 检查发布信息，运行完整 CI、浏览器、精度和性能检查并模拟部署 | `pnpm run ci:release`                     |
 | 构建并本地预览                                              | `pnpm run build`，随后 `pnpm run preview` |
 | 汇总前端源代码到 `scripts/code.md`                          | `node scripts/genCodeMd.ts`               |
 
-安装依赖后，日常 CI 用当前代码离线复算公开数据的 CPU 结果，与保存的独立参考值逐项核对。首次运行浏览器测试前执行 `pnpm exec playwright install chromium webkit`。GitHub Actions 在拉取请求及推送到 main 时运行相同的 CI 和浏览器检查。
+安装依赖后，日常 CI 用当前代码离线复算公开数据的统计结果，与保存的独立参考值逐项核对。首次运行浏览器测试前执行 `pnpm exec playwright install chromium webkit`。GitHub Actions 在拉取请求及推送到 main 时运行相同的 CI 和浏览器检查。
 
 `ci:size` 对照 `scripts/size-baseline.json` 报告变化。确认体积变化合理后，可在网页和统计库构建完成后运行 `node scripts/size.ts --update` 和 `node scripts/package-size.mjs --update` 更新基线。`ci:release` 不发布软件。创建标签后可运行 `node scripts/check-release.mjs --tag` 核对当前提交。
 
@@ -90,7 +92,7 @@ pnpm run dev
 
 [统计方法一览](statistics.md)列出各入口和使用场景。`src/lib/methods.ts` 统一统计入口的稳定编号、目录顺序、搜索别名、操作说明、数据形态。新增方法时保持旧编号和旧步骤可用，注册专用懒加载表单和助手工具。统计表单和助手共用 `src/lib/calculates` 下的报告函数。在计算层生成表格原值与 Markdown，图表仅传递渲染参数。编排、电子表格和 Word 导出见 `src/lib/publication`，导出后终止 Worker 并释放临时图表。
 
-64 个统计入口和检验力工具均在浏览器中使用 TypeScript。多因素方差分析、多因素重复测量方差分析、简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
+64 个统计入口和检验力工具均在浏览器中计算。多因素方差分析、多因素重复测量方差分析、简单中介、多重中介、有调节的中介、潜在剖面、总 Omega、EFA、HLM、LMM、CFA 与 SEM 按次创建计算 Worker。`src/lib/calculates/task.ts` 的 `runWorker` 在完成、失败、中止或页面离开时移除监听并终止实例。常规小型计算直接运行。潜在剖面的后验概率 CSV 只在当前统计结果中持有。
 
 CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`packages/psychpen/src/core/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
 
@@ -109,7 +111,7 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 README 只统计公开数据。构造用例在[基准文档](benchmarks.md)中单独说明。版本间对比不更新公开计时。
 
-- 日常开发只运行相关测试。优化性能时用 `pnpm run ci:bench Factorial` 等命令，与上一发布版交替比较 7 轮 CPU 耗时。脚本通过 Git 和 tar 加载旧版，可用 `BENCH_BASE` 指定其他可信的本地版本。增幅超过中位绝对偏差时，按下文的耗时标准复核。BIG5 仅在指定 `WLSMVBig5`、`LPABig5` 或 `BIG5` 时运行。
+- 日常开发只运行相关测试。优化性能时用 `pnpm run ci:bench Factorial` 等命令，与上一发布版交替比较 7 轮耗时。脚本通过 Git 和 tar 加载旧版，可用 `BENCH_BASE` 指定其他可信的本地版本。增幅超过中位绝对偏差时，按下文的耗时标准复核。BIG5 仅在指定 `WLSMVBig5`、`LPABig5` 或 `BIG5` 时运行。
 - [更新公开计时](benchmarks.md#更新计时)时，默认只重测 PsychPen。公共代码修改后，覆盖所有受影响的用例。新增用例或对照条件变化时，对受影响的用例用 `--full` 重测三个引擎。大版本发布前重测全部用例。
 - 数值结果变化时，重建独立参考值。安装[基准依赖](benchmarks.md#复核方法)，包括 mpmath 和 R 包 carData、car、afex、emmeans。用 `pnpm run ci:accuracy` 核对 BIG5 以外的参考文件和多因素方差分析边界用例。BIG5 按[单独的复核步骤](benchmarks.md#复核-big5)检查。同步双语表格、图表和 README 汇总后运行 `pnpm run test:docs`。
 

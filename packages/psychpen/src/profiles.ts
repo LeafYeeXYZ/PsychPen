@@ -9,7 +9,6 @@
 export {
   profileFitsMemory,
   estimateProfiles,
-  acceleratedProfiles,
   type ProfileInput,
   type Candidate,
 } from './core/profiles.ts'

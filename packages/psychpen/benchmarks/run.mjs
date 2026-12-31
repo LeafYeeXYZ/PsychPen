@@ -232,7 +232,7 @@ try {
   if (big5.length)
     execFileSync(
       process.execPath,
-      [join(import.meta.dirname, 'gpu.mjs'), output, ...(full ? ['--full'] : []), ...big5],
+      [join(import.meta.dirname, 'big5.mjs'), output, ...(full ? ['--full'] : []), ...big5],
       { stdio: 'inherit' },
     )
 } finally {

@@ -151,10 +151,8 @@ function inference(samples: OrdinalSample[], deltas: Matrix[], n: number, k: num
   return { trace, trace2, h, j, inv }
 }
 
-export function ordinalContext(
-  data: Data,
-  samples = data.data.map((cols) => ordinalSample(cols, data.ordinal, data.data.length)),
-) {
+export function ordinalContext(data: Data) {
+  const samples = data.data.map((cols) => ordinalSample(cols, data.ordinal, data.data.length))
   let raw = 0,
     df = 0,
     trace2 = 0

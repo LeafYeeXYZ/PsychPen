@@ -1,52 +1,49 @@
-import { expect, it } from 'vite-plus/test'
+import { expect, it, vi } from 'vite-plus/test'
 
-import type { Compute } from '../src/core/compute.ts'
-import { packedGram } from '../src/core/latent/gram.ts'
-import { ordinalSample, ordinalSampleGpu } from '../src/core/latent/ordinalSample.ts'
+import { gramKernel } from '../src/core/kernels.ts'
+import { ordinalSample } from '../src/core/latent/ordinalSample.ts'
 import { mixedQr } from '../src/core/mixed/design.ts'
 import { mixedModel } from '../src/core/mixed/index.ts'
-import { acceleratedProfiles, estimateProfiles, profileFitsMemory } from '../src/core/profiles.ts'
+import { estimateProfiles, profileFitsMemory } from '../src/core/profiles.ts'
+import * as runtime from '../src/core/wasm.ts'
 
 const dot = (a: Float64Array, b: Float64Array) => a.reduce((s, v, i) => s + v * b[i], 0)
 
-// Emulate the shader's signed byte dot products independently of WebGPU.
-const gram: Compute = ({ input, output }) => {
-  const bytes = new Int8Array(input[0].buffer)
-  const [q, width] = new Uint32Array(input[1].buffer)
-  const words = new Int32Array(output / 4)
-  for (let i = 0, t = 0; i < q; i++)
-    for (let j = 0; j <= i; j++, t++) {
-      for (let r = 0; r < width * 4; r++) {
-        const index = (r >> 2) * 32 + (r & 3)
-        for (let a = 0; a < 8; a++)
-          for (let b = 0; b < 8 - a; b++)
-            words[8 * t + a + b] +=
-              bytes[i * width * 32 + index + a * 4] * bytes[j * width * 32 + index + b * 4]
-      }
-    }
-  return Promise.resolve(words.buffer)
+function accelerated<T>(run: () => T) {
+  const load = vi.spyOn(runtime, 'wasm')
+  try {
+    const result = run()
+    expect(load.mock.results[0]?.value).toBeDefined()
+    return result
+  } finally {
+    load.mockRestore()
+  }
 }
 
-it('recovers signed products across unequal scales and partial packs', async () => {
-  const x = Float64Array.of(-1, 0.125, -0.5, Math.PI, 0, 0.7, -1e-8)
-  const y = Float64Array.of(2, 1, 4, -0.5, 1, 3, 7).map((v) => v * 1e6)
-  const actual = await packedGram([x, y], gram)
-  const expected = x.reduce((s, v, i) => s + v * y[i], 0)
-  expect(Math.abs(actual[1] / expected - 1)).toBeLessThan(1e-12)
-  await expect(packedGram([x, y], () => Promise.resolve(new ArrayBuffer(96)))).rejects.toThrow(
-    'norm',
-  )
-})
+function withoutWasm<T>(run: () => T) {
+  vi.stubGlobal('WebAssembly', undefined)
+  try {
+    return run()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+}
 
-it('combines complete and partial WLSMV panels', async () => {
-  const columns = [1, 2, 4].map((bit) =>
+it('matches all WLSMV products across complete and partial panels with an odd column count', () => {
+  const columns = [1, 2, 4, 8, 16].map((bit) =>
     Float64Array.from({ length: 8201 }, (_, i) => Number(!!(i & bit))),
   )
-  const cpu = ordinalSample(columns, 3, 1)
-  const gpu = await ordinalSampleGpu(columns, 3, 1, gram)
-  for (const [i, row] of cpu.gamma.entries())
-    for (const [j, v] of row.entries())
-      expect(Math.abs(gpu.gamma[i][j] - v) / Math.max(1, Math.abs(v))).toBeLessThanOrEqual(1e-12)
+  const run = () => ordinalSample(columns, 5, 1)
+  const result = accelerated(run)
+  expect(result.gamma).toHaveLength(15)
+  expect(result).toEqual(withoutWasm(run))
+})
+
+it('falls back when compilation is blocked or memory cannot be reserved', () => {
+  expect(runtime.wasm(gramKernel, 0, 'qr')).toBeUndefined()
+  expect(runtime.wasm('AAAA', 0)).toBeUndefined()
+  expect(runtime.wasm(gramKernel, 2 ** 32)).toBeUndefined()
+  expect(withoutWasm(() => runtime.wasm(gramKernel, 0, 'gram'))).toBeUndefined()
 })
 
 it('retains cross-products when the first QR panels lack a predictor', () => {
@@ -73,24 +70,23 @@ it('accepts a large profile sample within the memory budget', () => {
   expect(profileFitsMemory(1_000_000, 30, 8)).toBe(false)
 })
 
-it('reuses original starts after unusable GPU results and preserves inputs for retries', async () => {
-  const columns = [3, 7].map((k) =>
-    Float64Array.from({ length: 100 }, (_, i) => (i % k) + 10 * (i % 2)),
+it.each([false, true])('keeps all profile starts and assignments with varying=%s', (varying) => {
+  const columns = [5, 7, 13].map((k) =>
+    Float64Array.from({ length: 2501 }, (_, i) => (i % k) + 10 * (i % 3)),
   )
-  const input = {
-    columns,
-    maxClasses: 2,
-    starts: 5,
-    seed: 2026,
-    varying: false,
-    standardized: true,
-  }
-  const copy = columns.map((x) => x.slice())
-  const result = await acceleratedProfiles(input, ({ output }) =>
-    Promise.resolve(new ArrayBuffer(output)),
-  )
-  expect(columns).toEqual(copy)
-  expect(result).toEqual(estimateProfiles({ ...input, columns: copy }))
+  const run = () =>
+    estimateProfiles({
+      columns: columns.map((col) => col.slice()),
+      maxClasses: 3,
+      starts: 5,
+      seed: 2026,
+      varying,
+      standardized: true,
+      selected: 3,
+    })
+  const result = accelerated(run)
+  expect(result.chosen.k).toBe(3)
+  expect(result).toEqual(withoutWasm(run))
 })
 
 it('fits balanced multilevel and longitudinal designs above the old row limits', () => {

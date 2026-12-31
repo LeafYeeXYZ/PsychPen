@@ -2,27 +2,17 @@
 
 # Performance and numerical accuracy
 
-After warm-up on an Apple M3, PsychPen on the CPU was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **111×** over webR.
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **113×** over webR.
 
 PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 tests** with default settings and **78** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **87.11%** and **88.43%**, respectively.
 
-[First 94 timings](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
+[First 94 timings](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/big5-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
 ## Speed
 
-The chart compares median times per call after warm-up for PsychPen, R and webR. Each row has its own scale, with PsychPen on the CPU as the 1× baseline. The two BIG5 rows also show GPU times. Shorter bars indicate faster computation.
+The chart compares median times per call after warm-up for PsychPen, R and webR. Each row has its own scale, with PsychPen as the 1× baseline. Shorter bars indicate faster computation.
 
-[![Times per call for eight analyses, with ratios relative to PsychPen on the CPU](../../../readme/en/performance.svg)](../../../readme/en/performance.svg)
-
-### WebGPU on large samples
-
-In Chrome 159, WebGPU reduced median time from **2,032.1 to 555.8 ms** for ordinal CFA (3.66×) and from **1,634.3 to 770.7 ms** for latent profiles (2.12×). The median paired changes from CPU to GPU were −72.69% and −52.82%, with median absolute deviations of 0.30 and 0.17 percentage points, respectively.
-
-We kept 19,718 records with valid responses to all 50 items from the [Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/). The WLSMV model has three correlated factors with ten indicators each (E, N and A). The profile model uses five standardized scale totals after reverse scoring, equal variances, and one or two classes. All engines use 20 starts for the two-class model. PsychPen uses seed 1234. R and webR use lavaan for WLSMV and the benchmark’s BFGS routine for latent profiles, with symmetric initial class means at 20 equally spaced magnitudes from 0.2 to 1.
-
-The [timings](../../psychpen/benchmarks/results/gpu-benchmarks.csv) exclude loading, device initialization and reporting. The chart shows medians over seven runs after a warm-up in round 0. CPU and GPU runs alternate their order. Each pair checks the GPU output against the CPU output, including classification. R and webR run the same [timing script](../../psychpen/benchmarks/gpu.R) separately, checking convergence and consistency across rounds. Both CPU and GPU passed [all 159 WLSMV and 31 latent profile checks](../../psychpen/benchmarks/results/big5-precision.csv) against independent references. For both, the maximum scaled errors were 2.75 × 10⁻¹³ for WLSMV and 4.04 × 10⁻¹⁴ for latent profiles. The summary counts each result once using the CPU value.
-
-[Timing BIG5](../../psychpen/benchmarks/gpu.mjs) requires Chrome, Playwright and a hardware WebGPU adapter. The script verifies the hashes of BIG5.zip, bfi.csv and NeuroCog.csv. See [Reproduction](#reproduction) for the commands.
+[![Times per call for eight analyses, with ratios relative to PsychPen](../../../readme/en/performance.svg)](../../../readme/en/performance.svg)
 
 ## Numerical accuracy and comparison with R
 
@@ -677,9 +667,9 @@ Differences use the units of the original statistic. The [first 94 tests](../../
 | Random intercept · MathAchieve                 |  7,185 |      33.9× |         62.5× | 7.28 × 10⁻¹² |
 | Random slope · sleepstudy                      |    180 |      80.8× |          273× |       0.0104 |
 | Simple mediation · NeuroCog                    |    242 |      36.2× |          188× | 5.55 × 10⁻¹⁶ |
-| Parallel mediation · NeuroCog                  |    242 |      6.58× |         25.8× | 8.33 × 10⁻¹⁷ |
+| Parallel mediation · NeuroCog                  |    242 |      18.6× |         72.9× | 8.33 × 10⁻¹⁷ |
 | Moderation · NeuroCog                          |    242 |      4.95× |         26.2× | 1.94 × 10⁻¹⁵ |
-| Moderated mediation · Garcia                   |    129 |      6.54× |         25.1× | 2.22 × 10⁻¹⁵ |
+| Moderated mediation · Garcia                   |    129 |      12.6× |         48.7× | 2.22 × 10⁻¹⁵ |
 | ICC · VocabGrowth                              |     64 |       135× |          365× | 1.11 × 10⁻¹⁶ |
 | ICC · sleep_disorder_df                        |     82 |       153× |          368× | 5.55 × 10⁻¹⁶ |
 | Cohen’s κ · schizophrenia2                     |     38 |      59.6× |          303× | 5.55 × 10⁻¹⁷ |
@@ -695,16 +685,16 @@ Differences use the units of the original statistic. The [first 94 tests](../../
 | CFA (ML) · HS1939                              |    301 |      36.3× |          138× |  6.29 × 10⁻⁷ |
 | CFA (MLR) · HS1939                             |    301 |      29.4× |          106× |  9.52 × 10⁻⁶ |
 | CFA (FIML) · bfi                               |  2,800 |      35.2× |          138× |  2.91 × 10⁻⁵ |
-| CFA (WLSMV) · bfi                              |  2,694 |        28× |         90.1× |  3.83 × 10⁻⁶ |
+| CFA (WLSMV) · bfi                              |  2,694 |      45.2× |          145× |  3.83 × 10⁻⁶ |
 | Path analysis · NeuroCog                       |    242 |       247× |         1040× | 8.88 × 10⁻¹⁶ |
 | Latent mediation A→B→C · HS1939                |    301 |      30.3× |          126× |  3.35 × 10⁻⁶ |
 | Latent mediation A→C→B · HS1939                |    301 |      37.3× |          154× |  8.69 × 10⁻⁷ |
 | Serial mediation (cognition) · NeuroCog        |    242 |       204× |          900× | 5.12 × 10⁻¹³ |
 | Serial mediation (vocabulary) · VocabGrowth    |     64 |       319× |         1230× | 1.99 × 10⁻¹³ |
 | Multigroup paths · NeuroCog                    |    242 |       279× |         1120× | 7.59 × 10⁻¹³ |
-| Latent profiles · NeuroCog                     |    242 |      8.19× |         41.6× |  4.83 × 10⁻⁸ |
-| CFA (WLSMV) · BIG5                             | 19,718 |      3.96× |          7.4× |      0.00178 |
-| Latent profiles · BIG5                         | 19,718 |      2.96× |         6.95× |  3.62 × 10⁻⁶ |
+| Latent profiles · NeuroCog                     |    242 |      7.27× |           37× |  4.83 × 10⁻⁸ |
+| CFA (WLSMV) · BIG5                             | 19,718 |      15.5× |         28.9× |      0.00178 |
+| Latent profiles · BIG5                         | 19,718 |      4.14× |         9.72× |  3.62 × 10⁻⁶ |
 
 ## Data and models
 
@@ -712,8 +702,7 @@ The engines read the same double-precision values in the same row order. We kept
 
 ### Personality and ability
 
-- [BIG5](#webgpu-on-large-samples) has 19,718 complete responses. We used the first 30 items for ordinal CFA and all 50 to calculate the five scale totals for latent profile analysis.
-
+- [BIG5 · Open-Source Psychometrics Project, Big Five Personality Test (2014)](https://openpsychometrics.org/_rawdata/) has 19,718 complete responses to all 50 items. The WLSMV model fits three correlated factors (E, N and A) to the first 30 items, ten per factor. Latent profile analysis uses five standardized scale totals after reverse scoring and fits one and two classes with equal variances. All engines use 20 starts for two classes. PsychPen uses seed 1234. R and webR use lavaan for WLSMV and BFGS for latent profiles, with symmetric initial class means at 20 equally spaced magnitudes from 0.2 to 1.
 - [psych · bfi](https://vincentarelbundock.github.io/Rdatasets/doc/psych/bfi.html) supplies five SAPA neuroticism items from the IPIP, N1–N5. Of 2,800 participants, 106 skipped at least one item. FIML used all records. Other analyses used 2,694 complete records. Split-half reliability compares N1 + N3 with N2 + N4. Ordinal logistic regression predicts N5 from N1 and N2.
 - [psych · sat.act](https://vincentarelbundock.github.io/Rdatasets/doc/psych/sat.act.html) has 687 of 700 records complete on ACT, SAT verbal and quantitative scores, age and gender. The one-sample test compares ACT with 20. Partial correlation controls for age and ACT. Regression predicts ACT from both SAT scores and age. Blockwise regression enters age first. Forward selection also considers gender, with entry at p < .05.
 - [carData · Vocab](https://vincentarelbundock.github.io/Rdatasets/doc/carData/Vocab.html) provides education and vocabulary scores from the US General Social Survey. We also check the sizes and centers of three vocabulary score clusters against Ckmeans.1d.dp.
@@ -751,11 +740,11 @@ The engines read the same double-precision values in the same row order. We kept
 
 The run used an Apple M3, macOS 27.3.1 and arm64. webR 0.6.1 ran in Node.js 26.15.1. PsychPen ran in Chrome 159 for BIG5 and the same version of Node.js for the other tests. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
 
-For the first 94 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. The two BIG5 tests followed the [WebGPU timing procedure](#webgpu-on-large-samples). We divided the median time for each comparison engine by the median PsychPen CPU time per test, then took the median of the 96 ratios for each engine.
+For the first 94 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. For [both BIG5 tests](../../psychpen/benchmarks/results/big5-benchmarks.csv), each engine made one warm-up call followed by seven timed calls. We divided the median time for each comparison engine by the median PsychPen time per test, then took the median of the 96 ratios for each engine.
 
 First calls can reuse functions initialized by earlier tests. The webR clock resolves about 1 ms, so use batch timings for short computations.
 
-Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. R and webR share the same [model code](../../psychpen/benchmarks/run.R). Only timing comparisons include webR.
+Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. R and webR share the model code for the [first 94 tests](../../psychpen/benchmarks/run.R) and [BIG5](../../psychpen/benchmarks/big5.R). Only timing comparisons include webR.
 
 ### Statistical settings
 
@@ -812,7 +801,7 @@ When only PsychPen changes, run `pnpm run build:lib` on the same machine and ret
 node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
 ```
 
-Use `WLSMVBig5` or `LPABig5` for one [BIG5 model](#webgpu-on-large-samples), or `BIG5` for both. Each alternates CPU and GPU runs. Omit `--only` for all 96 tests. To compare revisions without updating public timings, append case IDs to `pnpm run ci:bench`.
+Use `WLSMVBig5` or `LPABig5` for one [BIG5 model](#personality-and-ability), or `BIG5` for both. [Timing BIG5](../../psychpen/benchmarks/big5.mjs) requires Chrome and Playwright. Omit `--only` for all 96 tests. To compare revisions without updating public timings, append case IDs to `pnpm run ci:bench`.
 
 For new cases or changes to the data, model settings, R, webR, dependencies, hardware or timing procedures, use `--full` to time all three engines. The default run does not start R or webR to detect version changes. Append `--only` and case IDs after `--full` to select cases. These commands install webR in a temporary directory and retime all 96 tests.
 
@@ -833,11 +822,11 @@ After timing, run `node packages/psychpen/benchmarks/report.mjs --docs`, format 
 
 The [independent script](../../psychpen/benchmarks/precision/big5.py) fits both models from the original responses at 100 and 150 decimal digits. For WLSMV, it estimates polychoric correlations from 435 item-pair contingency tables, reconstructs the asymptotic covariance matrix, fits the three-factor model and computes the scaled and shifted χ² and robust standard errors. For latent profiles, it initializes Newton’s method from multiple EM fits, solves the score equations, checks that the observed information is positive definite and orders classes by mean extraversion. The largest relative difference between nonzero references at the two precisions was 2.46 × 10⁻⁴⁶.
 
-Use the files and setup in [WebGPU on large samples](#webgpu-on-large-samples). The Python check uses `mpmath==1.3.0`, `numpy==2.6.0` and `gmpy2==2.3.2`. These commands extract CPU, GPU and [R](../../psychpen/benchmarks/precision/big5.R) results without changing timings. The script writes the CSV only after the references agree and all CPU and GPU checks pass.
+The [BIG5 checks](../../psychpen/benchmarks/results/big5-precision.csv) cover 159 WLSMV results and 31 latent profile results. They require Chrome, Playwright and the Python packages `mpmath==1.3.0`, `numpy==2.6.0` and `gmpy2==2.3.2`. These commands extract PsychPen and [R](../../psychpen/benchmarks/precision/big5.R) results without changing timings. The script writes the CSV only after the references agree and all PsychPen checks pass.
 
 ```sh
 work=$(mktemp -d)
-node packages/psychpen/benchmarks/gpu.mjs --precision "$work"
+node packages/psychpen/benchmarks/big5.mjs --precision "$work"
 python3 packages/psychpen/benchmarks/precision/big5.py "$work"
 cp "$work/big5-precision.csv" packages/psychpen/benchmarks/results/
 node packages/psychpen/benchmarks/report.mjs --docs
@@ -858,6 +847,6 @@ The [studentized range tests](../../psychpen/tests/nativeStatistics.test.ts) cov
 
 With 141 groups and 2.001 degrees of freedom, the independent 95th percentile was 23.32115237. PsychPen’s absolute error was 2.50 × 10⁻¹⁴. R 4.6.2 returned 22.69387848 at its defaults.
 
-[Large-sample tests](../../psychpen/tests/acceleration.test.ts) check fixed effects and variance components against closed-form solutions for balanced multilevel and longitudinal models with 100,002 IDs and five measurements per ID. They also cover a single profile with 50,001 cases, WLSMV across block boundaries and CPU fallback when WebGPU is unavailable.
+[Large-sample tests](../../psychpen/tests/acceleration.test.ts) check fixed effects and variance components against closed-form solutions for balanced multilevel and longitudinal models with 100,002 IDs and five measurements per ID. They also fit a single profile with 50,001 cases. With WebAssembly enabled and disabled, the tests compare WLSMV across block boundaries, class assignments in latent profile analysis and [bootstrap draws and intervals in mediation models](../../psychpen/tests/nativeMediation.test.ts).
 
 [Numerical edge cases](../../psychpen/tests/numericalEdges.test.ts) cover tiny tails, tied cutoffs and large shifts of scale. [Mixed model tests](../../psychpen/tests/mixed.test.ts) also cover missed visits and zero variance components. These checks are excluded from the results and charts above.

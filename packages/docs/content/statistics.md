@@ -384,6 +384,6 @@ CFA and SEM use lavaan’s defaults for RMSEA intervals. MLR, including FIML, us
 
 Use one row per participant and select 2 to 30 continuous indicators, such as `Speed`, `Attention` and `Memory` in `NeuroCog`. The default standardizes indicators and compares one to four classes. Compare AIC, BIC, class sizes and mean profiles on the same sample and scale. Class numbers follow the means of the first indicator and have no intrinsic ranking.
 
-Inspect posterior probabilities and check whether multiple starts recover the same solution. Each start for a multiclass model allows up to 500 EM iterations, followed by up to 250 more for the best valid solution. Try more starts or another seed if solutions vary. Large profile models and WLSMV fits can use WebGPU automatically and fall back to the CPU.
+Inspect posterior probabilities and check whether multiple starts recover the same solution. Each start for a multiclass model allows up to 500 EM iterations, followed by up to 250 more for the best valid solution. Try more starts or another seed if solutions vary.
 
 Choose **Download posterior probabilities** before changing methods or rerunning the analysis. The CSV identifies rows by their position in the filtered data, starting at 1. Match by row number because incomplete cases can leave gaps. To export in the original table order, select a unique, nonempty ID and review the preview. The Excel file includes IDs and leaves excluded rows blank.

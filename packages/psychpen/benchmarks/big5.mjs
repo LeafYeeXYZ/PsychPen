@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -8,36 +8,13 @@ import { fileURLToPath } from 'node:url'
 
 import { build } from 'vite-plus'
 
-import { source, columns, big5Data, big5Timings } from './gpuData.mjs'
+import { big5Data, big5Timings } from './big5Data.mjs'
 import { big5WebR } from './webr.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const directory = fileURLToPath(new URL('./', import.meta.url))
 const results = join(directory, 'results')
 
-const data = {
-  bfi: columns(
-    source(
-      'bfi.csv',
-      '68ae71a96c2157b0c49b8d8f8ccaee1292f5e92adce9a3f202fdc7efac883dc9',
-    ).toString(),
-    ',',
-    16,
-    5,
-    2694,
-  ),
-  neuro: columns(
-    source(
-      'NeuroCog.csv',
-      'd85d33954969af64e4b75b860a0b57b8e5d507812f94a40bc3e4ffcde7171c9f',
-    ).toString(),
-    ',',
-    2,
-    4,
-    242,
-  ),
-  big: big5Data(),
-}
 const bundles = await build({
   root: directory,
   configFile: false,
@@ -46,7 +23,7 @@ const bundles = await build({
   resolve: { conditions: ['psychpen-source', 'browser', 'module', 'production'] },
   build: {
     write: false,
-    lib: { entry: join(directory, 'gpuWorker.ts'), formats: ['es'], fileName: () => 'worker.js' },
+    lib: { entry: join(directory, 'big5Worker.ts'), formats: ['es'], fileName: () => 'worker.js' },
   },
 })
 const files = new Map(
@@ -55,10 +32,9 @@ const files = new Map(
     .flatMap((b) => b.output)
     .map((f) => ['/' + f.fileName, f.code]),
 )
-for (const [key, cols] of Object.entries(data))
-  files.set('/' + key, Buffer.from(new Float64Array(cols.flat()).buffer))
+files.set('/big', Buffer.from(new Float64Array(big5Data().flat()).buffer))
 const server = createServer((req, res) => {
-  if (req.url === '/') return res.end('<!doctype html><title>WebGPU benchmark</title>')
+  if (req.url === '/') return res.end('<!doctype html><title>BIG5 benchmark</title>')
   res.setHeader(
     'Content-Type',
     req.url.endsWith('.js') ? 'text/javascript' : 'application/octet-stream',
@@ -93,38 +69,13 @@ async function run(target) {
   }
 }
 try {
-  const result = await run('checks')
-  for (const [id, values] of Object.entries(result.checks)) {
-    const refs = ['precision', 'expanded'].flatMap((file, i) =>
-      readFileSync(join(results, `package-${file}.csv`), 'utf8')
-        .trim()
-        .split('\n')
-        .filter((l) => l.startsWith(id + ','))
-        .map((l) => {
-          const cells = l.split(',')
-          return [cells[1], Number(cells[i ? 6 : 4])]
-        }),
-    )
-    assert.equal(refs.length, values.length)
-    let peak = 0
-    for (const [i, [field, r]] of refs.entries()) {
-      const diff = Math.abs(values[i] - r) / Math.max(1, Math.abs(r))
-      assert(
-        diff <= (Number.isInteger(r) ? 0 : 1e-12),
-        id + ' ' + field + ' ' + values[i] + ' vs ' + r,
-      )
-      if (r !== 0) assert.notEqual(values[i], 0)
-      peak = Math.max(peak, diff)
-    }
-    console.log(id, refs.length, 'checks, maximum scaled error', peak)
-  }
   if (process.argv.includes('--precision')) {
     const out = process.argv[process.argv.indexOf('--precision') + 1]
     assert(out, 'Specify a working directory for BIG5 precision results')
     writeFileSync(join(out, 'big5-browser.json'), JSON.stringify(await run('precision')))
     writeFileSync(
       join(out, 'big5-r.csv'),
-      execFileSync('Rscript', ['--vanilla', 'gpu.R', '--precision'], {
+      execFileSync('Rscript', ['--vanilla', 'big5.R', '--precision'], {
         cwd: directory,
         input: files.get('/big'),
         stdio: ['pipe', 'pipe', 'inherit'],
@@ -146,10 +97,10 @@ try {
       )
       timings.push(...rounds)
     }
-    let native, wasm
+    let native, webR
     if (full) {
       const selection = methods.join(',')
-      native = execFileSync('Rscript', ['--vanilla', 'gpu.R'], {
+      native = execFileSync('Rscript', ['--vanilla', 'big5.R'], {
         cwd: directory,
         input: files.get('/big'),
         encoding: 'utf8',
@@ -158,10 +109,10 @@ try {
       })
         .trim()
         .split(/\r?\n/)
-      wasm = await big5WebR(files.get('/big'), selection)
+      webR = await big5WebR(files.get('/big'), selection)
     }
-    const rows = big5Timings(timings, native, wasm)
-    writeFileSync(join(output, 'gpu-benchmarks.csv'), rows.join('\n') + '\n')
+    const rows = big5Timings(timings, native, webR)
+    writeFileSync(join(output, 'big5-benchmarks.csv'), rows.join('\n') + '\n')
   }
 } finally {
   server.close()

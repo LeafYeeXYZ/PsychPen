@@ -81,10 +81,7 @@ export function profileInput(rows: DataRow[], opt: ProfileOptions): ProfileJob {
 }
 
 export function buildProfileReport(input: ProfileJob, progress?: (message: string) => void) {
-  return profileResults(input, estimateProfiles(input, progress))
-}
-
-export function profileResults(input: ProfileJob, result: ReturnType<typeof estimateProfiles>) {
+  const result = estimateProfiles(input, progress)
   const { chosen, candidates, bestK, order, scales, counts, membership, average } = result
   const { variables, indices, rows, seed, varying, standardized } = input
   const n = indices.length,

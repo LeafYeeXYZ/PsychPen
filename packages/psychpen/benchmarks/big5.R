@@ -1,4 +1,4 @@
-# gpu.mjs supplies the same complete BIG5 responses to R and the browser.
+# big5.mjs supplies the same complete BIG5 responses to R and the browser.
 source("run.R")
 message("R ", getRversion(), ", lavaan ", packageVersion("lavaan"))
 n <- 19718L

@@ -1,6 +1,6 @@
 import { tx } from '../../locale.ts'
-import type { Compute } from '../compute.ts'
 import { z2p } from '../distribution/z.ts'
+import { gramKernel } from '../kernels.ts'
 import { dot, symmetric, zeros } from '../matrix.ts'
 import {
   cells,
@@ -10,8 +10,8 @@ import {
   polychoric,
   type OrdinalColumn,
 } from '../ordinal.ts'
+import { wasm } from '../wasm.ts'
 import type { Columns, Edge } from './data.ts'
-import { packedGram, influenceProduct } from './gram.ts'
 import { sequence } from './model.ts'
 
 type Fill = (start: number, out: Float64Array) => void
@@ -244,17 +244,20 @@ function finish({ mean, cov, n, cuts, pairs, continuous, q }: Plan, sums: Float6
   ]
   return { mean, cov, n, cuts, pairs, continuous, gamma, weights, observed }
 }
-// Reuse a single panel to cap the influence buffer at 32 MiB.
-function* panels({ vectors, n, q }: Plan, limit: number) {
-  const width = Math.min(n, limit, Math.floor(4_194_304 / q))
-  const block = new Float64Array(width * q)
-  const buffers = vectors.map((_, j) => block.subarray(j * width, (j + 1) * width))
-  for (let start = 0; start < n; start += width) {
-    const size = Math.min(width, n - start)
-    const rows = size === width ? buffers : buffers.map((a) => a.subarray(0, size))
-    for (let j = 0; j < q; j++) vectors[j](start, rows[j])
-    yield rows
+// Influence columns have zero population mean. Match the summation order of centeredProduct.
+function influenceProduct(a: Float64Array, b: Float64Array) {
+  let sum = 0
+  for (let start = 0; start < a.length; start += 128) {
+    const end = Math.min(start + 128, a.length)
+    let part = 0,
+      i = start
+    for (; i + 3 < end; i += 4) {
+      part += a[i] * b[i] + a[i + 1] * b[i + 1] + (a[i + 2] * b[i + 2] + a[i + 3] * b[i + 3])
+    }
+    for (; i < end; i++) part += a[i] * b[i]
+    sum += part
   }
+  return sum
 }
 
 function accumulator(q: number) {
@@ -268,27 +271,33 @@ function accumulator(q: number) {
   }
   return { sums, add }
 }
+
 export function ordinalSample(columns: Columns, count: number, groups: number) {
   const task = plan(columns, count, groups)
-  const { sums, add } = accumulator(task.q)
-  for (const rows of panels(task, 8192)) {
-    for (let i = 0, t = 0; i < task.q; i++)
-      for (let j = 0; j <= i; j++) add(t++, influenceProduct(rows[i], rows[j]))
-  }
-  return finish(task, sums)
-}
-
-export async function ordinalSampleGpu(
-  columns: Columns,
-  count: number,
-  groups: number,
-  compute: Compute,
-) {
-  const task = plan(columns, count, groups)
-  const { sums, add } = accumulator(task.q)
-  for (const rows of panels(task, 8192)) {
-    const partial = await packedGram(rows, compute)
-    for (let t = 0; t < sums.length; t++) add(t, partial[t])
+  const { n, q, vectors } = task
+  const { sums, add } = accumulator(q)
+  // Fill each panel directly in linear memory. Only two columns need interleaving.
+  const width = Math.min(n, 8192, Math.floor(4_194_304 / q))
+  const pair = 8 * (width * q + ((width * q) % 2))
+  const out = pair + width * 16
+  const kernel =
+    n * q * q >= 1_000_000 ? wasm(gramKernel, out + sums.byteLength, 'gram') : undefined
+  const block = kernel
+    ? new Float64Array(kernel.memory.buffer, kernel.base, width * q)
+    : new Float64Array(width * q)
+  const partial = kernel && new Float64Array(kernel.memory.buffer, kernel.base + out, sums.length)
+  const buffers = vectors.map((_, j) => block.subarray(j * width, (j + 1) * width))
+  for (let start = 0; start < n; start += width) {
+    const size = Math.min(width, n - start)
+    const rows = size === width ? buffers : buffers.map((a) => a.subarray(0, size))
+    for (let j = 0; j < q; j++) vectors[j](start, rows[j])
+    if (kernel && partial) {
+      kernel.gram(kernel.base, kernel.base + pair, kernel.base + out, size, width, q)
+      for (let t = 0; t < sums.length; t++) add(t, partial[t])
+    } else {
+      for (let i = 0, t = 0; i < q; i++)
+        for (let j = 0; j <= i; j++) add(t++, influenceProduct(rows[i], rows[j]))
+    }
   }
   return finish(task, sums)
 }

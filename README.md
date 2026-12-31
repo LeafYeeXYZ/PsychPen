@@ -5,7 +5,7 @@
 [![TypeScript declarations](https://img.shields.io/npm/types/psychpen?logo=typescript&logoColor=white&color=3178C6)](https://psychpen.leaf.place/docs/api/)
 [![License](https://img.shields.io/npm/l/psychpen?logo=gnu&logoColor=white&color=4053A4)](LICENSE)
 
-**Pure TypeScript statistics library and web app · Zero runtime dependencies**
+**TypeScript statistics library and web app · Zero runtime dependencies**
 
 [Open Web App](https://psychpen.leaf.place) · [Documentation](https://psychpen.leaf.place/docs/) · [API Reference](https://psychpen.leaf.place/docs/api/) · [简体中文](README.zh-CN.md)
 
@@ -38,11 +38,9 @@ In the [web app](https://psychpen.leaf.place), import your own data or choose fr
 
 ## Performance
 
-After warm-up on an Apple M3, PsychPen on the CPU was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **111×** over webR.
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. Median speedups were **20.4×** over R and **113×** over webR.
 
-PsychPen automatically enables [**GPU acceleration**](https://psychpen.leaf.place/docs/benchmarks/#webgpu-on-large-samples) for large samples when supported. On BIG5 (N = 19,718), enabling GPU acceleration yielded speedups of **3.66×** for ordinal CFA (WLSMV) and **2.12×** for latent profile analysis.
-
-![Times per call for eight analyses, with ratios relative to PsychPen on the CPU](readme/en/performance.svg)
+![Times per call for eight analyses, with ratios relative to PsychPen](readme/en/performance.svg)
 
 ## Numerical accuracy
 

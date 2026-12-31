@@ -34,7 +34,7 @@ export async function withWebR(files, benchmark, timeoutMs = 600000) {
 
 export function big5WebR(input, selection) {
   const files = { 'BIG5.bin': input }
-  for (const name of ['io.R', 'run.R', 'gpu.R'])
+  for (const name of ['io.R', 'run.R', 'big5.R'])
     files[name] = readFileSync(new URL(name, import.meta.url))
   return withWebR(
     files,
@@ -43,7 +43,7 @@ export function big5WebR(input, selection) {
       await r.evalRVoid(
         `Sys.setenv(BIG5_INPUT = "BIG5.bin", BIG5_METHODS = ${JSON.stringify(selection)})`,
       )
-      const lines = await r.evalRString('paste(capture.output(source("gpu.R")), collapse = "\\n")')
+      const lines = await r.evalRString('paste(capture.output(source("big5.R")), collapse = "\\n")')
       console.log('R/nlme/lavaan/nortest/MASS/nnet/Ckmeans.1d.dp', await r.evalRString('versions'))
       return lines.split('\n')
     },

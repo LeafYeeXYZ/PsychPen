@@ -1,7 +1,7 @@
 {
   "name": "psychpen",
   "version": "3.29.0",
-  "description": "A pure TypeScript statistics library for Node.js and browsers, from hypothesis tests to structural equation modeling",
+  "description": "A TypeScript statistics library for Node.js and browsers, from hypothesis tests to structural equation modeling",
   "keywords": [
     "anova",
     "data-analysis",
@@ -32,6 +32,7 @@
   "files": [
     "dist",
     "src",
+    "wasm",
     "LICENSE",
     "README.md",
     "licenses/jstat.txt"
