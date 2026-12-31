@@ -205,7 +205,14 @@ console.log(
   fields - adjustedR.count,
   'unchanged',
 )
-console.log('Fastest', wins)
+console.log(
+  'Fastest',
+  wins,
+  'Median speedup vs R',
+  speedup(all, 'R'),
+  'vs webR',
+  speedup(all, 'webR'),
+)
 console.log(speedTable(0))
 for (const phase of ['time', 'first']) {
   for (const engine of ['R', 'webR']) {
