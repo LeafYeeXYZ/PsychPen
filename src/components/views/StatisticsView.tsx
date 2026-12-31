@@ -53,6 +53,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.SIGN_TEST]: lazy(() =>
     group().then((m) => ({ default: m.SignTest })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.COCHRAN_Q]: lazy(() =>
+    import('../statistics/OmnibusTests').then((m) => ({ default: m.CochranQ })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.MCNEMAR]: lazy(() =>
     research().then((m) => ({ default: m.McNemar })),
   ),
@@ -76,6 +79,12 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   ),
   [STATISTICS_SUB_PAGES_LABELS.CROSS_TAB]: lazy(() =>
     group().then((m) => ({ default: m.CrossTab })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MEDIAN_TEST]: lazy(() =>
+    import('../statistics/OmnibusTests').then((m) => ({ default: m.MedianTest })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.TWO_SAMPLE_KS]: lazy(() =>
+    import('../statistics/OmnibusTests').then((m) => ({ default: m.TwoSampleKS })),
   ),
   [STATISTICS_SUB_PAGES_LABELS.MANN_WHITNEY]: () => <RankTest kind="mann" />,
   [STATISTICS_SUB_PAGES_LABELS.WILCOXON]: () => <RankTest kind="wilcoxon" />,
@@ -106,6 +115,18 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.CFA]: lazy(() => factors().then((m) => ({ default: m.CFA }))),
   [STATISTICS_SUB_PAGES_LABELS.DESCRIPTION]: lazy(() =>
     import('../statistics/Description.tsx').then((m) => ({ default: m.Description })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.ONE_SAMPLE_Z]: lazy(() =>
+    import('../statistics/ParametricTests').then((m) => ({ default: m.OneSampleZ })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.INDEPENDENT_Z]: lazy(() =>
+    import('../statistics/ParametricTests').then((m) => ({ default: m.IndependentZ })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.VARIANCE_TEST]: lazy(() =>
+    import('../statistics/ParametricTests').then((m) => ({ default: m.VarianceTest })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.VARIANCE_RATIO]: lazy(() =>
+    import('../statistics/ParametricTests').then((m) => ({ default: m.VarianceRatio })),
   ),
   [STATISTICS_SUB_PAGES_LABELS.ONE_SAMPLE_T_TEST]: () => <TTest kind="one" />,
   [STATISTICS_SUB_PAGES_LABELS.TWO_SAMPLE_T_TEST]: () => <TTest kind="independent" />,

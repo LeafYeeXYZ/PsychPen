@@ -9,6 +9,7 @@ const records = (columns, keys) =>
   columns[0].map((_, i) => Object.fromEntries(columns.map((col, j) => [keys[j], col[i]])))
 const fFields = 'F df1 df2 p'
 const fTest = ({ f, df1, df2, p }) => [f, df1, df2, p]
+const zTest = ({ estimate, se, z, p, ci }) => [estimate, se, z, p, ...ci]
 const tFields = 't df p lower upper'
 const tTest = ({ t, df, p, ci }) => [t, df, p, ...ci]
 const interval = (v) => [v.estimate, v.se, ...v.ci]
@@ -243,6 +244,27 @@ export function cases(p, data) {
     const v = (await p.manova([depression, troubleRelaxing], grade)).mult[0]
     return [v.value, ...fTest(v)]
   })
+  const zFields = 'estimate se z p lower upper'
+  add('ZOne', 'NeuroCog', zFields, () => zTest(p.oneSampleZTest(x, 10, { mu: 20 })))
+  add('ZTwo', 'NeuroCog', zFields, () => zTest(p.independentZTest(controls, patients, 10, 12)))
+  add('Variance', 'NeuroCog', 'variance chiSquare df p lower upper', () => {
+    const v = p.varianceTest(x, 100)
+    return [v.variance, v.chiSquare, v.df, v.p, ...v.ci]
+  })
+  add('VarianceRatio', 'NeuroCog', 'ratio F df1 df2 p lower upper', () => {
+    const v = p.varianceRatioTest(controls, patients)
+    return [v.ratio, ...fTest(v), ...v.ci]
+  })
+  add('Mood', 'NeuroCog', 'median chiSquare df p', () => {
+    const v = p.medianTest(byGroup)
+    return [v.median, v.statistic, v.df, v.p]
+  })
+  const symptoms = data.adhd.slice(0, 3)
+  add('Cochran', 'ADHD_df', 'chiSquare df p', () => {
+    const v = p.cochranQ(symptoms)
+    return [v.statistic, v.df, v.p]
+  })
+  add('KS2', 'NeuroCog', 'D p', () => rank(p.twoSampleKS(controls, patients)))
   add('MannWhitney', 'NeuroCog', 'U p', () => rank(p.mannWhitney(controls, patients)))
   add('Sign', 'WordMemory', 'positive negative zero proportion p lower upper', () => {
     const { positive, negative, ties, test } = p.signTest(common, rare)

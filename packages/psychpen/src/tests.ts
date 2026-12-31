@@ -1,3 +1,4 @@
+export * from './core/parametric.ts'
 export * from './core/ttest/index.ts'
 export * from './core/nonparam/index.ts'
 export { shapiroWilk as createShapiroWilk } from './core/nonparam/shapiro.ts'

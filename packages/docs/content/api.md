@@ -32,20 +32,50 @@
 
 The t tests compare a mean or mean difference with `mu` (default 0) at significance level `alpha` (default 0.05). The default `alternative` is `'two.sided'`. Use `'less'` or `'greater'` for a one-sided test.
 
-| Function           | Usage                                                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `oneSampleTTest`   | Test the population mean against `mu`.                                                                                                         |
-| `independentTTest` | Compare two independent groups assuming equal variances. The difference is the mean of `x` minus the mean of `y`.                              |
-| `welchTTest`       | Compare independent means without assuming equal variances. The test uses Welch–Satterthwaite degrees of freedom.                              |
-| `pairedTTest`      | Test the mean of the paired differences `x − y`. Keep participants in the same order in both columns.                                          |
-| `mannWhitney`      | Compare two independent groups using the first group’s U statistic. The third argument sets the test direction.                                |
-| `signTest`         | Compare a column with a constant (default 0) or a paired column. Returns positive, negative and tied counts. With only ties, `test` is `null`. |
-| `wilcoxon`         | Test paired differences `x − y` using signed ranks. Zero differences drop out. The third argument sets the test direction.                     |
-| `kruskalWallis`    | Compare ranks across independent groups. Pass one array per group.                                                                             |
-| `friedman`         | Compare conditions using ranks within each participant. Pass one column per condition.                                                         |
+| Function            | Usage                                                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oneSampleZTest`    | Supply a sample and known population SD. Set mu for the null mean.                                                                             |
+| `independentZTest`  | Supply two samples followed by their known population SDs. Set mu for the null difference.                                                     |
+| `varianceTest`      | Supply a normal sample and null variance for χ², p and the variance interval.                                                                  |
+| `varianceRatioTest` | Compare two independent normal samples. The first variance is the numerator. The null ratio defaults to 1.                                     |
+| `medianTest`        | Pass one array per group. Handle ties with below, above or omit.                                                                               |
+| `cochranQ`          | Supply one 0/1 column per condition with rows aligned by participant.                                                                          |
+| `twoSampleKS`       | Compare two independent empirical distributions. Returns D, p and an exact-test flag.                                                          |
+| `oneSampleTTest`    | Test the population mean against `mu`.                                                                                                         |
+| `independentTTest`  | Compare two independent groups assuming equal variances. The difference is the mean of `x` minus the mean of `y`.                              |
+| `welchTTest`        | Compare independent means without assuming equal variances. The test uses Welch–Satterthwaite degrees of freedom.                              |
+| `pairedTTest`       | Test the mean of the paired differences `x − y`. Keep participants in the same order in both columns.                                          |
+| `mannWhitney`       | Compare two independent groups using the first group’s U statistic. The third argument sets the test direction.                                |
+| `signTest`          | Compare a column with a constant (default 0) or a paired column. Returns positive, negative and tied counts. With only ties, `test` is `null`. |
+| `wilcoxon`          | Test paired differences `x − y` using signed ranks. Zero differences drop out. The third argument sets the test direction.                     |
+| `kruskalWallis`     | Compare ranks across independent groups. Pass one array per group.                                                                             |
+| `friedman`          | Compare conditions using ranks within each participant. Pass one column per condition.                                                         |
 
 ```ts
 import { binomialTest, signTest, twoProportionTest, kendall, extendedDescriptives } from 'psychpen'
+import {
+  oneSampleZTest,
+  independentZTest,
+  varianceTest,
+  varianceRatioTest,
+  medianTest,
+  cochranQ,
+  twoSampleKS,
+} from 'psychpen'
+
+const a = [4, 6, 8],
+  b = [3, 5, 6]
+oneSampleZTest(a, 2, { mu: 5 })
+independentZTest(a, b, 2, 3)
+varianceTest(a, 4)
+varianceRatioTest(a, b)
+medianTest([a, b], 'below')
+cochranQ([
+  [1, 0, 1],
+  [0, 1, 1],
+  [1, 0, 0],
+])
+twoSampleKS(a, b)
 
 const summary = extendedDescriptives([1, 2, 2, 5], { percentiles: [10, 90], scores: [2] })
 const association = kendall([1, 2, 2, 4], [1, 3, 2, 4])

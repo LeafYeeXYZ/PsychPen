@@ -88,6 +88,12 @@ export { linearMixedModel, type MixedOptions } from './mixed.ts'
 export { power, type PowerOptions } from './power.ts'
 export { latentProfiles, type ProfileOptions } from './profiles.ts'
 export {
+  medianTest,
+  cochranQ,
+  twoSampleKS,
+  type MedianTestResult,
+  type CochranQResult,
+  type TwoSampleKSResult,
   signTest,
   type SignTestResult,
   mannWhitney,
@@ -108,6 +114,13 @@ export {
 export { cronbachAlpha, kappa, itemAnalysis, splitHalf, testRetest, icc } from './reliability.ts'
 export { cfa, sem, type CFAOptions, type SEMOptions, type Estimator, type Factors } from './sem.ts'
 export {
+  oneSampleZTest,
+  independentZTest,
+  varianceTest,
+  varianceRatioTest,
+  type ZTestOptions,
+  type VarianceTestOptions,
+  type VarianceRatioTestOptions,
   oneSampleTTest,
   independentTTest,
   pairedTTest,

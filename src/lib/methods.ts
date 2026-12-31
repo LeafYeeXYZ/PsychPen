@@ -55,12 +55,47 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enShape: 'Two categorical columns, with optional counts',
     guide: '选行变量和列变量。汇总数据需另选频数列。2 × 2 表自动输出双侧 Fisher 精确检验。',
   },
+  [labels.COCHRAN_Q]: {
+    ...catalog[labels.COCHRAN_Q],
+    shape: '每人一行，每个条件一个二分类列',
+    enShape: 'One row per person and one binary column per condition',
+    guide: '选用相同编码的条件列，并指定目标事件。',
+    enGuide: 'Choose consistently coded conditions and specify the event.',
+  },
   [labels.MCNEMAR]: {
     enGuide: 'Select two binary measurements of the same people, both coded the same way.',
     ...catalog[labels.MCNEMAR],
     shape: '每人一行，两列二分类结果',
     enShape: 'Two binary measurements per person',
     guide: '选择同一批对象的两列二分类观测，保持编码一致。',
+  },
+  [labels.ONE_SAMPLE_Z]: {
+    ...catalog[labels.ONE_SAMPLE_Z],
+    shape: '一个数值列',
+    enShape: 'One numeric column',
+    guide: '输入已知的总体标准差和假设均值。',
+    enGuide: 'Enter the known population SD and the null mean.',
+  },
+  [labels.INDEPENDENT_Z]: {
+    ...catalog[labels.INDEPENDENT_Z],
+    shape: '数值列和两组分组列',
+    enShape: 'One numeric column and a two-level group',
+    guide: '按显示的组序填写总体标准差，均值差为第一组减第二组。',
+    enGuide: 'Match the known SDs to the displayed groups. The difference is first minus second.',
+  },
+  [labels.VARIANCE_TEST]: {
+    ...catalog[labels.VARIANCE_TEST],
+    shape: '一个数值列',
+    enShape: 'One numeric column',
+    guide: '输入假设方差。若已知的是标准差，请先平方。',
+    enGuide: 'Enter the null variance. Square the SD if necessary.',
+  },
+  [labels.VARIANCE_RATIO]: {
+    ...catalog[labels.VARIANCE_RATIO],
+    shape: '数值列和两组分组列',
+    enShape: 'One numeric column and a two-level group',
+    guide: '第一组方差作分子。检验方差相等时填 1。',
+    enGuide: 'The first group supplies the numerator. Use 1 for equal variances.',
   },
   [labels.ONE_SAMPLE_T_TEST]: {
     enGuide:
@@ -169,6 +204,20 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     shape: '一列分组与多个连续结果',
     enShape: 'A group and multiple continuous outcomes',
     guide: '多个因变量联合检验，加入协变量时拟合 MANCOVA。',
+  },
+  [labels.MEDIAN_TEST]: {
+    ...catalog[labels.MEDIAN_TEST],
+    shape: '数值列和至少两组的分组列',
+    enShape: 'One numeric column and at least two groups',
+    guide: '选择等于中位数的观测归入哪侧，或将其剔除。',
+    enGuide: 'Assign ties to either side or omit them.',
+  },
+  [labels.TWO_SAMPLE_KS]: {
+    ...catalog[labels.TWO_SAMPLE_KS],
+    shape: '数值列和两组分组列',
+    enShape: 'One numeric column and a two-level group',
+    guide: '单侧方向按两组累积分布函数的大小确定。',
+    enGuide: 'For a one-sided test, compare the cumulative distribution functions.',
   },
   [labels.MANN_WHITNEY]: {
     enGuide: 'Choose a numeric outcome, two groups and a test direction.',

@@ -32,20 +32,50 @@
 
 t 检验用 `mu` 指定假设的均值或均值差，默认值为 0。显著性水平 `alpha` 默认为 0.05。`alternative` 默认为双侧（`'two.sided'`）。单侧检验可选 `'less'`（小于）或 `'greater'`（大于）。
 
-| 函数               | 用法                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| `oneSampleTTest`   | 检验总体均值是否等于 `mu`。                                                                    |
-| `independentTTest` | 假设两独立组方差相等，比较两组均值。差值为 `x` 组均值减去 `y` 组均值。                         |
-| `welchTTest`       | 比较两个独立样本的均值，无需假设方差相等。自由度按 Welch–Satterthwaite 公式计算。              |
-| `pairedTTest`      | 检验配对差值 `x − y` 的均值。两列中的被试顺序须一致。                                          |
-| `mannWhitney`      | 用第一组的 U 统计量比较两个独立样本。第三个参数可指定检验方向。                                |
-| `signTest`         | 将一列与常数（默认 0）或配对列比较。返回正号数、负号数和相等数。全部相等时，`test` 为 `null`。 |
-| `wilcoxon`         | 对配对差值 `x − y` 做符号秩检验，忽略零差值。第三个参数可指定检验方向。                        |
-| `kruskalWallis`    | 比较多个独立组的秩次，每组传入一个数组。                                                       |
-| `friedman`         | 在每名被试内排序，比较不同条件。每个条件传入一列数据。                                         |
+| 函数                | 用法                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `oneSampleZTest`    | 输入样本和已知总体标准差，选项 mu 指定假设均值。                                               |
+| `independentZTest`  | 输入两个样本和各自已知的总体标准差，mu 指定假设均值差。                                        |
+| `varianceTest`      | 传入正态样本和假设方差，返回 χ²、p 值和方差区间。                                              |
+| `varianceRatioTest` | 比较两个独立正态样本的方差。ratio 默认为 1，第一组作分子。                                     |
+| `medianTest`        | 每组一个数组。并列值处理可选 below、above 或 omit。                                            |
+| `cochranQ`          | 每个条件传入一列 0/1 数据，行按被试对齐。                                                      |
+| `twoSampleKS`       | 比较两个独立样本的经验分布，返回 D、p 值和精确计算标记。                                       |
+| `oneSampleTTest`    | 检验总体均值是否等于 `mu`。                                                                    |
+| `independentTTest`  | 假设两独立组方差相等，比较两组均值。差值为 `x` 组均值减去 `y` 组均值。                         |
+| `welchTTest`        | 比较两个独立样本的均值，无需假设方差相等。自由度按 Welch–Satterthwaite 公式计算。              |
+| `pairedTTest`       | 检验配对差值 `x − y` 的均值。两列中的被试顺序须一致。                                          |
+| `mannWhitney`       | 用第一组的 U 统计量比较两个独立样本。第三个参数可指定检验方向。                                |
+| `signTest`          | 将一列与常数（默认 0）或配对列比较。返回正号数、负号数和相等数。全部相等时，`test` 为 `null`。 |
+| `wilcoxon`          | 对配对差值 `x − y` 做符号秩检验，忽略零差值。第三个参数可指定检验方向。                        |
+| `kruskalWallis`     | 比较多个独立组的秩次，每组传入一个数组。                                                       |
+| `friedman`          | 在每名被试内排序，比较不同条件。每个条件传入一列数据。                                         |
 
 ```ts
 import { binomialTest, signTest, twoProportionTest, kendall, extendedDescriptives } from 'psychpen'
+import {
+  oneSampleZTest,
+  independentZTest,
+  varianceTest,
+  varianceRatioTest,
+  medianTest,
+  cochranQ,
+  twoSampleKS,
+} from 'psychpen'
+
+const a = [4, 6, 8],
+  b = [3, 5, 6]
+oneSampleZTest(a, 2, { mu: 5 })
+independentZTest(a, b, 2, 3)
+varianceTest(a, 4)
+varianceRatioTest(a, b)
+medianTest([a, b], 'below')
+cochranQ([
+  [1, 0, 1],
+  [0, 1, 1],
+  [1, 0, 0],
+])
+twoSampleKS(a, b)
 
 const summary = extendedDescriptives([1, 2, 2, 5], { percentiles: [10, 90], scores: [2] })
 const association = kendall([1, 2, 2, 4], [1, 3, 2, 4])

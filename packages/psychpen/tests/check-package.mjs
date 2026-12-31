@@ -77,7 +77,7 @@ try {
   `,
     ]),
   )
-  assert.deepEqual(output.foundations, [0.3, -1, 1])
+  assert.deepEqual(output.foundations, [0.3, -1, 2, 1, 1, 4, 2.5, 2, 1, 1])
   for (const p of output.exactTests) assert(Math.abs(p - 0.125) < 1e-12)
   assert.deepEqual(output.anova, [
     [4, 4, 4],

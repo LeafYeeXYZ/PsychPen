@@ -224,7 +224,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(81)
+    expect(funcsTools).toHaveLength(88)
     expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_PUBLIC_DATASET } })
     for (const tool of funcsTools) {
       if (tool.type !== 'function') throw new Error('应为函数')

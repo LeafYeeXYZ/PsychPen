@@ -1,0 +1,188 @@
+import { mean } from 'psychpen/descriptive'
+import {
+  independentZTest,
+  oneSampleZTest,
+  varianceRatioTest,
+  varianceTest,
+  type Alternative,
+} from 'psychpen/tests'
+
+import type { DataRow } from '../../types'
+import { tx } from '../locale'
+import { markP, markS } from '../utils'
+import { sampleSize, table } from './analysisResult'
+import { numericColumns, splitGroups, uniqueVariables } from './groups'
+import { reportLabel } from './reportLabel'
+
+type Options = { alternative?: Alternative; alpha?: number; expect?: number }
+type Grouped = Options & { value: string; group: string }
+
+export function independentSamples(rows: DataRow[], value: string, group: string) {
+  uniqueVariables([value, group])
+  const { groups, data } = splitGroups(rows, value, group)
+  if (groups.length !== 2)
+    throw new Error(tx('分组变量需有两个有效水平', 'The grouping variable needs two valid levels'))
+  return { groups, data }
+}
+
+function testTable(
+  { alternative = 'two.sided', alpha = 0.05 }: Options,
+  parameter: string,
+  nullValue: number,
+  measure: string,
+  estimate: number,
+  result: { ci: [number, number]; p: number },
+  columns: [string, number | string][],
+) {
+  const [lo, hi] = result.ci
+  const interval =
+    (lo === -Infinity ? '(−∞' : '[' + markS(lo)) +
+    ', ' +
+    (hi === Infinity ? '+∞)' : markS(hi) + ']')
+  const direction = { 'two.sided': '≠', less: '＜', greater: '＞' }[alternative]
+  const confidence = Number(((1 - alpha) * 100).toPrecision(12))
+  return table(
+    [
+      measure,
+      tx('备择假设', 'Alternative'),
+      ...columns.map(([key]) => key),
+      'p',
+      tx('{0}% 置信区间', '{0}% CI', confidence),
+    ],
+    [
+      [
+        markS(estimate),
+        [parameter, direction, nullValue].join(' '),
+        ...columns.map(([, v]) => v),
+        markP(result.p),
+        interval,
+      ],
+    ],
+  )
+}
+
+function groupSubject(value: string, group: string) {
+  return tx(
+    '“{0}”按“{1}”分组。',
+    '“{0}” grouped by “{1}”. ',
+    reportLabel(value),
+    reportLabel(group),
+  )
+}
+
+export function oneSampleZReport(
+  rows: DataRow[],
+  options: Options & { variable: string; sigma: number },
+) {
+  const { variable, sigma, expect = 0, alternative, alpha } = options
+  const [values] = numericColumns(rows, [variable])
+  const result = oneSampleZTest(values, sigma, { mu: expect, alternative, alpha })
+  return [
+    tx('## 单样本 Z 检验', '## One-sample Z test'),
+    tx(
+      '“{0}”的已知总体标准差为 {1}。',
+      'The known population SD of “{0}” is {1}.',
+      reportLabel(variable),
+      sigma,
+    ),
+    testTable(options, 'μ', expect, tx('样本均值', 'Sample mean'), result.estimate, result, [
+      ['SE', markS(result.se)],
+      ['Z', markS(result.z)],
+    ]),
+    sampleSize(values.length, rows.length).trimEnd(),
+  ].join('\n\n')
+}
+
+export function independentZReport(
+  rows: DataRow[],
+  options: Grouped & { sigma1: number; sigma2: number },
+) {
+  const { value, group, sigma1, sigma2, expect = 0, alternative, alpha } = options
+  const {
+    groups,
+    data: [x, y],
+  } = independentSamples(rows, value, group)
+  const [a, b] = groups.map(reportLabel)
+  const result = independentZTest(x, y, sigma1, sigma2, { mu: expect, alternative, alpha })
+  return [
+    tx('## 独立样本 Z 检验', '## Independent-samples Z test'),
+    groupSubject(value, group) +
+      tx('均值差按“{0}”减“{1}”计算。', 'Mean difference = “{0}” − “{1}”.', a, b),
+    testTable(
+      options,
+      'μ₁ − μ₂',
+      expect,
+      tx('均值差', 'Mean difference'),
+      result.estimate,
+      result,
+      [
+        ['SE', markS(result.se)],
+        ['Z', markS(result.z)],
+      ],
+    ),
+    table(
+      [
+        tx('组别', 'Group'),
+        'n',
+        tx('样本均值', 'Sample mean'),
+        tx('已知总体标准差', 'Known population SD'),
+      ],
+      [
+        [a, x.length, markS(mean(x)), sigma1],
+        [b, y.length, markS(mean(y)), sigma2],
+      ],
+    ),
+    sampleSize(x.length + y.length, rows.length).trimEnd(),
+  ].join('\n\n')
+}
+
+export function varianceReport(
+  rows: DataRow[],
+  options: Options & { variable: string; expect: number },
+) {
+  const { variable, expect, alternative, alpha } = options
+  const [values] = numericColumns(rows, [variable])
+  const result = varianceTest(values, expect, { alternative, alpha })
+  return [
+    tx('## 单总体方差 χ² 检验', '## One-sample variance χ² test'),
+    tx('变量“{0}”。', 'Variable “{0}”. ', reportLabel(variable)) +
+      sampleSize(values.length, rows.length).trimEnd(),
+    testTable(options, 'σ²', expect, tx('样本方差', 'Sample variance'), result.variance, result, [
+      ['χ²', markS(result.chiSquare)],
+      ['df', result.df],
+    ]),
+  ].join('\n\n')
+}
+
+export function varianceRatioReport(rows: DataRow[], options: Grouped) {
+  const { value, group, expect = 1, alternative, alpha } = options
+  const {
+    groups,
+    data: [x, y],
+  } = independentSamples(rows, value, group)
+  const [a, b] = groups.map(reportLabel)
+  const result = varianceRatioTest(x, y, { ratio: expect, alternative, alpha })
+  return [
+    tx('## 方差比 F 检验', '## Variance ratio F test'),
+    groupSubject(value, group) +
+      tx(
+        '方差比按“{0}”的方差除以“{1}”的方差计算。',
+        'Variance ratio = variance of “{0}” / variance of “{1}”.',
+        a,
+        b,
+      ),
+    testTable(options, 'σ₁² / σ₂²', expect, tx('方差比', 'Variance ratio'), result.ratio, result, [
+      ['F', markS(result.f)],
+      ['df₁', result.df1],
+      ['df₂', result.df2],
+    ]),
+    table(
+      [tx('组别', 'Group'), 'n', tx('样本方差', 'Sample variance')],
+      [
+        [a, x.length, markS(result.variance1)],
+        [b, y.length, markS(result.variance2)],
+      ],
+    ),
+    sampleSize(x.length + y.length, rows.length).trimEnd(),
+  ].join('\n\n')
+}

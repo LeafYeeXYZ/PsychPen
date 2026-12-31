@@ -346,6 +346,11 @@ models <- function() {
   groupTerms <- c("a0","d0","b0","ind0","tot0","a1","d1","b1","ind1","tot1")
   tTest <- function(t) c(t$statistic, t$parameter, t$p.value, t$conf.int)
   fTest <- function(t) c(t$statistic, t$parameter, t$p.value)
+  zTest <- function(estimate, se, null = 0) {
+    z <- (estimate - null) / se
+    c(estimate, se, z, 2 * pnorm(-abs(z)), estimate + qnorm(c(.025,.975)) * se)
+  }
+  binaryConditions <- symptoms[,1:3]
   rankTest <- function(t) c(t$statistic, t$p.value)
   pearson <- function(x, y) {
     test <- cor.test(x, y)
@@ -464,6 +469,25 @@ models <- function() {
     MANOVA = function() summary(manova(cbind(x,m,y) ~ g), test = "Pillai")$stats[1,2:6],
     Grades = function() summary(manova(cbind(depression, anxiety) ~ grade, data = health,
                                        contrasts = list(grade = "contr.sum")), test = "Pillai")$stats[1,2:6],
+    ZOne = function() zTest(mean(x), 10/sqrt(length(x)), 20),
+    ZTwo = function() zTest(mean(a)-mean(b), sqrt(100/length(a) + 144/length(b))),
+    Variance = function() {
+      v <- var(x)
+      df <- length(x)-1
+      stat <- df*v/100
+      p <- 2*min(pchisq(stat, df), pchisq(stat, df, lower.tail=FALSE))
+      c(v, stat, df, p, df*v/qchisq(c(.975,.025),df))
+    },
+    VarianceRatio = function() {
+      fit <- var.test(a, b)
+      c(fit$estimate, fTest(fit), fit$conf.int)
+    },
+    Mood = function() {
+      center <- median(x)
+      c(center, fTest(chisq.test(table(g, x > center))))
+    },
+    Cochran = function() fTest(friedman.test(binaryConditions)),
+    KS2 = function() rankTest(ks.test(a,b)),
     MannWhitney = function() rankTest(wilcox.test(a,b)),
     Sign = function() {
       pos <- sum(words$common > words$rare)

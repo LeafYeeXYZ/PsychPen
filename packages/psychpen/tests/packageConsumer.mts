@@ -3,6 +3,13 @@ import {
   twoProportionTest,
   kendall,
   extendedDescriptives,
+  oneSampleZTest,
+  independentZTest,
+  varianceTest,
+  varianceRatioTest,
+  medianTest,
+  cochranQ,
+  twoSampleKS,
   signTest,
   binomialTest,
   factorialAnova,
@@ -30,6 +37,20 @@ import { cfa, sem } from 'psychpen/sem'
 export const foundations = [
   twoProportionTest([5, 2], [10, 10]).difference,
   kendall([1, 2, 3], [3, 2, 1]).tau,
+  oneSampleZTest([1, 3], 1).estimate,
+  independentZTest([2], [1], 1, 1).estimate,
+  varianceTest([1, 3], 1).df,
+  varianceRatioTest([1, 3], [1, 2]).ratio,
+  medianTest([
+    [1, 2],
+    [3, 4],
+  ]).median,
+  cochranQ([
+    [1, 0],
+    [0, 1],
+    [1, 0],
+  ]).df,
+  twoSampleKS([1, 2], [3, 4]).statistic,
   extendedDescriptives([1, 2, 3]).iqr,
 ]
 export const exactTests = [binomialTest(0, 4).p, signTest([3, 4, 5, 6], 2).test?.p]

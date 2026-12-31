@@ -2,11 +2,11 @@
 
 # Performance and numerical accuracy
 
-After warm-up on an Apple M3, PsychPen on the CPU **outperformed R in all 86 tests** across 22 public datasets, with a median speedup of **21.3×**. It also outperformed webR in all 84 tests that included webR, with a median speedup of **115×**.
+After warm-up on an Apple M3, PsychPen on the CPU **outperformed R in all 93 tests** across 22 public datasets, with a median speedup of **19.9×**. It also outperformed webR in all 91 tests that included webR, with a median speedup of **114×**.
 
-PsychPen passed all **2,230 checks in 86 tests**. R passed every check in **67 tests** with default settings and **68** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **85.61%** and **87.09%**, respectively.
+PsychPen passed all **2,264 checks in 93 tests**. R passed every check in **74 tests** with default settings and **75** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **86.69%** and **88.06%**, respectively.
 
-[First 84 timings](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
+[First 91 timings](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/gpu-benchmarks.csv) · [Accuracy table](#numerical-accuracy-and-comparison-with-r) · [Results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction)
 
 ## Speed
 
@@ -26,27 +26,27 @@ To reproduce, install Chrome, R and the R packages used by the [benchmark script
 
 ## Numerical accuracy and comparison with R
 
-All 2,230 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the [same limits](development.md#numerical-accuracy-and-performance) in that program. For the mean, divide the number of passes by the number of results in each test, then average the 86 fractions without rounding. Each test has equal weight.
+All 2,264 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the [same limits](development.md#numerical-accuracy-and-performance) in that program. For the mean, divide the number of passes by the number of results in each test, then average the 93 fractions without rounding. Each test has equal weight.
 
 Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match exactly. The error limit for all continuous statistics is 10⁻¹².
 
-The [results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 2,230 checks, R passed 1,749 with defaults and 1,789 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
+The [results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 2,264 checks, R passed 1,783 with defaults and 1,823 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
 
-We checked 826 primary results and 1,404 additional results. The first 84 tests contributed [731 results from timed calls](../../psychpen/benchmarks/cases.mjs) and [1,309 additional results](../../psychpen/benchmarks/results/package-expanded.csv). The two [BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) contributed 95 of each, identified by `section`. Additional results include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
+We checked 860 primary results and 1,404 additional results. The first 91 tests contributed [765 results from timed calls](../../psychpen/benchmarks/cases.mjs) and [1,309 additional results](../../psychpen/benchmarks/results/package-expanded.csv). The two [BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) contributed 95 of each, identified by `section`. Additional results include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
 
 In the additional results, `rSource` distinguishes fitted outputs and standard summaries (`output`) from [R calculations](../../psychpen/benchmarks/expanded/expanded.R) using the data or fitted parameters (`formula`). Blank `adjustedR` cells use the default value. The [reference calculations](../../psychpen/benchmarks/expanded/reference.py) use the same precision checks as the timed subset.
 
-### Accuracy of the 826 results from timed calls
+### Accuracy of the 860 results from timed calls
 
-PsychPen passed all 826 checks. R passed 556 (67.31%) with default settings and 573 (69.37%) after adjustment. See references and errors for the [first 84 tests](../../psychpen/benchmarks/results/package-precision.csv) and [both BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv).
+PsychPen passed all 860 checks. R passed 590 (68.60%) with default settings and 607 (70.58%) after adjustment. See references and errors for the [first 91 tests](../../psychpen/benchmarks/results/package-precision.csv) and [both BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv).
 
-**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 425 results and high-precision numerical solutions for 401.
+**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 444 results and high-precision numerical solutions for 416.
 
-**Agreement with R** measures the absolute difference between the two default outputs. For 615 results (74.46%), the difference was at most 10⁻⁸. In all 39 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
+**Agreement with R** measures the absolute difference between the two default outputs. For 649 results (75.47%), the difference was at most 10⁻⁸. In all 39 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
-The table groups 826 results into 399 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
+The table groups 860 results into 433 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
 
-[Default outputs for the first 84 tests](../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 results](../../psychpen/benchmarks/results/big5-precision.csv) · [How we calculated the references](#independent-references)
+[Default outputs for the first 91 tests](../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 results](../../psychpen/benchmarks/results/big5-precision.csv) · [How we calculated the references](#independent-references)
 
 | Method                            | Statistic                             | vs. direct calculation | vs. high-precision solution | vs. R (default) |         vs. R (adjusted) |
 | --------------------------------- | ------------------------------------- | ---------------------: | --------------------------: | --------------: | -----------------------: |
@@ -120,6 +120,40 @@ The table groups 826 results into 399 rows by method and statistic. The first tw
 | Welch’s t                         | p                                     |                      – |                3.97 × 10⁻²⁹ |    3.83 × 10⁻²⁸ |                        – |
 | Welch’s t                         | Lower limit                           |                      – |                5.24 × 10⁻¹⁶ |    2.66 × 10⁻¹⁴ |                        – |
 | Welch’s t                         | Upper limit                           |                      – |                2.12 × 10⁻¹⁵ |    3.02 × 10⁻¹⁴ |                        – |
+| One-sample Z                      | Mean or mean difference               |           4.11 × 10⁻¹⁶ |                           – |    7.11 × 10⁻¹⁵ |                        – |
+| One-sample Z                      | SE                                    |           4.39 × 10⁻¹⁷ |                           – |               0 |                        – |
+| One-sample Z                      | z                                     |           3.22 × 10⁻¹⁵ |                           – |    1.07 × 10⁻¹⁴ |                        – |
+| One-sample Z                      | p                                     |                      – |               4.32 × 10⁻²³² |   1.48 × 10⁻²³¹ |                        – |
+| One-sample Z                      | Lower limit                           |                      – |                1.26 × 10⁻¹⁵ |    7.11 × 10⁻¹⁵ |                        – |
+| One-sample Z                      | Upper limit                           |                      – |                2.08 × 10⁻¹⁵ |    7.11 × 10⁻¹⁵ |                        – |
+| Independent-samples Z             | Mean or mean difference               |           1.32 × 10⁻¹⁵ |                           – |    2.84 × 10⁻¹⁴ |                        – |
+| Independent-samples Z             | SE                                    |           2.17 × 10⁻¹⁶ |                           – |    2.22 × 10⁻¹⁶ |                        – |
+| Independent-samples Z             | z                                     |           1.48 × 10⁻¹⁵ |                           – |    1.95 × 10⁻¹⁴ |                        – |
+| Independent-samples Z             | p                                     |                      – |                 4.6 × 10⁻³⁰ |    6.76 × 10⁻²⁹ |                        – |
+| Independent-samples Z             | Lower limit                           |                      – |                1.25 × 10⁻¹⁵ |    2.84 × 10⁻¹⁴ |                        – |
+| Independent-samples Z             | Upper limit                           |                      – |                 1.4 × 10⁻¹⁵ |    3.02 × 10⁻¹⁴ |                        – |
+| One variance                      | Sample variance                       |           4.97 × 10⁻¹⁵ |                           – |    8.53 × 10⁻¹⁴ |                        – |
+| One variance                      | χ²                                    |           1.71 × 10⁻¹⁴ |                           – |    2.27 × 10⁻¹³ |                        – |
+| One variance                      | df                                    |                      0 |                           – |               0 |                        – |
+| One variance                      | p                                     |                      – |                3.81 × 10⁻²⁰ |    2.78 × 10⁻¹⁹ |                        – |
+| One variance                      | Lower limit                           |                      – |                2.62 × 10⁻¹⁵ |    7.11 × 10⁻¹⁴ |                        – |
+| One variance                      | Upper limit                           |                      – |                3.91 × 10⁻¹⁴ |    8.53 × 10⁻¹⁴ |                        – |
+| Variance ratio F                  | Variance ratio                        |           9.85 × 10⁻¹⁷ |                           – |               0 |                        – |
+| Variance ratio F                  | F                                     |           9.85 × 10⁻¹⁷ |                           – |               0 |                        – |
+| Variance ratio F                  | df1                                   |                      0 |                           – |               0 |                        – |
+| Variance ratio F                  | df2                                   |                      0 |                           – |               0 |                        – |
+| Variance ratio F                  | p                                     |                      – |                4.89 × 10⁻¹⁶ |    7.77 × 10⁻¹⁶ |                        – |
+| Variance ratio F                  | Lower limit                           |                      – |                1.53 × 10⁻¹⁶ |    2.22 × 10⁻¹⁶ |                        – |
+| Variance ratio F                  | Upper limit                           |                      – |                4.54 × 10⁻¹⁷ |    2.22 × 10⁻¹⁶ |                        – |
+| Mood’s median test                | Median                                |                      0 |                           – |               0 |                        – |
+| Mood’s median test                | χ²                                    |           4.44 × 10⁻¹⁵ |                           – |               0 |                        – |
+| Mood’s median test                | df                                    |                      0 |                           – |               0 |                        – |
+| Mood’s median test                | p                                     |                      – |                3.11 × 10⁻²³ |    1.16 × 10⁻²³ |                        – |
+| Cochran’s Q                       | χ²                                    |            5.3 × 10⁻¹⁵ |                           – |               0 |                        – |
+| Cochran’s Q                       | df                                    |                      0 |                           – |               0 |                        – |
+| Cochran’s Q                       | p                                     |                      – |                1.35 × 10⁻³¹ |    6.47 × 10⁻³² |                        – |
+| Two-sample K–S                    | D                                     |           1.04 × 10⁻¹⁷ |                           – |    2.78 × 10⁻¹⁶ |                        – |
+| Two-sample K–S                    | p                                     |                      – |                6.55 × 10⁻²⁷ |    3.49 × 10⁻²⁵ |                        – |
 | Mann–Whitney U                    | U                                     |                      0 |                           – |               0 |                        – |
 | Mann–Whitney U                    | p                                     |                      – |                1.03 × 10⁻²⁹ |    1.03 × 10⁻¹⁶ |                        – |
 | Sign test                         | Positive signs                        |                      0 |                           – |               0 |                        – |
@@ -452,7 +486,7 @@ The table groups 826 results into 399 rows by method and statistic. The first tw
 
 ### Adjusted R settings
 
-We refitted nine models using the settings for the [first 84 tests](../../psychpen/benchmarks/precision/adjusted.R) and [BIG5](../../psychpen/benchmarks/precision/big5.R). The adjusted runs supplied 367 of the 2,230 results. The other 1,863 retained their default values. Of the 826 primary results, 145 came from the adjusted runs. Their pass count rose from 16 to 33. The other 681 retained their default values.
+We refitted nine models using the settings for the [first 91 tests](../../psychpen/benchmarks/precision/adjusted.R) and [BIG5](../../psychpen/benchmarks/precision/big5.R). The adjusted runs supplied 367 of the 2,264 results. The other 1,897 retained their default values. Of the 860 primary results, 145 came from the adjusted runs. Their pass count rose from 16 to 33. The other 715 retained their default values.
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
@@ -540,7 +574,7 @@ R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES. Even 
 
 ### Multifactor EFA
 
-All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 2,230 accuracy checks.
+All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 2,264 accuracy checks.
 
 | Dataset         | Complete cases | Items | Factors | Maximum error, Pearson | Maximum error, polychoric |
 | --------------- | -------------: | ----: | ------: | ---------------------: | ------------------------: |
@@ -556,9 +590,9 @@ The [independent calculation](../../psychpen/benchmarks/precision/multifactor.py
 
 ## All results
 
-N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 826 results from timed calls. Zero means all selected values matched.
+N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 860 results from timed calls. Zero means all selected values matched.
 
-Differences use the units of the original statistic. The [first 84 tests](../../psychpen/benchmarks/results/package-accuracy.csv) and [two BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) give the statistic and both values. A dash indicates that we did not time webR.
+Differences use the units of the original statistic. The [first 91 tests](../../psychpen/benchmarks/results/package-accuracy.csv) and [two BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) give the statistic and both values. A dash indicates that we did not time webR.
 
 | Method · dataset                               |      N | Speed vs R | Speed vs webR |           ΔR |
 | ---------------------------------------------- | -----: | ---------: | ------------: | -----------: |
@@ -577,6 +611,13 @@ Differences use the units of the original statistic. The [first 84 tests](../../
 | Student’s t · NeuroCog                         |    242 |      19.8× |          136× | 3.02 × 10⁻¹⁴ |
 | Paired t · VocabGrowth                         |     64 |      22.9× |          144× | 2.22 × 10⁻¹⁶ |
 | Welch’s t · NeuroCog                           |    242 |      22.3× |          158× | 3.02 × 10⁻¹⁴ |
+| One-sample Z · NeuroCog                        |    242 |      2.86× |         12.8× | 1.07 × 10⁻¹⁴ |
+| Independent-samples Z · NeuroCog               |    242 |      3.75× |         20.7× | 3.02 × 10⁻¹⁴ |
+| One variance · NeuroCog                        |    242 |       5.2× |         35.1× | 2.27 × 10⁻¹³ |
+| Variance ratio F · NeuroCog                    |    242 |      9.44× |         57.9× | 7.77 × 10⁻¹⁶ |
+| Mood’s median test · NeuroCog                  |    242 |      17.1× |         98.2× | 1.16 × 10⁻²³ |
+| Cochran’s Q · ADHD_df                          |    355 |      2580× |        16000× | 6.47 × 10⁻³² |
+| Two-sample K–S · NeuroCog                      |    242 |      21.6× |          128× | 2.78 × 10⁻¹⁶ |
 | Mann–Whitney U · NeuroCog                      |    242 |      60.5× |          219× | 1.03 × 10⁻¹⁶ |
 | Sign test · WordMemory                         |     10 |      16.4× |         96.8× | 1.11 × 10⁻¹⁶ |
 | Wilcoxon signed rank · WordMemory              |     10 |      30.6× |          182× |            0 |
@@ -677,14 +718,14 @@ The engines read the same double-precision values in the same row order. We kept
 ### Cognition and clinical studies
 
 - [heplots · AddHealth](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/AddHealth.html) compares how often students in grades 7–12 felt depressed or had trouble relaxing. The multivariate test uses Pillai’s trace.
-- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) compares processing speed by diagnosis. Extended summaries use speed, its 90th percentile and the percentile rank of 40. Kendall’s τ-b relates speed to attention. The exact binomial test compares the proportion coded Male with 0.6. Two-group tests and ROC analysis pool both patient groups and code controls as 1. Logistic regression uses speed and age. Mediation and path models link speed, attention and memory, with verbal scores as a second mediator or moderator. Latent profiles use these four standardized indicators, two classes, equal diagonal covariance matrices and five starts per engine.
+- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) compares processing speed by diagnosis. The one-sample Z test uses a null mean of 20 and SD of 10, and the two-group test uses SDs of 10 and 12. The variance and ratio tests use null values of 100 and 1. Mood’s test splits all three groups at the pooled median, counting ties below. The two-sample K–S test compares controls with patients. Extended summaries use speed, its 90th percentile and the percentile rank of 40. Kendall’s τ-b relates speed to attention. The exact binomial test compares the proportion coded Male with 0.6. Two-group tests and ROC analysis pool both patient groups and code controls as 1. Logistic regression uses speed and age. Mediation and path models link speed, attention and memory, with verbal scores as a second mediator or moderator. Latent profiles use these four standardized indicators, two classes, equal diagonal covariance matrices and five starts per engine.
 - [MASS · anorexia](https://vincentarelbundock.github.io/Rdatasets/doc/MASS/anorexia.html) compares pre- and post-treatment weights across three treatment groups. ANCOVA adjusts for baseline weight.
 - [HSAUR · schizophrenia2](https://vincentarelbundock.github.io/Rdatasets/doc/HSAUR/schizophrenia2.html) supplies thought disorder status at baseline and month 10 for 38 of 44 patients. McNemar’s test and Cohen’s κ use these pairs.
 
 ### Scoring and reliability
 
 - [psych · small.msq](https://vincentarelbundock.github.io/Rdatasets/doc/psych/small.msq.html) uses six mood items, reversing calm, relaxed and at.ease. Item discrimination compares the top and bottom 27% by total score. Ties at each cutoff share the remaining weight.
-- [NeuroDataSets · ADHD_df](https://vincentarelbundock.github.io/Rdatasets/doc/NeuroDataSets/ADHD_df.html) supplies 18 binary items for 355 children to calculate Cronbach’s α.
+- [NeuroDataSets · ADHD_df](https://vincentarelbundock.github.io/Rdatasets/doc/NeuroDataSets/ADHD_df.html) supplies 18 binary items for 355 children to calculate Cronbach’s α. Cochran’s Q uses the first three items, checked with the equivalent Friedman test in R.
 - [NeuroDataSets · sleep_disorder_df](https://vincentarelbundock.github.io/Rdatasets/doc/NeuroDataSets/sleep_disorder_df.html) compares manual, automated and semi-automated scores for latency to persistent sleep using six intraclass correlations (ICCs).
 - [vcd · SexualFun](https://vincentarelbundock.github.io/Rdatasets/doc/vcd/SexualFun.html) provides a four-category frequency table for 91 couples. We check κ with linear and quadratic weights. N counts pairs.
 
@@ -692,13 +733,13 @@ The engines read the same double-precision values in the same row order. We kept
 
 ### Timing
 
-The run used an Apple M3, macOS 27.3.1 and arm64. In the first 84 tests, PsychPen and webR 0.6.1 ran in Node.js 26.15.1. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
+The run used an Apple M3, macOS 27.3.1 and arm64. In the first 91 tests, PsychPen and webR 0.6.1 ran in Node.js 26.15.1. R 4.6.2 used lavaan 0.7-4. R 4.6.0 in webR used lavaan 0.7-3. Both used nlme 3.1-171, nortest 1.0-4, MASS 7.3-66, nnet 7.3-21 and Ckmeans.1d.dp 4.3.6.
 
-For the first 84 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. The two BIG5 tests followed the [WebGPU timing procedure](#webgpu-on-large-samples). We divided the median time for each comparison engine by the median PsychPen CPU time per test, then took the median of 86 ratios for R and 84 for webR.
+For the first 91 tests, each engine recorded its first call, then increased the number of calls until a warm-up batch lasted at least 25 ms. The next seven batches used that count. We divided each elapsed time by the call count. The two BIG5 tests followed the [WebGPU timing procedure](#webgpu-on-large-samples). We divided the median time for each comparison engine by the median PsychPen CPU time per test, then took the median of 93 ratios for R and 91 for webR.
 
 First calls can reuse functions initialized by earlier tests. The webR clock resolves about 1 ms, so use batch timings for short computations.
 
-Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. In the first 84 tests, R and webR run the same [R script](../../psychpen/benchmarks/run.R). Only timing comparisons include webR.
+Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. In the first 91 tests, R and webR run the same [R script](../../psychpen/benchmarks/run.R). Only timing comparisons include webR.
 
 ### Statistical settings
 
@@ -724,13 +765,13 @@ The CSVs retain nonzero references for 38 p values below the smallest positive b
 
 ### Data and code
 
-Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv). HS1939 comes from lavaan. The [manifest](../../psychpen/benchmarks/data.mjs) checks SHA-256 digests and row counts. [BIG5](https://openpsychometrics.org/_rawdata/BIG5.zip) comes from the Open-Source Psychometrics Project. The BIG5 script checks the archive’s SHA-256 digest separately.
+Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe93b68dae/csv). HS1939 comes from lavaan. The [manifest](../../psychpen/benchmarks/data.mjs) checks SHA-256 digests and row counts. [BIG5](https://openpsychometrics.org/_rawdata/BIG5.zip) comes from the Open-Source Psychometrics Project. The BIG5 script checks the archive’s SHA-256 digest separately.
 
 The [extended CFA comparison](../../psychpen/benchmarks/cfa.R) uses the five bfi personality scales, HS1939 cognitive tests, small.msq mood items and ADHD_df behavior items. Each model uses the sample available for its items. Checks cover loadings, χ², CFI, TLI and RMSEA. The timing and agreement summaries exclude this separate comparison.
 
 [Data preparation](../../psychpen/benchmarks/data.R) · [Calculations](../../psychpen/benchmarks/cases.mjs) · [Numerical checks](../../psychpen/benchmarks/methods.mjs)
 
-Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values for the first 84 tests against fresh PsychPen and R results. By default, the scripts read data from `packages/psychpen/benchmarks/datasets/` and store results in `packages/psychpen/benchmarks/results/`. Set `PSYCHPEN_DATA` to override the directory for the Rdatasets CSVs and BIG5 archive.
+Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values for the first 91 tests against fresh PsychPen and R results. By default, the scripts read data from `packages/psychpen/benchmarks/datasets/` and store results in `packages/psychpen/benchmarks/results/`. Set `PSYCHPEN_DATA` to override the directory for the Rdatasets CSVs and BIG5 archive.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -738,7 +779,7 @@ pnpm run build:lib
 node packages/psychpen/benchmarks/run.mjs --check
 ```
 
-Rebuilding the [independent references and errors](../../psychpen/benchmarks/results/package-precision.csv) and adjusted R outputs for the first 84 tests requires Python 3 with `mpmath==1.3.0`. These commands preserve the default outputs and timings and update the benchmark tables and charts in both languages. Check the figures in both READMEs and the summary above against the script output.
+Rebuilding the [independent references and errors](../../psychpen/benchmarks/results/package-precision.csv) and adjusted R outputs for the first 91 tests requires Python 3 with `mpmath==1.3.0`. These commands preserve the default outputs and timings and update the benchmark tables and charts in both languages. Check the figures in both READMEs and the summary above against the script output.
 
 ```sh
 node packages/psychpen/benchmarks/precision/run.mjs
@@ -747,7 +788,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-To refresh timings and default outputs for the first 84 tests, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory. To update selected cases, append `--only Factorial FactorialRM` to the command ending in `run.mjs`, substituting the relevant method IDs. All other timing and default output rows stay unchanged.
+To refresh timings and default outputs for the first 91 tests, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory. To update selected cases, append `--only Factorial FactorialRM` to the command ending in `run.mjs`, substituting the relevant method IDs. All other timing and default output rows stay unchanged.
 
 ```sh
 (
@@ -776,6 +817,8 @@ vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/do
 ```
 
 ### Edge cases
+
+The [two-sample K–S tests](../../psychpen/tests/omnibus.test.ts) enumerate small samples with ties and check the switch to the limiting distribution. For 1–100 versus 14–113, the two-sided limiting probability rounds to 0.3667210856 at both 100 and 150 digits, matching PsychPen. R 4.6.2 returns 0.3667264439. The [variance-ratio tests](../../psychpen/tests/parametric.test.ts) check the upper confidence limit against a closed form for F(1, 1). These constructed samples are excluded from public totals.
 
 With mpmath installed, run `python3 packages/psychpen/benchmarks/precision/factorial.py` to check 730 results at 100 and 150 digits across six constructed designs with up to four factors, including sphericity corrections. Run `node packages/psychpen/tests/factorialReference.mjs` with carData, car, afex and emmeans installed in R to check mixed-design tests, estimated marginal means and pairwise comparisons on the constructed OBrienKaiser example. Neither check contributes to the public benchmark totals.
 

@@ -49,9 +49,29 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: { row: 'Sex', column: 'Dx' },
   },
+  [labels.COCHRAN_Q]: {
+    sample: 'ADHD_df',
+    parameters: { variables: ['avoid', 'closeatt', 'distract'], event: '1' },
+  },
   [labels.MCNEMAR]: {
     sample: 'ADHD_df',
     parameters: { variables: ['distract', 'forget'] },
+  },
+  [labels.ONE_SAMPLE_Z]: {
+    sample: 'NeuroCog',
+    parameters: { ...tTest, variable: 'Speed', sigma: 10, expect: 20 },
+  },
+  [labels.INDEPENDENT_Z]: {
+    sample: 'NeuroCog',
+    parameters: { ...tTest, value: 'Speed', group: 'Sex', sigma1: 10, sigma2: 12 },
+  },
+  [labels.VARIANCE_TEST]: {
+    sample: 'NeuroCog',
+    parameters: { ...tTest, variable: 'Speed', expect: 100 },
+  },
+  [labels.VARIANCE_RATIO]: {
+    sample: 'NeuroCog',
+    parameters: { ...tTest, value: 'Speed', group: 'Sex', expect: 1 },
   },
   [labels.ONE_SAMPLE_T_TEST]: {
     sample: 'NeuroCog',
@@ -120,6 +140,11 @@ export const methodCases = {
   [labels.MANOVA]: {
     sample: 'NeuroCog',
     parameters: { variables: ['Memory', 'Visual'], group: 'Sex' },
+  },
+  [labels.MEDIAN_TEST]: { sample: 'NeuroCog', parameters: { ...groups, ties: 'below' } },
+  [labels.TWO_SAMPLE_KS]: {
+    sample: 'NeuroCog',
+    parameters: { value: 'Speed', group: 'Sex', alternative: 'two.sided' },
   },
   [labels.MANN_WHITNEY]: {
     sample: 'NeuroCog',

@@ -10,6 +10,7 @@ In **Statistics**, open the menu at the top left. Choose a category or search fo
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | How common is each response? Do proportions differ?                          | [Descriptives](#descriptives) for counts, crosstabs and paired binary responses                                                                      |
 | Do the distributions or variances fit the model?                             | [Assumptions](#assumptions) and [distribution plots](plots.md#distribution)                                                                          |
+| Are population SDs known, or is variance the outcome?                        | [Z and variance tests](#z-and-variance-tests)                                                                                                        |
 | Do two means differ?                                                         | [t-tests](#t-tests) for independent groups or paired measurements                                                                                    |
 | Do groups differ across conditions or over time?                             | [ANOVA](#anova), including ANCOVA for covariates and MANOVA for multiple outcomes                                                                    |
 | Do observations in one group tend to rank higher?                            | [Rank tests](#rank-tests) for independent or repeated observations                                                                                   |
@@ -56,6 +57,10 @@ Put the grouping variable in rows and the outcome in columns. For example, read 
 
 A 2 × 2 table also gives a two-sided Fisher exact test and a signed φ. Reversing either axis changes the sign of φ. If all four counts are positive, the report includes the sample odds ratio and its Wald interval.
 
+### Cochran’s Q test
+
+To compare pass rates on three occasions, use one row per student and one column per occasion with the same two codes throughout. Select at least three columns and the event. Only complete rows enter the analysis. A significant Q indicates that rates differ across occasions. For pairwise follow-up, use McNemar’s test and adjust for multiple comparisons.
+
 ### McNemar’s test
 
 For two binary measurements on the same people, select one column per occasion with matching codes. Compare the counts of people who changed in each direction. The report gives a continuity-corrected test and a two-sided exact binomial test.
@@ -79,6 +84,24 @@ Skewness describes asymmetry. Excess kurtosis helps assess tail behavior relativ
 ### Levene’s test
 
 Compare variances across independent groups. Select one column per independent sample or a numeric outcome and a grouping column. Choose each group’s mean or median as the center for absolute deviations.
+
+## Z and variance tests
+
+### One-sample Z test
+
+Select a numeric column and enter the null mean and known population SD. For example, test a mean of 100 given a population SD of 15. If you estimate the SD from this sample, use a one-sample t-test.
+
+### Independent-samples Z test
+
+Select the outcome and group. Enter both known population SDs in the displayed group order. The difference is first minus second, with a null difference of zero by default. If the population SDs are unknown, consider Welch’s t-test.
+
+### One-sample variance test
+
+Use independent observations from a normal population. For a target SD of 5, enter a null variance of 25. The χ² interval also refers to the variance.
+
+### Variance ratio F test
+
+Use two independent normal samples. The first variance is the numerator. A null ratio of 1 tests equality. The [F test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/var.test.html) is sensitive to departures from normality. Consider a median-centered Levene test if normality is doubtful.
 
 ## t-tests
 
@@ -161,6 +184,14 @@ Select at least two numeric outcomes and one grouping factor. Adding covariates 
 ## Rank tests
 
 Tied observations receive average ranks. A difference in ranks can reflect differences in distribution shape. Interpreting it as a difference in medians requires additional assumptions.
+
+### Mood’s median test
+
+Choose a numeric column and at least two independent groups. The uncorrected Pearson χ² compares the counts on either side of the pooled median. Ties count toward the lower category by default. You can include them above or omit them. Report this choice when ties are frequent.
+
+### Two-sample Kolmogorov–Smirnov test
+
+Compare entire distributions across two independent groups. Two-sided D is the largest absolute gap between the empirical cumulative distributions. For a one-sided test, greater means a larger cumulative proportion in the first group, which corresponds to lower scores. As in [R](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ks.test.html), the test uses exact probabilities when the product of group sizes is below 10,000. Many ties can affect the large-sample approximation.
 
 ### Mann–Whitney U test
 

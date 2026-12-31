@@ -5,6 +5,7 @@
 
 import csv
 
+import additional
 import anova
 import basic
 import factorial
@@ -67,6 +68,7 @@ if __name__ == "__main__":
         basic.counts,
         basic.tests,
         basic.foundational,
+        additional.additional_tests,
         basic.normality,
         anova.tests,
         factorial.tests,

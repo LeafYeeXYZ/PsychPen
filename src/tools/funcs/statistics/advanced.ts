@@ -15,11 +15,16 @@ import { analysis, column } from './analysis'
 
 const correction = z.enum(adjustments).default('holm')
 const alternative = z.enum(alternatives).default('two.sided')
-const exactOptions = { alternative, alpha: z.number().gt(0).lt(1).default(0.05) }
+const testOptions = { alternative, alpha: z.number().gt(0).lt(1).default(0.05) }
 const count = column.optional().describe('汇总表指定非负整数频数列，原始记录省略')
 const controls = z.array(column).optional().describe('数值型协变量，分类控制变量应先做虚拟编码')
 const seed = z.number().int().min(0).max(2147483647).default(2026)
 const categorical = () => import('../../../lib/calculates/categoricalReports')
+const omnibus = () => import('../../../lib/calculates/omnibusReports')
+const parametric = () => import('../../../lib/calculates/parametricReports')
+function byVariable<T extends { variable: string }>(values: T) {
+  return { values, numeric: [values.variable] }
+}
 const ranks = () => import('../../../lib/calculates/rankReports')
 const anova = () => import('../../../lib/calculates/factorialReport')
 const regression = () => import('../../../lib/calculates/regressionReports')
@@ -45,6 +50,73 @@ function byVariables<T extends { variables: string[] }>(values: T) {
 
 export const additionalTools = [
   analysis(
+    Funcs.ONE_SAMPLE_Z,
+    methods.ONE_SAMPLE_Z,
+    '检验均值。sigma 为已知总体标准差，expect 为假设均值。',
+    z.strictObject({
+      variable: column,
+      sigma: z.number().positive(),
+      expect: z.number().default(0),
+      ...testOptions,
+    }),
+    byVariable,
+    async (values, { rows }) => (await parametric()).oneSampleZReport(rows, values),
+  ),
+  analysis(
+    Funcs.INDEPENDENT_Z,
+    methods.INDEPENDENT_Z,
+    '按组序指定两个已知总体标准差，expect 为假设均值差（第一组减第二组）。',
+    z.strictObject({
+      ...independent,
+      sigma1: z.number().positive(),
+      sigma2: z.number().positive(),
+      expect: z.number().default(0),
+      ...testOptions,
+    }),
+    byGroup,
+    async (values, { rows }) => (await parametric()).independentZReport(rows, values),
+  ),
+  analysis(
+    Funcs.VARIANCE_TEST,
+    methods.VARIANCE_TEST,
+    '检验正态总体方差，expect 为假设方差。',
+    z.strictObject({ variable: column, expect: z.number().positive(), ...testOptions }),
+    byVariable,
+    async (values, { rows }) => (await parametric()).varianceReport(rows, values),
+  ),
+  analysis(
+    Funcs.VARIANCE_RATIO,
+    methods.VARIANCE_RATIO,
+    '比较两个独立正态总体的方差，expect 为假设方差比（第一组除以第二组）。',
+    z.strictObject({ ...independent, expect: z.number().positive().default(1), ...testOptions }),
+    byGroup,
+    async (values, { rows }) => (await parametric()).varianceRatioReport(rows, values),
+  ),
+  analysis(
+    Funcs.MEDIAN_TEST,
+    methods.MEDIAN_TEST,
+    '比较独立组高于合并中位数的比例。相等值默认计入下方，也可计入上方或剔除。',
+    z.strictObject({ ...independent, ties: z.enum(['below', 'above', 'omit']).default('below') }),
+    byGroup,
+    async (values, { rows }) => (await omnibus()).medianReport(rows, values),
+  ),
+  analysis(
+    Funcs.TWO_SAMPLE_KS,
+    methods.TWO_SAMPLE_KS,
+    '比较两个独立样本的累积分布。greater 表示第一组的累积分布函数更大。',
+    z.strictObject({ ...independent, alternative }),
+    byGroup,
+    async (values, { rows }) => (await omnibus()).twoSampleKSReport(rows, values),
+  ),
+  analysis(
+    Funcs.COCHRAN_Q,
+    methods.COCHRAN_Q,
+    '至少三列配对二分类数据，event 填目标事件的原始值。',
+    z.strictObject({ variables: z.array(column).min(3), event: column }),
+    (values) => ({ values, numeric: [], groups: values.variables }),
+    async (values, { rows }) => (await omnibus()).cochranReport(rows, values),
+  ),
+  analysis(
     Funcs.FREQUENCY,
     methods.FREQUENCY,
     '分类变量的频数和百分比。uniform 检验等比例，custom 使用每个类别的正权重，未出现的类别也可指定。',
@@ -68,7 +140,7 @@ export const additionalTools = [
       event: column,
       count,
       proportion: z.number().min(0).max(1).default(0.5),
-      ...exactOptions,
+      ...testOptions,
     }),
     (values) => ({ values, numeric: values.count ? [values.count] : [], group: values.variable }),
     async (values, { rows }) => (await categorical()).binomialReport(rows, values),
@@ -80,7 +152,7 @@ export const additionalTools = [
     z.strictObject({
       variables: z.array(column).min(1).max(2),
       expect: z.number().optional(),
-      ...exactOptions,
+      ...testOptions,
     }),
     byVariables,
     async (values, { rows }) => (await categorical()).signReport(rows, values),
@@ -95,7 +167,7 @@ export const additionalTools = [
       event: column,
       count,
       correct: z.boolean().default(true),
-      ...exactOptions,
+      ...testOptions,
     }),
     (values) => ({
       values,
