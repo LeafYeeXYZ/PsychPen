@@ -1,0 +1,98 @@
+import { threads, type Plan, type Resampling } from './jobs.ts'
+
+const rowsPerThread = 3_000_000
+export const minParallelRows = 3 * rowsPerThread
+
+export type Evaluate = (rows: Uint32Array) => number[] | undefined
+
+export function batch(evaluate: Evaluate, n: number, indices: Uint32Array, width: number) {
+  const out = new Float64Array((indices.length / n) * width)
+  for (let i = 0, j = 0; i < indices.length; i += n, j += width) {
+    const row = evaluate(indices.subarray(i, i + n))
+    if (row?.every(Number.isFinite)) out.set(row, j)
+    else out[j] = NaN
+  }
+  return out
+}
+
+export function* resample(
+  model: Resampling,
+  evaluate: Evaluate,
+  sample: (rows: Uint32Array) => void,
+  draws: Float64Array[],
+  limit: number,
+  progress?: (used: number, attempts: number, valid: boolean) => void,
+): Plan<{ used: number; attempts: number }> {
+  const n = model.columns[0].length,
+    p = model.columns.length
+  const total = draws[0].length,
+    width = draws.length
+  const size = Math.max(1, Math.min(64, Math.floor(1024 ** 2 / (4 * n + 8 * width))))
+  // One thread consumes the original random stream. QR work grows with the predictor count.
+  const weight =
+    model.kind === 'multiple' || model.kind === 'conditional' ? Math.max(1, (p * p) / 16) : 1
+  const count = threads(
+    (n * total * weight) / rowsPerThread,
+    8 * n * (6 * p + size) + 16 * size * width,
+    total / size,
+  )
+  let used = 0,
+    attempts = 0
+  const idx = new Uint32Array(n)
+  while (used < total && attempts < limit) {
+    // Never sample past a group's last valid draw, including retries.
+    const take = Math.min(total - used, limit - attempts)
+    if (count < 3 || take < 2 * size) {
+      for (let i = 0; i < take; i++) {
+        sample(idx)
+        const row = evaluate(idx)
+        const valid = !!row?.every(Number.isFinite)
+        if (row && valid) {
+          for (let j = 0; j < width; j++) draws[j][used] = row[j]
+          used++
+        }
+        attempts++
+        progress?.(used, attempts, valid)
+      }
+      continue
+    }
+    let start = 0,
+      read = 0
+    const ready = new Map<number, Float64Array>()
+    yield {
+      model,
+      workers: Math.min(count - 1, Math.ceil(take / size)),
+      next() {
+        if (start === take) return
+        const first = start
+        start = Math.min(take, start + size)
+        const input = new Uint32Array((start - first) * n)
+        for (let i = 0; i < input.length; i += n) sample(input.subarray(i, i + n))
+        return {
+          input: input.buffer,
+          finish(result) {
+            ready.set(
+              first,
+              result instanceof Float64Array ? result : batch(evaluate, n, input, width),
+            )
+            // Worker completion order must not affect paired contrasts or progress callbacks.
+            for (let rows = ready.get(read); rows; rows = ready.get(read)) {
+              ready.delete(read)
+              for (let i = 0; i < rows.length; i += width) {
+                const valid = Number.isFinite(rows[i])
+                if (valid) {
+                  for (let j = 0; j < width; j++) draws[j][used] = rows[i + j]
+                  used++
+                }
+                read++
+                attempts++
+                progress?.(used, attempts, valid)
+              }
+            }
+          },
+        }
+      },
+    }
+  }
+  return { used, attempts }
+}

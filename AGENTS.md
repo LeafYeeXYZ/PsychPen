@@ -1,7 +1,8 @@
 # PsychPen
 
 - Write commit subjects and bodies in English. Use Conventional Commits with an optional scope, e.g. `feat(stats): add a public correlation API`.
-- Keep statistical algorithms in `packages/psychpen`. The web app handles interface state, Workers, reports and exports.
+- Keep statistical algorithms in `packages/psychpen`. The web app handles interface state, browser Workers, reports and exports.
+- Follow the [Wasm parallelism rules](packages/docs/content/development.md#wasm-parallelism). Give each Worker its own Wasm instance and linear memory. Choose up to 8 compute threads per analysis based on workload, available cores and memory. Preserve synchronous APIs, seeded results and single-threaded fallbacks.
 - Keep the web interface and user documentation bilingual. Use English for citations.
 - [Write clearly and concisely](packages/docs/content/development.md#writing) in both languages. Cut repetition, filler and boilerplate disclaimers.
 - Write concise, precise documentation comments in English and Simplified Chinese, English first. Use English for all other comments and keep only those that explain a non-obvious constraint, decision or risk.

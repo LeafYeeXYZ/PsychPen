@@ -26,8 +26,6 @@ Tukey 和 Games–Howell 在 `packages/psychpen/src/core/distribution/range.ts` 
 
 `pnpm-workspace.yaml` 的补丁处理 Numbers 负数写入。升级上游库时请核对补丁和导出结果。`public/fonts` 包含 Maple Mono、寒蝉圆黑体及其 OFL 许可。首页用 PsychPen Round 常用字子集，工作区按需加载 `src/styles/chill.css` 声明的中文分片。
 
-统计包内置已编译的 Wasm SIMD 模块。修改 `packages/psychpen/wasm` 下的 C 源码后，将 Zig 0.14.1 加入 PATH，运行 `node packages/psychpen/wasm/build.mjs`，一并提交包内重新生成的 `src/core/kernels.ts`。保留 TypeScript 回退实现，并核对启用和禁用 WebAssembly 时的结果。
-
 ## 开发说明
 
 请使用 Node.js 24.22.0 或更高版本和项目指定的 pnpm 12.29.0。项目采用 Vite+，由 `vite.config.ts` 统一配置 React Compiler、Tailwind CSS、格式化、类型感知 lint 和暂存区检查。以下命令均在项目根目录运行。
@@ -62,9 +60,18 @@ pnpm run dev
 ### 工作区与发布
 
 - 提交标题和正文统一用英文，遵循 Conventional Commits，例如 `feat(stats): add a public correlation API`。
-- 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、Worker、报告和导出留在应用层。
+- 统计计算和[公开 API](api.md)放在 `packages/psychpen` 中。网页通过 `psychpen-source` 条件直接使用同一份 TypeScript 源码，界面状态、浏览器 Worker、报告和导出留在应用层。
 - `pnpm run test:package` 构建 ES 模块和类型声明，在临时目录离线安装压缩包，检查无 DOM 和 Node 类型时的编译结果、公开入口和运行时依赖。`node scripts/package-size.mjs` 测量按需导入的体积。
 - 根目录、统计包和 Git 标签的版本须一致。更新包内 README 的版本链接、英文引用和双语文档。发布前运行 `pnpm run ci`，在 `packages/psychpen` 下执行 `npm pack`，检查后发布这份压缩包。最后在工作区外验证 `npm install psychpen`。
+
+### Wasm 并行计算
+
+- 每个 Worker 使用独立的 Wasm 实例和线性内存。网页无需开启跨源隔离。
+- 根据计算量、可用核心数和内存自动选择线程数，每项分析最多使用 8 个计算线程。Bootstrap 计入生成抽样索引的线程。潜在剖面分析（LPA）按并行拟合随机起点的线程数计，协调线程在此期间等待结果。
+- 网页由分析任务的 Worker 调度子线程。统计包保留同步 API，运行环境支持时使用内置的 `worker_threads`，在浏览器中直接调用同步 API 时使用单线程。并行执行失败时回退到单线程。
+- 保持随机数序列不变，按原抽样顺序或起点顺序汇总结果。在同一运行环境中固定种子，核对多线程和单线程的结果完全一致。
+
+统计包内置已编译的 Wasm SIMD 模块。修改 `packages/psychpen/wasm` 下的 C 源码后，将 Zig 0.14.1 加入 PATH，运行 `node packages/psychpen/wasm/build.mjs`，一并提交包内重新生成的 `src/core/kernels.ts`。保留 TypeScript 回退实现，并核对启用和禁用 WebAssembly 时的结果。
 
 ### 中英文界面
 

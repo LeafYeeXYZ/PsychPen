@@ -1,5 +1,7 @@
 import { tx } from '../../locale.ts'
 import { isNegligibleSS } from '../center.ts'
+import { resample } from '../parallel/resample.ts'
+import { runSync } from '../parallel/sync.ts'
 import { type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
 
@@ -77,44 +79,71 @@ export interface MultipleJob {
  * 当 `i < j` 时，`differences[j][i]` 给出第 i 组减去第 j 组的非标准化效应差，不含路径系数。
  * `attempts` 记录每组尝试重抽样的次数。
  */
-export function multiple(
+export function multiple(job: MultipleJob, progress?: Progress) {
+  return runSync(multiplePlan(job, progress))
+}
+
+export function multipleTask({
+  columns,
+  edges,
+  pathIndex,
+  nM,
+  serial,
+}: Omit<MultipleJob, 'groups' | 'B' | 'seed'> & { columns: Float64Array[] }) {
+  const y = nM + 1
+  const direct = edges.findIndex(([from, to]) => from === 0 && to === y)
+  function effects(coefficients: number[]) {
+    const results = coefficients.slice()
+    let indirect = 0
+    for (const path of pathIndex) {
+      let product = 1
+      for (const index of path) product *= coefficients[index]
+      results.push(product)
+      indirect += product
+    }
+    results.push(indirect, coefficients[direct], coefficients[direct] + indirect)
+    return results
+  }
+
+  // Putting shared predictors first lets all path regressions reuse one QR factorization.
+  const controls = columns.slice(y + 1)
+  const k = controls.length
+  const order = [columns[0], ...controls, ...columns.slice(1, y + 1)]
+  const position = (j: number) => (j === 0 ? 0 : j > y ? j - y : k + j)
+  const fit = regressions(order)
+  function slopes() {
+    const coefficients: Float64Array[] = []
+    for (let i = 1; i <= y; i++)
+      coefficients.push(fit.slopes(k + i, serial || i === y ? k + i : k + 1))
+    return edges.map(([from, to]) => coefficients[to - 1][position(from)])
+  }
+
+  const evaluate = (idx: Uint32Array) => (fit.fit(idx) ? effects(slopes()) : undefined)
+  return {
+    fit,
+    slopes,
+    effects,
+    evaluate,
+    width: edges.length + pathIndex.length + 3,
+    position,
+    k,
+    y,
+  }
+}
+
+export function* multiplePlan(
   { groups, edges, pathIndex, nM, serial, B, seed }: MultipleJob,
   progress?: Progress,
 ) {
   const sample = rowSampler(seed)
-  const y = nM + 1
-  const direct = edges.findIndex(([from, to]) => from === 0 && to === y)
   const attempts = groups.map(() => 0)
   const estimates: number[][][] = []
   const differences: number[][][][] = []
   const runs: Float64Array[][] = []
 
-  function effects(slopes: number[]) {
-    const results = slopes.slice()
-    let indirect = 0
-    for (const path of pathIndex) {
-      let product = 1
-      for (const index of path) product *= slopes[index]
-      results.push(product)
-      indirect += product
-    }
-    results.push(indirect, slopes[direct], slopes[direct] + indirect)
-    return results
-  }
-
   for (const [g, columns] of groups.entries()) {
-    // Putting shared predictors first lets all path regressions reuse one QR factorization.
-    const controls = columns.slice(y + 1)
-    const k = controls.length
-    const order = [columns[0], ...controls, ...columns.slice(1, y + 1)]
-    const position = (j: number) => (j === 0 ? 0 : j > y ? j - y : k + j)
-    const fit = regressions(order)
-    function slopes() {
-      const coefficients: Float64Array[] = []
-      for (let i = 1; i <= y; i++)
-        coefficients.push(fit.slopes(k + i, serial || i === y ? k + i : k + 1))
-      return edges.map(([from, to]) => coefficients[to - 1][position(from)])
-    }
+    const model = { kind: 'multiple' as const, columns, edges, pathIndex, nM, serial }
+    const { fit, slopes, effects, evaluate, position, k, y } = multipleTask(model)
     if (!fit.fit())
       throw new Error(
         tx(
@@ -145,18 +174,19 @@ export function multiple(
         ),
       )
     const draws = point.map(() => new Float64Array(B))
-    const idx = new Uint32Array(columns[0].length)
-    let valid = 0
-    while (valid < B && attempts[g] < 2 * B) {
-      attempts[g]++
-      sample(idx)
-      if (!fit.fit(idx)) continue
-      const row = effects(slopes())
-      if (!row.every(Number.isFinite)) continue
-      for (let j = 0; j < draws.length; j++) draws[j][valid] = row[j]
-      valid++
-      progress?.(g * B + valid, groups.length * B)
-    }
+
+    const { used: valid, attempts: tries } = yield* resample(
+      model,
+      evaluate,
+      sample,
+      draws,
+      2 * B,
+      progress &&
+        ((used, _, ok) => {
+          if (ok) progress(g * B + used, groups.length * B)
+        }),
+    )
+    attempts[g] = tries
     if (valid < B)
       throw new Error(
         tx(

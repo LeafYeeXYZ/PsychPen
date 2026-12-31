@@ -1,9 +1,11 @@
 import { tx } from '../locale.ts'
 import { checkBootstrap, choice } from '../validation.ts'
-import { mean, quantile, std } from './base.ts'
+import { median, sum, vari, min, max, range, mean, quantile, std } from './base.ts'
 import { p2z, z2p } from './distribution/z.ts'
 import { rowSampler } from './mediation/sample.ts'
 import { standardizedMoment } from './moments.ts'
+import { minParallelRows, resample } from './parallel/resample.ts'
+import { runSync } from './parallel/sync.ts'
 
 /**
  * Settings for a two-sided bootstrap interval.
@@ -147,13 +149,26 @@ export function bootstrap<T>(
   }
   const estimate = evaluate(rows.slice())
   const draw = rowSampler(seed)
-  const indices = new Uint32Array(n)
   const estimates = new Float64Array(samples)
-  for (let i = 0; i < samples; i++) {
-    draw(indices)
-    const sample = Array<T>(n)
-    for (let j = 0; j < n; j++) sample[j] = rows[indices[j]]
-    estimates[i] = evaluate(sample)
+  // Only known, pure statistics on numeric rows can move to another realm.
+  const key = n * samples >= minParallelRows ? statistics.findIndex((fn) => fn === statistic) : -1
+  if (key >= 0 && rows.every((v): v is T & number => typeof v === 'number')) {
+    const model = { kind: 'statistic' as const, columns: [rows], statistic: key }
+    const { used } = runSync(
+      resample(model, statisticTask(model).evaluate, draw, [estimates], samples),
+    )
+    if (used < samples)
+      throw new RangeError(
+        tx('每次重抽样的统计量都须为有限数', 'The statistic must be finite for every sample'),
+      )
+  } else {
+    const indices = new Uint32Array(n)
+    for (let i = 0; i < samples; i++) {
+      draw(indices)
+      const sample = Array<T>(n)
+      for (let j = 0; j < n; j++) sample[j] = rows[indices[j]]
+      estimates[i] = evaluate(sample)
+    }
   }
 
   const tail = (1 - confidence) / 2
@@ -169,4 +184,18 @@ export function bootstrap<T>(
   const ci: [number, number] =
     method === 'basic' ? [estimate + (estimate - high), estimate + (estimate - low)] : [low, high]
   return { estimate, ci, se, bias, samples, confidence, method, seed }
+}
+
+const statistics = [mean, median, std, vari, sum, min, max, range]
+export function statisticTask({ columns, statistic }: { columns: number[][]; statistic: number }) {
+  const fn = statistics[statistic],
+    data = columns[0]
+  const sample = Array<number>(data.length)
+  return {
+    width: 1,
+    evaluate: (indices: Uint32Array) => {
+      for (let i = 0; i < indices.length; i++) sample[i] = data[indices[i]]
+      return [fn(sample)]
+    },
+  }
 }

@@ -1,17 +1,17 @@
-import { tx } from '../locale'
+import { simplePlan } from '#psychpen-parallel'
+
+import { generator } from '../random'
 import { buildMediationReport, type MediationInput } from './mediationReport'
-import type { WorkerReply } from './task'
-globalThis.addEventListener('message', ({ data }: MessageEvent<MediationInput>) => {
-  let result: WorkerReply<ReturnType<typeof buildMediationReport>>
-  try {
-    result = { result: buildMediationReport(data) }
-  } catch (error) {
-    result = {
-      error:
-        error instanceof Error
-          ? error.message
-          : tx('中介效应计算失败', 'Mediation analysis failed'),
-    }
-  }
-  globalThis.postMessage(result)
-})
+import { modelWorker } from './modelWorker'
+import { runParallel } from './parallel'
+
+globalThis.addEventListener(
+  'message',
+  modelWorker(async (input: MediationInput) => {
+    const { xData, mData, yData, B, seed } = input
+    return buildMediationReport(
+      input,
+      await runParallel(simplePlan(xData, mData, yData, B, 0.05, generator(seed ?? 2026))),
+    )
+  }),
+)

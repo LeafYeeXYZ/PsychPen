@@ -14,6 +14,9 @@
     "url": "git+ssh://git@github.com/LeafYeeXYZ/PsychPen.git"
   },
   "type": "module",
+  "imports": {
+    "#psychpen-parallel": "./packages/psychpen/src/parallel.ts"
+  },
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",

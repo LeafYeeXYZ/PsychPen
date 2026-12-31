@@ -1,4 +1,12 @@
-import { modelWorker } from './modelWorker'
-import { buildProfileReport } from './profileReport'
+import { profilePlan } from '#psychpen-parallel'
 
-globalThis.addEventListener('message', modelWorker(buildProfileReport))
+import { modelWorker } from './modelWorker'
+import { runParallel } from './parallel'
+import { profileResult, type ProfileJob } from './profileReport'
+
+globalThis.addEventListener(
+  'message',
+  modelWorker(async (input: ProfileJob, progress) =>
+    profileResult(input, await runParallel(profilePlan(input, progress))),
+  ),
+)

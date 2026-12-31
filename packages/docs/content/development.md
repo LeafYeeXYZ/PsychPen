@@ -13,9 +13,16 @@ pnpm run dev
 ## Workspace and releases
 
 - Write commit subjects and bodies in English. Follow Conventional Commits, for example `feat(stats): add a public correlation API`.
-- Keep numerical code and [public entry points](api.md) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, Workers, reports and exports stay in the app.
+- Keep numerical code and [public entry points](api.md) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, browser Workers, reports and exports stay in the app.
 - Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and verifies public exports and runtime dependencies. `node scripts/package-size.mjs` measures minified imports.
 - Keep both package versions and the Git tag in sync. Update the versioned links in the package README, the English citation and the bilingual documentation. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
+
+### Wasm parallelism
+
+- Give each Worker its own Wasm instance and linear memory. Keep the web app usable without cross-origin isolation.
+- Choose up to 8 compute threads per analysis based on workload, available cores and memory. Count the thread generating bootstrap indices. For latent profile analysis (LPA), count the threads fitting random starts. The coordinator waits during those fits.
+- The web app schedules work from the analysis Worker. Keep the package API synchronous. Use built-in `worker_threads` where supported and run direct browser calls on one thread. Fall back to one thread if parallel execution fails.
+- Preserve the random sequence and combine results in the original draw or start order. For a fixed seed, verify that parallel and single-threaded calls give identical results in the same runtime.
 
 The package includes precompiled Wasm SIMD kernels. After editing the C files in `packages/psychpen/wasm`, run `node packages/psychpen/wasm/build.mjs` with Zig 0.14.1 on the path and commit the regenerated `src/core/kernels.ts` in the package. Keep the TypeScript fallback and check that results agree with and without WebAssembly.
 

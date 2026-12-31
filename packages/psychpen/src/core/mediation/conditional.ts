@@ -1,4 +1,6 @@
 import { tx } from '../../locale.ts'
+import { resample } from '../parallel/resample.ts'
+import { runSync } from '../parallel/sync.ts'
 import { type Bootstrap, center, type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
 
@@ -49,10 +51,15 @@ export type ConditionalJob = Bootstrap & {
  * `effects` 依次列出有调节的中介指数、直接效应、各探查点的简单斜率和各探查点的间接效应。
  * 每行依次为估计值、重抽样标准误和 95% 百分位置信区间的下限与上限。
  */
-export function conditional(
-  { columns, first, probes, B, seed }: ConditionalJob,
-  progress?: Progress,
-) {
+export function conditional(job: ConditionalJob, progress?: Progress) {
+  return runSync(conditionalPlan(job, progress))
+}
+
+export function conditionalTask({
+  columns,
+  first,
+  probes,
+}: Pick<ConditionalJob, 'columns' | 'first' | 'probes'>) {
   const [x, m, y, w, ...controls] = columns
   const n = x.length
   const xc = new Float64Array(n),
@@ -62,6 +69,26 @@ export function conditional(
   const interaction = w.map((v, i) => v * (first ? xc[i] : mc[i]))
   const left = regressions([xc, ...(first ? [w, interaction] : []), ...controls, m])
   const right = regressions([xc, mc, ...(first ? [] : [w, interaction]), ...controls, y])
+  function effects() {
+    const u = left.slopes()
+    const v = right.slopes()
+    const main = first ? u[0] : v[1]
+    const modifier = first ? u[2] : v[3]
+    const other = first ? v[1] : u[0]
+    const slopes = probes.map((level) => main + modifier * level)
+    return [modifier * other, v[0], ...slopes, ...slopes.map((s) => s * other)]
+  }
+
+  const evaluate = (idx: Uint32Array) => (left.fit(idx) && right.fit(idx) ? effects() : undefined)
+  return { left, right, effects, evaluate, width: 2 + 2 * probes.length }
+}
+
+export function* conditionalPlan(
+  { columns, first, probes, B, seed }: ConditionalJob,
+  progress?: Progress,
+) {
+  const model = { kind: 'conditional' as const, columns, first, probes }
+  const { left, right, effects, evaluate } = conditionalTask(model)
   const a = left.fit() && left.coefficients()
   const b = right.fit() && right.coefficients()
   if (!a || !b || [...a, ...b].some((r) => !r.every(Number.isFinite)))
@@ -72,31 +99,17 @@ export function conditional(
       ),
     )
 
-  function effects() {
-    const u = left.slopes()
-    const v = right.slopes()
-    const main = first ? u[0] : v[1]
-    const modifier = first ? u[2] : v[3]
-    const other = first ? v[1] : u[0]
-    const slopes = probes.map((level) => main + modifier * level)
-    return [modifier * other, v[0], ...slopes, ...slopes.map((s) => s * other)]
-  }
   const point = effects()
   const draws = point.map(() => new Float64Array(B))
-  const idx = new Uint32Array(n)
-  const sample = rowSampler(seed)
-  let used = 0
-  for (let i = 0; i < B; i++) {
-    sample(idx)
-    if (left.fit(idx) && right.fit(idx)) {
-      const draw = effects()
-      if (draw.every(Number.isFinite)) {
-        for (let j = 0; j < draws.length; j++) draws[j][used] = draw[j]
-        used++
-      }
-    }
-    progress?.(i + 1, B)
-  }
+
+  const { used } = yield* resample(
+    model,
+    evaluate,
+    rowSampler(seed),
+    draws,
+    B,
+    progress && ((_, attempt) => progress(attempt, B)),
+  )
   if (used < 0.9 * B)
     throw new Error(
       tx(

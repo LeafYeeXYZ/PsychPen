@@ -1,5 +1,7 @@
 import { tx } from '../locale.ts'
 import { profilesKernel } from './kernels.ts'
+import { threads, type Phase, type Model } from './parallel/jobs.ts'
+import { runSync } from './parallel/sync.ts'
 import { wasm } from './wasm.ts'
 
 /**
@@ -58,7 +60,7 @@ export interface ProfileInput {
  *
  * @inline
  */
-interface Fit {
+export interface Fit {
   k: number
   means: Float64Array
   variances: Float64Array
@@ -235,13 +237,12 @@ function fit(
   x: Float64Array[],
   k: number,
   varying: boolean,
-  random: () => number,
+  initial: Float64Array | undefined,
   kernel: ReturnType<typeof workspace>,
   refine?: Fit,
 ): Fit | undefined {
   const p = x.length,
     n = x[0].length
-  const initial = refine?.means ?? initialize(x, k, random)
   if (!initial) return
   const means = kernel?.means.subarray(0, k * p) ?? new Float64Array(k * p)
   means.set(initial)
@@ -449,6 +450,16 @@ type Progress = (message: string) => void
  * `scales` 保留原始均值和标准差。`membership` 中的类别编号从 0 开始。
  */
 export function estimateProfiles(input: ProfileInput, progress?: Progress) {
+  return runSync(profilePlan(input, progress))
+}
+
+export function profileTask({ columns, k, varying }: Extract<Model, { kind: 'profiles' }>) {
+  const kernel = workspace(columns, k)
+  return (initial: Float64Array) =>
+    initial.length ? fit(columns, k, varying, initial, kernel) : undefined
+}
+
+export function* profilePlan(input: ProfileInput, progress?: Progress) {
   const scales = input.columns.map(standardize)
   const { columns, maxClasses, seed, starts, selected, varying, standardized } = input
   const p = columns.length,
@@ -462,12 +473,31 @@ export function estimateProfiles(input: ProfileInput, progress?: Progress) {
     maxClasses > 1 && n * p * starts * maxClasses >= 100_000
       ? workspace(columns, maxClasses)
       : undefined
+
+  // Each additional class count adds starts with increasingly expensive EM steps.
+  const workers = kernel
+    ? threads(
+        (n * p * starts * maxClasses * (maxClasses - 1)) / 50_000,
+        8 * n * (3 * p + 4 * maxClasses + 5),
+        starts,
+      )
+    : 1
   for (let k = 1; k <= maxClasses; k++) {
     const attempts = k === 1 ? 1 : starts
     const random = generator(seed + Math.imul(k, 2654435761))
     let best: Fit | undefined
+
+    let winner = Infinity
     const likelihoods: number[] = []
-    for (let start = 0; start < attempts; start++) {
+    function collect(start: number, result: Fit | undefined) {
+      if (!result) return
+      likelihoods.push(result.ll)
+      if (!best || result.ll > best.ll || (result.ll === best.ll && start < winner)) {
+        best = result
+        winner = start
+      }
+    }
+    function initial(start: number) {
       progress?.(
         tx(
           '正在拟合 {0} 类模型 · 起点 {1} / {2}',
@@ -477,17 +507,40 @@ export function estimateProfiles(input: ProfileInput, progress?: Progress) {
           attempts,
         ),
       )
-      const result = fit(columns, k, varying, random, kernel)
-      if (!result) continue
-      likelihoods.push(result.ll)
-      if (!best || result.ll > best.ll) {
-        best = result
-      }
+
+      // Degenerate starts may consume fewer random numbers than the class count.
+      return initialize(columns, k, random)
+    }
+    if (k === 1 || workers === 1) {
+      for (let start = 0; start < attempts; start++)
+        collect(start, fit(columns, k, varying, initial(start), kernel))
+    } else {
+      let index = 0
+      yield {
+        workers,
+        model: { kind: 'profiles', columns, k, varying },
+        next() {
+          if (index === attempts) return
+          const start = index++
+          const means = initial(start)
+          return {
+            input: means?.buffer ?? new ArrayBuffer(0),
+            finish(result) {
+              collect(
+                start,
+                result === null || result instanceof Float64Array
+                  ? fit(columns, k, varying, means, kernel)
+                  : result.fit,
+              )
+            },
+          }
+        },
+      } satisfies Phase
     }
     const peak = best?.ll ?? NaN
     const repeated = likelihoods.filter((l) => Math.abs(l - peak) <= 1e-4).length
     if (best && k > 1) {
-      const refined = fit(columns, k, varying, random, kernel, best)
+      const refined = fit(columns, k, varying, best.means, kernel, best)
       if (refined && refined.ll >= best.ll) best = refined
     }
     const parameters = k * p + (varying ? k : 1) * p + k - 1

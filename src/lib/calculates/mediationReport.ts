@@ -19,12 +19,15 @@ export type MediationInput = {
 function path(name: string, b: number, t: number, p: number, ci: number[]) {
   return [name, pub.estimate(b), pub.value(t, p), pub.probability(p), pub.bounds(ci[0], ci[1])]
 }
-export function buildMediationReport(config: MediationInput) {
+export function buildMediationReport(
+  config: MediationInput,
+  intervals?: ReturnType<SimpleMediationModel['bootstrap']>,
+) {
   const { B, N, xData, mData, yData } = config
   const [x, m, y] = [config.x, config.m, config.y].map(reportLabel)
   const model = new SimpleMediationModel(xData, mData, yData)
   const seed = config.seed ?? 2026
-  const bs = model.bootstrap(B, 0.05, generator(seed))
+  const bs = intervals ?? model.bootstrap(B, 0.05, generator(seed))
   const es = model.effectSize
   const includeZero = bs.ab[0] <= 0 && bs.ab[1] >= 0
   const opposing = model.cPrime * model.ab < 0
