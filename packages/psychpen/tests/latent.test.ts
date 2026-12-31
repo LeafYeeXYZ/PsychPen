@@ -1,8 +1,9 @@
-import { latentColumns, prepareCfa, sem } from 'psychpen/sem'
+import { prepareCfa, sem } from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
 
 import wlsmv from '../benchmarks/precision/wlsmv.json'
 import { latentModel, type CfaInput } from '../src/core/latent'
+import { latentColumns } from '../src/core/latent/columns'
 import { admissible, design, implied } from '../src/core/latent/model'
 import { ordinalSample } from '../src/core/latent/ordinalSample'
 import { normalSample } from '../src/core/latent/patterns'

@@ -15,12 +15,23 @@ export function meanSummary(sample: number[]) {
   return { n, mean: mean(sample), sd }
 }
 
+/**
+ * Express the error bar as a multiple of the SD, one standard error or a 95% confidence interval.
+ *
+ * 用标准差的倍数、一个标准误或 95% 置信区间表示误差棒。
+ */
 export type ErrorSize = number | 'se' | 'ci'
 /**
- * Return the half-width of an error bar around the mean. 返回均值误差棒的半宽。
+ * Return the half-width of an error bar around the mean.
+ *
+ * 返回均值误差棒的半宽。
+ *
  * @param kind - SD multiplier, `se` for one standard error, or `ci` for a 95% t interval.
+ *
  * 数值表示标准差的倍数，`se` 表示一个标准误，`ci` 表示 95% t 置信区间。
+ *
  * @returns `undefined` for a zero multiplier, fewer than two observations or missing SD.
+ *
  * 倍数为 0、观测数不足 2 或未提供标准差时返回 `undefined`。
  */
 export function meanError(n: number, sd: number | undefined, kind: ErrorSize) {
@@ -71,7 +82,9 @@ export function boxSummary(values: number[]) {
  *
  * 返回 Q–Q 图上的 4 至 1,000 个点，以及确定参考线的两对四分位数。
  * 每个样本至少需要两个观测值。将其中一个样本设为 `null`，该轴就使用标准正态分布的分位数。
+ *
  * @param scale - Standardize each sample using its mean and sample SD. Requires positive SD.
+ *
  * 设为 `true` 时，按各样本的均值和样本标准差分别做标准化。此时标准差须大于零。
  */
 export function quantilePairs(
@@ -116,7 +129,23 @@ export function quantilePairs(
  * 返回等宽分箱的频数和密度。各箱均包含左端点，仅最后一箱包含右端点。
  * 可指定箱数 `bins` 或组距 `width`，两者都省略时自动分箱。最多分 200 箱。
  */
-export function histogram(values: number[], options: { bins?: number; width?: number } = {}) {
+export function histogram(
+  values: number[],
+  options: {
+    /**
+     * Number of bins, from 1 to 200. Omit when specifying a width.
+     *
+     * 箱数，取 1 至 200 的整数。指定组距时省略。
+     */
+    bins?: number
+    /**
+     * Positive bin width in the units of the sample.
+     *
+     * 正的组距，单位与样本相同。
+     */
+    width?: number
+  } = {},
+) {
   vector(values)
   const { bins, width } = options
   if (

@@ -108,9 +108,12 @@ function comparisons(
 
 /**
  * Two-factor ANOVA on `cells[a][b]`, one sample per factor combination.
- * For a mixed design, align participants across levels of B within each group A.
+ * When `mixed` is `true`, align participants across levels of B within each group A.
+ * The fit awaits `pause` between steps. The centering value `origin` defaults to the first observation.
+ *
  * 双因素方差分析中，`cells[a][b]` 存放对应因素水平组合的观测值。
- * 混合设计中，A 的每个组内须按相同的被试顺序排列 B 各水平的观测值。
+ * 当 `mixed` 为 `true` 时，A 的每个组内须按相同的被试顺序排列 B 各水平的观测值。
+ * 拟合过程中会在步骤之间等待 `pause` 完成。平移基准值 `origin` 默认为首个观测值。
  */
 export async function factorial(
   cells: number[][][],

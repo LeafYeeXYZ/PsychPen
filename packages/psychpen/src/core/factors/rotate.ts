@@ -13,7 +13,13 @@ import {
   type Matrix,
 } from '../matrix.ts'
 
-/** @inline */
+/**
+ * Choose a rotation for the loading matrix or retain the unrotated solution.
+ *
+ * 选择载荷矩阵的旋转方法，或保留未旋转的结果。
+ *
+ * @inline
+ */
 export type Rotation = 'none' | 'varimax' | 'promax' | 'geominQ' | 'oblimin'
 
 // Each angle maximizes the pairwise varimax criterion on Kaiser-normalized loadings.

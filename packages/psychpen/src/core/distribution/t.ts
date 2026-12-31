@@ -3,9 +3,15 @@ import { p2z } from './z.ts'
 
 /**
  * Returns the two-sided p-value for Student’s t statistic by default.
+ *
  * 默认返回 Student t 统计量的双侧 p 值。
- * @param df - Positive degrees of freedom. 自由度，须为正数。
+ *
+ * @param df - Positive degrees of freedom.
+ *
+ * 自由度，须为正数。
+ *
  * @param twoside - Set to `false` for the upper-tail probability at `|t|`, regardless of sign.
+ *
  * 设为 `false` 时取 `|t|` 处的右尾概率，与 t 的正负无关。
  */
 export function t2p(t: number, df: number, twoside = true): number {
@@ -37,10 +43,19 @@ export function t2p(t: number, df: number, twoside = true): number {
 
 /**
  * Returns the upper critical value for a two-sided t test by default.
+ *
  * 默认返回双侧 t 检验的上侧临界值。
- * @param p - Probability in [0, 1]. 概率，取值范围为 [0, 1]。
- * @param df - Positive degrees of freedom. 自由度，须为正数。
+ *
+ * @param p - Probability in [0, 1].
+ *
+ * 概率，取值范围为 [0, 1]。
+ *
+ * @param df - Positive degrees of freedom.
+ *
+ * 自由度，须为正数。
+ *
  * @param twoside - The upper-tail probability is `p / 2` if true and `p` otherwise.
+ *
  * 双侧检验取 `p / 2` 为右尾概率，单侧检验取 `p`。
  */
 export function p2t(p: number, df: number, twoside = true): number {

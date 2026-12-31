@@ -5,7 +5,13 @@ import { reflect, solveUpper } from '../qr.ts'
 
 const minPsi = 0.005
 
-/** @inline */
+/**
+ * Extract factors by minimum residuals, principal axis factoring or maximum likelihood.
+ *
+ * 用最小残差法、主轴因子法或最大似然法提取因子。
+ *
+ * @inline
+ */
 export type Extraction = 'minres' | 'pa' | 'ml'
 
 function loadings(r: Matrix, k: number, psi: number[], ml: boolean) {
@@ -141,6 +147,7 @@ function refineFactors(
 
 /**
  * Estimate unrotated loadings and communalities from a positive definite correlation matrix.
+ *
  * 根据正定相关矩阵估计未旋转的因子载荷和共同度。
  */
 export function extract(

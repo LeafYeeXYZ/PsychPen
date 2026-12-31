@@ -1,19 +1,72 @@
-export * from './core/factors/index.ts'
-export * from './core/factors/options.ts'
+/**
+ * Explore factor structure, select the number of factors and estimate total reliability using McDonald’s ω.
+ *
+ * 探索因子结构，选择因子数并用 McDonald 总 ω 系数估计信度。
+ *
+ * @module factors
+ */
+
+export { omega, exploratory, type FactorInput } from './core/factors/index.ts'
+export { defaultOmega, possibleFactors } from './core/factors/options.ts'
 
 import { exploratory, omega, type FactorInput } from './core/factors/index.ts'
 import { possibleFactors } from './core/factors/options.ts'
 import { tx } from './locale.ts'
 import { columns, seedValue, choice } from './validation.ts'
 
+/**
+ * Factor retention, extraction and rotation for exploratory factor analysis.
+ *
+ * 探索性因素分析中因子数的确定、因子提取与旋转方式。
+ */
 export interface EFAOptions {
+  /**
+   * Number of factors to retain. Omit or set to 0 to use parallel analysis.
+   *
+   * 保留的因子数。省略或设为 0 时用平行分析确定。
+   */
   factors?: number
+  /**
+   * Use polychoric correlations for ordinal items with up to eight levels. Defaults to Pearson correlations.
+   *
+   * 对最多八个等级的有序题使用多分相关。默认使用 Pearson 相关。
+   */
   ordinal?: boolean
+  /**
+   * Additional factor counts to compare in the fit table.
+   *
+   * 在拟合指标表中一并比较的其他因子数。
+   */
   compare?: number[]
+  /**
+   * Extraction method. Defaults to minimum residuals (`minres`).
+   *
+   * 因子提取方法，默认为最小残差法（`minres`）。
+   */
   extraction?: FactorInput['extraction']
+  /**
+   * Rotation method. Defaults to oblimin, which allows correlated factors.
+   *
+   * 因子旋转方法，默认使用允许因子相关的 oblimin 斜交旋转。
+   */
   rotation?: FactorInput['rotation']
+  /**
+   * Number of simulated samples for parallel analysis, from 10 to 1,000. Defaults to 100.
+   *
+   * 平行分析的模拟样本数，取 10 至 1,000，默认为 100。
+   */
   iterations?: number
+  /**
+   * Integer random seed from 0 to 2,147,483,647. Defaults to 2026.
+   *
+   * 随机种子，取 0 至 2,147,483,647 之间的整数，默认为 2026。
+   */
   seed?: number
+  /**
+   * Receive a progress message after each simulated sample.
+   *
+   * 每次模拟完成后接收平行分析进度提示。
+   */
   onProgress?: (message: string) => void
 }
 

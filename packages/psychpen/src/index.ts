@@ -1,4 +1,11 @@
-/** @module psychpen */
+/**
+ * Common statistical functions and types. Import model classes and lower-level routines from their respective submodules.
+ *
+ * 常用统计函数与类型。模型类和底层计算函数可从对应的子模块导入。
+ *
+ * @module psychpen
+ */
+
 export {
   oneWayAnova,
   welchAnova,

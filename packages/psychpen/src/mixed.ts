@@ -1,24 +1,60 @@
-export * from './core/mixed/index.ts'
+/**
+ * Fit linear mixed models with random intercepts, optional random slopes and correlated residuals.
+ *
+ * 拟合带随机截距的线性混合模型，可加入随机斜率和残差相关结构。
+ *
+ * @module mixed
+ */
+
+export { mixedModel, type MixedInput } from './core/mixed/index.ts'
 
 import { mixedModel } from './core/mixed/index.ts'
 import { tx } from './locale.ts'
 import { choice, columns, groupCodes, type Group } from './validation.ts'
 
+/**
+ * Fixed effects, covariance structure and estimation for a linear mixed model.
+ *
+ * 线性混合模型的固定效应、协方差结构和估计方法。
+ */
 export interface MixedOptions {
-  /** Fixed-effect columns. The model adds the intercept. 固定效应列。模型自动添加截距。 */
+  /**
+   * Fixed-effect columns. The model adds the intercept.
+   *
+   * 固定效应列。模型自动添加截距。
+   */
   fixed?: number[][]
   /**
-   * Zero-based index in `fixed` for the random slope correlated with the random intercept.
-   * 在 `fixed` 中指定随机斜率对应的列，索引从 0 开始。随机斜率与随机截距允许相关。
+   * Zero-based index in `fixed` for a random slope allowed to correlate with the random intercept.
+   *
+   * 随机斜率对应的列在 `fixed` 中的索引，从 0 开始。随机斜率与随机截距允许相关。
    */
   randomSlope?: number
   /**
-   * AR(1) residuals require distinct integer times within each subject.
-   * 采用 AR(1) 残差结构时，每名被试的观测时点须为互不重复的整数。
+   * Integer times for AR(1) residuals. Use distinct times within each subject.
+   * At least one subject needs three or more observations.
+   *
+   * 指定整数时点以拟合 AR(1) 残差结构。每名被试的时点须互不重复，且至少一人有三个或更多时点。
    */
   ar1Time?: number[]
+  /**
+   * One integer block ID per fixed-effect column. Columns with the same ID are tested jointly.
+   * By default each column has its own block.
+   *
+   * 每列固定效应提供一个整数区块编号。同一区块的列联合检验，默认每列单独检验。
+   */
   blocks?: number[]
+  /**
+   * Estimate variance components by restricted maximum likelihood (default) or maximum likelihood.
+   *
+   * 用限制最大似然法（默认）或最大似然法估计方差成分。
+   */
   method?: 'REML' | 'ML'
+  /**
+   * Receive a message at each fitting stage.
+   *
+   * 在各拟合阶段接收进度提示。
+   */
   onProgress?: (message: string) => void
 }
 
@@ -117,6 +153,14 @@ export function linearMixedModel(y: number[], group: Group[], options: MixedOpti
   }
 }
 
+/**
+ * Require variation in the random-slope predictor within at least three groups
+ * and more than twice as many observations as groups.
+ * Supply one group ID per observation and the number of distinct groups as `count`.
+ *
+ * 检查随机斜率对应的预测变量在至少三个组内有变异，且观测总数大于组数的两倍。
+ * 每条观测提供一个组别编号，`count` 为组数。
+ */
 export function withinVariation(values: number[] | Float64Array, ids: number[], count: number) {
   const first = new Map<number, number>()
   const varying = new Set<number>()

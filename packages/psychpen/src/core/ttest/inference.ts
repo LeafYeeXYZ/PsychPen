@@ -4,7 +4,18 @@ import { mean } from '../base.ts'
 import { p2t, t2p } from '../distribution/index.ts'
 import { spread } from '../moments.ts'
 
+/**
+ * Supported test directions in two-sided, lower-tail and upper-tail order.
+ *
+ * 支持的检验方向，依次为双侧、左尾和右尾。
+ */
 export const alternatives = ['two.sided', 'less', 'greater'] as const
+
+/**
+ * Test for a difference in either direction (`'two.sided'`) or only in the lower (`'less'`) or upper (`'greater'`) direction.
+ *
+ * 双侧检验用 `'two.sided'`，单侧检验按备择假设的方向选 `'less'`（小于）或 `'greater'`（大于）。
+ */
 export type Alternative = (typeof alternatives)[number]
 
 // Retain the rounding error when restoring the origin so small mean differences survive subtraction.
@@ -27,7 +38,11 @@ export function independentStats(a: number[], b: number[]) {
   return { x, y, pooled, difference: x.mean - y.mean + (x.remainder - y.remainder) }
 }
 
-/** Compute the p-value and confidence interval for the chosen alternative. 按备择假设计算 p 值和置信区间。 */
+/**
+ * Compute the p-value and confidence interval for the chosen alternative.
+ *
+ * 按备择假设计算 p 值和置信区间。
+ */
 export function inferT(
   estimate: number,
   mu: number,

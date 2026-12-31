@@ -1,4 +1,10 @@
-/** @inline */
+/**
+ * Yield between computation steps and resume when the promise resolves.
+ *
+ * 在计算步骤间暂停，等待 Promise 完成后继续。
+ *
+ * @inline
+ */
 export type Checkpoint = () => Promise<void>
 
 // Compensating once per block limits spurious residuals at low cost in bootstrap fits.
@@ -40,6 +46,7 @@ export function reflect(columns: Float64Array[], i: number, tolerance = 1e-14) {
 
 /**
  * Solve Rb = y using the first p rows of a column-wise upper triangular matrix.
+ *
  * 用按列存储的上三角矩阵 R 的前 p 行求解 Rb = y。
  */
 export function solveUpper(columns: Float64Array[], y: Float64Array, p: number) {
@@ -55,6 +62,7 @@ export function solveUpper(columns: Float64Array[], y: Float64Array, p: number) 
 /**
  * Factor the first p columns in place by Householder QR and apply Qᵀ to the remaining columns.
  * Return `false` on rank deficiency. Otherwise the first p response entries are projection coordinates.
+ *
  * 用 Householder QR 原地分解前 p 列，其余列左乘 Qᵀ。
  * 秩不足时返回 `false`。成功时各响应列的前 p 项为投影坐标。
  */

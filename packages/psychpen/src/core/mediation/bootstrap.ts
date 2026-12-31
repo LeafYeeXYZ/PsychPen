@@ -8,11 +8,27 @@ function interval(values: Float64Array, alpha: number): [number, number] {
 
 /**
  * Resample complete rows to estimate percentile intervals for the paths and indirect effect.
+ *
  * 按完整行重抽样，用百分位法估计路径系数和间接效应的置信区间。
- * @param times - Required number of estimable samples. 所需的可估计样本数。
- * @param alpha - Total probability in both tails, between 0 and 1. 两侧尾部概率之和，须大于 0 且小于 1。
- * @param random - Uniform random draws in `[0, 1)`. 生成 `[0, 1)` 上均匀随机数的函数。
+ *
+ * @param times - Required number of valid resamples.
+ *
+ * 所需的有效重抽样次数。
+ *
+ * @param alpha - Total probability in both tails, strictly between 0 and 1.
+ *
+ * 两侧尾部概率之和，须大于 0 且小于 1。
+ *
+ * @param random - Generator of uniform draws in `[0, 1)`.
+ *
+ * 生成 `[0, 1)` 上均匀随机数的函数。
+ *
+ * @returns Lower and upper bounds for a, b, c, c′ and ab.
+ *
+ * 路径系数 a、b、c、c′ 和间接效应 ab 的区间上下限。
+ *
  * @throws If fewer than `times` samples are estimable in `3 * times` attempts.
+ *
  * 在 `3 * times` 次尝试中可估计的样本不足 `times` 个时抛出错误。
  */
 export function mediationBootstrap(

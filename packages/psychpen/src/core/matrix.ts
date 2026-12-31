@@ -2,7 +2,9 @@ import { tx } from '../locale.ts'
 import { centeredProduct, columnStats, MIN_NORMAL, scaleForCorrelation } from './moments.ts'
 /**
  * Model matrices store rows, while observation arrays store columns.
+ *
  * 模型矩阵按行存储，观测数据按列存储。
+ *
  * @inline
  */
 export type Matrix = number[][]
@@ -60,6 +62,7 @@ export function quad(x: Vector, a: Matrix) {
 
 /**
  * Return the lower Cholesky factor and log determinant, or `undefined` if a pivot fails the tolerance check.
+ *
  * 返回 Cholesky 分解的下三角因子和对数行列式。主元未通过容差检验时返回 `undefined`。
  */
 export function cholesky(a: Matrix, tolerance = 1e-14) {
@@ -82,6 +85,7 @@ export function cholesky(a: Matrix, tolerance = 1e-14) {
 
 /**
  * Return the inverse, log determinant and lower factor, or `undefined` if Cholesky factorization fails.
+ *
  * 返回逆矩阵、对数行列式和下三角因子。Cholesky 分解失败时返回 `undefined`。
  */
 export function positive(a: Matrix, tolerance = 1e-14) {
@@ -114,6 +118,7 @@ export function spd(
 
 /**
  * Invert a square matrix by partial pivoting. The matrix need not be positive definite.
+ *
  * 用列主元消元法求方阵的逆，无需矩阵正定。
  */
 export function inverse(x: Matrix) {
@@ -152,13 +157,18 @@ export function inverse(x: Matrix) {
 
 /**
  * Return a symmetric matrix’s eigenvalues in descending order and eigenvectors in matching columns.
+ *
  * 按降序返回对称矩阵的特征值，特征向量按对应顺序逐列排列。
  */
 export function eigen(x: Matrix) {
   return eigenInPlace(x.map((r) => r.slice()))
 }
 
-/** Diagonalize a symmetric matrix in place. 原地对角化对称矩阵。 */
+/**
+ * Diagonalize a symmetric matrix in place.
+ *
+ * 原地对角化对称矩阵。
+ */
 export function eigenInPlace(a: Matrix) {
   const n = a.length,
     vectors = identity(n)

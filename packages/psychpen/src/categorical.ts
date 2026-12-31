@@ -1,10 +1,18 @@
+/**
+ * Summarize category counts and test proportions, goodness of fit and associations in contingency tables.
+ *
+ * 汇总分类频数，检验比例、拟合优度和列联表中的变量关联。
+ *
+ * @module categorical
+ */
+
 export {
   twoProportionTest,
   type TwoProportionOptions,
   type TwoProportionResult,
 } from './core/nonparam/proportions.ts'
 export { binomialTest, type BinomialTestResult } from './core/nonparam/binomial.ts'
-export * from './core/nonparam/mcnemar.ts'
+export { mcnemar } from './core/nonparam/mcnemar.ts'
 
 import { sum } from './core/base.ts'
 import { c2p } from './core/distribution/c.ts'

@@ -2,7 +2,7 @@
 
 # PsychPen API reference
 
-## Methods
+## Statistical methods
 
 ### Descriptive statistics and counts
 
@@ -51,39 +51,6 @@ The t and Z tests compare a mean or mean difference with `mu` (default 0) at sig
 | `kruskalWallis`     | Compare ranks across independent groups. Pass one array per group.                                                                             |
 | `friedman`          | Compare conditions using ranks within each participant. Pass one column per condition.                                                         |
 
-```ts
-import { binomialTest, signTest, twoProportionTest, kendall, extendedDescriptives } from 'psychpen'
-import {
-  oneSampleZTest,
-  independentZTest,
-  varianceTest,
-  varianceRatioTest,
-  medianTest,
-  cochranQ,
-  twoSampleKS,
-} from 'psychpen'
-
-const a = [4, 6, 8],
-  b = [3, 5, 6]
-oneSampleZTest(a, 2, { mu: 5 })
-independentZTest(a, b, 2, 3)
-varianceTest(a, 4)
-varianceRatioTest(a, b)
-medianTest([a, b], 'below')
-cochranQ([
-  [1, 0, 1],
-  [0, 1, 1],
-  [1, 0, 0],
-])
-twoSampleKS(a, b)
-
-const summary = extendedDescriptives([1, 2, 2, 5], { percentiles: [10, 90], scores: [2] })
-const association = kendall([1, 2, 2, 4], [1, 3, 2, 4])
-const rates = twoProportionTest([18, 11], [24, 25])
-const passRate = binomialTest(18, 24, 0.6, 'greater')
-const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
-```
-
 ### Analysis of variance and covariance
 
 | Function                                 | Usage                                                                                                                             |
@@ -98,27 +65,6 @@ const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
 | `ancova` (async)                         | Supply covariate columns to obtain adjusted group means and tests of group differences.                                           |
 | `manova` (async)                         | Test outcomes jointly (`mult`) and separately (`uni`). Add covariate columns for MANCOVA.                                         |
 
-```ts
-import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
-
-const groups = await factorialAnova(scores, { grade, teaching, group })
-const mixed = await factorialRepeatedMeasuresAnova(
-  {
-    within: [
-      { name: 'valence', levels: ['positive', 'negative'] },
-      { name: 'time', levels: ['pre', 'post'] },
-    ],
-    samples: [positivePre, positivePost, negativePre, negativePost],
-    between: { group },
-  },
-  {
-    marginal: ['group', 'time'],
-    simple: { test: ['time'], by: ['group', 'valence'] },
-    correction: 'holm',
-  },
-)
-```
-
 ### Correlation
 
 | Function              | Usage                                                                                                                                                 |
@@ -131,19 +77,6 @@ const mixed = await factorialRepeatedMeasuresAnova(
 | `kendall`             | Compute Kendall’s τ-b from at least two pairs. The two-sided p-value is exact for fewer than 50 pairs without ties.                                   |
 | `partialCorrelation`  | Estimate the correlation between two variables after controlling for one or more other variables, one per column.                                     |
 | `compareCorrelations` | Compare two independent correlations using Fisher’s z. Supply two paired columns per group. The difference is the first group’s r minus the second’s. |
-
-```ts
-import { pointBiserial, phiCorrelation, kendallW } from 'psychpen/correlation'
-
-const attended = [0, 1, 1, 0]
-pointBiserial([65, 81, 74, 58], attended)
-phiCorrelation(attended, [1, 1, 1, 0])
-kendallW([
-  [6, 9, 8, 7],
-  [7, 10, 9, 7],
-  [5, 9, 7, 6],
-])
-```
 
 ### Regression and mixed models
 
@@ -186,6 +119,12 @@ kendallW([
 | `sem`            | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
 | `latentProfiles` | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
 
+Pass `cfa` and `sem` an array of records, one per participant. List each factor’s items in `factors`. Both functions default to MLR and drop records with missing values in any model variable. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
+
+- In single-group CFA, the first item sets each factor’s scale. With listwise deletion, single-group ML and MLR fit covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and all FIML models include a mean structure.
+- With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV in SEM requires a single group, latent variables and listwise deletion.
+- In SEM results, read regression paths in `paths` and indirect and total effects in `effects`. For bootstrap confidence intervals, use ML and set `bootstrap` to an integer from 100 to 10,000. The default of 0 disables resampling. Match intervals to paths or effects by `kind` and `nodes`.
+
 ### Power and multiple testing
 
 | Function        | Usage                                                                                                                       |
@@ -208,14 +147,6 @@ See the [plot guide](plots.md) to draw these charts in the app.
 | `likertSummary`                     | Get the score, count, proportion and centered bar endpoints for each response level. Use 2–9 consecutive integer scores, default 1–5.                                                                                                                                                                                                                                              |
 | `fitTrend`                          | Fit a line (`'linear'`, default), a quadratic (`'polynomial'`), a logarithmic curve (`'logarithmic'`) or an exponential curve (`'exponential'`, fitting log Y with weights Y). Results include coefficients, origins `x0` and `y0`, and `predict`. Only linear fits with at least three observations give pointwise 95% confidence intervals for the mean response via `interval`. |
 | `LinearRegressionOne.slopeInterval` | Import the class from `psychpen/regression`. This method returns a two-sided t interval for the slope (default α = .05) or `undefined` for a perfect fit.                                                                                                                                                                                                                          |
-
-## CFA and SEM options
-
-Pass `cfa` and `sem` an array of records, one per participant. List each factor’s items in `factors`. Both functions default to MLR and drop records with missing values in any model variable. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
-
-- In single-group CFA, the first item sets each factor’s scale. With listwise deletion, single-group ML and MLR fit covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and all FIML models include a mean structure.
-- With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV in SEM requires a single group, latent variables and listwise deletion.
-- In SEM results, read regression paths in `paths` and indirect and total effects in `effects`. For bootstrap confidence intervals, use ML and set `bootstrap` to an integer from 100 to 10,000. The default of 0 disables resampling. Match intervals to paths or effects by `kind` and `nodes`.
 
 ## Power and sample size
 

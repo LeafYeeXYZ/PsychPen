@@ -3,6 +3,11 @@ import { choice, columns } from '../../validation.ts'
 import { max, min } from '../base.ts'
 import { p2t } from '../distribution/index.ts'
 
+/**
+ * Trend line fitted by `fitTrend`. The `'polynomial'` option fits a quadratic curve.
+ *
+ * `fitTrend` 拟合的趋势线类型。`'polynomial'` 表示二次曲线。
+ */
 export type Trend = 'linear' | 'logarithmic' | 'exponential' | 'polynomial'
 
 function origin(values: number[]) {
@@ -17,10 +22,11 @@ const singular = () =>
   )
 
 /**
- * Fit a descriptive trend. Exponential fits use Y-weighted least squares on log Y.
+ * Fit a linear trend by default. Logarithmic fits require positive X. Exponential fits
+ * require positive Y and use Y-weighted least squares on log Y.
  * Only linear fits with at least three observations provide a 95% confidence interval for the mean.
  *
- * 拟合描述性趋势线。指数拟合对 log Y 做加权最小二乘回归，权重为 Y。
+ * 默认拟合直线。对数拟合要求 X 为正数。指数拟合要求 Y 为正数，对 log Y 做加权最小二乘回归，权重为 Y。
  * 仅当采用线性拟合且至少有三个观测值时，才提供条件均值的 95% 置信区间。
  */
 export function fitTrend(x: number[], y: number[], method: Trend = 'linear') {

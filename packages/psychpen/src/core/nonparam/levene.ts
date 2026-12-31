@@ -5,16 +5,31 @@ import { f2p } from '../distribution/index.ts'
 
 /**
  * Levene’s test for equal variances across at least two groups with at least two observations each.
+ *
  * Levene 方差齐性检验。至少需要两组，每组至少两个观测值。
+ *
  * @see https://en.wikipedia.org/wiki/Levene%27s_test
  */
 export class LeveneTest {
   /**
-   * @param value - Finite observations. 有限观测值。
-   * @param group - One group label per observation. 与观测值一一对应的组别标签。
+   * Compare the group means of absolute deviations from each group’s center.
+   *
+   * 比较各组观测值相对组内中心的绝对离差均值。
+   *
+   * @param value - Finite observations.
+   *
+   * 有限观测值。
+   *
+   * @param group - One group label per observation.
+   *
+   * 与观测值一一对应的组别标签。
+   *
    * @param center - Group mean (default) or median for absolute deviations.
+   *
    * 计算绝对离差时使用的组内均值（默认）或中位数。
+   *
    * @throws If absolute deviations have no within-group variation across all groups.
+   *
    * 所有组的绝对离差均无组内变异时抛出异常。
    */
   constructor(value: number[], group: (string | number)[], center: 'mean' | 'median' = 'mean') {
@@ -99,32 +114,88 @@ export class LeveneTest {
       )
     this.p = f2p(this.w, this.dfB, this.dfW)
   }
-  /** Raw observations by group. 各组原始观测值。 */
+  /**
+   * Raw observations by group.
+   *
+   * 各组原始观测值。
+   */
   valuesR: number[][]
-  /** Absolute deviations from each group’s center. 各组观测值相对组内中心的绝对离差。 */
+  /**
+   * Absolute deviations from each group’s center.
+   *
+   * 各组观测值相对组内中心的绝对离差。
+   */
   valuesC: number[][]
-  /** Group labels in the order used by all group summaries. 组别标签，顺序与各组统计量一致。 */
+  /**
+   * Group labels in the order used by all group summaries.
+   *
+   * 组别标签，顺序与各组统计量一致。
+   */
   groups: (string | number)[]
-  /** Sample size per group. 各组样本量。 */
+  /**
+   * Sample size per group.
+   *
+   * 各组样本量。
+   */
   groupsCount: number[] = []
-  /** Mean of each group’s observations. 各组观测值的均值。 */
+  /**
+   * Mean of each group’s observations.
+   *
+   * 各组观测值的均值。
+   */
   groupsMeanR: number[] = []
-  /** Median of each group’s observations. 各组观测值的中位数。 */
+  /**
+   * Median of each group’s observations.
+   *
+   * 各组观测值的中位数。
+   */
   groupsMedianR: number[] = []
-  /** Mean absolute deviation per group. 各组绝对离差的均值。 */
+  /**
+   * Mean absolute deviation per group.
+   *
+   * 各组绝对离差的均值。
+   */
   groupsMeanC: number[] = []
-  /** Median absolute deviation per group. 各组绝对离差的中位数。 */
+  /**
+   * Median absolute deviation per group.
+   *
+   * 各组绝对离差的中位数。
+   */
   groupsMedianC: number[] = []
-  /** Total degrees of freedom. 总自由度。 */
+  /**
+   * Total degrees of freedom.
+   *
+   * 总自由度。
+   */
   dfT: number
-  /** Between-group degrees of freedom. 组间自由度。 */
+  /**
+   * Between-group degrees of freedom.
+   *
+   * 组间自由度。
+   */
   dfB: number
-  /** Within-group degrees of freedom. 组内自由度。 */
+  /**
+   * Within-group degrees of freedom.
+   *
+   * 组内自由度。
+   */
   dfW: number
-  /** Measure of center used for each group. 计算各组离差所用的中心统计量。 */
+  /**
+   * Measure of center used for each group.
+   *
+   * 计算各组离差所用的中心统计量。
+   */
   center: 'mean' | 'median'
-  /** Levene’s W statistic. Levene 检验的 W 统计量。 */
+  /**
+   * Levene’s W statistic.
+   *
+   * Levene 检验的 W 统计量。
+   */
   w: number
-  /** Upper-tail F probability for W. W 对应的 F 分布右尾概率。 */
+  /**
+   * Upper-tail F probability for W.
+   *
+   * W 对应的 F 分布右尾概率。
+   */
   p: number
 }

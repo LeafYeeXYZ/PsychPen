@@ -1,8 +1,20 @@
-export * from './core/distribution/index.ts'
-export * from './core/distribution/range.ts'
-export * from './core/distribution/noncentral.ts'
+/**
+ * Convert test statistics to probabilities and critical values, adjust p-values and draw random samples.
+ *
+ * 计算检验统计量对应的概率和临界值，校正 p 值并生成随机样本。
+ *
+ * @module distributions
+ */
+
+export { c2p, p2c, f2p, p2f, t2p, p2t, p2z, z2p, randomNormal } from './core/distribution/index.ts'
+export { studentizedRange } from './core/distribution/range.ts'
 
 import { choice } from './validation.ts'
+/**
+ * Adjustment for multiple tests. `BH` controls the false discovery rate.
+ *
+ * 多重检验校正方法。`BH` 用于控制错误发现率。
+ */
 export type Correction = 'none' | 'bonferroni' | 'holm' | 'BH'
 
 /**
@@ -40,6 +52,7 @@ export function adjustPValues(
 
 /**
  * Create a reproducible generator of uniform draws in `[0, 1)` from a seed.
+ *
  * 用种子创建可复现的 `[0, 1)` 均匀随机数生成器。
  */
 export function generator(seed: number) {

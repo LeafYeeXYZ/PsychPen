@@ -1,5 +1,13 @@
-export * from './core/regression/binary.ts'
-export * from './core/regression/categorical.ts'
+/**
+ * Fit binary, ordinal and multinomial logistic models and evaluate classification with ROC curves.
+ *
+ * 拟合二元、有序和多项 Logistic 回归模型，用 ROC 曲线评估分类效果。
+ *
+ * @module logistic
+ */
+
+export { binaryLogit } from './core/regression/binary.ts'
+export { categoricalLogit } from './core/regression/categorical.ts'
 
 import { p2z } from './core/distribution/z.ts'
 import { tx } from './locale.ts'
@@ -17,7 +25,20 @@ import { choice, columns } from './validation.ts'
 export function roc(
   scores: number[],
   events: number[],
-  options: { direction?: 'high' | 'low'; cutoff?: number } = {},
+  options: {
+    /**
+     * Higher scores indicate events by default. Choose `low` if lower scores indicate events.
+     *
+     * 默认得分越高越可能发生事件。得分越低越可能发生事件时选 `low`。
+     */
+    direction?: 'high' | 'low'
+    /**
+     * Additional threshold for `selected`. Scores at the threshold count as positive.
+     *
+     * 另行指定阈值，在 `selected` 中查看结果。得分恰好等于阈值时判为阳性。
+     */
+    cutoff?: number
+  } = {},
 ) {
   columns([scores, events])
   const { direction = 'high', cutoff } = options
@@ -108,11 +129,23 @@ import { binaryLogit } from './core/regression/binary.ts'
 import { categoricalLogit } from './core/regression/categorical.ts'
 import { checkpoint, groupCodes, isMatrix, type Group } from './validation.ts'
 
+/**
+ * Model and outcome coding for logistic regression.
+ *
+ * 逻辑回归的模型类型与因变量编码。
+ */
 export interface LogisticOptions {
+  /**
+   * Binary by default. Choose ordinal or multinomial for 3–30 levels.
+   *
+   * 默认为二元模型。因变量有 3 至 30 个水平时，选用有序或多项模型。
+   */
   kind?: 'binary' | 'ordinal' | 'multinomial'
   /**
-   * Levels default to ascending numeric or lexical order. Multinomial logits use the first as baseline.
-   * 水平默认按数值或字典序升序排列。多项逻辑回归以第一个水平为参照。
+   * Outcome levels in ascending numeric or lexical order by default. Binary models use the second
+   * level as the event and multinomial models the first as the baseline.
+   *
+   * 因变量水平默认按数值或字典序升序排列。二元模型以第二个水平为事件，多项模型以第一个水平为参照。
    */
   levels?: Group[]
 }

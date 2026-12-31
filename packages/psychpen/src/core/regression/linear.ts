@@ -76,8 +76,23 @@ function simpleFit(x: number[], y: number[], dx: number, dy: number, squares: nu
   return { slope, error }
 }
 
-/** @inline */
-type Predictors = number[][] | { columns: number[][] }
+/**
+ * Pass observations as rows or use `columns` to supply one array per predictor.
+ *
+ * 按行传入观测数据，或用 `columns` 为每个自变量传入一列数据。
+ *
+ * @inline
+ */
+type Predictors =
+  | number[][]
+  | {
+      /**
+       * One array per predictor, in the same observation order as the outcome.
+       *
+       * 每个自变量一列，观测顺序与因变量一致。
+       */
+      columns: number[][]
+    }
 
 abstract class RegressionData {
   #iv: Predictors
@@ -88,11 +103,35 @@ abstract class RegressionData {
   readonly #ivOffsets: number[]
   readonly #firstSS: number
   protected readonly dvOffset: number
-  /** Total sum of squares of the outcome. 因变量的总平方和。 */
+  /**
+   * Total sum of squares of the outcome.
+   *
+   * 因变量的总平方和。
+   */
   readonly SSt: number
+  /**
+   * Mean of the outcome.
+   *
+   * 因变量的均值。
+   */
   readonly dvMean: number
+  /**
+   * Sample standard deviation of the outcome.
+   *
+   * 因变量的样本标准差。
+   */
   readonly dvStd: number
+  /**
+   * Predictor means in input order.
+   *
+   * 按输入顺序排列的各自变量均值。
+   */
   readonly ivMeans: number[]
+  /**
+   * Sample standard deviations of the predictors in input order.
+   *
+   * 按输入顺序排列的各自变量样本标准差。
+   */
   readonly ivStds: number[]
 
   constructor(iv: Predictors, dv: number[]) {
@@ -135,6 +174,11 @@ abstract class RegressionData {
     this.#ivOffsets = predictors.map((p) => p.offset)
   }
 
+  /**
+   * Original predictor values, one row per observation.
+   *
+   * 自变量的原始取值，每行对应一条观测。
+   */
   get iv(): number[][] {
     // Defer transposing column input until a caller needs observation-level data.
     if (!Array.isArray(this.#iv)) {
@@ -144,6 +188,11 @@ abstract class RegressionData {
     return this.#iv
   }
 
+  /**
+   * Observed outcomes in the same order as the rows of `iv`.
+   *
+   * 因变量的观测值，顺序与 `iv` 的行一致。
+   */
   get dv() {
     return this.#dv
   }
@@ -175,20 +224,32 @@ abstract class RegressionData {
 
 /**
  * Fit nested linear models by adding predictor blocks in order.
+ *
  * 按指定顺序逐块加入自变量，拟合嵌套线性回归模型。
  */
 export class LinearRegressionSequential extends RegressionData {
   /**
+   * Fit each block together with all preceding blocks and test the increase in R².
+   *
+   * 逐块加入自变量，保留之前的所有区块，检验每一步的 R² 增量。
+   *
    * @param iv - One row per observation, or `{ columns }` with one column per predictor.
+   *
    * 每行一个观测，或用 `{ columns }` 按列传入，每列一个自变量。
-   * @param dv - Outcome values in the same observation order. 按相同观测顺序排列的因变量值。
+   *
+   * @param dv - Outcome values in the same observation order.
+   *
+   * 按相同观测顺序排列的因变量值。
+   *
    * @param blockSizes - Positive integers summing to the predictor count.
    * Defaults to one predictor per block.
+   *
    * 各区块的自变量数，须为正整数且总和等于自变量总数。默认每个区块一个自变量。
+   *
    * @throws TypeError for mismatched dimensions, no predictors or fewer than k + 2 observations
    * for k predictors.
-   * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    *
+   * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    */
   constructor(iv: Predictors, dv: number[], blockSizes?: number[]) {
     super(iv, dv)
@@ -206,29 +267,58 @@ export class LinearRegressionSequential extends RegressionData {
     this.#performSequentialRegression(sizes, Array.isArray(iv) ? undefined : iv.columns)
   }
 
-  /** Model with all blocks included. 包含所有区块的模型。 */
+  /**
+   * Model with all blocks included.
+   *
+   * 包含所有区块的模型。
+   */
   get model(): LinearRegressionStandard {
     return this.models[this.models.length - 1]
   }
 
-  /** Cumulative models in block order. 按区块顺序累积拟合的模型。 */
+  /**
+   * Cumulative models in block order.
+   *
+   * 按区块顺序累积拟合的模型。
+   */
   models: LinearRegressionStandard[] = []
 
-  /** Increase in R² from each block. 各区块带来的 R² 增量。 */
+  /**
+   * Increase in R² from each block.
+   *
+   * 各区块带来的 R² 增量。
+   */
   r2Changes: number[] = []
 
-  /** Partial F statistics for the added blocks. 各新增区块的偏 F 统计量。 */
+  /**
+   * Partial F statistics for the added blocks.
+   *
+   * 各新增区块的偏 F 统计量。
+   */
   fChanges: number[] = []
 
-  /** p-values for the partial F tests. 各区块偏 F 检验的 p 值。 */
+  /**
+   * p-values for the partial F tests.
+   *
+   * 各区块偏 F 检验的 p 值。
+   */
   pChanges: number[] = []
 
   /**
-   * Predict with all blocks. 使用全部区块预测。
+   * Predict with all blocks.
    *
-   * @param x - Predictor values in input order. 按输入顺序排列的自变量值。
-   * @returns Predicted response. 因变量预测值。
+   * 使用全部区块预测。
+   *
+   * @param x - Predictor values in input order.
+   *
+   * 按输入顺序排列的自变量值。
+   *
+   * @returns Predicted response.
+   *
+   * 因变量预测值。
+   *
    * @throws TypeError if the number of predictors changes.
+   *
    * 若自变量个数与建模时不同，则抛出 TypeError。
    */
   calc(x: number[]): number {
@@ -267,20 +357,38 @@ export class LinearRegressionSequential extends RegressionData {
   }
 }
 
-/** Linear regression with stepwise predictor selection. 逐步选择自变量的线性回归。 */
+/**
+ * Linear regression with stepwise predictor selection.
+ *
+ * 逐步选择自变量的线性回归。
+ */
 export class LinearRegressionStepwise extends RegressionData {
   readonly #columns: number[][]
   /**
+   * Select predictors by p-value. If none qualify, the model predicts the outcome mean.
+   *
+   * 按 p 值筛选自变量。若没有自变量入选，模型用因变量均值预测。
+   *
    * @param iv - One row per observation, or `{ columns }` with one column per predictor.
+   *
    * 每行一个观测，或用 `{ columns }` 按列传入，每列一个自变量。
-   * @param dv - Outcome values in the same observation order. 按相同观测顺序排列的因变量值。
-   * @param method - Forward selection, backward elimination or both. 前向选择、后向剔除或双向筛选。
+   *
+   * @param dv - Outcome values in the same observation order.
+   *
+   * 按相同观测顺序排列的因变量值。
+   *
+   * @param method - Forward selection, backward elimination or both.
+   *
+   * 前向选择、后向剔除或双向筛选。
+   *
    * @param threshold - Add predictors below this p-value and remove those above it.
+   *
    * p 值低于阈值时纳入，高于阈值时剔除。
+   *
    * @throws TypeError for mismatched dimensions, no predictors or fewer than k + 2 observations
    * for k predictors.
-   * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    *
+   * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    */
   constructor(
     iv: Predictors,
@@ -301,55 +409,119 @@ export class LinearRegressionStepwise extends RegressionData {
 
   #selectedIndices: number[] = []
 
-  /** Intercept followed by slopes in `selectedVariables` order. 截距在前，斜率按 `selectedVariables` 排列。 */
+  /**
+   * Intercept followed by slopes in `selectedVariables` order.
+   *
+   * 截距在前，斜率按 `selectedVariables` 排列。
+   */
   coefficients: number[] = []
 
-  /** Standard errors in coefficient order. 按系数顺序排列的标准误。 */
+  /**
+   * Standard errors in coefficient order.
+   *
+   * 按系数顺序排列的标准误。
+   */
   standardErrors: number[] = []
 
-  /** t statistics for the coefficients. 各系数的 t 统计量。 */
+  /**
+   * t statistics for the coefficients.
+   *
+   * 各系数的 t 统计量。
+   */
   tValues: number[] = []
 
-  /** Two-sided p-values for the coefficients. 各系数双侧检验的 p 值。 */
+  /**
+   * Two-sided p-values for the coefficients.
+   *
+   * 各系数双侧检验的 p 值。
+   */
   pValues: number[] = []
 
-  /** Coefficient of determination (R²). 决定系数（R²）。 */
+  /**
+   * Coefficient of determination (R²).
+   *
+   * 决定系数（R²）。
+   */
   r2 = 0
 
-  /** Adjusted R². 调整后的 R²。 */
+  /**
+   * Adjusted R².
+   *
+   * 调整后的 R²。
+   */
   r2adj = 0
 
-  /** F statistic for the overall model. 模型整体的 F 统计量。 */
+  /**
+   * F statistic for the overall model.
+   *
+   * 模型整体的 F 统计量。
+   */
   F = 0
 
-  /** p-value for the overall F test. 模型整体 F 检验的 p 值。 */
+  /**
+   * p-value for the overall F test.
+   *
+   * 模型整体 F 检验的 p 值。
+   */
   p = 0
 
-  /** Regression sum of squares. 回归平方和。 */
+  /**
+   * Regression sum of squares.
+   *
+   * 回归平方和。
+   */
   SSr = 0
 
-  /** Residual sum of squares. 残差平方和。 */
+  /**
+   * Residual sum of squares.
+   *
+   * 残差平方和。
+   */
   SSe = 0
 
-  /** Zero-based predictor indices in coefficient order. 按系数顺序排列的自变量索引，从 0 开始。 */
+  /**
+   * Zero-based predictor indices in coefficient order.
+   *
+   * 按系数顺序排列的自变量索引，从 0 开始。
+   */
   selectedVariables: number[] = []
 
-  /** Regression degrees of freedom (F numerator). 回归自由度（F 检验的分子自由度）。 */
+  /**
+   * Regression degrees of freedom (F numerator).
+   *
+   * 回归自由度（F 检验的分子自由度）。
+   */
   dfR = 0
 
-  /** Residual degrees of freedom (F denominator). 残差自由度（F 检验的分母自由度）。 */
+  /**
+   * Residual degrees of freedom (F denominator).
+   *
+   * 残差自由度（F 检验的分母自由度）。
+   */
   dfE = 0
 
-  /** Total degrees of freedom. 总自由度。 */
+  /**
+   * Total degrees of freedom.
+   *
+   * 总自由度。
+   */
   dfT = 0
 
   /**
-   * Predict with the selected model. 使用筛选后的模型预测。
+   * Predict with the selected model.
+   *
+   * 使用筛选后的模型预测。
    *
    * @param x - All original predictors, including unselected ones, in input order.
+   *
    * 按原顺序提供全部自变量，包括未入选的自变量。
-   * @returns Predicted response. 因变量预测值。
+   *
+   * @returns Predicted response.
+   *
+   * 因变量预测值。
+   *
    * @throws TypeError if the number of predictors changes.
+   *
    * 若自变量个数与建模时不同，则抛出 TypeError。
    */
   calc(x: number[]): number {
@@ -551,14 +723,27 @@ export class LinearRegressionStepwise extends RegressionData {
   }
 }
 
-/** Fit all predictors simultaneously by ordinary least squares. 用普通最小二乘法同时拟合所有自变量。 */
+/**
+ * Fit all predictors simultaneously by ordinary least squares.
+ *
+ * 用普通最小二乘法同时拟合所有自变量。
+ */
 export class LinearRegressionStandard extends RegressionData {
   /**
    * Slope covariance matrix in the original units, empty for a perfect fit.
+   *
    * 原量纲下的斜率协方差矩阵，完全拟合时为空数组。
    */
   slopeCovariance: number[][] = []
 
+  /**
+   * Compute HC3 standard errors in coefficient order and each observation’s leverage,
+   * residual and Cook’s distance. Row numbers start at 1. Returns `undefined` for a
+   * perfect fit, leverage near 1 or a nonfinite Cook’s distance.
+   *
+   * 按系数顺序给出 HC3 标准误，并计算每条观测的杠杆值、残差和 Cook 距离。行号从 1 开始。
+   * 若模型完全拟合、杠杆值接近 1 或 Cook 距离不是有限数，则返回 `undefined`。
+   */
   diagnostics() {
     if (this.SSe === 0) return undefined
     const mse = this.SSe / this.dfE
@@ -579,66 +764,141 @@ export class LinearRegressionStandard extends RegressionData {
     if (observations.some((o) => o.h >= 1 - 1e-10 || !Number.isFinite(o.cook))) return undefined
     return { errors: hc.map((v) => Math.sqrt(v)), observations }
   }
+  /**
+   * Variance inflation factors in predictor order, excluding the intercept.
+   *
+   * 按自变量顺序排列的方差膨胀因子，不含截距。
+   */
   vif: number[] = []
   /**
+   * Estimate the intercept and slopes. For a perfect fit, standard errors and test results are `NaN`.
+   *
+   * 估计截距和斜率。完全拟合时，标准误和检验结果为 `NaN`。
+   *
    * @param iv - One row per observation, or `{ columns }` with one column per predictor.
+   *
    * 每行一个观测，或用 `{ columns }` 按列传入，每列一个自变量。
-   * @param dv - Outcome values in the same observation order. 按相同观测顺序排列的因变量值。
+   *
+   * @param dv - Outcome values in the same observation order.
+   *
+   * 按相同观测顺序排列的因变量值。
+   *
    * @throws TypeError for mismatched dimensions, no predictors or fewer than k + 2 observations
    * for k predictors.
-   * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    *
+   * 数据维度不一致、没有自变量或观测数少于 k + 2（k 为自变量数）时抛出 TypeError。
    */
   constructor(iv: Predictors, dv: number[]) {
     super(iv, dv)
     this.#fitRegression(Array.isArray(iv) ? undefined : iv.columns)
   }
 
-  /** Intercept followed by slopes in input order. 截距在前，斜率按自变量输入顺序排列。 */
+  /**
+   * Intercept followed by slopes in input order.
+   *
+   * 截距在前，斜率按自变量输入顺序排列。
+   */
   coefficients: number[] = []
 
-  /** Standard errors in coefficient order. 按系数顺序排列的标准误。 */
+  /**
+   * Standard errors in coefficient order.
+   *
+   * 按系数顺序排列的标准误。
+   */
   standardErrors: number[] = []
 
-  /** t statistics for the coefficients. 各系数的 t 统计量。 */
+  /**
+   * t statistics for the coefficients.
+   *
+   * 各系数的 t 统计量。
+   */
   tValues: number[] = []
 
-  /** Two-sided p-values for the coefficients. 各系数双侧检验的 p 值。 */
+  /**
+   * Two-sided p-values for the coefficients.
+   *
+   * 各系数双侧检验的 p 值。
+   */
   pValues: number[] = []
 
-  /** Coefficient of determination (R²). 决定系数（R²）。 */
+  /**
+   * Coefficient of determination (R²).
+   *
+   * 决定系数（R²）。
+   */
   r2 = 0
 
-  /** Adjusted R². 调整后的 R²。 */
+  /**
+   * Adjusted R².
+   *
+   * 调整后的 R²。
+   */
   r2adj = 0
 
-  /** F statistic for the overall model. 模型整体的 F 统计量。 */
+  /**
+   * F statistic for the overall model.
+   *
+   * 模型整体的 F 统计量。
+   */
   F = 0
 
-  /** p-value for the overall F test. 模型整体 F 检验的 p 值。 */
+  /**
+   * p-value for the overall F test.
+   *
+   * 模型整体 F 检验的 p 值。
+   */
   p = 0
 
-  /** Regression sum of squares. 回归平方和。 */
+  /**
+   * Regression sum of squares.
+   *
+   * 回归平方和。
+   */
   SSr = 0
 
-  /** Residual sum of squares. 残差平方和。 */
+  /**
+   * Residual sum of squares.
+   *
+   * 残差平方和。
+   */
   SSe = 0
 
-  /** Regression degrees of freedom (F numerator). 回归自由度（F 检验的分子自由度）。 */
+  /**
+   * Regression degrees of freedom (F numerator).
+   *
+   * 回归自由度（F 检验的分子自由度）。
+   */
   dfR = 0
 
-  /** Residual degrees of freedom (F denominator). 残差自由度（F 检验的分母自由度）。 */
+  /**
+   * Residual degrees of freedom (F denominator).
+   *
+   * 残差自由度（F 检验的分母自由度）。
+   */
   dfE = 0
 
-  /** Total degrees of freedom. 总自由度。 */
+  /**
+   * Total degrees of freedom.
+   *
+   * 总自由度。
+   */
   dfT = 0
 
   /**
-   * Predict the outcome for one observation. 预测单个观测的因变量值。
+   * Predict the outcome for one observation.
    *
-   * @param x - Predictor values in input order. 按输入顺序排列的自变量值。
-   * @returns Predicted response. 因变量预测值。
+   * 预测单个观测的因变量值。
+   *
+   * @param x - Predictor values in input order.
+   *
+   * 按输入顺序排列的自变量值。
+   *
+   * @returns Predicted response.
+   *
+   * 因变量预测值。
+   *
    * @throws TypeError if the number of predictors changes.
+   *
    * 若自变量个数与建模时不同，则抛出 TypeError。
    */
   calc(x: number[]): number {
@@ -745,14 +1005,28 @@ export class LinearRegressionStandard extends RegressionData {
   }
 }
 
-/** Simple linear regression with an intercept. 含截距的一元线性回归。 */
+/**
+ * Simple linear regression with an intercept.
+ *
+ * 含截距的一元线性回归。
+ */
 export class LinearRegressionOne {
   /**
-   * @param x - Predictor values. 自变量值。
-   * @param y - Paired outcome values. 对应的因变量值。
-   * @throws TypeError for unequal lengths or fewer than three pairs.
-   * 两组数据长度不同或不足三对时抛出 TypeError。
+   * Fit a line to at least three pairs of observations. Both variables must vary.
    *
+   * 用至少三对观测值拟合直线。两个变量都须有变异。
+   *
+   * @param x - Predictor values.
+   *
+   * 自变量值。
+   *
+   * @param y - Paired outcome values.
+   *
+   * 对应的因变量值。
+   *
+   * @throws TypeError for unequal lengths or fewer than three pairs.
+   *
+   * 两组数据长度不同或不足三对时抛出 TypeError。
    */
   constructor(x: number[], y: number[]) {
     if (x.length !== y.length)
@@ -805,10 +1079,16 @@ export class LinearRegressionOne {
     this.SEb1 = Math.sqrt(this.SSe / this.dfE) / Math.sqrt(this.SSx)
   }
   /**
-   * Two-sided t confidence interval for the slope. 斜率的双侧 t 置信区间。
+   * Two-sided t confidence interval for the slope.
    *
-   * @param alpha - Significance level in (0, 1). 显著性水平，取值在 (0, 1) 内。
+   * 斜率的双侧 t 置信区间。
+   *
+   * @param alpha - Significance level in (0, 1).
+   *
+   * 显著性水平，取值在 (0, 1) 内。
+   *
    * @returns Lower and upper bounds, or `undefined` for a perfect fit.
+   *
    * 下限和上限，完全拟合时返回 `undefined`。
    */
   slopeInterval(alpha = 0.05): [number, number] | undefined {
@@ -819,46 +1099,126 @@ export class LinearRegressionOne {
   }
   #xOrigin: number
   #xOffset: number
-  /** Standard error of the slope. 斜率的标准误。 */
+  /**
+   * Standard error of the slope.
+   *
+   * 斜率的标准误。
+   */
   SEb1: number
-  /** Sum of squared deviations from the mean of x. x 的离均差平方和。 */
+  /**
+   * Sum of squared deviations from the mean of x.
+   *
+   * x 的离均差平方和。
+   */
   SSx: number
-  /** Sum of squared deviations from the mean of y. y 的离均差平方和。 */
+  /**
+   * Sum of squared deviations from the mean of y.
+   *
+   * y 的离均差平方和。
+   */
   SSy: number
-  /** Predict y at a given x. 根据给定的 x 预测 y。 */
+  /**
+   * Predict y at a given x.
+   *
+   * 根据给定的 x 预测 y。
+   */
   calc(x: number): number {
     return this.yMean + this.b1 * (x - this.#xOrigin - this.#xOffset)
   }
-  /** Intercept. 截距。 */
+  /**
+   * Intercept.
+   *
+   * 截距。
+   */
   b0: number
-  /** Slope. 斜率。 */
+  /**
+   * Slope.
+   *
+   * 斜率。
+   */
   b1: number
-  /** Mean of x. x 的均值。 */
+  /**
+   * Mean of x.
+   *
+   * x 的均值。
+   */
   xMean: number
-  /** Mean of y. y 的均值。 */
+  /**
+   * Mean of y.
+   *
+   * y 的均值。
+   */
   yMean: number
-  /** Sample standard deviation of x. x 的样本标准差。 */
+  /**
+   * Sample standard deviation of x.
+   *
+   * x 的样本标准差。
+   */
   xStd: number
-  /** Sample standard deviation of y. y 的样本标准差。 */
+  /**
+   * Sample standard deviation of y.
+   *
+   * y 的样本标准差。
+   */
   yStd: number
-  /** F statistic for the overall model. 模型整体的 F 统计量。 */
+  /**
+   * F statistic for the overall model.
+   *
+   * 模型整体的 F 统计量。
+   */
   F: number
-  /** t statistic for the slope. 斜率的 t 统计量。 */
+  /**
+   * t statistic for the slope.
+   *
+   * 斜率的 t 统计量。
+   */
   t: number
-  /** Two-sided p-value for the slope. 斜率双侧检验的 p 值。 */
+  /**
+   * Two-sided p-value for the slope.
+   *
+   * 斜率双侧检验的 p 值。
+   */
   p: number
-  /** Coefficient of determination (R²). 决定系数（R²）。 */
+  /**
+   * Coefficient of determination (R²).
+   *
+   * 决定系数（R²）。
+   */
   r2: number
-  /** Regression degrees of freedom (F numerator). 回归自由度（F 检验的分子自由度）。 */
+  /**
+   * Regression degrees of freedom (F numerator).
+   *
+   * 回归自由度（F 检验的分子自由度）。
+   */
   dfR = 1
-  /** Residual degrees of freedom (F denominator). 残差自由度（F 检验的分母自由度）。 */
+  /**
+   * Residual degrees of freedom (F denominator).
+   *
+   * 残差自由度（F 检验的分母自由度）。
+   */
   dfE: number
-  /** Total degrees of freedom. 总自由度。 */
+  /**
+   * Total degrees of freedom.
+   *
+   * 总自由度。
+   */
   dfT: number
-  /** Total sum of squares. 总平方和。 */
+  /**
+   * Total sum of squares.
+   *
+   * 总平方和。
+   */
   SSt: number
-  /** Regression sum of squares. 回归平方和。 */
+  /**
+   * Regression sum of squares.
+   *
+   * 回归平方和。
+   */
   SSr: number
-  /** Residual sum of squares. 残差平方和。 */
+  /**
+   * Residual sum of squares.
+   *
+   * 残差平方和。
+   */
   SSe: number
 }

@@ -3,9 +3,16 @@ import { p2z } from './z.ts'
 
 /**
  * Returns the upper-tail probability of a chi-square statistic.
+ *
  * 计算卡方统计量的右尾概率。
- * @param c - Nonnegative chi-square statistic. 非负卡方统计量。
- * @param df - Degrees of freedom, at least 1. 自由度，至少为 1。
+ *
+ * @param c - Nonnegative chi-square statistic.
+ *
+ * 非负卡方统计量。
+ *
+ * @param df - Degrees of freedom, at least 1.
+ *
+ * 自由度，至少为 1。
  */
 export function c2p(c: number, df: number): number {
   if (df < 1) {
@@ -26,9 +33,16 @@ export function c2p(c: number, df: number): number {
 
 /**
  * Returns the chi-square critical value with upper-tail probability `p`.
+ *
  * 返回右尾概率为 `p` 的卡方临界值。
- * @param p - Probability in [0, 1]. 概率，取值范围为 [0, 1]。
- * @param df - Degrees of freedom, at least 1. 自由度，至少为 1。
+ *
+ * @param p - Probability in [0, 1].
+ *
+ * 概率，取值范围为 [0, 1]。
+ *
+ * @param df - Degrees of freedom, at least 1.
+ *
+ * 自由度，至少为 1。
  */
 export function p2c(p: number, df: number): number {
   if (df < 1) {

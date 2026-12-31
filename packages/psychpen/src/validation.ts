@@ -24,6 +24,7 @@ export function invalidValue(): never {
 
 /**
  * Validate equal-length columns of finite values and return the row count.
+ *
  * 检查各列是否等长且数值均有限，返回行数。
  */
 export function columns(data: readonly (readonly number[])[], minColumns = 1, minRows = 1) {
@@ -58,6 +59,11 @@ function validTotal(n: number) {
   return n
 }
 
+/**
+ * Sum nonnegative integer frequencies. The total must be a positive safe integer.
+ *
+ * 汇总非负整数频数。总频数须为正的安全整数。
+ */
 export function countTotal(counts: number[]) {
   return validTotal(countSum(counts))
 }
@@ -76,10 +82,16 @@ export function checkAlpha(alpha: number) {
     )
 }
 
+/**
+ * Group label for one observation. Use nonempty strings or finite numbers.
+ *
+ * 单条观测的组别标签，取非空字符串或有限数值。
+ */
 export type Group = string | number
 
 /**
  * Assign zero-based codes in the supplied order or by first appearance.
+ *
  * 按指定顺序或首次出现的顺序从 0 开始编码。
  */
 export function groupCodes(labels: readonly Group[], n: number, order?: readonly Group[]) {

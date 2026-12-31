@@ -1,5 +1,13 @@
-export * from './core/reliability/index.ts'
-export * from './core/reliability/icc.ts'
+/**
+ * Estimate internal consistency, test–retest reliability and agreement between raters.
+ *
+ * 估计内部一致性、重测信度和评分者间一致性。
+ *
+ * @module reliability
+ */
+
+export { CorrReliability, HalfReliability, AlphaReliability } from './core/reliability/index.ts'
+export { intraclass } from './core/reliability/icc.ts'
 
 import { sortedCopy } from './core/base.ts'
 import { p2z } from './core/distribution/z.ts'
@@ -10,6 +18,7 @@ import { choice, columns, invalidValue, tableTotal } from './validation.ts'
 
 /**
  * Estimate Cohen’s kappa from a square table with identical row and column category order.
+ *
  * 用行列类别顺序一致的方形列联表估计 Cohen’s κ。
  */
 export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic' = 'none') {
@@ -85,14 +94,41 @@ export function kappa(counts: number[][], weight: 'none' | 'linear' | 'quadratic
  * with the sum of the other items.
  *
  * 估计量表信度和各题的区分度。每题的 `citc` 是该题得分与其余题目总分的相关系数。
+ *
  * @param data - One column per item, with at least two items and three complete cases.
+ *
  * 每题一列，至少两题、三条完整记录。
- * @param options - Set the score bounds in `lower` and `upper`. Indices in `reverse` start at 0.
- * 用 `lower` 和 `upper` 指定计分上下限。`reverse` 中的反向题索引从 0 开始。
+ *
+ * @param options - Score limits and reverse scoring for the scale.
+ *
+ * 量表的计分范围和反向计分设置。
  */
 export function itemAnalysis(
   data: number[][],
-  { lower, upper, reverse = [] }: { lower: number; upper: number; reverse?: number[] },
+  {
+    lower,
+    upper,
+    reverse = [],
+  }: {
+    /**
+     * Lowest permitted item score.
+     *
+     * 题目允许的最低分。
+     */
+    lower: number
+    /**
+     * Highest permitted item score, strictly greater than `lower`.
+     *
+     * 题目允许的最高分，须大于 `lower`。
+     */
+    upper: number
+    /**
+     * Distinct zero-based indices of items to reverse. Defaults to none.
+     *
+     * 反向题索引，从 0 开始，不可重复。默认不反向计分。
+     */
+    reverse?: number[]
+  },
 ) {
   if (data.length < 2)
     throw new Error(tx('每个分量表至少选两题', 'Select at least two items per subscale.'))
@@ -210,6 +246,7 @@ import { intraclass } from './core/reliability/icc.ts'
 
 /**
  * Compute raw Cronbach’s α from item columns after reverse scoring.
+ *
  * 用已完成反向计分的各题得分列计算未标准化的 Cronbach’s α。
  */
 export function cronbachAlpha(items: number[][]) {
@@ -229,6 +266,7 @@ export function testRetest(x: number[], y: number[]) {
 
 /**
  * Apply the Spearman–Brown correction to the correlation between half scores.
+ *
  * 对两半测验得分的相关系数作 Spearman–Brown 校正。
  */
 export function splitHalf(x: number[], y: number[]) {

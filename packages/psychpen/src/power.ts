@@ -1,4 +1,12 @@
-export * from './core/power.ts'
+/**
+ * Calculate sample size, statistical power or the minimum detectable effect for a study design.
+ *
+ * 按研究设计计算样本量、统计检验力或最小可检出效应量。
+ *
+ * @module power
+ */
+
+export { calculatePower, type PowerOptions } from './core/power.ts'
 
 import { calculatePower, type PowerOptions } from './core/power.ts'
 import { choice, checkpoint } from './validation.ts'

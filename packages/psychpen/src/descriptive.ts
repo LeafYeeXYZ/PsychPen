@@ -1,6 +1,32 @@
-export * from './core/base.ts'
+/**
+ * Summarize distributions, transform scores and compute statistics for plots.
+ *
+ * 汇总分布特征，转换分数并计算绘图统计量。
+ *
+ * @module descriptive
+ */
 
-export * from './core/groups.ts'
+export {
+  sortedCopy,
+  sum,
+  mean,
+  median,
+  quantile,
+  min,
+  max,
+  range,
+  cov,
+  kurtosis,
+  skewness,
+  vari,
+  std,
+  corr,
+  mode,
+  centralize,
+  standardize,
+} from './core/base.ts'
+
+export { uniqueVariables, encodeGroups, sortGroupLabels, type Observation } from './core/groups.ts'
 export { kmeans1d } from './core/kmeans.ts'
 
 import { sum, mean, median, quantile, sortedCopy, skewness, kurtosis } from './core/base.ts'
@@ -52,12 +78,28 @@ export function describe(values: number[]) {
 }
 
 /**
- * Percentile levels (0–100), scores for percentile ranks and significance level for the mean interval.
- * 百分位数的百分比（0–100）、计算百分等级的原始分数和均值区间的显著性水平。
+ * Options for percentiles, percentile ranks and the confidence interval for the mean.
+ *
+ * 百分位数、百分等级和均值置信区间的计算选项。
  */
 export type ExtendedDescriptiveOptions = {
+  /**
+   * Percentile levels from 0 to 100, in the desired output order.
+   *
+   * 按输出顺序列出所需的百分位，范围为 0 至 100。
+   */
   percentiles?: number[]
+  /**
+   * Raw scores for which to report the percentage of observations at or below each score.
+   *
+   * 要计算百分等级的原始分数。百分等级为不高于该分数的观测所占的百分比。
+   */
   scores?: number[]
+  /**
+   * Significance level for the two-sided confidence interval for the mean. Defaults to 0.05.
+   *
+   * 均值双侧置信区间的显著性水平，默认为 0.05。
+   */
   alpha?: number
 }
 
@@ -110,4 +152,13 @@ export function extendedDescriptives(
   }
 }
 
-export * from './core/plotDistributions.ts'
+export {
+  meanSummary,
+  meanError,
+  boxSummary,
+  quantilePairs,
+  histogram,
+  densityCurve,
+  likertSummary,
+  type ErrorSize,
+} from './core/plotDistributions.ts'

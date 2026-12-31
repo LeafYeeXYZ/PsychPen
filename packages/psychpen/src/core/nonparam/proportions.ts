@@ -5,11 +5,27 @@ import { alternatives, type Alternative } from '../ttest/inference.ts'
 
 /**
  * Defaults to a two-sided test with 95% confidence and Yates’ continuity correction.
+ *
  * 默认采用双侧检验、95% 置信水平和 Yates 连续性校正。
  */
 export type TwoProportionOptions = {
+  /**
+   * Test direction for the first proportion minus the second. Defaults to a two-sided test.
+   *
+   * 按第一组比例减第二组比例确定检验方向，默认为双侧。
+   */
   alternative?: Alternative
+  /**
+   * Significance level in (0, 1) for the confidence interval. Defaults to 0.05.
+   *
+   * 计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
+   */
   alpha?: number
+  /**
+   * Apply Yates’ continuity correction to the test and interval by default.
+   *
+   * 默认对检验和置信区间使用 Yates 连续性校正。
+   */
   correct?: boolean
 }
 
@@ -88,5 +104,9 @@ export function twoProportionTest(
   }
 }
 
-/** Proportion difference, test statistics and confidence limits. 比例差、检验统计量和置信限。 */
+/**
+ * Proportion difference, test statistics and confidence limits.
+ *
+ * 比例差、检验统计量和置信限。
+ */
 export type TwoProportionResult = ReturnType<typeof twoProportionTest>

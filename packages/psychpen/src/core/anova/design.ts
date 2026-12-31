@@ -4,8 +4,23 @@ import { mean, sum } from '../base.ts'
 import { checkSumOfSquares } from '../center.ts'
 import { LeveneTest } from '../nonparam/levene.ts'
 
+/**
+ * An ANOVA factor and its ordered levels.
+ *
+ * 方差分析中的因素及其水平顺序。
+ */
 export interface Factor {
+  /**
+   * Nonempty name unique across all factors in the design.
+   *
+   * 因素名不能为空，且不能与设计中的其他因素重名。
+   */
   name: string
+  /**
+   * At least two distinct labels in the order used for the measurement columns.
+   *
+   * 至少两个不同的水平标签，按测量列的顺序排列。
+   */
   levels: Group[]
 }
 export type Fixed = Map<string, Group>

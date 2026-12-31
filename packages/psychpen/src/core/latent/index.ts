@@ -9,7 +9,13 @@ import { coefficients, meanDifferences, measurementQuality, pathResults } from '
 import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
 
 export type { CfaInput, SemInput, LatentInput } from './data.ts'
-/** @inline */
+/**
+ * Receive a message describing the current model fitting step.
+ *
+ * 接收当前模型拟合步骤的提示信息。
+ *
+ * @inline
+ */
 type Progress = (label: string) => void
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
 type Context = ReturnType<typeof ordinalContext>
@@ -66,7 +72,26 @@ function cfa(input: CfaInput, progress: Progress, context?: Context) {
   const target = fit(input)
   const { loadings, covariances } = coefficients(target, data, true)
   const quality = measurementQuality(target, input.sizes, samples, loadings)
-  const steps: { level: number; fit: number[]; diff: number[] }[] = []
+  const steps: {
+    /**
+     * Invariance level code from `CfaInput.steps`.
+     *
+     * `CfaInput.steps` 中指定的等价性检验层级编号。
+     */
+    level: number
+    /**
+     * Constrained model status and fit indices in the same order as `CfaResult.fit`.
+     *
+     * 约束模型的拟合状态和拟合指标，顺序同 `CfaResult.fit`。
+     */
+    fit: number[]
+    /**
+     * Difference test against the preceding model, in order of Δχ², Δdf and p.
+     *
+     * 与上一层模型比较的差异检验结果，依次为 Δχ²、Δdf 和 p 值。
+     */
+    diff: number[]
+  }[] = []
   let single: number[] | undefined
   if (input.compare && input.sizes.length > 1) {
     progress(tx('拟合单因子竞争模型', 'Fitting the one-factor alternative'))
@@ -96,14 +121,55 @@ function cfa(input: CfaInput, progress: Progress, context?: Context) {
     previous = next
   }
   return {
+    /**
+     * Number of observations retained in each group.
+     *
+     * 各组纳入分析的观测数。
+     */
     n: samples.map((s) => s.n),
+    /**
+     * Model status, χ², df, p, CFI, TLI, RMSEA, its 90% confidence limits, SRMR, AIC and BIC.
+     *
+     * 依次为拟合状态、χ²、自由度、p 值、CFI、TLI、RMSEA 及其 90% 置信区间上下限、SRMR、AIC 和 BIC。
+     */
     fit: row(target),
+    /**
+     * Each row gives the group, factor, item, loading, standard error, z, p and standardized loading.
+     *
+     * 每行依次给出组别、因子、题目、载荷、标准误、z 值、p 值和标准化载荷。
+     */
     loadings,
+    /**
+     * Each row gives the group, two factor indices and their estimated correlation.
+     *
+     * 每行依次给出组别、两个因子编号和估计的因子相关系数。
+     */
     correlations: covariances,
     ...quality,
+    /**
+     * One-factor alternative in the same format as `fit`, or `undefined` if omitted.
+     *
+     * 单因子竞争模型的拟合结果，格式同 `fit`。未做比较时为 `undefined`。
+     */
     single,
+    /**
+     * Invariance tests in fitting order, ending at the first failed fit.
+     *
+     * 按拟合顺序排列的等价性检验结果，遇到拟合失败的模型即停止。
+     */
     steps,
+    /**
+     * Each row gives the group, factor, mean difference from the first group under scalar invariance,
+     * standard error, z, p and 95% confidence limits.
+     *
+     * 每行依次给出组别、因子、强等价模型下相对首组的因子均值差、标准误、z 值、p 值和 95% 置信区间上下限。
+     */
     means,
+    /**
+     * True if any WLSMV latent mean difference has a standard error above 10.
+     *
+     * 使用 WLSMV 时，若任一潜变量均值差的标准误大于 10，则为 `true`。
+     */
     unstable,
   }
 }
@@ -128,21 +194,75 @@ function sem(input: SemInput, progress: Progress, context?: Context) {
   }
   const boot = input.B ? bootstrap(input, data, target, progress) : undefined
   return {
+    /**
+     * Number of observations retained in each group.
+     *
+     * 各组纳入分析的观测数。
+     */
     n: samples.map((s) => s.n),
+    /**
+     * χ², df, p, CFI, TLI, RMSEA, its 90% confidence limits, SRMR, AIC and BIC, in that order.
+     *
+     * 依次为 χ²、自由度、p 值、CFI、TLI、RMSEA 及其 90% 置信区间上下限、SRMR、AIC 和 BIC。
+     */
     fit: target.stats,
     ...measurement,
     ...result,
+    /**
+     * Joint test of equal paths across groups as Δχ², Δdf and p. Unavailable values are `NaN`.
+     *
+     * 各组路径系数相等的联合检验结果，依次为 Δχ²、Δdf 和 p 值。无法计算的值为 `NaN`。
+     */
     lrt: lrt ?? [NaN, NaN, NaN],
+    /**
+     * Bootstrap results for paths and effects, or `undefined` when resampling is disabled.
+     *
+     * 路径和效应的 Bootstrap 结果。未重抽样时为 `undefined`。
+     */
     boot,
   }
 }
 
-/** @useDeclaredType */
+/**
+ * CFA fit, loadings, factor correlations, measurement quality and invariance tests.
+ * Group, factor and item indices start at 1. The first value in each fit vector is 2 for a proper
+ * solution, 1 for an improper solution or 0 if the model could not be fitted.
+ *
+ * CFA 的拟合指标、因子载荷、因子相关、测量质量和等价性检验结果。
+ * 组别、因子和题目从 1 开始编号。每个拟合向量的首个值表示拟合状态，
+ * 2 为恰当解，1 为不恰当解，0 为拟合失败。
+ * @useDeclaredType
+ */
 export type CfaResult = ReturnType<typeof cfa>
-/** @useDeclaredType */
+/**
+ * SEM fit, coefficients, effects and group comparisons. Result indices start at 1.
+ * Each row of `paths` or `effects` lists the group and term indices, estimate, standard error,
+ * z, p, 95% confidence limits and standardized estimate.
+ *
+ * SEM 的拟合指标、系数、效应和组间比较结果。结果索引从 1 开始。
+ * `paths` 或 `effects` 每行依次给出组别编号、路径或效应编号、估计值、标准误、
+ * z 值、p 值、95% 置信区间上下限和标准化估计值。
+ * @useDeclaredType
+ */
 export type SemResult = ReturnType<typeof sem>
+
+/**
+ * Fit the measurement model prepared by `prepareCfa` and run the requested invariance tests.
+ *
+ * 拟合 `prepareCfa` 构建的测量模型，并按指定层级检验测量等价性。
+ */
 export function latentModel(input: CfaInput, progress?: Progress): CfaResult
+/**
+ * Fit the structural model prepared by `prepareSem` and estimate direct, indirect and total effects.
+ *
+ * 拟合 `prepareSem` 构建的结构模型，估计直接效应、间接效应和总效应。
+ */
 export function latentModel(input: SemInput, progress?: Progress): SemResult
+/**
+ * Fit CFA or SEM according to `input.kind`. The optional callback receives progress messages.
+ *
+ * 按 `input.kind` 拟合 CFA 或 SEM。可传入回调函数接收进度提示。
+ */
 export function latentModel(input: LatentInput, progress?: Progress): CfaResult | SemResult
 export function latentModel(input: LatentInput, progress: Progress = () => {}) {
   progress(
@@ -154,8 +274,11 @@ export function latentModel(input: LatentInput, progress: Progress = () => {}) {
 }
 
 /**
- * Use asynchronous integer Gram products for WLSMV. Other estimators use `latentModel`.
- * WLSMV 采用异步整数运算计算格拉姆矩阵。其他估计方法调用 `latentModel`。
+ * Fit CFA or SEM asynchronously. WLSMV uses `compute` for integer Gram products.
+ * ML and MLR use `latentModel` directly.
+ *
+ * 异步拟合 CFA 或 SEM。WLSMV 通过 `compute` 用整数运算计算格拉姆矩阵。
+ * ML 和 MLR 直接调用 `latentModel`。
  */
 export async function acceleratedOrdinal(
   input: LatentInput,

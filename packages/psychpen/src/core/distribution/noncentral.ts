@@ -38,8 +38,12 @@ function mixture(a: number, b: number, r: number, u: number, offset: number) {
 
 /**
  * Returns F-test power as a function of noncentrality λ. For t tests, use `df1 = 1` and λ = δ².
+ *
  * 返回以非中心参数 λ 为自变量的 F 检验功效函数。用于 t 检验时，取 `df1 = 1`、λ = δ²。
- * @param oneTailed - Use a one-sided t test with δ ≥ 0. 使用 δ ≥ 0 的单侧 t 检验。
+ *
+ * @param oneTailed - Use a one-sided t test with δ ≥ 0.
+ *
+ * 使用 δ ≥ 0 的单侧 t 检验。
  */
 export function noncentralPower(alpha: number, df1: number, df2: number, oneTailed = false) {
   if (

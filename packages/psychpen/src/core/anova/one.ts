@@ -4,12 +4,27 @@ import { f2p, t2p } from '../distribution/index.ts'
 import { studentizedRange } from '../distribution/range.ts'
 import type { BonferroniResult, ScheffeResult, TukeyResult } from './types.ts'
 
-/** One-way ANOVA for independent groups. 独立样本单因素方差分析。 */
+/**
+ * One-way ANOVA for independent groups.
+ *
+ * 独立样本单因素方差分析。
+ */
 export class OneWayAnova {
   /**
-   * @param value - Outcome for each observation. 每条观测的因变量值。
-   * @param group - Group labels in observation order. 与观测一一对应的组别标签。
+   * Compare independent groups using the pooled within-group variance.
+   *
+   * 使用合并组内方差比较各独立组的均值。
+   *
+   * @param value - Outcome for each observation.
+   *
+   * 每条观测的因变量值。
+   *
+   * @param group - Group labels in observation order.
+   *
+   * 与观测一一对应的组别标签。
+   *
    * @throws If lengths differ, fewer than two groups are present or within-group variation is negligible.
+   *
    * 两列长度不等、少于两组或组内变异小到可忽略时抛出错误。
    */
   constructor(value: number[], group: (string | number)[]) {
@@ -66,53 +81,163 @@ export class OneWayAnova {
       }
     }
   }
-  /** Total sample size. 总样本量。 */
+  /**
+   * Total sample size.
+   *
+   * 总样本量。
+   */
   n: number
-  /** Number of groups. 组数。 */
+  /**
+   * Number of groups.
+   *
+   * 组数。
+   */
   k: number
-  /** Cohen’s f, √(SSb / SSw). 效应量 Cohen’s f，等于 √(SSb / SSw)。 */
+  /**
+   * Cohen’s f, √(SSb / SSw).
+   *
+   * 效应量 Cohen’s f，等于 √(SSb / SSw)。
+   */
   cohenF: number
   /**
    * Pairwise Cohen’s d, (mean A − mean B) / √MSw.
+   *
    * 两两比较的 Cohen’s d，等于（A 组均值 − B 组均值）/ √MSw。
    */
-  cohenD: { groupA: string; groupB: string; diff: number; d: number }[] = []
-  /** Proportion of total variation explained by group (η²). 组别解释的总变异比例（η²）。 */
+  cohenD: {
+    /**
+     * First group label.
+     *
+     * 第一个组别的标签。
+     */
+    groupA: string
+    /**
+     * Second group label.
+     *
+     * 第二个组别的标签。
+     */
+    groupB: string
+    /**
+     * Mean of A minus mean of B.
+     *
+     * A 的均值减去 B 的均值。
+     */
+    diff: number
+    /**
+     * Mean difference divided by √MSw.
+     *
+     * 均值差除以 √MSw。
+     */
+    d: number
+  }[] = []
+  /**
+   * Proportion of total variation explained by group (η²).
+   *
+   * 组别解释的总变异比例（η²）。
+   */
   r2: number
-  /** Upper-tail p-value for the F test. F 检验的右尾 p 值。 */
+  /**
+   * Upper-tail p-value for the F test.
+   *
+   * F 检验的右尾 p 值。
+   */
   p: number
-  /** F statistic (MSb / MSw). F 统计量（MSb / MSw）。 */
+  /**
+   * F statistic (MSb / MSw).
+   *
+   * F 统计量（MSb / MSw）。
+   */
   f: number
-  /** Between-group mean square. 组间均方。 */
+  /**
+   * Between-group mean square.
+   *
+   * 组间均方。
+   */
   MSb: number
-  /** Within-group mean square. 组内均方。 */
+  /**
+   * Within-group mean square.
+   *
+   * 组内均方。
+   */
   MSw: number
-  /** Total mean square. 总均方。 */
+  /**
+   * Total mean square.
+   *
+   * 总均方。
+   */
   MSt: number
-  /** Within-group sum of squares. 组内平方和。 */
+  /**
+   * Within-group sum of squares.
+   *
+   * 组内平方和。
+   */
   SSw: number
-  /** Between-group sum of squares. 组间平方和。 */
+  /**
+   * Between-group sum of squares.
+   *
+   * 组间平方和。
+   */
   SSb: number
-  /** Total sum of squares. 总平方和。 */
+  /**
+   * Total sum of squares.
+   *
+   * 总平方和。
+   */
   SSt: number
-  /** Sample size per group. 各组样本量。 */
+  /**
+   * Sample size per group.
+   *
+   * 各组样本量。
+   */
   groupsCount: number[]
-  /** Sum per group. 各组观测值之和。 */
+  /**
+   * Sum per group.
+   *
+   * 各组观测值之和。
+   */
   groupsSum: number[]
-  /** Mean per group. 各组均值。 */
+  /**
+   * Mean per group.
+   *
+   * 各组均值。
+   */
   groupsMean: number[]
   #shiftedMeans: number[]
-  /** Sorted labels that determine the order of group results. 排序后的组别标签，决定各组结果的顺序。 */
+  /**
+   * Sorted labels that determine the order of group results.
+   *
+   * 排序后的组别标签，决定各组结果的顺序。
+   */
   groups: (string | number)[]
-  /** Observations by group in input order within each group. 各组观测值，组内保留输入顺序。 */
+  /**
+   * Observations by group in input order within each group.
+   *
+   * 各组观测值，组内保留输入顺序。
+   */
   values: number[][]
-  /** Total degrees of freedom. 总自由度。 */
+  /**
+   * Total degrees of freedom.
+   *
+   * 总自由度。
+   */
   dfT: number
-  /** Between-group degrees of freedom. 组间自由度。 */
+  /**
+   * Between-group degrees of freedom.
+   *
+   * 组间自由度。
+   */
   dfB: number
-  /** Within-group degrees of freedom. 组内自由度。 */
+  /**
+   * Within-group degrees of freedom.
+   *
+   * 组内自由度。
+   */
   dfW: number
-  /** Scheffé comparisons of all pairs of group means. 各组均值的 Scheffé 两两比较。 */
+  /**
+   * Scheffé comparisons of all pairs of group means.
+   *
+   * 各组均值的 Scheffé 两两比较。
+   */
   scheffe(): ScheffeResult[] {
     const results: ScheffeResult[] = []
     for (let i = 0; i < this.groups.length - 1; i++) {
@@ -135,6 +260,7 @@ export class OneWayAnova {
   }
   /**
    * Compare each unadjusted p-value with the Bonferroni threshold `sig`.
+   *
    * 将各组两两比较的未校正 p 值与 Bonferroni 校正后的阈值 `sig` 比较。
    */
   bonferroni(): BonferroniResult[] {
@@ -160,6 +286,7 @@ export class OneWayAnova {
   }
   /**
    * Tukey’s HSD for all group pairs, with the Tukey–Kramer adjustment for unequal sizes.
+   *
    * 用 Tukey HSD 两两比较各组均值，样本量不等时采用 Tukey–Kramer 校正。
    */
   tukey(): TukeyResult[] {

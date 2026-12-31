@@ -9,6 +9,11 @@ it('统计库仅依赖自身源码，应用和 Worker 通过公开入口调用�
   const library = pkg + 'src' + sep
   const manifest = JSON.parse(readFileSync(pkg + 'package.json', 'utf8'))
   const entries = new Set(Object.keys(manifest.exports).map((key) => 'psychpen' + key.slice(1)))
+  const sources = new Set(
+    Object.values<Record<string, string>>(manifest.exports).map((entry) =>
+      resolve(pkg, entry['psychpen-source']),
+    ),
+  )
   const errors: string[] = []
   for (const file of globSync([
     'src/**/*.{ts,tsx}',
@@ -29,7 +34,10 @@ it('统计库仅依赖自身源码，应用和 Worker 通过公开入口调用�
     const { program } = parseSync(file, readFileSync(file, 'utf8'))
     new Visitor({
       ImportDeclaration: (node) => check(node.source.value),
-      ExportAllDeclaration: (node) => check(node.source.value),
+      ExportAllDeclaration(node) {
+        if (sources.has(resolve(file))) errors.push(file + ' · 公开入口须逐项列出导出')
+        check(node.source.value)
+      },
       ExportNamedDeclaration(node) {
         if (node.source) check(node.source.value)
       },

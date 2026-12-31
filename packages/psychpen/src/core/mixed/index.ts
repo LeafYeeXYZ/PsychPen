@@ -54,6 +54,13 @@ function blockTests(blocks: number[], df: number[], values: number[], vcov: Matr
   })
 }
 
+/**
+ * Fit a linear mixed model with random intercepts and an optional random slope.
+ * `fixed` lists coefficients starting with the intercept. Each row of `means` gives a prediction and its standard error.
+ *
+ * 拟合含随机截距的线性混合模型，可加入随机斜率。
+ * `fixed` 从截距开始列出各项系数。`means` 每行给出一个预测值及其标准误。
+ */
 export function mixedModel(input: MixedInput, progress?: (message: string) => void) {
   const { fixed, method, ids, outcome, time, slope, predictions, blocks } = input
   const groups = sequence(input)

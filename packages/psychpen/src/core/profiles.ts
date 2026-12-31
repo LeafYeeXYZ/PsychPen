@@ -1,20 +1,63 @@
 import { tx } from '../locale.ts'
 import type { Compute } from './compute.ts'
 import { profileStarts, type Start } from './profileStarts.ts'
+
 /**
- * Inputs for a Gaussian mixture with conditionally independent indicators, one per column.
- * 高斯混合模型的输入，每列为一个指标，给定类别后各指标相互独立。
+ * Inputs for a Gaussian mixture with conditionally independent indicators.
+ *
+ * 高斯混合模型的输入，假设给定类别后各指标相互独立。
  */
 export interface ProfileInput {
+  /**
+   * One column per indicator, with participants in the same order.
+   *
+   * 每个指标一列，各列被试顺序须一致。
+   */
   columns: Float64Array[]
+  /**
+   * Largest candidate class count. Fitting starts with one class.
+   *
+   * 候选类别数上限，从一类开始拟合。
+   */
   maxClasses: number
+  /**
+   * Random starts for each model with at least two classes.
+   *
+   * 每个多类别模型的随机起点数。
+   */
   starts: number
+  /**
+   * Random seed for choosing initial class centers.
+   *
+   * 选择初始类别中心时的随机种子。
+   */
   seed: number
+  /**
+   * Allow indicator variances to differ across classes.
+   *
+   * 允许指标方差在类别间不同。
+   */
   varying: boolean
+  /**
+   * Class count to report. Omit to select the lowest BIC.
+   *
+   * 指定要报告的类别数。省略时选取 BIC 最低的模型。
+   */
   selected?: number
+  /**
+   * Report likelihood and information criteria on standardized scales when true, original scales otherwise.
+   *
+   * 设为 `true` 时按标准化量尺报告似然和信息准则，否则采用原始量尺。
+   */
   standardized: boolean
 }
-/** @inline */
+/**
+ * Parameter estimates and class probabilities for a single mixture fit.
+ *
+ * 一次混合模型拟合得到的参数估计与类别概率。
+ *
+ * @inline
+ */
 interface Fit {
   k: number
   means: Float64Array
@@ -24,17 +67,78 @@ interface Fit {
   ll: number
   iterations: number
 }
+
+/**
+ * Fit and classification statistics for one candidate class count.
+ *
+ * 一个候选类别数对应的模型拟合与分类统计量。
+ */
 export interface Candidate {
+  /**
+   * Number of latent classes.
+   *
+   * 潜在类别数。
+   */
   k: number
+  /**
+   * Number of free model parameters.
+   *
+   * 模型的自由参数个数。
+   */
   parameters: number
+  /**
+   * Number of starting points tried.
+   *
+   * 尝试的起点数。
+   */
   attempts: number
+  /**
+   * Number of starts that yielded a converged fit.
+   *
+   * 得到收敛解的起点数。
+   */
   converged: number
+  /**
+   * Starts within 0.0001 of the best log likelihood before refinement, including the best start.
+   *
+   * 精细拟合前，对数似然与最大值之差不超过 0.0001 的起点数，含最优起点。
+   */
   repeated: number
+  /**
+   * Log likelihood of the best fit, or `NaN` if no start converged.
+   *
+   * 最优解的对数似然。所有起点均未收敛时为 `NaN`。
+   */
   ll: number
+  /**
+   * Bayesian information criterion. Lower values favor the model.
+   *
+   * 贝叶斯信息准则，越小越好。
+   */
   bic: number
+  /**
+   * Akaike information criterion. Lower values favor the model.
+   *
+   * 赤池信息准则，越小越好。
+   */
   aic: number
+  /**
+   * Sample-size-adjusted Bayesian information criterion. Lower values favor the model.
+   *
+   * 样本量校正的贝叶斯信息准则，越小越好。
+   */
   sabic: number
+  /**
+   * Relative entropy. Higher values indicate clearer separation. Undefined (`NaN`) for one class.
+   *
+   * 相对熵，越高表示分类越清晰。只有一类时为 `NaN`。
+   */
   entropy: number
+  /**
+   * Smallest class size after assigning each person to their most probable class.
+   *
+   * 按最大后验概率分类后，最小类别的人数。
+   */
   minCount: number
 }
 
@@ -243,6 +347,11 @@ function classify(solution: Fit) {
 
 // Include the original and standardized data, best and current posteriors,
 // one retained model, and the index/label arrays. Starts share work space.
+/**
+ * Check whether the estimated memory for `n` observations, `p` indicators and up to `k` classes fits within 512 MiB.
+ *
+ * 检查 `n` 条观测、`p` 个指标和最多 `k` 类所需的估计内存是否在 512 MiB 以内。
+ */
 export function profileFitsMemory(n: number, p: number, k: number) {
   return 8 * n * (2 * p + 4 * k + 5) <= 512 * 1024 ** 2
 }
@@ -259,16 +368,33 @@ function standardize(column: Float64Array) {
   return { mean, sd }
 }
 
-/** @inline */
+/**
+ * Receive a message identifying the candidate model being fitted.
+ *
+ * 接收提示信息，了解当前拟合的候选模型。
+ *
+ * @inline
+ */
 type Progress = (message: string) => void
 type Seeds = { initial: Float64Array[]; starts: (Start | undefined)[] }
+
+/**
+ * Fit Gaussian latent profiles, standardizing the input columns in place.
+ * `scales` retains the original means and SDs. Class indices in `membership` start at 0.
+ *
+ * 拟合高斯潜在剖面模型，直接在输入列上做标准化。
+ * `scales` 保留原始均值和标准差。`membership` 中的类别编号从 0 开始。
+ */
 export function estimateProfiles(input: ProfileInput, progress?: Progress) {
   return estimate(input, input.columns.map(standardize), progress)
 }
 
 /**
  * Run early EM steps in parallel, then compare starts and refine the best fit in double precision.
+ * The input columns are copied before standardization. Class indices in `membership` start at 0.
+ *
  * 并行执行 EM 初始迭代，再以双精度比较各起点的结果并对最优解进一步迭代。
+ * 标准化前先复制输入列。`membership` 中的类别编号从 0 开始。
  */
 export async function acceleratedProfiles(
   input: ProfileInput,

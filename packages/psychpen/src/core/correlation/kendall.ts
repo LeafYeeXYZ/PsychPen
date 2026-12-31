@@ -30,6 +30,7 @@ function exactP(n: number, score: number) {
 
 /**
  * Cache ordered indices, dense ranks and tie corrections for one nonconstant column.
+ *
  * 为非常数列缓存排序索引、密集秩和并列校正量。
  */
 export function kendallSample(values: number[]) {
@@ -58,13 +59,51 @@ export function kendallSample(values: number[]) {
         'Kendall correlation requires variation in both columns.',
       ),
     )
-  return { order, rank, levels, pairs, triples, tied: levels < n }
+  return {
+    /**
+     * Zero-based row indices in ascending order of the observations.
+     *
+     * 按观测值升序排列的行索引，从 0 开始。
+     */
+    order,
+    /**
+     * Dense ranks starting at 1 in the original row order.
+     *
+     * 按原始行序排列的密集秩，从 1 开始。
+     */
+    rank,
+    /**
+     * Number of distinct values.
+     *
+     * 不同取值的个数。
+     */
+    levels,
+    /**
+     * Number of ordered pairs with unequal values.
+     *
+     * 取值不同的有序观测对数。
+     */
+    pairs,
+    /**
+     * Number of ordered triples whose values are not all equal.
+     *
+     * 取值不全相等的有序观测三元组数。
+     */
+    triples,
+    /**
+     * Whether any observations share a rank.
+     *
+     * 是否存在并列秩。
+     */
+    tied: levels < n,
+  }
 }
 
 type Sample = ReturnType<typeof kendallSample>
 
 /**
  * Compute Kendall’s τ-b on cached columns with the same pairs in the same order.
+ *
  * 使用按相同行序配对的缓存列计算 Kendall 等级相关系数 τ-b。
  */
 export function kendallRanks(x: Sample, y: Sample) {
@@ -107,5 +146,9 @@ export function kendall(x: number[], y: number[]) {
   return kendallRanks(kendallSample(x), kendallSample(y))
 }
 
-/** Kendall coefficient and two-sided test. Kendall 相关系数与双侧检验。 */
+/**
+ * Kendall coefficient and two-sided test.
+ *
+ * Kendall 相关系数与双侧检验。
+ */
 export type KendallResult = ReturnType<typeof kendall>

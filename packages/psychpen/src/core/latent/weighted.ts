@@ -220,9 +220,8 @@ export function fitOrdinal(input: LatentInput, ctx: ReturnType<typeof ordinalCon
 type WeightedFit = ReturnType<typeof fitOrdinal>
 /**
  * Compare nested WLSMV models using Satorra’s (2000) delta method. Pass the less constrained fit first.
- * Compare nested WLSMV models with Satorra’s (2000) delta method, least constrained first.
+ *
  * 用 Satorra（2000）的 delta 法比较嵌套的 WLSMV 模型。先传入约束较少的模型拟合结果。
- * 用 Satorra（2000）的 delta 法比较嵌套的 WLSMV 模型，先传入约束较少的模型。
  */
 export function ordinalDifference(first: WeightedFit, next: WeightedFit) {
   const df = next.test.df - first.test.df

@@ -86,11 +86,23 @@ export function kendallW(raters: number[][]) {
   return { ...test, w, raters: raters.length, targets, constantRaters }
 }
 
-/** Point-biserial correlation with group summaries. 点二列相关与分组汇总。 */
+/**
+ * Point-biserial correlation with group summaries.
+ *
+ * 点二列相关与分组汇总。
+ */
 export type PointBiserialResult = ReturnType<typeof pointBiserial>
 
-/** Signed φ with the observed table and tests. 有向 φ 系数、观测频数表和检验结果。 */
+/**
+ * Signed φ with the observed table and tests.
+ *
+ * 有向 φ 系数、观测频数表和检验结果。
+ */
 export type PhiCorrelationResult = ReturnType<typeof phiCorrelation>
 
-/** Kendall’s W and the test of concordance. Kendall 和谐系数 W 与一致性检验结果。 */
+/**
+ * Kendall’s W and the test of concordance.
+ *
+ * Kendall 和谐系数 W 与一致性检验结果。
+ */
 export type KendallWResult = ReturnType<typeof kendallW>

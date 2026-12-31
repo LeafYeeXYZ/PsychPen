@@ -32,14 +32,31 @@ function halfScores(input: number[] | number[][]) {
   return totals
 }
 
-/** Split-half reliability with Spearman–Brown correction. 经 Spearman–Brown 公式校正的分半信度。 */
+/**
+ * Split-half reliability with Spearman–Brown correction.
+ *
+ * 经 Spearman–Brown 公式校正的分半信度。
+ */
 export class HalfReliability {
   /**
-   * @param firstHalf - First-half totals or item columns. 前半测验的总分或各题得分列。
+   * Estimate full-test reliability from the correlation between the two half-test totals.
+   *
+   * 用两半测验总分之间的相关系数估计整份测验的信度。
+   *
+   * @param firstHalf - First-half totals or item columns.
+   *
+   * 前半测验的总分或各题得分列。
+   *
    * @param lastHalf - Second-half totals or item columns in the same participant order.
+   *
    * 后半测验的总分或各题得分列，被试顺序须与前半一致。
-   * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
+   *
+   * @param group - Optional labels for separate estimates by group.
+   *
+   * 可选的分组标签，用于分组估计信度。
+   *
    * @throws If lengths differ, either half lacks variation, or the correction is undefined.
+   *
    * 各列长度不同、任一半测验的总分无变异或校正系数无定义时抛出错误。
    */
   constructor(
@@ -54,10 +71,22 @@ export class HalfReliability {
     this.r = paired.r.map(spearmanBrown)
     this.r2 = this.r.map((value) => value ** 2)
   }
-  /** Group labels in result order, or `['-']` if ungrouped. 依结果顺序列出的组别，未分组时为 `['-']`。 */
+  /**
+   * Group labels in result order, or `['-']` if ungrouped.
+   *
+   * 依结果顺序列出的组别，未分组时为 `['-']`。
+   */
   group: (number | string)[] = ['-']
-  /** Corrected reliability by group, 2r / (1 + r). 各组校正后的信度，计算式为 2r / (1 + r)。 */
+  /**
+   * Corrected reliability by group, 2r / (1 + r).
+   *
+   * 各组校正后的信度，计算式为 2r / (1 + r)。
+   */
   r: number[] = []
-  /** Squared corrected reliability by group. 各组校正后信度的平方。 */
+  /**
+   * Squared corrected reliability by group.
+   *
+   * 各组校正后信度的平方。
+   */
   r2: number[] = []
 }

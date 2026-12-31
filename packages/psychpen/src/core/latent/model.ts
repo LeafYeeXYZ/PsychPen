@@ -134,6 +134,7 @@ function starting(
 
 /**
  * Build the model for the requested invariance step. Equal parameters share an ID across groups.
+ *
  * 按指定的等价性检验层级构建模型。受相等约束的参数在各组共用同一编号。
  */
 export function design(input: LatentInput, samples: Moments[], step: number) {
@@ -247,6 +248,7 @@ export const estimate = (term: Parameter, x: number[]) => (term.id < 0 ? term.va
 
 /**
  * Compute means and covariances for all nodes. Paths must be in topological order.
+ *
  * 计算所有节点的模型隐含均值和协方差。路径须按拓扑顺序排列。
  */
 export function implied(group: Design, x: number[]) {
@@ -296,6 +298,7 @@ export function admissible(group: Design, fit: Implied) {
 
 /**
  * Represent each free term’s moment derivatives as dΣ = uv′ + vu′ and dμ = cu.
+ *
  * 每个自由参数项的矩导数表示为 dΣ = uv′ + vu′ 和 dμ = cu。
  */
 export function derivatives(group: Design, fit: Implied) {

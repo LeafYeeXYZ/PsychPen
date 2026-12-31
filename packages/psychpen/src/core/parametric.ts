@@ -7,24 +7,63 @@ import { p2z, z2p } from './distribution/z.ts'
 import { spread } from './moments.ts'
 import { alternatives, sampleStats, type Alternative } from './ttest/inference.ts'
 
+/**
+ * Settings for the χ² test of a normal population variance.
+ *
+ * 正态总体方差的 χ² 检验选项。
+ */
 export interface VarianceTestOptions {
-  /** Significance level, default 0.05. 显著性水平，默认为 0.05。 */
+  /**
+   * Significance level, default 0.05.
+   *
+   * 显著性水平，默认为 0.05。
+   */
   alpha?: number
-  /** Direction relative to the null value, two-sided by default. 相对于原假设值的检验方向，默认为双侧。 */
+  /**
+   * Direction relative to the null value, two-sided by default.
+   *
+   * 相对于原假设值的检验方向，默认为双侧。
+   */
   alternative?: Alternative
 }
 
+/**
+ * Options for comparing the variances of two independent normal populations with an F test.
+ *
+ * 两个独立正态总体方差比的 F 检验选项。
+ */
 export interface VarianceRatioTestOptions extends VarianceTestOptions {
-  /** Null variance ratio, default 1. 原假设下的方差比，默认为 1。 */
+  /**
+   * Positive variance ratio under the null hypothesis, default 1.
+   *
+   * 原假设下的方差比，须为正数，默认为 1。
+   */
   ratio?: number
 }
 
+/**
+ * Settings for testing a mean or mean difference with known population standard deviations.
+ *
+ * 已知总体标准差时检验均值或均值差的选项。
+ */
 export interface ZTestOptions {
-  /** Null mean or mean difference, default 0. 原假设下的均值或均值差，默认为 0。 */
+  /**
+   * Null mean or mean difference, default 0.
+   *
+   * 原假设下的均值或均值差，默认为 0。
+   */
   mu?: number
-  /** Significance level, default 0.05. 显著性水平，默认为 0.05。 */
+  /**
+   * Significance level, default 0.05.
+   *
+   * 显著性水平，默认为 0.05。
+   */
   alpha?: number
-  /** Direction relative to the null value, two-sided by default. 相对于原假设值的检验方向，默认为双侧。 */
+  /**
+   * Direction relative to the null value, two-sided by default.
+   *
+   * 相对于原假设值的检验方向，默认为双侧。
+   */
   alternative?: Alternative
 }
 
@@ -66,6 +105,7 @@ function inferZ(
 
 /**
  * Test a population mean with known population SD `sigma`. The interval estimates the mean.
+ *
  * 在已知总体标准差 `sigma` 时检验总体均值，置信区间针对总体均值。
  */
 export function oneSampleZTest(x: number[], sigma: number, options: ZTestOptions = {}) {

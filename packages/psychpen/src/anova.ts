@@ -1,10 +1,24 @@
-export * from './core/anova/index.ts'
+/**
+ * Compare group and condition means in independent, repeated-measures and mixed designs, with optional covariates.
+ *
+ * 比较独立组、重复测量或混合设计中的均值，支持协变量校正。
+ *
+ * @module anova
+ */
+
+export {
+  OneWayAnova,
+  PeerAnova,
+  type BonferroniResult,
+  type ScheffeResult,
+  type TukeyResult,
+} from './core/anova/index.ts'
 export type { Factor as AnovaFactor } from './core/anova/design.ts'
 export { ancova as fitAncova } from './core/anova/ancova.ts'
-export * from './core/anova/factorial.ts'
+export { factorial } from './core/anova/factorial.ts'
 export { manova as fitManova } from './core/anova/manova.ts'
-export * from './core/anova/repeated.ts'
-export * from './core/anova/welch.ts'
+export { pairedDifference, sphericity } from './core/anova/repeated.ts'
+export { welchAnova } from './core/anova/welch.ts'
 
 import { ancova as fitA } from './core/anova/ancova.ts'
 import { factorial } from './core/anova/factorial.ts'

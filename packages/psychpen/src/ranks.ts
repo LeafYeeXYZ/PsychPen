@@ -1,8 +1,23 @@
-export * from './core/nonparam/omnibus.ts'
+/**
+ * Rank observations and compare independent or paired samples with nonparametric tests.
+ *
+ * 计算秩次，用非参数检验比较独立样本或配对样本。
+ *
+ * @module ranks
+ */
+
+export {
+  medianTest,
+  cochranQ,
+  twoSampleKS,
+  type MedianTestResult,
+  type CochranQResult,
+  type TwoSampleKSResult,
+} from './core/nonparam/omnibus.ts'
 export { signTest, type SignTestResult } from './core/nonparam/binomial.ts'
 import { fisherExact as exactTable } from './core/nonparam/rank.ts'
 export { ranks, spearman as spearmanRanks } from './core/nonparam/rank.ts'
-export * from './core/nonparam/rankTests.ts'
+export { rankComparison, rankSummary } from './core/nonparam/rankTests.ts'
 
 import { rankComparison, rankSummary } from './core/nonparam/rankTests.ts'
 import type { Alternative } from './core/ttest/inference.ts'

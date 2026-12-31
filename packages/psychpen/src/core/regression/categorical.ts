@@ -172,6 +172,15 @@ async function multinomial(
   return fit
 }
 
+/**
+ * Fit a proportional odds model when `ordered` is true or a multinomial model with category 0
+ * as the baseline otherwise. Code outcomes from 0 to `levels - 1` and supply one column per
+ * predictor without an intercept. The fit awaits `pause` periodically.
+ *
+ * `ordered` 为真时拟合比例优势模型，否则拟合以类别 0 为参照的多项逻辑回归。
+ * 因变量从 0 到 `levels - 1` 连续编码，每个预测变量传入一列，省略截距列。
+ * 拟合过程中会定期调用 `pause` 并等待其完成。
+ */
 export async function categoricalLogit(
   y: number[],
   predictors: number[][],

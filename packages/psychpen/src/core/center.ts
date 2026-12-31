@@ -22,6 +22,7 @@ export function checkSumOfSquares(total: number, samples: number[][]) {
 
 /**
  * Compare group means relative to a shared origin. Local offsets use each group’s first value.
+ *
  * 用共同原点比较组均值。各组的局部偏移量以该组首个观测值为起点。
  */
 export function centerGroups(values: number[][]) {
@@ -51,6 +52,7 @@ export function centerGroups(values: number[][]) {
 
 /**
  * Compute subject and error sums of squares for balanced data with one column per occasion.
+ *
  * 计算平衡重复测量设计的被试间平方和与误差平方和，每列对应一次测量。
  */
 export function pairedSums(values: number[][]) {

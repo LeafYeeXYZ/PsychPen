@@ -9,14 +9,59 @@ import { commonRoots, extract, type Extraction } from './extract.ts'
 import { defaultOmega, possibleFactors } from './options.ts'
 import { rotate, type Rotation } from './rotate.ts'
 
+/**
+ * Complete item columns and settings for exploratory factor analysis.
+ *
+ * 探索性因素分析的完整题目数据和分析设置。
+ */
 export interface FactorInput {
+  /**
+   * One column per item, with participants in the same order.
+   *
+   * 每题一列，各列被试顺序须一致。
+   */
   columns: Float64Array[]
+  /**
+   * Use polychoric correlations for ordinal items or Pearson correlations otherwise.
+   *
+   * 有序题使用多分相关，否则使用 Pearson 相关。
+   */
   ordinal: boolean
+  /**
+   * Factor count to retain, or 0 to use parallel analysis.
+   *
+   * 保留的因子数，设为 0 时用平行分析确定。
+   */
   requested: number
+  /**
+   * Additional factor counts to include in the fit table.
+   *
+   * 在拟合指标表中一并比较的其他因子数。
+   */
   compare: number[]
+  /**
+   * Extract factors by minimum residuals, principal axis factoring or maximum likelihood.
+   *
+   * 采用最小残差法、主轴因子法或最大似然法提取因子。
+   */
   extraction: Extraction
+  /**
+   * Rotation of the extracted loadings. Use `none` to keep the initial solution.
+   *
+   * 对提取的因子载荷进行旋转。选 `none` 可保留初始解。
+   */
   rotation: Rotation
+  /**
+   * Number of simulated samples for parallel analysis.
+   *
+   * 平行分析的模拟样本数。
+   */
   iterations: number
+  /**
+   * Random seed for parallel analysis and rotation.
+   *
+   * 平行分析与旋转使用的随机种子。
+   */
   seed: number
 }
 
@@ -32,6 +77,13 @@ function checkMatrix(r: Matrix) {
   return values
 }
 
+/**
+ * Estimate total ω from item columns with more complete cases than items.
+ * A −1 in `keys` marks a reverse-scored item. `underidentified` flags negative model degrees of freedom.
+ *
+ * 根据各题得分列估计总 ω 系数，完整作答人数须多于题数。
+ * `keys` 中的 −1 表示反向计分，`underidentified` 表示模型自由度为负。
+ */
 export function omega(items: (Float64Array | number[])[], factors?: number) {
   const k = factors ?? defaultOmega(items.length)
   if (k < 1 || k >= items.length)
@@ -130,6 +182,13 @@ function fitRow(r: Matrix, n: number, load: Matrix, nullFit: number, lower: Matr
   return [k, chi, df, df > 0 ? c2p(chi, df) : NaN, rmsea, cfi, tli, rms]
 }
 
+/**
+ * Fit an exploratory factor model and compare candidate factor counts.
+ * Each row of `items` gives sampling adequacy, communality, uniqueness and the item’s loadings.
+ *
+ * 拟合探索性因素模型并比较候选因子数。
+ * `items` 每行依次给出一道题的取样适切性、共同度、独特性和因子载荷。
+ */
 export function exploratory(input: FactorInput, progress?: (message: string) => void) {
   const { columns, ordinal, iterations, seed, extraction, rotation, compare, requested } = input
   const p = columns.length,

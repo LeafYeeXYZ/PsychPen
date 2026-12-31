@@ -1,4 +1,17 @@
-export * from './core/regression/linear.ts'
+/**
+ * Fit linear regression and trend models, select predictors and probe moderation effects.
+ *
+ * 拟合线性回归和趋势模型，筛选自变量并分析调节效应。
+ *
+ * @module regression
+ */
+
+export {
+  LinearRegressionSequential,
+  LinearRegressionStepwise,
+  LinearRegressionStandard,
+  LinearRegressionOne,
+} from './core/regression/linear.ts'
 
 import { mean, std } from './core/base.ts'
 import { p2t, t2p } from './core/distribution/index.ts'
@@ -64,13 +77,23 @@ const limits = (data: number[]) => [
   data.reduce((a, b) => Math.max(a, b), -Infinity),
 ]
 
-// Solve B(W)² − t² Var(B(W)) = 0 on a centered, scaled W axis. Recover the root of
-// smaller magnitude from the product of the roots to avoid cancellation.
+/**
+ * Find Johnson–Neyman boundaries for two-sided simple slope tests at α = .05.
+ * Supply the original moderator values in `data`. Starting at zero-based predictor `index`,
+ * the model must include centered X, centered W and their interaction in that order.
+ * `sections` covers the observed range of W. `borders` can extend beyond it.
+ *
+ * 用 Johnson–Neyman 法求简单斜率双侧检验在 α = .05 时的临界点。`data` 传入调节变量 W 的原始值。
+ * 自变量索引从 0 开始，模型从 `index` 处起须依次包含中心化的 X、中心化的 W 和两者的交互项。
+ * `sections` 限于 W 的观测范围，`borders` 可以超出该范围。
+ */
 export function regionsOfSignificance(
   model: LinearRegressionStandard,
   data: number[],
   index: number,
 ) {
+  // Solve B(W)² − t² Var(B(W)) = 0 on a centered, scaled W axis. Recover the root of
+  // smaller magnitude from the product of the roots to avoid cancellation.
   const avg = mean(data),
     [low, high] = limits(data)
   const scale = Math.max(avg - low, high - avg)
@@ -116,8 +139,12 @@ const design = (covariates: number[], a: number, b: number[]) => [
 ]
 
 /**
- * Fit the interaction using centered or dummy-coded moderator rows. Use the same coding for probes.
- * 用中心化或哑变量编码的调节变量拟合交互项，每行对应一次观测。探查点须采用相同编码。
+ * Estimate the interaction and simple slopes at `probes`. Supply one column per covariate in
+ * `adjustment` and one row per observation in `moderator`. Use the same centering or dummy coding
+ * for the moderator and the probes.
+ *
+ * 估计交互效应和各探查点（`probes`）的简单斜率。`adjustment` 中每个协变量占一列，
+ * `moderator` 中每条观测占一行。调节变量与探查点须采用相同的中心化方式或哑变量编码。
  */
 export function moderationFit(
   predictor: number[],
@@ -173,9 +200,29 @@ export function moderation(
   w: number[],
   y: number[],
   options: {
+    /**
+     * One column per covariate in the same observation order as X.
+     *
+     * 每个协变量一列，观测顺序与 X 一致。
+     */
     controls?: number[][]
+    /**
+     * Probe values for continuous W. Defaults to the mean and one sample SD on either side.
+     *
+     * 连续调节变量 W 的探查点，默认为均值及其上下各一个样本标准差处。
+     */
     points?: number[]
+    /**
+     * Treat W as a grouping variable. By default W is continuous.
+     *
+     * 将 W 视为分组变量。默认按连续变量处理。
+     */
     categorical?: boolean
+    /**
+     * Reference level for categorical W. Defaults to the smallest observed value.
+     *
+     * 分类调节变量 W 的参照水平，默认为最小观测值。
+     */
     reference?: number
   } = {},
 ) {
@@ -211,4 +258,4 @@ export function moderation(
   }
 }
 
-export * from './core/regression/trend.ts'
+export { fitTrend, type Trend } from './core/regression/trend.ts'

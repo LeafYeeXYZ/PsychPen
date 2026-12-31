@@ -73,6 +73,15 @@ function multivariateTests(values: number[], p: number, q: number, df: number) {
   ]
 }
 
+/**
+ * Fit MANOVA with group codes from 0 to `k − 1` and one column per outcome.
+ * Pass an empty `controls` array for MANOVA or aligned covariate columns for MANCOVA.
+ * The fit awaits `pause` between steps. Results include joint and outcome-specific tests.
+ *
+ * 用从 0 到 `k − 1` 的组别编码做多元方差分析，每个因变量占一列。
+ * 无协变量时传入空数组 `controls`，做多元协方差分析时传入按行对齐的协变量列。
+ * 拟合过程中会在步骤之间等待 `pause` 完成。结果包括联合检验和各因变量的单独检验。
+ */
 export async function manova(
   codes: number[],
   k: number,

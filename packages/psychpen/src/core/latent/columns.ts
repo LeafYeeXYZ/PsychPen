@@ -1,8 +1,10 @@
 import { tx } from '../../locale.ts'
 import { type Observation, encodeGroups } from '../groups.ts'
+
 /**
  * Group the selected columns without reordering rows within groups. FIML keeps
  * partial rows with `NaN` for missing values. Otherwise, only complete rows remain.
+ *
  * 按组提取指定列，保留组内行序。FIML 保留部分缺失的行，以 `NaN` 标记缺失值。
  * 其他情况下仅保留完整行。
  */

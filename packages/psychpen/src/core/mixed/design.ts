@@ -3,19 +3,65 @@ import { dot } from '../matrix.ts'
 import { standardizedGroups } from '../moments.ts'
 import { reflect, solveUpper } from '../qr.ts'
 
+/**
+ * Aligned columns and prediction rows for a linear mixed model.
+ *
+ * 线性混合模型中按行对齐的数据列和用于预测的设计行。
+ */
 export type MixedInput = {
+  /**
+   * Response values in observation order.
+   *
+   * 按观测顺序排列的因变量取值。
+   */
   outcome: Float64Array
+  /**
+   * One group ID per observation, numbered consecutively from 0.
+   *
+   * 每条观测对应一个组别编号，从 0 开始连续编号。
+   */
   ids: Uint32Array
+  /**
+   * Fixed-effect columns excluding the intercept.
+   *
+   * 固定效应列，不含截距。
+   */
   fixed: Float64Array[]
+  /**
+   * One block ID per fixed-effect column. Columns in the same block share a joint F test.
+   *
+   * 每列固定效应对应一个区块编号。同一区块的列联合做 F 检验。
+   */
   blocks: number[]
+  /**
+   * Predictor for the random slope, which may correlate with the random intercept.
+   *
+   * 随机斜率对应的预测变量。随机斜率与随机截距允许相关。
+   */
   slope?: Float64Array
+  /**
+   * Integer observation times for AR(1) residuals, distinct within each group.
+   *
+   * 拟合 AR(1) 残差结构时的整数观测时点，组内时点须互不重复。
+   */
   time?: Float64Array
+  /**
+   * Prediction rows concatenated in order, each starting with the intercept weight followed by fixed-effect weights.
+   *
+   * 按行拼接的预测权重。每行先写截距权重，再按顺序填写各固定效应的权重。
+   */
   predictions?: number[]
+  /**
+   * Restricted maximum likelihood (REML) or maximum likelihood (ML).
+   *
+   * 限制最大似然法（REML）或最大似然法（ML）。
+   */
   method: 'REML' | 'ML'
 }
 
 /**
  * Group row indices by ID and sort within each ID by time when supplied.
+ *
  * 按 ID 对行索引分组。若提供时间，则在各组内按时间排序。
  */
 export function sequence({ ids, time }: MixedInput) {

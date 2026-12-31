@@ -2,23 +2,124 @@ import { tx } from '../../locale.ts'
 import { uniqueVariables } from '../groups.ts'
 import type { Edge } from './data.ts'
 
+/**
+ * Measurement and structural equations with estimation settings for `prepareSem`.
+ *
+ * `prepareSem` 所用的测量方程、结构方程和估计设置。
+ */
 export interface StructuralOptions {
-  factors?: { name: string; items: string[] }[]
-  equations: { outcome: string; predictors: string[] }[]
+  /**
+   * Latent variables and their indicators. Omit for observed-variable path analysis.
+   *
+   * 潜变量及其测量指标。仅含观测变量的路径分析可省略此项。
+   */
+  factors?: {
+    /**
+     * Unique latent variable name used in the structural equations.
+     *
+     * 结构方程中使用的潜变量名称，不得重名。
+     */
+    name: string
+    /**
+     * At least two distinct indicator columns, with the marker first.
+     *
+     * 至少两个不同的指标列名，定标指标排在首位。
+     */
+    items: string[]
+  }[]
+  /**
+   * One equation per outcome. Paths must be acyclic and refer to factors in place of their indicators.
+   *
+   * 每个因变量对应一条方程。路径不能成环，方程中用因子名代替其测量指标。
+   */
+  equations: {
+    /**
+     * Name of the variable to predict.
+     *
+     * 因变量名称。
+     */
+    outcome: string
+    /**
+     * One or more distinct predictor names.
+     *
+     * 一个或多个互不重复的预测变量名称。
+     */
+    predictors: string[]
+  }[]
+  /**
+   * Pairs of indicators or endogenous variables with correlated residuals.
+   * Exogenous variables already covary.
+   *
+   * 需要估计残差协方差的指标或内生变量对。模型已允许外生变量之间相关。
+   */
   covariances?: string[][]
+  /**
+   * WLSMV requires ordinal indicators in a single group. Use ML or MLR for multiple groups.
+   *
+   * WLSMV 要求单组模型且含有序指标。多组模型用 ML 或 MLR。
+   */
   estimator: 'ML' | 'MLR' | 'WLSMV'
+  /**
+   * Drop incomplete rows or use full information maximum likelihood with ML or MLR.
+   *
+   * 删除不完整的记录，或在 ML、MLR 下使用全信息极大似然法。
+   */
   missing: 'listwise' | 'fiml'
+  /**
+   * Grouping column for comparing paths across groups. Omit to fit a single group.
+   *
+   * 比较组间路径差异的分组列名。省略时拟合单组模型。
+   */
   group?: string
+  /**
+   * Number of bootstrap samples for ML, from 100 to 10,000. The default of 0 skips resampling.
+   *
+   * ML 估计的 Bootstrap 重抽样次数，可取 100 至 10,000 的整数。默认值 0 表示不重抽样。
+   */
   B?: number
+  /**
+   * Integer bootstrap seed from 0 to 2,147,483,647. Defaults to 2026.
+   *
+   * Bootstrap 重抽样的随机种子，取 0 至 2,147,483,647 的整数，默认为 2026。
+   */
   seed?: number
 }
 
-/** @inline */
+/**
+ * Paths whose coefficient products sum to an indirect or total effect.
+ *
+ * 组成间接效应或总效应的路径。各路径系数乘积之和为对应的效应。
+ *
+ * @inline
+ */
 type Effect = {
+  /**
+   * Specific indirect, total indirect or total effect.
+   *
+   * 特定间接效应、总间接效应或总效应。
+   */
   kind: 'indirect' | 'totalIndirect' | 'total'
+  /**
+   * Variables along a specific path, or the two endpoints for a total.
+   *
+   * 特定路径上的变量名，汇总效应只列出起点和终点。
+   */
   nodes: string[]
+  /**
+   * Products of coefficients to sum, each given by one-based indices into `edges`.
+   *
+   * 需相加的路径系数乘积。每个乘积用 `edges` 中从 1 开始的路径编号表示。
+   */
   products: number[][]
 }
+
+/**
+ * Validate the model and enumerate paths and effects without fitting data.
+ * `params` uses zero-based indices into `names` for variables and `edges` for paths.
+ *
+ * 检查模型设定并列出路径与效应，无需拟合数据。
+ * `params` 中的变量和路径分别按 `names` 和 `edges` 的顺序从 0 开始编号。
+ */
 export function structuralModel({
   factors = [],
   equations,

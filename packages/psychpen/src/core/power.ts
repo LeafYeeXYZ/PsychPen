@@ -4,22 +4,91 @@ import { p2t } from './distribution/t.ts'
 import { z2p } from './distribution/z.ts'
 import type { Checkpoint } from './qr.ts'
 
+/**
+ * Study design and inputs for calculating sample size, power or sensitivity.
+ *
+ * 计算样本量、检验力或灵敏度所需的研究设计和参数。
+ */
 export interface PowerOptions {
+  /**
+   * Independent, paired or one-sample t test, Pearson correlation, one-way ANOVA or multiple regression.
+   *
+   * 独立样本、配对样本或单样本 t 检验、Pearson 相关、单因素方差分析或多元回归。
+   */
   kind: 'independent' | 'paired' | 'one' | 'correlation' | 'anova' | 'regression'
+  /**
+   * Solve for minimum sample size, achieved power or minimum detectable effect.
+   *
+   * 选择计算最小样本量、检验力或最小可检出效应量。
+   */
   mode: 'size' | 'power' | 'sensitivity'
+  /**
+   * Significance level, strictly between 0 and 1.
+   *
+   * 显著性水平，须大于 0 且小于 1。
+   */
   alpha: number
+  /**
+   * Required power for size or sensitivity calculations, greater than `alpha` and less than 1.
+   *
+   * 计算样本量或灵敏度时的目标检验力，须大于 `alpha` 且小于 1。
+   */
   target?: number
+  /**
+   * Positive effect size for sample size or power calculations.
+   * Use d for t tests, |r| for correlation, f for ANOVA and f² for regression.
+   *
+   * 计算样本量或检验力时，效应量取正值。t 检验用 d，相关分析用 |r|，方差分析用 f，回归分析用 f²。
+   */
   effect?: number
+  /**
+   * Sample size for power or sensitivity calculations. Use the count per group for independent t tests and ANOVA.
+   *
+   * 计算检验力或灵敏度时的样本量。独立样本 t 检验和方差分析按每组人数填写。
+   */
   number?: number
+  /**
+   * Number of equal-sized groups for one-way ANOVA, from 2 to 100.
+   *
+   * 单因素方差分析的组数，取 2 至 100，假定各组样本量相等。
+   */
   groups?: number
+  /**
+   * Number of added predictors tested jointly in regression, from 1 to `predictors`.
+   *
+   * 回归中联合检验的新增预测变量数，取 1 至 `predictors`。
+   */
   tested?: number
+  /**
+   * Total predictors in the full regression model, excluding the intercept, from 1 to 500.
+   *
+   * 完整回归模型中的预测变量总数，不含截距，取 1 至 500。
+   */
   predictors?: number
+  /**
+   * Two-sided (default) or one-sided alternative for t tests and correlations.
+   *
+   * t 检验和相关检验的备择假设，默认双侧，也可选单侧。
+   */
   alternative?: 'two' | 'one'
+  /**
+   * Expected attrition as a percentage from 0 (default) to under 100. Used only in size mode.
+   *
+   * 预计流失率，仅估算样本量时使用。按百分数填写，取值不低于 0（默认）且小于 100。
+   */
   loss?: number
 }
+
 const integer = (v: number | undefined, min: number, max: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
 
+/**
+ * Solve for sample size (`n`), power (`p`) or effect size (`e`). The search awaits `pause` between steps.
+ * For independent t tests and ANOVA, sample and recruitment counts are per group.
+ *
+ * 求解样本量（`n`）、检验力（`p`）或效应量（`e`）。搜索过程中会调用 `pause` 并等待其完成。
+ * 独立样本 t 检验和方差分析的样本量与招募人数均按每组计算。
+ */
 export async function calculatePower(v: PowerOptions, pause: Checkpoint) {
   const { kind, mode, alpha, target, number, effect, groups, tested, predictors } = v
   if (

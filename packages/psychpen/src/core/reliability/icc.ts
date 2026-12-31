@@ -5,9 +5,15 @@ import { MIN_NORMAL, squareUnit } from '../moments.ts'
 
 /**
  * Compute the six Shrout–Fleiss intraclass correlations with 95% confidence intervals.
+ *
  * 计算 Shrout–Fleiss 的六种组内相关系数及其 95% 置信区间。
- * @param columns - One column per rater, with subjects in the same order. 每名评分者一列，评分对象顺序一致。
+ *
+ * @param columns - One column per rater, with subjects in the same order.
+ *
+ * 每名评分者一列，评分对象顺序一致。
+ *
  * @returns Models 1–3 for single ratings, then models 1–3 for mean ratings.
+ *
  * 先返回单次评分的模型 1 至 3，再返回平均评分的模型 1 至 3。
  */
 export function intraclass(columns: number[][]) {

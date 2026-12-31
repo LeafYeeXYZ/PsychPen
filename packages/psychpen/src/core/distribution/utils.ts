@@ -7,6 +7,7 @@ const GAMMA_C = [
 
 /**
  * Finds a positive quantile. `below(x)` must be true exactly when `x` is below the target.
+ *
  * 求正分位数。`below(x)` 应当且仅当 `x` 小于目标分位数时返回真。
  */
 export function positiveQuantile(high: number, below: (x: number) => boolean) {
@@ -76,6 +77,7 @@ export function gammaWeight(shape: number, x: number) {
 
 /**
  * Returns the regularized incomplete gamma function for the selected tail.
+ *
  * 根据指定的尾部返回正则化不完全伽马函数的上侧或下侧值。
  */
 export function regularizedGamma(shape: number, x: number, tail: 'lower' | 'upper'): number {

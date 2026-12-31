@@ -1,16 +1,40 @@
 import { tx } from '../../locale.ts'
 import { inferT, sampleStats, type Alternative } from './inference.ts'
 
-/** Paired t-test on differences `a[i] − b[i]`. 对差值 `a[i] − b[i]` 进行配对样本 t 检验。 */
+/**
+ * Paired t-test on differences `a[i] − b[i]`.
+ *
+ * 对差值 `a[i] − b[i]` 进行配对样本 t 检验。
+ */
 export class PeerSampleTTest {
   /**
-   * @param a - First measurement for each of at least two pairs. 每对观测的第一个值，至少两对。
-   * @param b - Second measurements in matching order. 每对观测的第二个值，顺序与 `a` 一致。
-   * @param alternative - Test direction relative to `mu` (default `two.sided`). 相对于 `mu` 的检验方向，默认双侧。
-   * @param mu - Hypothesized mean paired difference (default 0). 原假设下的配对差值均值，默认为 0。
+   * Test the mean of paired differences against `mu`.
+   *
+   * 检验配对差值的均值是否等于 `mu`。
+   *
+   * @param a - First measurement for each of at least two pairs.
+   *
+   * 每对观测的第一个值，至少两对。
+   *
+   * @param b - Second measurements in matching order.
+   *
+   * 每对观测的第二个值，顺序与 `a` 一致。
+   *
+   * @param alternative - Test direction relative to `mu` (default `two.sided`).
+   *
+   * 相对于 `mu` 的检验方向，默认双侧。
+   *
+   * @param mu - Hypothesized mean paired difference (default 0).
+   *
+   * 原假设下的配对差值均值，默认为 0。
+   *
    * @param alpha - Significance level in (0, 1) for the confidence interval (default 0.05).
-   *   计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
-   * @throws If the arrays differ in length or all paired differences are equal. 两数组长度不等或配对差值全相等时抛出异常。
+   *
+   * 计算置信区间所用的显著性水平，取值在 (0, 1) 内，默认为 0.05。
+   *
+   * @throws If the arrays differ in length or all paired differences are equal.
+   *
+   * 两数组长度不等或配对差值全相等时抛出异常。
    */
   constructor(
     a: number[],
@@ -67,39 +91,97 @@ export class PeerSampleTTest {
   }
   /**
    * Confidence interval for the mean difference (A − B) at level `1 − alpha`.
+   *
    * 均值差（A − B）的置信区间，置信水平为 `1 − alpha`。
    */
   ci: [number, number]
-  /** Significance level for the confidence interval. 计算置信区间所用的显著性水平。 */
+  /**
+   * Significance level for the confidence interval.
+   *
+   * 计算置信区间所用的显著性水平。
+   */
   alpha: number
-  /** Effect size R² = t² / (t² + df). 效应量 R² = t² / (t² + df)。 */
+  /**
+   * Effect size R² = t² / (t² + df).
+   *
+   * 效应量 R² = t² / (t² + df)。
+   */
   r2: number
-  /** Hypothesized mean difference (A − B). 原假设下的均值差（A − B）。 */
+  /**
+   * Hypothesized mean difference (A − B).
+   *
+   * 原假设下的均值差（A − B）。
+   */
   mu: number
-  /** True for a two-sided test. 双侧检验时为真。 */
+  /**
+   * True for a two-sided test.
+   *
+   * 双侧检验时为真。
+   */
   twoside: boolean
-  /** Sample mean of A. A 的样本均值。 */
+  /**
+   * Sample mean of A.
+   *
+   * A 的样本均值。
+   */
   meanA: number
-  /** Sample mean of B. B 的样本均值。 */
+  /**
+   * Sample mean of B.
+   *
+   * B 的样本均值。
+   */
   meanB: number
-  /** Mean of the paired differences (A − B). 配对差值（A − B）的均值。 */
+  /**
+   * Mean of the paired differences (A − B).
+   *
+   * 配对差值（A − B）的均值。
+   */
   meanDiff: number
-  /** Sample standard deviation of A. A 的样本标准差。 */
+  /**
+   * Sample standard deviation of A.
+   *
+   * A 的样本标准差。
+   */
   stdA: number
-  /** Sample standard deviation of B. B 的样本标准差。 */
+  /**
+   * Sample standard deviation of B.
+   *
+   * B 的样本标准差。
+   */
   stdB: number
-  /** Sample standard deviation of the paired differences. 配对差值的样本标准差。 */
+  /**
+   * Sample standard deviation of the paired differences.
+   *
+   * 配对差值的样本标准差。
+   */
   stdDiff: number
-  /** Degrees of freedom for the t-test. t 检验的自由度。 */
+  /**
+   * Degrees of freedom for the t-test.
+   *
+   * t 检验的自由度。
+   */
   df: number
-  /** Standard error of the mean paired difference. 配对差值均值的标准误。 */
+  /**
+   * Standard error of the mean paired difference.
+   *
+   * 配对差值均值的标准误。
+   */
   sem: number
-  /** Signed t statistic. 带符号的 t 统计量。 */
+  /**
+   * Signed t statistic.
+   *
+   * 带符号的 t 统计量。
+   */
   t: number
-  /** p-value for the specified alternative. 与检验方向对应的 p 值。 */
+  /**
+   * p-value for the specified alternative.
+   *
+   * 与检验方向对应的 p 值。
+   */
   p: number
   /**
    * Cohen’s d for paired samples, `(meanDiff − mu) / stdDiff`.
+   *
    * 配对样本效应量 Cohen’s d 为 `(meanDiff − mu) / stdDiff`。
    */
   cohenD: number

@@ -1,7 +1,27 @@
-export * from './associationShortcuts.ts'
-export * from './core/correlation/kendall.ts'
-export * from './core/correlation/pearson.ts'
-export * from './core/correlation/partial.ts'
+/**
+ * Measure linear and rank associations, adjust for covariates and compare independent correlations.
+ *
+ * 衡量线性相关和秩相关，控制协变量或比较独立组的相关系数。
+ *
+ * @module correlation
+ */
+
+export {
+  pointBiserial,
+  phiCorrelation,
+  kendallW,
+  type PointBiserialResult,
+  type PhiCorrelationResult,
+  type KendallWResult,
+} from './associationShortcuts.ts'
+export {
+  kendallSample,
+  kendallRanks,
+  kendall,
+  type KendallResult,
+} from './core/correlation/kendall.ts'
+export { pearsonSample, PearsonCorrTest } from './core/correlation/pearson.ts'
+export { unitResidual } from './core/correlation/partial.ts'
 
 import { sp } from './core/base.ts'
 import { unitResidual } from './core/correlation/partial.ts'
@@ -40,6 +60,7 @@ export function spearman(x: number[], y: number[]) {
 
 /**
  * Test partial correlation using unit-length residuals from the same set of controls.
+ *
  * 用剔除相同控制变量后归一化为单位长度的残差向量检验偏相关。
  */
 export function partialTest(first: Float64Array, second: Float64Array, df: number) {

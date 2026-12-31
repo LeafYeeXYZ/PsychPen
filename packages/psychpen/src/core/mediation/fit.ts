@@ -4,8 +4,39 @@ import { isNegligibleSS } from '../center.ts'
 import { t2p } from '../distribution/index.ts'
 import { reflect, solveUpper } from '../qr.ts'
 
-export type Bootstrap = { columns: Float64Array[]; B: number; seed: number }
-/** @inline */
+/**
+ * Input columns and resampling settings for conditional indirect effects.
+ *
+ * 估计条件间接效应所用的数据列与重抽样设置。
+ */
+export type Bootstrap = {
+  /**
+   * Aligned columns in order of X, mediator M, outcome Y, moderator W and optional controls.
+   *
+   * 按 X、中介变量 M、因变量 Y、调节变量 W 和可选控制变量的顺序传入各列，行须对齐。
+   */
+  columns: Float64Array[]
+  /**
+   * Number of bootstrap draws. At least 90% must yield valid estimates.
+   *
+   * 重抽样次数。至少 90% 的样本须能得到有效估计。
+   */
+  B: number
+  /**
+   * Random seed for resampling rows.
+   *
+   * 按行重抽样的随机种子。
+   */
+  seed: number
+}
+
+/**
+ * Report progress as the number of completed draws and the target count.
+ *
+ * 报告已完成的重抽样次数和目标次数。
+ *
+ * @inline
+ */
 export type Progress = (step: number, total: number) => void
 
 // Shift before centering to preserve small differences on a large baseline.

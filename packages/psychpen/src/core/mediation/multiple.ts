@@ -3,16 +3,80 @@ import { isNegligibleSS } from '../center.ts'
 import { type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
 
+/**
+ * Grouped data, path indices and bootstrap settings for multiple mediation.
+ *
+ * 多重中介分析的分组数据、路径索引和重抽样设置。
+ */
 export interface MultipleJob {
+  /**
+   * One set of aligned columns per group, ordered as X, mediators, Y and optional controls.
+   *
+   * 每组提供一套按行对齐的数据列，依次为 X、各中介变量、Y 和可选的控制变量。
+   */
   groups: Float64Array[][]
+  /**
+   * Pairs of predictor and outcome column indices from `mediationPaths`, starting at zero.
+   *
+   * 由 `mediationPaths` 返回的预测变量与因变量列索引对，索引从 0 开始。
+   */
   edges: [number, number][]
+  /**
+   * Indices into `edges` for each indirect path, ordered from X to Y.
+   *
+   * 每条间接路径在 `edges` 中对应的索引，按从 X 到 Y 的顺序排列。
+   */
   pathIndex: number[][]
+  /**
+   * Number of mediators in each group.
+   *
+   * 各组的中介变量个数。
+   */
   nM: number
+  /**
+   * Use `true` for serial mediation in column order and `false` for parallel mediation.
+   *
+   * 设为 `true` 时按列顺序拟合链式中介模型，设为 `false` 时拟合平行中介模型。
+   */
   serial: boolean
+  /**
+   * Required valid resamples per group. Each group allows up to `2 * B` attempts.
+   *
+   * 每组所需的有效重抽样次数。每组最多尝试 `2 * B` 次。
+   */
   B: number
+  /**
+   * Random seed for resampling groups in input order.
+   *
+   * 按输入顺序在各组内重抽样时使用的随机种子。
+   */
   seed: number
 }
 
+/**
+ * Fit a parallel or serial mediation model per group and bootstrap differences between groups.
+ * `estimates` lists path coefficients, specific indirect effects, the total indirect effect,
+ * the direct effect and the total effect. Each row gives the estimate, bootstrap SE, bounds of
+ * the 95% percentile interval and standardized estimate.
+ *
+ * 分组拟合平行或链式中介模型，用重抽样估计组间差异的置信区间。
+ * `estimates` 依次列出路径系数、各条路径的间接效应、总间接效应、直接效应和总效应。
+ * 每行依次为估计值、重抽样标准误、95% 百分位置信区间的下限与上限、标准化估计值。
+ *
+ * @param job - Grouped columns and matching path indices from `mediationPaths`.
+ *
+ * 分组数据列及由 `mediationPaths` 生成的对应路径索引。
+ *
+ * @param progress - Receives the number of valid resamples so far and the target across all groups.
+ *
+ * 接收各组合计的有效重抽样次数和目标总次数。
+ *
+ * @returns For `i < j`, `differences[j][i]` gives unstandardized effects in group i minus those in group j,
+ * excluding path coefficients. `attempts` counts resampling attempts per group.
+ *
+ * 当 `i < j` 时，`differences[j][i]` 给出第 i 组减去第 j 组的非标准化效应差，不含路径系数。
+ * `attempts` 记录每组尝试重抽样的次数。
+ */
 export function multiple(
   { groups, edges, pathIndex, nM, serial, B, seed }: MultipleJob,
   progress?: Progress,

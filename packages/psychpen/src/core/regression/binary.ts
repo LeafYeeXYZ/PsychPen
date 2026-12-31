@@ -28,6 +28,18 @@ function factorColumn(
   return true
 }
 
+/**
+ * Fit a binary logistic model with events coded as 1 and controls as 0.
+ * Supply quantitative predictors first, then dummy variables, without an intercept.
+ * Set `numeric` to the number of quantitative predictors.
+ * `prediction.prob` gives the event probability and 95% confidence limits at the predictor means
+ * with all dummy variables set to zero. The fit awaits `pause` periodically.
+ *
+ * 拟合二元逻辑回归，事件记为 1，对照记为 0。先传入数值预测变量，再传入哑变量，省略截距列。
+ * 用 `numeric` 指定数值预测变量的列数。
+ * 数值预测变量取均值、哑变量均取零时，`prediction.prob` 依次给出事件概率及其 95% 置信区间上下限。
+ * 拟合过程中会定期调用 `pause` 并等待其完成。
+ */
 export async function binaryLogit(
   y: number[],
   predictors: number[][],

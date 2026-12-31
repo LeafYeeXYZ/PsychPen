@@ -121,8 +121,16 @@ export function signTest(
   }
 }
 
-/** Exact event proportion, p-value and interval. 目标事件比例、精确 p 值和置信区间。 */
+/**
+ * Exact event proportion, p-value and interval.
+ *
+ * 目标事件比例、精确 p 值和置信区间。
+ */
 export type BinomialTestResult = ReturnType<typeof binomialTest>
 
-/** Sign counts and the test on nonzero differences. 符号计数与非零差值的检验结果。 */
+/**
+ * Sign counts and the test on nonzero differences.
+ *
+ * 符号计数与非零差值的检验结果。
+ */
 export type SignTestResult = ReturnType<typeof signTest>

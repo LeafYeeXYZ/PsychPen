@@ -1,9 +1,29 @@
-export * from './core/latent/index.ts'
+/**
+ * Specify and fit confirmatory factor models, path models and structural equation models.
+ *
+ * 设定并拟合验证性因素模型、路径模型和结构方程模型。
+ *
+ * @module sem
+ */
+
+export {
+  latentModel,
+  acceleratedOrdinal,
+  type CfaInput,
+  type SemInput,
+  type LatentInput,
+  type CfaResult,
+  type SemResult,
+} from './core/latent/index.ts'
 export type { Edge, Estimator } from './core/latent/data.ts'
 
-export * from './core/latent/prepare.ts'
-export * from './core/latent/columns.ts'
-export * from './core/latent/structural.ts'
+export {
+  prepareCfa,
+  prepareSem,
+  invarianceLevels,
+  type CfaPreparationOptions,
+} from './core/latent/prepare.ts'
+export { structuralModel, type StructuralOptions } from './core/latent/structural.ts'
 
 import type { Observation } from './core/groups.ts'
 import type { Estimator } from './core/latent/data.ts'
@@ -17,36 +37,116 @@ import {
 import { tx } from './locale.ts'
 
 /**
- * Map each factor to its indicator column names, listing the marker first.
- * 将每个因子映射到指标列名列表，标记指标排在首位。
+ * List the indicator columns for each factor. If a marker sets the scale, list it first.
+ *
+ * 每个因子对应一组指标列名。用标记指标定标时，将其排在首位。
  */
 export type Factors = Readonly<Record<string, readonly string[]>>
+
+/**
+ * Estimation and data handling shared by CFA and SEM.
+ *
+ * CFA 与 SEM 共用的估计方法和数据处理设置。
+ */
 interface ModelOptions {
+  /**
+   * Use ML or MLR (default) for continuous indicators and WLSMV for ordinal indicators.
+   *
+   * 连续指标使用 ML 或 MLR（默认），有序指标使用 WLSMV。
+   */
   estimator?: Estimator
+  /**
+   * Delete incomplete rows by default. With ML or MLR, choose `fiml` to use partially observed rows.
+   *
+   * 默认整行删除缺失记录。使用 ML 或 MLR 时，可选 `fiml` 以利用部分缺失的记录。
+   */
   missing?: 'listwise' | 'fiml'
+  /**
+   * Grouping column name for multigroup analysis. Rows without a group label are excluded.
+   *
+   * 多组分析的分组列名。缺少组别标签的记录不参与分析。
+   */
   group?: string
+  /**
+   * Receive progress messages during model fitting.
+   *
+   * 拟合模型时接收进度提示。
+   */
   onProgress?: (message: string) => void
 }
 
+/**
+ * Measurement model, comparison model and invariance tests for confirmatory factor analysis.
+ *
+ * 验证性因素分析的测量模型、竞争模型和等价性检验设置。
+ */
 export interface CFAOptions extends ModelOptions {
+  /**
+   * Assign at least three items for a single factor or at least two per factor for multiple factors.
+   *
+   * 单因子模型至少指定三道题，多因子模型每个因子至少指定两道题。
+   */
   factors: Factors
+  /**
+   * Also fit a one-factor model for comparison when the specified model has multiple factors. Defaults to false.
+   *
+   * 指定多个因子时，另拟合单因子模型以供比较。默认关闭。
+   */
   compare?: boolean
   /**
-   * Estimate item intercepts. Defaults to false for single-group ML/MLR with listwise deletion.
-   * Multigroup ML/MLR and FIML require a mean structure. Omit this option for WLSMV.
-   * 估计题项截距。单组 ML/MLR 采用整行删除时默认关闭。多组 ML/MLR 和 FIML 必须包含均值结构。使用 WLSMV 时省略此项。
+   * Estimate item intercepts. Off by default for single-group ML or MLR with listwise deletion.
+   * Multigroup ML or MLR and FIML require a mean structure. Omit this option for WLSMV.
+   *
+   * 估计题项截距。单组 ML 或 MLR 采用整行删除时默认关闭。
+   * 多组 ML 或 MLR 和使用 FIML 的模型须包含均值结构。使用 WLSMV 时省略此项。
    */
   meanStructure?: boolean
+  /**
+   * Highest invariance level to test across groups. Defaults to strict invariance.
+   *
+   * 组间测量等价性检验的最高层级，默认为严格等价。
+   */
   invariance?: CfaPreparationOptions['invariance']
 }
+
+/**
+ * Measurement and structural equations, residual covariances and bootstrap settings.
+ *
+ * 测量方程、结构方程、残差协方差与重抽样设置。
+ */
 export interface SEMOptions extends ModelOptions {
+  /**
+   * Assign at least two indicators per latent variable. Omit for observed-variable path analysis.
+   *
+   * 每个潜变量至少指定两个指标。仅用观测变量做路径分析时省略。
+   */
   factors?: Factors
-  /** Map each outcome to its predictors. 将每个因变量映射到其预测变量列表。 */
+  /**
+   * List the predictors for each outcome. Use latent variable names in place of their indicators.
+   *
+   * 为每个因变量列出预测变量。涉及潜变量时填写潜变量名，不填其测量指标。
+   */
   equations: Readonly<Record<string, readonly string[]>>
+  /**
+   * Pairs of indicators or endogenous variables whose residuals may covary. Exogenous variables covary by default.
+   *
+   * 指定允许残差相关的指标或内生变量对。外生变量间默认允许相关。
+   */
   covariances?: readonly (readonly [string, string])[]
+  /**
+   * Use 100–10,000 resamples with ML for bootstrap intervals. The default of 0 disables resampling.
+   *
+   * 使用 ML 估计时可重抽样 100 至 10,000 次以计算置信区间。默认值为 0，表示不重抽样。
+   */
   bootstrap?: number
+  /**
+   * Integer random seed from 0 to 2,147,483,647. Defaults to 2026.
+   *
+   * 随机种子，取 0 至 2,147,483,647 之间的整数，默认为 2026。
+   */
   seed?: number
 }
+
 function factorList(factors: Factors) {
   return Object.entries(factors).map(([name, items]) => ({ name, items: [...items] }))
 }

@@ -31,6 +31,13 @@ function contrasts(predictions: Prediction[], mse: number, df: number, critical:
   return pairs
 }
 
+/**
+ * Fit ANCOVA with group codes from 0 to `k − 1`. Align each covariate column with `y`.
+ * Adjusted means use the overall covariate means. The fit awaits `pause` between steps.
+ *
+ * 用从 0 到 `k − 1` 的组别编码拟合协方差分析模型。各协变量列须与 `y` 按行对齐。
+ * 校正均值按各协变量的全样本均值计算。拟合过程中会在步骤之间等待 `pause` 完成。
+ */
 export async function ancova(
   codes: number[],
   k: number,

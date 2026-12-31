@@ -4,11 +4,21 @@ import { integerCounts } from './frequency.ts'
 
 /**
  * Partition the sample into k nonempty groups that minimize the within-group sum of squares.
+ *
  * 将样本分成 k 个非空组，使组内离差平方和最小。
- * @param values - Finite observations, possibly repeated. 有限观测值，允许重复。
- * @param k - Integer from 1 to the number of distinct values. 整数，最小为 1，最大为不同取值的个数。
+ *
+ * @param values - Finite observations, possibly repeated.
+ *
+ * 有限观测值，允许重复。
+ *
+ * @param k - Integer from 1 to the number of distinct values.
+ *
+ * 整数，最小为 1，最大为不同取值的个数。
+ *
  * @returns Labels in input order, numbered from 0 to k − 1 by increasing group mean. Ties stay together.
+ *
  * 按输入顺序返回组别标签，按组均值从小到大编号为 0 至 k − 1。相同值归入同一组。
+ *
  * @since 3.25.0
  */
 export function kmeans1d(values: readonly number[], k: number): number[] {

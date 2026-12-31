@@ -39,7 +39,20 @@ export function coefficients(fit: ModelFit, { scale, p }: Data, cfa: boolean) {
       }
     }
   }
-  return { loadings, covariances }
+  return {
+    /**
+     * Each row gives the group, factor, indicator, loading, standard error, z, p and standardized loading.
+     *
+     * 每行依次给出组别、因子、指标、载荷、标准误、z 值、p 值和标准化载荷。
+     */
+    loadings,
+    /**
+     * Each SEM row gives the group, two variable indices, covariance, standard error, z, p and correlation.
+     *
+     * SEM 结果每行依次给出组别、两个变量编号、协方差、标准误、z 值、p 值和相关系数。
+     */
+    covariances,
+  }
 }
 
 export function measurementQuality(
@@ -79,7 +92,22 @@ export function measurementQuality(
         htmt.push([g + 1, a + 1, b + 1, denom > 0 ? sum / denom : NaN])
       }
   }
-  return { quality, htmt }
+  return {
+    /**
+     * For a proper solution, each row gives the group, factor, composite reliability, average variance
+     * extracted and a flag equal to 1 if any loading is negative.
+     *
+     * 得到恰当解时，每行依次给出组别、因子、组合信度、平均方差提取量和负载荷标记。
+     * 只要该因子有负载荷，标记就为 1。
+     */
+    quality,
+    /**
+     * Each row gives the group, two factor indices and their heterotrait–monotrait ratio.
+     *
+     * 每行依次给出组别、两个因子编号及其异质特质与同质特质相关比率（HTMT）。
+     */
+    htmt,
+  }
 }
 
 export function meanDifferences(fit: ModelFit, data: Data) {
@@ -139,5 +167,31 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
       if (i < group.loadings.length || outcomes.has(i))
         r2.push([g + 1, i + 1, 1 - residual[i][i] / cov[i][i]])
   }
-  return { paths, effects, r2, diff }
+  return {
+    /**
+     * Regression coefficients by group in the order of the input paths.
+     *
+     * 各组的回归系数，按输入路径的顺序排列。
+     */
+    paths,
+    /**
+     * Indirect and total effects by group in the order of the input effects.
+     *
+     * 各组的间接效应和总效应，按输入效应的顺序排列。
+     */
+    effects,
+    /**
+     * Each row gives the group, variable index and R² for an indicator or outcome.
+     *
+     * 每行依次给出组别、变量编号和该指标或因变量的 R²。
+     */
+    r2,
+    /**
+     * Each row gives the group, path, coefficient difference from the first group, standard error,
+     * z, p and 95% confidence limits.
+     *
+     * 每行依次给出组别、路径、相对首组的系数差、标准误、z 值、p 值和 95% 置信区间上下限。
+     */
+    diff,
+  }
 }

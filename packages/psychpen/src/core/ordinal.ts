@@ -80,6 +80,7 @@ export function jointDensity(x: number, y: number, rho: number) {
 
 /**
  * Return cell probabilities and their derivatives with respect to ρ for two sets of finite thresholds.
+ *
  * 根据两组有限阈值，返回各单元格的概率及其对 ρ 的导数。
  */
 export function cells(x: number[], y: number[], rho: number) {

@@ -207,9 +207,16 @@ function mixture(k: number, df: number) {
 
 /**
  * Returns the upper-tail probability function and 95th percentile function for the studentized range.
+ *
  * 返回学生化极差分布的右尾概率函数和第 95 百分位数计算函数。
- * @param k - Number of groups, at least 2. 组数，至少为 2。
- * @param df - Degrees of freedom, at least 2. 自由度，至少为 2。
+ *
+ * @param k - Number of groups, at least 2.
+ *
+ * 组数，至少为 2。
+ *
+ * @param df - Degrees of freedom, at least 2.
+ *
+ * 自由度，至少为 2。
  */
 export function studentizedRange(k: number, df: number) {
   const valid = Number.isSafeInteger(k) && k >= 2 && df >= 2

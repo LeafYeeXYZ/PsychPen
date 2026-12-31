@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { Application, Comment } from 'typedoc'
+import { Application, Comment, ReflectionKind as Kind } from 'typedoc'
 
 import { articleSource } from './guides.mjs'
 import {
@@ -29,6 +29,44 @@ function revision() {
   } catch {
     return 'main'
   }
+}
+
+function checkComments(project) {
+  const errors = []
+  function check(member, parts, tag = '') {
+    const paragraphs = Comment.combineDisplayParts(parts ?? [])
+      .trim()
+      .split(/\n\s*\n/)
+    const [english, ...chinese] = paragraphs
+    if (
+      !/[a-z]/i.test(english) ||
+      /\p{Script=Han}/u.test(english) ||
+      !chinese.length ||
+      chinese.some((p) => !/\p{Script=Han}/u.test(p))
+    )
+      errors.push(member.getFullName() + tag)
+  }
+
+  for (const member of project.getReflectionsByKind(Kind.All)) {
+    // Re-exports share their target's comment. Each overload has its own signature.
+    if (member.kindOf(Kind.Reference | Kind.SignatureContainer)) continue
+    if (member.kindOf(Kind.SomeSignature) && member.parent.kindOf(Kind.TypeLiteral)) continue
+    if (member.kindOf(Kind.Property)) {
+      let owner = member.parent
+      while (owner.kindOf(Kind.TypeLiteral | Kind.Property)) owner = owner.parent
+      // Inferred return objects are described by the function that produces them.
+      if (owner.kindOf(Kind.SomeSignature) && !member.comment) continue
+    }
+    if (member.kindOf(Kind.SomeExport | Kind.SomeSignature | Kind.Property) || member.comment)
+      check(member, member.comment?.summary)
+    for (const { tag, content } of member.comment?.blockTags ?? []) {
+      if (tag === '@returns' || tag === '@throws') check(member, content, ' ' + tag)
+    }
+  }
+  if (errors.length)
+    throw new Error(
+      'Expected separate English and Chinese paragraphs in JSDoc:\n' + errors.join('\n'),
+    )
 }
 
 // Link the function names in the tables to the routes actually emitted by TypeDoc.
@@ -88,11 +126,13 @@ export async function reference(out, lang) {
     },
     customCss: join(tools, 'reference.css'),
     excludePrivate: true,
+    excludeProtected: true,
     groupReferencesByType: true,
     hideGenerator: false,
   })
   const project = await app.convert()
   if (!project) throw new Error('TypeDoc conversion failed')
+  checkComments(project)
   const introduction = articleSource(contentDir(lang) + '/api.md')
     .replace(/^# .+\n+/, '')
     .replaceAll(site + path, path)

@@ -48,6 +48,11 @@ export function welchAnova(samples: number[][]) {
 
   // Pair-specific degrees of freedom share a critical value only for a fixed group count.
   const critical = new Map<number, number>()
+  /**
+   * Compare groups by zero-based index. The difference and its 95% interval use mean `i` minus mean `j`.
+   *
+   * 按从 0 开始的组索引做两两比较。均值差及其 95% 置信区间均按第 `i` 组减第 `j` 组计算。
+   */
   function compare(i: number, j: number) {
     const a = groups[i],
       b = groups[j]

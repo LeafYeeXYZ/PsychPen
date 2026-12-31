@@ -4,6 +4,7 @@ import { ibeta } from '../distribution/utils.ts'
 
 /**
  * McNemar’s test for discordant counts `b` and `c`. Returns `null` if both are zero.
+ *
  * 对两种方向的不一致配对数 `b` 和 `c` 做 McNemar 检验。两者均为零时返回 `null`。
  */
 export function mcnemar(b: number, c: number) {

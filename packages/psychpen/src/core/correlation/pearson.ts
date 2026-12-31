@@ -5,6 +5,7 @@ import { centeredProduct, columnStats, MIN_NORMAL } from '../moments.ts'
 
 /**
  * Cache column statistics for correlations on the same complete cases in the same order.
+ *
  * 仅当各列使用相同的完整观测且顺序一致时，才可复用列统计量。
  */
 export function pearsonSample(values: number[]) {
@@ -12,16 +13,67 @@ export function pearsonSample(values: number[]) {
   return { values, center, squares, offset }
 }
 
-/** @inline */
-type Sample = number[] | { values: number[]; center: number; squares: number; offset?: number }
+/**
+ * Raw observations or column statistics cached by `pearsonSample`.
+ *
+ * 原始观测值或 `pearsonSample` 缓存的列统计量。
+ *
+ * @inline
+ */
+type Sample =
+  | number[]
+  | {
+      /**
+       * Original observations in matching row order.
+       *
+       * 按配对顺序排列的原始观测值。
+       */
+      values: number[]
+      /**
+       * Arithmetic mean of the column.
+       *
+       * 该列的算术平均值。
+       */
+      center: number
+      /**
+       * Sum of squared deviations from the column mean.
+       *
+       * 该列观测值相对均值的离差平方和。
+       */
+      squares: number
+      /**
+       * Mean of the differences from the first observation.
+       *
+       * 各观测值减去首个观测值后所得差值的均值。
+       */
+      offset?: number
+    }
 
-/** Two-sided test of zero Pearson correlation. 检验总体 Pearson 相关系数是否为零（双侧）。 */
+/**
+ * Two-sided test of zero Pearson correlation.
+ *
+ * 检验总体 Pearson 相关系数是否为零（双侧）。
+ */
 export class PearsonCorrTest {
   /**
-   * @param x - First variable or its cached sample. 第一个变量或其缓存样本。
-   * @param y - Second variable in the same row order, raw or cached. 行序一致的第二个变量或其缓存样本。
-   * @param alpha - Significance level for the interval only. 显著性水平，仅用于计算置信区间。
+   * Test for zero correlation and estimate a Fisher interval for four or more pairs.
+   *
+   * 检验总体相关系数是否为零，有四对及以上观测时估计 Fisher 置信区间。
+   *
+   * @param x - First variable or its cached sample.
+   *
+   * 第一个变量或其缓存样本。
+   *
+   * @param y - Second variable in the same row order, raw or cached.
+   *
+   * 行序一致的第二个变量或其缓存样本。
+   *
+   * @param alpha - Significance level for the interval only.
+   *
+   * 显著性水平，仅用于计算置信区间。
+   *
    * @throws If lengths differ, fewer than three pairs remain, or either variable is constant.
+   *
    * 两列长度不同、完整观测不足三对或任一变量为常量时抛出错误。
    */
   constructor(x: Sample, y: Sample, alpha = 0.05) {
@@ -72,21 +124,46 @@ export class PearsonCorrTest {
     const delta = -p2z(alpha / 2) / Math.sqrt(n - 3)
     this.ci = [Math.tanh(fisherZ - delta), Math.tanh(fisherZ + delta)]
   }
-  /** Pearson correlation coefficient. Pearson 相关系数。 */
+  /**
+   * Pearson correlation coefficient.
+   *
+   * Pearson 相关系数。
+   */
   r: number
-  /** t statistic for zero correlation. 零相关检验的 t 统计量。 */
+  /**
+   * t statistic for zero correlation.
+   *
+   * 零相关检验的 t 统计量。
+   */
   t: number
-  /** Two-sided p-value. 双侧 p 值。 */
+  /**
+   * Two-sided p-value.
+   *
+   * 双侧 p 值。
+   */
   p: number
   /**
    * Fisher confidence interval for the correlation, undefined for three pairs.
+   *
    * 基于 Fisher 变换的相关系数置信区间。仅有三对观测时为 `undefined`。
    */
   ci: [number, number] | undefined
-  /** Significance level for the interval. 计算置信区间所用的显著性水平。 */
+  /**
+   * Significance level for the interval.
+   *
+   * 计算置信区间所用的显著性水平。
+   */
   alpha: number
-  /** Degrees of freedom (n − 2). 自由度（n − 2）。 */
+  /**
+   * Degrees of freedom (n − 2).
+   *
+   * 自由度（n − 2）。
+   */
   df: number
-  /** Squared Pearson correlation. Pearson 相关系数的平方。 */
+  /**
+   * Squared Pearson correlation.
+   *
+   * Pearson 相关系数的平方。
+   */
   r2: number
 }

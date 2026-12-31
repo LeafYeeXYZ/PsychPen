@@ -15,6 +15,7 @@ type Options = {
 
 /**
  * Minimize by BFGS with backtracking. Hold parameters at their bounds when descent points outward.
+ *
  * 用带回溯线搜索的 BFGS 法求极小值。若下降方向指向可行域外，则固定相应的边界参数。
  */
 export function minimize(
@@ -92,6 +93,7 @@ export function minimize(
 
 /**
  * Find a minimizer on a bounded interval using Brent’s method.
+ *
  * 用 Brent 法在有界区间内求极小值点。
  */
 export function bounded(f: (x: number) => number, low: number, high: number, tolerance = 1e-9) {

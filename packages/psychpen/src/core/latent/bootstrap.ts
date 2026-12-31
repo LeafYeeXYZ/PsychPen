@@ -101,5 +101,20 @@ export function bootstrap(
           ]
         })
       : []
-  return { used, rows }
+  return {
+    /**
+     * Number of bootstrap samples with valid estimates in every group.
+     *
+     * 所有组均得到有效估计的 Bootstrap 样本数。
+     */
+    used,
+    /**
+     * Each row gives the group, term index (paths first), standard error and 95% percentile limits.
+     * Empty if fewer than 90% of samples are usable.
+     *
+     * 每行依次给出组别、参数编号（先路径后效应）、标准误和 95% 百分位置信区间上下限。
+     * 有效样本数不足重抽样次数的 90% 时返回空数组。
+     */
+    rows,
+  }
 }

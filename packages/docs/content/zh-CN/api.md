@@ -2,7 +2,7 @@
 
 # PsychPen API 参考
 
-## 方法
+## 统计方法
 
 ### 描述统计与频数
 
@@ -51,39 +51,6 @@ t 检验和 Z 检验用 `mu` 指定假设的均值或均值差，默认值为 0�
 | `kruskalWallis`     | 比较多个独立组的秩次，每组传入一个数组。                                                       |
 | `friedman`          | 在每名被试内排序，比较不同条件。每个条件传入一列数据。                                         |
 
-```ts
-import { binomialTest, signTest, twoProportionTest, kendall, extendedDescriptives } from 'psychpen'
-import {
-  oneSampleZTest,
-  independentZTest,
-  varianceTest,
-  varianceRatioTest,
-  medianTest,
-  cochranQ,
-  twoSampleKS,
-} from 'psychpen'
-
-const a = [4, 6, 8],
-  b = [3, 5, 6]
-oneSampleZTest(a, 2, { mu: 5 })
-independentZTest(a, b, 2, 3)
-varianceTest(a, 4)
-varianceRatioTest(a, b)
-medianTest([a, b], 'below')
-cochranQ([
-  [1, 0, 1],
-  [0, 1, 1],
-  [1, 0, 0],
-])
-twoSampleKS(a, b)
-
-const summary = extendedDescriptives([1, 2, 2, 5], { percentiles: [10, 90], scores: [2] })
-const association = kendall([1, 2, 2, 4], [1, 3, 2, 4])
-const rates = twoProportionTest([18, 11], [24, 25])
-const passRate = binomialTest(18, 24, 0.6, 'greater')
-const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
-```
-
 ### 方差分析与协方差分析
 
 | 函数                                     | 用法                                                                                              |
@@ -98,27 +65,6 @@ const change = signTest([8, 5, 7, 9], [6, 5, 8, 7])
 | `ancova`（异步）                         | 传入协变量列，得到校正后的各组均值和组间差异检验结果。                                            |
 | `manova`（异步）                         | 对多个因变量做联合检验（`mult`）和逐个检验（`uni`）。加入协变量列可做多元协方差分析。             |
 
-```ts
-import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
-
-const groups = await factorialAnova(scores, { grade, teaching, group })
-const mixed = await factorialRepeatedMeasuresAnova(
-  {
-    within: [
-      { name: 'valence', levels: ['positive', 'negative'] },
-      { name: 'time', levels: ['pre', 'post'] },
-    ],
-    samples: [positivePre, positivePost, negativePre, negativePost],
-    between: { group },
-  },
-  {
-    marginal: ['group', 'time'],
-    simple: { test: ['time'], by: ['group', 'valence'] },
-    correction: 'holm',
-  },
-)
-```
-
 ### 相关分析
 
 | 函数                  | 用法                                                                                              |
@@ -131,19 +77,6 @@ const mixed = await factorialRepeatedMeasuresAnova(
 | `kendall`             | 用至少两对观测计算 Kendall τ-b。无并列且少于 50 对时返回精确双侧 p 值。                           |
 | `partialCorrelation`  | 计算控制一个或多个变量后的偏相关。每个控制变量占一列。                                            |
 | `compareCorrelations` | 用 Fisher z 变换比较两个独立组的相关系数。每组传入两列配对数据，差值为第一组的 r 减去第二组的 r。 |
-
-```ts
-import { pointBiserial, phiCorrelation, kendallW } from 'psychpen/correlation'
-
-const attended = [0, 1, 1, 0]
-pointBiserial([65, 81, 74, 58], attended)
-phiCorrelation(attended, [1, 1, 1, 0])
-kendallW([
-  [6, 9, 8, 7],
-  [7, 10, 9, 7],
-  [5, 9, 7, 6],
-])
-```
 
 ### 回归与混合模型
 
@@ -186,6 +119,12 @@ kendallW([
 | `sem`            | 为每个因变量列出预测变量。只用观测变量做路径分析时，省略 `factors`。                                     |
 | `latentProfiles` | 每个指标一列。`membership` 中的类别从 1 编号，`posterior` 每行按类别顺序列出一名被试归入各类的后验概率。 |
 
+`cfa` 和 `sem` 接收由记录组成的数组，每人一条记录。用 `factors` 列出每个因子对应的题目。两个函数默认采用 MLR 估计，剔除所用变量中有缺失的记录。连续变量采用 ML 或 MLR 时，设 `missing: 'fiml'` 可利用记录中已有的数据。
+
+- 单组 CFA 用每个因子的首题定标。采用 ML 或 MLR 并整行删除缺失记录时，默认只拟合协方差，设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的模型都包含均值结构。
+- 选择 `estimator: 'WLSMV'` 时，模型估计题目阈值，请省略 `meanStructure`。单组 CFA 采用 Delta 参数化，多组 CFA 采用 Theta 参数化，初始模型将各因子的方差固定为 1。SEM 使用 WLSMV 时只支持含潜变量的单组模型，缺失值按整行删除。
+- 在 SEM 结果中，从 `paths` 读取回归路径，从 `effects` 读取间接效应和总效应。要计算 Bootstrap 置信区间，请使用 ML，并把 `bootstrap` 设为 100 至 10,000 之间的整数。默认值为 0，表示不重抽样。用 `kind` 和 `nodes` 匹配各条路径或效应的区间。
+
 ### 检验力与多重检验
 
 | 函数            | 用法                                                                                |
@@ -208,14 +147,6 @@ kendallW([
 | `likertSummary`                     | 计算每个等级的分值、频数、比例和居中后条形的左右端点。可设 2 至 9 个连续整数等级，默认为 1 至 5 分。                                                                                                                                                                                        |
 | `fitTrend`                          | 默认拟合直线（`'linear'`），也可拟合二次曲线（`'polynomial'`）、对数曲线（`'logarithmic'`）或指数曲线（`'exponential'`，以 Y 为权重拟合 log Y）。结果包括系数、坐标原点 `x0` 和 `y0` 及预测函数 `predict`。仅在线性拟合且至少有三个观测值时，`interval` 才给出平均响应的逐点 95% 置信区间。 |
 | `LinearRegressionOne.slopeInterval` | 从 `psychpen/regression` 导入这个类。该方法计算斜率的双侧 t 置信区间，默认 α = .05。完全拟合时返回 `undefined`。                                                                                                                                                                            |
-
-## CFA 和 SEM 的模型选项
-
-`cfa` 和 `sem` 接收由记录组成的数组，每人一条记录。用 `factors` 列出每个因子对应的题目。两个函数默认采用 MLR 估计，剔除所用变量中有缺失的记录。连续变量采用 ML 或 MLR 时，设 `missing: 'fiml'` 可利用记录中已有的数据。
-
-- 单组 CFA 用每个因子的首题定标。采用 ML 或 MLR 并整行删除缺失记录时，默认只拟合协方差，设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的模型都包含均值结构。
-- 选择 `estimator: 'WLSMV'` 时，模型估计题目阈值，请省略 `meanStructure`。单组 CFA 采用 Delta 参数化，多组 CFA 采用 Theta 参数化，初始模型将各因子的方差固定为 1。SEM 使用 WLSMV 时只支持含潜变量的单组模型，缺失值按整行删除。
-- 在 SEM 结果中，从 `paths` 读取回归路径，从 `effects` 读取间接效应和总效应。要计算 Bootstrap 置信区间，请使用 ML，并把 `bootstrap` 设为 100 至 10,000 之间的整数。默认值为 0，表示不重抽样。用 `kind` 和 `nodes` 匹配各条路径或效应的区间。
 
 ## 检验力与样本量
 

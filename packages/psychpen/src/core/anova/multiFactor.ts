@@ -6,22 +6,74 @@ import { design, grid, terms, type Factor } from './design.ts'
 import { axes, estimates } from './marginalMeans.ts'
 import { stratum } from './multiRepeated.ts'
 
+/**
+ * Marginal means, simple effects and multiple comparisons for factorial ANOVA.
+ *
+ * 析因方差分析的边际均值、简单效应与多重比较选项。
+ */
 export interface FactorialOptions {
-  /** Factors retained in the marginal means. 计算边际均值时保留的因素。 */
+  /**
+   * Factors retained in the marginal means. Defaults to all factors.
+   *
+   * 计算边际均值时保留的因素，默认保留全部因素。
+   */
   marginal?: string[]
-  /** Test a term at each combination of the conditioning factors. 在固定因素的各水平组合下检验指定效应。 */
-  simple?: { test: string[]; by: string[] }
-  /** Adjust simple tests together and pairs within each slice. 对简单效应整体校正，各固定组合内分别校正两两比较。 */
+  /**
+   * Test a term at each combination of the conditioning factors.
+   *
+   * 在固定因素的各水平组合下检验指定效应。
+   */
+  simple?: {
+    /**
+     * One factor name for a simple effect or several for a simple interaction.
+     *
+     * 检验简单效应时指定一个因素名，检验简单交互作用时指定多个因素名。
+     */
+    test: string[]
+    /**
+     * Factors held fixed at each level combination. Exclude factors in `test`.
+     *
+     * 在每种水平组合下保持不变的因素，不能与 `test` 中的因素重复。
+     */
+    by: string[]
+  }
+  /**
+   * Adjust simple tests together and pairs within each slice. Defaults to Holm’s method.
+   *
+   * 对简单效应整体校正，在各固定组合内分别校正两两比较。默认用 Holm 法。
+   */
   correction?: Correction
-  /** Additional dimensions for plotted marginal means. 绘图所需的边际均值维度。 */
+  /**
+   * Additional dimensions for plotted marginal means.
+   *
+   * 绘图所需的边际均值维度。
+   */
   plot?: string[]
 }
+
+/**
+ * Measurements and factor labels for a repeated-measures or mixed design.
+ *
+ * 重复测量或混合设计的测量值与因素标签。
+ */
 export interface RepeatedDesign {
-  /** Ordered factors and levels. 按测量顺序排列的因素和水平。 */
+  /**
+   * Within-subject factors in column order, with the last factor varying fastest.
+   *
+   * 按测量列顺序排列的被试内因素，最后一个因素变化最快。
+   */
   within: Factor[]
-  /** One aligned participant column per condition. 每个条件一列，按被试对齐。 */
+  /**
+   * One aligned participant column per condition.
+   *
+   * 每个条件一列，按被试对齐。
+   */
   samples: number[][]
-  /** Group labels keyed by factor name. 以因素名为键的被试分组标签。 */
+  /**
+   * Group labels keyed by factor name.
+   *
+   * 以因素名为键的被试分组标签。
+   */
   between?: Record<string, Group[]>
 }
 
@@ -87,9 +139,11 @@ async function fit({ samples, between = {}, within }: RepeatedDesign, options: F
 }
 
 /**
- * Fit the full between-subjects factorial model with Type III tests and equal marginal weights.
+ * Fit a full factorial model with at least two between-subjects factors, Type III tests and equal marginal weights.
  * Supply one outcome and one label per factor for each participant. Intervals are pointwise 95% CIs.
- * 用 III 型平方和及等权边际均值检验完整组间析因模型。每名被试提供一个结果和各因素的标签。区间为逐项 95% 置信区间。
+ *
+ * 用至少两个组间因素拟合完整析因模型，采用 III 型检验和等权边际均值。
+ * 每名被试提供一个结果和各因素的标签。区间为逐项 95% 置信区间。
  */
 export async function factorialAnova(
   values: number[],
@@ -104,6 +158,7 @@ export async function factorialAnova(
 /**
  * Fit a repeated or mixed design to complete participants. Supply one column per combination,
  * varying the last within-subject factor fastest. Simple tests use pooled full-model residuals.
+ *
  * 对完整被试拟合重复测量或混合设计。每个组内组合一列，最后一个组内因素变化最快。简单效应使用完整模型的合并残差。
  */
 export async function factorialRepeatedMeasuresAnova(

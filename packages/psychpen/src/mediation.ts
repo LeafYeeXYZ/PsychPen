@@ -1,7 +1,15 @@
-export * from './core/mediation/index.ts'
-export * from './core/mediation/conditional.ts'
-export * from './core/mediation/multiple.ts'
-export * from './core/mediation/paths.ts'
+/**
+ * Estimate direct and indirect effects for single, parallel, serial and moderated mediation models.
+ *
+ * 估计简单中介、平行中介、链式中介和有调节的中介模型中的直接效应与间接效应。
+ *
+ * @module mediation
+ */
+
+export { SimpleMediationModel } from './core/mediation/index.ts'
+export { conditional, type ConditionalJob } from './core/mediation/conditional.ts'
+export { multiple, type MultipleJob } from './core/mediation/multiple.ts'
+export { mediationPaths } from './core/mediation/paths.ts'
 
 import { mean, std } from './core/base.ts'
 import { conditional } from './core/mediation/conditional.ts'
@@ -12,12 +20,38 @@ import { generator } from './distributions.ts'
 import { tx } from './locale.ts'
 import { checkAlpha, columns, groupCodes, seedValue, type Group, vector } from './validation.ts'
 
+/**
+ * Covariates and resampling settings shared by multiple and moderated mediation.
+ *
+ * 多重中介与有调节的中介模型共用的协变量和重抽样设置。
+ */
 interface BootstrapOptions {
+  /**
+   * Bootstrap samples per group, from 100 to 100,000. Defaults to 1,000.
+   *
+   * 每组的重抽样次数，取 100 至 100,000，默认为 1,000。
+   */
   bootstrap?: number
+  /**
+   * Integer random seed from 0 to 2,147,483,647. Defaults to 2026.
+   *
+   * 随机种子，取 0 至 2,147,483,647 之间的整数，默认为 2026。
+   */
   seed?: number
+  /**
+   * Covariates included in every regression, one column per covariate.
+   *
+   * 各回归方程均纳入的协变量，每个协变量一列。
+   */
   controls?: number[][]
+  /**
+   * Receive the completed and total bootstrap counts across all groups.
+   *
+   * 接收所有组累计完成的重抽样次数和计划总次数。
+   */
   onProgress?: (done: number, total: number) => void
 }
+
 function draws(B: number, seed: number) {
   seedValue(seed)
   if (!Number.isInteger(B) || B < 100 || B > 100000)
@@ -35,14 +69,39 @@ function interval(row: number[]) {
  * Estimate direct, indirect and total effects with one mediator and at least four complete observations.
  *
  * 用至少四条完整观测估计单一中介模型的直接效应、间接效应和总效应。
- * @param options - Set `bootstrap` to 100–100,000 for percentile intervals. The interval for the indirect effect is `intervals.ab`.
- * 将 `bootstrap` 设为 100 至 100,000 次可计算百分位置信区间，其中 `intervals.ab` 是间接效应的区间。
+ *
+ * @param options - Enable resampling to obtain the percentile interval for the indirect effect in `intervals.ab`.
+ *
+ * 开启重抽样后，可从 `intervals.ab` 读取间接效应的百分位置信区间。
  */
 export function mediation(
   x: number[],
   m: number[],
   y: number[],
-  { bootstrap = 0, seed = 2026, alpha = 0.05 } = {},
+  {
+    bootstrap = 0,
+    seed = 2026,
+    alpha = 0.05,
+  }: {
+    /**
+     * Use 100 to 100,000 resamples or 0 to skip resampling (default).
+     *
+     * 重抽样次数为 100 至 100,000，默认为 0，表示不重抽样。
+     */
+    bootstrap?: number
+    /**
+     * Integer seed from 0 to 2,147,483,647. Defaults to 2026.
+     *
+     * 随机种子为 0 至 2,147,483,647 之间的整数，默认为 2026。
+     */
+    seed?: number
+    /**
+     * Significance level for the two-sided interval. Defaults to 0.05.
+     *
+     * 双侧置信区间的显著性水平，默认为 0.05。
+     */
+    alpha?: number
+  } = {},
 ) {
   columns([x, m, y], 3, 4)
   checkAlpha(alpha)
@@ -58,8 +117,23 @@ export function mediation(
   }
 }
 
+/**
+ * Path structure and group comparisons for multiple mediation.
+ *
+ * 多重中介模型的路径结构与组间比较。
+ */
 export interface MultipleMediationOptions extends BootstrapOptions {
+  /**
+   * Link up to eight mediators in input order. By default, mediators act in parallel.
+   *
+   * 按输入顺序串联最多八个中介变量。默认拟合平行中介模型。
+   */
   serial?: boolean
+  /**
+   * One label per observation to estimate and compare effects across 2–20 groups.
+   *
+   * 每条观测提供一个组别标签，用于估计和比较 2 至 20 组的效应。
+   */
   group?: Group[]
 }
 
@@ -126,11 +200,29 @@ export function multipleMediation(
   return { estimates, differences }
 }
 
+/**
+ * Moderated path and moderator values for estimating conditional indirect effects.
+ *
+ * 估计条件间接效应时受调节的路径和调节变量取值。
+ */
 export interface ModeratedMediationOptions extends BootstrapOptions {
+  /**
+   * Path moderated by W. The default is X → M (`first`). Choose `second` for M → Y.
+   *
+   * W 调节的路径。默认为 X → M（`first`），选 `second` 可改为 M → Y。
+   */
   stage?: 'first' | 'second'
-  /** Probe values on the original scale of continuous W. 连续调节变量 W 在原始量尺上的探查点。 */
+  /**
+   * Up to ten values on the original scale of continuous W. Defaults to the mean and one SD below and above it.
+   *
+   * 连续调节变量 W 在原始量尺上的取值，最多十个。默认取均值及均值上下各一个标准差处的值。
+   */
   points?: number[]
-  /** For binary W, this level is coded 0 and the other level 1. W 为二分类变量时，指定的参照组编码为 0，另一组编码为 1。 */
+  /**
+   * Treat W as binary, coding this level as 0 and the other as 1. Both levels replace `points`.
+   *
+   * 将 W 视为二分类变量，此水平编码为 0，另一水平编码为 1。直接使用这两个水平，忽略 `points`。
+   */
   reference?: number
 }
 

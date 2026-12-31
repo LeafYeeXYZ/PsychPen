@@ -14,13 +14,31 @@ export function pairedCorrelation(a: number[], b: number[]) {
   return Math.max(-1, Math.min(1, value))
 }
 
-/** Test–retest or alternate-forms reliability. 重测信度或复本信度。 */
+/**
+ * Test–retest or alternate-forms reliability.
+ *
+ * 重测信度或复本信度。
+ */
 export class CorrReliability {
   /**
-   * @param x1 - Scores on the first occasion or form. 首次测量或第一份测验的得分。
-   * @param x2 - Paired scores on the second occasion or form. 配对的第二次测量或第二份测验的得分。
-   * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
+   * Estimate reliability from the Pearson correlation between paired scores.
+   *
+   * 用两列配对得分的 Pearson 相关系数估计信度。
+   *
+   * @param x1 - Scores on the first occasion or form.
+   *
+   * 首次测量或第一份测验的得分。
+   *
+   * @param x2 - Paired scores on the second occasion or form.
+   *
+   * 配对的第二次测量或第二份测验的得分。
+   *
+   * @param group - Optional labels for separate estimates by group.
+   *
+   * 可选的分组标签，用于分组估计信度。
+   *
    * @throws If lengths differ or a group lacks two pairs or variation in either score.
+   *
    * 各列长度不同、任一组不足两对观测或任一列组内无变异时抛出错误。
    */
   constructor(x1: number[], x2: number[], group?: (number | string)[]) {
@@ -40,10 +58,22 @@ export class CorrReliability {
     }
     this.r2 = this.r.map((value) => value ** 2)
   }
-  /** Group labels in result order, or `['-']` if ungrouped. 依结果顺序列出的组别，未分组时为 `['-']`。 */
+  /**
+   * Group labels in result order, or `['-']` if ungrouped.
+   *
+   * 依结果顺序列出的组别，未分组时为 `['-']`。
+   */
   group: (number | string)[] = ['-']
-  /** Pearson correlations by group. 各组的 Pearson 相关系数。 */
+  /**
+   * Pearson correlations by group.
+   *
+   * 各组的 Pearson 相关系数。
+   */
   r: number[] = []
-  /** Squared Pearson correlations by group. 各组的 Pearson 相关系数平方。 */
+  /**
+   * Squared Pearson correlations by group.
+   *
+   * 各组的 Pearson 相关系数平方。
+   */
   r2: number[] = []
 }

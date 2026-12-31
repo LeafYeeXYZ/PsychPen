@@ -45,6 +45,7 @@ function rational(x: number, coefficients: number[][]) {
 
 /**
  * Returns the standard normal quantile for a lower-tail probability in [0, 1].
+ *
  * 返回左尾概率对应的标准正态分位数，概率取值范围为 [0, 1]。
  */
 export function p2z(p: number): number {
@@ -77,7 +78,11 @@ function tailQuantile(p: number, q: number) {
   return q < 0 ? -z : z
 }
 
-/** Returns the standard normal CDF at `z`. 返回标准正态分布在 `z` 处的累积概率。 */
+/**
+ * Returns the standard normal CDF at `z`.
+ *
+ * 返回标准正态分布在 `z` 处的累积概率。
+ */
 export function z2p(z: number): number {
   if (z === Number.POSITIVE_INFINITY) {
     return 1
@@ -91,6 +96,7 @@ export function z2p(z: number): number {
 
 /**
  * Draws a normal variate with mean `mean` and standard deviation `|std|`.
+ *
  * 从均值为 `mean`、标准差为 `|std|` 的正态分布中抽取一个随机数。
  */
 export function randomNormal(mean = 0, std = 1): number {

@@ -44,17 +44,63 @@ function criticalDistance(alpha: number, n: number) {
 
 /**
  * Lilliefors test for normality with the mean and standard deviation estimated from the sample.
+ *
  * Lilliefors 正态性检验，均值和标准差均由待检样本估计。
  */
 export class OneSampleKSTest {
+  /**
+   * Significance level for rejecting normality.
+   *
+   * 拒绝正态性假设所用的显著性水平。
+   */
   readonly alpha: number
+  /**
+   * Sample mean used to fit the normal distribution.
+   *
+   * 拟合正态分布所用的样本均值。
+   */
   readonly mean: number
+  /**
+   * Sample standard deviation used to fit the normal distribution.
+   *
+   * 拟合正态分布所用的样本标准差。
+   */
   readonly std: number
+  /**
+   * Sample size.
+   *
+   * 样本量。
+   */
   readonly count: number
+  /**
+   * Largest absolute difference between the empirical and fitted normal distribution functions.
+   *
+   * 经验分布函数与拟合的正态分布函数之差的最大绝对值。
+   */
   readonly d: number
+  /**
+   * Approximate p-value with the Lilliefors correction.
+   *
+   * 经 Lilliefors 校正的近似 p 值。
+   */
   readonly p: number
+  /**
+   * Critical value of D at the chosen significance level.
+   *
+   * 给定显著性水平下 D 的临界值。
+   */
   readonly decide: number
+  /**
+   * True if `p < alpha`.
+   *
+   * 当 `p < alpha` 时为真。
+   */
   readonly rejected: boolean
+  /**
+   * Test at least five observations with positive sample variance. Set `alpha` in (0, 1), default 0.05.
+   *
+   * 至少提供五个观测值，样本方差须为正。`alpha` 取值在 (0, 1) 内，默认为 0.05。
+   */
   constructor(data: number[], alpha = 0.05) {
     const n = data.length
     if (n < 5)

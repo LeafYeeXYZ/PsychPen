@@ -4,17 +4,85 @@ import { latentColumns } from './columns.ts'
 import type { CfaInput, SemInput, Estimator } from './data.ts'
 import { structuralModel, type StructuralOptions } from './structural.ts'
 
+/**
+ * Measurement invariance levels in order of increasing constraints.
+ *
+ * 按约束从少到多排列的测量等价性检验层级。
+ */
 export const invarianceLevels = ['configural', 'metric', 'scalar', 'strict'] as const
+
+/**
+ * Measurement model and data selection rules for `prepareCfa`.
+ *
+ * `prepareCfa` 所用的测量模型和数据筛选规则。
+ */
 export type CfaPreparationOptions = {
-  factors: { name: string; items: string[] }[]
+  /**
+   * Factor definitions in model order. Assign each item to only one factor.
+   *
+   * 按模型顺序列出各因子。每道题只能归属一个因子。
+   */
+  factors: {
+    /**
+     * Unique factor name.
+     *
+     * 不重复的因子名称。
+     */
+    name: string
+    /**
+     * Item column names. Supply at least three for a single factor or two per factor otherwise.
+     *
+     * 题目列名。单因子模型至少三题，多因子模型每个因子至少两题。
+     */
+    items: string[]
+  }[]
+  /**
+   * Use ML or MLR for continuous indicators and WLSMV for ordinal indicators.
+   *
+   * 连续指标用 ML 或 MLR，有序指标用 WLSMV。
+   */
   estimator: Estimator
+  /**
+   * Drop incomplete rows or use full information maximum likelihood with ML or MLR.
+   *
+   * 删除不完整的记录，或在 ML、MLR 下使用全信息极大似然法。
+   */
   missing: 'listwise' | 'fiml'
+  /**
+   * Also fit a one-factor model for comparison. Defaults to false.
+   *
+   * 另拟合单因子模型以作比较，默认关闭。
+   */
   compare?: boolean
+  /**
+   * Estimate item intercepts. Defaults to false for single-group ML/MLR with listwise deletion.
+   * Multigroup ML/MLR and FIML always include a mean structure. Omit this option for WLSMV.
+   *
+   * 估计题目截距。单组 ML/MLR 采用整行删除时默认关闭。
+   * 多组 ML/MLR 及 FIML 必须包含均值结构。使用 WLSMV 时省略此项。
+   */
   meanStructure?: boolean
+  /**
+   * Grouping column for invariance tests. Omit to fit a single group.
+   *
+   * 等价性检验的分组列名。省略时拟合单组模型。
+   */
   group?: string
+  /**
+   * Highest invariance level to test across groups. Defaults to strict.
+   *
+   * 组间测量等价性检验的最高层级，默认为严格等价。
+   */
   invariance?: (typeof invarianceLevels)[number]
 }
 
+/**
+ * Prepare one record per participant for CFA. Pass the returned `input` to `latentModel`.
+ * Use `labels`, `items` and `groupLabels` to identify factors, items and groups in the results.
+ *
+ * 整理每名被试一条的 CFA 数据。将返回的 `input` 传给 `latentModel`，
+ * 用 `labels`、`items` 和 `groupLabels` 对照结果中的因子、题目和组别。
+ */
 export function prepareCfa(
   rows: readonly Observation[],
   {
@@ -86,6 +154,14 @@ export function prepareCfa(
   }
   return { input, labels, items, ordinal, groupLabels, levels, orderedGroups, binary, last }
 }
+
+/**
+ * Prepare one record per participant for SEM. Pass the returned `input` to `latentModel`.
+ * Use `names`, `edges`, `effects` and `groupLabels` to interpret the result indices.
+ *
+ * 整理每名被试一条的 SEM 数据。将返回的 `input` 传给 `latentModel`，
+ * 用 `names`、`edges`、`effects` 和 `groupLabels` 对照结果中的变量、路径、效应和组别索引。
+ */
 export function prepareSem(rows: readonly Observation[], options: StructuralOptions) {
   const { estimator, missing, group, B = 0, seed = 2026 } = options
   const { observed, names, edges, effects, params } = structuralModel(options)

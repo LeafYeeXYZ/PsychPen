@@ -8,11 +8,24 @@ import {
 
 /**
  * Returns the upper-tail probability of an F statistic by default.
+ *
  * 默认返回 F 统计量的右尾概率。
- * @param f - Nonnegative F statistic. 非负 F 统计量。
- * @param df1 - Positive numerator degrees of freedom. 分子自由度，须为正数。
- * @param df2 - Positive denominator degrees of freedom. 分母自由度，须为正数。
- * @param twoside - Double the smaller tail probability. 取较小尾概率的两倍。
+ *
+ * @param f - Nonnegative F statistic.
+ *
+ * 非负 F 统计量。
+ *
+ * @param df1 - Positive numerator degrees of freedom.
+ *
+ * 分子自由度，须为正数。
+ *
+ * @param df2 - Positive denominator degrees of freedom.
+ *
+ * 分母自由度，须为正数。
+ *
+ * @param twoside - Double the smaller tail probability.
+ *
+ * 取较小尾概率的两倍。
  */
 export function f2p(f: number, df1: number, df2: number, twoside = false): number {
   if (df1 <= 0) {
@@ -52,11 +65,23 @@ export function f2p(f: number, df1: number, df2: number, twoside = false): numbe
 
 /**
  * Returns the upper critical value of the F distribution.
+ *
  * 返回 F 分布的上侧临界值。
- * @param p - Probability in [0, 1]. 概率，取值范围为 [0, 1]。
- * @param df1 - Positive numerator degrees of freedom. 分子自由度，须为正数。
- * @param df2 - Positive denominator degrees of freedom. 分母自由度，须为正数。
+ *
+ * @param p - Probability in [0, 1].
+ *
+ * 概率，取值范围为 [0, 1]。
+ *
+ * @param df1 - Positive numerator degrees of freedom.
+ *
+ * 分子自由度，须为正数。
+ *
+ * @param df2 - Positive denominator degrees of freedom.
+ *
+ * 分母自由度，须为正数。
+ *
  * @param twoside - The upper-tail probability is `p / 2` if true and `p` otherwise.
+ *
  * 双侧检验取 `p / 2` 为右尾概率，单侧检验取 `p`。
  */
 export function p2f(p: number, df1: number, df2: number, twoside = false): number {

@@ -2,9 +2,53 @@ import { tx } from '../../locale.ts'
 import { type Bootstrap, center, type Progress, regressions, summary } from './fit.ts'
 import { rowSampler } from './sample.ts'
 
-/** @interface */
-export type ConditionalJob = Bootstrap & { first: boolean; probes: number[] }
+/**
+ * Data and resampling settings for a moderated mediation model.
+ *
+ * 有调节的中介模型所需的数据与重抽样设置。
+ *
+ * @interface
+ */
+export type ConditionalJob = Bootstrap & {
+  /**
+   * Use `true` for moderation of X → M and `false` for M → Y.
+   *
+   * 设为 `true` 时调节 X → M 路径，设为 `false` 时调节 M → Y 路径。
+   */
+  first: boolean
+  /**
+   * Moderator values for simple slopes and indirect effects. Use the same coding as the W column.
+   *
+   * 计算简单斜率和条件间接效应时所用的调节变量取值，编码须与 W 列一致。
+   */
+  probes: number[]
+}
 
+/**
+ * Fit the mediator and outcome regressions and bootstrap conditional indirect effects.
+ * `a` and `b` give the M and Y regressions, respectively, with the intercept first.
+ * Each row lists the coefficient, SE, t statistic, two-sided p-value, R² and residual degrees
+ * of freedom. `used` counts valid resamples.
+ *
+ * 拟合中介变量和因变量的回归模型，用重抽样估计条件间接效应的置信区间。
+ * `a` 和 `b` 分别给出 M 和 Y 的回归结果，首行为截距。每行依次列出回归系数、标准误、
+ * t 统计量、双侧 p 值、R² 和残差自由度。`used` 为有效重抽样次数。
+ *
+ * @param job - Aligned data, moderation stage, probe values and resampling settings.
+ *
+ * 按行对齐的数据、调节阶段、探查点和重抽样设置。
+ *
+ * @param progress - Receives the number of attempts so far and the requested count.
+ *
+ * 每次重抽样后接收已尝试次数和计划次数。
+ *
+ * @returns `effects` lists the index of moderated mediation, the direct effect, all simple slopes
+ * and then all indirect effects in probe order. Each row gives the estimate, bootstrap SE
+ * and lower and upper bounds of the 95% percentile interval.
+ *
+ * `effects` 依次列出有调节的中介指数、直接效应、各探查点的简单斜率和各探查点的间接效应。
+ * 每行依次为估计值、重抽样标准误和 95% 百分位置信区间的下限与上限。
+ */
 export function conditional(
   { columns, first, probes, B, seed }: ConditionalJob,
   progress?: Progress,

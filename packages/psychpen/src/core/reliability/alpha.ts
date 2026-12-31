@@ -1,14 +1,31 @@
 import { tx } from '../../locale.ts'
 import { scaleSummary } from './totals.ts'
 
-/** Cronbach’s alpha for internal consistency. 衡量内部一致性的Cronbach’s α 系数。 */
+/**
+ * Cronbach’s alpha for internal consistency.
+ *
+ * 衡量内部一致性的 Cronbach’s α 系数。
+ */
 export class AlphaReliability {
   /**
-   * @param items - One score column per item in matching participant order. 每题一列，各列被试顺序一致。
-   * @param group - Optional labels for separate estimates by group. 可选的分组标签，用于分组估计信度。
+   * Estimate raw α from item scores after reverse scoring.
+   *
+   * 用已完成反向计分的各题得分估计未标准化的 α 系数。
+   *
+   * @param items - One score column per item in matching participant order.
+   *
+   * 每题一列，各列被试顺序一致。
+   *
+   * @param group - Optional labels for separate estimates by group.
+   *
+   * 可选的分组标签，用于分组估计信度。
+   *
    * @throws If fewer than two items are supplied or column lengths differ.
+   *
    * 题目不足两道或各列长度不同时抛出错误。
+   *
    * @throws If a group has fewer than two participants or constant total scores.
+   *
    * 任一组被试不足两人或总分无变异时抛出错误。
    */
   constructor(items: number[][], group?: (number | string)[]) {
@@ -39,8 +56,16 @@ export class AlphaReliability {
       this.alpha.push((k / (k - 1)) * (1 - sv / vt))
     }
   }
-  /** Group labels in result order, or `['-']` if ungrouped. 依结果顺序列出的组别，未分组时为 `['-']`。 */
+  /**
+   * Group labels in result order, or `['-']` if ungrouped.
+   *
+   * 依结果顺序列出的组别，未分组时为 `['-']`。
+   */
   group: (number | string)[] = ['-']
-  /** Cronbach’s alpha by group. 各组的Cronbach’s α 系数。 */
+  /**
+   * Cronbach’s alpha by group.
+   *
+   * 各组的 Cronbach’s α 系数。
+   */
   alpha: number[] = []
 }

@@ -1,6 +1,29 @@
-export * from './core/parametric.ts'
-export * from './core/ttest/index.ts'
-export * from './core/nonparam/index.ts'
+/**
+ * Test means, variances and distributional assumptions for numeric samples.
+ *
+ * 检验数值样本的均值、方差和分布假设。
+ *
+ * @module tests
+ */
+
+export {
+  oneSampleZTest,
+  independentZTest,
+  varianceTest,
+  varianceRatioTest,
+  type VarianceTestOptions,
+  type VarianceRatioTestOptions,
+  type ZTestOptions,
+} from './core/parametric.ts'
+export {
+  alternatives,
+  type Alternative,
+  OneSampleTTest,
+  PeerSampleTTest,
+  TwoSampleTTest,
+  WelchTTest,
+} from './core/ttest/index.ts'
+export { KurtosisTest, SkewnessTest, OneSampleKSTest, LeveneTest } from './core/nonparam/index.ts'
 export { shapiroWilk as createShapiroWilk } from './core/nonparam/shapiro.ts'
 
 import { KurtosisTest, SkewnessTest, OneSampleKSTest, LeveneTest } from './core/nonparam/index.ts'
@@ -14,12 +37,29 @@ import {
 } from './core/ttest/index.ts'
 import { vector, columns, checkAlpha, choice, groupCodes } from './validation.ts'
 
+/**
+ * Settings for one-sample, paired and independent-sample t-tests.
+ *
+ * 单样本、配对样本和独立样本 t 检验的选项。
+ */
 export interface TTestOptions {
-  /** Null mean or mean difference, default 0. 原假设下的均值或均值差，默认为 0。 */
+  /**
+   * Null mean or mean difference, default 0.
+   *
+   * 原假设下的均值或均值差，默认为 0。
+   */
   mu?: number
-  /** Significance level, default 0.05. 显著性水平，默认为 0.05。 */
+  /**
+   * Significance level, default 0.05.
+   *
+   * 显著性水平，默认为 0.05。
+   */
   alpha?: number
-  /** Test direction relative to `mu`, two-sided by default. 相对于 `mu` 的检验方向，默认为双侧。 */
+  /**
+   * Test direction relative to `mu`, two-sided by default.
+   *
+   * 相对于 `mu` 的检验方向，默认为双侧。
+   */
   alternative?: Alternative
 }
 
@@ -28,7 +68,10 @@ export interface TTestOptions {
  * `ci` gives the confidence interval for the population mean.
  *
  * 用至少两个观测值检验总体均值是否等于 `mu`（默认 0）。`ci` 是总体均值的置信区间。
- * @param options - Hypothesized mean, test direction and significance level. 原假设下的均值、检验方向和显著性水平。
+ *
+ * @param options - Hypothesized mean, test direction and significance level.
+ *
+ * 原假设下的均值、检验方向和显著性水平。
  */
 export function oneSampleTTest(x: number[], { mu = 0, alpha, alternative }: TTestOptions = {}) {
   vector(x, 2)
@@ -41,7 +84,10 @@ export function oneSampleTTest(x: number[], { mu = 0, alpha, alternative }: TTes
  *
  * 检验配对差值 `x[i] − y[i]` 的均值是否等于 `mu`（默认 0）。
  * 两列按位置配对，至少需要两对观测，且差值不能全相同。
- * @param options - Hypothesized mean difference, test direction and significance level. 原假设下的均值差、检验方向和显著性水平。
+ *
+ * @param options - Hypothesized mean difference, test direction and significance level.
+ *
+ * 原假设下的均值差、检验方向和显著性水平。
  */
 export function pairedTTest(
   x: number[],
@@ -58,7 +104,10 @@ export function pairedTTest(
  *
  * 在方差相等的假设下比较两个独立组的均值。每组至少需要两个观测值。
  * `meanDiff` 是 `x` 组均值减去 `y` 组均值。
- * @param options - Hypothesized mean difference, test direction and significance level. 原假设下的均值差、检验方向和显著性水平。
+ *
+ * @param options - Hypothesized mean difference, test direction and significance level.
+ *
+ * 原假设下的均值差、检验方向和显著性水平。
  */
 export function independentTTest(
   x: number[],
@@ -76,7 +125,10 @@ export function independentTTest(
  *
  * 用 Welch t 检验比较两个独立组的均值，允许两组方差不同。每组至少需要两个观测值。
  * `ci` 是均值差（`x` 组减 `y` 组）的置信区间。
- * @param options - Hypothesized mean difference, test direction and significance level. 原假设下的均值差、检验方向和显著性水平。
+ *
+ * @param options - Hypothesized mean difference, test direction and significance level.
+ *
+ * 原假设下的均值差、检验方向和显著性水平。
  */
 export function welchTTest(
   x: number[],

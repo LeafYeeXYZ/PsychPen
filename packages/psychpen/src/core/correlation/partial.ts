@@ -5,8 +5,12 @@ import { squareUnit } from '../moments.ts'
 
 /**
  * Replace `x` with its unit-length residual after removing the intercept and the orthonormal basis.
+ *
  * 原地扣除截距及各正交单位基向量上的投影，将残差归一化为单位向量。
- * @param control - Apply the rank tolerance for control variables. 是否采用控制变量的秩判定阈值。
+ *
+ * @param control - Apply the rank tolerance for control variables.
+ *
+ * 是否采用控制变量的秩判定阈值。
  */
 export function unitResidual(x: Float64Array, basis: Float64Array[], control: boolean) {
   // Rescale before subtracting the origin to avoid overflow at extreme magnitudes.

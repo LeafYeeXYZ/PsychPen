@@ -1,16 +1,71 @@
-export * from './core/profiles.ts'
+/**
+ * Fit latent profiles, compare candidate models and estimate class membership probabilities.
+ *
+ * 拟合潜在剖面，比较候选模型并估计类别归属概率。
+ *
+ * @module profiles
+ */
+
+export {
+  profileFitsMemory,
+  estimateProfiles,
+  acceleratedProfiles,
+  type ProfileInput,
+  type Candidate,
+} from './core/profiles.ts'
 
 import { estimateProfiles, profileFitsMemory } from './core/profiles.ts'
 import { tx } from './locale.ts'
 import { columns, seedValue } from './validation.ts'
 
+/**
+ * Candidate class counts and estimation settings for latent profile analysis.
+ *
+ * 潜在剖面分析的候选类别数与估计设置。
+ */
 export interface ProfileOptions {
+  /**
+   * Fit models from one class through this count (1–8, default 4).
+   *
+   * 从一类拟合到此类别数，取 1 至 8，默认为 4。
+   */
   maxClasses?: number
+  /**
+   * Class count to report, from 1 to `maxClasses`. Omit to select the model with the lowest BIC.
+   *
+   * 指定要报告的类别数，取 1 至 `maxClasses`。默认选择 BIC 最低的模型。
+   */
   selected?: number
+  /**
+   * Random starts per model with two or more classes, from 2 to 100. Defaults to 10.
+   *
+   * 每个多类别模型的随机起点数，取 2 至 100，默认为 10。
+   */
   starts?: number
+  /**
+   * Integer random seed from 0 to 2,147,483,647. Defaults to 2026.
+   *
+   * 随机种子，取 0 至 2,147,483,647 之间的整数，默认为 2026。
+   */
   seed?: number
+  /**
+   * Allow each indicator’s variance to vary by class. By default each variance is equal across classes.
+   *
+   * 允许各指标的方差随类别变化。默认每个指标的方差在各类间相等。
+   */
   varying?: boolean
+  /**
+   * Report likelihood and information criteria on standardized scales by default.
+   * Class means and SDs always use the original scales.
+   *
+   * 默认按标准化量尺报告似然和信息准则。各类的均值和标准差始终采用原始量尺。
+   */
   standardized?: boolean
+  /**
+   * Receive the class count and start number as each fit begins.
+   *
+   * 每次拟合开始时接收类别数和当前起点编号。
+   */
   onProgress?: (message: string) => void
 }
 

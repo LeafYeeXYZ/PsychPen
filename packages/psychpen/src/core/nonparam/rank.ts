@@ -5,9 +5,23 @@ import { integerCounts } from '../frequency.ts'
 
 /**
  * Returns one-based midranks and the number of observations involved in ties.
+ *
  * 返回各观测值的秩及并列观测值的总数。秩从 1 开始，并列时取平均秩。
  */
-export function ranks(values: number[]) {
+export function ranks(values: number[]): {
+  /**
+   * One-based average ranks in observation order.
+   *
+   * 按观测顺序排列的平均秩，秩从 1 开始。
+   */
+  values: number[]
+  /**
+   * Number of observations that share a rank with another observation.
+   *
+   * 与其他观测并列的观测总数。
+   */
+  tied: number
+} {
   const counts = integerCounts(values)
   if (counts) {
     const { bins, low } = counts
@@ -62,6 +76,11 @@ function rankDistribution(n: number) {
   return cumulative
 }
 
+/**
+ * Compute Spearman’s ρ and its two-sided p-value from two aligned sets of midranks.
+ *
+ * 用两组按观测对齐的平均秩计算 Spearman 相关系数 ρ 和双侧 p 值。
+ */
 export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks>) {
   const n = a.values.length
   if (n < 3 || b.values.length !== n)
@@ -88,6 +107,7 @@ export function spearman(a: ReturnType<typeof ranks>, b: ReturnType<typeof ranks
 
 /**
  * Two-sided Fisher exact test for a 2 × 2 table with fixed margins.
+ *
  * 固定边际频数的 2 × 2 列联表双侧 Fisher 精确检验。
  */
 export function fisherExact([[a, b], [c, d]]: number[][]) {

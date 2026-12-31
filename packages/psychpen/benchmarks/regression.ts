@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 
+import { mediationBootstrap } from '../src/core/mediation/bootstrap.ts'
 import { generator } from '../src/distributions.ts'
-import { mediationBootstrap } from '../src/mediation.ts'
 import { LinearRegressionStandard } from '../src/regression.ts'
 
 async function measure(name: string, work: () => unknown) {

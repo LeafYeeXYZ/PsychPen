@@ -61,8 +61,11 @@ function probability(lower: number, upper: number, alternative: Alternative) {
 }
 
 /**
- * Creates a Wilcoxon signed-rank test for paired data or a Mann–Whitney U test for independent samples.
- * 配对数据使用 Wilcoxon 符号秩检验，独立样本使用 Mann–Whitney U 检验。
+ * Create a Wilcoxon signed-rank test for paired data or a Mann–Whitney U test for independent samples.
+ * For independent samples, the returned function can reuse the ranks of `a.concat(b)` as its third argument.
+ *
+ * 为配对数据创建 Wilcoxon 符号秩检验函数，为独立样本创建 Mann–Whitney U 检验函数。
+ * 独立样本检验可将 `a.concat(b)` 的编秩结果作为返回函数的第三个参数。
  */
 export function rankComparison(paired: boolean, alternative: Alternative = 'two.sided') {
   choice(alternative, alternatives)
@@ -160,8 +163,11 @@ function withinRows(samples: number[][]) {
 }
 
 /**
- * Friedman ranks observations within participants. Kruskal–Wallis ranks all observations together.
- * Friedman 检验在各被试内编秩，Kruskal–Wallis 检验对全部观测值统一编秩。
+ * Set `paired` to `true` for Friedman ranks within participants or `false` for pooled Kruskal–Wallis ranks.
+ * For two independent groups, `pooled` holds the ranks for reuse in a Mann–Whitney test.
+ *
+ * `paired` 为 `true` 时用 Friedman 检验在各被试内编秩，为 `false` 时用 Kruskal–Wallis 检验统一编秩。
+ * 只有两个独立组时，`pooled` 返回可用于 Mann–Whitney U 检验的合并编秩结果。
  */
 export function rankSummary(samples: number[][], paired: boolean) {
   const df = samples.length - 1

@@ -7,11 +7,21 @@ import { z2p } from '../distribution/index.ts'
 
 /**
  * Two-sided z test for zero excess kurtosis using the approximate standard error √(24/n).
+ *
  * 用近似标准误 √(24/n) 对超额峰度是否为零做双侧 z 检验。
  */
 export class KurtosisTest {
+  /**
+   * Original observations in input order.
+   *
+   * 按输入顺序排列的原始观测值。
+   */
   data: number[]
-  /** @param data - At least four observations with nonzero variance. 至少四个观测值，且样本方差非零。 */
+  /**
+   * Supply at least four observations with nonzero variance.
+   *
+   * 至少四个观测值，且样本方差非零。
+   */
   constructor(data: number[]) {
     this.data = data
     const n = data.length
@@ -34,18 +44,43 @@ export class KurtosisTest {
     this.z = this.kurtosis / Math.sqrt(24 / n)
     this.p = z2p(-Math.abs(this.z)) * 2
   }
+  /**
+   * Excess kurtosis, the fourth standardized moment minus three.
+   *
+   * 超额峰度，即四阶标准化矩减 3。
+   */
   kurtosis: number
+  /**
+   * Signed z statistic for the test.
+   *
+   * 带符号的 z 检验统计量。
+   */
   z: number
+  /**
+   * Two-sided p-value under the standard normal approximation.
+   *
+   * 按标准正态分布近似计算的双侧 p 值。
+   */
   p: number
 }
 
 /**
  * Two-sided z test for zero skewness using the approximate standard error √(6/n).
+ *
  * 用近似标准误 √(6/n) 对偏度是否为零做双侧 z 检验。
  */
 export class SkewnessTest {
+  /**
+   * Original observations in input order.
+   *
+   * 按输入顺序排列的原始观测值。
+   */
   data: number[]
-  /** @param data - At least four observations with nonzero variance. 至少四个观测值，且样本方差非零。 */
+  /**
+   * Supply at least four observations with nonzero variance.
+   *
+   * 至少四个观测值，且样本方差非零。
+   */
   constructor(data: number[]) {
     this.data = data
     const n = data.length
@@ -68,7 +103,22 @@ export class SkewnessTest {
     this.z = this.skewness / Math.sqrt(6 / n)
     this.p = z2p(-Math.abs(this.z)) * 2
   }
+  /**
+   * Skewness, the third standardized moment.
+   *
+   * 偏度，即三阶标准化矩。
+   */
   skewness: number
+  /**
+   * Signed z statistic for the test.
+   *
+   * 带符号的 z 检验统计量。
+   */
   z: number
+  /**
+   * Two-sided p-value under the standard normal approximation.
+   *
+   * 按标准正态分布近似计算的双侧 p 值。
+   */
   p: number
 }

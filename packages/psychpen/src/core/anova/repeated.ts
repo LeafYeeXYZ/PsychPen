@@ -1,6 +1,13 @@
 import { sp, sum } from '../base.ts'
 import { c2p, f2p, t2p } from '../distribution/index.ts'
 
+/**
+ * Summarize paired differences `a[i] − b[i]` and test their mean against zero.
+ * Supply at least two aligned pairs. With zero variance, `t` and the two-sided `p` are `NaN`.
+ *
+ * 汇总配对差值 `a[i] − b[i]`，检验其均值是否为零。
+ * 至少提供两对按行对齐的观测值。差值方差为零时，`t` 和双侧 `p` 均为 `NaN`。
+ */
 export function pairedDifference(a: number[], b: number[]) {
   const n = a.length
   let total = 0,
@@ -83,6 +90,14 @@ export function sphere(distances: Float64Array[], residualDf?: number) {
   return { w: Math.exp(logW), p: tail + weight * (c2p(z, df + 4) - tail), gg }
 }
 
+/**
+ * Compute Mauchly’s test for three or more conditions from the symmetric matrix of
+ * paired-difference variances. Supply the participant count `n` and uncorrected F statistic.
+ * Corrections use Greenhouse–Geisser followed by Huynh–Feldt.
+ *
+ * 对三个或更多条件，用配对差值方差构成的对称矩阵做 Mauchly 球形性检验。
+ * 传入被试人数 `n` 和未经校正的 F 统计量。结果依次列出 Greenhouse–Geisser 和 Huynh–Feldt 校正。
+ */
 export function sphericity(distances: Float64Array[], n: number, f: number) {
   const d = distances.length - 1
   const { w, p, gg } = sphere(distances, n - 1)

@@ -44,6 +44,7 @@ function probability(n: number, logLoss: number) {
 
 /**
  * Creates a Shapiro–Wilk test for nonconstant samples of 3 to 5,000 observations.
+ *
  * 创建 Shapiro–Wilk 正态性检验函数，样本须有 3 至 5000 个观测值且存在变异。
  */
 export function shapiroWilk() {

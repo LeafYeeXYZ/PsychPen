@@ -179,11 +179,23 @@ export function twoSampleKS(x: number[], y: number[], alternative: Alternative =
   return { statistic, p, tied, exact: !!ends }
 }
 
-/** Counts around the pooled median and Pearson’s test. 合并中位数两侧的频数与 Pearson 检验结果。 */
+/**
+ * Counts around the pooled median and Pearson’s test.
+ *
+ * 合并中位数两侧的频数与 Pearson 检验结果。
+ */
 export type MedianTestResult = ReturnType<typeof medianTest>
 
-/** Event counts by condition and Cochran’s Q. 各条件的事件数与 Cochran Q 检验结果。 */
+/**
+ * Event counts by condition and Cochran’s Q.
+ *
+ * 各条件的事件数与 Cochran Q 检验结果。
+ */
 export type CochranQResult = ReturnType<typeof cochranQ>
 
-/** Empirical CDF distance and its tail probability. 经验分布函数的距离及其尾概率。 */
+/**
+ * Empirical CDF distance and its tail probability.
+ *
+ * 经验分布函数的距离及其尾概率。
+ */
 export type TwoSampleKSResult = ReturnType<typeof twoSampleKS>
