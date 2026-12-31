@@ -98,14 +98,14 @@ function syncTables(file, tables) {
   return source
 }
 if (process.argv.includes('--docs') && check) {
-  const checklist = read(contentDir('zh') + '/verification.md')
-    .split('## 公开数据复核')[1]
+  const checklist = read('packages/docs/internal/verification.md')
+    .split('## Public data checks')[1]
     .split('## ')[0]
   for (const value of [
-    total + ' 项',
-    rows.size + ' 组结果',
-    '前 ' + packageCount + ' 组',
-    fields - big5.primary.length + ' 项',
+    total + ' results',
+    rows.size + ' tests',
+    'first ' + packageCount + ' tests',
+    fields - big5.primary.length + ' results',
   ])
     assert(checklist.includes(value), 'verification.md missing ' + value)
 }

@@ -205,7 +205,7 @@ export function error(x, ref) {
   return Number((d < 0n ? -d : d).toString() + 'e' + exp)
 }
 
-// Use the per-result accuracy limits in development.md. The tolerances in methods.mjs
+// Use the per-result accuracy limits in accuracy.md. The tolerances in methods.mjs
 // detect drift in each implementation’s default output.
 export function scaleFor(field, ref, sampleSize) {
   const n = /^(logLik|ll|aic|bic|sabic)$/i.test(field.split('.').at(-1)) ? sampleSize : 1

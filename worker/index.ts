@@ -30,16 +30,9 @@ export default {
         /^\/docs\/(zh-CN\/)?(performance|verification|development)(?:\/index\.html|\/)?$/.exec(path)
       if (old) {
         const language = old[1] ?? ''
-        const destination =
-          old[2] === 'development'
-            ? 'https://github.com/LeafYeeXYZ/PsychPen/blob/main/packages/docs/content/' +
-              language +
-              'development.md'
-            : new URL(
-                '/docs/' + language + (old[2] === 'verification' ? 'accuracy/' : 'benchmarks/'),
-                url,
-              ).href
-        return Response.redirect(destination, 301)
+        const page =
+          old[2] === 'verification' ? 'accuracy/' : old[2] === 'performance' ? 'benchmarks/' : ''
+        return Response.redirect(new URL('/docs/' + language + page, url).href, 301)
       }
       if (path !== url.pathname) {
         url.pathname = path

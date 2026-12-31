@@ -8,14 +8,30 @@ pnpm exec vp config --hooks --no-agent
 pnpm run dev
 ```
 
+Use `vp check` for read-only formatting, lint and type checks. `pnpm run check` generates Worker types, formats files and runs lint. The pre-commit hook runs `vp staged`.
+
 ## Workspace and releases
 
 - Write commit subjects and bodies in English. Follow Conventional Commits, for example `feat(stats): add a public correlation API`.
 - Write [CHANGELOG.md](../../../CHANGELOG.md) entries by hand in English, newest first. Link each version to its GitHub comparison and append the release date (`YYYY-MM-DD`). Reuse the entry for the GitHub Release.
 - List any **Breaking changes** first, with migration steps. Group other user-facing changes under **Added**, **Changed**, **Fixed** or **Removed** as needed. Explain when rerunning an analysis can change results. Omit commit lists, internal refactors and repeated navigation links.
-- Keep numerical code and [public entry points](https://psychpen.leaf.place/docs/api/) in `packages/psychpen`. The app imports the same TypeScript source through the `psychpen-source` condition. Interface state, browser Workers, reports and exports stay in the app.
-- Run `pnpm run test:package` to build ES modules and declarations, pack the library and install it offline in a clean directory. The check compiles a consumer without DOM or Node types and verifies public exports and runtime dependencies. `node scripts/package-size.mjs` measures minified imports.
-- Update both package versions, the versioned license links in the package README, the English citation and the bilingual documentation. Tag the release commit with an annotated `vX.Y.Z` tag matching both versions. Before publishing, run `pnpm run ci`, inspect `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` from outside the workspace.
+- Update both package versions, the package README’s license links, [CITATION.cff](../../../CITATION.cff), both README citations and the bilingual guides. Create a matching annotated `vX.Y.Z` tag on the release commit. Verify it with `node scripts/check-release.mjs --tag`.
+- Before publishing, run `pnpm run ci`, inspect the tarball from `npm pack` in `packages/psychpen` and publish that tarball. Verify `npm install psychpen` outside the workspace.
+
+## Architecture
+
+- Keep numerical code and [public entry points](https://psychpen.leaf.place/docs/api/) in `packages/psychpen`. The app uses the same source through the `psychpen-source` condition.
+- Keep UI and navigation in `src/components` and `src/hooks`, data preparation and replay in `src/lib/study` and `src/lib/records`, and file handling in `src/lib/sheet`. The assistant and its tools live in `src/agent` and `src/tools`.
+- Forms and assistant tools share report functions in `src/lib/calculates`. Return unrounded table values, Markdown and plot parameters. Keep individual profile probabilities only in the current result. Use `src/lib/publication` for report editing and exports.
+- Run small calculations directly. Use `runWorker` in `src/lib/calculates/task.ts` for expensive tasks. Release listeners, Workers and temporary plots on success, failure, cancellation or page exit.
+- For latent models, preserve row order within groups when transferring buffers. Check dimensions before allocating missing-pattern or ordinal weight matrices. Bootstrap whole rows within groups. For FIML, share sufficient statistics by missingness pattern. Solve recursive paths equation by equation only for complete data without correlated residuals.
+
+### Dependencies and licenses
+
+- The repository includes the code from [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) and [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) under [GPL-3.0](../../../LICENSE). Neither archived package needs installation.
+- Preserve the signed-value fix in SheetJS DTA 0.0.2 and the browser adaptation of savvy for SAV files. When upgrading SheetJS, retest the Numbers negative-value patch in `pnpm-workspace.yaml`.
+- Tukey and Games–Howell share the studentized range distribution in `core/distribution/range.ts`, based on jstat-esm 2.0.2. Recheck distribution changes against R and the public benchmarks.
+- Ship the [third-party notices](../../../public/licenses) and font licenses in `public/fonts`. Vite generates `/licenses/dependencies.md`.
 
 ### Wasm parallelism
 
@@ -30,6 +46,7 @@ The package includes precompiled Wasm SIMD kernels. After editing the C sources 
 
 | Task                                                                   | Command                     |
 | ---------------------------------------------------------------------- | --------------------------- |
+| Test the packaged library                                              | `pnpm run test:package`     |
 | Test the library in isolation                                          | `pnpm run test:lib`         |
 | Test the app and Worker                                                | `pnpm run test:web`         |
 | Check integration and distribution                                     | `pnpm run test:integration` |
@@ -43,43 +60,36 @@ The package includes precompiled Wasm SIMD kernels. After editing the C sources 
 | Check release metadata, run all four checks and dry-run deployment     | `pnpm run ci:release`       |
 | Check deployment locally                                               | `pnpm run deploy:check`     |
 
-Statistical benchmarks, pinned public data and reference results live in `packages/psychpen/benchmarks`. The app and library tests read the same public CSVs from `packages/psychpen/benchmarks/datasets`. Run `pnpm test` in `packages/psychpen` to test the library independently. App tests use the public package exports. Integration tests live in `tests/*.integration.test.ts`.
+See [Verification](verification.md) for test cases and independent checks. The app and library share public fixtures in `packages/psychpen/benchmarks/datasets`. App tests use public exports. Cross-module tests live in `tests/*.integration.test.ts`.
 
-After installation, `pnpm run ci` runs offline. It recomputes the public benchmark results against saved independent references. Install browsers once with `pnpm exec playwright install chromium webkit`. GitHub Actions runs the same CI and browser checks on pull requests and pushes to main. Browser checks cover import, cancellation, chart disposal and bilingual Word and Markdown exports.
-
-`ci:size` reports changes from `scripts/size-baseline.json`. To refresh reviewed sizes, run `node scripts/size.ts --update` and `node scripts/package-size.mjs --update` after building both packages. `ci:release` does not publish. After tagging, `node scripts/check-release.mjs --tag` verifies the tag at HEAD.
-
-[Performance](benchmarks.md) · [Numerical accuracy](accuracy.md) · [Statistical validation](zh-CN/verification.md) · [Analysis timings](native-benchmarks.csv) · [Language and startup timings](language-benchmarks.csv)
+- `test:package` packs the ES modules and declarations, installs them offline and checks exports, runtime dependencies and compilation without DOM or Node types.
+- After installation, CI runs offline against saved references. Install browsers once with `pnpm exec playwright install chromium webkit`. GitHub Actions runs CI and browser checks on pull requests and pushes to main.
+- To refresh reviewed size baselines, run `node scripts/size.ts --update` and `node scripts/package-size.mjs --update` after building both packages.
 
 ## New statistical methods
 
 - Export the function and types, test the installed package, and cover normal and invalid inputs.
-- Connect the form, defaults, validation, report and assistant tool. Check saved settings, replay and exports with the same example in both languages.
+- Register a stable ID, menu order, search aliases and input requirements in `src/lib/methods.ts`. Connect the lazy-loaded form, defaults, validation, report and assistant tool. Check saved settings, replay and exports with the same example in both languages.
 - Update both guides and the [JSDoc](#writing) for new or changed public APIs. [Build and check the documentation](#documentation).
 - Add sample settings in `tests/fixtures/methods.ts`. Map the stable ID to its public functions and benchmark in `tests/fixtures/methodCoverage.ts`. If a public benchmark does not apply, record the reason there.
 - Check independent reference values and R results, then update the public benchmarks and summaries as applicable.
 
 ## Benchmark updates
 
-Only public datasets count toward README results. Document constructed cases separately in the [additional checks](accuracy.md#additional-checks). Version comparisons do not update public timings.
+Only public datasets count toward README results. Document constructed cases separately in the [additional checks](../content/accuracy.md#additional-checks). Version comparisons do not update public timings.
 
 - Run the relevant tests during development. For optimization, use a command such as `pnpm run ci:bench Factorial` to compare runtimes with the previous release over seven alternating batches. This requires Git and tar. Set `BENCH_BASE` to select another trusted Git revision. Review increases above the median absolute deviation against the runtime criteria below. BIG5 runs only when you specify `WLSMVBig5`, `LPABig5` or `BIG5`.
-- [Refresh public timings](benchmarks.md#updating-timings) for PsychPen alone by default. Include all cases affected by shared code changes. For new cases or changes to comparison conditions, use `--full` for the affected cases. Rerun all engines and cases before a major release.
-- Rebuild independent references when numerical results change. Install the [benchmark dependencies](accuracy.md#reproduction), including mpmath and the R packages carData, car, afex, emmeans, psych and GPArotation. Run `pnpm run ci:accuracy` to check non-BIG5 reference files, factorial edge cases and [scale development models](accuracy.md#scale-development-checks). [Verify BIG5 separately](accuracy.md#verifying-big5). Update the tables, charts and README summaries in both languages and run `pnpm run test:docs`.
+- [Refresh public timings](../content/benchmarks.md#updating-timings) for PsychPen alone by default. Include all cases affected by shared code changes. For new cases or changes to comparison conditions, use `--full` for the affected cases. Rerun all engines and cases before a major release.
+- Rebuild independent references when numerical results change. Install the [benchmark dependencies](../content/accuracy.md#reproduction), including mpmath and the R packages carData, car, afex, emmeans, psych and GPArotation. Run `pnpm run ci:accuracy` to check non-BIG5 reference files, factorial edge cases and [scale development models](../content/accuracy.md#scale-development-checks). [Verify BIG5 separately](../content/accuracy.md#verifying-big5). Update the tables, charts and README summaries in both languages and run `pnpm run test:docs`.
 
 ## Numerical accuracy and performance
 
-Use one error limit per result on well-conditioned, ordinary inputs. For an estimate x and an independent reference r, check `|x − r| / max(1, |r|)` before rounding. The [public benchmarks](accuracy.md#numerical-accuracy-and-comparison-with-r) check PsychPen and R at their defaults against the same references and limits. Report absolute differences between the two programs separately.
-
-| Statistic or method                                                                 | Error limit |
-| ----------------------------------------------------------------------------------- | ----------: |
-| Counts, sample sizes, integer degrees of freedom and deterministic discrete choices |           0 |
-| All continuous statistics                                                           |       10⁻¹² |
+Apply the [published error limits](../content/accuracy.md#error-limits) to well-conditioned inputs. Check PsychPen and R at their defaults against the same references. Report differences between the two programs separately.
 
 ### Checking accuracy
 
 - Match the inputs, sample and estimator. Prefer direct calculations using formulas or finite enumeration. Otherwise use independent high-precision numerical solutions. Compute both types of reference at 100 decimal digits and repeat at 150. Require a relative difference of at most 10⁻³⁰ for nonzero results and an exact match for zeros. For iterative methods, check convergence, feasibility and the nature of the solution. Inspect absolute residuals near zero. Mark results without a reliable reference as unverified.
-- Divide log likelihood, AIC and BIC by sample size first. For tiny probabilities, check relative errors or log tails to distinguish premature underflow from values outside the floating-point range. Align factor signs, class labels and scales. Fix resampling indices. Report ill-conditioned problems, boundary solutions, approximations and simulation errors separately.
+- For tiny probabilities, check relative errors or log tails to distinguish premature underflow from values outside the floating-point range. Align factor signs, class labels and scales. Fix resampling indices. Report ill-conditioned problems, boundary solutions, approximations and simulation errors separately.
 - Record each result above its limit and check definitions, conditioning and implementation. Once a method meets its limit, prioritize speed and stability.
 
 ### Weighing runtime costs
@@ -95,11 +105,10 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 
 ## Localization
 
-- Keep method IDs and saved analysis settings stable. Use `menuName` for display, `useText()` in React and `tx` in report builders. Supply the Chinese and English text together. Use numbered placeholders for values.
+- Preserve existing method IDs and saved analysis settings. Use `menuName` for display, `useText()` in React and `tx` in report builders. Supply the Chinese and English text together. Use numbered placeholders for values.
 - Keep imported names, values, expressions and historical reports intact.
 - For new methods, add a title, summary, input requirements, instructions and sample settings to the catalog and method registry. Run `pnpm test` to check both languages against the same inputs and expected values.
-- Update the English software citation in both READMEs and [CITATION.cff](../../../CITATION.cff) for each release.
-- Workers inherit the language selected when the task starts. End each task on completion, cancellation or failure.
+- Name each Worker `psychpen-` followed by the language selected when the task starts.
 
 ## Writing
 
@@ -111,7 +120,6 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 - Include what readers need at this point. Omit work logs and details that only demonstrate effort.
 - Keep the README introduction to core capabilities. Put operating instructions and interface details in the user guide.
 - Open comparisons with the overall finding and a few representative figures. Put individual cases and test conditions in the detailed results. Give exceptions space in proportion to their effect on the conclusion.
-- Use only public datasets for README benchmarks. Reserve constructed data for edge cases and describe them separately in the [additional checks](accuracy.md#additional-checks).
 - Use the names PsychPen, R and webR. Check results against R and use webR only for timing. Keep each program’s defaults for the chosen model and estimator. Name the statistics in the chart.
 - In statistical reports, tool output and exports, give results and their meaning first. Omit implementation details.
 - Mention anomalies or limitations only when they affect interpretation. Explain how.
@@ -120,7 +128,7 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 
 Keep estimates, density, bins and intervals in the library. The app uses the same coordinates and labels in `src/lib/plots` for previews, SVG, PNG and reports. The landing page uses the small PsychPen Round subset. The workspace loads Chill Round Gothic subsets on demand.
 
-Run `node packages/psychpen/tests/plotReference.ts` with local R to compare the unrounded values behind the plots. The browser check covers font embedding, both PNG resolutions, stale figures and report exports.
+See the [R comparisons](verification.md#distributions-and-linear-models) and [export checks](verification.md#browser-and-export-checks).
 
 ## Documentation
 
@@ -132,14 +140,12 @@ TypeDoc generates the entire [API reference](https://psychpen.leaf.place/docs/ap
 
 Run `pnpm run docs:build` after edits to check bilingual JSDoc, generated pages and internal links. For navigation or layout changes, inspect both languages on desktop and mobile.
 
-Development and release checks stay in the repository. `pnpm run build` includes the docs build. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`.
+Keep English-only maintenance notes in `packages/docs/internal/`. Exclude them from the public site and its links. `pnpm run build` includes the docs build. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`.
 
 ## Deployment
 
-[psychpen.leaf.place](https://psychpen.leaf.place) uses Cloudflare Workers Builds. Pushes to `main` deploy after CI passes. The previous domain remains attached to the same Worker.
+[psychpen.leaf.place](https://psychpen.leaf.place) uses Cloudflare Workers Builds. Deploy only `main` from the repository root. Set `SKIP_DEPENDENCY_INSTALL=true` and `NODE_VERSION=24.22.1`. Build with `pnpm install --frozen-lockfile && pnpm run ci`, then deploy with `pnpm exec cf deploy --prebuilt --mode production`. Configure the [user API token](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token) in Workers Builds.
 
-The Cloudflare Vite plugin produces `.cloudflare/output/v1`. The Worker serves static assets and returns 404 for unknown paths. Headers come from `public/_headers` and the build plugin.
+The Vite plugin writes `.cloudflare/output/v1`. The `psychpen` Worker serves static assets first on its custom domains. Keep `workers.dev` and preview URLs disabled. See `public/_headers`, `worker/index.ts` and the [production checks](verification.md#production-preview).
 
 To deploy your own instance, configure the Worker name in `cloudflare.config.ts`, run `pnpm exec cf auth login`, check the target account and run `pnpm run deploy`.
-
-[GPL-3.0](../../../LICENSE) · [Third-party notices](../../../public/licenses)

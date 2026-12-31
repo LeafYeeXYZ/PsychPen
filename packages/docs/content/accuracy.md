@@ -6,9 +6,11 @@ PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 t
 
 ## Numerical accuracy and comparison with R
 
-All 2,277 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the [same limits](development.md#numerical-accuracy-and-performance) in that program. For the mean, divide the number of passes by the number of results in each test, then average the 96 fractions without rounding. Each test has equal weight.
+All 2,277 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the same limits in that program. For the mean, divide the number of passes by the number of results in each test, then average the 96 fractions without rounding. Each test has equal weight.
 
-Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match exactly. The error limit for all continuous statistics is 10⁻¹².
+### Error limits
+
+Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match exactly. For a continuous estimate x and independent reference r, the scaled error `|x − r| / max(1, |r|)` must be at most 10⁻¹² before rounding. For log likelihood, AIC, BIC and sample-size-adjusted BIC, divide both values by the sample size first.
 
 The [results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 2,277 checks, R passed 1,796 with defaults and 1,836 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
 
@@ -20,7 +22,7 @@ In the additional results, `rSource` distinguishes fitted outputs and standard s
 
 PsychPen passed all 873 checks. R passed 603 (69.07%) with default settings and 620 (71.02%) after adjustment. See references and errors for the [first 94 tests](../../psychpen/benchmarks/results/package-precision.csv) and [both BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv).
 
-**Numerical accuracy** measures how close each result is to an independent reference. We applied the [same limits](development.md#numerical-accuracy-and-performance) to both programs, using direct calculations for 452 results and high-precision numerical solutions for 421.
+**Numerical accuracy** measures how close each result is to an independent reference. We applied the same limits to both programs, using direct calculations for 452 results and high-precision numerical solutions for 421.
 
 **Agreement with R** measures the absolute difference between the two default outputs. For 662 results (75.83%), the difference was at most 10⁻⁸. In all 39 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
@@ -577,7 +579,7 @@ R used `stats::factanal` for ML and L-BFGS-B in `stats::optim` for MINRES. Even 
 
 ### Multifactor EFA
 
-All 105 solutions across four public datasets met the [error limit](development.md#numerical-accuracy-and-performance) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 2,277 accuracy checks.
+All 105 solutions across four public datasets met the [error limit](#error-limits) of 10⁻¹². The largest error was 1.75 × 10⁻¹³ with Pearson correlations and 3.75 × 10⁻¹³ with polychoric correlations. This check is separate from the 2,277 accuracy checks.
 
 | Dataset         | Complete cases | Items | Factors | Maximum error, Pearson | Maximum error, polychoric |
 | --------------- | -------------: | ----: | ------: | ---------------------: | ------------------------: |
@@ -587,7 +589,7 @@ All 105 solutions across four public datasets met the [error limit](development.
 | bfi (E and N)   |          2,617 |    10 |       2 |           2.84 × 10⁻¹⁵ |              1.49 × 10⁻¹³ |
 | bfi (all items) |          2,436 |    25 |       5 |           6.00 × 10⁻¹⁴ |                         – |
 
-Each of the seven correlation matrices used three extraction methods (MINRES, principal axis and ML) with no rotation, Varimax, Promax, Oblimin and Geomin Q. With the factor count fixed, we checked KMO, Bartlett’s test, observed eigenvalues, loadings, communalities, uniquenesses, structure matrices, factor correlations, explained variance and fit statistics. Error is `|estimate − reference| / max(1, |reference|)`. The check excludes simulated parallel analysis quantiles.
+Each of the seven correlation matrices used three extraction methods (MINRES, principal axis and ML) with no rotation, Varimax, Promax, Oblimin and Geomin Q. With the factor count fixed, we checked KMO, Bartlett’s test, observed eigenvalues, loadings, communalities, uniquenesses, structure matrices, factor correlations, explained variance and fit statistics. The check excludes simulated parallel analysis quantiles.
 
 The [independent calculation](../../psychpen/benchmarks/precision/multifactor.py) recomputes correlations and solves for local optima at 100 and 150 decimal digits. At an interior solution, the principal-axis fixed point satisfies the MINRES score equations. Run `node packages/psychpen/benchmarks/precision/multifactor.mjs` to reproduce the table.
 

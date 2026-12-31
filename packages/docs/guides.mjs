@@ -90,7 +90,7 @@ function localLink(out, file, url, attribute) {
     return '/' + path.slice('public/'.length) + anchor
   if (
     /^readme\/.+\.(?:png|svg)$/.test(path) ||
-    /^(?:packages\/docs\/content|packages\/psychpen\/benchmarks\/results)\/[^/]+\.csv$/.test(path)
+    /^packages\/psychpen\/benchmarks\/results\/[^/]+\.csv$/.test(path)
   ) {
     const asset = path.endsWith('.csv') ? posix.basename(path) : path.slice(path.indexOf('/') + 1)
     const dest = join(out, 'assets', asset)
