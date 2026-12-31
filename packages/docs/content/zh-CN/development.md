@@ -81,7 +81,8 @@ pnpm run dev
 
 - 中英文文档、界面和报告都要简洁明确。删去重复内容、空话和“仅供参考”等套话。
 - 在统计库入口逐项列出公开导出，仅供内部使用的辅助函数留在库内。
-- 为每个公开 API 及其成员写文档注释。先写英文，空一行再写简体中文。参数和返回值说明也按此格式分段，两种语言含义一致。简明、准确地说明用途和调用者需要了解的约束、单位或边界情况，避免重复函数签名。
+- 用 JSDoc 说明每个公开 API、成员和重载签名。每项说明先写英文，空一行再写含义一致的简体中文。
+- 逐一说明参数和类型参数，包括回调函数和返回函数的参数。按需说明默认值、约束、单位、边界情况、返回值和异常，避免复述签名。
 - 其他注释一律用英文，仅在代码本身难以表达约束、设计理由或风险时保留。
 - 只写读者在此处需要的信息。删去开发过程和仅为展示工作量而保留的细节。
 - README 开头只介绍核心功能。操作步骤和界面细节放在使用手册里。
@@ -109,7 +110,8 @@ CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲�
 
 - 导出函数与类型，验证安装后的 npm 包，测试常规和异常输入。
 - 接入表单、默认设置、参数检查、报告及助手工具。用同一示例检查中英文记录保存、复算和导出。
-- 同步双语使用指南和公开 API 的文档注释，在 `tests/fixtures/methods.ts` 添加示例参数。在 `tests/fixtures/methodCoverage.ts` 将固定编号关联到公开函数和基准用例。没有适用的公开基准时，在此注明原因。
+- 新增或修改公开 API 时，同步更新双语指南和[文档注释](#写作规范)，并[构建和检查文档](#文档)。
+- 在 `tests/fixtures/methods.ts` 添加示例参数。在 `tests/fixtures/methodCoverage.ts` 将固定编号关联到公开函数和基准用例。没有适用的公开基准时，在此注明原因。
 - 核对独立参考值和 R 结果，按适用范围更新公开基准及汇总。
 
 ### 更新基准
@@ -154,9 +156,15 @@ README 只统计公开数据。构造用例在[补充验证](accuracy.md#补充�
 
 ## 文档
 
-在 `packages/docs/guides.mjs` 登记手册章节，在 `packages/docs/content/` 编辑英文 Markdown，在 `packages/docs/content/zh-CN/` 编辑简体中文 Markdown，运行 `pnpm run docs:build` 更新[中文文档](https://psychpen.leaf.place/docs/zh-CN/)和[英文文档](https://psychpen.leaf.place/docs/)。TypeDoc 根据 `packages/psychpen` 的公开导出和双语 JSDoc 生成[API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。
+在 `packages/docs/guides.mjs` 登记章节。「快速开始」独立列出，其余章节按「统计库」和「网页应用」分组。「性能」和「计算精度」分别成篇。
 
-开发指南和发布检查只在仓库维护。`pnpm run build` 生成文档并检查站内链接，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。修改后可单独运行 `pnpm run docs:build` 并刷新页面。
+README 中的用户文档链接指向[中文版](https://psychpen.leaf.place/docs/zh-CN/)和[英文版](https://psychpen.leaf.place/docs/)。在 `packages/docs/content/` 及其 `zh-CN/` 子目录分别编辑英文和简体中文 Markdown。正文只保留与上下文相关的链接，章节导航、页内目录、语言切换和返回首页由网站统一提供。
+
+TypeDoc 完全根据 `packages/psychpen` 的公开导出和双语 JSDoc 生成 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。首页只列模块入口和简短摘要。用法、注意事项和示例写入对应的文档注释，不另行维护 Markdown 版 API 手册、函数清单或参数表。
+
+修改后运行 `pnpm run docs:build`，检查双语注释、生成页面和站内链接。调整导航或布局时，在桌面端和移动端查看中英文页面。
+
+开发指南和发布检查只在仓库维护。`pnpm run build` 包含文档构建，生成的 `public/docs/` 不提交。开发时首次打开 `/docs/` 会补齐缺失的文档。
 
 ## 部署到 Cloudflare Workers
 

@@ -53,7 +53,8 @@ After installation, `pnpm run ci` runs offline. It recomputes the public benchma
 
 - Export the function and types, test the installed package, and cover normal and invalid inputs.
 - Connect the form, defaults, validation, report and assistant tool. Check saved settings, replay and exports with the same example in both languages.
-- Update both guides and the public JSDoc comments. Add sample settings in `tests/fixtures/methods.ts`. Map the stable ID to its public functions and benchmark in `tests/fixtures/methodCoverage.ts`. If a public benchmark does not apply, record the reason there.
+- Update both guides and the [JSDoc](#writing) for new or changed public APIs. [Build and check the documentation](#documentation).
+- Add sample settings in `tests/fixtures/methods.ts`. Map the stable ID to its public functions and benchmark in `tests/fixtures/methodCoverage.ts`. If a public benchmark does not apply, record the reason there.
 - Check independent reference values and R results, then update the public benchmarks and summaries as applicable.
 
 ## Benchmark updates
@@ -102,7 +103,8 @@ Warm up on the same machine and alternate the old and new implementations. Batch
 
 - Write clearly and concisely in Chinese and English documentation, interfaces and reports. Cut repetition, filler and boilerplate disclaimers.
 - List public exports explicitly at each library entry point. Keep internal helpers out of the public API.
-- Document every public API and its members. Write English first, then Simplified Chinese after a blank line. Use the same paragraph order and meaning for parameter and return descriptions. State the purpose and any constraints, units or edge cases callers need. Avoid repeating the signature.
+- Document each public API, member and overload in JSDoc. For each description, write English first, then a blank line and equivalent Simplified Chinese.
+- Explain every parameter and type parameter, including those of callbacks and returned functions. Cover relevant defaults, constraints, units, edge cases, return values and exceptions. Avoid restating the signature.
 - Use English for all other comments. Keep a comment only when it explains a constraint, decision or risk that the code alone leaves unclear.
 - Include what readers need at this point. Omit work logs and details that only demonstrate effort.
 - Keep the README introduction to core capabilities. Put operating instructions and interface details in the user guide.
@@ -120,9 +122,15 @@ Run `node packages/psychpen/tests/plotReference.ts` with local R to compare the 
 
 ## Documentation
 
-Register handbook chapters in `packages/docs/guides.mjs`. Edit English Markdown in `packages/docs/content/` and Simplified Chinese Markdown in `packages/docs/content/zh-CN/`, then run `pnpm run docs:build` to update the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. TypeDoc generates the [API reference](https://psychpen.leaf.place/docs/api/) from the public exports and bilingual JSDoc in `packages/psychpen`.
+Register chapters in `packages/docs/guides.mjs`. Keep Quick start separate, then group chapters under Statistics library and Web app. Give performance and numerical accuracy separate chapters.
 
-Development and release checks stay in the repository. `pnpm run build` generates the site and checks internal links. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`. After edits, run `pnpm run docs:build` and refresh the page.
+Link READMEs to the [English](https://psychpen.leaf.place/docs/) and [Chinese](https://psychpen.leaf.place/docs/zh-CN/) guides. Edit guide Markdown in `packages/docs/content/` and its `zh-CN/` subdirectory. Keep links in context. The site supplies chapter menus, page outlines, language switching and home links.
+
+TypeDoc generates the entire [API reference](https://psychpen.leaf.place/docs/api/) from public exports and bilingual JSDoc in `packages/psychpen`. Limit the index to module links and short summaries. Put usage notes and examples in JSDoc. Do not maintain a parallel Markdown reference, function list or parameter table.
+
+Run `pnpm run docs:build` after edits to check bilingual JSDoc, generated pages and internal links. For navigation or layout changes, inspect both languages on desktop and mobile.
+
+Development and release checks stay in the repository. `pnpm run build` includes the docs build. Leave `public/docs/` out of version control. The dev server generates missing pages on the first visit to `/docs/`.
 
 ## Deployment
 
