@@ -4,6 +4,7 @@ export const Funcs = {
   LATENT_PROFILE: 'latent_profile',
   MODERATED_MEDIATION: 'moderated_mediation',
   STRUCTURAL_EQUATION_MODEL: 'structural_equation_model',
+  ADVANCED_SEM: 'advanced_sem',
   WELCH_ANOVA: 'welch_anova',
   ANCOVA: 'ancova',
   MANOVA: 'manova',

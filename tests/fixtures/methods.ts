@@ -307,6 +307,23 @@ export const methodCases = {
       ],
     },
   },
+  [labels.ADVANCED_SEM]: {
+    sample: 'small.msq',
+    parameters: {
+      models: JSON.stringify([
+        { name: 'M1', estimator: 'ML', factors: { F1: anxiety, F2: calm } },
+        {
+          name: 'M2',
+          estimator: 'ML',
+          factors: { F1: anxiety, F2: calm },
+          terms: [
+            { lhs: 'F1', op: '=~', rhs: 'jittery', label: 'a' },
+            { lhs: 'F1', op: '=~', rhs: 'nervous', label: 'a' },
+          ],
+        },
+      ]),
+    },
+  },
   [labels.LATENT_PROFILE]: {
     sample: 'NeuroCog',
     parameters: { variables: ['Speed', 'Attention'] },

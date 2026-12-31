@@ -1,0 +1,346 @@
+import type { SemComparison, SemFit, SemModel, SemTerm } from 'psychpen/sem'
+
+import type { DataRow } from '../../types'
+import { tx } from '../locale'
+import type { AdvancedSemSettings } from './advancedSem'
+import { coefficient, interval, probability, sampleSize, stat, table } from './analysisResult'
+import { fitColumns } from './latentReport'
+import { reportLabel } from './reportLabel'
+import { runAdvancedSem } from './runLatent'
+
+type Comparison = SemComparison['comparisons'][number]
+
+function comparisonLabel({ reason, method }: Comparison) {
+  switch (reason) {
+    case 'different-structure':
+      return tx('模型结构不同', 'Different structures')
+    case 'equal-df':
+      return tx('自由度相同', 'Same df')
+    case 'not-nested':
+      return tx('未确认嵌套', 'Nesting unconfirmed')
+    case 'boundary':
+      return tx('参数在边界上', 'Boundary constraint')
+    case 'improper':
+      return tx('不恰当解', 'Improper solution')
+    case 'unidentified':
+      return tx('识别异常', 'Check identification')
+    case 'invalid-correction':
+      return tx('校正无效', 'Invalid correction')
+    case 'worse-fit':
+      return tx('较少约束的模型拟合更差', 'Less restricted model fits worse')
+    default:
+      return method === 'ML'
+        ? tx('似然比', 'Likelihood ratio')
+        : tx('{0} 校正', 'Adjusted {0}', method)
+  }
+}
+
+function differences(comparisons: Comparison[], estimator: SemFit['estimator']) {
+  const ordinal = estimator === 'WLSMV'
+  const method = comparisons.find((c) => c.method)?.method
+  return [
+    tx('### 模型比较', '### Model comparisons'),
+    table(
+      [
+        tx('模型差值', 'Model difference'),
+        tx('确认嵌套', 'Nesting confirmed'),
+        tx('检验或省略原因', 'Test or reason omitted'),
+        'Δχ²',
+        'Δdf',
+        'p',
+        'ΔCFI',
+        'ΔTLI',
+        'ΔRMSEA',
+        'ΔSRMR',
+        ...(ordinal ? [] : ['ΔAIC', 'ΔBIC']),
+      ],
+      comparisons.map((c) => [
+        reportLabel(c.second) + ' − ' + reportLabel(c.first),
+        c.nested ? tx('是', 'Yes') : tx('否', 'No'),
+        comparisonLabel(c),
+        stat(c.chi ?? NaN),
+        c.df ?? '—',
+        probability(c.p ?? NaN),
+        stat(c.deltaCfi),
+        stat(c.deltaTli),
+        stat(c.deltaRmsea),
+        stat(c.deltaSrmr),
+        ...(ordinal ? [] : [stat(c.deltaAic ?? NaN), stat(c.deltaBic ?? NaN)]),
+      ]),
+    ),
+    tx(
+      'ΔCFI 为负或 ΔRMSEA 为正，表示该项拟合变差。',
+      'A negative ΔCFI or positive ΔRMSEA indicates worse fit on that index.',
+    ) +
+      (ordinal
+        ? ''
+        : tx(
+            'AIC 或 BIC 越低，该准则越支持该模型。',
+            ' Lower AIC or BIC favors a model under that criterion.',
+          )),
+    method
+      ? tx(
+          '嵌套模型的差异检验考察增加约束是否使拟合变差。{0}',
+          'For nested models, the difference test assesses whether added constraints worsen fit.{0}',
+          method === 'MLR'
+            ? tx(
+                '差异 χ² 采用 Satorra–Bentler (2001) 校正。',
+                ' Δχ² uses the Satorra–Bentler (2001) correction.',
+              )
+            : ordinal
+              ? tx(
+                  '差异 χ² 采用 Satorra (2000) 均值和方差校正。',
+                  ' Δχ² uses the Satorra (2000) mean and variance adjustment.',
+                )
+              : '',
+        )
+      : '',
+  ]
+}
+
+function term({ lhs, op, rhs = '' }: Pick<SemTerm, 'lhs' | 'op' | 'rhs'>) {
+  const a = reportLabel(lhs),
+    b = reportLabel(rhs)
+  switch (op) {
+    case '=~':
+      return tx('载荷 {0} → {1}', 'Loading {0} → {1}', a, b)
+    case '~':
+      return tx('回归 {0} → {1}', 'Regression {0} → {1}', b, a)
+    case '~~':
+      return lhs === rhs ? tx('方差 {0}', 'Variance {0}', a) : a + ' ↔ ' + b
+    case '~1':
+      return tx('均值或截距 {0}', 'Mean or intercept {0}', a)
+    case '|':
+      return tx('阈值 {0} · {1}', 'Threshold {0} · {1}', a, b)
+  }
+}
+
+function cells(v: SemFit['defined'][number] | SemFit['parameters'][number]) {
+  return [
+    coefficient(v.estimate),
+    coefficient(v.se),
+    stat(v.z),
+    probability(v.p),
+    interval(v.lower, v.upper),
+  ]
+}
+
+function estimates(model: SemFit, spec: SemModel) {
+  const headers = [tx('估计值', 'Estimate'), 'SE', 'z', 'p', '95% CI']
+  const parts = [
+    tx('#### 参数估计', '#### Parameter estimates'),
+    tx(
+      '标签相同的参数取值相等。↔ 表示协方差，内生变量的方差和协方差均指残差。',
+      'Parameters sharing a label have equal values. ↔ denotes covariance. For endogenous variables, variances and covariances refer to residuals.',
+    ),
+    table(
+      [tx('参数', 'Parameter'), tx('标签', 'Label'), ...headers],
+      model.parameters.map((v) => [
+        term(v),
+        v.label ? reportLabel(v.label) : '—',
+        ...(v.fixed ? [coefficient(v.estimate), tx('固定', 'Fixed'), '—', '—', '—'] : cells(v)),
+      ]),
+    ),
+  ]
+  if (model.defined.length)
+    parts.push(
+      tx('#### 派生参数', '#### Defined parameters'),
+      tx(
+        '标准误和置信区间采用 Delta 法。',
+        'Standard errors and confidence intervals use the delta method.',
+      ),
+      table(
+        [tx('参数', 'Parameter'), ...headers],
+        model.defined.map((v) => {
+          const formula = spec.defined?.[v.name]
+          return [reportLabel(formula ? v.name + ' = ' + formula : v.name), ...cells(v)]
+        }),
+      ),
+    )
+  if (model.wald && spec.wald) {
+    const { chi, df, p } = model.wald
+    parts.push(
+      tx('#### Wald 联合检验', '#### Joint Wald test'),
+      table(
+        [tx('原假设', 'Null hypothesis'), 'χ²', 'df', 'p'],
+        [
+          [
+            spec.wald.map((v) => reportLabel(v) + ' = 0').join(tx('，', ', ')),
+            stat(chi),
+            df,
+            probability(p),
+          ],
+        ],
+      ),
+    )
+  }
+  return parts
+}
+
+function diagnostics(model: SemFit) {
+  const { scores, modifications, implied, residuals, standardizedResiduals, omitted } =
+    model.diagnostics
+  const parts: string[] = []
+  if (omitted === 'size')
+    parts.push(
+      tx(
+        '模型过大，已省略修正指数与相等约束 Score 检验。',
+        'This model is too large for modification indices and equality score tests.',
+      ),
+    )
+  if (scores?.length)
+    parts.push(
+      tx('#### 相等约束的 Score 检验', '#### Score tests for equality constraints'),
+      tx(
+        '每行只解除该参数的相等约束，保留其余约束。',
+        'Each row releases one parameter from its equality constraint and retains the other constraints.',
+      ),
+      table(
+        [tx('释放参数', 'Released parameter'), tx('标签', 'Label'), 'χ²', 'df', 'p'],
+        scores.map((s) => [term(s), reportLabel(s.label), stat(s.chi), s.df, probability(s.p)]),
+      ),
+    )
+  if (modifications?.length)
+    parts.push(
+      tx('#### 修正指数', '#### Modification indices'),
+      tx(
+        'MI 近似表示单独释放一个固定参数后 χ² 的降幅，EPC 表示参数的预期变化。残差协方差的 EPC 按残差标准差标准化。',
+        'MI approximates the drop in χ² when one fixed parameter is freed. EPC estimates the change in that parameter. Standardized EPCs for residual covariances use residual standard deviations.',
+      ),
+      table(
+        [tx('固定参数', 'Fixed parameter'), 'MI', 'p', 'EPC', tx('标准化 EPC', 'Standardized EPC')],
+        modifications.map((m) => [
+          term(m),
+          stat(m.mi),
+          probability(m.p),
+          coefficient(m.epc),
+          coefficient(m.standardizedEpc),
+        ]),
+      ),
+    )
+  const names = model.variables.map(reportLabel)
+  const matrix = (values: number[][]) =>
+    table(
+      [tx('变量', 'Variable'), ...names],
+      values.map((row, i) => [names[i], ...row.map(stat)]),
+    )
+  parts.push(
+    tx('#### 模型隐含协方差矩阵', '#### Model-implied covariance matrix'),
+    matrix(implied),
+    tx('#### 残差矩阵', '#### Residual matrix'),
+    tx(
+      '残差为样本协方差减去模型隐含协方差。正值表示模型低估了该项。',
+      'Residuals equal sample covariances minus model-implied covariances. Positive values indicate underestimation.',
+    ),
+    matrix(residuals),
+    tx('#### 标准化残差矩阵', '#### Standardized residual matrix'),
+    tx(
+      '每个残差除以两个变量的样本标准差之积。',
+      'Each residual is divided by the product of the two sample standard deviations.',
+    ),
+    matrix(standardizedResiduals),
+  )
+  return parts
+}
+
+export async function advancedSemReport(
+  rows: DataRow[],
+  options: AdvancedSemSettings,
+  signal: AbortSignal,
+) {
+  const { models, comparisons, specs } = await runAdvancedSem(rows, options, signal)
+  const { estimator, n } = models[0]
+  const ordinal = estimator === 'WLSMV'
+  const metrics = fitColumns(ordinal)
+  const parts = [
+    tx('## 自定义模型与诊断 (SEM)', '## Custom models and diagnostics (SEM)'),
+    tx('### 模型拟合', '### Model fit'),
+    table(
+      [tx('模型', 'Model'), tx('状态', 'Status'), ...metrics.headers],
+      models.map(({ name, fit, diagnostics: d, converged }) => [
+        reportLabel(name),
+        !converged
+          ? tx('未收敛', 'Not converged')
+          : !d.identified
+            ? tx('识别异常', 'Check identification')
+            : !d.proper
+              ? tx('不恰当解', 'Improper solution')
+              : fit.df === 0
+                ? tx('恰好识别', 'Just identified')
+                : tx('收敛', 'Converged'),
+        ...metrics.values([
+          fit.chi,
+          fit.df,
+          fit.p,
+          fit.cfi,
+          fit.tli,
+          fit.rmsea,
+          fit.rmseaLower,
+          fit.rmseaUpper,
+          fit.srmr,
+          fit.aic,
+          fit.bic,
+        ]),
+      ]),
+    ),
+    options.moments?.trim()
+      ? tx(
+          '采用 {0} 拟合样本协方差矩阵，N = {1}。',
+          '{0} fit to the sample covariance matrix, N = {1}.',
+          estimator,
+          n,
+        )
+      : tx(
+          '采用 {0} 估计，整行删除缺失记录。{1}',
+          '{0} with listwise deletion. {1}',
+          estimator,
+          sampleSize(n, rows.length).trim(),
+        ),
+    estimator === 'ML'
+      ? ''
+      : tx(
+          '报告校正 χ² 和缩放拟合指标。修正指数与相等约束 Score 检验仅适用于 ML。',
+          'The report shows adjusted χ² and scaled fit indices. Modification indices and equality score tests are available only for ML.',
+        ),
+    ordinal
+      ? tx(
+          '矩阵描述各有序指标的潜在连续反应，其总方差固定为 1。',
+          'Matrices refer to the continuous responses underlying ordinal indicators, each with total variance fixed to 1.',
+        )
+      : tx(
+          '残差计算使用分母为 N 的样本协方差。',
+          'Sample covariances for residuals use N as the divisor.',
+        ),
+    ...(comparisons.length ? differences(comparisons, estimator) : []),
+  ]
+  for (const [i, model] of models.entries()) {
+    const { heywood, identified, proper } = model.diagnostics
+    parts.push(
+      '### ' + reportLabel(model.name),
+      tx(
+        '{0}，{1}，最大绝对梯度为 {2}。',
+        '{0}, {1}, maximum absolute gradient {2}.',
+        model.converged ? tx('已收敛', 'Converged') : tx('未收敛', 'Not converged'),
+        identified
+          ? tx('局部可识别', 'locally identified')
+          : tx('局部识别异常', 'local identification in doubt'),
+        coefficient(model.maxGradient),
+      ),
+      heywood.length
+        ? tx(
+            '> Heywood 情况。{0} 的方差或残差方差非正，请检查模型设定。',
+            '> Heywood case. Check the specification for nonpositive variances or residual variances of {0}.',
+            heywood.map(reportLabel).join(tx('、', ', ')),
+          )
+        : !proper
+          ? tx(
+              '> 模型出现不恰当解，请检查残差协方差与因子相关。',
+              '> Improper solution. Check residual covariances and factor correlations.',
+            )
+          : '',
+      ...estimates(model, specs[i]),
+      ...diagnostics(model),
+    )
+  }
+  return parts.filter(Boolean).join('\n\n')
+}

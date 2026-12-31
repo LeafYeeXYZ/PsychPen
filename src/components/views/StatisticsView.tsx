@@ -30,6 +30,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.STRUCTURAL_EQUATION_MODEL]: lazy(() =>
     structuralmodels().then((m) => ({ default: m.Structural })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.ADVANCED_SEM]: lazy(() =>
+    import('../statistics/AdvancedSem').then((m) => ({ default: m.AdvancedSem })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.WELCH_ANOVA]: lazy(() =>
     research().then((m) => ({ default: m.WelchAnova })),
   ),

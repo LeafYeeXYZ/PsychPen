@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { exploratory, type FactorInput } from 'psychpen/factors'
-import { latentModel, prepareSem, type CfaInput } from 'psychpen/sem'
+import { compareSem, latentModel, prepareSem, type CfaInput } from 'psychpen/sem'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
@@ -22,7 +22,7 @@ import { reportLabel } from '../src/lib/calculates/reportLabel'
 import { repeatedAnalysis, welchAnalysis } from '../src/lib/calculates/robustAnova'
 import { runFactorial } from '../src/lib/calculates/runFactorial'
 import { runExploratory } from '../src/lib/calculates/runFactors'
-import { runLatent } from '../src/lib/calculates/runLatent'
+import { runAdvancedSem, runLatent } from '../src/lib/calculates/runLatent'
 import { profileReport } from '../src/lib/calculates/runProfiles'
 import { structuralReport } from '../src/lib/calculates/structural'
 import { activeWorkers, trackTask } from '../src/lib/calculates/task'
@@ -100,10 +100,30 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     compare: false,
     steps: [],
   }
+  // Materialize the custom model's rows before runLatent transfers the column buffers.
+  const indicators = ordinal.groups[0].map((_, i) => 'x' + i)
+  const rows = Array.from({ length: ordinal.groups[0][0].length }, (_, r) =>
+    Object.fromEntries(ordinal.groups[0].map((col, i) => [indicators[i], col[r]])),
+  )
   const fit = latentModel(ordinal)
   check(
     JSON.stringify(await runLatent(ordinal, signal)) === JSON.stringify(fit),
     'WLSMV 分块结果不一致',
+  )
+  const models = [
+    {
+      estimator: 'WLSMV' as const,
+      factors: Object.fromEntries(
+        ordinal.sizes.map((_, i) => ['F' + i, indicators.slice(i * 5, i * 5 + 5)]),
+      ),
+    },
+  ]
+  const custom = (s: AbortSignal) => runAdvancedSem(rows, { models: JSON.stringify(models) }, s)
+  await cancel(custom)
+  const result = await custom(signal)
+  check(
+    JSON.stringify(result.models) === JSON.stringify(compareSem(rows, models).models),
+    '自定义有序模型的并行结果不一致',
   )
   const hs = prepareRows((await fixtureSheet(signal, 'HS1939')).rows).data
   const { input } = prepareSem(hs, {

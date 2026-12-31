@@ -1,5 +1,12 @@
 import { tx } from '../lib/locale'
-import { entryOf, type Origin, type Completed, type Plan, type Entry } from '../lib/records/archive'
+import {
+  entryOf,
+  momentInput,
+  type Origin,
+  type Completed,
+  type Plan,
+  type Entry,
+} from '../lib/records/archive'
 import { validateForm, parameters } from '../lib/records/parameters'
 import { checkSource, materialize, sameRecipe, sourceRows } from '../lib/records/recipe'
 import { yieldToPaint } from '../lib/utils'
@@ -35,7 +42,8 @@ export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, 
   signal.throwIfAborted()
   if (useData.getState().revision !== revision)
     throw new Error(tx('数据已变更，请重新复算', 'Data changed. Run the analysis again'))
-  const different = original && !sameRecipe(plan.recipe, study.recipe)
+  const moments = momentInput(plan)
+  const different = original && !moments && !sameRecipe(plan.recipe, study.recipe)
   const method = methods[plan.method]
   const { tool, raw } = parameters(method, plan.values)
   let rows = dataRows,
@@ -46,7 +54,8 @@ export async function rerun(plan: Plan, original: boolean, signal: AbortSignal, 
     rows = other.dataRows
     cols = other.dataCols
   }
-  if (!rows.length) throw new Error(tx('本次筛选没有可用记录', 'No rows match this filter'))
+  if (!rows.length && !moments)
+    throw new Error(tx('本次筛选没有可用记录', 'No rows match this filter'))
   const { columns } = tool.resolve(raw, cols)
   const result = await tool.execute(raw, { rows, cols, signal })
   signal.throwIfAborted()

@@ -3,7 +3,7 @@ import type { SavedPlot } from '../../hooks/usePlotDrafts'
 import { reportLabel } from '../calculates/reportLabel'
 import { tx } from '../locale'
 import { menuName } from '../menu'
-import { isCurrent, type Entry } from '../records/archive'
+import { isCurrent, momentInput, type Entry } from '../records/archive'
 import { sameRecipe, type Recipe, type Study } from '../records/recipe'
 import { coefficientChart, type PublicationChart } from './linked'
 import { display, tableMarkdown, type Cell, type ResultTable, type TableStyle } from './table'
@@ -119,7 +119,10 @@ export function checks(items: BookItem[], study: Study | null) {
     result.push(tx('软件版本不同', 'Software versions differ'))
   if (
     entries.some(
-      (e) => e.study !== first.study || e.recipe.source.digest !== first.recipe.source.digest,
+      (e) =>
+        e.study !== first.study ||
+        e.recipe.source.digest !== first.recipe.source.digest ||
+        momentInput(e) !== momentInput(first),
     )
   )
     result.push(tx('数据来源不同', 'Data sources differ'))
@@ -236,13 +239,21 @@ export function sections(items: BookItem[], settings: BookSettings, study: Study
       if (settings.provenance) {
         const status = isCurrent(source, study) ? '' : tx('历史结果，', 'Historical result, ')
         notes.push(
-          tx(
-            '{0}，筛选后 {1} 行，PsychPen {2}。',
-            '{0}, {1} rows after filtering, PsychPen {2}.',
-            status + bookItemName(item),
-            source.inputRows,
-            source.app,
-          ),
+          momentInput(source)
+            ? tx(
+                '{0}，样本协方差矩阵，N = {1}，PsychPen {2}。',
+                '{0}, sample covariance matrix, N = {1}, PsychPen {2}.',
+                status + bookItemName(item),
+                source.inputRows,
+                source.app,
+              )
+            : tx(
+                '{0}，筛选后 {1} 行，PsychPen {2}。',
+                '{0}, {1} rows after filtering, PsychPen {2}.',
+                status + bookItemName(item),
+                source.inputRows,
+                source.app,
+              ),
         )
       }
       if (item.note.trim()) notes.push(item.note.trim())

@@ -69,6 +69,8 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, 'AR(1)')).toContain(stat.LINEAR_MIXED_MODEL)
     expect(searchMethods(stats, 'LPA')).toEqual([stat.LATENT_PROFILE])
     expect(searchMethods(stats, 'SEM')).toContain(stat.STRUCTURAL_EQUATION_MODEL)
+    expect(searchMethods(stats, '修正指数')).toContain(stat.ADVANCED_SEM)
+    expect(searchMethods(stats, 'modification indices')).toContain(stat.ADVANCED_SEM)
     expect(searchMethods(stats, 'Johnson Neyman')).toContain(stat.MODERATION)
     expect(searchMethods(stats, 'efa')).toEqual([stat.EFA])
     expect(searchMethods(stats, 'Wilcoxon')[0]).toBe(stat.WILCOXON)

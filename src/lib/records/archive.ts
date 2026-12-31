@@ -38,6 +38,20 @@ export interface Completed extends AnalysisOutput {
   method: Method
   values: object
 }
+export function momentInput(source: Pick<Entry, 'inputRows'> | Pick<Plan, 'method' | 'values'>) {
+  if (!('method' in source) || source.method !== 'ADVANCED_SEM') return
+  const { values } = source
+  return 'moments' in values && typeof values.moments === 'string'
+    ? values.moments.trim() || undefined
+    : undefined
+}
+
+export function sampleLabel(source: Pick<Entry, 'inputRows'>) {
+  return momentInput(source)
+    ? tx('协方差矩阵，N = {0}', 'Covariance matrix, N = {0}', source.inputRows)
+    : tx('{0} 行', '{0} rows', source.inputRows)
+}
+
 export function entryOf(
   result: Completed,
   columns: string[],
@@ -47,6 +61,10 @@ export function entryOf(
   previous?: Entry,
 ): Entry {
   const { report, chart, tables, values, method } = result
+  const id = methodId(method)
+  const moments = momentInput({ method: id, values })
+  // An analysis fitted to supplied moments never uses the active sheet's row count.
+  const inputRows = moments ? Number(JSON.parse(moments).n) : rows.length
   const complete = columns.length
     ? rows.reduce(
         (sum, row) =>
@@ -61,14 +79,14 @@ export function entryOf(
     created: Date.now(),
     app: version,
     origin,
-    method: methodId(method),
+    method: id,
     values: structuredClone(values),
     report,
     chart,
     tables: tables?.map((t) => ({ ...t, precision: t.precision ?? 3 })),
     recipe: study.recipe,
     columns,
-    inputRows: rows.length,
+    inputRows,
     complete,
     previous: previous
       ? { id: previous.id, inputRows: previous.inputRows, complete: previous.complete }

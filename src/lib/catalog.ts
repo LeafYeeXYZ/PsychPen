@@ -66,6 +66,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   EFA: '探索性因素分析 (EFA)',
   CFA: '验证性因素分析 (CFA)',
   STRUCTURAL_EQUATION_MODEL: '路径与结构方程模型 (SEM)',
+  ADVANCED_SEM: '自定义模型与诊断 (SEM)',
   LATENT_PROFILE: '潜在剖面分析 (LPA)',
 } as const
 export type STATISTICS_SUB_PAGES_LABELS =
@@ -518,6 +519,14 @@ export const catalog: Record<
     summary: '观测或潜变量路径与多组比较',
     aliases: '结构方程 路径分析 潜变量中介 多组 lavaan path analysis structural equation modeling',
     enSummary: 'Observed or latent paths and group comparisons',
+  },
+  [labels.ADVANCED_SEM]: {
+    title: 'Custom models and diagnostics (SEM)',
+    group: '因素与结构',
+    summary: '参数约束、模型诊断与竞争模型比较',
+    aliases:
+      '结构方程 交叉载荷 修正指数 相等约束 残差 MI EPC Score Wald modification indices constraints nested models',
+    enSummary: 'Parameter constraints, diagnostics and model comparisons',
   },
   [labels.LATENT_PROFILE]: {
     title: 'Latent profile analysis (LPA)',

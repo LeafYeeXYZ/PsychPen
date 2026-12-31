@@ -26,7 +26,7 @@ import {
 } from '../../lib/publication/book'
 import { generateBook, saveBook } from '../../lib/publication/export'
 import { display, type ResultTable } from '../../lib/publication/table'
-import { isCurrent, type Entry } from '../../lib/records/archive'
+import { isCurrent, momentInput, sampleLabel, type Entry } from '../../lib/records/archive'
 import { uiText } from '../../lib/uiText'
 import { errorMessage, ResultGrid, StudySelect } from '../study/shared'
 import { Activity } from '../widgets/Activity'
@@ -283,7 +283,7 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
                 <small>
                   {kinds[v.kind]} ·{' '}
                   {isCurrent(v.source, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}
-                  {v.source.inputRows} {tr('行', 'rows')}
+                  {sampleLabel(v.source)}
                 </small>
               </button>
             </div>
@@ -385,10 +385,16 @@ export default function Builder({ entries, back }: { entries: Entry[]; back: () 
           )}
           <p className="book-info">
             {bookItemName(item)} · {new Date(source.created).toLocaleString(language)} ·{' '}
-            {source.recipe.filter
-              ? tr('筛选 {0}', 'Filter: {0}', source.recipe.filter)
-              : tr('未筛选', 'Unfiltered')}{' '}
-            · {source.inputRows} {tr('行', 'rows')}
+            {momentInput(source) ? (
+              sampleLabel(source)
+            ) : (
+              <>
+                {source.recipe.filter
+                  ? tr('筛选 {0}', 'Filter: {0}', source.recipe.filter)
+                  : tr('未筛选', 'Unfiltered')}{' '}
+                · {sampleLabel(source)}
+              </>
+            )}
           </p>
           <label>
             {tr('本项标题', 'Item title')}

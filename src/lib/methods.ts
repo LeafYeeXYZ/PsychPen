@@ -519,6 +519,15 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     guide:
       '用因变量和预测变量列表指定各条回归方程。可先创建潜变量及其指标，或直接拟合观测变量模型。支持残差相关、间接效应、组间路径差异及 ML 重抽样。',
   },
+  [labels.ADVANCED_SEM]: {
+    ...catalog[labels.ADVANCED_SEM],
+    shape: '单组原始数据，或 ML 使用的协方差矩阵与样本量',
+    enShape: 'Single-group observations or a covariance matrix and sample size for ML',
+    guide:
+      '选择指标生成示例，或用 JSON 数组设定模型。用重复的参数名约束相等。比较模型时保持观测变量、估计方法和均值结构一致。',
+    enGuide:
+      'Select indicators to generate an example or enter a JSON array of models. Repeat a label to constrain parameters to equality. Use the same observed variables, estimator and mean structure across models.',
+  },
   [labels.LATENT_PROFILE]: {
     enGuide:
       'Select at least two continuous indicators. Compare class counts using Gaussian mixtures. Inspect class sizes, posterior probabilities, replicated likelihoods and profiles.',

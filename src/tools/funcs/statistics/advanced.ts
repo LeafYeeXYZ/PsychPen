@@ -3,6 +3,7 @@ import { alternatives } from 'psychpen/tests'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
+import { semSettings } from '../../../lib/calculates/advancedSem'
 import {
   adjustments,
   cfaEstimators,
@@ -384,6 +385,27 @@ export const additionalTools = [
     (v) => ({ values: v, numeric: structuralModel(v).observed, group: v.group }),
     async (v, { rows, signal }) =>
       (await import('../../../lib/calculates/structural')).structuralReport(rows, v, signal),
+  ),
+  analysis(
+    Funcs.ADVANCED_SEM,
+    methods.ADVANCED_SEM,
+    '单组自定义模型与比较。models 是 JSON 数组字符串。模型示例 {"name":"M1","estimator":"ML","factors":{"F":["x","y","z"]},"terms":[{"lhs":"F","op":"=~","rhs":"y","label":"a"}],"defined":{"twice":"2*a"},"wald":["a-1"]}。terms 用 =~ 载荷、~ 回归、~~ 方差或协方差、~1 截距或均值（省略 rhs）、| 阈值（rhs 如 t1）。fixed 固定，start 初值，重复 label 约束相等。scaling 选 marker 或 variance，orthogonal 控制因子正交。ML 支持 MI、EPC 和 Score，默认 MLR，有序题用 WLSMV。模型间观测变量、估计方法和均值结构须一致。',
+    z.strictObject({
+      models: z.string().min(1),
+      moments: z
+        .string()
+        .optional()
+        .describe(
+          '仅用 ML 拟合样本矩时填写 JSON 对象字符串，含 variables、covariance、n，可选 means 和 divisor（n 或 n-1）。原始数据请省略。',
+        ),
+    }),
+    (values) => ({ values, numeric: semSettings(values).numeric }),
+    async (values, { rows, signal }) =>
+      (await import('../../../lib/calculates/advancedSemReport')).advancedSemReport(
+        rows,
+        values,
+        signal,
+      ),
   ),
   analysis(
     Funcs.MULTIPLE_MEDIATION,

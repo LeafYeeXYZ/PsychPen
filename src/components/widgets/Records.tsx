@@ -36,6 +36,8 @@ import {
   isCurrent,
   maxBytes,
   maxRecords,
+  momentInput,
+  sampleLabel,
   type Entry,
   type Plan,
 } from '../../lib/records/archive'
@@ -59,6 +61,7 @@ function countChange(before: number | undefined, after: number) {
 
 function RowCounts({ item, comparePrevious = false }: { item: Entry; comparePrevious?: boolean }) {
   const tr = useText()
+  if (momentInput(item)) return <p>{sampleLabel(item)}</p>
   const { complete, inputRows, previous } = item
   const previousRows = comparePrevious && previous ? previous.inputRows : inputRows
   const previousComplete = comparePrevious && previous ? previous.complete : complete
@@ -87,29 +90,35 @@ function Summary({ item }: { item: Entry }) {
       <summary>
         {tr('数据与参数 · PsychPen', 'Data and settings · PsychPen')} {item.app}
       </summary>
-      <p>
-        {tr('数据集', 'Dataset')} {item.study.slice(0, 8)} ·{' '}
-        {item.revision
-          ? tr('修订 {0}', 'Revision {0}', item.revision)
-          : tr('独立步骤', 'Imported steps')}{' '}
-        {tr('· 原表', '· Original')} {item.recipe.source.rows} {tr('行', 'rows')}
-      </p>
-      {item.recipe.source.legacy && (
-        <p>
-          {tr(
-            '从旧版保存的原表开始，早期计算列无法追溯',
-            'This table was saved in an earlier version. Older computed columns lack a history.',
-          )}
-        </p>
-      )}
-      {steps.length ? (
-        <ol>
-          {steps.map((s, i) => (
-            <li key={i}>{s}</li>
-          ))}
-        </ol>
+      {momentInput(item) ? (
+        <p>{sampleLabel(item)}</p>
       ) : (
-        <p>{tr('未配置数据预处理或筛选', 'No preprocessing or filtering')}</p>
+        <>
+          <p>
+            {tr('数据集', 'Dataset')} {item.study.slice(0, 8)} ·{' '}
+            {item.revision
+              ? tr('修订 {0}', 'Revision {0}', item.revision)
+              : tr('独立步骤', 'Imported steps')}{' '}
+            {tr('· 原表', '· Original')} {item.recipe.source.rows} {tr('行', 'rows')}
+          </p>
+          {item.recipe.source.legacy && (
+            <p>
+              {tr(
+                '从旧版保存的原表开始，早期计算列无法追溯',
+                'This table was saved in an earlier version. Older computed columns lack a history.',
+              )}
+            </p>
+          )}
+          {steps.length ? (
+            <ol>
+              {steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          ) : (
+            <p>{tr('未配置数据预处理或筛选', 'No preprocessing or filtering')}</p>
+          )}
+        </>
       )}
       <pre>{JSON.stringify(item.values, null, 2)}</pre>
     </details>
@@ -664,8 +673,7 @@ export function RecordBook({
                   </span>
                   <small>
                     {isCurrent(x, study) ? tr('当前', 'Current') : tr('历史', 'Historical')} ·{' '}
-                    {x.inputRows} {tr('行 ·', 'rows ·')}{' '}
-                    {new Date(x.created).toLocaleTimeString(language)}
+                    {sampleLabel(x)} · {new Date(x.created).toLocaleTimeString(language)}
                   </small>
                 </button>
               </div>

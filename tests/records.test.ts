@@ -20,6 +20,7 @@ import { analysisTools } from '../src/tools/funcs/statistics'
 import type { Variable } from '../src/types'
 
 const storage = vi.hoisted(() => new Map<string, unknown>())
+vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 vi.mock('idb-keyval', () => ({
   getMany: (keys: string[]) => Promise.resolve(structuredClone(keys.map((k) => storage.get(k)))),
   set: (k: string, v: unknown) => Promise.resolve(storage.set(k, structuredClone(v))),
@@ -57,6 +58,7 @@ const examples: Record<MethodId, object> = {
   LATENT_PROFILE: pair,
   MODERATED_MEDIATION: { x: 'x', m: 'm', y: 'y', w: 'w', stage: 'first' },
   STRUCTURAL_EQUATION_MODEL: { equations: [{ outcome: 'y', predictors: ['x', 'm'] }] },
+  ADVANCED_SEM: { models: JSON.stringify([{ factors: { F: ['x', 'y', 'm'] } }]) },
   WELCH_ANOVA: grouped,
   ANCOVA: { ...grouped, controls: ['x'] },
   MANOVA: { ...pair, group: 'g' },
@@ -269,6 +271,38 @@ describe('本机分析记录', () => {
     await state().setData(null)
     expect(storage.size).toBe(0)
     expect(state().records).toHaveLength(0)
+  })
+  it('协方差模型复算不受工作表筛选影响，保留矩阵样本量', async () => {
+    const variables = ['a', 'b', 'c']
+    const values = {
+      models: JSON.stringify([{ estimator: 'ML', factors: { F: variables } }]),
+      moments: JSON.stringify({
+        n: 200,
+        variables,
+        covariance: [
+          [1, 0.5, 0.4],
+          [0.5, 1, 0.5],
+          [0.4, 0.5, 1],
+        ],
+      }),
+    }
+    const study = state().study
+    if (!study) throw new Error('未加载测试数据')
+    const first = await rerun(
+      { method: 'ADVANCED_SEM', values, recipe: study.recipe },
+      false,
+      signal(),
+    )
+    const [plan] = readSteps(writeSteps([first]), study.recipe.source)
+    await state().setFilterExpression(':::x::: > 9')
+    expect(state().dataRows).toHaveLength(0)
+    const replay = await rerun(plan, false, signal(), first)
+    expect(replay).toMatchObject({
+      columns: [],
+      inputRows: 200,
+      report: first.report,
+      previous: { inputRows: 200 },
+    })
   })
   it('导入时阻止数据被替换、值类型变化、行序变化、未知方法与不兼容结构', async () => {
     remember(report, 'assistant', signal())

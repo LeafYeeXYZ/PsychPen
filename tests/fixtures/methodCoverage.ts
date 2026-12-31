@@ -76,5 +76,6 @@ export const methodCoverage: Record<Method, Coverage> = {
   EFA: ['EFA', 'efa'],
   CFA: ['CFA', 'cfa'],
   STRUCTURAL_EQUATION_MODEL: ['SEM', 'sem'],
+  ADVANCED_SEM: [['CFAml', 'CFA', 'SEMABC', 'SEMACB', 'WLSMV'], 'fitSem', 'compareSem'],
   LATENT_PROFILE: ['LPA', 'latentProfiles'],
 }
