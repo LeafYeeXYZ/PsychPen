@@ -23,11 +23,40 @@ export function possibleFactors(p: number) {
  */
 export interface FactorExtensions {
   /**
+   * Pattern for oblique target rotation. Give one row per item and one column per
+   * factor. Use null for free cells and specify at least two factors explicitly.
+   *
+   * 斜交目标旋转的目标矩阵。每题一行，每因子一列。自由单元格填 null，
+   * 并显式指定至少两个因子。
+   */
+  target?: (number | null)[][]
+  /**
+   * Reference pattern for Tucker congruence, with the same item order and factor count.
+   *
+   * 用于计算 Tucker 一致性系数的参考模式矩阵，题目顺序和因子数须与本次分析一致。
+   */
+  reference?: number[][]
+  /**
+   * Number of row resamples for aligned loading intervals and structure stability.
+   * Use 10–10,000 or 0 (default) to skip resampling. Intervals are NaN for
+   * improper original solutions or fewer than 90% successful draws.
+   *
+   * 对行重抽样，评估对齐后的载荷区间和结构稳定性。次数取 10 至 10000，
+   * 设为 0（默认）时不做重抽样。原解不恰当或有效次数不足 90% 时，区间为 NaN。
+   */
+  bootstrap?: number
+  /**
+   * Confidence level for percentile intervals, strictly between 0 and 1. Defaults to 0.95.
+   *
+   * 百分位数区间的置信水平，大于 0 且小于 1，默认 0.95。
+   */
+  confidence?: number
+  /**
    * Zero-based indices of ordinal items in a mixed scale. Leave at least one continuous
    * item and set `ordinal` to false or omit it. Mixed pairs use polyserial correlations.
    *
    * 混合量表中有序题的列号，从 0 开始。至少保留一道连续题，`ordinal` 设为 false 或省略。
-   * 连续题与有序题之间使用多系列相关。
+   * 连续题与有序题之间使用多列相关。
    */
   ordinalItems?: number[]
   /**

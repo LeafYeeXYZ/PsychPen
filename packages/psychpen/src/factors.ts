@@ -6,6 +6,7 @@
  * @module factors
  */
 
+export { tuckerCongruence } from './core/factors/alignment.ts'
 export { omega, exploratory, type FactorInput } from './core/factors/index.ts'
 export { defaultOmega, possibleFactors } from './core/factors/options.ts'
 
@@ -77,12 +78,16 @@ export interface EFAOptions extends FactorExtensions {
  * gap and Hoffman's complexity, and flags cross-loadings. With one factor the gap
  * and secondary loading are null. An all-zero pattern has undefined complexity (NaN).
  * `scores.weights` has one row per item and `scores.values` one row per participant.
+ * `bootstrap` reports successful draws and failures by stage, percentile intervals,
+ * mean aligned congruence per factor and the proportion retaining each item's primary factor.
  *
  * 做探索性因素分析时，每道题传入一列得分。省略 `factors` 时用平行分析确定因子数。
  * `loadings` 每行给出一道题的模式载荷。`diagnostics` 按载荷绝对值确定主次因子
  * （编号从 1 开始），给出主次载荷绝对值之差、Hoffman 复杂度和交叉载荷标记。
  * 单因子的载荷差和次载荷为 null。载荷全为零时复杂度无定义（NaN）。
  * `scores.weights` 每行对应一道题，`scores.values` 每行对应一名被试。
+ * `bootstrap` 报告有效次数和各阶段失败次数、百分位数区间、各因子对齐后的
+ * 平均一致性系数及各题主因子保持不变的比例。
  */
 export function efa(items: number[][], options: EFAOptions = {}) {
   columns(items, 3, items.length + 1)
@@ -98,7 +103,7 @@ export function efa(items: number[][], options: EFAOptions = {}) {
     ...extensions
   } = options
   choice(extraction, ['minres', 'pa', 'ml'])
-  choice(rotation, ['none', 'varimax', 'promax', 'geominQ', 'oblimin'])
+  choice(rotation, ['none', 'varimax', 'promax', 'geominQ', 'oblimin', 'target'])
   const allowed = possibleFactors(items.length)
   if ((factors !== 0 && !allowed.includes(factors)) || compare.some((k) => !allowed.includes(k)))
     throw new RangeError(tx('请检查因子数', 'Check the number of factors'))

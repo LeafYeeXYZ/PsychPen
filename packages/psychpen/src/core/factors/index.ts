@@ -6,6 +6,7 @@ import { deviance } from '../distribution/utils.ts'
 import { cholesky, correlation, dot, gram, multiply, spd, type Matrix } from '../matrix.ts'
 import { runSync } from '../parallel/sync.ts'
 import { normalSampler } from '../random.ts'
+import { tuckerCongruence } from './alignment.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
 import { defaultOmega, possibleFactors, type FactorExtensions } from './options.ts'
 import { simulations } from './parallel.ts'
@@ -13,6 +14,7 @@ import { retention } from './retention.ts'
 import { bestStart, rotate, type Rotation } from './rotate.ts'
 import { checkMatrix, itemMatrixPlan } from './sample.ts'
 import { factorScores, itemDiagnostics } from './scores.ts'
+import { loadingBootstrap, validateStability } from './stability.ts'
 
 /**
  * Complete item columns and settings for exploratory factor analysis.
@@ -188,6 +190,7 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
 }
 
 export function* factorPlan(input: FactorInput, progress?: (message: string) => void) {
+  validateStability(input)
   if (input.scores !== undefined) choice(input.scores, ['regression', 'bartlett'])
   if (
     input.crossLoading !== undefined &&
@@ -244,7 +247,9 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     k > 1 && (rotation === 'geominQ' || rotation === 'oblimin')
       ? yield* bestStart(base.load, rotation, normal.draw, workers)
       : undefined
-  const { load, phi, variance } = rotate(base.load, rotation, start)
+  const { load, phi, variance } = rotate(base.load, rotation, start, input.target)
+  const congruence =
+    input.reference !== undefined ? tuckerCongruence(input.reference, load) : undefined
   const structure = multiply(load, phi)
   const items = load.map((row, i) => [msa[i], base.h[i], 1 - base.h[i], ...row])
   const counts = [...new Set([k, ...compare])].toSorted((a, b) => a - b)
@@ -264,6 +269,10 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     pValue: c2p(chi, df),
     correlationMatrix: r,
     retention: criteria,
+    congruence,
+    bootstrap: input.bootstrap
+      ? yield* loadingBootstrap(input, load, base.load, progress, phi)
+      : undefined,
     diagnostics: itemDiagnostics(load, input.crossLoading),
     scores: input.scores ? factorScores(input, inverse, load, structure, base.h) : undefined,
     suggested,

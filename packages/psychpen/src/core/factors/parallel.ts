@@ -3,9 +3,10 @@ import { threads, type Input, type Phase } from '../parallel/jobs.ts'
 import { normalSampler } from '../random.ts'
 import { commonRoots } from './extract.ts'
 import { rotationTask, type RotationJob } from './rotate.ts'
+import { stabilityTask, type StabilityJob } from './stability.ts'
 
 type Simulation = { kind: 'efa'; n: number; p: number }
-export type FactorJob = Simulation | RotationJob
+export type FactorJob = Simulation | RotationJob | StabilityJob
 
 function simulation(n: number, p: number, normal: ReturnType<typeof normalSampler>) {
   const sample = Array.from({ length: p }, () => new Float64Array(n))
@@ -16,6 +17,7 @@ function simulation(n: number, p: number, normal: ReturnType<typeof normalSample
 }
 
 export function factorTask(model: FactorJob) {
+  if (model.kind === 'stability') return stabilityTask(model)
   if (model.kind === 'rotation') return rotationTask(model)
   const { n, p } = model
   const normal = normalSampler(0, n * p)

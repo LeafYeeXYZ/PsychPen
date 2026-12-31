@@ -11,7 +11,8 @@ import type { Input, Model, Output, Request } from './jobs.ts'
 import { batch } from './resample.ts'
 
 function prepare(model: Model) {
-  if (model.kind === 'efa' || model.kind === 'rotation') return factorTask(model)
+  if (model.kind === 'efa' || model.kind === 'rotation' || model.kind === 'stability')
+    return factorTask(model)
   if (model.kind === 'ordinal') return ordinalTask(model)
   if (model.kind === 'profiles') {
     const run = profileTask(model)
