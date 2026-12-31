@@ -1,3 +1,6 @@
+import { globSync, readFileSync } from 'node:fs'
+
+import { parseSync, Visitor } from 'vite-plus'
 import { afterEach, it, expect } from 'vite-plus/test'
 
 import {
@@ -20,6 +23,41 @@ import { addScale, scorer, type ScaleRule } from '../src/lib/study/score'
 import { reshape, type WideStep } from '../src/lib/study/waves'
 
 afterEach(() => setLanguage('zh'))
+
+const placeholders = (text: string) => new Set(text.match(/\{\d+\}/g))
+
+it('静态双语文案的参数编号一致，英文和未翻译的 JSX 文本不含中文', () => {
+  const errors: string[] = []
+  for (const file of globSync(['src/**/*.{ts,tsx}', 'packages/psychpen/src/**/*.ts'])) {
+    const source = readFileSync(file, 'utf8')
+    const report = (start: number, text: string) =>
+      errors.push(file + ':' + source.slice(0, start).split('\n').length + ' ' + text)
+    const { program, errors: syntax } = parseSync(file, source)
+    expect(syntax, file).toEqual([])
+    new Visitor({
+      CallExpression(node) {
+        if (node.callee.type !== 'Identifier' || !['tx', 'tr'].includes(node.callee.name)) return
+        const [zh, en, ...args] = node.arguments
+        if (zh?.type !== 'Literal' || en?.type !== 'Literal') return
+        const a = String(zh.value)
+        const b = String(en.value)
+        const slots = placeholders(a)
+        const other = placeholders(b)
+        if (/\p{Script=Han}/u.test(b) || (a.trim() && !b.trim())) report(node.start, a + ' → ' + b)
+        if (slots.size !== other.size || !slots.isSubsetOf(other)) report(node.start, a + ' → ' + b)
+        if (
+          args.every((arg) => arg.type !== 'SpreadElement') &&
+          (slots.size !== args.length || args.some((_, i) => !slots.has('{' + i + '}')))
+        )
+          report(node.start, '参数数量与占位符不符 ' + a)
+      },
+      JSXText(node) {
+        if (/\p{Script=Han}/u.test(node.value)) report(node.start, node.value.trim())
+      },
+    }).visit(program)
+  }
+  expect(errors).toEqual([])
+})
 
 it('检验力报告随语言切换并保留计算结果', async () => {
   const options = {

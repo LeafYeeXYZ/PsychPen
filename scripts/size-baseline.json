@@ -1,0 +1,27 @@
+{
+  "web": {
+    "entry": 120010,
+    "all JS/CSS": 1943317,
+    "Cloudflare Worker": 1228,
+    "bootstrap.worker": 5283,
+    "factorial.worker": 12810,
+    "factors.worker": 11450,
+    "figure.worker": 40952,
+    "latent.worker": 21675,
+    "mediation.worker": 10304,
+    "mixed.worker": 11129,
+    "profiles.worker": 8612,
+    "sheet.worker": 1242,
+    "word.worker": 80663
+  },
+  "npm": {
+    "npm pack": 390733,
+    "psychpen spearman": 3165,
+    "psychpen/correlation spearman": 3154,
+    "psychpen linearRegression": 4870,
+    "psychpen/sem cfa": 21778,
+    "psychpen/anova factorialAnova": 9084,
+    "psychpen/anova factorialRepeatedMeasuresAnova": 9080,
+    "psychpen *": 80102
+  }
+}

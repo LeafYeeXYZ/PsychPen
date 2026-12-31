@@ -1,40 +1,55 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gzipSync } from 'node:zlib'
+
+import { build, VERSION } from 'vite/rolldown'
+
+import { measure, reportSizes } from './size.ts'
 
 const scratch = mkdtempSync(join(tmpdir(), 'psychpen-size-'))
 try {
-  const roll = resolve('node_modules/.bin/rolldown')
-  console.log(execFileSync(roll, ['--version'], { encoding: 'utf8' }).trim())
-  const path = join(scratch, 'entry.mjs'),
-    dest = join(scratch, 'bundle.mjs')
+  const [archive] = JSON.parse(
+    execFileSync(
+      'npm',
+      ['pack', '--json', '--dry-run', '--offline', '--ignore-scripts', '--cache', scratch],
+      {
+        cwd: 'packages/psychpen',
+        encoding: 'utf8',
+      },
+    ),
+  )
+  const sizes = { 'npm pack': { raw: archive.unpackedSize, gzip: archive.size } }
+  console.log('rolldown', VERSION)
+  const path = join(scratch, 'entry.mjs')
   for (const [name, family] of [
     ['spearman', ''],
     ['spearman', '/correlation'],
     ['linearRegression', ''],
     ['cfa', '/sem'],
+    ['factorialAnova', '/anova'],
+    ['factorialRepeatedMeasuresAnova', '/anova'],
     ['*', ''],
   ]) {
-    const entry = fileURLToPath(import.meta.resolve('psychpen' + family))
+    const entry = fileURLToPath(import.meta.resolve('psychpen' + family)).replaceAll('\\', '/')
     assert(entry.includes('/dist/'))
     const exports = name === '*' ? '*' : '{' + name + '}'
     writeFileSync(path, 'export ' + exports + ' from ' + JSON.stringify(entry))
-    execFileSync(roll, [path, '--format', 'esm', '--minify', '--file', dest], { cwd: scratch })
-    const data = readFileSync(dest)
-    assert(!data.includes('node_modules/'))
-    console.log(
-      'psychpen' + family,
-      name,
-      data.length,
-      'B',
-      gzipSync(data, { level: 6 }).length,
-      'B gzip',
-    )
+    const { output } = await build({
+      input: path,
+      write: false,
+      output: { format: 'esm', minify: true },
+    })
+    assert.equal(output.length, 1)
+    const [bundle] = output
+    assert.equal(bundle.type, 'chunk')
+    assert.equal(bundle.imports.length, 0)
+    assert(!bundle.code.includes('node_modules/'))
+    sizes['psychpen' + family + ' ' + name] = measure(Buffer.from(bundle.code))
   }
+  reportSizes('npm', sizes)
 } finally {
   rmSync(scratch, { recursive: true, force: true })
 }
