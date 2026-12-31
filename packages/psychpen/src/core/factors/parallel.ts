@@ -2,11 +2,12 @@ import { correlation } from '../matrix.ts'
 import { threads, type Input, type Phase } from '../parallel/jobs.ts'
 import { normalSampler } from '../random.ts'
 import { commonRoots } from './extract.ts'
+import { permutationTask, type PermutationJob } from './permutation.ts'
 import { rotationTask, type RotationJob } from './rotate.ts'
 import { stabilityTask, type StabilityJob } from './stability.ts'
 
 type Simulation = { kind: 'efa'; n: number; p: number }
-export type FactorJob = Simulation | RotationJob | StabilityJob
+export type FactorJob = Simulation | RotationJob | StabilityJob | PermutationJob
 
 function simulation(n: number, p: number, normal: ReturnType<typeof normalSampler>) {
   const sample = Array.from({ length: p }, () => new Float64Array(n))
@@ -19,6 +20,7 @@ function simulation(n: number, p: number, normal: ReturnType<typeof normalSample
 export function factorTask(model: FactorJob) {
   if (model.kind === 'stability') return stabilityTask(model)
   if (model.kind === 'rotation') return rotationTask(model)
+  if ('columns' in model) return permutationTask(model)
   const { n, p } = model
   const normal = normalSampler(0, n * p)
   const simulate = simulation(n, p, normal)
@@ -37,6 +39,7 @@ export function* simulations(
   normal: ReturnType<typeof normalSampler>,
   progress: (completed: number) => void,
 ) {
+  const failures = { correlation: 0, extraction: 0 }
   const reference = Array.from({ length: p }, () => new Float64Array(iterations))
   // Correlations scale with sample size, but the repeated eigensolves depend only on item count.
   const work = iterations * (n * p * (1 + p / 30) + 5 * p ** 3)
@@ -48,7 +51,7 @@ export function* simulations(
       for (let j = 0; j < p; j++) reference[j][b] = roots[j]
       progress(b + 1)
     }
-    return { reference, workers: 1 }
+    return { reference, workers: 1, valid: iterations, failures }
   }
 
   // The coordinator advances one MT stream while workers fit independent samples.
@@ -79,5 +82,5 @@ export function* simulations(
       }
     },
   } satisfies Phase
-  return { reference, workers }
+  return { reference, workers, valid: iterations, failures }
 }

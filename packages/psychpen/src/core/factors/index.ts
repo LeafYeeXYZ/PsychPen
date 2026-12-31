@@ -10,6 +10,7 @@ import { tuckerCongruence } from './alignment.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
 import { defaultOmega, possibleFactors, type FactorExtensions } from './options.ts'
 import { simulations } from './parallel.ts'
+import { permutations } from './permutation.ts'
 import { retention } from './retention.ts'
 import { bestStart, rotate, type Rotation } from './rotate.ts'
 import { checkMatrix, itemMatrixPlan } from './sample.ts'
@@ -191,6 +192,12 @@ export function exploratory(input: FactorInput, progress?: (message: string) => 
 
 export function* factorPlan(input: FactorInput, progress?: (message: string) => void) {
   validateStability(input)
+  const { parallel: method = 'normal' } = input
+  choice(method, ['normal', 'permutation'])
+  if (method === 'permutation' && !input.ordinal && input.ordinalItems === undefined)
+    throw new RangeError(
+      tx('置换平行分析须包含有序题', 'Permutation parallel analysis requires ordinal items'),
+    )
   if (input.scores !== undefined) choice(input.scores, ['regression', 'bartlett'])
   if (
     input.crossLoading !== undefined &&
@@ -234,15 +241,24 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     df = (p * (p - 1)) / 2
   const observed = commonRoots(r)
   const normal = normalSampler(seed, n * p * iterations)
-  const { reference, workers } = yield* simulations(n, p, iterations, normal, (completed) => {
+  const report = (completed: number) => {
     progress?.(tx('平行分析 {0} / {1}', 'Parallel analysis {0} / {1}', completed, iterations))
-  })
+  }
+  const simulated =
+    method === 'permutation'
+      ? yield* permutations(input, report)
+      : yield* simulations(n, p, iterations, normal, report)
+  const { reference, workers, valid, failures } = simulated
+  const parallel = { method, attempts: iterations, valid, failures }
   const threshold = reference.map((col) => quantile(col, 0.95))
   let suggested = 0
   while (suggested < p && observed[suggested] > threshold[suggested]) suggested++
   const allowed = possibleFactors(p)
   const k = requested || Math.min(allowed[allowed.length - 1], Math.max(1, suggested))
   const base = extract(r, k, extraction)
+  // Keep rotation starts identical when only the reference distribution changes.
+  if (method === 'permutation' && k > 1 && (rotation === 'geominQ' || rotation === 'oblimin'))
+    normal.reserve(iterations, n * p)
   const start =
     k > 1 && (rotation === 'geominQ' || rotation === 'oblimin')
       ? yield* bestStart(base.load, rotation, normal.draw, workers)
@@ -268,6 +284,7 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     df,
     pValue: c2p(chi, df),
     correlationMatrix: r,
+    parallel,
     retention: criteria,
     congruence,
     bootstrap: input.bootstrap

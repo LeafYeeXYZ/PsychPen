@@ -23,6 +23,15 @@ export function possibleFactors(p: number) {
  */
 export interface FactorExtensions {
   /**
+   * Simulate independent normal columns (default) or independently permute item
+   * responses and refit all pairwise correlations for ordinal or mixed scales.
+   * Permutation thresholds require at least 10 valid draws.
+   *
+   * 默认模拟相互独立的正态列。对有序题或混合题型，也可逐列独立置换作答，
+   * 每次重新估计各题间的相关。计算置换阈值至少需要 10 次有效模拟。
+   */
+  parallel?: 'normal' | 'permutation'
+  /**
    * Pattern for oblique target rotation. Give one row per item and one column per
    * factor. Use null for free cells and specify at least two factors explicitly.
    *
