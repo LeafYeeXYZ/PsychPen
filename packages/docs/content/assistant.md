@@ -16,6 +16,8 @@ Describe the comparison and name the columns in your data. For a group compariso
 
 To compare changes across groups with a mixed ANOVA, specify the grouping column and list the measurement columns in chronological order. Inspect the time-by-group interaction and the corresponding means.
 
+For a [custom SEM comparison](statistics.md#custom-models-and-diagnostics-sem), specify which parameters to constrain. For example, “Use ML on small.msq. Fit two correlated factors with anxious, jittery and nervous on the first and calm, relaxed and at.ease on the second. Compare this model with one that constrains the jittery and nervous loadings to be equal.”
+
 ## Check the sources
 
 A reference such as `R1.2.3` links to the third data row of the second table in the first report of that turn. Follow the reference to check the estimate and its uncertainty. After changing a plot, regenerate it or undo the change before downloading.

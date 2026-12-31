@@ -119,6 +119,8 @@ t 检验和 Z 检验用 `mu` 指定假设的均值或均值差，默认值为 0�
 | `efa`            | 每题一列。用 `factors` 指定因子数，省略时由平行分析确定。载荷矩阵 `loadings` 的行是题目，列是因子。      |
 | `cfa`            | 查看模型拟合、因子载荷和测量质量。传入 `group` 可检验组间测量等价性。                                    |
 | `sem`            | 为每个因变量列出预测变量。只用观测变量做路径分析时，省略 `factors`。                                     |
+| `fitSem`         | 用 `SemModel` 设定单组模型和参数约束，查看估计值、派生效应、Wald 检验与模型诊断。                        |
+| `compareSem`     | 用同一份数据拟合竞争模型。`models` 给出各模型结果，`comparisons` 给出指标变化与适用的差异检验。          |
 | `latentProfiles` | 每个指标一列。`membership` 中的类别从 1 编号，`posterior` 每行按类别顺序列出一名被试归入各类的后验概率。 |
 
 `cfa` 和 `sem` 接收由记录组成的数组，每人一条记录。用 `factors` 列出每个因子对应的题目。两个函数默认采用 MLR 估计，剔除所用变量中有缺失的记录。连续变量采用 ML 或 MLR 时，设 `missing: 'fiml'` 可利用记录中已有的数据。
@@ -126,6 +128,48 @@ t 检验和 Z 检验用 `mu` 指定假设的均值或均值差，默认值为 0�
 - 单组 CFA 用每个因子的首题定标。采用 ML 或 MLR 并整行删除缺失记录时，默认只拟合协方差，设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的模型都包含均值结构。
 - 选择 `estimator: 'WLSMV'` 时，模型估计题目阈值，请省略 `meanStructure`。单组 CFA 采用 Delta 参数化，多组 CFA 采用 Theta 参数化，初始模型将各因子的方差固定为 1。SEM 使用 WLSMV 时只支持含潜变量的单组模型，缺失值按整行删除。
 - 在 SEM 结果中，从 `paths` 读取回归路径，从 `effects` 读取间接效应和总效应。要计算 Bootstrap 置信区间，请使用 ML，并把 `bootstrap` 设为 100 至 10,000 之间的整数。默认值为 0，表示不重抽样。用 `kind` 和 `nodes` 匹配各条路径或效应的区间。
+
+#### 自定义模型
+
+`fitSem(data, model)` 和 `compareSem(data, models)` 接收每人一条的数据记录，采用整行删除，默认用 MLR。如有协方差矩阵，请选择 ML，传入变量名 `variables`、协方差矩阵 `covariance` 和样本量 `n`。默认协方差以 `n − 1` 为分母，若已除以 `n`，请设 `divisor: 'n'`。拟合均值结构时，按相同的变量顺序传入 `means`。
+
+下例的间接效应估计为 0.30，总效应为 0.40。Wald 检验考察直接路径是否为零。第二个模型将这条路径固定为零，用于似然比检验。
+
+```js
+import { compareSem, fitSem } from 'psychpen/sem'
+
+const data = {
+  variables: ['x', 'm', 'y'],
+  covariance: [
+    [4, 2, 1.6],
+    [2, 4, 2.6],
+    [1.6, 2.6, 4],
+  ],
+  n: 201,
+}
+const paths = [
+  { lhs: 'm', op: '~', rhs: 'x', label: 'a' },
+  { lhs: 'y', op: '~', rhs: 'm', label: 'b' },
+]
+const direct = { lhs: 'y', op: '~', rhs: 'x' }
+const full = {
+  name: 'M1',
+  estimator: 'ML',
+  terms: [...paths, { ...direct, label: 'c' }],
+  defined: { indirect: 'a*b', total: 'a*b+c' },
+  wald: ['c'],
+}
+const reduced = {
+  name: 'M2',
+  estimator: 'ML',
+  terms: [...paths, { ...direct, fixed: 0 }],
+}
+const result = fitSem(data, full)
+console.log(result.defined, result.wald)
+console.log(compareSem(data, [full, reduced]).comparisons)
+```
+
+表达式可引用自由参数的标签和已定义的派生参数，可用数字、括号和 `+`、`-`、`*`、`/`。`defined` 返回估计值、Delta 法标准误和 95% 置信区间。`wald` 联合检验所列各式是否均为零。按 `result.variables` 的顺序读取 `diagnostics.implied`、`diagnostics.residuals` 和 `diagnostics.standardizedResiduals` 的行与列。
 
 ### 检验力与多重检验
 

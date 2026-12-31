@@ -380,6 +380,64 @@ Inspect direct paths, specific indirect effects and total effects with their int
 
 CFA and SEM use lavaan’s defaults for RMSEA intervals. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size. Models with zero degrees of freedom omit the interval.
 
+### Custom models and diagnostics (SEM)
+
+To start with your own columns, select at least three indicators under **Build an example from columns**. Choose **One factor** or **Compare free and equal loadings**. The latter tests whether the second and third loadings are equal.
+
+Do `jittery` and `nervous` load equally on the anxiety factor? Open **small.msq** under **Public datasets** and paste the following into **Models (JSON array)**. M1 estimates the two loadings separately. M2 gives both the label `a`, constraining their unstandardized values to be equal. This example treats the ratings as continuous.
+
+```json
+[
+  {
+    "name": "M1",
+    "estimator": "ML",
+    "factors": {
+      "F1": ["anxious", "jittery", "nervous"],
+      "F2": ["calm", "relaxed", "at.ease"]
+    }
+  },
+  {
+    "name": "M2",
+    "estimator": "ML",
+    "factors": {
+      "F1": ["anxious", "jittery", "nervous"],
+      "F2": ["calm", "relaxed", "at.ease"]
+    },
+    "terms": [
+      { "lhs": "F1", "op": "=~", "rhs": "jittery", "label": "a" },
+      { "lhs": "F1", "op": "=~", "rhs": "nervous", "label": "a" }
+    ]
+  }
+]
+```
+
+With 197 complete cases, the constraint adds one degree of freedom and changes χ² by 0.0024 (p = .961). The data give little evidence against equal loadings. To inspect just one model, keep it as the only entry in the array.
+
+#### Specify parameters
+
+- List indicators in `factors`. The first loading of each factor is fixed at 1. Use `"scaling": "variance"` to fix the factor variance at 1 instead (the disturbance variance for a factor with predictors). Set `"orthogonal": true` to suppress automatic covariances between exogenous factors.
+- Each entry in `terms` sets or overrides one parameter. Use `=~` for a loading, including a cross-loading, and `~` with the outcome on the left and predictor on the right for a regression. Keep paths acyclic. Use `~~` with two names for a covariance, including a residual covariance between indicators, or repeat a name for a variance. Specify covariances between observed predictors explicitly.
+- A term is free unless you supply `fixed`. Use `start` for an initial estimate or `label` to name a free parameter. For a Wald test of equal loadings in M1, copy the two M2 terms into M1, give them distinct labels `a` and `b`, then add `"wald": ["a-b"]`. Add `"defined": {"gap": "a-b"}` for the difference, its standard error and 95% interval.
+- For ML or MLR, set `"meanStructure": true` to estimate observed intercepts. Use `~1` without `rhs` for an intercept or latent mean. To estimate a factor mean, anchor its location, for example by fixing a marker intercept.
+- With WLSMV, all observed variables are ordinal indicators. Delta parameterization fixes each underlying response variance at 1. Use `"op": "|"` with the item on the left and `"rhs": "t1"` for its first threshold. Keep thresholds in increasing order. Omit `meanStructure`. Regressions, variances and means apply only to factors. For example, to estimate the F1 mean with `{"lhs":"F1","op":"~1"}`, anchor the first threshold of `anxious` at zero.
+
+For ML with summary data, open a dataset to access **Statistics**. Under **Use a covariance matrix**, enter `variables`, `covariance` and `n` in **Sample moments (optional, JSON)**. Add `means` for a mean structure and `"divisor": "n"` if the covariance uses n in place of n − 1. This field replaces the data rows until you clear it.
+
+#### Read the diagnostics
+
+Check convergence, local identification and the admissibility of the solution first. Inspect nonpositive residual variances (Heywood cases) and factor correlations. Residuals equal sample covariances minus model-implied covariances. ML and MLR use n as the covariance divisor. WLSMV compares correlations between the underlying responses. Standardization divides each residual by the product of the two sample SDs. A positive off-diagonal value means the model underpredicts the covariance.
+
+Two further diagnostics are available for identified, admissible ML fits. Large models may omit them.
+
+- For a fixed parameter, the [modification index (MI)](https://lavaan.ugent.be/tutorial/modindices.html) estimates the drop in χ² if that parameter alone is freed. In M1, the residual covariance of `jittery` and `relaxed` has MI = 6.91. Its expected parameter change (EPC) is −0.081, or −0.236 after scaling by the residual SDs. Check the theoretical rationale for allowing these residuals to covary before refitting.
+- For an equality constraint, the [score test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestScore.html) examines releasing one parameter while keeping the remaining constraints. In M2 it tests whether `nervous` needs its own loading.
+
+#### Compare models
+
+Use the same observed variables, cases, estimator and mean structure for all models. The analysis uses one group and drops incomplete rows. The report subtracts the model with fewer degrees of freedom from the model with more (M2 − M1 here). For ties, it subtracts the earlier entry from the later one. A negative ΔCFI or positive ΔRMSEA indicates worse fit on that index. Lower AIC or BIC favors a model under that criterion (ML and MLR only).
+
+A [χ² difference test](https://search.r-project.org/CRAN/refmans/lavaan/html/lavTestLRT.html) requires a nested pair. For example, M2 follows from M1 by imposing one equality. ML uses the likelihood ratio, MLR uses the Satorra–Bentler (2001) correction and WLSMV uses the Satorra (2000) scaled and shifted test. Subtracting the two corrected χ² values gives an invalid test. If nesting cannot be established or the correction is invalid, compare fit indices and examine the constraints.
+
 ### Latent profile analysis (LPA)
 
 Use one row per participant and select 2 to 30 continuous indicators, such as `Speed`, `Attention` and `Memory` in `NeuroCog`. The default standardizes indicators and compares one to four classes. Compare AIC, BIC, class sizes and mean profiles on the same sample and scale. Class numbers follow the means of the first indicator and have no intrinsic ranking.

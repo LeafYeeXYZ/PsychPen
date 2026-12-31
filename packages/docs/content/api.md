@@ -119,6 +119,8 @@ The t and Z tests compare a mean or mean difference with `mu` (default 0) at sig
 | `efa`            | Pass one column per item. Set `factors` or let parallel analysis choose the factor count. In `loadings`, rows are items and columns are factors.      |
 | `cfa`            | Check model fit, factor loadings and measurement quality. Supply `group` to test measurement invariance.                                              |
 | `sem`            | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
+| `fitSem`         | Fit a single-group `SemModel` with parameter constraints. Inspect estimates, derived effects, Wald tests and diagnostics.                             |
+| `compareSem`     | Fit competing models to the same data. Read each fit in `models` and pairwise changes and eligible difference tests in `comparisons`.                 |
 | `latentProfiles` | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
 
 Pass `cfa` and `sem` an array of records, one per participant. List each factor’s items in `factors`. Both functions default to MLR and drop records with missing values in any model variable. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
@@ -126,6 +128,48 @@ Pass `cfa` and `sem` an array of records, one per participant. List each factor�
 - In single-group CFA, the first item sets each factor’s scale. With listwise deletion, single-group ML and MLR fit covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and all FIML models include a mean structure.
 - With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV in SEM requires a single group, latent variables and listwise deletion.
 - In SEM results, read regression paths in `paths` and indirect and total effects in `effects`. For bootstrap confidence intervals, use ML and set `bootstrap` to an integer from 100 to 10,000. The default of 0 disables resampling. Match intervals to paths or effects by `kind` and `nodes`.
+
+#### Custom models
+
+`fitSem(data, model)` and `compareSem(data, models)` accept one record per participant. Both use listwise deletion and default to MLR. To use a covariance matrix, select ML and supply `variables`, `covariance` and the sample size `n`. The default divisor is `n − 1`. Set `divisor: 'n'` for covariances already divided by `n`. Include `means` in the same variable order for a mean structure.
+
+This path model estimates an indirect effect of 0.30 and a total effect of 0.40. The Wald test assesses whether the direct path is zero. The second model fixes that path at zero for a likelihood-ratio test.
+
+```js
+import { compareSem, fitSem } from 'psychpen/sem'
+
+const data = {
+  variables: ['x', 'm', 'y'],
+  covariance: [
+    [4, 2, 1.6],
+    [2, 4, 2.6],
+    [1.6, 2.6, 4],
+  ],
+  n: 201,
+}
+const paths = [
+  { lhs: 'm', op: '~', rhs: 'x', label: 'a' },
+  { lhs: 'y', op: '~', rhs: 'm', label: 'b' },
+]
+const direct = { lhs: 'y', op: '~', rhs: 'x' }
+const full = {
+  name: 'M1',
+  estimator: 'ML',
+  terms: [...paths, { ...direct, label: 'c' }],
+  defined: { indirect: 'a*b', total: 'a*b+c' },
+  wald: ['c'],
+}
+const reduced = {
+  name: 'M2',
+  estimator: 'ML',
+  terms: [...paths, { ...direct, fixed: 0 }],
+}
+const result = fitSem(data, full)
+console.log(result.defined, result.wald)
+console.log(compareSem(data, [full, reduced]).comparisons)
+```
+
+Expressions can refer to free parameter labels and earlier definitions. Use numbers, parentheses and `+`, `-`, `*`, `/`. `defined` returns estimates, delta-method standard errors and 95% intervals. `wald` jointly tests that all listed expressions equal zero. Read the rows and columns of `diagnostics.implied`, `diagnostics.residuals` and `diagnostics.standardizedResiduals` in `result.variables` order.
 
 ### Power and multiple testing
 
