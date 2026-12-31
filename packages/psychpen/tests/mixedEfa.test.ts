@@ -48,6 +48,29 @@ it('matches the independent Pearson, polyserial and polychoric references in inp
   )
 })
 
+it('keeps sparse polychoric pairs consistent across item reversals and mixed matrices', () => {
+  const pairs = sample.sparse.counts.flatMap((row, i) =>
+    row.flatMap((count, j) => Array.from({ length: count }, () => [i, j])),
+  )
+  const z = pairs.map((_, i) => i % 2)
+  const w = pairs.map((_, i) => Math.floor(i / 2) % 2)
+  const continuous = pairs.map((_, i) => Math.cos(i))
+  const settings = { iterations: 10, factors: 1, rotation: 'none' as const }
+  let chi: number | undefined
+  for (const sx of [1, -1])
+    for (const sy of [1, -1]) {
+      const x = pairs.map(([a]) => sx * a)
+      const y = pairs.map(([, b]) => sy * b)
+      const ordered = efa([x, y, z, w], { ...settings, ordinal: true })
+      const mixed = efa([continuous, y, x, z, w], { ...settings, ordinalItems: [1, 2, 3, 4] })
+      const expected = sx * sy * sample.sparse.correlation
+      expect(Math.abs(ordered.correlationMatrix[0][1] - expected)).toBeLessThanOrEqual(1e-12)
+      expect(Math.abs(mixed.correlationMatrix[1][2] - expected)).toBeLessThanOrEqual(1e-12)
+      chi ??= ordered.chi
+      expect(Math.abs(ordered.chi - chi)).toBeLessThanOrEqual(1e-12)
+    }
+})
+
 it('preserves mixed correlations across out-of-order replies, retries and a serial fallback', () => {
   const expected = resampledMatrix(columns, false, [1, 3])
   vi.spyOn(jobs, 'threads').mockReturnValue(3)

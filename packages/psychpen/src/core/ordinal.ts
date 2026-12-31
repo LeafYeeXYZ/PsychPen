@@ -33,8 +33,8 @@ function thresholds(counts: number[], n: number) {
     if (!(total > 0 && total < n))
       throw new Error(
         tx(
-          '有序类别过于稀疏，校正后的边际概率无效，请合并类别或增加样本',
-          'Sparse categories give invalid adjusted marginal probabilities. Combine categories or add observations',
+          '有序类别过于稀疏，边际概率无效，请合并类别或增加样本',
+          'Sparse categories give invalid marginal probabilities. Combine categories or add observations',
         ),
       )
     return normalQuantile(total / n)
@@ -119,25 +119,15 @@ const polyserialBound = 0.999
 export function polychoric(
   x: OrdinalColumn,
   y: OrdinalColumn,
-  correction: 'none' | 'local' | 'binary' = 'none',
+  correction: 'none' | 'binary' = 'none',
   observed?: number[][],
 ) {
   const n = x.codes.length
   // The influence function needs the original counts even if empty cells are adjusted.
   const counts = observed ? observed.map((row) => row.slice()) : pairCounts(x, y)
-  let a = x.thresholds,
+  // Each item's observed margins determine its thresholds, independent of the other items.
+  const a = x.thresholds,
     b = y.thresholds
-  if (correction === 'local') {
-    for (const row of counts) for (let j = 0; j < row.length; j++) if (!row[j]) row[j] = 0.5
-    a = thresholds(
-      counts.map((row) => row.reduce((s, v) => s + v, 0)),
-      n,
-    )
-    b = thresholds(
-      y.counts.map((_, j) => counts.reduce((s, row) => s + row[j], 0)),
-      n,
-    )
-  }
   if (
     correction === 'binary' &&
     counts.length === 2 &&
@@ -257,7 +247,7 @@ export type PairJob = {
   kind: 'ordinal'
   items: OrdinalColumn[]
 } & (
-  | { mode: 'polychoric'; correction: 'local' | 'none'; standardized?: Float64Array[] }
+  | { mode: 'polychoric'; standardized?: Float64Array[] }
   | { mode: 'wls'; centered: Float64Array[]; variance: number[] }
 )
 
@@ -266,22 +256,18 @@ type Solve = (i: number, j: number) => Pair
 
 export function polychoricSolver({
   items,
-  correction,
   standardized = [],
 }: Extract<PairJob, { mode: 'polychoric' }>): Solve {
   return (i, j) => {
     const ordered = i < items.length
     const rho = ordered
-      ? polychoric(items[i], items[j], correction)
+      ? polychoric(items[i], items[j])
       : polyserial(items[j], standardized[i - items.length]).rho
-    if (
-      standardized.length &&
-      Math.abs(rho) >= (ordered ? polychoricBound : polyserialBound) - 1e-14
-    )
+    if (Math.abs(rho) >= (ordered ? polychoricBound : polyserialBound) - 1e-14)
       throw new Error(
         tx(
-          '混合矩阵中的相关估计达到边界，请检查重复题或类别分离',
-          'A mixed matrix correlation reached its bound. Check for duplicate items or separation',
+          '相关估计达到边界，请检查稀疏类别、重复题或类别分离',
+          'A correlation reached its bound. Check for sparse categories, duplicate items or separation',
         ),
       )
     return { value: rho }
@@ -390,12 +376,10 @@ export function* pairPlan(
 
 export function* polyMatrixPlan(columns: ArrayLike<number>[]) {
   const items = columns.map(ordinalColumn)
-  const local = items.some((x) => x.counts.length !== items[0].counts.length)
   const model: PairJob = {
     kind: 'ordinal',
     mode: 'polychoric',
     items,
-    correction: local ? 'local' : 'none',
   }
   const r = identity(items.length)
   yield* pairPlan(model, polychoricSolver(model), (i, j, _k, pair) => {

@@ -37,7 +37,7 @@ function replay<T>(plan: jobs.Plan<T>, modes: string[]) {
   return step.value
 }
 
-it('keeps polychoric corrections and item order across ordinal batches', () => {
+it('keeps polychoric estimates and item order across ordinal batches', () => {
   const rng = uniformSampler(987)
   const items = Array.from({ length: 12 }, (_, i) =>
     Float64Array.from({ length: 100 }, () => Math.floor(rng() * (2 + (i % 7)))),

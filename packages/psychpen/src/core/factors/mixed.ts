@@ -27,7 +27,6 @@ export function* mixedMatrixPlan(columns: Float64Array[], ordinalItems: number[]
     kind: 'ordinal',
     mode: 'polychoric',
     items: indices.map((i) => ordinalColumn(columns[i])),
-    correction: 'none',
     standardized: values.map((column) => {
       const scaled = standardizedGroups([column])
       if (!scaled)

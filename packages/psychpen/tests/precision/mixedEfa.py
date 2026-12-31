@@ -64,18 +64,60 @@ def reference(precision):
     return result
 
 
+def sparse_reference(precision):
+    mp.dps = precision
+    rows = sample["sparse"]["counts"]
+    n = sum(map(sum, rows))
+
+    def quantile(count):
+        return mp.sqrt(2) * mp.erfinv(2 * mp.mpf(count) / n - 1)
+
+    xcuts = [quantile(sum(map(sum, rows[:i]))) for i in range(1, len(rows))]
+    y = quantile(sum(a for a, _ in rows))
+
+    def score(r):
+        # Integrate the joint density over correlation to obtain the first column's CDF.
+        cdf, derivative = [0], [0]
+        for xcut in xcuts:
+            def density(t):
+                v = 1 - t*t
+                return mp.exp(-(xcut*xcut - 2*t*xcut*y + y*y)/(2*v)) / (2*mp.pi*mp.sqrt(v))
+
+            cdf.append(mp.ncdf(xcut)*mp.ncdf(y) + mp.quad(density, [0, r]))
+            derivative.append(density(r))
+        cdf.append(mp.ncdf(y))
+        derivative.append(0)
+        total = 0
+        for i, (a, b) in enumerate(rows):
+            p = cdf[i + 1] - cdf[i]
+            q = mp.mpf(a + b) / n - p
+            assert min(p, q) > 0
+            total += (derivative[i + 1] - derivative[i]) * (a / p - b / q)
+        return total
+
+    rho = mp.findroot(score, (mp.mpf(".5"), mp.mpf(".6")))
+    assert abs(score(rho)) < mp.mpf("1e-70") and abs(rho) < 1
+    assert score(rho - mp.mpf(".001")) > 0 > score(rho + mp.mpf(".001"))
+    return rho
+
+
 def lavaan():
     script = """
-    d <- as.data.frame(matrix(as.numeric(commandArgs(TRUE)), ncol=4))
+    x <- as.numeric(commandArgs(TRUE))
+    d <- as.data.frame(matrix(head(x, -8), ncol=4))
     r <- lavaan::lavCor(d, ordered=c("V2","V4"))
     cat(sprintf("%.17g", as.vector(r)))
+    counts <- as.data.frame(as.table(matrix(tail(x, 8), ncol=2, byrow=TRUE)))
+    sparse <- counts[rep(seq_len(nrow(counts)), counts$Freq), 1:2]
+    cat(sprintf(" %.17g", lavaan::lavCor(sparse, ordered=names(sparse))[1,2]))
     """
-    command = ["Rscript", "--vanilla", "-e", script, *(str(v) for col in data for v in col)]
+    columns = data + sample["sparse"]["counts"]
+    command = ["Rscript", "--vanilla", "-e", script, *(str(v) for col in columns for v in col)]
     return list(map(float, subprocess.check_output(command, text=True).split()))
 
 
 low, high, r = reference(100), reference(150), lavaan()
-assert len(r) == 16
+assert len(r) == 17
 for first, second in zip(low, high):
     assert abs(first - second) <= abs(second) * mp.mpf("1e-30")
 for i in range(4):
@@ -83,3 +125,8 @@ for i in range(4):
         gap = float(abs(high[i, j] - r[4 * i + j]))
         print(i, j, mp.nstr(high[i, j], 22), "lavaan absolute difference", gap)
 assert sample["correlation"] == [[float(v) for v in row] for row in high.tolist()]
+
+first, second = sparse_reference(100), sparse_reference(150)
+assert abs(first - second) <= abs(second) * mp.mpf("1e-30")
+assert sample["sparse"]["correlation"] == float(second)
+print("Sparse polychoric", mp.nstr(second, 22), "lavaan absolute difference", float(abs(second - r[-1])))
