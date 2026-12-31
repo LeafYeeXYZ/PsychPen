@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.30.0
+
+- The web app and library now support exact binomial and sign tests, two-proportion tests, Z and variance tests, the median test, Cochran’s Q and the two-sample Kolmogorov–Smirnov test. New association measures include Kendall’s τ-b and W, point-biserial correlation and φ.
+- Use `bootstrap` to compute percentile, basic or BCa confidence intervals for custom statistics.
+- WLSMV, latent profile analysis and bootstrap calculations now use WebAssembly where available. Bootstrap and latent profile analysis can use up to eight threads.
+- **Breaking changes.** Replace `acceleratedOrdinal` with `latentModel` and `acceleratedProfiles` with `estimateProfiles`. Copy input columns before calling `estimateProfiles` if you need the original values. Submodules no longer export `sphere`, `ss`, `ssDiff`, `sp`, `noncentralPower`, `mediationBootstrap` or `latentColumns`.
+
+- 网页和统计包新增精确二项检验、符号检验、两比例检验、Z 检验、方差检验、中位数检验、Cochran Q 检验和双样本 Kolmogorov–Smirnov 检验。关联分析新增 Kendall τ-b、Kendall 和谐系数 W、点二列相关和 φ 系数。
+- `bootstrap` 支持为自定义统计量计算百分位法、基本法和偏差校正加速法（BCa）置信区间。
+- WLSMV、潜在剖面分析和 Bootstrap 在环境支持时自动使用 WebAssembly 加速。潜在剖面分析和 Bootstrap 最多可使用 8 个线程。
+- **不兼容变更。** 请将 `acceleratedOrdinal` 换为 `latentModel`，将 `acceleratedProfiles` 换为 `estimateProfiles`。如需保留原始数据，请先复制各输入列再调用 `estimateProfiles`。子模块不再导出 `sphere`、`ss`、`ssDiff`、`sp`、`noncentralPower`、`mediationBootstrap` 和 `latentColumns`。
+
+[API](https://psychpen.leaf.place/docs/api/) · [中文 API](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen/v/3.30.0)
+
 ## 3.29.0
 
 - Fit factorial ANOVA, repeated-measures and mixed designs in the web app or with `factorialAnova` and `factorialRepeatedMeasuresAnova`. Results include Type III tests for main effects and interactions, with sphericity corrections for repeated measures.
