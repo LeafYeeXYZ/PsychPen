@@ -57,6 +57,8 @@ import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import {
+  binaryHigher,
+  binaryHsRows,
   extendedSemCases,
   extendedSemRows,
   partialCfaCase,
@@ -178,6 +180,13 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     paired.pairwiseMeans.length === 3 &&
       JSON.stringify(await runLatent(partial, signal)) === JSON.stringify(paired),
     '部分等价模型的组间均值比较不一致',
+  )
+  const binary = binaryHsRows(hs)
+  const joint = await runAdvancedSem(binary, { models: JSON.stringify([binaryHigher]) }, signal)
+  check(
+    JSON.stringify(joint.extension?.result) ===
+      JSON.stringify(secondOrderInvariance(binary, modelOptions(binaryHigher))),
+    '二阶有序等价模型在 Worker 中的结果不一致',
   )
   const repeated = extendedSemRows()
   const {

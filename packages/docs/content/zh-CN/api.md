@@ -250,7 +250,7 @@ function checkItems(rows) {
 
 - 用字符串 `referenceGroup` 指定参照组，默认取排序后的首组。在 `release` 中按非参照组和题名释放载荷 `loading`、截距 `intercept` 或残差方差 `residual`。有序题 CFA 可用 `parameter: 'threshold', threshold: 2` 释放第二个阈值，省略序号释放全部阈值。各组每个因子至少保留两道锚题。
 - `pairwiseMeans` 中，`estimate` 为 `group` 减去 `against` 的潜均值差，`level` 标明强等价或部分强等价。`standardized.estimate` 为该差值除以参照组因子标准差 `referenceSD`。
-- `secondOrderInvariance` 使用完整记录与 ML 或 MLR。`release` 的 `item` 也可以是一阶因子名。解读 `pairwiseMeans` 前先核对 `invariance`。HS1939 中约束一阶因子截距相等后，拟合变差（Δχ²(2) = 40.50，p < .001），二阶潜均值比较须谨慎。
+- `secondOrderInvariance` 使用完整记录。连续题用 ML 或 MLR，有序题用 WLSMV。`release` 的 `item` 也可以是一阶因子名，只有题目能释放阈值。解读 `pairwiseMeans` 前先核对 `invariance`。HS1939 中约束一阶因子截距相等后，拟合变差（Δχ²(2) = 40.50，p < .001），二阶潜均值比较须谨慎。
 - `fitMimic` 使用完整记录。`effects` 给出因子回归，`anchors` 列出各协变量没有直接预测的锚题。`dif` 包含 Holm 校正的 p 值。可计算时，`difference` 联合检验指定的直接效应是否均为零。
 
 重复测量时，每名被试占一行，使用完整记录。每个因子至少三题，按题序配对。连续题选 ML 或 MLR，有序题选 WLSMV。下例将 a1 和 b1 配对，并释放后测 b3 的截距。用 `steps` 查看相邻层级比较，用 `pairwiseMeans` 查看潜均值变化。

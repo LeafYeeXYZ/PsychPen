@@ -19,7 +19,13 @@ import { materialize, newStudy } from '../src/lib/records/recipe'
 import { readSteps, writeSteps } from '../src/lib/records/transfer'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
-import { extendedSemCases, extendedSemRows, measurementCases } from './fixtures/methods'
+import {
+  binaryHigher,
+  binaryHsRows,
+  extendedSemCases,
+  extendedSemRows,
+  measurementCases,
+} from './fixtures/methods'
 
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 afterEach(() => setLanguage('zh'))
@@ -135,6 +141,16 @@ it.each(['zh', 'en'] as const)(
       extended,
       [...variables, 'school'],
     )
+    await replay(
+      settings(binaryHigher),
+      [
+        'Theta',
+        zh ? '阈值、一阶载荷与题目截距' : 'Thresholds, first-order loadings and item intercepts',
+        'Δχ²',
+      ],
+      prepareSample(prepareRows(binaryHsRows(hs.data))),
+      [...variables, 'sex'],
+    )
     await replay(settings(mimic), ['MIMIC', 'Holm p', zh ? '锚题' : 'Anchor items'], extended, [
       ...factors.A,
       'z',
@@ -174,7 +190,7 @@ it('纵向、二阶等价、MIMIC 和交互需要原始记录，校验分组列�
   for (const model of [
     { ...longitudinal, reference: 'unknown' },
     { ...secondOrderInvariance, group: 'unknown' },
-    { ...secondOrderInvariance, estimator: 'WLSMV' },
+    { ...secondOrderInvariance, estimator: 'DWLS' },
     { ...mimic, dif: factors.A.map((item) => ({ item, cause: 'z' })) },
     { ...interaction, stage: 'second' },
     { ...interaction, estimator: 'WLSMV' },

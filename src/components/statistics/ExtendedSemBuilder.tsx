@@ -183,7 +183,7 @@ function BuilderFields({ kind }: { kind: Kind }) {
         options={{
           ML: 'ML',
           MLR: 'MLR',
-          ...((kind === 'longitudinal' || kind === 'mimic') && {
+          ...(kind !== 'interaction' && {
             WLSMV: tr('WLSMV · 有序题', 'WLSMV · Ordinal items'),
           }),
         }}

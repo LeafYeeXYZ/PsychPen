@@ -434,6 +434,25 @@ export function extendedSemRows() {
   })
 }
 
+export const binaryHigher = {
+  kind: 'secondOrderInvariance',
+  estimator: 'WLSMV',
+  group: 'sex',
+  factors,
+} as const
+
+export function binaryHsRows(rows: Record<string, unknown>[]) {
+  const items = Object.values(factors).flat()
+  const cuts = items.map(
+    (item, i) =>
+      rows.reduce((sum, row) => sum + Number(row[item]), 0) / rows.length + ((i % 3) - 1) / 2,
+  )
+  return rows.map((row) => ({
+    sex: Number(row.sex),
+    ...Object.fromEntries(items.map((item, i) => [item, Number(Number(row[item]) > cuts[i])])),
+  }))
+}
+
 export const constrainedPathsCase = {
   estimator: 'ML',
   group: 'Sex',

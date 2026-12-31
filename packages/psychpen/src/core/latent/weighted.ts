@@ -118,7 +118,8 @@ function adjusted(raw: number, df: number, trace: number, trace2: number) {
   // can otherwise turn an exact fit into a negative statistic.
   if (df === 1 && scale > 0) return { raw, df, chi: raw / scale, scale }
   const chi = df > 0 && scale > 0 ? (raw - trace) / scale + df : df === 0 ? 0 : NaN
-  return { raw, df, chi, scale }
+  // An exact fit with a zero shift can lose a few ulps in the subtraction above.
+  return { raw, df, chi: raw >= 0 && chi < 0 && chi >= -64 * Number.EPSILON * df ? 0 : chi, scale }
 }
 
 // Expand tr(UΓ) and tr((UΓ)²) by group to avoid a dense cross-group weight matrix.
@@ -252,8 +253,10 @@ export function ordinalDifference(first: WeightedFit, next: WeightedFit) {
   }
   const q = symmetric(h.length, (a, b) => inv[a][b] - projection[a][b])
   const qj = multiply(q, j)
+  const difference = next.test.raw - first.test.raw
+  const rounding = 64 * Number.EPSILON * Math.max(1, first.test.raw)
   const { chi } = adjusted(
-    next.test.raw - first.test.raw,
+    difference < 0 && difference >= -rounding ? 0 : difference,
     df,
     traceProduct(q, j),
     traceProduct(qj, qj),

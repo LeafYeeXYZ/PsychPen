@@ -2,7 +2,7 @@ import { secondOrderInvariance } from 'psychpen/sem'
 import { expect, it } from 'vite-plus/test'
 
 import { rows } from './datasets'
-import { observations, settings } from './secondOrderFixture'
+import { observations, settings, ordinalSettings, ordinalObservations } from './secondOrderFixture'
 
 const data = observations()
 const { A, B, C } = settings.factors
@@ -88,7 +88,7 @@ it('checks names, estimator, reference, requested level and anchors at each orde
     { group: 'x1' },
     { referenceGroup: 'unknown' },
     { general: 'A' },
-    { estimator: 'WLSMV' },
+    { estimator: 'WLS' },
     { missing: 'fiml' },
     { factors: { A, B } },
     { invariance: 'configural', release: [term] },
@@ -106,4 +106,71 @@ it('checks names, estimator, reference, requested level and anchors at each orde
   ])
     // @ts-expect-error The JSON editor can also supply invalid estimators and release fields.
     expect(() => secondOrderInvariance(schools, { ...options, ...invalid })).toThrow()
+})
+
+it('recovers the second-order Theta scale and ordinal mean precision from exact margins', () => {
+  const d = ordinalObservations()
+  const result = secondOrderInvariance(d, ordinalSettings)
+  expect(result.invariance.map((t) => t.fit.df)).toEqual([12, 18, 21, 23, 26, 28, 34, 37])
+  expect(result.invariance[1].level).toBe('thresholds')
+  expect(result.invariance[5].difference?.p).toBeCloseTo(1, 12)
+  for (const t of result.invariance) expect(t.fit.srmr).toBeLessThan(1e-12)
+  const [pair] = result.pairwiseMeans
+  for (const [actual, expected] of [
+    [pair.estimate, 0],
+    [pair.referenceSD, 0.3697897353427191],
+    [pair.se, 0.0138776098537524],
+    [pair.standardized.se, 0.0375283803940385],
+  ])
+    expect(Math.abs(actual - expected)).toBeLessThan(1e-12)
+  const partial = secondOrderInvariance(d, {
+    ...ordinalSettings,
+    release: [{ group: 'b', item: 'x2', parameter: 'threshold', threshold: 1 }],
+  })
+  expect(partial.invariance.map((t) => t.fit.df)).toEqual([12, 17, 20, 22, 25, 27, 33, 36])
+  expect(partial.pairwiseMeans[0].level).toBe('partialScalar')
+  expect(partial.invariance[4].difference?.chiSquare).toBeCloseTo(0.04580826, 6)
+})
+
+it('tests binary item constraints jointly before comparing higher-order loadings', () => {
+  const items = [...A, ...B, ...C]
+  const raw = rows('HS1939', ['sex', ...items])
+  const cuts = items.map(
+    (_, i) => raw.reduce((s, r) => s + Number(r[i + 1]), 0) / raw.length + ((i % 3) - 1) * 0.5,
+  )
+  const binary = raw.map(([site, ...values]) => ({
+    site,
+    ...Object.fromEntries(items.map((item, i) => [item, Number(Number(values[i]) > cuts[i])])),
+  }))
+  const fit = secondOrderInvariance(binary, { ...ordinalSettings, factors: settings.factors })
+  expect(fit.invariance.map((t) => t.level)).toEqual([
+    'configural',
+    'firstJoint',
+    'secondMetric',
+    'secondScalar',
+    'firstStrict',
+    'secondStrict',
+  ])
+  expect(fit.invariance.map((t) => t.fit.df)).toEqual([48, 51, 53, 55, 64, 67])
+  expect(fit.invariance[1].difference?.chiSquare).toBeCloseTo(5.633202, 5)
+  expect(fit.pairwiseMeans[0].se).toBeCloseTo(0.1755065, 5)
+  const mixed = secondOrderInvariance(ordinalObservations(1), ordinalSettings)
+  expect(mixed.invariance.map((t) => t.fit.df)).toEqual([12, 22, 24, 26, 32, 35])
+  expect(mixed.invariance[1].level).toBe('firstJoint')
+})
+
+it('rejects binary metric tests, inadequate anchors and unidentified binary response scales', () => {
+  const mixed = ordinalObservations(1)
+  expect(() => secondOrderInvariance(mixed, { ...ordinalSettings, invariance: 'metric' })).toThrow()
+  const release = { group: 'b', item: 'x1', parameter: 'threshold' } as const
+  for (const term of [
+    release,
+    { ...release, item: 'A' },
+    { ...release, item: 'x2', threshold: 4 },
+    { ...release, parameter: 'loading' as const },
+  ]) {
+    expect(() => secondOrderInvariance(mixed, { ...ordinalSettings, release: [term] })).toThrow()
+  }
+  // With all cuts and means equal to zero, the nonreference response scale is undetermined.
+  expect(() => secondOrderInvariance(ordinalObservations(6), ordinalSettings)).toThrow()
 })

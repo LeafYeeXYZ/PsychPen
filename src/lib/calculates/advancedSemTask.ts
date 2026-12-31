@@ -1,7 +1,7 @@
 import {
   fitEsem,
   fitLatentInteraction,
-  secondOrderInvariance,
+  type secondOrderInvariance,
   type fitMimic,
   type longitudinalInvariance,
   type MeasurementOptions,
@@ -11,7 +11,13 @@ import {
   type SemModel,
 } from 'psychpen/sem'
 
-import { compareSemPlan, longitudinalPlan, measurementPlan, mimicPlan } from '#psychpen-parallel'
+import {
+  compareSemPlan,
+  longitudinalPlan,
+  measurementPlan,
+  mimicPlan,
+  secondOrderPlan,
+} from '#psychpen-parallel'
 
 import type { AdvancedSemInput } from './advancedSem'
 import { runParallel } from './parallel'
@@ -64,7 +70,7 @@ export async function advancedSemTask(
       return extended({
         kind: input.analysis,
         options: input.options,
-        result: secondOrderInvariance(input.data, input.options),
+        result: await runParallel(secondOrderPlan(input.data, input.options)),
       })
     case 'mimic':
       return extended({

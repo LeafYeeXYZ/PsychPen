@@ -416,7 +416,7 @@ export const additionalTools = [
     methods.ADVANCED_SEM,
     '单组自定义模型的 terms 用 =~ 载荷、~ 回归、~~ 方差协方差、~1 均值截距（省略 rhs）、| 阈值（rhs 如 t1）。fixed 固定，start 初值，重复 label 约束相等。ML/MLR 用 constraints 如 {"c":"a*b"} 在拟合时约束参数，defined 拟合后计算。scaling 选 marker 或 variance，orthogonal 控制正交。ML 支持 MI、EPC 和 Score。默认 MLR，有序题用 WLSMV。比较时观测变量、估计方法、均值结构须一致。' +
       '带 kind 的模型每次一个。cfa、secondOrder、bifactor、method、mtmm 用 factors 按因子列题，general 指二阶或一般因子，methods 按方法列题，residuals 指残差相关题对。报告信效度，双因子含 ωH、ωHS、ECV、I-ECV、PUC。原始记录可设 bootstrap 100 至 10000 及 seed 求 CR、AVE、HTMT 区间。esem 选连续 items，factors 填因子数，可加 outcome，rotation 选 varimax 或 biquartimin（含一般因子）。' +
-      '以下仅用原始记录。longitudinal 按波次填 waves 如 {"Pre":{"F":["a","b","c"]},"Post":{"F":["d","e","f"]}}，同题同序，reference 指参照波次。secondOrderInvariance 填 factors、group，可选 general 和 referenceGroup。两者可用 release 如 [{"item":"e","parameter":"intercept"}]，多组逐项加 group 标签。mimic 填 factors、causes，可用 dif 如 [{"item":"b","cause":"x"}]，每因子每原因留锚题。interaction 填 factors、predictor、moderator、outcome，可加 mediator、stage（first 或 second）及中心化调节值 values。乘积指标按题序配对。二阶等价与交互仅 ML/MLR。',
+      '以下仅用原始记录。longitudinal 按波次填 waves 如 {"Pre":{"F":["a","b","c"]},"Post":{"F":["d","e","f"]}}，同题同序，reference 指参照波次。secondOrderInvariance 填 factors、group，可选 general 和 referenceGroup。两者可用 release 如 [{"item":"e","parameter":"intercept"}]，多组逐项加 group 标签。mimic 填 factors、causes，可用 dif 如 [{"item":"b","cause":"x"}]，每因子每原因留锚题。interaction 填 factors、predictor、moderator、outcome，可加 mediator、stage（first 或 second）及中心化调节值 values。乘积指标按题序配对。纵向等价、二阶等价和 MIMIC 的有序题用 WLSMV，交互仅用 ML 或 MLR。',
     z.strictObject({
       models: z
         .string()

@@ -1,14 +1,23 @@
 import { tx } from '../../locale.ts'
 import type { Factors } from '../../sem.ts'
 import { uniqueVariables, type Observation } from '../groups.ts'
+import { runSync } from '../parallel/sync.ts'
 import { latentColumns } from './columns.ts'
-import { checkParameters, standardize, type Moments } from './data.ts'
+import { checkParameters, standardize, type Estimator, type Moments } from './data.ts'
 import { measurementModel } from './measurement.ts'
 import { likelihoodDifference } from './measures.ts'
 import { blocks, numbering, starting, type Design, type Parameter } from './model.ts'
 import { fitNormal, normalContext, type ModelFit } from './normal.ts'
-import { cfaReleases, meanPairs, pairwiseMeans } from './partial.ts'
+import {
+  cfaReleases,
+  cfaSteps,
+  meanPairs,
+  pairwiseMeans,
+  sharedCuts,
+  type CfaRelease,
+} from './partial.ts'
 import { invarianceLevels } from './prepare.ts'
+import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
 
 /**
  * A second-order factor measured by at least three first-order factors in independent groups.
@@ -17,9 +26,9 @@ import { invarianceLevels } from './prepare.ts'
  */
 export interface SecondOrderOptions {
   /**
-   * At least two distinct continuous indicators per first-order factor. Do not reuse items.
+   * At least two distinct indicators per first-order factor. Do not reuse items.
    *
-   * 每个一阶因子至少指定两个连续指标，题目不能重复使用。
+   * 每个一阶因子至少指定两个指标，题目不能重复使用。
    */
   factors: Factors
   /**
@@ -41,15 +50,15 @@ export interface SecondOrderOptions {
    */
   referenceGroup?: string
   /**
-   * ML or robust MLR (default) on complete records.
+   * Use ML or robust MLR (default) for continuous indicators and WLSMV for ordered indicators.
    *
-   * 用完整记录进行 ML 或稳健 MLR（默认）估计。
+   * 连续指标用 ML 或稳健 MLR（默认），有序指标用 WLSMV。
    */
-  estimator?: 'ML' | 'MLR'
+  estimator?: Estimator
   /**
-   * Highest level to test. Metric, scalar and strict (default) each have two steps.
+   * Highest level to test. Strict by default. Binary items require a joint test instead of metric alone.
    *
-   * 最高检验层级。弱、强和严格等价（默认）分别分两步检验。
+   * 最高检验层级，默认为严格等价。含二分类题时须联合检验，不能单独检验弱等价。
    */
   invariance?: (typeof invarianceLevels)[number]
   /**
@@ -73,11 +82,17 @@ export interface SecondOrderOptions {
      */
     item: string
     /**
-     * Loading, intercept or residual variance.
+     * Loading, intercept, residual variance or ordinal item threshold.
      *
-     * 载荷、截距或残差方差。
+     * 载荷、截距、残差方差或有序题阈值。
      */
-    parameter: 'loading' | 'intercept' | 'residual'
+    parameter: 'loading' | 'intercept' | 'residual' | 'threshold'
+    /**
+     * One-based threshold index. Omit to release all thresholds of the selected item.
+     *
+     * 阈值序号，从 1 开始。省略时释放该题全部阈值。
+     */
+    threshold?: number
   }[]
 }
 
@@ -90,6 +105,9 @@ const steps = [
   'firstStrict',
   'secondStrict',
 ] as const
+
+type Level = (typeof steps)[number] | 'thresholds' | 'firstJoint'
+type Fit = ModelFit | ReturnType<typeof fitOrdinal>
 
 function settings(options: SecondOrderOptions) {
   const {
@@ -105,7 +123,7 @@ function settings(options: SecondOrderOptions) {
   const last = invarianceLevels.indexOf(invariance)
   if (
     Object.keys(rest).length ||
-    !['ML', 'MLR'].includes(estimator) ||
+    !['ML', 'MLR', 'WLSMV'].includes(estimator) ||
     last < 0 ||
     typeof group !== 'string' ||
     !group.trim() ||
@@ -113,12 +131,7 @@ function settings(options: SecondOrderOptions) {
       (typeof referenceGroup !== 'string' || !referenceGroup.trim())) ||
     !Array.isArray(release)
   )
-    throw new RangeError(
-      tx(
-        '请核对二阶等价性设置，仅支持 ML 或 MLR',
-        'Check second-order invariance settings. Use ML or MLR.',
-      ),
-    )
+    throw new RangeError(tx('请核对二阶等价性设置', 'Check second-order invariance settings.'))
   measurementModel({ kind: 'secondOrder', general, estimator, factors })
   const traits = Object.keys(factors)
   uniqueVariables([...Object.values(factors).flat(), ...traits, general, group])
@@ -151,8 +164,18 @@ function model(
   samples: Moments[],
   sizes: number[],
   release: ReturnType<typeof cfaReleases>,
-  step: number,
+  level: Level,
+  binary: boolean,
 ) {
+  const thresholds = level !== 'configural'
+  const firstMetric = thresholds && level !== 'thresholds'
+  const secondMetric = firstMetric && level !== 'firstJoint' && level !== 'firstMetric'
+  const secondStrict = level === 'secondStrict'
+  const firstStrict = secondStrict || level === 'firstStrict'
+  const secondScalar = firstStrict || level === 'secondScalar'
+  // Binary items link the first-order scales and origins in the same step.
+  const firstScalar = secondScalar || level === 'firstScalar' || (binary && firstMetric)
+  const ordered = samples[0].cuts.length > 0
   const p = samples[0].mean.length,
     general = p + sizes.length
   const items = blocks(sizes)
@@ -160,10 +183,22 @@ function model(
   for (const [f, block] of items.entries()) for (const i of block) parents[i].push(p + f)
   const { initial, free } = numbering()
   const groups = samples.map((sample, g): Design => {
-    const { load, psi, proxy } = starting(sample, items, parents, false)
+    const { load, psi, proxy } = starting(sample, items, parents, ordered)
+    if (ordered)
+      for (const [f, block] of items.entries()) {
+        const marker = load[block[0]]
+        psi[p + f] = marker ** 2
+        for (const i of block) load[i] /= marker
+      }
     const parameters: Parameter[] = []
-    const released = (i: number, parameter: string) =>
-      release?.some((t) => t.group === g && t.item === i && t.parameter === parameter)
+    const terms = release?.filter((t) => t.group === g)
+    const released = (i: number, parameter: CfaRelease['parameter'], threshold?: number) =>
+      terms?.some(
+        (t) =>
+          t.item === i &&
+          t.parameter === parameter &&
+          (t.threshold === undefined || t.threshold === threshold),
+      )
     function term(
       kind: Parameter['kind'],
       i: number,
@@ -172,7 +207,7 @@ function model(
       equal = false,
       fixed = false,
     ) {
-      const id = fixed ? -1 : free(value, equal ? kind + i : undefined)
+      const id = fixed ? -1 : free(value, equal ? [kind, i, j].join('/') : undefined)
       const t = { kind, i, j, value, id }
       parameters.push(t)
       return t
@@ -184,19 +219,38 @@ function model(
       const a = p + f
       for (const i of block) {
         loadings.push(
-          term('path', i, a, load[i], step >= 1 && !released(i, 'loading'), i === block[0]),
+          term('path', i, a, load[i], firstMetric && !released(i, 'loading'), i === block[0]),
         )
-        term('mean', i, 0, sample.mean[i], step >= 3 && !released(i, 'intercept'))
-        term('residual', i, i, psi[i], step >= 5 && !released(i, 'residual'))
+        if (ordered) {
+          const cuts = sample.cuts[i]
+          const common = sharedCuts(
+            cuts.length,
+            terms?.filter((t) => t.item === i),
+          )
+          const fixed =
+            !g ||
+            !thresholds ||
+            (!firstMetric && common < 2) ||
+            (firstStrict && !released(i, 'residual'))
+          term('residual', i, i, 1, false, fixed)
+          if (g && thresholds && common && (!firstScalar || released(i, 'intercept')))
+            term('mean', i, 0, 0)
+          const sd = Math.sqrt(1 + load[i] ** 2 * psi[a])
+          for (const [j, cut] of cuts.entries())
+            term('cut', i, j, cut * sd, thresholds && !released(i, 'threshold', j))
+        } else {
+          term('mean', i, 0, sample.mean[i], firstScalar && !released(i, 'intercept'))
+          term('residual', i, i, psi[i], firstStrict && !released(i, 'residual'))
+        }
       }
       const b = Math.sqrt(psi[a] / psi[p]) * (proxy[a][p] < 0 ? -1 : 1)
-      paths.push(term('path', a, general, b, step >= 2 && !released(a, 'loading'), f === 0))
-      term('residual', a, a, psi[a] / 2, step >= 6 && !released(a, 'residual'))
+      paths.push(term('path', a, general, b, secondMetric && !released(a, 'loading'), f === 0))
+      term('residual', a, a, psi[a] / 2, secondStrict && !released(a, 'residual'))
       // Decompose free first-order means into a common shift and released intercepts.
-      if (g && (step === 3 || (step >= 4 && released(a, 'intercept')))) term('mean', a, 0, 0)
+      if (g && firstScalar && (!secondScalar || released(a, 'intercept'))) term('mean', a, 0, 0)
     }
     term('residual', general, general, psi[p] / 2)
-    if (g && step >= 4) means.push(term('mean', general, 0, 0))
+    if (g && secondScalar) means.push(term('mean', general, 0, 0))
     return {
       p,
       dimension: general + 1,
@@ -206,7 +260,7 @@ function model(
       means,
       orderedPaths: [...paths, ...loadings],
       covariances: [],
-      cuts: [],
+      cuts: sample.cuts,
       delta: 0,
     }
   })
@@ -214,10 +268,12 @@ function model(
   return { groups, initial, k: initial.length, meanStructure: true }
 }
 
-function stage(level: (typeof steps)[number], current: ModelFit, previous?: ModelFit) {
+function stage(level: Level, current: Fit, previous?: Fit) {
   const [chiSquare, df, p, cfi, tli, rmsea, low, high, srmr, aic, bic] = current.stats
   const [delta, change, probability] = previous
-    ? likelihoodDifference(previous.test, current.test)
+    ? 'deltas' in current && 'deltas' in previous
+      ? ordinalDifference(previous, current)
+      : likelihoodDifference(previous.test, current.test)
     : []
   return {
     /**
@@ -281,59 +337,73 @@ function stage(level: (typeof steps)[number], current: ModelFit, previous?: Mode
        */
       srmr,
       /**
-       * Akaike information criterion.
+       * Akaike information criterion, NaN for WLSMV.
        *
-       * 赤池信息准则。
+       * 赤池信息准则，WLSMV 下为 NaN。
        */
       aic,
       /**
-       * Bayesian information criterion.
+       * Bayesian information criterion, NaN for WLSMV.
        *
-       * 贝叶斯信息准则。
+       * 贝叶斯信息准则，WLSMV 下为 NaN。
        */
       bic,
     },
     /**
-     * Difference from the preceding model, scaled for MLR. A nonpositive correction gives NaN.
+     * Difference from the preceding model when degrees of freedom increase.
+     * MLR scales the statistic and WLSMV scales and shifts it.
      *
-     * 与前一个模型的差异，MLR 下采用校正检验。校正系数非正时返回 NaN。
+     * 自由度增加时与前一个模型比较。MLR 下采用缩放校正，WLSMV 下采用缩放与平移校正。
      */
-    difference: previous
-      ? {
-          /**
-           * Chi-square difference statistic.
-           *
-           * 卡方差异统计量。
-           */
-          chiSquare: delta,
-          /**
-           * Additional degrees of freedom.
-           *
-           * 增加的自由度。
-           */
-          df: change,
-          /**
-           * Upper-tail probability.
-           *
-           * 右尾概率。
-           */
-          p: probability,
-        }
-      : undefined,
+    difference:
+      previous && change > 0
+        ? {
+            /**
+             * Chi-square difference statistic.
+             *
+             * 卡方差异统计量。
+             */
+            chiSquare: delta,
+            /**
+             * Additional degrees of freedom.
+             *
+             * 增加的自由度。
+             */
+            df: change,
+            /**
+             * Upper-tail probability.
+             *
+             * 右尾概率。
+             */
+            p: probability,
+          }
+        : undefined,
   }
 }
 
 /**
- * Test second-order measurement invariance on complete continuous observations.
+ * Test second-order invariance on complete observations. WLSMV uses Theta scaling.
  * The first indicator with no loading release across groups sets each factor's scale.
  *
- * 用连续变量的完整记录检验二阶测量等价性。
+ * 用完整记录检验二阶测量等价性。WLSMV 采用 Theta 参数化。
  * 每个因子以各组均未释放载荷的第一个指标定标。
  */
 export function secondOrderInvariance(rows: readonly Observation[], options: SecondOrderOptions) {
+  return runSync(secondOrderPlan(rows, options))
+}
+
+export function* secondOrderPlan(rows: readonly Observation[], options: SecondOrderOptions) {
   const { variables, lower, higher, estimator, group, referenceGroup, release, last } =
     settings(options)
-  const { labels, groups } = latentColumns(rows, variables, group, false, 0, true)
+  const ordered = estimator === 'WLSMV'
+  const { labels, groups, levels } = latentColumns(
+    rows,
+    variables,
+    group,
+    false,
+    ordered ? variables.length : 0,
+    true,
+  )
   if (referenceGroup !== undefined) {
     const ref = labels.indexOf(referenceGroup)
     if (ref < 0)
@@ -342,7 +412,31 @@ export function secondOrderInvariance(rows: readonly Observation[], options: Sec
     groups.unshift(...groups.splice(ref, 1))
   }
   const factors = [...lower, higher]
-  const releases = cfaReleases(release, labels, factors, [], last)
+  const first = cfaReleases(
+    release.filter((t) => !higher.items.includes(t?.item)),
+    labels,
+    lower,
+    levels,
+    last,
+  )
+  const second = cfaReleases(
+    release.filter((t) => higher.items.includes(t?.item)),
+    labels,
+    [higher],
+    [],
+    last,
+  )
+  const releases = [
+    ...(first ?? []),
+    ...(second ?? []).map((t) => ({ ...t, item: t.item + variables.length })),
+  ]
+  const binary = levels.includes(2)
+  const sequence: Level[] = steps.slice(0, last * 2 + 1)
+  if (ordered) {
+    const tests = cfaSteps(levels, groups.length, last, first)
+    if (tests.includes(1)) sequence.splice(1, 0, 'thresholds')
+    if (binary && last >= 2) sequence.splice(1, 3, 'firstJoint', 'secondMetric')
+  }
   const sizes = lower.map((f) => f.items.length)
   const data = standardize({
     kind: 'cfa',
@@ -354,12 +448,21 @@ export function secondOrderInvariance(rows: readonly Observation[], options: Sec
     compare: false,
   })
   data.scale.push(data.scale[data.p])
-  const context = normalContext(data, estimator === 'MLR')
-  let previous: ModelFit | undefined
+  const context = ordered ? yield* ordinalContext(data) : normalContext(data, estimator === 'MLR')
+  let previous: Fit | undefined
   let pairs: number[][] = []
-  const invariance = steps.slice(0, last * 2 + 1).map((level, step) => {
-    const design = model(context.samples, sizes, releases, step)
-    const current = fitNormal(design, context)
+  const invariance = sequence.map((level) => {
+    const design = model(context.samples, sizes, releases, level, binary)
+    const current = 'robust' in context ? fitNormal(design, context) : fitOrdinal(design, context)
+    if (
+      current.fits.some((f) => f.cuts.some((row) => row.some((v, i) => i > 0 && v <= row[i - 1])))
+    )
+      throw new RangeError(
+        tx(
+          '拟合阈值必须严格递增，请检查约束',
+          'Fitted thresholds must increase strictly. Check the constraints.',
+        ),
+      )
     if (!current.proper)
       throw new Error(
         tx(

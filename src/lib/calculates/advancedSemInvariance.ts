@@ -22,6 +22,10 @@ function levels() {
     metric: tx('弱等价（载荷）', 'Metric (loadings)'),
     scalar: tx('强等价', 'Scalar'),
     strict: tx('严格等价', 'Strict'),
+    firstJoint: tx(
+      '阈值、一阶载荷与题目截距',
+      'Thresholds, first-order loadings and item intercepts',
+    ),
     firstMetric: tx('一阶载荷', 'First-order loadings'),
     secondMetric: tx('二阶载荷', 'Second-order loadings'),
     firstScalar: tx('题目截距', 'Item intercepts'),
@@ -163,6 +167,15 @@ function design(analysis: AnalysisResult) {
       reportLabel(referenceGroup),
       groups.map((g) => reportLabel(g.name) + ' (n = ' + g.n + ')').join(tx('，', ', ')),
     ),
+    analysis.result.estimator === 'WLSMV'
+      ? tx('有序题采用 Theta 参数化。', 'Ordinal items use Theta parameterization.')
+      : '',
+    analysis.result.invariance.some(({ level }) => level === 'firstJoint')
+      ? tx(
+          '含二分类题，联合检验阈值、一阶载荷和题目截距，再检验二阶载荷。',
+          'With binary items, thresholds, first-order loadings and item intercepts are tested jointly before second-order loadings.',
+        )
+      : '',
     tx(
       '各层标记指标的载荷固定为 1，分别为 {0}。',
       'Marker loadings are fixed to 1 for {0}.',
