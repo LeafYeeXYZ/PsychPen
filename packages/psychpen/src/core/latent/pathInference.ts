@@ -16,7 +16,13 @@ export function pathRow(g: number, k: number, value: number, se: number, beta: n
   return [g + 1, k + 1, estimate, error, z, p, low, high, beta]
 }
 
-export type EffectGradient = { raw: number[]; std: number[] }
+export type EffectGradient = {
+  raw: number[]
+  std: number[]
+  factor: number
+  from: number[]
+  to: number[]
+}
 
 function standardError(gradient: number[], vcov: Matrix) {
   let variance = 0
@@ -56,21 +62,16 @@ export function pathGradients(fit: ModelFit, g: number, { scale }: Data) {
     return gradient
   }
 
-  function inference(from: number, to: number, beta: number, id = -1) {
+  function inference(from: number, to: number, beta: number, id: number) {
     const x = logSD(from),
       y = logSD(to)
     const ratio = Math.sqrt(cov[from][from] / cov[to][to])
     for (let k = 0; k < std.length; k++) std[k] = beta * (x[k] - y[k])
-    if (id >= 0) std[id] += ratio
-    else {
-      // Every summand has the same endpoints, so intermediate standard deviations cancel.
-      const factor = ratio * (scale[from] / scale[to])
-      for (let k = 0; k < std.length; k++) std[k] += raw[k] * factor
-    }
+    std[id] += ratio
     return standardized(beta, std, fit.vcov)
   }
 
-  function effect(terms: Matrix, b: number[], beta: number) {
+  function effect(terms: Matrix, b: number[], route: number[], value: number, beta?: number) {
     raw.fill(0)
     for (const term of terms)
       for (const i of term) {
@@ -79,9 +80,22 @@ export function pathGradients(fit: ModelFit, g: number, { scale }: Data) {
         const { id, i: to, j: from } = paths[i]
         raw[id] += product * (scale[to] / scale[from])
       }
-    const first = paths[terms[0][0]],
-      last = paths[terms[0][terms[0].length - 1]]
-    return { error: standardError(raw, fit.vcov), interval: inference(first.j, last.i, beta) }
+    // Products may be reordered for equality constraints. Read the endpoints in route order.
+    const x = paths[route[0]].j,
+      y = paths[route[route.length - 1]].i
+    const factor = Math.sqrt(cov[x][x] / cov[y][y]) * (scale[x] / scale[y])
+    const from = logSD(x),
+      to = logSD(y)
+    const estimate = beta ?? value * factor
+    for (let k = 0; k < std.length; k++) std[k] = raw[k] * factor + estimate * (from[k] - to[k])
+    return {
+      estimate,
+      error: standardError(raw, fit.vcov),
+      interval: standardized(estimate, std, fit.vcov),
+      factor,
+      from,
+      to,
+    }
   }
   return { inference, effect, raw, std }
 }
@@ -97,9 +111,14 @@ export function indirectDifferences(
     const i = id(a),
       j = id(b)
     const gradient = gradients[i].raw.map((v, k) => v - gradients[j].raw[k])
-    const std = gradients[i].std.map((v, k) => v - gradients[j].std[k])
     const value = effects[i][2] - effects[j][2]
-    const beta = effects[i][8] - effects[j][8]
+    // Only within a group do both routes share the same endpoint SD ratio.
+    const shared = a[0] === b[0] && input.equalPaths?.length
+    const { factor, from, to } = gradients[i]
+    const beta = shared ? value * factor : effects[i][8] - effects[j][8]
+    const std = shared
+      ? gradient.map((v, k) => v * factor + beta * (from[k] - to[k]))
+      : gradients[i].std.map((v, k) => v - gradients[j].std[k])
     return [
       a[0] + 1,
       a[1] + 1,

@@ -2,6 +2,7 @@ import { latentModel, prepareSem, sem, type SEMOptions } from 'psychpen/sem'
 import { expect, it, vi } from 'vite-plus/test'
 
 import * as jobs from '../src/core/parallel/jobs.ts'
+import { numericRows } from './datasets'
 import reference from './precision/pathContrasts.json'
 
 const rows = Array.from({ length: 512 }, (_, i) => {
@@ -64,6 +65,106 @@ it.each(['ML', 'MLR'] as const)(
     )
   },
 )
+
+const observed = numericRows('HS1939', ['x1', 'x2', 'x3', 'x4', 'x5', 'x6']).map(
+  ([x, m, z, y, u, w]) => ({ x, m, z, y, u, w }),
+)
+const zeroContrast = {
+  estimate: 0,
+  se: 0,
+  z: NaN,
+  p: NaN,
+  ci: [0, 0],
+  standardized: 0,
+  standardizedSE: 0,
+  standardizedCI: [0, 0],
+}
+
+it.each(['ML', 'MLR'] as const)('%s 逐段相等的同组间接效应之差及区间精确为零', (estimator) => {
+  const fit = sem(observed, {
+    estimator,
+    equations: { m: ['x'], z: ['x'], y: ['x', 'm', 'z'] },
+    equalPaths: [
+      [
+        ['x', 'm'],
+        ['x', 'z'],
+      ],
+      [
+        ['m', 'y'],
+        ['z', 'y'],
+      ],
+    ],
+    indirectContrasts: [{ first, second }],
+  })
+  expect(fit.contrasts[0]).toMatchObject(zeroContrast)
+  const [a, b] = fit.effects.filter((t) => t.kind === 'indirect')
+  expect(a.standardized).toBe(b.standardized)
+})
+
+it('相同系数按不同次序相乘，原样本与重抽样均保持零差值', () => {
+  const fit = sem(observed, {
+    estimator: 'ML',
+    equations: { m: ['x'], z: ['x'], u: ['m'], w: ['z'], y: ['u', 'w', 'x'] },
+    equalPaths: [
+      [
+        ['x', 'm'],
+        ['w', 'y'],
+      ],
+      [
+        ['m', 'u'],
+        ['x', 'z'],
+      ],
+      [
+        ['u', 'y'],
+        ['z', 'w'],
+      ],
+    ],
+    indirectContrasts: [{ first: ['x', 'm', 'u', 'y'], second: ['x', 'z', 'w', 'y'] }],
+    bootstrap: 100,
+  })
+  expect(fit.contrasts[0]).toMatchObject(zeroContrast)
+  expect(fit.bootstrap?.contrasts[0]).toMatchObject({ se: 0, ci: [0, 0] })
+})
+
+it('跨组相等的原始路径仍按各组标准差分别标准化', () => {
+  const fit = sem(rows, {
+    ...settings,
+    estimator: 'ML',
+    equalPaths: [[['x', 'm']], [['m', 'y']]],
+    indirectContrasts: [{ first, second: first, firstGroup: 'A', secondGroup: 'B' }],
+  })
+  const [diff] = fit.contrasts
+  expect(diff.estimate).toBe(0)
+  expect(diff.se).toBe(0)
+  const [a, b] = [0.125, 0.375].map(
+    (direct) => 0.25 / Math.sqrt(1 + 0.5 ** 2 + 0.25 ** 2 + (direct + 0.25 + 0.0625) ** 2),
+  )
+  check([diff.standardized], [a - b])
+  expect(diff.standardizedSE).toBeGreaterThan(0)
+})
+
+it('部分路径相等时保留微小的真实效应差及其不确定性', () => {
+  const delta = 2 ** -40
+  const sample = rows.slice(0, 256).map(({ x, m, z, y }) => {
+    const w = z + x / 4
+    const residual = y - m / 2 - z / 4 - x / 8
+    return { x, m, z: w, y: m / 2 + (0.5 - delta) * w + x / 8 + residual }
+  })
+  const [diff] = sem(sample, {
+    equations: settings.equations,
+    estimator: 'ML',
+    equalPaths: [
+      [
+        ['x', 'm'],
+        ['x', 'z'],
+      ],
+    ],
+    indirectContrasts: [{ first, second }],
+  }).contrasts
+  expect(Math.abs(diff.estimate - delta / 2)).toBeLessThan(1e-15)
+  expect(diff.standardized).toBeGreaterThan(0)
+  expect(diff.standardizedSE).toBeGreaterThan(0)
+})
 
 it('不同量纲的路径按原始系数施加相等约束，Wald 检验使用同一回归内的协方差', () => {
   const sample = rows.slice(0, 256).map(({ x, m, y }) => ({ x, m: m * 4, y }))

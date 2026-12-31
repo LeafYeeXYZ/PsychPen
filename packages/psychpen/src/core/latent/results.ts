@@ -1,6 +1,6 @@
 import { tx } from '../../locale.ts'
 import type { Matrix } from '../matrix.ts'
-import { products } from './bootstrap.ts'
+import { orderedProducts, products } from './bootstrap.ts'
 import type { Data, Moments, SemInput } from './data.ts'
 import { blocks, estimate, type Parameter } from './model.ts'
 import type { ModelFit } from './normal.ts'
@@ -151,14 +151,28 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
       paths.push(pathRow(g, k, b[k], Math.sqrt(variance), beta[k]))
       standardizedPaths.push(uncertainty.inference(t.j, t.i, beta[k], t.id))
     }
-    const raw = products(input.effects, b),
-      std = products(input.effects, beta)
-    for (const [k, contributions] of input.effects.entries()) {
-      const gradient = uncertainty.effect(contributions, b, std[k])
+    const ordered = input.equalPaths?.length ? orderedProducts(input.effects, terms) : input.effects
+    const raw = products(ordered, b),
+      std = input.equalPaths?.length ? undefined : products(input.effects, beta)
+    for (const [k, contributions] of ordered.entries()) {
+      const {
+        estimate: standardized,
+        error,
+        interval,
+        factor,
+        from,
+        to,
+      } = uncertainty.effect(contributions, b, input.effects[k][0], raw[k], std?.[k])
       if (input.indirectContrasts?.length)
-        gradients.push({ raw: uncertainty.raw.slice(), std: uncertainty.std.slice() })
-      standardizedEffects.push(gradient.interval)
-      effects.push(pathRow(g, k, raw[k], gradient.error, std[k]))
+        gradients.push({
+          raw: uncertainty.raw.slice(),
+          std: uncertainty.std.slice(),
+          factor,
+          from,
+          to,
+        })
+      standardizedEffects.push(interval)
+      effects.push(pathRow(g, k, raw[k], error, standardized))
     }
     const outcomes = new Set(terms.map((t) => t.i))
     for (let i = 0; i < cov.length; i++)

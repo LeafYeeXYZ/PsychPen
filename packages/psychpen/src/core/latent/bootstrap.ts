@@ -4,7 +4,7 @@ import { dot, spd, type Matrix } from '../matrix.ts'
 import { rowSampler } from '../mediation/sample.ts'
 import { resample } from '../parallel/resample.ts'
 import { moments, type Data, type Edge, type SemInput } from './data.ts'
-import { sequence } from './model.ts'
+import { sequence, type Parameter } from './model.ts'
 import { estimateNormal, type ModelFit } from './normal.ts'
 import type { OrdinalSample } from './ordinalSample.ts'
 import { normalSample, subset, type NormalSample } from './patterns.ts'
@@ -12,6 +12,16 @@ import { normalSample, subset, type NormalSample } from './patterns.ts'
 export function products(effects: number[][][], paths: number[]) {
   return effects.map((terms) =>
     terms.reduce((sum, term) => sum + term.reduce((v, j) => v * paths[j], 1), 0),
+  )
+}
+
+// Equal coefficients share an ID and a scale. Multiply in ID order so a permutation
+// of the same factors cancels exactly, including in every bootstrap draw.
+export function orderedProducts(effects: SemInput['effects'], paths: Parameter[]) {
+  return effects.map((terms) =>
+    terms.map((term) =>
+      term.length < 3 ? term : term.toSorted((i, j) => paths[i].id - paths[j].id),
+    ),
   )
 }
 
@@ -44,7 +54,7 @@ export interface SemJob {
   paths: SemInput['paths']
   effects: SemInput['effects']
   scale: number[]
-  refit?: Pick<ModelFit, 'model' | 'x'> & { metric: Matrix; patterns: number }
+  refit?: Pick<ModelFit, 'model' | 'x'> & { metric: Matrix; patterns: number; constrained: boolean }
 }
 
 function split(groups: Data['data']) {
@@ -56,6 +66,9 @@ function split(groups: Data['data']) {
 
 export function semTask({ groups, n, paths, effects, scale, refit }: SemJob) {
   const indices = split(groups)
+  const ordered = refit?.constrained
+    ? refit.model.groups.map((group) => orderedProducts(effects, group.paths))
+    : undefined
   const solve = recursive(paths),
     cols = sequence(groups[0].length)
   const buffers = refit && groups.map((group) => group.map((c) => new Float64Array(c.length)))
@@ -85,9 +98,9 @@ export function semTask({ groups, n, paths, effects, scale, refit }: SemJob) {
       // Discard the whole replicate to keep group draws aligned.
       return
     }
-    return coefficients.flatMap((group) => {
+    return coefficients.flatMap((group, g) => {
       const raw = group.map((v, i) => v * scale[i])
-      return [...raw, ...products(effects, raw)]
+      return [...raw, ...products(ordered?.[g] ?? effects, raw)]
     })
   }
   return { evaluate, width: groups.length * (paths.length + effects.length) }
@@ -124,6 +137,7 @@ export function* bootstrap(
       ? undefined
       : {
           model: fit.model,
+          constrained: !!input.equalPaths?.length,
           patterns: samples.reduce((sum, s) => sum + ('patterns' in s ? s.patterns.length : 0), 0),
           x: fit.x,
           metric: fit.vcov.map((row) => row.map((v) => v * n)),
