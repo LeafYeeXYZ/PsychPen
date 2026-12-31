@@ -468,6 +468,8 @@ PsychPen 通过全部 798 项，R 默认设置下通过 528 项（66.17%），�
 
 [独立计算](../../../psychpen/benchmarks/precision/structural.py)从因子协方差推导潜变量路径，用条件回归求观测变量路径。核验内容包括估计值、标准化效应、标准误、z 值、χ² 和自由度。潜变量模型中的 A、B、C 分别为视觉、语言和速度因子。串联中介依次使用加工速度、注意、记忆、言语成绩，或八至十一年级的词汇成绩。多组模型按性别分组。
 
+另用 bfi 的 2,447 条完整记录[独立复核 WLSMV](../../../psychpen/benchmarks/precision/wlsmv.py)。N1–N4 和 E1–E4 分别测量两个因子。两因子 CFA 和加入年龄、教育程度的混合 SEM 的校正 χ² 参考值分别为 923.433694176568 和 901.773769559334。PsychPen 的相对误差均小于 2 × 10⁻¹³。用 `pnpm run ci:accuracy` 在 100 位和 150 位精度下复算。这两组测试不计入公开基准汇总。
+
 ### 混合模型
 
 sleepstudy 的随机斜率模型中，随机截距方差的估计值相差最大。PsychPen 估计为 612.08994 毫秒²，R 默认为 612.07951 毫秒²，相差 0.0104 毫秒²，约占 R 估计值的 0.0017%。
@@ -712,7 +714,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-如需为前 79 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。
+如需为前 79 组重新计时并更新默认结果，先运行以下命令，再按上一步重建参考值和表格。webR 安装在临时目录中。只更新指定用例时，在下方以 `run.mjs` 结尾的命令后追加 `--only Factorial FactorialRM`，按需替换方法编号。其他用例的计时和默认结果保持不变。
 
 ```sh
 (

@@ -17,7 +17,7 @@
 | `worker/index.ts`、`cloudflare.config.ts` | Cloudflare Worker 入口与静态资源配置             |
 | `scripts`、`public/_headers`              | 构建插件、体积统计及响应头                       |
 | `tests`                                   | 前端、Worker 和集成测试                          |
-| `packages/psychpen/tests`                 | 统计库单元测试、测试数据和独立参考脚本           |
+| `packages/psychpen/tests`                 | 统计库单元测试和独立参考脚本                     |
 | `packages/psychpen/benchmarks`            | 统计基准、固定版本的公开数据集和参考结果         |
 
 统计和文件处理的实现已分别从 [PsychLib 1.24.3](https://github.com/LeafYeeXYZ/PsychLib/tree/4f2cc44327f6c6dbfb7eea3608bb0266838112db) 和 [PsychSheet 1.0.8](https://github.com/LeafYeeXYZ/PsychSheet/tree/1b003c5aeebd321ed638985b8027f74f8ce4fc2b) 迁入本仓库，沿用 [GPL-3.0](../../../../LICENSE)。开发、测试与部署均无需安装这两个归档项目。DTA 读取使用随 PsychSheet 分发的 [SheetJS DTA](https://docs.sheetjs.com/docs/constellation/dta/) 0.0.2，保留有符号数值修正。SAV 读取基于 [savvy](https://github.com/mhermher/savvy) 的浏览器适配版。[SheetJS 许可](../../../../public/licenses/sheetjs.txt) 和 [savvy 许可](../../../../public/licenses/savvy.txt) 随站点发布。Vite 在构建时生成 `/licenses/dependencies.md`。
@@ -39,13 +39,23 @@ pnpm run dev
 
 `pnpm run check` 依次运行 `cf workers types`、`vp fmt` 和 `vp lint`，会写入格式化结果和本地生成的类型。已安装 Vite+ CLI 时也可使用 `vp run check` 和 `vp dev`。提交前会通过 `.vite-hooks/pre-commit` 运行 `vp staged`。
 
-| 任务                               | 命令                                      |
-| ---------------------------------- | ----------------------------------------- |
-| 检查格式，不改写文件               | `pnpm exec vp fmt --check`                |
-| 执行含类型检查的 lint              | `pnpm run lint`                           |
-| 运行自动化测试                     | `pnpm test`                               |
-| 构建并本地预览                     | `pnpm run build`，随后 `pnpm run preview` |
-| 汇总前端源代码到 `scripts/code.md` | `node scripts/genCodeMd.ts`               |
+| 任务                                                        | 命令                                      |
+| ----------------------------------------------------------- | ----------------------------------------- |
+| 检查格式，不改写文件                                        | `pnpm exec vp fmt --check`                |
+| 执行含类型检查的 lint                                       | `pnpm run lint`                           |
+| 运行自动化测试                                              | `pnpm test`                               |
+| 离线检查类型、格式、测试、构建及体积                        | `pnpm run ci`                             |
+| 构建后对比网页、Worker 和 npm 包体积                        | `pnpm run ci:size`                        |
+| 在 Chromium 和 WebKit 各检查十轮                            | `pnpm run ci:browser`                     |
+| 核对 R 输出，在临时目录重建独立参考值                       | `pnpm run ci:accuracy`                    |
+| 与上一发布版交替比较 CPU 耗时                               | `pnpm run ci:bench`                       |
+| 检查发布信息，运行完整 CI、浏览器、精度和性能检查并模拟部署 | `pnpm run ci:release`                     |
+| 构建并本地预览                                              | `pnpm run build`，随后 `pnpm run preview` |
+| 汇总前端源代码到 `scripts/code.md`                          | `node scripts/genCodeMd.ts`               |
+
+安装依赖后，日常 CI 用当前代码离线复算公开数据的 CPU 结果，与保存的独立参考值逐项核对。首次运行浏览器测试前执行 `pnpm exec playwright install chromium webkit`。GitHub Actions 在拉取请求及推送到 main 时运行相同的 CI 和浏览器检查。
+
+`ci:size` 对照 `scripts/size-baseline.json` 报告变化。确认体积变化合理后，可在网页和统计库构建完成后运行 `node scripts/size.ts --update` 和 `node scripts/package-size.mjs --update` 更新基线。`ci:release` 不发布软件。创建标签后可运行 `node scripts/check-release.mjs --tag` 核对当前提交。
 
 ### 工作区与发布
 
@@ -83,9 +93,24 @@ pnpm run dev
 
 CFA、SEM 通过 `latentColumns` 选取数值列和分组，移交数组缓冲区，保留组内行序。名称和报告标签留在界面一侧。`packages/psychpen/src/core/latent` 共同处理定标、约束、无环路径、缺失模式与推断。估计前检查矩阵大小，缺失模式繁多或有序题权重矩阵过大时会给出提示。连续模型用解析导数，FIML 按缺失模式共享充分统计量。有序模型使用阈值、多分相关和有序与连续变量间的相关。重抽样以组内整行为单位，完整观测且没有残差相关的递归路径模型可按方程求解，其余模型逐次重拟合。
 
-统计库自带测试配置和测试数据。在 `packages/psychpen` 内运行 `pnpm test`，无需前端代码。前端通过统计库的公开入口调用算法。跨模块测试放在 `tests/*.integration.test.ts`。
+前端和统计库测试共用 `packages/psychpen/benchmarks/datasets` 中的公开数据。在 `packages/psychpen` 内运行 `pnpm test`，无需前端代码。前端通过统计库的公开入口调用算法。跨模块测试放在 `tests/*.integration.test.ts`。
 
 在仓库根目录用 `pnpm run test:lib`、`pnpm run test:web`、`pnpm run test:integration` 和 `pnpm run test:docs` 分别运行统计库、前端、集成和文档测试。`pnpm test` 运行全部测试，最多并行执行三个文件。日常 CI 无需安装 R 或下载统计扩展包。用 `pnpm run ci` 连同类型、格式和构建一起检查。另可使用本机 R、lavaan、semTools、jsonlite 执行 `node packages/psychpen/tests/latentReference.ts`，重建并核对 CFA 与 SEM 的[参照结果](verification.md#验证性因素分析与结构方程)。R 脚本只用于测试。
+
+### 新增统计方法
+
+- 导出函数与类型，验证安装后的 npm 包，测试常规和异常输入。
+- 接入表单、默认设置、参数检查、报告及助手工具。用同一示例检查中英文记录保存、复算和导出。
+- 同步双语使用指南和 API 表，在 `tests/fixtures/methods.ts` 添加示例参数。在 `tests/fixtures/methodCoverage.ts` 将固定编号关联到公开函数和基准用例。没有适用的公开基准时，在此注明原因。
+- 核对独立参考值和 R 结果，按适用范围更新公开基准及汇总。
+
+### 更新基准
+
+README 只统计公开数据。构造用例在[基准文档](benchmarks.md)中单独说明。版本间对比不更新公开计时。
+
+- 安装[基准依赖](benchmarks.md#复核方法)，包括 mpmath 和 R 包 carData、car、afex、emmeans。用 `pnpm run ci:accuracy` 核对 BIG5 以外的参考文件和多因素方差分析边界用例。BIG5 按[单独的复核步骤](benchmarks.md#复核-big5)检查。
+- 用 `pnpm run ci:bench` 交替计时七轮。默认用 Git 和 tar 读取上一发布版，可用 `BENCH_BASE` 指定可信的本地版本。命令后可追加基准编号。增幅超过中位绝对偏差时，按下文的耗时标准复核。
+- 新增或修改方法时可[单独更新计时](benchmarks.md#复核方法)。公共算法、硬件或计时方式变化时，重跑全部受影响的用例。重建参考值和表格，同步两份 README 汇总后运行 `pnpm run test:docs`。
 
 ### 数值精度与性能
 

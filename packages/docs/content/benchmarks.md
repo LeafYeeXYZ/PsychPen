@@ -468,6 +468,8 @@ All 202 results across six ML models met the error limit of 10⁻¹². The large
 
 The [independent calculation](../../psychpen/benchmarks/precision/structural.py) derives latent paths from factor covariances and observed paths from conditional regressions. We check estimates, standardized effects, standard errors, z statistics, χ² and degrees of freedom. The two latent models use visual (A), textual (B) and speed (C) factors. The serial models follow the order of the four cognitive tests or grades 8 to 11. The multigroup model compares paths by sex.
 
+An [independent WLSMV check](../../psychpen/benchmarks/precision/wlsmv.py) uses 2,447 complete bfi records. Items N1–N4 and E1–E4 measure two factors. The adjusted χ² references are 923.433694176568 for the two-factor CFA and 901.773769559334 for the mixed SEM with age and education. PsychPen’s relative error was below 2 × 10⁻¹³ in both models. Run `pnpm run ci:accuracy` to recompute the references at 100 and 150 digits. These checks are excluded from the public benchmark totals.
+
 ### Mixed models
 
 The largest difference in the sleepstudy random-slope model was in the random intercept variance. PsychPen estimated 612.08994 ms² and R estimated 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate.
@@ -712,7 +714,7 @@ node packages/psychpen/benchmarks/report.mjs --docs
 vp fmt README.md README.zh-CN.md packages/docs/content/benchmarks.md packages/docs/content/zh-CN/benchmarks.md
 ```
 
-To refresh timings and default outputs for the first 79 tests, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory.
+To refresh timings and default outputs for the first 79 tests, run the following commands first, then rebuild the references and tables as above. These commands install webR in a temporary directory. To update selected cases, append `--only Factorial FactorialRM` to the command ending in `run.mjs`, substituting the relevant method IDs. All other timing and default output rows stay unchanged.
 
 ```sh
 (

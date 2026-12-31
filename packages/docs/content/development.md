@@ -19,22 +19,43 @@ pnpm run dev
 
 ## Verification
 
-| Task                                                  | Command                               |
-| ----------------------------------------------------- | ------------------------------------- |
-| Test the library in isolation                         | `pnpm run test:lib`                   |
-| Test the app and Worker                               | `pnpm run test:web`                   |
-| Check integration and distribution                    | `pnpm run test:integration`           |
-| Check published tables and charts                     | `pnpm run test:docs`                  |
-| Run unit and integration tests                        | `pnpm test`                           |
-| Check types, formatting and lint, run tests and build | `pnpm run ci`                         |
-| Measure the production build                          | `node scripts/size.ts` after building |
-| Check deployment locally                              | `pnpm run deploy:check`               |
+| Task                                                                   | Command                     |
+| ---------------------------------------------------------------------- | --------------------------- |
+| Test the library in isolation                                          | `pnpm run test:lib`         |
+| Test the app and Worker                                                | `pnpm run test:web`         |
+| Check integration and distribution                                     | `pnpm run test:integration` |
+| Check published tables and charts                                      | `pnpm run test:docs`        |
+| Run unit and integration tests                                         | `pnpm test`                 |
+| Check types, formatting and lint, run tests and build                  | `pnpm run ci`               |
+| Compare app, Worker and package sizes after building                   | `pnpm run ci:size`          |
+| Run ten rounds in Chromium and WebKit                                  | `pnpm run ci:browser`       |
+| Verify R outputs and rebuild independent references in temporary files | `pnpm run ci:accuracy`      |
+| Compare CPU performance with the previous release                      | `pnpm run ci:bench`         |
+| Check release metadata, run all four checks and dry-run deployment     | `pnpm run ci:release`       |
+| Check deployment locally                                               | `pnpm run deploy:check`     |
 
-Statistical benchmarks, pinned public data and reference results live in `packages/psychpen/benchmarks`. The library owns its test configuration, fixtures and reference scripts in `packages/psychpen`. Run `pnpm test` from that directory to test it independently. App tests use the public package exports. Integration tests live in `tests/*.integration.test.ts`.
+Statistical benchmarks, pinned public data and reference results live in `packages/psychpen/benchmarks`. The app and library tests read the same public CSVs from `packages/psychpen/benchmarks/datasets`. Run `pnpm test` in `packages/psychpen` to test the library independently. App tests use the public package exports. Integration tests live in `tests/*.integration.test.ts`.
 
-Open `/tests/browser.html` on the development server. Run the ten-round check in a separate browser profile. It tests imports, cancellation, chart disposal and both languages for 50 analyses, including Markdown and Word exports.
+After installation, `pnpm run ci` runs offline. It recomputes the public CPU results against saved independent references. Install browsers once with `pnpm exec playwright install chromium webkit`. GitHub Actions runs the same CI and browser checks on pull requests and pushes to main. Browser checks cover import, cancellation, chart disposal and bilingual Word and Markdown exports.
+
+`ci:size` reports changes from `scripts/size-baseline.json`. To refresh reviewed sizes, run `node scripts/size.ts --update` and `node scripts/package-size.mjs --update` after building both packages. `ci:release` does not publish. After tagging, `node scripts/check-release.mjs --tag` verifies the tag at HEAD.
 
 [Package benchmarks](benchmarks.md) · [Statistical validation](zh-CN/verification.md) · [Analysis timings](native-benchmarks.csv) · [Language and startup timings](language-benchmarks.csv)
+
+## New statistical methods
+
+- Export the function and types, test the installed package, and cover normal and invalid inputs.
+- Connect the form, defaults, validation, report and assistant tool. Check saved settings, replay and exports with the same example in both languages.
+- Update both guides and API tables. Add sample settings in `tests/fixtures/methods.ts`. Map the stable ID to its public functions and benchmark in `tests/fixtures/methodCoverage.ts`. If a public benchmark does not apply, record the reason there.
+- Check independent reference values and R results, then update the public benchmarks and summaries as applicable.
+
+## Benchmark updates
+
+Only public datasets count toward README results. Document constructed cases separately in the [benchmark guide](benchmarks.md). Version comparisons do not update public timings.
+
+- Run `pnpm run ci:accuracy` with the [benchmark dependencies](benchmarks.md#reproduction), including mpmath and the R packages carData, car, afex and emmeans. This checks the non-BIG5 reference files and factorial edge cases. BIG5 has a [separate verification procedure](benchmarks.md#webgpu-on-large-samples).
+- Use `pnpm run ci:bench` for seven alternating batches per case. It uses Git and tar to load the previous release. Set `BENCH_BASE` to a trusted local revision to override it. Append case IDs to select tests. Review increases above the median absolute deviation against the runtime criteria below.
+- For new or changed methods, [refresh the relevant timings](benchmarks.md#reproduction). Rerun all affected cases if shared code, hardware or timing procedures change. Rebuild references and tables, update both README summaries and run `pnpm run test:docs`.
 
 ## Numerical accuracy and performance
 
