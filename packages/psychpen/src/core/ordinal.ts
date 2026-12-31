@@ -113,6 +113,9 @@ export function pairCounts(x: OrdinalColumn, y: OrdinalColumn) {
   return counts
 }
 
+const polychoricBound = 0.999999
+const polyserialBound = 0.999
+
 export function polychoric(
   x: OrdinalColumn,
   y: OrdinalColumn,
@@ -158,8 +161,8 @@ export function polychoric(
     return sum
   }
   // Bisection keeps the root bracketed if a secant step overshoots.
-  let low = -0.999999,
-    high = 0.999999,
+  let low = -polychoricBound,
+    high = polychoricBound,
     rho = 0,
     previous = 0,
     last = 0
@@ -178,11 +181,83 @@ export function polychoric(
   return (low + high) / 2
 }
 
+// Polyserial likelihood uses the probability between adjacent thresholds given the continuous value.
+export function polyserial(
+  x: OrdinalColumn,
+  z: Float64Array,
+  collect?: (i: number, left: number, right: number, h: number, score: number) => void,
+) {
+  const n = z.length,
+    t = x.thresholds
+  function evaluate(r: number, save = false) {
+    const v = Math.sqrt(1 - r * r),
+      cube = v ** 3
+    let sum = 0,
+      info = 0
+    for (let i = 0; i < n; i++) {
+      const k = x.codes[i]
+      const a = k === 0 ? -Infinity : (t[k - 1] - r * z[i]) / v
+      const b = k === t.length ? Infinity : (t[k] - r * z[i]) / v
+      // Subtract upper tails when both limits lie above the mean.
+      const prob = a > 0 ? z2p(-a) - z2p(-b) : z2p(b) - z2p(a)
+      if (!(prob > 0)) return
+      const fa = density(a) / prob,
+        fb = density(b) / prob
+      const da = k === 0 ? 0 : (r * t[k - 1] - z[i]) / cube
+      const db = k === t.length ? 0 : (r * t[k] - z[i]) / cube
+      const score = fb * db - fa * da
+      const second =
+        (k === t.length ? 0 : fb * (t[k] / cube - b * db * db)) -
+        (k === 0 ? 0 : fa * (t[k - 1] / cube - a * da * da)) +
+        (3 * r * score) / (v * v)
+      sum += score
+      info += score * score - second
+      if (!save || !collect) continue
+      const left = k === 0 ? 0 : fa * ((score + a * da) / v - r / cube)
+      const right = k === t.length ? 0 : fb * ((score + b * db) / v - r / cube)
+      collect(i, left, right, (fb - fa) / v - r * (right - left), score)
+    }
+    return { sum, info }
+  }
+
+  // Likelihood values round to a plateau before its derivative reaches zero.
+  // Bracket the score root and bisect when a Newton step would leave the interval.
+  const bound = polyserialBound
+  let low = -bound,
+    high = bound,
+    rho = 0,
+    solution: { sum: number; info: number } | undefined
+  for (let iter = 0; iter < 64; iter++) {
+    const result = evaluate(rho)
+    if (!result) {
+      if (rho > 0) high = rho
+      else low = rho
+      rho = (low + high) / 2
+      continue
+    }
+    const { sum, info } = result
+    if (sum > 0) low = rho
+    else high = rho
+    const next = Math.max(-bound, Math.min(bound, rho + sum / info))
+    if (info > 0 && Number.isFinite(info) && Math.abs(next - rho) < 1e-15) {
+      solution = result
+      break
+    }
+    rho = info > 0 && next > low && next < high ? next : (low + high) / 2
+  }
+  const result = solution && collect ? evaluate(rho, true) : solution
+  if (!result)
+    throw new Error(
+      tx('无法估计有序题与连续变量的相关', 'Could not estimate the polyserial correlation'),
+    )
+  return { rho, info: result.info }
+}
+
 export type PairJob = {
   kind: 'ordinal'
   items: OrdinalColumn[]
 } & (
-  | { mode: 'polychoric'; correction: 'local' | 'none' }
+  | { mode: 'polychoric'; correction: 'local' | 'none'; standardized?: Float64Array[] }
   | { mode: 'wls'; centered: Float64Array[]; variance: number[] }
 )
 
@@ -192,8 +267,25 @@ type Solve = (i: number, j: number) => Pair
 export function polychoricSolver({
   items,
   correction,
+  standardized = [],
 }: Extract<PairJob, { mode: 'polychoric' }>): Solve {
-  return (i, j) => ({ value: polychoric(items[i], items[j], correction) })
+  return (i, j) => {
+    const ordered = i < items.length
+    const rho = ordered
+      ? polychoric(items[i], items[j], correction)
+      : polyserial(items[j], standardized[i - items.length]).rho
+    if (
+      standardized.length &&
+      Math.abs(rho) >= (ordered ? polychoricBound : polyserialBound) - 1e-14
+    )
+      throw new Error(
+        tx(
+          '混合矩阵中的相关估计达到边界，请检查重复题或类别分离',
+          'A mixed matrix correlation reached its bound. Check for duplicate items or separation',
+        ),
+      )
+    return { value: rho }
+  }
 }
 
 // One estimate per pair. WLSMV also needs a table of at most 8 × 8 cells or one score per row.
@@ -225,7 +317,8 @@ export function* pairPlan(
   const count = items.length
   if (!count) return
   const n = items[0].codes.length
-  const continuous = model.mode === 'wls' ? model.centered.length : 0
+  const continuous =
+    model.mode === 'wls' ? model.centered.length : (model.standardized?.length ?? 0)
   const ordered = (count * (count - 1)) / 2
   const mixed = count * continuous
   // Polyserial fits evaluate a likelihood per observation, while polychorics fit cell counts.
@@ -277,7 +370,8 @@ export function* pairPlan(
             }
             const start = (h / 2) * width
             const pair: Pair = { value: result[start] }
-            if (isMixed) pair.scores = result.subarray(start + 1, start + width)
+            if (model.mode === 'wls' && isMixed)
+              pair.scores = result.subarray(start + 1, start + width)
             else if (model.mode === 'wls') {
               const cols = items[b].counts.length
               pair.table = matrix(

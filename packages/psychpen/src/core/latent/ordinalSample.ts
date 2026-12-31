@@ -11,6 +11,7 @@ import {
   pairTask,
   polychoric,
   polychoricSolver,
+  polyserial,
   type OrdinalColumn,
   type PairJob,
 } from '../ordinal.ts'
@@ -101,7 +102,6 @@ function orderedPair(x: OrdinalColumn, y: OrdinalColumn, left: Cut[], right: Cut
   return { value: rho, table }
 }
 
-// Polyserial likelihood uses the probability between adjacent thresholds given the continuous value.
 function mixedPair(x: OrdinalColumn, cut: Cut[], centered: Float64Array, variance: number) {
   const sd = Math.sqrt(variance),
     z = centered.map((v) => v / sd),
@@ -111,73 +111,14 @@ function mixedPair(x: OrdinalColumn, cut: Cut[], centered: Float64Array, varianc
     weights = t.map(() => 0)
   let location = 0,
     spread = 0
-  function evaluate(r: number, collect = false) {
-    const v = Math.sqrt(1 - r * r),
-      cube = v ** 3
-    let sum = 0,
-      info = 0
-    for (let i = 0; i < n; i++) {
-      const k = x.codes[i]
-      const a = k === 0 ? -Infinity : (t[k - 1] - r * z[i]) / v
-      const b = k === t.length ? Infinity : (t[k] - r * z[i]) / v
-      // Subtract upper tails when both limits lie above the mean.
-      const prob = a > 0 ? z2p(-a) - z2p(-b) : z2p(b) - z2p(a)
-      if (!(prob > 0)) return
-      const fa = density(a) / prob,
-        fb = density(b) / prob
-      const da = k === 0 ? 0 : (r * t[k - 1] - z[i]) / cube
-      const db = k === t.length ? 0 : (r * t[k] - z[i]) / cube
-      const score = fb * db - fa * da
-      const second =
-        (k === t.length ? 0 : fb * (t[k] / cube - b * db * db)) -
-        (k === 0 ? 0 : fa * (t[k - 1] / cube - a * da * da)) +
-        (3 * r * score) / (v * v)
-      sum += score
-      info += score * score - second
-      if (!collect) continue
-      const left = k === 0 ? 0 : fa * ((score + a * da) / v - r / cube)
-      const right = k === t.length ? 0 : fb * ((score + b * db) / v - r / cube)
-      if (k > 0) weights[k - 1] -= left
-      if (k < t.length) weights[k] += right
-      const h = (fb - fa) / v - r * (right - left)
-      location -= h / sd
-      spread -= (h * z[i]) / (2 * variance)
-      influence[i] = score * n
-    }
-    return { sum, info }
-  }
-
-  // Likelihood values round to a plateau before its derivative reaches zero.
-  // Bracket the score root and bisect when a Newton step would leave the interval.
-  const bound = 0.999
-  let low = -bound,
-    high = bound,
-    rho = 0,
-    converged = false
-  for (let iter = 0; iter < 64; iter++) {
-    const result = evaluate(rho)
-    if (!result) {
-      if (rho > 0) high = rho
-      else low = rho
-      rho = (low + high) / 2
-      continue
-    }
-    const { sum, info } = result
-    if (sum > 0) low = rho
-    else high = rho
-    const next = Math.max(-bound, Math.min(bound, rho + sum / info))
-    if (info > 0 && Number.isFinite(info) && Math.abs(next - rho) < 1e-15) {
-      converged = true
-      break
-    }
-    rho = info > 0 && next > low && next < high ? next : (low + high) / 2
-  }
-  const result = converged && evaluate(rho, true)
-  if (!result)
-    throw new Error(
-      tx('无法估计有序题与连续变量的相关', 'Could not estimate the polyserial correlation'),
-    )
-  const { info } = result
+  const { rho, info } = polyserial(x, z, (i, left, right, h, score) => {
+    const k = x.codes[i]
+    if (k > 0) weights[k - 1] -= left
+    if (k < t.length) weights[k] += right
+    location -= h / sd
+    spread -= (h * z[i]) / (2 * variance)
+    influence[i] = score * n
+  })
   for (let i = 0; i < n; i++) {
     const dv = centered[i] ** 2 - variance
     let value = influence[i] - location * centered[i] - spread * dv
