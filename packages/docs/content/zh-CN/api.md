@@ -114,20 +114,105 @@ t 检验和 Z 检验用 `mu` 指定假设的均值或均值差，默认值为 0�
 
 ### 因素分析、结构方程与潜在剖面
 
-| 函数             | 用法                                                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `efa`            | 每题一列。用 `factors` 指定因子数，省略时由平行分析确定。载荷矩阵 `loadings` 的行是题目，列是因子。      |
-| `cfa`            | 查看模型拟合、因子载荷和测量质量。传入 `group` 可检验组间测量等价性。                                    |
-| `sem`            | 为每个因变量列出预测变量。只用观测变量做路径分析时，省略 `factors`。                                     |
-| `fitSem`         | 用 `SemModel` 设定单组模型和参数约束，查看估计值、派生效应、Wald 检验与模型诊断。                        |
-| `compareSem`     | 用同一份数据拟合竞争模型。`models` 给出各模型结果，`comparisons` 给出指标变化与适用的差异检验。          |
-| `latentProfiles` | 每个指标一列。`membership` 中的类别从 1 编号，`posterior` 每行按类别顺序列出一名被试归入各类的后验概率。 |
+| 函数               | 用法                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `efa`              | 每题一列。用 `factors` 指定因子数，省略时由平行分析确定。载荷矩阵 `loadings` 的行是题目，列是因子。      |
+| `tuckerCongruence` | 按相同题序传入两组载荷矩阵，匹配因子顺序与方向后比较 Tucker 一致性系数。                                 |
+| `cfa`              | 查看模型拟合、因子载荷和测量质量。传入 `group` 可检验组间测量等价性。                                    |
+| `sem`              | 为每个因变量列出预测变量。只用观测变量做路径分析时，省略 `factors`。                                     |
+| `measurementModel` | 将一阶、二阶、双因子、方法因子或 MTMM 设定展开为可拟合或比较的 `SemModel`。                              |
+| `fitMeasurement`   | 拟合测量模型，查看总分和分量表的信度、因子测量质量及适用的效度指标。                                     |
+| `fitEsem`          | 联合拟合探索性测量模型和可选的结果变量回归，估计旋转后的载荷、路径与标准误。                             |
+| `fitSem`           | 用 `SemModel` 设定单组模型和参数约束，查看估计值、派生效应、Wald 检验与模型诊断。                        |
+| `compareSem`       | 用同一份数据拟合竞争模型。`models` 给出各模型结果，`comparisons` 给出指标变化与适用的差异检验。          |
+| `latentProfiles`   | 每个指标一列。`membership` 中的类别从 1 编号，`posterior` 每行按类别顺序列出一名被试归入各类的后验概率。 |
 
 `cfa` 和 `sem` 接收由记录组成的数组，每人一条记录。用 `factors` 列出每个因子对应的题目。两个函数默认采用 MLR 估计，剔除所用变量中有缺失的记录。连续变量采用 ML 或 MLR 时，设 `missing: 'fiml'` 可利用记录中已有的数据。
 
 - 单组 CFA 用每个因子的首题定标。采用 ML 或 MLR 并整行删除缺失记录时，默认只拟合协方差，设 `meanStructure: true` 可同时估计题目截距。多组 ML、MLR 和使用 FIML 的模型都包含均值结构。
 - 选择 `estimator: 'WLSMV'` 时，模型估计题目阈值，请省略 `meanStructure`。单组 CFA 采用 Delta 参数化，多组 CFA 采用 Theta 参数化，初始模型将各因子的方差固定为 1。SEM 使用 WLSMV 时只支持含潜变量的单组模型，缺失值按整行删除。
 - 在 SEM 结果中，从 `paths` 读取回归路径，从 `effects` 读取间接效应和总效应。要计算 Bootstrap 置信区间，请使用 ML，并把 `bootstrap` 设为 100 至 10,000 之间的整数。默认值为 0，表示不重抽样。用 `kind` 和 `nodes` 匹配各条路径或效应的区间。
+
+#### 探索量表结构
+
+下例的 `rows` 使用 HS1939 中 `x1` 至 `x6` 均完整的记录。两组题各以另一因子上的载荷接近零为目标。设 `rotation: 'target'` 时须指定因子数 k，每列至少给出 k − 1 个独立目标，用 `null` 表示不设目标。省略旋转方式时默认使用 Oblimin。
+
+```js
+import { efa } from 'psychpen/factors'
+
+function explore(rows) {
+  const items = ['x1', 'x2', 'x3', 'x4', 'x5', 'x6'].map((key) => rows.map((r) => r[key]))
+  return efa(items, {
+    factors: 2,
+    rotation: 'target',
+    target: [
+      [null, 0],
+      [null, 0],
+      [null, 0],
+      [0, null],
+      [0, null],
+      [0, null],
+    ],
+    retention: ['map', 'ekc', 'vss'],
+    scores: 'regression',
+    bootstrap: 500,
+    seed: 2026,
+  })
+}
+```
+
+- 全部为有序题时设 `ordinal: true`。混合题型改用 `ordinalItems`，例如 `[0, 3]` 表示第一、四题为有序题，其余为连续题。两种情况都可设 `parallel: 'permutation'` 保留各题分布并重新估计相关。查看 `correlationMatrix` 和 `parallel.valid`。
+- `retention` 分别报告 MAP、EKC 和 VSS 的建议数。用 `vssMax` 限制 VSS 比较范围。各题 `diagnostics` 的主次因子编号从 1 开始。复杂度为 (Σλ²)² / Σλ⁴，`gap` 为两项最大载荷的绝对值之差，`crossLoading` 阈值默认 0.30。`scores.weights` 每行对应一道题，`scores.values` 每行对应一名被试。也可用 `scores: 'bartlett'`。
+- `bootstrap` 可设为 10 至 10,000 次，`confidence` 默认为 0.95。核对 `admissible`、`valid` 和 `failures` 后，读取 `lower`、`upper`、各因子平均一致性 `congruence` 和各题主因子稳定比例 `primary`。另传数值参考载荷 `reference` 可得到与 `tuckerCongruence(reference, result.loadings)` 相同的比较结果。返回的 `order` 从 0 起编号，`aligned` 为按参考顺序调整列序和方向后的载荷。
+
+#### 测量模型与信效度
+
+`fitMeasurement` 和 `fitEsem` 使用单组完整记录，默认 MLR，也可用 ML 输入样本矩。下例将 HS1939 的个体记录传给 `analyze`。一阶 CFA 的 500 次抽样中有 497 次有效。第一组题的标准化组合信度为 0.626，95% 百分位区间为 [0.552, 0.695]。
+
+```js
+import { compareSem, fitEsem, fitMeasurement, measurementModel } from 'psychpen/sem'
+
+function analyze(rows) {
+  const factors = {
+    visual: ['x1', 'x2', 'x3'],
+    text: ['x4', 'x5', 'x6'],
+    speed: ['x7', 'x8', 'x9'],
+  }
+  const cfa = fitMeasurement(rows, {
+    kind: 'cfa',
+    factors,
+    estimator: 'ML',
+    bootstrap: 500,
+    seed: 2026,
+  })
+  const higher = measurementModel({ kind: 'secondOrder', factors, estimator: 'ML' })
+  const comparison = compareSem(rows, [cfa.model, higher])
+  const esem = fitEsem(rows, {
+    items: Object.values(factors).flat().slice(0, 8),
+    factors: 3,
+    outcome: 'x9',
+    estimator: 'ML',
+  })
+  return { validity: cfa.validity, comparison, esem }
+}
+```
+
+- `fitMeasurement` 返回展开后的 `model`、拟合结果 `fit` 和 `validity`。若 `fit.diagnostics.identified` 或 `fit.diagnostics.proper` 为假，`validity` 为 `undefined`。可在设定中加入 `residuals: [['x1', 'x2']]` 估计相应的残差协方差。全部为有序题时可用 `estimator: 'WLSMV'`。
+- `validity.total` 和 `validity.factors` 中，`cr` 用标准化题目求和，`rawCr` 用连续题的原始单位。WLSMV 只提供潜在反应的结果。一阶和二阶 CFA 的一阶题组还可查看 `ave` 和 `validity.htmt`。原始记录可设 `bootstrap` 为 100 至 10,000 次，至少 90% 有效时从 `crCI`、`aveCI` 和各 HTMT 的 `ci` 读取适用的 95% 区间。
+- `kind: 'bifactor'` 的 `factors` 只列特定因子，`general` 指定一般因子名，默认为 G。查看 `validity.general` 的 `omegaH`、`ecv`、`puc`、各题 `iecv` 及分量表的 `omegaHS`。因子测量质量包括 `fd` 及适用时的 `h`。
+- `fitEsem` 使用连续指标，可用 `outcome` 指定一个连续结果，诊断矩阵将其排在末尾。默认用 Varimax。设 `rotation: 'biquartimin'` 拟合双因子 ESEM，`factors` 须计入一般因子。两种方法均为正交旋转，`parameters` 返回原始单位下的载荷与路径。
+
+展开二阶模型后，`factors` 中的 `G: []` 表示 G 不直接测量题目。用 `scaling: 'variance'` 定标，并在 `terms` 中为至少三个一阶因子各指定一条回归，例如 `{ lhs: 'visual', op: '~', rhs: 'G' }`。
+
+下例按特质和方法分别分配同一组题目。每种方法都测量三个特质，方法之间可相关。若使用独立方法因子，改用 `kind: 'method'`，此时 `methods` 也可以只列受方法影响的部分题目。
+
+```js
+const mtmm = measurementModel({
+  kind: 'mtmm',
+  factors: { A: ['a1', 'a2', 'a3'], B: ['b1', 'b2', 'b3'], C: ['c1', 'c2', 'c3'] },
+  methods: { self: ['a1', 'b1', 'c1'], parent: ['a2', 'b2', 'c2'], teacher: ['a3', 'b3', 'c3'] },
+})
+```
 
 #### 自定义模型
 

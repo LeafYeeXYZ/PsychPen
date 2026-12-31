@@ -114,20 +114,105 @@ The t and Z tests compare a mean or mean difference with `mu` (default 0) at sig
 
 ### Factor analysis, structural equations and latent profiles
 
-| Function         | Usage                                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `efa`            | Pass one column per item. Set `factors` or let parallel analysis choose the factor count. In `loadings`, rows are items and columns are factors.      |
-| `cfa`            | Check model fit, factor loadings and measurement quality. Supply `group` to test measurement invariance.                                              |
-| `sem`            | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
-| `fitSem`         | Fit a single-group `SemModel` with parameter constraints. Inspect estimates, derived effects, Wald tests and diagnostics.                             |
-| `compareSem`     | Fit competing models to the same data. Read each fit in `models` and pairwise changes and eligible difference tests in `comparisons`.                 |
-| `latentProfiles` | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
+| Function           | Usage                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `efa`              | Pass one column per item. Set `factors` or let parallel analysis choose the factor count. In `loadings`, rows are items and columns are factors.      |
+| `tuckerCongruence` | Match factor order and signs and compare loadings on the same items in the same order.                                                                |
+| `cfa`              | Check model fit, factor loadings and measurement quality. Supply `group` to test measurement invariance.                                              |
+| `sem`              | Map each outcome to its list of predictors. Omit `factors` for path analysis with observed variables only.                                            |
+| `measurementModel` | Build a `SemModel` for first-order, second-order, bifactor, method factor or MTMM analysis.                                                           |
+| `fitMeasurement`   | Fit a measurement model and inspect total and subscale reliability, factor quality and applicable validity indices.                                   |
+| `fitEsem`          | Fit an exploratory block and optional outcome regression jointly. Read rotated loadings, slopes and their standard errors.                            |
+| `fitSem`           | Fit a single-group `SemModel` with parameter constraints. Inspect estimates, derived effects, Wald tests and diagnostics.                             |
+| `compareSem`       | Fit competing models to the same data. Read each fit in `models` and pairwise changes and eligible difference tests in `comparisons`.                 |
+| `latentProfiles`   | Pass one column per indicator. Class labels in `membership` start at 1. Each row of `posterior` lists one person’s class probabilities in that order. |
 
 Pass `cfa` and `sem` an array of records, one per participant. List each factor’s items in `factors`. Both functions default to MLR and drop records with missing values in any model variable. For continuous data with ML or MLR, use `missing: 'fiml'` to retain partial records.
 
 - In single-group CFA, the first item sets each factor’s scale. With listwise deletion, single-group ML and MLR fit covariances only by default. Set `meanStructure: true` to estimate item intercepts as well. Multigroup ML and MLR models and all FIML models include a mean structure.
 - With `estimator: 'WLSMV'`, omit `meanStructure` because the model estimates item thresholds. Single-group CFA uses Delta parameterization. Multigroup CFA uses Theta and initially fixes factor variances at 1. WLSMV in SEM requires a single group, latent variables and listwise deletion.
 - In SEM results, read regression paths in `paths` and indirect and total effects in `effects`. For bootstrap confidence intervals, use ML and set `bootstrap` to an integer from 100 to 10,000. The default of 0 disables resampling. Match intervals to paths or effects by `kind` and `nodes`.
+
+#### Explore a scale
+
+Pass `explore` the HS1939 records with complete values for `x1` through `x6`. The example targets near-zero cross-loadings for both sets of items. With `rotation: 'target'`, specify k factors and at least k − 1 independent targets per column. Use `null` for untargeted loadings. Omitting the rotation method selects Oblimin.
+
+```js
+import { efa } from 'psychpen/factors'
+
+function explore(rows) {
+  const items = ['x1', 'x2', 'x3', 'x4', 'x5', 'x6'].map((key) => rows.map((r) => r[key]))
+  return efa(items, {
+    factors: 2,
+    rotation: 'target',
+    target: [
+      [null, 0],
+      [null, 0],
+      [null, 0],
+      [0, null],
+      [0, null],
+      [0, null],
+    ],
+    retention: ['map', 'ekc', 'vss'],
+    scores: 'regression',
+    bootstrap: 500,
+    seed: 2026,
+  })
+}
+```
+
+- Set `ordinal: true` for all ordinal items. For mixed data use `ordinalItems` instead, for example `[0, 3]` for ordinal items in columns one and four and continuous items elsewhere. In either case `parallel: 'permutation'` preserves each item’s distribution and re-estimates correlations. Check `correlationMatrix` and `parallel.valid`.
+- `retention` reports separate recommendations from MAP, EKC and VSS. Set `vssMax` to limit the VSS search. In `diagnostics`, factor numbers start at 1. Complexity is (Σλ²)² / Σλ⁴, `gap` is the difference between the two largest absolute loadings and the `crossLoading` threshold defaults to .30. Read one item per row in `scores.weights` and one participant per row in `scores.values`. For Bartlett scores use `scores: 'bartlett'`.
+- Set `bootstrap` to 10–10,000 draws. The default `confidence` is .95. Check `admissible`, `valid` and `failures` before reading `lower`, `upper`, mean `congruence` by factor and the proportion retaining the same `primary` factor by item. Passing numeric loadings in `reference` gives the same comparison as `tuckerCongruence(reference, result.loadings)`. Its `order` is zero-based and `aligned` applies the matched column order and signs.
+
+#### Measurement models and reliability
+
+`fitMeasurement` and `fitEsem` use complete rows in one group, defaulting to MLR. ML also accepts sample moments. Pass the individual HS1939 records to `analyze`. Of the 500 first-order CFA draws, 497 are usable. The first item set has standardized composite reliability .626 with a 95% percentile interval of [.552, .695].
+
+```js
+import { compareSem, fitEsem, fitMeasurement, measurementModel } from 'psychpen/sem'
+
+function analyze(rows) {
+  const factors = {
+    visual: ['x1', 'x2', 'x3'],
+    text: ['x4', 'x5', 'x6'],
+    speed: ['x7', 'x8', 'x9'],
+  }
+  const cfa = fitMeasurement(rows, {
+    kind: 'cfa',
+    factors,
+    estimator: 'ML',
+    bootstrap: 500,
+    seed: 2026,
+  })
+  const higher = measurementModel({ kind: 'secondOrder', factors, estimator: 'ML' })
+  const comparison = compareSem(rows, [cfa.model, higher])
+  const esem = fitEsem(rows, {
+    items: Object.values(factors).flat().slice(0, 8),
+    factors: 3,
+    outcome: 'x9',
+    estimator: 'ML',
+  })
+  return { validity: cfa.validity, comparison, esem }
+}
+```
+
+- `fitMeasurement` returns the expanded `model`, the SEM `fit` and `validity`. If `fit.diagnostics.identified` or `fit.diagnostics.proper` is false, `validity` is `undefined`. Add `residuals: [['x1', 'x2']]` to estimate a residual covariance. Choose `estimator: 'WLSMV'` for ordinal items.
+- In `validity.total` and `validity.factors`, `cr` uses standardized items and `rawCr` uses original continuous item units. WLSMV results refer to latent responses only. First-order item sets in CFA and second-order models also have `ave` and `validity.htmt`. With individual data, set `bootstrap` to 100–10,000. At least 90% usable draws are required for the applicable 95% intervals in `crCI`, `aveCI` and `ci` for each HTMT.
+- For `kind: 'bifactor'`, list only the specific factors in `factors`. Set `general` to name the general factor (G by default). Inspect `omegaH`, `ecv`, `puc` and item-level `iecv` under `validity.general` and `omegaHS` for each subscale. Factor quality indices include `fd` and, where applicable, `h`.
+- `fitEsem` uses continuous indicators. An optional continuous `outcome` comes last in diagnostic matrices. Varimax is the default. For bifactor-ESEM set `rotation: 'biquartimin'` and include the general factor in `factors`. Both rotations are orthogonal. Read loadings and slopes in original units in `parameters`.
+
+In the expanded second-order model, `G: []` in `factors` declares a factor with no direct items. Use `scaling: 'variance'` and give at least three first-order factors a regression on G in `terms`, for example `{ lhs: 'visual', op: '~', rhs: 'G' }`.
+
+This design assigns the same items by trait and by method. Each method measures all three traits. Methods may correlate. For independent method factors use `kind: 'method'`, which also allows `methods` to cover just the affected subset of items.
+
+```js
+const mtmm = measurementModel({
+  kind: 'mtmm',
+  factors: { A: ['a1', 'a2', 'a3'], B: ['b1', 'b2', 'b3'], C: ['c1', 'c2', 'c3'] },
+  methods: { self: ['a1', 'b1', 'c1'], parent: ['a2', 'b2', 'c2'], teacher: ['a3', 'b3', 'c3'] },
+})
+```
 
 #### Custom models
 
