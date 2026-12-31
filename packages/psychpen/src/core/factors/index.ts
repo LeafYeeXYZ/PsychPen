@@ -3,14 +3,15 @@ import { choice } from '../../validation.ts'
 import { quantile, sum } from '../base.ts'
 import { c2p } from '../distribution/c.ts'
 import { deviance } from '../distribution/utils.ts'
-import { cholesky, correlation, dot, eigen, gram, multiply, spd, type Matrix } from '../matrix.ts'
-import { polyMatrixPlan } from '../ordinal.ts'
+import { cholesky, correlation, dot, gram, multiply, spd, type Matrix } from '../matrix.ts'
 import { runSync } from '../parallel/sync.ts'
 import { normalSampler } from '../random.ts'
 import { commonRoots, extract, type Extraction } from './extract.ts'
 import { defaultOmega, possibleFactors, type FactorExtensions } from './options.ts'
 import { simulations } from './parallel.ts'
+import { retention } from './retention.ts'
 import { bestStart, rotate, type Rotation } from './rotate.ts'
+import { checkMatrix, itemMatrixPlan } from './sample.ts'
 import { factorScores, itemDiagnostics } from './scores.ts'
 
 /**
@@ -67,18 +68,6 @@ export interface FactorInput extends FactorExtensions {
    * 平行分析与旋转使用的随机种子。
    */
   seed: number
-}
-
-function checkMatrix(r: Matrix) {
-  const { values } = eigen(r)
-  if (!(values[values.length - 1] > 1e-8))
-    throw new Error(
-      tx(
-        '相关矩阵非正定，请检查重复题、线性相关或稀疏的有序类别',
-        'The correlation matrix is not positive definite. Check for duplicate items, collinearity or sparse categories',
-      ),
-    )
-  return values
 }
 
 /**
@@ -207,11 +196,36 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     throw new RangeError(
       tx('交叉载荷阈值应大于 0 且不超过 1', 'Use a cross-loading cutoff above 0 and at most 1'),
     )
-  const { columns, ordinal, iterations, seed, extraction, rotation, compare, requested } = input
+  const {
+    columns,
+    ordinal,
+    iterations,
+    seed,
+    extraction,
+    rotation,
+    compare,
+    requested,
+    ordinalItems,
+  } = input
+  if (ordinal && ordinalItems !== undefined)
+    throw new RangeError(
+      tx('请在全部有序题与混合题型中选择一种', 'Choose either ordinal or mixed items'),
+    )
+  if (input.retention !== undefined) {
+    if (!Array.isArray(input.retention) || new Set(input.retention).size !== input.retention.length)
+      throw new RangeError(tx('请指定不重复的因子数判据', 'Specify distinct retention criteria'))
+    for (const criterion of input.retention) choice(criterion, ['map', 'vss', 'ekc'])
+  }
+  if (input.vssMax !== undefined && !input.retention?.includes('vss'))
+    throw new RangeError(
+      tx('设置 VSS 比较上限时请选择 VSS', 'Select VSS when setting its upper limit'),
+    )
   const p = columns.length,
     n = columns[0].length
-  const r = ordinal ? yield* polyMatrixPlan(columns) : correlation(columns)
-  const pc = checkMatrix(r)
+  const r = yield* itemMatrixPlan(columns, ordinal, ordinalItems)
+  const decomposition = checkMatrix(r)
+  const criteria = input.retention?.length ? retention(r, input, decomposition) : undefined
+  const pc = decomposition.values
   const { kmo, msa, nullFit, lower, inverse } = adequacy(r)
   const chi = nullFit * (n - 1 - (2 * p + 5) / 6),
     df = (p * (p - 1)) / 2
@@ -249,6 +263,7 @@ export function* factorPlan(input: FactorInput, progress?: (message: string) => 
     df,
     pValue: c2p(chi, df),
     correlationMatrix: r,
+    retention: criteria,
     diagnostics: itemDiagnostics(load, input.crossLoading),
     scores: input.scores ? factorScores(input, inverse, load, structure, base.h) : undefined,
     suggested,

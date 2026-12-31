@@ -73,7 +73,10 @@ export function factorScores(
   const k = load[0].length
   const values = zeros(columns[0].length, k)
   for (let i = 0; i < columns.length; i++) {
-    const x = ordinal ? responseMeans(columns[i]) : standardized(columns[i])
+    const x =
+      ordinal || input.ordinalItems?.includes(i)
+        ? responseMeans(columns[i])
+        : standardized(columns[i])
     for (let j = 0; j < x.length; j++)
       for (let f = 0; f < k; f++) values[j][f] += x[j] * weights[i][f]
   }
