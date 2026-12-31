@@ -1,5 +1,5 @@
 import { OneWayAnova, PeerAnova } from 'psychpen/anova'
-import { PearsonCorrTest, pearsonSample } from 'psychpen/correlation'
+import { PearsonCorrTest } from 'psychpen/correlation'
 import {
   extendedDescriptives,
   max,
@@ -197,33 +197,30 @@ export function pearsonAnalysis(
       tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),
     )
   checkPairCount(variable.length)
-  const samples = numericColumns(rows, variable).map(pearsonSample)
+  const samples = numericColumns(rows, variable)
   const names = variable.map(reportLabel)
   const pairs: pub.Cell[][] = []
   const ps: number[] = []
   const matrix: pub.Cell[][] = names.map(() => names.map(() => '-'))
   const corrected = correction !== 'none'
-  for (let i = 0; i < names.length - 1; i++) {
-    for (let j = i + 1; j < names.length; j++) {
-      const { r, r2, ci, t, p, df } = new PearsonCorrTest(samples[i], samples[j], alpha)
-      ps.push(p)
-      matrix[i][j] = matrix[j][i] = pub.value(r, corrected ? undefined : p)
-      pairs.push([
-        variable[i],
-        variable[j],
-        matrix[i][j],
-        pub.value(r2, p),
-        ci ? pub.bounds(ci[0], ci[1], false) : tx('需至少四对', 'At least four pairs required'),
-        pub.value(t, p),
-        pub.probability(p),
-        df,
-      ])
-    }
+  for (const { i, j, r, r2, ci, t, p, df } of PearsonCorrTest.pairs(samples, alpha)) {
+    ps.push(p)
+    matrix[i][j] = matrix[j][i] = pub.value(r, corrected ? undefined : p)
+    pairs.push([
+      variable[i],
+      variable[j],
+      matrix[i][j],
+      pub.value(r2, p),
+      ci ? pub.bounds(ci[0], ci[1], false) : tx('需至少四对', 'At least four pairs required'),
+      pub.value(t, p),
+      pub.probability(p),
+      df,
+    ])
   }
   if (corrected) adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
   const sample = {
-    n: samples[0].values.length,
+    n: samples[0].length,
     sample: tx('所有所选变量均有效的记录。', 'Complete cases across all selected variables.'),
     correction: correlationCorrections()[correction],
   }
@@ -273,7 +270,7 @@ export function pearsonAnalysis(
   const report = `
 ## ${tx('Pearson 相关检验', 'Pearson correlation')}
 
-${tx('所有检验共用 {0} 条完整记录，α = {1}。{2}', 'All tests use the same {0} complete cases. α = {1}. {2}', samples[0].values.length, alpha, corrected ? tx('仅最后一列的 p 值经过校正。', 'Only the last column gives adjusted p values.') : '')}
+${tx('所有检验共用 {0} 条完整记录，α = {1}。{2}', 'All tests use the same {0} complete cases. α = {1}. {2}', samples[0].length, alpha, corrected ? tx('仅最后一列的 p 值经过校正。', 'Only the last column gives adjusted p values.') : '')}
 
 ${pub.tableMarkdown(tables[0])}
 

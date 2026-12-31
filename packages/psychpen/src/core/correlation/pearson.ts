@@ -1,6 +1,8 @@
 import { tx } from '../../locale.ts'
+import { checkAlpha, columns } from '../../validation.ts'
 import { corr } from '../base.ts'
 import { p2z, t2p } from '../distribution/index.ts'
+import { acceleratedGram } from '../matrix.ts'
 import { centeredProduct, columnStats, MIN_NORMAL } from '../moments.ts'
 
 /**
@@ -49,6 +51,44 @@ type Sample =
       offset?: number
     }
 
+type Cached = Exclude<Sample, number[]>
+
+function coefficient(a: Cached, b: Cached, cross?: number) {
+  const product = a.squares * b.squares
+  if (!(
+    product >= MIN_NORMAL &&
+    Number.isFinite(product) &&
+    a.squares >= MIN_NORMAL &&
+    b.squares >= MIN_NORMAL &&
+    a.offset != null &&
+    b.offset != null
+  ))
+    return corr(a.values, b.values)
+  return (
+    (cross ?? centeredProduct(a.values, b.values, a.values[0], b.values[0], a.offset, b.offset)) /
+    Math.sqrt(product)
+  )
+}
+
+function inference(value: number, n: number, alpha: number) {
+  if (!Number.isFinite(value))
+    throw new Error(
+      tx('变量缺少变异，无法计算相关系数', 'Correlation requires variation in both variables'),
+    )
+  const df = n - 2,
+    r = Math.min(1, Math.max(-1, value)),
+    r2 = r ** 2
+  const t = r * Math.sqrt(df / (1 - r2)),
+    p = t2p(t, df)
+  let ci: [number, number] | undefined
+  if (n >= 4) {
+    const z = Math.atanh(r),
+      delta = -p2z(alpha / 2) / Math.sqrt(n - 3)
+    ci = [Math.tanh(z - delta), Math.tanh(z + delta)]
+  }
+  return { r, r2, t, p, df, ci }
+}
+
 /**
  * Two-sided test of zero Pearson correlation.
  *
@@ -89,40 +129,40 @@ export class PearsonCorrTest {
       throw new Error(
         tx('相关检验至少需要三对完整记录', 'At least three complete pairs are required'),
       )
+    const r =
+      Array.isArray(x) && Array.isArray(y)
+        ? corr(x, y)
+        : coefficient(
+            Array.isArray(x) ? pearsonSample(x) : x,
+            Array.isArray(y) ? pearsonSample(y) : y,
+          )
+    const result = inference(r, n, alpha)
     this.alpha = alpha
-    this.df = n - 2
-    let r: number
-    if (Array.isArray(x) && Array.isArray(y)) r = corr(x, y)
-    else {
-      const a = Array.isArray(x) ? pearsonSample(x) : x
-      const b = Array.isArray(y) ? pearsonSample(y) : y
-      const product = a.squares * b.squares
-      r =
-        product >= MIN_NORMAL &&
-        Number.isFinite(product) &&
-        a.squares >= MIN_NORMAL &&
-        b.squares >= MIN_NORMAL &&
-        a.offset != null &&
-        b.offset != null
-          ? centeredProduct(a.values, b.values, a.values[0], b.values[0], a.offset, b.offset) /
-            Math.sqrt(product)
-          : corr(a.values, b.values)
-    }
-    if (!Number.isFinite(r))
-      throw new Error(
-        tx('变量缺少变异，无法计算相关系数', 'Correlation requires variation in both variables'),
-      )
-    this.r = Math.min(1, Math.max(-1, r))
-    this.r2 = this.r ** 2
-    this.t = this.r * Math.sqrt(this.df / (1 - this.r2))
-    this.p = t2p(this.t, this.df)
-    if (n < 4) {
-      this.ci = undefined
-      return
-    }
-    const fisherZ = Math.atanh(this.r)
-    const delta = -p2z(alpha / 2) / Math.sqrt(n - 3)
-    this.ci = [Math.tanh(fisherZ - delta), Math.tanh(fisherZ + delta)]
+    this.df = result.df
+    this.r = result.r
+    this.r2 = result.r2
+    this.t = result.t
+    this.p = result.p
+    this.ci = result.ci
+  }
+  /**
+   * Test all pairs of complete columns, yielding zero-based indices in ascending order.
+   *
+   * 对所有完整列逐对检验，按升序返回从 0 开始的列索引。
+   */
+  static *pairs(data: number[][], alpha = 0.05) {
+    const n = columns(data, 2, 3)
+    checkAlpha(alpha)
+    const samples = data.map(pearsonSample)
+    const products = acceleratedGram(
+      data,
+      samples.map((s) => s.offset),
+    )
+    for (let i = 0; i < samples.length - 1; i++)
+      for (let j = i + 1; j < samples.length; j++) {
+        const r = coefficient(samples[i], samples[j], products?.[(j * (j + 1)) / 2 + i])
+        yield { i, j, ...inference(r, n, alpha) }
+      }
   }
   /**
    * Pearson correlation coefficient.
