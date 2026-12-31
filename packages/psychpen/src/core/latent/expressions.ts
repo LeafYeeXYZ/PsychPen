@@ -4,7 +4,7 @@ import { z2p } from '../distribution/z.ts'
 import { cholesky, dot, multiply, quad, symmetric, type Matrix } from '../matrix.ts'
 import type { ModelFit } from './normal.ts'
 
-type Value = { value: number; gradient: number[] }
+export type Value = { value: number; gradient: number[]; curvature?: number[] }
 
 export function validLabel(value: unknown): value is string {
   return typeof value === 'string' && /^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(value)
@@ -12,11 +12,19 @@ export function validLabel(value: unknown): value is string {
 
 const invalid = () => new RangeError(tx('参数表达式无效', 'Invalid parameter expression.'))
 
-// Keep the gradient in free-parameter order so all occurrences of a shared label contribute.
-function evaluate(source: string, labels: Map<string, Value>, size: number) {
+export function expressionTokens(source: string) {
   if (typeof source !== 'string' || source.length > 4096) throw invalid()
-  const tokens =
-    source.match(/[\p{L}_][\p{L}\p{M}\p{N}_]*|(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?|\S/gu) ?? []
+  return source.match(/[\p{L}_][\p{L}\p{M}\p{N}_]*|(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?|\S/gu) ?? []
+}
+
+// A column of the Hessian is needed only for observed information at the constrained optimum.
+export function evaluate(
+  source: string,
+  labels: Map<string, Value>,
+  size: number,
+  column?: number,
+) {
+  const tokens = expressionTokens(source)
   let index = 0
   function expression(precedence = 0, depth = 0): Value {
     if (depth > 128 || index === tokens.length) throw invalid()
@@ -28,7 +36,13 @@ function evaluate(source: string, labels: Map<string, Value>, size: number) {
     } else if (token === '-' || token === '+') {
       const right = expression(3, depth + 1)
       left =
-        token === '-' ? { value: -right.value, gradient: right.gradient.map((v) => -v) } : right
+        token === '-'
+          ? {
+              value: -right.value,
+              gradient: right.gradient.map((v) => -v),
+              curvature: right.curvature?.map((v) => -v),
+            }
+          : right
     } else if (validLabel(token)) {
       const term = labels.get(token)
       if (!term) throw new RangeError(tx('未知参数 {0}', 'Unknown parameter {0}.', token))
@@ -43,8 +57,8 @@ function evaluate(source: string, labels: Map<string, Value>, size: number) {
       const rank = op === '*' || op === '/' ? 2 : op === '+' || op === '-' ? 1 : 0
       if (rank <= precedence) break
       index++
-      const { value: a, gradient: da } = left
-      const { value: b, gradient: db } = expression(rank, depth + 1)
+      const { value: a, gradient: da, curvature: ha } = left
+      const { value: b, gradient: db, curvature: hb } = expression(rank, depth + 1)
       if (op === '*') {
         left = { value: a * b, gradient: da.map((v, i) => v * b + a * db[i]) }
       } else if (op === '/') {
@@ -53,6 +67,17 @@ function evaluate(source: string, labels: Map<string, Value>, size: number) {
       } else {
         const sign = op === '+' ? 1 : -1
         left = { value: a + sign * b, gradient: da.map((v, i) => v + sign * db[i]) }
+      }
+      if (column !== undefined) {
+        const { value, gradient } = left
+        left.curvature = da.map((v, i) => {
+          const x = ha?.[i] ?? 0,
+            y = hb?.[i] ?? 0
+          if (op === '*') return x * b + v * db[column] + da[column] * db[i] + a * y
+          if (op === '/')
+            return (x - gradient[i] * db[column] - gradient[column] * db[i] - value * y) / b
+          return op === '+' ? x + y : x - y
+        })
       }
       if (!Number.isFinite(left.value) || !left.gradient.every(Number.isFinite))
         throw new RangeError(
@@ -161,8 +186,10 @@ export function inference(
         'Use an object for derived parameters and an array for Wald restrictions.',
       ),
     )
-  const { x, vcov } = fit
-  if (wald.length > x.length)
+  const { x, coordinates } = fit
+  const vcov = coordinates?.vcov ?? fit.vcov
+  const size = vcov.length
+  if (wald.length > size)
     throw new RangeError(
       tx('Wald 约束数超过自由参数数目', 'There are more Wald restrictions than free parameters.'),
     )
@@ -171,13 +198,16 @@ export function inference(
   if (entries.length || wald.length)
     for (const { label, id } of fit.model.groups[0].parameters)
       if (label && id >= 0 && !labels.has(label))
-        labels.set(label, { value: x[id], gradient: x.map((_, i) => Number(i === id)) })
+        labels.set(label, {
+          value: x[id],
+          gradient: coordinates?.jacobian[id] ?? x.map((_, i) => Number(i === id)),
+        })
   const parameters = entries.map(([name, source]) => {
     if (!validLabel(name) || labels.has(name))
       throw new RangeError(
         tx('派生参数名称无效或重复 {0}', 'Invalid or duplicate derived parameter name {0}.', name),
       )
-    const term = evaluate(source, labels, x.length)
+    const term = evaluate(source, labels, size)
     labels.set(name, term)
     const variance = quad(term.gradient, vcov)
     return {
@@ -204,7 +234,7 @@ export function inference(
      */
     wald: wald.length
       ? jointTest(
-          wald.map((source) => evaluate(source, labels, x.length)),
+          wald.map((source) => evaluate(source, labels, size)),
           vcov,
         )
       : undefined,

@@ -159,7 +159,7 @@ export function* prepareSemData(source: Source, spec: Specification) {
   const ctx = normalContext(input, estimator === 'MLR', sample)
   return {
     sample: ctx.samples[0],
-    fit: (m: ReturnType<typeof compile>) => fitNormal(m.design, ctx),
+    fit: (m: ReturnType<typeof compile>) => fitNormal(m.design, ctx, 0, m.mapping),
   }
 }
 
@@ -214,9 +214,9 @@ export function semOutput(
      */
     converged: true,
     /**
-     * Largest absolute component of the final gradient per observation.
+     * Largest absolute component of the final gradient per observation in independent coordinates.
      *
-     * 最终每条观测平均目标函数梯度分量绝对值的最大值。
+     * 独立参数坐标下，每条观测平均目标函数梯度分量的最终最大绝对值。
      */
     maxGradient: Math.max(0, ...fit.gradient.map(Math.abs)),
     /**
@@ -333,6 +333,31 @@ export function semOutput(
         ...interval(estimate(t, fit.x), t.id < 0 ? NaN : Math.sqrt(fit.vcov[t.id][t.id])),
       }
     }),
+    /**
+     * Constraints imposed during estimation, if any.
+     *
+     * 拟合过程中施加的参数约束（如有）。
+     */
+    constraints: model.mapping?.targets.map(({ label, expression, id }) => ({
+      /**
+       * Target parameter label.
+       *
+       * 目标参数标签。
+       */
+      label,
+      /**
+       * Arithmetic expression enforced at each evaluation.
+       *
+       * 每次计算时都须满足的算术表达式。
+       */
+      expression,
+      /**
+       * Target value at the optimum.
+       *
+       * 最优解处的目标参数值。
+       */
+      estimate: fit.x[id],
+    })),
     ...inference(fit, spec.model.defined, spec.model.wald),
     /**
      * Residual matrices, admissibility checks and applicable score tests.
@@ -409,6 +434,7 @@ export function* compareSemPlan(source: Source, models: readonly SemModel[]): Pl
       estimator,
       specs.map((s) => s.latent),
       results.map((r) => r.diagnostics.identified),
+      specs.map((s) => s.model.constraints),
     ),
   }
 }

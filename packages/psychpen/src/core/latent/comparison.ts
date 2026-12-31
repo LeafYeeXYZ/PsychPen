@@ -166,6 +166,7 @@ export function pairwise(
   estimator: Estimator,
   factors: string[][],
   identified: boolean[],
+  constraints: (Readonly<Record<string, string>> | undefined)[] = [],
 ) {
   const comparisons: Comparison[] = []
   if (fits.length < 2) return comparisons
@@ -193,6 +194,25 @@ export function pairwise(
     )
       return { ...changes, nested: false, reason: 'different-structure' }
     if (first.test.df === second.test.df) return { ...changes, nested: false, reason: 'equal-df' }
+    // Matching parameter IDs alone cannot certify preservation of an expression.
+    // Require the same labels in the same positions for the less restrictive rules.
+    const rules = Object.entries(constraints[i] ?? {})
+    if (rules.length) {
+      const target = constraints[j]
+      const a = first.model.groups[0].parameters,
+        b = second.model.groups[0].parameters
+      if (
+        !target ||
+        rules.some(([name, text]) => target[name] !== text) ||
+        a.length !== b.length ||
+        factors[i].some((f, k) => f !== factors[j][k]) ||
+        a.some(
+          ({ kind, i: row, j: col, label }, k) =>
+            b[k].kind !== kind || b[k].i !== row || b[k].j !== col || b[k].label !== label,
+        )
+      )
+        return { ...changes, nested: false, reason: 'not-nested' }
+    }
     if (!contains(terms[i], terms[j])) return { ...changes, nested: false, reason: 'not-nested' }
     const nested = { ...changes, nested: true }
     if (!identified[i] || !identified[j]) return { ...nested, reason: 'unidentified' }

@@ -92,9 +92,9 @@ export interface SemDiagnostics {
    */
   proper: boolean
   /**
-   * Fixed terms tested separately with expected information. Available for proper, identified ML fits.
+   * Fixed terms tested separately with expected information. Available for proper, identified ML fits without expression constraints.
    *
-   * 使用期望信息逐项检验固定参数。适用于已识别且解恰当的 ML 模型。
+   * 使用期望信息逐项检验固定参数。适用于不含表达式约束、已识别且解恰当的 ML 模型。
    */
   modifications?: (Target & {
     /**
@@ -306,7 +306,12 @@ export function diagnostics(
   )
   const space = estimator === 'WLSMV' ? undefined : geometry(group, f, implied, fit.model.k)
   const information = space?.expected ?? fit.info?.h
-  const identified = !!information && !!cholesky(information, 1e-12)
+  const jacobian = fit.coordinates?.jacobian
+  const local =
+    information && jacobian
+      ? multiply(transpose(jacobian), multiply(information, jacobian))
+      : information
+  const identified = !!local && !!cholesky(local, 1e-12)
   const output: SemDiagnostics = {
     implied,
     residuals,
@@ -315,7 +320,7 @@ export function diagnostics(
     identified,
     proper: fit.proper,
   }
-  if (scoreTests && estimator === 'ML' && space && identified && fit.proper)
+  if (!jacobian && scoreTests && estimator === 'ML' && space && identified && fit.proper)
     tests(output, fit, sample, names, space)
   return output
 }

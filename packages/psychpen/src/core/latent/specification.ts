@@ -1,6 +1,7 @@
 import { tx } from '../../locale.ts'
 import { uniqueVariables } from '../groups.ts'
 import { positive } from '../matrix.ts'
+import { constraints } from './constraints.ts'
 import { checkParameters, type Estimator, type Moments } from './data.ts'
 import { validLabel } from './expressions.ts'
 import {
@@ -110,6 +111,16 @@ export interface SemModel {
    */
   meanStructure?: boolean
   /**
+   * During ML or MLR fitting, set each target label to an arithmetic expression in other
+   * parameter labels. For example, `{ c: 'a*b' }` equates a direct path to a product.
+   * Targets cannot have starting values or depend on themselves, even indirectly.
+   *
+   * ML 或 MLR 拟合时，将各目标标签的值约束为其他参数标签的算术表达式。
+   * 例如，`{ c: 'a*b' }` 将直接路径约束为两条路径的乘积。
+   * 目标参数不能设置初值，也不能直接或间接依赖自身。
+   */
+  constraints?: Readonly<Record<string, string>>
+  /**
    * Named arithmetic expressions in labels and previously defined quantities.
    *
    * 用参数标签及先前定义的派生量组成的具名算术表达式。
@@ -153,6 +164,7 @@ export function specification(model: SemModel, index = 0) {
     'scaling',
     'orthogonal',
     'meanStructure',
+    'constraints',
     'defined',
     'wald',
   ])
@@ -177,6 +189,19 @@ export function specification(model: SemModel, index = 0) {
   )
     throw new RangeError(
       tx('请检查估计方法、定标和模型设定', 'Check the estimator, scaling and model specification.'),
+    )
+  if (
+    model.constraints !== undefined &&
+    (estimator === 'WLSMV' ||
+      !model.constraints ||
+      typeof model.constraints !== 'object' ||
+      Array.isArray(model.constraints))
+  )
+    throw new RangeError(
+      tx(
+        '拟合约束须为对象，且仅适用于 ML 或 MLR',
+        'Use an object for fitting constraints with ML or MLR only.',
+      ),
     )
   const latent = Object.keys(factors)
   const observed = new Set<string>()
@@ -454,5 +479,5 @@ export function compile(spec: Specification, variables: string[], sample: Moment
     for (const t of covariances)
       if (t.id >= 0 && !given.has(t.id) && counts[t.id] === 1) initial[t.id] = 0
   const design: Model = { groups: [group], initial, k: initial.length, meanStructure }
-  return { design, rows, names }
+  return { design, rows, names, mapping: constraints(model.constraints, design, given) }
 }

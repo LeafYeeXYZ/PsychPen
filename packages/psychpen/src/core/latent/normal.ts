@@ -1,6 +1,7 @@
 import { tx } from '../../locale.ts'
-import { dot, multiply, positive, quad, spd, zeros, type Matrix } from '../matrix.ts'
+import { dot, multiply, positive, quad, spd, transpose, zeros, type Matrix } from '../matrix.ts'
 import { minimize } from '../optimize.ts'
+import type { Mapping } from './constraints.ts'
 import type { Data, LatentInput } from './data.ts'
 import { measures, type TestStatistic } from './measures.ts'
 import {
@@ -14,6 +15,7 @@ import {
   type Implied,
   type Model,
 } from './model.ts'
+import { normalDiscrepancy } from './normalDiscrepancy.ts'
 import { normalSample, subset, type NormalSample, type Pattern } from './patterns.ts'
 import { accumulateScores } from './scores.ts'
 
@@ -208,14 +210,15 @@ function accumulate(
   }
 }
 
-function sandwich(bread: Matrix, meat: Matrix) {
-  const inv = spd(
+function sandwich(bread: Matrix, meat: Matrix, jacobian?: Matrix) {
+  const reduced = spd(
     bread,
     tx(
       '观测信息矩阵非正定，模型可能未识别或存在共线性',
       'The observed information matrix is not positive definite. Check identification and collinearity',
     ),
   ).inverse
+  const inv = jacobian ? multiply(multiply(jacobian, reduced), transpose(jacobian)) : reduced
   let trace = 0
   for (let i = 0; i < meat.length; i++)
     for (let j = 0; j <= i; j++) {
@@ -223,7 +226,7 @@ function sandwich(bread: Matrix, meat: Matrix) {
       if (i !== j) meat[i][j] = meat[j][i] = meat[i][j] + meat[j][i]
       trace += (i === j ? 1 : 2) * meat[i][j] * inv[i][j]
     }
-  return { inv, trace }
+  return { trace, reduced }
 }
 
 // The saturated model has no paths. Its directions are coordinate vectors,
@@ -381,27 +384,56 @@ export function checkDf(df: number) {
       ),
     )
 }
+function project(matrix: Matrix, jacobian: Matrix) {
+  return multiply(transpose(jacobian), multiply(matrix, jacobian))
+}
+
 export function estimateNormal(
   model: Model,
   samples: NormalSample[],
   n: number,
   {
-    initial = model.initial,
+    mapping,
+    refine = false,
+    initial = mapping?.initial ?? model.initial,
     metric,
   }: {
+    mapping?: Mapping
+    refine?: boolean
     initial?: number[]
     metric?: Matrix
   } = {},
 ) {
-  const evaluate = normalObjective(model, samples, n)
+  const objective = normalObjective(model, samples, n)
+  const start = mapping?.expand(initial)
+  const evaluate = mapping
+    ? (values: number[]) => {
+        let point
+        try {
+          point = mapping.expand(values)
+        } catch (error) {
+          // An intermediate line-search trial may hit a pole in a valid expression.
+          if (error instanceof RangeError) return
+          throw error
+        }
+        const result = objective(point.x)
+        if (!result) return
+        return {
+          value: result.value,
+          gradient: mapping.project(result.gradient, point.jacobian),
+        }
+      }
+    : objective
   if (!metric) {
     const h = zeros(model.k)
     for (const [g, group] of model.groups.entries())
-      accumulate(samples[g], group, implied(group, initial), h, false)
-    metric = positive(h)?.inverse.map((row) => row.map((v) => v * n))
+      accumulate(samples[g], group, implied(group, start?.x ?? initial), h, false)
+    metric = positive(start ? project(h, start.jacobian) : h)?.inverse.map((row) =>
+      row.map((v) => v * n),
+    )
   }
   // Errors in loadings and paths propagate to standard errors, z statistics and indirect effects.
-  const opt = minimize(initial, evaluate, { metric, tolerance: 1e-14, iterations: 500 })
+  let opt = minimize(initial, evaluate, { metric, tolerance: 1e-14, iterations: 500 })
   if (!opt.converged || !opt.gradient.every(Number.isFinite))
     throw new Error(
       tx(
@@ -409,33 +441,77 @@ export function estimateNormal(
         'Model failed to converge. Check identification, correlations and sample size',
       ),
     )
-  const fits = model.groups.map((group) => implied(group, opt.x))
+  // The likelihood may round to a constant before the score vanishes. Accept a
+  // Newton step only if the score improves without a detectable increase in loss.
+  if (refine && !mapping && opt.gradient.some((v) => Math.abs(v) > 1e-14)) {
+    const h = zeros(model.k)
+    for (const [g, group] of model.groups.entries())
+      accumulate(samples[g], group, implied(group, opt.x), h, true)
+    const inverse = positive(h)?.inverse
+    if (inverse) {
+      const x = opt.x.map((v, i) => v - n * dot(inverse[i], opt.gradient))
+      const trial = evaluate(x)
+      if (
+        trial &&
+        trial.value <= opt.value + 32 * Number.EPSILON * (1 + Math.abs(opt.value)) &&
+        dot(trial.gradient, trial.gradient) < dot(opt.gradient, opt.gradient)
+      )
+        opt = { ...opt, ...trial, x }
+    }
+  }
+  const point = mapping?.expand(opt.x)
+  const x = point?.x ?? opt.x
+  const fits = model.groups.map((group) => implied(group, x))
   const proper = fits.every((f, g) => admissible(model.groups[g], f))
-  return { x: opt.x, fits, proper, loss: opt.value * n, gradient: opt.gradient }
+  return {
+    x,
+    fits,
+    proper,
+    loss: opt.value * n,
+    gradient: opt.gradient,
+    jacobian: point?.jacobian,
+    independent: opt.x,
+  }
 }
 
 export function fitNormal(
   input: LatentInput | Model,
   ctx: ReturnType<typeof normalContext>,
   step = 0,
+  mapping?: Mapping,
+  refine = false,
 ) {
   const { samples, robust, data } = ctx,
     { p, n } = data
   const model = 'initial' in input ? input : design(input, samples, step),
     { groups, k, meanStructure } = model
-  const df = (groups.length * p * (p + (meanStructure ? 3 : 1))) / 2 - k
+  const count = mapping?.initial.length ?? k
+  const df = (groups.length * p * (p + (meanStructure ? 3 : 1))) / 2 - count
   checkDf(df)
-  const fit = estimateNormal(model, samples, n)
+  const { jacobian, independent, ...fit } = estimateNormal(model, samples, n, { mapping, refine })
   const observed = robust || ('fiml' in input && input.fiml)
   const h = zeros(k),
     j = robust ? zeros(k) : undefined
   for (const [g, group] of groups.entries())
     accumulate(samples[g], group, fit.fits[g], h, observed, j)
-  const { inv, trace } = j
-    ? sandwich(h, j)
+  const bread = jacobian ? project(h, jacobian) : h
+  if (observed && mapping && jacobian) {
+    // The ambient score need not vanish. Its contraction with the constraint
+    // Hessians contributes to the observed bread, but not expected information.
+    const score = normalObjective(model, samples, n)(fit.x)?.gradient
+    if (!score)
+      throw new RangeError(
+        tx('无法计算约束模型的梯度', 'Unable to evaluate the constrained model gradient.'),
+      )
+    const correction = mapping.curvature(independent, score)
+    for (let a = 0; a < count; a++)
+      for (let b = 0; b < count; b++) bread[a][b] += n * correction[a][b]
+  }
+  const { reduced, trace } = j
+    ? sandwich(bread, j, jacobian)
     : {
-        inv: spd(
-          h,
+        reduced: spd(
+          bread,
           tx(
             '参数协方差异常，模型可能未识别，请核查指标与残差相关',
             'Invalid parameter covariance. Check identification, indicators and residual correlations',
@@ -443,19 +519,33 @@ export function fitNormal(
         ).inverse,
         trace: 0,
       }
-  const vcov = j && k ? multiply(multiply(inv, j), inv) : inv
-  const raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
+  const scores = j && jacobian ? project(j, jacobian) : j
+  const sampling = scores && k ? multiply(multiply(reduced, scores), reduced) : reduced
+  const coordinates = jacobian ? { jacobian, vcov: sampling } : undefined
+  const vcov = jacobian ? multiply(multiply(jacobian, sampling), transpose(jacobian)) : sampling
+  let raw = df === 0 ? 0 : Math.max(0, 2 * (fit.loss - ctx.saturated))
+  // Near an exact fit, subtracting two total log likelihoods can lose the entire discrepancy.
+  if (df && raw <= 1e-7 * n * p) raw = normalDiscrepancy(samples, fit.fits, raw)
   // With complete data, means contribute p to the saturated trace. This term
   // already cancels in the comparison with the independence model.
   const fullTrace = meanStructure ? ctx.trace : ctx.trace - p
   const test = statistic(raw, df, robust ? fullTrace - trace : df)
   const srmr = residualIndex(samples, fit.fits, meanStructure)
-  const stats = measures(test, ctx.baseline, n, groups.length, srmr, -fit.loss - ctx.constant, k)
-  return { ...fit, model, vcov, test, stats }
+  const stats = measures(
+    test,
+    ctx.baseline,
+    n,
+    groups.length,
+    srmr,
+    -fit.loss - ctx.constant,
+    count,
+  )
+  return { ...fit, model, vcov, test, stats, coordinates }
 }
 
 export type ModelFit = {
   model: Model
+  coordinates?: { jacobian: Matrix; vcov: Matrix }
   x: number[]
   fits: Implied[]
   proper: boolean
