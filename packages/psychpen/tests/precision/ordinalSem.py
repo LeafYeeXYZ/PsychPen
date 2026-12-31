@@ -18,10 +18,11 @@ from common import cross
 from ordinal import pair, thresholds
 
 
-def binary():
+def binary(balanced=False):
     # P(Y=1|X=1)=.7, P(Y=1|X=-1)=.3 and P(Y=1|X=0)=.5.
     # Reflection separates slope information from both location parameters.
-    n, p, v = 300, mp.mpf(".7"), mp.mpf(2) / 3
+    n, v = (200, mp.mpf(1)) if balanced else (300, mp.mpf(2) / 3)
+    p = mp.mpf(".7")
     b = mp.sqrt(2) * mp.erfinv(2 * p - 1)
     info = v * mp.npdf(b) ** 2 / (p * (1 - p))
     den = 1 + b * b * v
@@ -34,6 +35,34 @@ def binary():
     # Opposite group slopes give a common slope of zero. The scaled discrepancy
     # has one unit eigenvalue because only the two covariance moments differ.
     return [b, se, cov / mp.sqrt(v), std_se, 2 * (n - 1) * cov**2 / gamma]
+
+
+def asymmetric(n):
+    # Differentiate the polyserial likelihood directly on the probit slope
+    # scale, with both margins estimated from the four cell counts.
+    counts = [70, 30, n - 180, 80]
+
+    def loglike(b, cells):
+        freq = mp.matrix(cells) / sum(cells)
+        q = freq[2] + freq[3]
+        t = mp.sqrt(2) * mp.erfinv(2 * (freq[0] + freq[2]) - 1)
+        cut = t * mp.sqrt(1 + b*b*q*(1-q))
+        return sum(f * mp.log(mp.ncdf((-1)**(i % 2) * (cut - b * (i // 2 - q))))
+                   for i, f in enumerate(freq))
+
+    def score(b, *cells):
+        return mp.diff(lambda z: loglike(z, cells), b)
+
+    b = mp.findroot(lambda z: score(z, *counts), 1)
+    curvature = mp.diff(lambda z: loglike(z, counts), b, 2)
+    assert curvature < 0
+    influence = mp.matrix([[
+        -mp.diff(lambda z: score(b, *counts[:i], z, *counts[i+1:]), count) / curvature
+        for i, count in enumerate(counts)
+    ]])
+    assert abs(mp.fdot(influence, counts)) < mp.mpf("1e-60")
+    se = mp.sqrt(mp.fdot(influence, influence * mp.diag(counts)) * (mp.mpf(n)/(n-1))**3)
+    return [b, se]
 
 
 def measurement():
@@ -154,7 +183,7 @@ def measurement():
 
 def reference(digits):
     mp.dps = digits
-    return binary() + measurement()
+    return binary() + measurement() + binary(balanced=True) + asymmetric(200) + asymmetric(201)
 
 
 node = """
@@ -166,13 +195,22 @@ for (const g of [-1,1]) {
   for(const a of levels) for(const b of levels) for(const c of levels) for(const y of levels)
     for(let i=0;i<16+3*(a*b+a*c+b*c)+g*2*y*(a+b+c);i++) rows.push({a,b,c,y,g})
 }
-const a=sem(observed,{...options,equations:{y:['x']}})
+function binary(data) {
+  const fit = sem(data,{...options,equations:{y:['x']}})
+  const p = fit.paths[1]
+  return [p.estimate,p.se,p.standardized,p.standardizedSE,fit.likelihoodRatio.chiSquare]
+}
+function asymmetric(length) {
+  const data=Array.from({length},(_,i)=>({x:+(i>=100),y:+(i<30||(i>=100&&i<180))}))
+  const [p]=sem(data,{estimator:'WLSMV',orderedOutcomes:['y'],equations:{y:['x']}}).paths
+  return [p.estimate,p.se]
+}
 const b=sem(rows,{...options,factors:{F:['a','b','c']},equations:{y:['F']}})
-const extract=f=>[f.paths[1].estimate, f.paths[1].standardized]
-console.log(JSON.stringify([a.paths[1].estimate,a.paths[1].se,a.paths[1].standardized,
- a.paths[1].standardizedSE,a.likelihoodRatio.chiSquare,...extract(b),b.paths[0].se,b.paths[1].se,
+console.log(JSON.stringify([...binary(observed),b.paths[1].estimate,b.paths[1].standardized,
+ b.paths[0].se,b.paths[1].se,
  b.paths[1].standardizedSE,b.differences[0].se,
- b.fit.chiSquare,b.likelihoodRatio.chiSquare]))
+ b.fit.chiSquare,b.likelihoodRatio.chiSquare,...binary(observed.filter(r=>r.x!==0)),
+ ...asymmetric(200),...asymmetric(201)]))
 """
 
 r = """
@@ -217,8 +255,14 @@ pp = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", no
 lavaan = list(map(float, subprocess.check_output(["Rscript", "--vanilla", "-e", r], text=True).split()))
 labels = ["binary slope", "binary SE", "binary standardized", "binary standardized SE", "binary difference",
           "ordinal slope", "ordinal standardized", "SE 1", "SE 2", "ordinal standardized SE", "contrast SE", "fit", "difference"]
-assert len(pp) == len(lavaan) == len(high) == len(labels)
-for label, target, a, b in zip(labels, high, pp, lavaan):
-    print(label, mp.nstr(target, 20), "PsychPen error", float(abs(a-target)/max(1, abs(target))),
-          "R error", float(abs(b-target)/max(1, abs(target))), "absolute difference", abs(a-b))
+assert len(lavaan) == len(labels)
+# lavaan's random-X WLSMV fit fails on the zero-variance influence column.
+labels += ["balanced " + label for label in labels[:5]]
+labels += ["100/100 slope", "100/100 SE", "100/101 slope", "100/101 SE"]
+assert len(pp) == len(high) == len(labels)
+for i, (label, target, a) in enumerate(zip(labels, high, pp)):
+    print(label, mp.nstr(target, 20), "PsychPen error", float(abs(a-target)/max(1, abs(target))))
+    if i < len(lavaan):
+        b = lavaan[i]
+        print("R error", float(abs(b-target)/max(1, abs(target))), "absolute difference", abs(a-b))
     assert abs(a-target) <= max(1, abs(target)) * mp.mpf("1e-12")

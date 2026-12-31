@@ -54,15 +54,20 @@ for (const estimator of ['ML', 'MLR'] as const) {
   })
 }
 
-it('二分类题的 Delta 反应尺度与精确频数参考一致，单自由度精确拟合的 p 值有效', () => {
+function binaryData(levels: number[]) {
   const data: Record<string, number>[] = []
-  for (const x of [-1, 0, 1])
+  for (const x of levels)
     for (const a of [-1, 1])
       for (const b of [-1, 1])
         for (const c of [-1, 1]) {
           const count = 24 + 5 * a * c + 4 * b * (a + c) + x * (4 * (a + c) + b)
           for (let i = 0; i < count; i++) data.push({ x1: x, x4: a, x5: b, x6: c })
         }
+  return data
+}
+
+it('二分类题的 Delta 反应尺度与精确频数参考一致，单自由度精确拟合的 p 值有效', () => {
+  const data = binaryData([-1, 0, 1])
   const run = () => fitMimic(data, { ...options, estimator: 'WLSMV' })
   const result = run()
   expect(result.n).toBe(576)
@@ -72,6 +77,30 @@ it('二分类题的 Delta 反应尺度与精确频数参考一致，单自由度
     expect(run()).toEqual(result)
   } finally {
     vi.unstubAllGlobals()
+  }
+})
+
+it('等频二分类原因变量重编码后保留标准化路径和 DIF 差异检验', () => {
+  const data = binaryData([-1, 1])
+  const settings = { ...options, estimator: 'WLSMV' } as const
+  const a = fitMimic(data, settings)
+  const b = fitMimic(
+    data.map((r) => ({ ...r, x1: (r.x1 + 1) / 2 })),
+    settings,
+  )
+  for (const result of [a, b]) {
+    expect(result.fit.df).toBe(1)
+    expect(result.difference?.df).toBe(1)
+  }
+  expect(b.difference).toEqual(a.difference)
+  for (const [x, y] of [
+    [a.effects[0], b.effects[0]],
+    [a.dif[0], b.dif[0]],
+  ]) {
+    check(
+      [y.estimate, y.se, y.standardized, y.standardizedSE],
+      [2 * x.estimate, 2 * x.se, x.standardized, x.standardizedSE],
+    )
   }
 })
 

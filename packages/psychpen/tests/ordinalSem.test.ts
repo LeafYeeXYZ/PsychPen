@@ -53,6 +53,48 @@ it('fits a binary response without indicators and compares unit-residual probit 
   precise(equal.fit.chiSquare, multi.likelihoodRatio.chiSquare)
 })
 
+it('retains random predictor margins with equally or nearly equally frequent binary levels', () => {
+  for (const [length, slope, se] of [
+    [200, 1.3659107087306492, 0.19566661528487964],
+    [201, 1.338005917026863, 0.19430065996491183],
+  ]) {
+    const rows = Array.from({ length }, (_, i) => ({
+      x: Number(i >= 100),
+      y: Number(i < 30 || (i >= 100 && i < 180)),
+    }))
+    const result = sem(rows, binary)
+    expect(result.fit.df).toBe(0)
+    precise(result.fit.srmr, 0)
+    precise(result.paths[0].estimate, slope)
+    precise(result.paths[0].se, se)
+  }
+})
+
+it('eliminates only the zero-influence variance in each group and keeps the slope test', () => {
+  const rows = observed.filter((row) => row.x !== 0)
+  const multi = sem(rows, { ...binary, group: 'g' })
+  expect(multi.fit.df).toBe(0)
+  const path = multi.paths[1]
+  precise(path.estimate, 0.5244005127080408)
+  precise(path.se, 0.09389977747283083)
+  precise(path.standardized, 0.4644176471641306)
+  precise(path.standardizedSE, 0.06522309178256377)
+  expect(multi.likelihoodRatio.df).toBe(1)
+  precise(multi.likelihoodRatio.chiSquare, 102.42323722716057)
+  precise(multi.likelihoodRatio.p / 4.484108124053401e-24, 1)
+  const equal = sem(rows, { ...binary, group: 'g', equalPaths: [[['x', 'y']]] })
+  expect(equal.fit.df).toBe(1)
+  precise(equal.fit.chiSquare, multi.likelihoodRatio.chiSquare)
+  const mixed = sem(
+    observed.filter((r) => r.g < 0 || r.x !== 0),
+    { ...binary, group: 'g' },
+  )
+  expect(mixed.fit.df).toBe(0)
+  expect(mixed.likelihoodRatio.df).toBe(1)
+  precise(mixed.paths[0].standardized, -0.3936084658453751)
+  precise(mixed.paths[1].standardized, path.standardized)
+})
+
 it('shares item thresholds and loadings but allows group-specific ordered outcomes', () => {
   const result = sem(sample(), latent)
   expect(result.groups.map(({ n }) => n)).toEqual([1296, 1296])
@@ -99,6 +141,10 @@ it('propagates a latent response through a mediator independently of category co
 })
 
 it('rejects invalid ordinal roles, missing categories and unidentified measurement scales', () => {
+  const balanced = observed.filter((row) => row.x !== 0)
+  expect(() => sem(balanced, { ...ordered, equations: { y: ['x'], x: ['g'] } })).toThrow(
+    '有序因变量',
+  )
   const invalid: Partial<SEMOptions>[] = [
     { orderedOutcomes: [] },
     { orderedOutcomes: ['x'] },

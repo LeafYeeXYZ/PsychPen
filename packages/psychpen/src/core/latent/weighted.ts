@@ -33,7 +33,7 @@ function predicted(s: OrdinalSample, group: Design, fit: Implied, k: number) {
   const stats = [
     ...cuts.flatMap((row, i) => row.map((t) => (t - mean[i]) / sd[i])),
     ...s.continuous.map((i) => mean[i]),
-    ...s.continuous.map((i) => cov[i][i]),
+    ...s.variances.map((i) => cov[i][i]),
     ...s.pairs.map(([i, j]) => cov[i][j] / (sd[i] * sd[j])),
   ]
   const delta = zeros(stats.length, k)
@@ -59,7 +59,7 @@ function predicted(s: OrdinalSample, group: Design, fit: Implied, k: number) {
         m++
       }
     for (const i of s.continuous) delta[m++][id] += c * u[i]
-    for (const i of s.continuous) delta[m++][id] += 2 * u[i] * v[i]
+    for (const i of s.variances) delta[m++][id] += 2 * u[i] * v[i]
     for (const [i, j] of s.pairs) {
       delta[m][id] +=
         (u[i] * v[j] + v[i] * u[j]) / (sd[i] * sd[j]) - stats[m] * (scale[i] + scale[j])
@@ -316,7 +316,7 @@ function curvature(
       gm[i] -= scores[m++] / sd[i]
     }
   for (const i of sample.continuous) gm[i] += scores[m++]
-  for (const i of sample.continuous) g[i][i] += 2 * scores[m++]
+  for (const i of sample.variances) g[i][i] += 2 * scores[m++]
   for (const [i, j] of sample.pairs) {
     normalize(m, i, j)
     g[i][j] = g[j][i] = scores[m++] / (sd[i] * sd[j])

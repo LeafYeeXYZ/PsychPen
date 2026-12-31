@@ -138,12 +138,31 @@ function wlsSolver(
       : mixedPair(items[j], inf[j], centered[i - items.length], variance[i - items.length])
 }
 
+function balancedBinary(x: Float64Array) {
+  if (x.length % 2) return
+  const a = x[0]
+  let b: number | undefined
+  let n = 0
+  for (const value of x) {
+    if (value === a) n++
+    else if (b === undefined) b = value
+    else if (value !== b) return
+  }
+  if (b !== undefined && n === x.length / 2) return { mean: (a + b) / 2, dev: (a - b) / 2 }
+}
+
 function* plan(columns: Columns, count: number, groups: number) {
   const p = columns.length,
     n = columns[0].length,
     items = columns.slice(0, count).map(ordinalColumn)
   const cuts = items.map((x) => x.thresholds)
-  const q = cuts.flat().length + 2 * (p - count) + (p * (p - 1)) / 2
+  const continuous = sequence(p - count, count)
+  const levels = columns.map((x, i) => (i < count ? undefined : balancedBinary(x)))
+  // At equal frequencies, (x − mean)² is constant. Remove its zero-influence
+  // moment and its free exogenous variance together, retaining the mean and pairs.
+  const balanced = continuous.filter((i) => levels[i])
+  const variances = continuous.filter((i) => !levels[i])
+  const q = cuts.flat().length + continuous.length + variances.length + (p * (p - 1)) / 2
   // Ordered pairs retain small lookup tables. Only mixed pairs require
   // persistent case-wise scores. Budget dense matrices separately from panels.
   const continuousCount = p - count
@@ -155,17 +174,25 @@ function* plan(columns: Columns, count: number, groups: number) {
         'The weight matrix is too large. Reduce the number of indicators, groups or cases',
       ),
     )
-  const mean = columns.map((x, i) => (i < count ? 0 : x.reduce((s, v) => s + v, 0) / n))
-  const dev = columns.map((x, i) => (i < count ? x : x.map((v) => v - mean[i])))
+  const mean = columns.map((x, i) =>
+    i < count ? 0 : (levels[i]?.mean ?? x.reduce((s, v) => s + v, 0) / n),
+  )
+  const dev = columns.map((x, i) => {
+    if (i < count) return x
+    const level = levels[i]
+    return level ? x.map((v) => (v === x[0] ? level.dev : -level.dev)) : x.map((v) => v - mean[i])
+  })
   const cov = zeros(p)
-  for (let i = 0; i < p; i++) cov[i][i] = i < count ? 1 : dot(dev[i], dev[i]) / n
-  const continuous = sequence(p - count, count)
+  for (let i = 0; i < p; i++) {
+    const level = levels[i]
+    cov[i][i] = i < count ? 1 : level ? level.dev ** 2 : dot(dev[i], dev[i]) / n
+  }
   const inf = items.map(cutInfluence)
   const centered = dev.slice(count)
   const vectors: Influence[] = [
     ...inf.flat(),
     ...centered.map((values) => ({ values })),
-    ...continuous.map((i) => ({ x: dev[i], y: dev[i], offset: cov[i][i] })),
+    ...variances.map((i) => ({ x: dev[i], y: dev[i], offset: cov[i][i] })),
   ]
   const pairs: Edge[] = []
   const base = vectors.length
@@ -188,11 +215,14 @@ function* plan(columns: Columns, count: number, groups: number) {
       cov[i][j] = cov[j][i] = dot(dev[i], dev[j]) / n
       vectors.push({ x: dev[i], y: dev[j], offset: cov[i][j] })
     }
-  return { mean, cov, n, cuts, pairs, continuous, vectors, q }
+  return { mean, cov, n, cuts, pairs, continuous, variances, balanced, vectors, q }
 }
 
 type Sample = ReturnType<typeof plan> extends Plan<infer T> ? T : never
-function finish({ mean, cov, n, cuts, pairs, continuous, q }: Sample, sums: Float64Array) {
+function finish(
+  { mean, cov, n, cuts, pairs, continuous, variances, balanced, q }: Sample,
+  sums: Float64Array,
+) {
   const gamma = symmetric(q, (i, j) => sums[(i * (i + 1)) / 2 + j] / n)
   const weights = gamma.map((r, i) => 1 / r[i])
   if (!weights.every((v) => v > 0 && Number.isFinite(v)))
@@ -205,10 +235,10 @@ function finish({ mean, cov, n, cuts, pairs, continuous, q }: Sample, sums: Floa
   const observed = [
     ...cuts.flat(),
     ...mean.slice(cuts.length),
-    ...continuous.map((i) => cov[i][i]),
+    ...variances.map((i) => cov[i][i]),
     ...pairs.map(([i, j]) => cov[i][j]),
   ]
-  return { mean, cov, n, cuts, pairs, continuous, gamma, weights, observed }
+  return { mean, cov, n, cuts, pairs, continuous, variances, balanced, gamma, weights, observed }
 }
 // Influence columns have zero population mean. Match the summation order of centeredProduct.
 function influenceProduct(a: Float64Array, b: Float64Array) {

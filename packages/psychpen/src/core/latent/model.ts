@@ -159,7 +159,11 @@ export function numbering() {
  *
  * 按指定的等价性检验层级构建模型。受相等约束的参数在各组共用同一编号。
  */
-export function design(input: LatentInput, samples: Moments[], step: number) {
+export function design(
+  input: LatentInput,
+  samples: (Moments & { balanced?: number[] })[],
+  step: number,
+) {
   const p = samples[0].mean.length,
     d = p + input.sizes.length,
     items = blocks(input.sizes)
@@ -252,6 +256,16 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
           const sd = groupedOrdinal ? Math.sqrt(1 + load[i] ** 2 * psi[parents[i][0]]) : 1
           param('cut', i, k, t * sd, step > 0 && equal(i, 'threshold', k))
         }
+      } else if (ordered && sample.balanced?.includes(i)) {
+        if (parents[i].length)
+          throw new RangeError(
+            tx(
+              '连续因变量为等频二分类变量，无法估计方差权重。请将其指定为有序因变量',
+              'An outcome treated as continuous has two equally frequent values and no variance weight. Specify it as an ordered outcome.',
+            ),
+          )
+        param('residual', i, i, sample.cov[i][i], false, true)
+        param('mean', i, 0, mu[i])
       } else {
         const fixed = groupedOrdinal && i >= p && (!metric || !g)
         param(
