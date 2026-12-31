@@ -13,7 +13,7 @@ import {
 import { useId, useRef, useState } from 'react'
 
 import type { Message } from '../../agent/completion'
-import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'

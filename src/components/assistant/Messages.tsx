@@ -2,7 +2,7 @@ import { ArrowDown, ChartNoAxesCombined, Copy, Undo2, UserRound } from 'lucide-r
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Message } from '../../agent/completion'
-import { showAnalysis } from '../../hooks/useAnalysis'
+import { showAnalysis } from '../../hooks/useAnalysisState'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useNav } from '../../hooks/useNav'

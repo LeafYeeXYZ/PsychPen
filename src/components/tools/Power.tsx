@@ -1,4 +1,4 @@
-import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useText } from '../../hooks/useLanguage'
 import {
   powerReport,

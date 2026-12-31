@@ -1,4 +1,4 @@
-import { useAnalysisState } from '../hooks/useAnalysis'
+import { useAnalysisState } from '../hooks/useAnalysisState'
 import { useNav } from '../hooks/useNav'
 import { usePlotRequest } from '../hooks/usePlotRequest'
 import { useUtility } from '../hooks/useUtility'

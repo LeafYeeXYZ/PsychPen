@@ -1,6 +1,6 @@
 import { lazy, use, type ComponentType } from 'react'
 
-import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { STATISTICS_SUB_PAGES_LABELS, WorkspaceNav } from '../../hooks/useNav'
 
 const TTest = lazy(() => import('../statistics/TTest').then((m) => ({ default: m.TTest })))

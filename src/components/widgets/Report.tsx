@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, use, useDeferredValue, useEffect, useState } from 'react'
 
-import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { STATISTICS_SUB_PAGES_LABELS as methods, useNav, WorkspaceNav } from '../../hooks/useNav'

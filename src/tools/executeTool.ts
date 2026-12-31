@@ -1,6 +1,7 @@
 import type OpenAI from 'openai'
 
-import { analysisEntry, showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysis'
+import { analysisEntry } from '../hooks/useAnalysis'
+import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysisState'
 import { useData } from '../hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'

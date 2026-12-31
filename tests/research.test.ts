@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { useAnalysisState } from '../src/hooks/useAnalysis'
+import { useAnalysisState } from '../src/hooks/useAnalysisState'
 import { useNav } from '../src/hooks/useNav'
 import { pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { complete, type Message } from '../src/agent/completion'
 import { runTurn } from '../src/agent/turn'
-import { useAnalysisState } from '../src/hooks/useAnalysis'
+import { useAnalysisState } from '../src/hooks/useAnalysisState'
 import { useData } from '../src/hooks/useData'
 import { Funcs } from '../src/tools/enum'
 

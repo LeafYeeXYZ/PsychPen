@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
-import { useAnalysisState } from '../../hooks/useAnalysis'
+import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useLanguage } from '../../hooks/useLanguage'
 import {
   MAIN_PAGES_LABELS,
