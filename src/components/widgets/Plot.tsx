@@ -1,7 +1,8 @@
 import { ChartNoAxesCombined, Square, Undo2 } from 'lucide-react'
+import { use } from 'react'
 
 import { useText, useLanguage } from '../../hooks/useLanguage'
-import { useNav } from '../../hooks/useNav'
+import { WorkspaceNav } from '../../hooks/useNav'
 import type { usePlot } from '../../hooks/usePlot'
 import { useResultView } from '../../hooks/useResultView'
 import { menuName } from '../../lib/menu'
@@ -36,7 +37,7 @@ export function Plot({ plotId, item, busy, stale, undo, progress, notice }: Plot
   const tr = useText()
   const language = useLanguage()
   const figure = item?.figure
-  const title = useNav((s) => s.activePlotsViewSubPage)
+  const title = use(WorkspaceNav).activePlotsViewSubPage
   const { ref, expanded, toggle } = useResultView(busy, Boolean(figure || notice))
   return (
     <div

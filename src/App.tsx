@@ -9,7 +9,7 @@ import {
   Table2,
   Wrench,
 } from 'lucide-react'
-import { lazy, Suspense, useDeferredValue, useEffect, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 
 import { Notices } from './components/controls/Notices'
@@ -21,7 +21,7 @@ import { VariableView } from './components/views/VariableView'
 import { Activity } from './components/widgets/Activity'
 import { useData } from './hooks/useData'
 import { useLanguage, useText } from './hooks/useLanguage'
-import { useNav, MAIN_PAGES_LABELS } from './hooks/useNav'
+import { useNav, MAIN_PAGES_LABELS, WorkspaceNav } from './hooks/useNav'
 import { useStates, watchTheme } from './hooks/useStates'
 import { setLanguage } from './lib/locale'
 import { menuName } from './lib/menu'
@@ -151,73 +151,92 @@ export function App() {
   const lang = useLanguage()
   const tr = useText()
   const hasData = useData((s) => Boolean(s.data))
-  const page = useNav((s) => s.activeMainPage)
-  const view = useNav((s) => s.currentPageInfo())
-  const navigate = useNav((s) => s.setMainPage)
+  const nav = useNav()
+  const page = nav.activeMainPage
   const [showAI, setShowAI] = useState<boolean | null>(null)
-  // Switch the header and content together to avoid successive loading screens.
-  const screen = page === MAIN_PAGES_LABELS.DATA ? (hasData ? 'table' : 'landing') : view
-  const ready = useDeferredValue(screen, 'landing')
-  const waiting = ready !== screen
-  const showTable = !waiting && screen === 'table'
-  const Page = showTable ? PreviewData : sections[page][0]
+  const showTable = page === '数据' && hasData
+  const landing = page === '数据' && !hasData
+  // Keep the current workspace mounted while React loads the next page and its method.
+  const target = useMemo(() => ({ nav, view: nav.currentPageInfo(), showTable }), [nav, showTable])
+  const deferred = useDeferredValue(target)
+  const shown = landing ? target : deferred
+  const waiting = shown.view !== target.view || shown.showTable !== showTable
+  const visible = shown.nav.activeMainPage
+  const Page = shown.showTable ? PreviewData : sections[visible][0]
   const revision = useData((s) => s.revision)
-  // The assistant can change the data without navigating away, invalidating the current analysis.
-  const analysis = page === MAIN_PAGES_LABELS.PLOTS || page === MAIN_PAGES_LABELS.STATISTICS
+  const analysis = visible === '绘图' || visible === '统计'
+  const loadingLabel = tr('正在加载{0}工作区', 'Loading {0}', menuName(page, lang))
+  useEffect(() => {
+    if (!waiting) return
+    let close: (() => void) | undefined
+    const timer = window.setTimeout(() => {
+      close = notify.loading(loadingLabel)
+    }, 200)
+    return () => {
+      clearTimeout(timer)
+      close?.()
+    }
+  }, [waiting, loadingLabel])
   useEffect(watchTheme, [])
   useEffect(() => {
     const tagline = tr(
       '运行在浏览器内的高性能统计软件',
       'High-performance statistical software for your browser',
     )
-    document.title = screen === 'landing' ? 'PsychPen' : 'PsychPen · ' + menuName(page, lang)
+    document.title = landing ? 'PsychPen' : 'PsychPen · ' + menuName(page, lang)
     const description = document.querySelector<HTMLMetaElement>('meta[name=description]')
     if (description) description.content = 'PsychPen · ' + tagline
-  }, [page, screen, lang, tr])
-  const content = (
-    <>
-      <div className="app-shell bg">
-        <header
-          className="site-header"
-          data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
-        >
-          {showTable ? <DataSummary /> : <MethodPicker key={page} />}
-          <Menu openAssistant={() => setShowAI(true)} />
-          {showTable && <DataActions />}
-        </header>
-        <main key={view} className="workspace-body" aria-label={menuName(page, lang)}>
-          {waiting ? (
-            <Activity label={tr('正在加载{0}工作区', 'Loading {0}', menuName(page, lang))} />
-          ) : (
-            <Page key={analysis ? revision : page} />
-          )}
-        </main>
-      </div>
-      <Notices />
-      <Suspense fallback={showAI ? <OpeningAssistant /> : null}>
-        {(ready !== 'landing' || showAI !== null) && <WorkspaceStyles />}
-        {showAI !== null && <AssistantDrawer open={showAI} close={() => setShowAI(false)} />}
-      </Suspense>
-    </>
-  )
+  }, [page, landing, lang, tr])
   return (
     <ErrorBoundary
       FallbackComponent={ErrorFallback}
       resetKeys={[page]}
       onReset={() => {
-        navigate('数据')
+        nav.setMainPage('数据')
         setShowAI(false)
       }}
     >
-      <Suspense
-        fallback={
-          <div className="bg h-full">
-            <Activity label={tr('正在加载工作区', 'Loading workspace')} />
-          </div>
-        }
-      >
-        {content}
-      </Suspense>
+      <div className="app-shell bg">
+        <header
+          className="site-header"
+          data-view={showTable ? 'table' : page === '数据' ? 'landing' : 'method'}
+        >
+          {showTable ? (
+            <Suspense fallback={null}>
+              <DataSummary />
+            </Suspense>
+          ) : (
+            <MethodPicker key={page} />
+          )}
+          <Menu openAssistant={() => setShowAI(true)} />
+          {showTable && (
+            <Suspense fallback={null}>
+              <DataActions />
+            </Suspense>
+          )}
+        </header>
+        <Suspense fallback={<Activity label={loadingLabel} />}>
+          <main
+            key={shown.view}
+            className="workspace-body"
+            aria-label={menuName(visible, lang)}
+            aria-busy={waiting}
+            inert={waiting}
+          >
+            <WorkspaceNav value={shown.nav}>
+              {(shown.showTable || visible !== '数据') && <WorkspaceStyles />}
+              <Page key={analysis ? revision : visible} />
+            </WorkspaceNav>
+          </main>
+        </Suspense>
+      </div>
+      <Notices />
+      {showAI !== null && (
+        <Suspense fallback={showAI ? <OpeningAssistant /> : null}>
+          <WorkspaceStyles />
+          <AssistantDrawer open={showAI} close={() => setShowAI(false)} />
+        </Suspense>
+      )}
     </ErrorBoundary>
   )
 }

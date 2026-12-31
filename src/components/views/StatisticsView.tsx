@@ -1,7 +1,7 @@
-import { lazy, type ComponentType } from 'react'
+import { lazy, use, type ComponentType } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
-import { STATISTICS_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
+import { STATISTICS_SUB_PAGES_LABELS, WorkspaceNav } from '../../hooks/useNav'
 
 const TTest = lazy(() => import('../statistics/TTest').then((m) => ({ default: m.TTest })))
 const SampleTest = lazy(() =>
@@ -182,7 +182,7 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   ),
 }
 export function StatisticsView() {
-  const active = useNav((s) => s.activeStatisticsViewSubPage)
+  const active = use(WorkspaceNav).activeStatisticsViewSubPage
   const Current = pages[active]
   const version = useAnalysisState((s) => s.version)
   return <Current key={version} />

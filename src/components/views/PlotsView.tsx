@@ -1,8 +1,8 @@
-import { useMemo } from 'react'
+import { use, useMemo } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText, useLanguage } from '../../hooks/useLanguage'
-import { PLOTS_SUB_PAGES_LABELS as P, useNav } from '../../hooks/useNav'
+import { PLOTS_SUB_PAGES_LABELS as P, WorkspaceNav } from '../../hooks/useNav'
 import { usePlot } from '../../hooks/usePlot'
 import { usePlotRequest } from '../../hooks/usePlotRequest'
 import { groupChoices } from '../../lib/plots/columns'
@@ -117,7 +117,7 @@ function PlotEditor({ page, revision }: { page: P; revision: number }) {
 }
 
 export function PlotsView() {
-  const active = useNav((s) => s.activePlotsViewSubPage)
+  const active = use(WorkspaceNav).activePlotsViewSubPage
   const sequence = usePlotRequest((s) => s.sequence)
   const revision = useData((s) => s.revision)
   const language = useLanguage()

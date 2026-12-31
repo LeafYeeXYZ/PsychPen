@@ -9,12 +9,12 @@ import {
   FileText,
   Table2,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, use, useDeferredValue, useEffect, useState } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
-import { STATISTICS_SUB_PAGES_LABELS as methods, useNav } from '../../hooks/useNav'
+import { STATISTICS_SUB_PAGES_LABELS as methods, useNav, WorkspaceNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
 import { downloadFile, downloadReport } from '../../lib/download'
@@ -36,10 +36,10 @@ const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.
 export function ReportActions({ onCancel }: { onCancel?: () => void }) {
   const tr = useText()
 
-  const report = useAnalysisState((s) => s.report)
-  const method = useNav((s) =>
-    s.activeMainPage === '工具' ? s.activeToolsViewSubPage : s.activeStatisticsViewSubPage,
-  )
+  const report = useDeferredValue(useAnalysisState((s) => s.report))
+  const nav = use(WorkspaceNav)
+  const method =
+    nav.activeMainPage === '工具' ? nav.activeToolsViewSubPage : nav.activeStatisticsViewSubPage
   async function copy() {
     try {
       await navigator.clipboard.writeText(report)
@@ -208,22 +208,20 @@ function PlotShortcut({ entry }: { entry: Entry }) {
 export function Report() {
   const tr = useText()
 
-  const report = useAnalysisState((s) => s.report)
-  const chart = useAnalysisState((s) => s.chart)
-  const attachment = useAnalysisState((s) => s.attachment)
-  const scores = useNav((s) => s.activeStatisticsViewSubPage === methods.EFA)
+  // Keep results visible until the next workspace is ready.
+  const { report, chart, attachment, notice, entry: current } = useDeferredValue(useAnalysisState())
+  const nav = use(WorkspaceNav)
+  const scores = nav.activeStatisticsViewSubPage === methods.EFA
   const fileLabel = scores
     ? tr('下载因子得分', 'Download factor scores')
     : tr('下载后验概率', 'Download posterior probabilities')
-  const notice = useAnalysisState((s) => s.notice)
   const busy = typeof notice === 'object'
   const { ref, expanded, toggle } = useResultView(
     busy,
     Boolean(report || typeof notice === 'string'),
   )
-  const statistics = useNav((s) => s.activeMainPage === '统计')
+  const statistics = nav.activeMainPage === '统计'
   const [align, setAlign] = useState(false)
-  const current = useAnalysisState((s) => s.entry)
   const [panel, setPanel] = useState<'report' | 'chart' | 'coefficients'>('report')
   const coefficients = coefficientChart(current?.tables)
   const selected = panel === 'chart' ? chart : panel === 'coefficients' ? coefficients : undefined

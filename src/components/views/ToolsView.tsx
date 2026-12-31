@@ -1,6 +1,6 @@
-import { lazy } from 'react'
+import { lazy, use } from 'react'
 
-import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
+import { TOOLS_VIEW_SUB_PAGES_LABELS, WorkspaceNav } from '../../hooks/useNav'
 
 const pages = {
   [TOOLS_VIEW_SUB_PAGES_LABELS.POWER]: lazy(() =>
@@ -17,7 +17,7 @@ const pages = {
   ),
 }
 export function ToolsView() {
-  const active = useNav((s) => s.activeToolsViewSubPage)
+  const active = use(WorkspaceNav).activeToolsViewSubPage
   const Current = pages[active]
   return <Current />
 }

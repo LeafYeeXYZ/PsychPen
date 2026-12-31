@@ -1,8 +1,8 @@
 import { CircleAlert, CircleStop, FileChartColumn, ChartSpline } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { use, type ReactNode } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
-import { useNav } from '../../hooks/useNav'
+import { WorkspaceNav } from '../../hooks/useNav'
 import { menuName } from '../../lib/menu'
 import { uiText } from '../../lib/uiText'
 import { methodDetails } from '../views/methodCatalog'
@@ -30,8 +30,12 @@ export function Activity({
 
 export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: string }) {
   const tr = useText()
-  const page = useNav((s) => s.activeMainPage)
-  const method = useNav((s) => (plot ? s.activePlotsViewSubPage : s.activeStatisticsViewSubPage))
+  const {
+    activeMainPage: page,
+    activePlotsViewSubPage,
+    activeStatisticsViewSubPage,
+  } = use(WorkspaceNav)
+  const method = plot ? activePlotsViewSubPage : activeStatisticsViewSubPage
   const power = page === '工具'
   const cancelled =
     notice === '已取消计算' ||

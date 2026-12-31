@@ -1,3 +1,4 @@
+import { createContext } from 'react'
 import { create } from 'zustand'
 
 import { STATISTICS_SUB_PAGES_LABELS } from '../lib/catalog'
@@ -147,3 +148,6 @@ export const useNav = create<NavState>()((setState, getState) => ({
       activeToolsViewSubPage: page,
     }),
 }))
+
+// The workspace may still show the preceding view while its replacement loads.
+export const WorkspaceNav = createContext(useNav.getInitialState())

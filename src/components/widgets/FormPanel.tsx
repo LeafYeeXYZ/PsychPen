@@ -1,14 +1,14 @@
 import { ChartScatter, SlidersHorizontal, Calculator, TableProperties } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { use, type ReactNode } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
-import { useNav } from '../../hooks/useNav'
+import { WorkspaceNav } from '../../hooks/useNav'
 
 export function FormPanel({ children }: { children: ReactNode }) {
   const tr = useText()
 
-  const page = useNav((s) => s.activeMainPage)
+  const page = use(WorkspaceNav).activeMainPage
   const rows = useData((s) => s.dataRows.length)
   const all = useData((s) => s.data?.length ?? 0)
   const variable = page === '变量'

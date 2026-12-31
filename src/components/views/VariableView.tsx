@@ -1,7 +1,7 @@
-import { lazy } from 'react'
+import { lazy, use } from 'react'
 
 import { useData } from '../../hooks/useData'
-import { VARIABLE_SUB_PAGES_LABELS, useNav } from '../../hooks/useNav'
+import { VARIABLE_SUB_PAGES_LABELS, WorkspaceNav } from '../../hooks/useNav'
 
 const pages = {
   [VARIABLE_SUB_PAGES_LABELS.FIELDS]: lazy(() =>
@@ -33,7 +33,7 @@ const pages = {
   ),
 }
 export function VariableView() {
-  const active = useNav((s) => s.activeVariableViewSubPage)
+  const active = use(WorkspaceNav).activeVariableViewSubPage
   const Current = pages[active]
   const revision = useData((s) => s.revision)
   const { FIELDS, SCALE, WAVES } = VARIABLE_SUB_PAGES_LABELS
