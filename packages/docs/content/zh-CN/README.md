@@ -1,23 +1,15 @@
-# 快速开始（网页应用）
+# 快速开始
 
-[English](../README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../../../../README.zh-CN.md) · [开发和部署](development.md) · [快速开始（统计库）](quick-start-library.md) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能与精度](benchmarks.md) · [更新记录](../../../../CHANGELOG.md)
+[English](../README.md) · [在线使用](https://psychpen.leaf.place) · [项目首页](../../../../README.zh-CN.md) · [开发和部署](development.md) · [网页应用](#网页应用) · [统计库](#统计库) · [npm](https://www.npmjs.com/package/psychpen) · [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/) · [性能与精度](benchmarks.md) · [更新记录](../../../../CHANGELOG.md)
 
-## 第一次使用
+## 网页应用
 
 1. 点击「导入数据」选择文件，或把文件拖到首页。也可点击「公开数据集」，在 [22 份数据](benchmarks.md#数据与模型)中选择要加载的一份。
 2. 在「变量」里核对列名、缺失值和分组编码。需要计分或筛选时，先在这里处理。
 3. 打开「统计」选择方法，指定变量和参数，点击「计算」。查看报告时先核对有效样本量和变量顺序。
 4. 在「分析记录」里勾选要保留的结果，点击「编排报告」导出 Word 或 Markdown。
 
-## 切换工作区、语言和主题
-
-在顶部导航切换工作区。打开「绘图」或「统计」左上角的选择器，先选分类，再根据用途选择具体方法。也可以输入中文、英文或缩写跨分类搜索。
-
-用 ↑ ↓ 浏览，← → 在分类和方法间移动。Enter 选择，Esc 收起。窄屏只在当前页的图标旁显示文字。
-
-导航栏的语言和日月按钮分别切换中英文和明暗主题。首次使用跟随浏览器，之后记住选择。新报告和复算结果使用当前语言。已有报告、列名和数据保留原文。
-
-## 按任务查找
+### 按任务查找
 
 | 使用指南                | 操作                                       |
 | ----------------------- | ------------------------------------------ |
@@ -29,6 +21,19 @@
 | [工具](tools.md)        | 估算样本量、观察抽样分布、换算统计量和概率 |
 | [报告](reports.md)      | 对照结果、复算、编排和导出图表             |
 
-## 在其他网址继续分析
+## 统计库
 
-浏览器按域名分别保存数据、设置和分析记录。切换网址前，在原网址导出数据和报告，再到新网址导入数据。
+PsychPen 使用 ES 模块，可在 Node.js 20 及以上版本或兼容 ES2023 的浏览器中运行。
+
+```sh
+npm install psychpen
+```
+
+```js
+import { describe } from 'psychpen'
+
+const { mean, sd } = describe([72, 78, 84])
+console.log(mean, sd)
+```
+
+常用函数可直接从 [`psychpen`](https://psychpen.leaf.place/docs/zh-CN/api/modules/psychpen/) 导入。各模块的导入路径、参数和返回值见 [API 参考](api.md)。

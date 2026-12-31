@@ -1,23 +1,15 @@
-# Quick start (Web)
+# Quick start
 
-[Open PsychPen](https://psychpen.leaf.place) · [中文手册](zh-CN/README.md) · [Quick start (Library)](quick-start-library.md) · [API reference](https://psychpen.leaf.place/docs/api/) · [Speed and accuracy](benchmarks.md)
+[Open PsychPen](https://psychpen.leaf.place) · [中文手册](zh-CN/README.md) · [Web app](#web-app) · [Statistics library](#statistics-library) · [npm](https://www.npmjs.com/package/psychpen) · [API reference](https://psychpen.leaf.place/docs/api/) · [Speed and accuracy](benchmarks.md)
 
-## Start an analysis
+## Web app
 
 1. Select **Import data** or drag a file onto the home page. To try one of the [22 public datasets](benchmarks.md#data-and-models), select **Public datasets** and click a row.
 2. In **Variables**, check column names, missing values and group codes. Apply any scoring rules or filters here.
 3. In **Statistics**, choose a method, select the variables and click **Calculate**. Check the sample size and variable order in the report.
 4. In **Analysis history**, select the results to include and choose **Build report** to export Word or Markdown.
 
-## Navigate the app
-
-Use the top bar to switch workspaces. In **Statistics** or **Plots**, open the selector at the top left. Choose a category or search across categories by name or abbreviation.
-
-Use ↑ and ↓ to browse, ← and → to move between categories and methods, Enter to select and Esc to close. On narrow screens, only the active workspace shows a label next to its icon.
-
-The language and theme initially follow your browser settings. Use the language and sun or moon buttons to change them. New analyses and reruns use the selected language. Existing reports, column names and data keep their original text.
-
-## Find a task
+### Find a task
 
 | Guide                        | Tasks                                                               |
 | ---------------------------- | ------------------------------------------------------------------- |
@@ -29,8 +21,21 @@ The language and theme initially follow your browser settings. Use the language 
 | [Tools](tools.md)            | Plan sample size, explore distributions and convert test statistics |
 | [Reports](reports.md)        | Compare results, rerun analyses and export tables and figures       |
 
-## Continue on another site
+## Statistics library
 
-Each domain has its own data, settings and analysis history. Export your data and reports on the original site before importing the data on the new site.
+PsychPen uses ES modules. It runs in Node.js 20+ or a browser with ES2023 support.
+
+```sh
+npm install psychpen
+```
+
+```js
+import { describe } from 'psychpen'
+
+const { mean, sd } = describe([72, 78, 84])
+console.log(mean, sd)
+```
+
+Import common functions directly from [`psychpen`](https://psychpen.leaf.place/docs/api/modules/psychpen/). See the [API reference](api.md) for module paths, parameters and return values.
 
 [Software citation](../../../README.md#citation)

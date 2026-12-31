@@ -1,4 +1,4 @@
-[Home](../../../README.md) · [简体中文](zh-CN/api.md) · [Quick start (Library)](quick-start-library.md) · [API reference](https://psychpen.leaf.place/docs/api/) · [npm](https://www.npmjs.com/package/psychpen) · [Benchmarks](benchmarks.md)
+[Home](../../../README.md) · [简体中文](zh-CN/api.md) · [Quick start (Library)](README.md#statistics-library) · [API reference](https://psychpen.leaf.place/docs/api/) · [npm](https://www.npmjs.com/package/psychpen) · [Benchmarks](benchmarks.md)
 
 # PsychPen API reference
 

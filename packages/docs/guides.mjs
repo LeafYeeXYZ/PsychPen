@@ -33,8 +33,7 @@ function navigation(lang) {
     [
       '',
       [
-        ['', t('快速开始（网页应用）', 'Quick start (Web)')],
-        ['quick-start-library', t('快速开始（统计库）', 'Quick start (Library)')],
+        ['', t('快速开始', 'Quick start')],
         ['api', t('API 参考', 'API reference')],
         ['benchmarks', t('性能与精度', 'Speed and accuracy')],
       ],
@@ -150,7 +149,7 @@ function render(out, file, isHome) {
     // The repository needs its own task directory. On the site the chapter list replaces it.
     const source = articleSource(file)
     const markdown = isHome
-      ? source.replace(/^## (?:按任务查找|Find a task)\n[\s\S]*?(?=^## )/m, '')
+      ? source.replace(/^### (?:按任务查找|Find a task)\n[\s\S]*?(?=^#{2,3} )/m, '')
       : source
     const html = renderer
       .render(markdown, false)
