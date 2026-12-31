@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.29.0
+
+- Fit factorial ANOVA, repeated-measures and mixed designs in the web app or with `factorialAnova` and `factorialRepeatedMeasuresAnova`. Results include Type III tests for main effects and interactions, with sphericity corrections for repeated measures.
+- Improved WLSMV accuracy for models with both ordinal and continuous variables. In the bfi mixed SEM, the relative error in the adjusted χ² fell from 6.62 × 10⁻⁸ to 1.93 × 10⁻¹³.
+- Search for datasets by name and find all ANOVA methods in one menu.
+
+- 网页和统计包新增多因素方差分析、多因素重复测量与混合设计分析。主效应和交互作用采用 III 型检验，重复测量提供球形性校正。
+- 提高了有序变量与连续变量混合建模时的 WLSMV 计算精度。bfi 混合结构方程模型的校正 χ² 相对误差从 6.62 × 10⁻⁸ 降至 1.93 × 10⁻¹³。
+- 数据集支持按名称搜索，所有方差分析方法集中在同一菜单中。
+
+[API](https://psychpen.leaf.place/docs/api/) · [中文 API](https://psychpen.leaf.place/docs/zh-CN/api/) · [npm](https://www.npmjs.com/package/psychpen/v/3.29.0)
+
 ## 3.28.1
 
 The API reference and editor tooltips now explain parameters, return values and edge cases in English and Simplified Chinese. Updated examples show how to retrieve p-values and confidence intervals. Statistical results are unchanged.
