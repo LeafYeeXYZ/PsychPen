@@ -1,5 +1,8 @@
 import { tx } from '../locale.ts'
+import { gramKernel, matrixKernel } from './kernels.ts'
 import { centeredProduct, columnStats, MIN_NORMAL, scaleForCorrelation } from './moments.ts'
+import { wasm } from './wasm.ts'
+
 /**
  * Model matrices store rows, while observation arrays store columns.
  *
@@ -38,9 +41,39 @@ export function identity(n: number) {
 export function transpose(a: Matrix) {
   return matrix(a[0].length, a.length, (i, j) => a[j][i])
 }
+
+// Bound temporary copies per Worker, including the packed output.
+const maxDoubles = 4_194_304
+
+function acceleratedProduct(a: Matrix, b: Matrix, c: Matrix) {
+  const m = a.length,
+    k = b.length,
+    n = b[0].length
+  const size = m * k + k * n + m * n
+  if (size > maxDoubles || Math.min(m, k, n) < 24) return false
+  // Sparse model derivatives often skip nearly every row of the right operand.
+  // Sample the left operand before paying to copy both matrices.
+  let active = 0
+  for (let i = 0; i < 8; i++) {
+    const row = a[Math.floor(((i + 0.5) * m) / 8)]
+    for (let j = 0; j < k; j++) if (row[j] !== 0) active++
+  }
+  if ((active * m * n) / 8 < 4 * size + 100_000) return false
+  const w = wasm(matrixKernel, size * 8, 'product')
+  if (!w) return false
+  const data = new Float64Array(w.memory.buffer, w.base, size)
+  const out = m * k + k * n
+  for (let i = 0; i < m; i++) data.set(a[i], i * k)
+  for (let i = 0; i < k; i++) data.set(b[i], m * k + i * n)
+  w.product(w.base, w.base + 8 * m * k, w.base + 8 * out, m, k, n)
+  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) c[i][j] = data[out + i * n + j]
+  return true
+}
+
 export function multiply(a: Matrix, b: Matrix) {
   const cols = b[0].length,
     c = zeros(a.length, cols)
+  if (a.length * b.length * cols >= 500_000 && acceleratedProduct(a, b, c)) return c
   for (let i = 0; i < a.length; i++) {
     const row = c[i]
     for (let k = 0; k < b.length; k++) {
@@ -164,17 +197,37 @@ export function eigen(x: Matrix) {
   return eigenInPlace(x.map((r) => r.slice()))
 }
 
+function jacobi(a: Matrix, tolerance: number) {
+  const n = a.length
+  if (n * n * 2 > maxDoubles) return
+  const w = wasm(matrixKernel, n * n * 16, 'jacobi')
+  if (!w) return
+  const data = new Float64Array(w.memory.buffer, w.base, n * n * 2)
+  for (let i = 0; i < n; i++) data.set(a[i], i * n)
+  if (!w.jacobi(w.base, w.base + n * n * 8, n, tolerance)) return
+  for (let i = 0; i < n; i++) for (let j = i; j < n; j++) a[i][j] = a[j][i] = data[i * n + j]
+  const order = a.map((_, i) => i).toSorted((i, j) => a[j][j] - a[i][i])
+  return {
+    values: order.map((i) => a[i][i]),
+    vectors: matrix(n, n, (i, j) => data[(n + order[j]) * n + i]),
+  }
+}
+
 /**
  * Diagonalize a symmetric matrix in place.
  *
  * 原地对角化对称矩阵。
  */
 export function eigenInPlace(a: Matrix) {
-  const n = a.length,
-    vectors = identity(n)
+  const n = a.length
   let max = 0
   for (const row of a) for (const v of row) max = Math.max(max, Math.abs(v))
   const tol = Number.EPSILON * max
+  if (n >= 20) {
+    const result = jacobi(a, tol)
+    if (result) return result
+  }
+  const vectors = identity(n)
   for (let sweep = 0; sweep < 60; sweep++) {
     let changed = false
     for (let i = 0; i < n; i++)
@@ -218,7 +271,38 @@ export function eigenInPlace(a: Matrix) {
   )
 }
 
-// Normalize cross-products directly to avoid copying and standardizing the full dataset.
+/**
+ * Compute cross-products in the same order as `centeredProduct` when acceleration is available.
+ * Optional offsets center each column relative to its first value. Entry `i >= j` is at `i * (i + 1) / 2 + j`.
+ *
+ * 支持加速时，按 `centeredProduct` 的顺序累加交叉乘积。提供偏移量时，以各列首值为原点做中心化。
+ * 下三角元素 `i >= j` 的位置为 `i * (i + 1) / 2 + j`。
+ */
+export function acceleratedGram(columns: Vector[], offsets?: number[]) {
+  const p = columns.length,
+    n = columns[0]?.length ?? 0
+  if (p < 10 || n * p * p < 500_000) return
+  const pair = n * p + ((n * p) % 2)
+  const out = pair + n * 2,
+    length = (p * (p + 1)) / 2
+  if (out + length > maxDoubles) return
+  const w = wasm(gramKernel, (out + length) * 8, 'gram')
+  if (!w) return
+  const values = new Float64Array(w.memory.buffer, w.base, p * n)
+  for (let j = 0; j < p; j++) {
+    const col = columns[j]
+    if (col.length !== n) return
+    if (!offsets) values.set(col, j * n)
+    else {
+      const origin = col[0],
+        offset = offsets[j]
+      for (let i = 0; i < n; i++) values[j * n + i] = col[i] - origin - offset
+    }
+  }
+  w.gram(w.base, w.base + pair * 8, w.base + out * 8, n, n, p)
+  return new Float64Array(w.memory.buffer, w.base + out * 8, length)
+}
+
 export function correlation(columns: Vector[]) {
   const stats = columns.map((values) => {
     const { squares, offset } = columnStats(values)
@@ -228,13 +312,22 @@ export function correlation(columns: Vector[]) {
       throw new Error(tx('题目没有变异或取值异常', 'Check for constant items or invalid values'))
     return { values: scaled, ...columnStats(scaled) }
   })
+  const products =
+    columns.length < 10
+      ? undefined
+      : acceleratedGram(
+          stats.map((s) => s.values),
+          stats.map((s) => s.offset),
+        )
   return symmetric(columns.length, (i, j) => {
     if (i === j) return 1
     const a = stats[i],
       b = stats[j],
       x = a.values,
       y = b.values
-    const cross = centeredProduct(x, y, x[0], y[0], a.offset, b.offset)
+    const cross = products
+      ? products[(i * (i + 1)) / 2 + j]
+      : centeredProduct(x, y, x[0], y[0], a.offset, b.offset)
     const product = a.squares * b.squares
     return product >= MIN_NORMAL && Number.isFinite(product)
       ? cross / Math.sqrt(product)

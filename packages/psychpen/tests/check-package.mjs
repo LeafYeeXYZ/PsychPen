@@ -37,6 +37,13 @@ try {
     'wasm/bootstrap.c',
     'wasm/gram.c',
     'wasm/profiles.c',
+    'wasm/matrix.c',
+    'wasm/normal.c',
+    'wasm/random.c',
+    'wasm/logit.c',
+    'wasm/mixed.c',
+    'wasm/qr.c',
+    'wasm/products.h',
   ]
   for (const f of assets) assert(files.has(f), f)
   for (const f of files) {

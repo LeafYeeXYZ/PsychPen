@@ -4,6 +4,42 @@ interface Memory {
   grow(pages: number): number
 }
 interface Functions {
+  jacobi(matrix: number, vectors: number, n: number, tolerance: number): number
+  product(left: number, right: number, out: number, m: number, k: number, n: number): void
+  normalScores(
+    x: number,
+    weights: number,
+    score: number,
+    out: number,
+    n: number,
+    p: number,
+    k: number,
+  ): void
+  normals(state: number, index: number, output: number, n: number): number
+  advance(state: number, blocks: number): void
+  logitOuter(
+    info: number,
+    x: number,
+    prob: number,
+    p: number,
+    d: number,
+    k: number,
+    weight: number,
+  ): void
+  logitProducts(matrix: number, out: number, n: number, j: number): void
+  mixedCross(base: number, n: number, m: number, groups: number, flags: number, rho: number): number
+  mixedProfile(
+    base: number,
+    n: number,
+    m: number,
+    groups: number,
+    flags: number,
+    a: number,
+    b: number,
+    c: number,
+    logdet: number,
+  ): number
+  reflect(matrix: number, n: number, columns: number, i: number): number
   expectation(
     x: number,
     post: number,
