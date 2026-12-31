@@ -22,6 +22,32 @@ function check(actual: number[], target: number[]) {
 }
 
 for (const estimator of ['ML', 'MLR'] as const) {
+  it(`${estimator} 拒绝等价改写和嵌套定义中的恒等约束，保留小量的有效推断`, () => {
+    const sample = numericRows('HS1939', ['x4', 'x5', 'x6']).map(([x, m, y]) => ({ x, m, y }))
+    const spec = {
+      estimator,
+      terms,
+      constraints,
+      defined: { ratio: 'c/b', diff: 'a-ratio', shifted: '1-diff', tiny: 'diff+1e-20*a' },
+    }
+    const {
+      defined: [ratio, diff, shifted, tiny],
+      parameters: [a],
+      wald,
+    } = fitSem(sample, {
+      ...spec,
+      wald: ['tiny'],
+    })
+    expect(ratio.estimate).toBeCloseTo(a.estimate, 14)
+    expect(diff).toMatchObject({ estimate: 0, se: 0, z: NaN, p: NaN, lower: NaN, upper: NaN })
+    expect(shifted).toMatchObject({ estimate: 1, se: 0, p: NaN })
+    expect(tiny.estimate / 1e-20).toBeCloseTo(a.estimate, 14)
+    expect(tiny.se / 1e-20).toBeCloseTo(a.se, 14)
+    expect(wald?.chi).toBeCloseTo(a.z ** 2, 11)
+    for (const restrictions of [['a-c/b'], ['diff'], ['b', '1-shifted'], ['c/(a*b)-1']])
+      expect(() => fitSem(sample, { ...spec, wald: restrictions })).toThrow(/Wald/)
+  })
+
   it(`${estimator} 约束直接路径等于间接效应，路径、总效应和差异检验符合独立高精度结果`, () => {
     const free = { estimator, terms, defined }
     const {

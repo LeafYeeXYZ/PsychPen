@@ -17,14 +17,25 @@ export function expressionTokens(source: string) {
   return source.match(/[\p{L}_][\p{L}\p{M}\p{N}_]*|(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?|\S/gu) ?? []
 }
 
+// Equivalent formulas can leave a few ulps after cancellation, e.g. c/b − a when c = a*b.
+// Compare only the summands of each derivative so a genuinely small scale survives.
+function cancelSum(a: number, b: number) {
+  const sum = a + b
+  return Number.isFinite(sum) &&
+    Math.abs(sum) <= 8 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))
+    ? 0
+    : sum
+}
+
 // A column of the Hessian is needed only for observed information at the constrained optimum.
 export function evaluate(
   source: string,
   labels: Map<string, Value>,
   size: number,
-  column?: number,
+  column?: number | 'inference',
 ) {
   const tokens = expressionTokens(source)
+  const add = column === 'inference' ? cancelSum : (a: number, b: number) => a + b
   let index = 0
   function expression(precedence = 0, depth = 0): Value {
     if (depth > 128 || index === tokens.length) throw invalid()
@@ -60,15 +71,20 @@ export function evaluate(
       const { value: a, gradient: da, curvature: ha } = left
       const { value: b, gradient: db, curvature: hb } = expression(rank, depth + 1)
       if (op === '*') {
-        left = { value: a * b, gradient: da.map((v, i) => v * b + a * db[i]) }
+        left = { value: a * b, gradient: da.map((v, i) => add(v * b, a * db[i])) }
       } else if (op === '/') {
         const value = a / b
-        left = { value, gradient: da.map((v, i) => (v - value * db[i]) / b) }
+        left = { value, gradient: da.map((v, i) => add(v, -value * db[i]) / b) }
       } else {
         const sign = op === '+' ? 1 : -1
-        left = { value: a + sign * b, gradient: da.map((v, i) => v + sign * db[i]) }
+        const gradient = da.map((v, i) => add(v, sign * db[i]))
+        const value =
+          column === 'inference' && gradient.every((v) => v === 0) && da.some((v) => v !== 0)
+            ? cancelSum(a, sign * b)
+            : a + sign * b
+        left = { value, gradient }
       }
-      if (column !== undefined) {
+      if (typeof column === 'number') {
         const { value, gradient } = left
         left.curvature = da.map((v, i) => {
           const x = ha?.[i] ?? 0,
@@ -132,6 +148,14 @@ export function interval(estimate: number, se: number) {
      */
     upper: estimate + margin,
   }
+}
+
+// Scaling each equation by a power of two keeps squared derivatives in range.
+function normalized({ value, gradient }: Value) {
+  let largest = 0
+  for (const v of gradient) largest = Math.max(largest, Math.abs(v))
+  const scale = largest ? 2 ** Math.min(1023, Math.floor(Math.log2(largest))) : 1
+  return { scale, value: value / scale, gradient: gradient.map((v) => v / scale) }
 }
 
 function jointTest(terms: Value[], vcov: Matrix) {
@@ -207,9 +231,9 @@ export function inference(
       throw new RangeError(
         tx('派生参数名称无效或重复 {0}', 'Invalid or duplicate derived parameter name {0}.', name),
       )
-    const term = evaluate(source, labels, size)
+    const term = evaluate(source, labels, size, 'inference')
     labels.set(name, term)
-    const variance = quad(term.gradient, vcov)
+    const { gradient, scale } = normalized(term)
     return {
       /**
        * Name assigned to the derived parameter.
@@ -217,7 +241,7 @@ export function inference(
        * 派生参数名称。
        */
       name,
-      ...interval(term.value, Math.sqrt(variance)),
+      ...interval(term.value, scale * Math.sqrt(quad(gradient, vcov))),
     }
   })
   return {
@@ -234,7 +258,7 @@ export function inference(
      */
     wald: wald.length
       ? jointTest(
-          wald.map((source) => evaluate(source, labels, size)),
+          wald.map((source) => normalized(evaluate(source, labels, size, 'inference'))),
           vcov,
         )
       : undefined,

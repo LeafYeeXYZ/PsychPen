@@ -84,6 +84,23 @@ it('does not report normal inference when the gradient vanishes or the parameter
   expect(interval(1, NaN)).toEqual({ estimate: 1, se: NaN, z: NaN, p: NaN, lower: NaN, upper: NaN })
 })
 
+it('keeps small nonconstant estimates and scale-invariant Wald and delta tests', () => {
+  const near = inference(fit, { difference: 'a-1.9999999999999998' }).defined[0]
+  expect(near.estimate).toBe(Number.EPSILON)
+  expect(near.se).toBe(0.5)
+  for (const multiplier of [1e-200, 1e200, Number.EPSILON]) {
+    const source = multiplier === Number.EPSILON ? '(1.0000000000000002-1)*a' : `${multiplier}*a`
+    const {
+      defined: [effect],
+      wald,
+    } = inference(fit, { effect: source }, ['effect'])
+    expect(effect.estimate).toBe(2 * multiplier)
+    expect(effect.se).toBe(0.5 * multiplier)
+    expect(effect.z).toBe(4)
+    expect(wald?.chi).toBe(16)
+  }
+})
+
 it('rejects invalid expressions, undefined labels and singular Wald hypotheses', () => {
   for (const label of ['a b', '', '1a', 'a/b', 'a-b', null, 1])
     expect(validLabel(label)).toBe(false)
