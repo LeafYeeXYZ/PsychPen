@@ -1,2 +1,4 @@
 # Keep pinned CSV bytes identical across benchmark environments.
 public/datasets/*.csv text eol=lf
+packages/psychpen/benchmarks/datasets/*.csv text eol=lf
+packages/psychpen/benchmarks/results/*.csv text eol=lf

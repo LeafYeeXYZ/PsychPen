@@ -1,4 +1,4 @@
-// Build the ESM package first. Only a full run needs webR (via NODE_PATH).
+// Build the ESM package first. Only timing runs need webR (via NODE_PATH).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,13 +10,23 @@ import { cases } from './cases.mjs'
 import { cfaFile, publicCfa } from './cfa.mjs'
 import { counts, prepare } from './data.mjs'
 import { agrees, checkFit, labels, tolerance } from './methods.mjs'
+import { offlineData } from './offlineData.mjs'
 import { accuracyHeader, results as readResults } from './results.mjs'
 
 const require = createRequire(import.meta.url)
 const read = (name) => readFileSync(name, 'utf8')
-const check = process.argv[2] === '--check'
+const args = process.argv.slice(2)
+const check = args[0] === '--check'
+const destination = !check && args[0] && !args[0].startsWith('--') ? args.shift() : undefined
+const only = args[0] === '--only' ? new Set(args.slice(1)) : null
+if (args.length && !(check && args.length === 1) && !only?.size)
+  throw new Error('Usage: run.mjs --check | [output] [--only ID ...]')
+if (only) for (const id of only) assert(labels.has(id), 'Unknown benchmark: ' + id)
+const selection = only
+  ? ', only = c(' + [...only].map((id) => JSON.stringify(id)).join(',') + ')'
+  : ''
 const resultsDir = resolve(import.meta.dirname, 'results')
-const output = process.argv[2] && !check ? resolve(process.argv[2]) : resultsDir
+const output = destination ? resolve(destination) : resultsDir
 const rSource = read(new URL('./run.R', import.meta.url))
 const folder = mkdtempSync(join(tmpdir(), 'psychpen-bench-'))
 
@@ -62,7 +72,7 @@ function parseR(raw, engine, timingOnly = false) {
 function nativeBench() {
   writeFileSync(
     join(folder, 'run.R'),
-    rSource + '\ncat(runAll(' + (check ? 'FALSE' : 'TRUE') + '))\n',
+    rSource + '\ncat(runAll(' + (check ? 'FALSE' : 'TRUE') + selection + '))\n',
   )
   return parseR(
     execFileSync('Rscript', ['--vanilla', 'run.R'], {
@@ -88,7 +98,11 @@ async function wasmBench(files) {
     for (const [name, bytes] of Object.entries(files))
       await r.FS.writeFile('/tmp/' + name, new Uint8Array(bytes))
     await r.evalRVoid('setwd("/tmp")\n' + rSource)
-    return parseR(await r.evalRString('runAll(includeValues = FALSE)'), 'webR ' + version, true)
+    return parseR(
+      await r.evalRString('runAll(includeValues = FALSE' + selection + ')'),
+      'webR ' + version,
+      true,
+    )
   }
   try {
     const timeout = new Promise((_, reject) => {
@@ -101,14 +115,24 @@ async function wasmBench(files) {
   }
 }
 
-function report(tests, engines, cfaResults) {
+const methodOf = (line) => line.split(',', 1)[0]
+function merged(file, lines, ids) {
+  if (!only) return lines.join('\n') + '\n'
+  const [header, ...previous] = read(join(resultsDir, file)).trim().split(/\r?\n/)
+  assert.equal(header, lines[0])
+  const kept = previous.filter((line) => !only.has(methodOf(line)))
+  const rows = Map.groupBy([...kept, ...lines.slice(1)], methodOf)
+  assert.deepEqual(new Set(rows.keys()), new Set(ids), file)
+  return [header, ...ids.flatMap((key) => rows.get(key))].join('\n') + '\n'
+}
+
+function report(tests, engines, cfaResults, ids) {
   const published = check ? readResults(resultsDir) : null
   const times = [
     'method,dataset,n,engine,batch,firstMs,medianMs,round1,round2,round3,round4,round5,round6,round7',
   ]
   const accuracy = [accuracyHeader]
   const failures = []
-  assert.deepEqual(new Set(Object.keys(tests)), new Set(labels.keys()))
   for (const models of Object.values(engines))
     assert.deepEqual(Object.keys(models), Object.keys(tests))
   for (const [name, { sample, fields, n }] of Object.entries(tests)) {
@@ -174,9 +198,11 @@ function report(tests, engines, cfaResults) {
   }
   assert.deepEqual(failures, [])
   if (!check) {
-    writeFileSync(join(output, 'package-benchmarks.csv'), times.join('\n') + '\n')
-    writeFileSync(join(output, 'package-accuracy.csv'), accuracy.join('\n') + '\n')
-    writeFileSync(join(output, cfaFile), cfaResults)
+    const timingCsv = merged('package-benchmarks.csv', times, ids)
+    const accuracyCsv = merged('package-accuracy.csv', accuracy, ids)
+    writeFileSync(join(output, 'package-benchmarks.csv'), timingCsv)
+    writeFileSync(join(output, 'package-accuracy.csv'), accuracyCsv)
+    if (cfaResults) writeFileSync(join(output, cfaFile), cfaResults)
   }
 }
 
@@ -190,15 +216,22 @@ try {
     JSON.parse(read(new URL('../package.json', import.meta.url))).version,
   )
   const { data, files } = await prepare(folder)
+  if (check) assert.deepEqual(await offlineData(), data, 'Offline inputs differ from data.R')
   const library = await import('psychpen')
-  const tests = cases(library, data)
+  const all = cases(library, data)
+  const ids = Object.keys(all)
+  assert.deepEqual(new Set(ids), new Set(labels.keys()))
+  const tests = only ? Object.fromEntries(Object.entries(all).filter(([id]) => only.has(id))) : all
   const psychpen = {}
   for (const [name, { fn }] of Object.entries(tests)) psychpen[name] = await measure(fn)
   const engines = { psychpen, R: nativeBench() }
   if (!check) engines.webR = await wasmBench(files)
-  const cfaResults = publicCfa(folder, library.cfa, check)
+  const cfaResults =
+    !only || ['CFA', 'CFAml', 'WLSMV', 'FIML'].some((id) => only.has(id))
+      ? publicCfa(folder, library.cfa, check)
+      : null
   console.log(check ? 'Method dataset N max_diff_R' : 'Method dataset N vs_R vs_webR max_diff_R')
-  report(tests, engines, cfaResults)
+  report(tests, engines, cfaResults, ids)
 } finally {
   rmSync(folder, { recursive: true, force: true })
 }

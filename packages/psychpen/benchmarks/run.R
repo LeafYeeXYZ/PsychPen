@@ -603,9 +603,10 @@ measure <- function(fn, timing, includeValues) {
   c(count, first, rounds, if (includeValues) values)
 }
 
-runAll <- function(timing = TRUE, includeValues = TRUE) {
+runAll <- function(timing = TRUE, includeValues = TRUE, only = NULL) {
   stopifnot(timing || includeValues)
   callbacks <- models()
+  if (!is.null(only)) callbacks <- callbacks[names(callbacks) %in% only]
   lines <- vapply(names(callbacks), function(name) {
     paste(c(name, sprintf("%.17g", measure(callbacks[[name]], timing, includeValues))), collapse = ",")
   }, "")

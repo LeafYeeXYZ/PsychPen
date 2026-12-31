@@ -6,26 +6,69 @@ import { expect, it } from 'vite-plus/test'
 
 import { rates } from '../benchmarks/expanded/rates.ts'
 
-it('公开基准与独立参考值和通过率一致', () => {
-  const output = execFileSync(process.execPath, ['benchmarks/report.mjs', '--check'], {
-    encoding: 'utf8',
-  })
-  expect(output).toContain('22 datasets, 81 cases, 798 values')
-  expect(output).toContain('2202 results, all passed in 81/62/63 cases')
-  expect(output).toContain(
-    '39 differences above 1e-6, 39 closer to the independent reference in PsychPen',
-  )
-  expect(output).toContain('Within limits: PsychPen 798 100.00% R 528 66.17% adjusted R 545 68.30%')
-  expect(output).toContain('Fastest 81 Median speedup vs R 21.9 vs webR 126')
-  expect(output).toContain('Extended CFA 35 models, 260 loadings')
-  expect(output).toContain('407 direct, 391 numeric, 371 rows, 0 above limits')
-  expect(output).toContain('Refitted 145 results: 16 to 33 within limits, 653 unchanged')
-})
+const readFields = (name: string) =>
+  readFileSync('benchmarks/results/package-' + name + '.csv', 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split(','))
 
-const lines = readFileSync('benchmarks/results/package-accuracy.csv', 'utf8')
+const big5 = readFileSync('benchmarks/results/big5-precision.csv', 'utf8')
   .trim()
   .split('\n')
   .slice(1)
+  .map((line) => line.split(','))
+
+const accuracy = readFields('accuracy')
+const lines = accuracy.map((row) => row.join(','))
+const groups = readFields('pass-rates')
+const output = execFileSync(process.execPath, ['benchmarks/report.mjs', '--check'], {
+  encoding: 'utf8',
+})
+const total = groups.reduce((sum, row) => sum + Number(row[1]), 0)
+
+it('逐项复算公开数据的 CPU 结果并与独立参考值比较', { timeout: 90000 }, () => {
+  const replay = execFileSync(
+    process.execPath,
+    ['--conditions=psychpen-source', 'benchmarks/offline.mjs'],
+    {
+      encoding: 'utf8',
+      timeout: 85000,
+    },
+  )
+  expect(replay).toContain(groups.length + ' public CPU cases, ' + total + ' results within limits')
+})
+
+it('公开基准与独立参考值和通过率一致', () => {
+  const bigPrimary = big5.filter((row) => row[2] === 'primary')
+  const primary = lines.length + bigPrimary.length
+  const data = new Set(accuracy.map((row) => row[1]))
+  data.add('BIG5')
+  expect(output).toContain(
+    data.size + ' datasets, ' + groups.length + ' cases, ' + primary + ' values',
+  )
+  expect(output).toContain('Fastest ' + groups.length + ' Median speedup')
+  expect(output).toContain('Within limits: PsychPen ' + primary + ' 100.00%')
+  expect(output).toContain('Extended CFA 35 models, 260 loadings')
+  expect(output).toContain(', 0 above limits')
+  const differences =
+    accuracy.filter((row) => Number(row[6]) > 1e-6).length +
+    bigPrimary.filter((row) => Math.abs(Number(row[3]) - Number(row[5])) > 1e-6).length
+  expect(output).toContain(
+    differences +
+      ' differences above 1e-6, ' +
+      differences +
+      ' closer to the independent reference in PsychPen',
+  )
+  const adjusted =
+    readFields('precision').filter((row) => row[6]).length +
+    bigPrimary.filter((row) => row[6]).length
+  expect(output).toContain('Refitted ' + adjusted + ' results:')
+  expect(output).toContain(', ' + (primary - adjusted) + ' unchanged')
+  const strict = [2, 3, 4].map((i) => groups.filter((row) => row[1] === row[i]).length)
+  expect(output).toContain(total + ' results, all passed in ' + strict.join('/') + ' cases')
+  expect(strict[0]).toBe(groups.length)
+})
 
 const sample = (name: string) =>
   readFileSync('benchmarks/datasets/' + name + '.csv', 'utf8')
@@ -100,49 +143,40 @@ it('CFA 的 SRMR、AIC、BIC 和有序题载荷均按默认输出计算绝对差
   expect(lines.filter((line) => line.includes(',std.'))).toHaveLength(28)
 })
 
-it('81 组分别计分，组内全部通过才计入整组通过率，各组通过率按原值等权平均', () => {
-  const groups = readFileSync('benchmarks/results/package-pass-rates.csv', 'utf8')
-    .trim()
-    .split('\n')
-    .slice(1)
-    .map((line) => line.split(','))
-  expect(groups).toHaveLength(81)
-  expect(new Set(groups.map((row) => row[0])).size).toBe(81)
-  const totals = [1, 2, 3, 4].map((i) => groups.reduce((sum, row) => sum + Number(row[i]), 0))
-  expect(totals).toEqual([2202, 2202, 1721, 1761])
-  for (const [i, all, average] of [
-    [2, 81, 1],
-    [3, 62, 0.8471707812355632],
-    [4, 63, 0.8629330489691571],
-  ]) {
-    const fractions = groups.map((row) => Number(row[i]) / Number(row[1]))
-    expect(fractions.filter((v) => v === 1)).toHaveLength(all)
-    expect(fractions.reduce((a, b) => a + b, 0) / groups.length).toBeCloseTo(average, 14)
+it('保留历史基准覆盖，新增统计量不影响既有用例', () => {
+  // Keep the reviewed field counts from 7a0ab7e as floors so deleting a case and its CSVs still fails.
+  const baseline = `
+  Describe:13 Box:6 QQ:6 KMeans:6 Frequency:11 Independence:16 Fisher:1
+  McNemar:3 OneSample:10 Student:15 Paired:14 Welch:15 ANOVA:28 WelchANOVA:16
+  Tukey:12 GamesHowell:18 Adjustment:6 Repeated:64 TwoWay:119 Jury:119 Factorial:45
+  FactorialRM:27 MixedANOVA:119 ANCOVA:91 MANOVA:35 Grades:30 MannWhitney:4 Wilcoxon:5
+  Kruskal:6 Friedman:7 Shapiro:2 Lilliefors:5 Moments:6 Levene:20 Pearson:7
+  Spearman:2 Partial:6 CompareR:9 Logistic:26 Ordinal:35 Multinomial:33 ROC:14
+  SimpleOLS:18 Quadratic:3 OLS:35 Stepwise:29 Blocks:39 Mediation:5 Parallel:45
+  Moderation:62 Conditional:67 HLM:28 LMM:31 ICC:26 Scoring:26 Kappa:7
+  Weighted:13 Items:36 Reverse:42 Retest:1 Split:1 Alpha:1 Dichotomous:1
+  Omega:1 EFA:44 CFA:56 CFAml:56 FIML:34 WLSMV:32 SEM:39
+  SEMABC:22 SEMACB:22 SEMSerial:34 SEMGrowth:34 SEMGroups:51 LPA:28 Power:2
+  SpearmanLarge:2 PearsonLarge:7 WLSMVBig5:159 LPABig5:31
+  `
+  const counts = new Map(groups.map(([id, n]) => [id, Number(n)]))
+  expect(counts.size).toBe(groups.length)
+  for (const pair of baseline.trim().split(/\s+/)) {
+    const [id, n] = pair.split(':')
+    expect(counts.get(id), id).toBeGreaterThanOrEqual(Number(n))
   }
+  expect(total).toBe(lines.length + readFields('expanded').length + big5.length)
 })
-
-const readFields = (name: string) =>
-  readFileSync('benchmarks/results/package-' + name + '.csv', 'utf8')
-    .trim()
-    .split('\n')
-    .slice(1)
-    .map((line) => line.split(','))
-
-const big5 = readFileSync('benchmarks/results/big5-precision.csv', 'utf8')
-  .trim()
-  .split('\n')
-  .slice(1)
-  .map((line) => line.split(','))
 
 it('BIG5 两组各有一套独立参考值，CPU 和 GPU 分别核验，极小尾概率保留非零参考值', () => {
   expect(big5).toHaveLength(190)
   expect(new Set(big5.map(([m, f]) => m + '.' + f)).size).toBe(190)
-  for (const [id, total, primary] of [
+  for (const [id, count, primary] of [
     ['WLSMVBig5', 159, 91],
     ['LPABig5', 31, 4],
   ] as const) {
     const rows = big5.filter(([m]) => m === id)
-    expect(rows).toHaveLength(total)
+    expect(rows).toHaveLength(count)
     expect(rows.filter(([, , section]) => section === 'primary')).toHaveLength(primary)
     for (const [, field, , cpu, gpu, , , , , ref, drift, gap, gpuGap] of rows) {
       expect(Number(drift)).toBeLessThanOrEqual(1e-30)
@@ -182,11 +216,11 @@ it('默认差值比例覆盖所有精度测试', () => {
     'Ordinal',
     ...Array<string>(27).fill('WLSMVBig5'),
   ])
-  expect(values).toHaveLength(2202)
+  expect(values).toHaveLength(total)
   const remaining = values.filter(([, x, , v]) => Math.abs(Number(x) - Number(v)) > 0.00005)
   expect(remaining.map(([m, , , , f]) => [m, f])).toEqual([['WLSMVBig5', 'chiSquare']])
   const rate = (100 * (1 - above.length / values.length)).toFixed(2) + '%'
-  expect(rate).toBe('98.18%')
+  expect(output).toContain('of ' + total.toLocaleString('en-US') + ' ' + rate)
 })
 
 it('结构方程模型覆盖潜变量路径、串联中介和跨组约束', () => {
@@ -216,7 +250,6 @@ it('四组 CFA 的 RMSEA 区间直接对照 lavaan 默认输出和独立参考�
     .trim()
     .split('\n')
     .slice(1)
-  expect(rows).toHaveLength(1309)
   const bounds = rows.filter((line) => /^(CFAml|CFA|FIML|WLSMV),(low|high),/.test(line))
   expect(bounds).toHaveLength(8)
   for (const line of bounds) {

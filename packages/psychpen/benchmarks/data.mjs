@@ -164,17 +164,24 @@ export const totalBfi = 2800
 export const completeHS = 300
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
-export async function prepare(folder) {
-  const source = join(folder, 'raw')
-  mkdirSync(source)
-  for (const [, name, , , hash] of manifest) {
+export async function sources() {
+  const raw = {}
+  for (const [key, name, , , hash] of manifest) {
     const file = name + '.csv'
     // Existing override directories only contain the 20 Rdatasets files.
     const dir = name === 'HS1939' ? datasets : (process.env.PSYCHPEN_DATA ?? datasets)
     const bytes = await readFile(resolve(dir, file))
     assert.equal(digest(bytes), hash, file)
-    writeFileSync(join(source, file), bytes)
+    raw[key] = { file, bytes }
   }
+  return raw
+}
+
+export async function prepare(folder) {
+  const source = join(folder, 'raw')
+  mkdirSync(source)
+  for (const { file, bytes } of Object.values(await sources()))
+    writeFileSync(join(source, file), bytes)
   const files = { 'io.R': readFileSync(new URL('io.R', import.meta.url)) }
   writeFileSync(join(folder, 'io.R'), files['io.R'])
   execFileSync(

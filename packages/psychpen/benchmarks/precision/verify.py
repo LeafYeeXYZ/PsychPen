@@ -4,7 +4,6 @@
 """
 
 import csv
-from pathlib import Path
 
 import anova
 import basic
@@ -53,7 +52,7 @@ def write(refs):
             diff = mp.nstr(abs(v - x), 18)
             reference = mp.nstr(v, 100)
             rows.append([method, key, repr(x), kind, reference, diff, tuned.get(k, "")])
-    with (Path(__file__).resolve().parents[1] / "results/package-precision.csv").open("w") as out:
+    with (folder / "package-precision.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(
             ["method", "field", "psychpen", "referenceType", "reference", "absError", "adjustedR"]

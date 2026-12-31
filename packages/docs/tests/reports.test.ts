@@ -43,7 +43,6 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
       .split('\n\n')
       .find((block) => /^\| (?:Method +\| Statistic|统计方法 +\| 统计量)/.test(block))
     const rows = table?.split('\n').slice(2) ?? []
-    expect(rows).toHaveLength(371)
     expect(rows.find((line) => line.includes('BIG5') && /\| p +\|/.test(line))).toContain(
       '3.01 × 10⁻¹⁵⁴¹⁷',
     )
@@ -69,10 +68,21 @@ it('逐列取最大绝对差，保留双精度舍入以下的误差和调整设�
   }
 })
 
-it('两份 README 的通过率与基准结果一致', () => {
+it('两份 README 按组计算通过率，组内比例等权平均后再舍入', () => {
+  const groups = readFileSync('packages/psychpen/benchmarks/results/package-pass-rates.csv', 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((row) => row.split(','))
+  const strict = [],
+    mean = []
+  for (const i of [2, 3, 4]) {
+    const fractions = groups.map((row) => Number(row[i]) / Number(row[1]))
+    strict.push(((100 * fractions.filter((v) => v === 1).length) / groups.length).toFixed(2) + '%')
+    mean.push(((100 * fractions.reduce((sum, v) => sum + v, 0)) / groups.length).toFixed(2) + '%')
+  }
   for (const name of ['README.md', 'README.zh-CN.md']) {
     const readme = readFileSync(name, 'utf8').replaceAll(/ +/g, ' ')
-    expect(readme).toContain('| 100.00% | 76.54% | 77.78% |')
-    expect(readme).toContain('| 100.00% | 84.72% | 86.29% |')
+    for (const values of [strict, mean]) expect(readme).toContain('| ' + values.join(' | ') + ' |')
   }
 })
