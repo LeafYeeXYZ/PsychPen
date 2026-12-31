@@ -171,6 +171,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
   // Single-group ordinal CFA uses Delta with marker items. Multigroup ordinal
   // CFA starts with Theta and unit factor variances before imposing equality constraints.
   const groupedOrdinal = cfa && ordered && samples.length > 1
+  const thetaSem = !cfa && ordered && (samples.length > 1 || !!input.nOrderedOutcomes)
   const metric = !cfa || step >= (ordered ? 2 : 1),
     scalar = cfa && step >= (ordered ? 3 : 2),
     strict = cfa && step >= (ordered ? 4 : 3)
@@ -192,16 +193,26 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       i: number,
       j: number,
       value: number,
-      equal = false,
+      equal: boolean | string = false,
       fixed = false,
     ) {
-      const id = fixed ? -1 : free(value, equal ? [kind, i, j].join('/') : undefined)
+      const id = fixed
+        ? -1
+        : free(
+            value,
+            typeof equal === 'string' ? equal : equal ? [kind, i, j].join('/') : undefined,
+          )
       const a = { kind, i, j, value, id }
       parameters.push(a)
       return a
     }
     const { psi, load, beta, proxy, mu } = starting(sample, items, parents, groupedOrdinal)
-    const paths = edges.map(([i, j]) => param('path', i, j, beta[i][j], step > 0))
+    const equality: string[] = []
+    if (!cfa && input.equalPaths)
+      input.equalPaths.forEach((block, index) => {
+        for (const [group, k] of block) if (group === g) equality[k] = 'block/' + index
+      })
+    const paths = edges.map(([i, j], k) => param('path', i, j, beta[i][j], equality[k] ?? step > 0))
     const releases = cfa && g && step ? input.release?.filter((t) => t.group === g) : undefined
     const equal = (i: number, parameter: CfaRelease['parameter'], threshold?: number) =>
       !releases?.some(
@@ -216,6 +227,15 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       ),
     )
     for (let i = 0; i < d; i++) {
+      if (thetaSem && i < sample.cuts.length) {
+        // Equal loadings and thresholds link the factors across groups. Ordered
+        // outcomes have their own thresholds and unit residuals in every group.
+        const indicator = i < itemCount
+        param('residual', i, i, 1, false, !g || !indicator)
+        const sd = indicator ? Math.sqrt(1 + load[i] ** 2 * psi[parents[i][0]]) : 1
+        for (const [k, t] of sample.cuts[i].entries()) param('cut', i, k, t * sd, indicator)
+        continue
+      }
       if (i < itemCount && ordered) {
         if (groupedOrdinal) {
           const common = sharedCuts(
@@ -246,7 +266,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
         if (i < p) param('mean', i, 0, mu[i], scalar && equal(i, 'intercept'), !meanStructure)
       }
     }
-    const means = scalar && g ? items.map((_, f) => param('mean', p + f, 0, 0)) : []
+    const means = (scalar || thetaSem) && g ? items.map((_, f) => param('mean', p + f, 0, 0)) : []
     const covariances = pairs.map(([i, j]) =>
       param('residual', i, j, parents[i].length || parents[j].length ? 0 : proxy[i][j]),
     )
@@ -260,7 +280,7 @@ export function design(input: LatentInput, samples: Moments[], step: number) {
       covariances,
       means,
       cuts: sample.cuts,
-      delta: ordered && !groupedOrdinal ? itemCount : 0,
+      delta: ordered && !groupedOrdinal && !thetaSem ? itemCount : 0,
     }
   })
   const k = initial.length

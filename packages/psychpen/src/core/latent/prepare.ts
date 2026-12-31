@@ -3,6 +3,7 @@ import { uniqueVariables, type Observation } from '../groups.ts'
 import { latentColumns } from './columns.ts'
 import type { CfaInput, SemInput, Estimator } from './data.ts'
 import { cfaReleases, cfaSteps, type CfaRelease } from './partial.ts'
+import { pathOptions } from './pathOptions.ts'
 import { structuralModel, type StructuralOptions } from './structural.ts'
 
 /**
@@ -178,11 +179,14 @@ export function prepareSem(rows: readonly Observation[], options: StructuralOpti
   const { observed, names, edges, effects, params } = structuralModel(options)
   const ordinal = estimator === 'WLSMV',
     latent = names.length > observed.length
-  if (ordinal && (!latent || group || missing !== 'listwise'))
+  const nOutcomes = params.nOrderedOutcomes ?? 0
+  if (!ordinal && nOutcomes)
+    throw new Error(tx('有序因变量请使用 WLSMV', 'Use WLSMV for ordered outcomes.'))
+  if (ordinal && ((!latent && !nOutcomes) || missing !== 'listwise'))
     throw new Error(
       tx(
-        'WLSMV 需要有序测量指标，只支持单组整行删除。多组请选 ML 或 MLR',
-        'WLSMV requires ordinal indicators, one group and listwise deletion. For multiple groups, choose ML or MLR.',
+        'WLSMV 需要有序测量指标或有序因变量，仅支持整行删除',
+        'WLSMV requires ordinal indicators or ordered outcomes and listwise deletion.',
       ),
     )
   if (!Number.isInteger(B) || B < 0 || B > 10000 || (B > 0 && B < 100))
@@ -209,7 +213,7 @@ export function prepareSem(rows: readonly Observation[], options: StructuralOpti
     observed,
     group,
     missing === 'fiml',
-    ordinal ? nItems : 0,
+    ordinal ? nItems + nOutcomes : 0,
     false,
   )
   if ((names.length ** 2 + effects.length) * groups.length * B > 30_000_000)
@@ -225,6 +229,7 @@ export function prepareSem(rows: readonly Observation[], options: StructuralOpti
     estimator,
     fiml: missing === 'fiml',
     ...params,
+    ...pathOptions(options, edges, effects, groupLabels),
     B,
     seed,
   }

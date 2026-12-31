@@ -35,6 +35,7 @@ import {
   prepareSem,
   type CfaPreparationOptions,
 } from './core/latent/prepare.ts'
+import type { StructuralOptions } from './core/latent/structural.ts'
 import { tx } from './locale.ts'
 
 /**
@@ -129,6 +130,14 @@ export interface CFAOptions extends ModelOptions {
  */
 export interface SEMOptions extends ModelOptions {
   /**
+   * Observed outcomes with 2–8 ordered categories for WLSMV. Use the same categories across
+   * groups. Regressions use a continuous latent response with unit residual variance.
+   *
+   * WLSMV 下有 2 至 8 个有序类别的观测因变量，各组须使用相同类别。
+   * 回归采用残差方差固定为 1 的连续潜在反应。
+   */
+  orderedOutcomes?: readonly string[]
+  /**
    * Assign at least two indicators per latent variable. Omit for observed-variable path analysis.
    *
    * 每个潜变量至少指定两个指标。仅用观测变量做路径分析时省略。
@@ -146,6 +155,21 @@ export interface SEMOptions extends ModelOptions {
    * 指定允许残差相关的指标或内生变量对。外生变量间默认允许相关。
    */
   covariances?: readonly (readonly [string, string])[]
+  /**
+   * Blocks of equal raw coefficients. Use [predictor, outcome, group] or omit the group for all groups.
+   * Each group-specific path may appear only once.
+   *
+   * 每个区块内的非标准化系数设为相等。按预测变量、因变量、组别的顺序指定路径，省略组别表示所有组。
+   * 每组的每条路径只可指定一次。
+   */
+  equalPaths?: StructuralOptions['equalPaths']
+  /**
+   * Differences between specific indirect routes with the same endpoints. Supply both group
+   * labels for a selected comparison or omit both to compare within each group.
+   *
+   * 起终点相同的特定间接效应之差。指定两个组别标签以选择比较对象，均省略则分别在各组内比较。
+   */
+  indirectContrasts?: StructuralOptions['indirectContrasts']
   /**
    * Use 100–10,000 resamples with ML for bootstrap intervals. The default of 0 disables resampling.
    *
@@ -179,6 +203,9 @@ function observations(labels: string[], counts: number[]) {
 function estimate([value, se, z, p, low, high]: number[]) {
   const ci: [number, number] = [low, high]
   return { estimate: value, se, z, p, ci }
+}
+function standardizedInterval([standardizedSE, low, high]: number[]) {
+  return { standardizedSE, standardizedCI: [low, high] as [number, number] }
 }
 function comparison([chiSquare, df, p]: number[]) {
   return { chiSquare, df, p }
@@ -292,10 +319,19 @@ export function cfa<T extends { [K in keyof T]: Observation[string] }>(
 /**
  * Fit a path model for observed variables or a structural equation model with latent variables.
  * In `equations`, list the predictors for each outcome. `paths` gives regression coefficients
- * and `effects` gives indirect and total effects.
+ * and `effects` gives indirect and total effects. With `equalPaths`, these describe the constrained
+ * fit. `differences` and block Wald tests use the free model. `likelihoodRatio` compares the two.
+ * Standardized estimates and intervals account for variation in model-implied standard deviations.
+ * WLSMV uses Theta with ordered outcomes or multiple groups and Delta otherwise. Multigroup
+ * WLSMV assumes equal indicator loadings and thresholds, with marker loadings fixed to one.
+ * Its `likelihoodRatio` field reports the Satorra (2000) adjusted difference test.
  *
  * 拟合观测变量路径模型或含潜变量的结构方程模型。
  * 在 `equations` 中为每个因变量列出预测变量。`paths` 给出回归系数，`effects` 给出间接效应和总效应。
+ * 使用 `equalPaths` 时，这些结果来自约束模型，`differences` 与各区块 Wald 检验使用自由模型，
+ * `likelihoodRatio` 比较这两个模型。标准化估计的区间计入模型隐含标准差的抽样变异。
+ * WLSMV 在有序因变量或多组模型下采用 Theta 参数化，其余情况用 Delta。多组 WLSMV 假定
+ * 题项载荷和阈值跨组相等，标记题载荷固定为 1。`likelihoodRatio` 给出 Satorra（2000）校正差异检验。
  */
 export function sem<T extends { [K in keyof T]: Observation[string] }>(
   rows: readonly T[],
@@ -319,6 +355,9 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     group,
     seed,
     B: bootstrap,
+    orderedOutcomes: options.orderedOutcomes,
+    equalPaths: options.equalPaths,
+    indirectContrasts: options.indirectContrasts,
     factors: factorList(factors),
     equations: Object.entries(equations).map(([outcome, predictors]) => ({
       outcome,
@@ -327,6 +366,14 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     covariances: covariances?.map((pair) => [...pair]),
   })
   const result = latentModel(input, onProgress)
+  function contrast([g, i, h, j]: number[]) {
+    return {
+      firstGroup: groupLabels[g - 1],
+      first: effects[i - 1].nodes,
+      secondGroup: groupLabels[h - 1],
+      second: effects[j - 1].nodes,
+    }
+  }
   // Bootstraps index regression paths first, followed by derived effects.
   const terms = [
     ...edges.map(({ from, to }) => ({ kind: 'path' as const, nodes: [from, to] })),
@@ -336,18 +383,35 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     ...observations(groupLabels, result.n),
     estimator,
     fit: fitStatistics(result.fit),
-    paths: result.paths.map(([g, i, ...values]) => ({
+    paths: result.paths.map(([g, i, ...values], k) => ({
       group: groupLabels[g - 1],
       ...edges[i - 1],
       ...estimate(values),
       standardized: values[6],
+      ...standardizedInterval(result.standardizedPaths[k]),
     })),
-    effects: result.effects.map(([g, i, ...values]) => ({
+    effects: result.effects.map(([g, i, ...values], k) => ({
       group: groupLabels[g - 1],
       kind: effects[i - 1].kind,
       nodes: effects[i - 1].nodes,
       ...estimate(values),
       standardized: values[6],
+      ...standardizedInterval(result.standardizedEffects[k]),
+    })),
+    contrasts: result.contrasts.map((row) => ({
+      ...contrast(row),
+      ...estimate(row.slice(4)),
+      standardized: row[10],
+      ...standardizedInterval(row.slice(11)),
+    })),
+    pathTests: result.pathTests.map(({ differences, ...test }) => ({
+      ...test,
+      differences: differences.map(([g, i, h, j, ...values]) => ({
+        group: groupLabels[g - 1],
+        ...edges[i - 1],
+        reference: { group: groupLabels[h - 1], ...edges[j - 1] },
+        ...estimate(values),
+      })),
     })),
     loadings: result.loadings.map(([g, a, b, value, se, z, p, standardized]) => ({
       group: groupLabels[g - 1],
@@ -378,6 +442,11 @@ export function sem<T extends { [K in keyof T]: Observation[string] }>(
     likelihoodRatio: comparison(result.lrt),
     bootstrap: result.boot && {
       used: result.boot.used,
+      contrasts: result.boot.contrasts.map(([se, low, high], i) => ({
+        ...contrast(result.contrasts[i]),
+        se,
+        ci: [low, high] as [number, number],
+      })),
       effects: result.boot.rows.map(([g, i, se, low, high]) => ({
         group: groupLabels[g - 1],
         ...terms[i - 1],

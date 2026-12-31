@@ -1,16 +1,16 @@
 import { tx } from '../../locale.ts'
-import { z2p } from '../distribution/z.ts'
-import { matrix, quad, type Matrix } from '../matrix.ts'
+import type { Matrix } from '../matrix.ts'
 import { products } from './bootstrap.ts'
 import type { Data, Moments, SemInput } from './data.ts'
 import { blocks, estimate, type Parameter } from './model.ts'
 import type { ModelFit } from './normal.ts'
+import {
+  confidence,
+  indirectDifferences,
+  pathGradients,
+  type EffectGradient,
+} from './pathInference.ts'
 
-function confidence(value: number, se: number) {
-  const z = se > 0 ? value / se : NaN
-  const w = 1.959963984540054 * se
-  return [value, se, z, Number.isFinite(z) ? 2 * z2p(-Math.abs(z)) : NaN, value - w, value + w]
-}
 export function coefficients(fit: ModelFit, { scale, p }: Data, cfa: boolean) {
   const loadings: Matrix = [],
     covariances: Matrix = []
@@ -127,40 +127,37 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
   const paths: Matrix = [],
     effects: Matrix = [],
     r2: Matrix = [],
-    diff: Matrix = []
+    standardizedPaths: Matrix = [],
+    standardizedEffects: Matrix = [],
+    gradients: EffectGradient[] = []
   const multiplier = ({ i, j }: Parameter) => scale[i] / scale[j]
   const value = (a: Parameter) => fit.x[a.id] * multiplier(a)
-  const covariance = (a: Parameter, b: Parameter) =>
-    vcov[a.id][b.id] * multiplier(a) * multiplier(b)
   for (const [g, group] of fit.model.groups.entries()) {
     const { cov, residual } = fit.fits[g],
       terms = group.paths
     const b = terms.map(value),
-      v = matrix(b.length, b.length, (i, j) => covariance(terms[i], terms[j]))
+      uncertainty = pathGradients(fit, g, data)
     const beta = terms.map(({ i, j, id }) => fit.x[id] * Math.sqrt(cov[j][j] / cov[i][i]))
     for (const [k, t] of terms.entries()) {
-      if (!(v[k][k] > 0 && Number.isFinite(v[k][k])))
+      const variance = vcov[t.id][t.id] * multiplier(t) * multiplier(t)
+      if (!(variance > 0 && Number.isFinite(variance)))
         throw new Error(
           tx(
             '路径参数协方差异常，请检查模型识别和残差相关',
             'Invalid path covariance. Check identification and residual correlations',
           ),
         )
-      paths.push([g + 1, k + 1, ...confidence(b[k], Math.sqrt(v[k][k])), beta[k]])
-      if (g) {
-        const ref = fit.model.groups[0].paths[k]
-        const se = Math.sqrt(Math.max(0, v[k][k] + covariance(ref, ref) - 2 * covariance(t, ref)))
-        diff.push([g + 1, k + 1, ...confidence(b[k] - value(ref), se)])
-      }
+      paths.push([g + 1, k + 1, ...confidence(b[k], Math.sqrt(variance)), beta[k]])
+      standardizedPaths.push(uncertainty.inference(t.j, t.i, beta[k], t.id))
     }
     const raw = products(input.effects, b),
       std = products(input.effects, beta)
     for (const [k, contributions] of input.effects.entries()) {
-      const gradient = b.map(() => 0)
-      for (const term of contributions)
-        for (const i of term) gradient[i] += term.reduce((s, j) => (i === j ? s : s * b[j]), 1)
-      const se = Math.sqrt(Math.max(0, quad(gradient, v)))
-      effects.push([g + 1, k + 1, ...confidence(raw[k], se), std[k]])
+      const gradient = uncertainty.effect(contributions, b, std[k])
+      if (input.indirectContrasts?.length)
+        gradients.push({ raw: uncertainty.raw.slice(), std: uncertainty.std.slice() })
+      standardizedEffects.push(gradient.interval)
+      effects.push([g + 1, k + 1, ...confidence(raw[k], gradient.error), std[k]])
     }
     const outcomes = new Set(terms.map((t) => t.i))
     for (let i = 0; i < cov.length; i++)
@@ -187,11 +184,24 @@ export function pathResults(input: SemInput, fit: ModelFit, data: Data) {
      */
     r2,
     /**
-     * Each row gives the group, path, coefficient difference from the first group, standard error,
-     * z, p and 95% confidence limits.
+     * Standard error and 95% confidence limits for each standardized path, in path row order.
      *
-     * 每行依次给出组别、路径、相对首组的系数差、标准误、z 值、p 值和 95% 置信区间上下限。
+     * 标准化路径系数的标准误及 95% 置信区间上下限，与 paths 逐行对应。
      */
-    diff,
+    standardizedPaths,
+    /**
+     * Standard error and 95% confidence limits for each standardized effect, in effect row order.
+     *
+     * 标准化效应的标准误及 95% 置信区间上下限，与 effects 逐行对应。
+     */
+    standardizedEffects,
+    /**
+     * Group and effect indices for each route, raw difference, standard error, z, p and 95% limits,
+     * standardized difference, standard error and 95% limits. Indices start at one.
+     *
+     * 两条路径各自的组别与效应编号、非标准化差值、标准误、z 值、p 值及 95% 置信区间上下限、
+     * 标准化差值、标准误及 95% 置信区间上下限。编号从 1 开始。
+     */
+    contrasts: indirectDifferences(input, effects, gradients, vcov),
   }
 }

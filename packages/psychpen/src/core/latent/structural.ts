@@ -9,6 +9,14 @@ import type { Edge } from './data.ts'
  */
 export interface StructuralOptions {
   /**
+   * Observed outcomes with 2–8 ordered categories for WLSMV. Use the same categories across
+   * groups. Regressions use a continuous latent response with unit residual variance.
+   *
+   * WLSMV 下有 2 至 8 个有序类别的观测因变量，各组须使用相同类别。
+   * 回归采用残差方差固定为 1 的连续潜在反应。
+   */
+  orderedOutcomes?: readonly string[]
+  /**
    * Latent variables and their indicators. Omit for observed-variable path analysis.
    *
    * 潜变量及其测量指标。仅含观测变量的路径分析可省略此项。
@@ -54,9 +62,51 @@ export interface StructuralOptions {
    */
   covariances?: string[][]
   /**
-   * WLSMV requires ordinal indicators in a single group. Use ML or MLR for multiple groups.
+   * Constrain the unstandardized paths in each block to one coefficient. Each tuple specifies
+   * predictor, outcome and optionally group label. Omit the label for all groups.
+   * Use each group-specific path in at most one block, once.
    *
-   * WLSMV 要求单组模型且含有序指标。多组模型用 ML 或 MLR。
+   * 每个区块内的非标准化路径系数设为相等。每项依次列出预测变量、因变量和可选的组别标签。
+   * 省略组别表示所有组。每组的每条路径最多指定一次。
+   */
+  equalPaths?: readonly (readonly (readonly [from: string, to: string, group?: string])[])[]
+  /**
+   * Subtract two specific indirect effects with the same endpoints. List all nodes in order.
+   * Supply both group labels for a selected comparison or neither for one contrast per group.
+   *
+   * 两条起终点相同的特定间接效应之差。按顺序列出全部节点。
+   * 同时指定两个组别标签可选择比较对象，均省略则在每组内分别比较。
+   */
+  indirectContrasts?: readonly {
+    /**
+     * Route of the first indirect effect.
+     *
+     * 第一个间接效应的路径。
+     */
+    first: readonly string[]
+    /**
+     * Route of the effect to subtract.
+     *
+     * 要减去的间接效应的路径。
+     */
+    second: readonly string[]
+    /**
+     * Group label for the first route.
+     *
+     * 第一条路径的组别标签。
+     */
+    firstGroup?: string
+    /**
+     * Group label for the second route.
+     *
+     * 第二条路径的组别标签。
+     */
+    secondGroup?: string
+  }[]
+  /**
+   * WLSMV requires ordered indicators or outcomes and listwise deletion.
+   *
+   * WLSMV 要求有序指标或有序因变量，并采用整行删除。
    */
   estimator: 'ML' | 'MLR' | 'WLSMV'
   /**
@@ -122,10 +172,11 @@ type Effect = {
  */
 export function structuralModel({
   factors = [],
+  orderedOutcomes = [],
   equations,
   covariances = [],
   group,
-}: Pick<StructuralOptions, 'factors' | 'equations' | 'covariances' | 'group'>) {
+}: Pick<StructuralOptions, 'factors' | 'orderedOutcomes' | 'equations' | 'covariances' | 'group'>) {
   if (!equations?.length || equations.some((eq) => !eq?.outcome || !eq.predictors?.length))
     throw new Error(
       tx(
@@ -170,7 +221,22 @@ export function structuralModel({
         'Use the latent variable in place of its indicators in structural equations.',
       ),
     )
-  const observed = [...items, ...nodes.filter((v) => !latent.includes(v))]
+  if (
+    !Array.isArray(orderedOutcomes) ||
+    new Set(orderedOutcomes).size !== orderedOutcomes.length ||
+    orderedOutcomes.some((v) => !outcomes.includes(v) || latent.includes(v))
+  )
+    throw new Error(
+      tx(
+        '有序因变量须为结构方程中的观测因变量，且不得重复',
+        'List each ordered outcome once and use only observed outcomes of structural equations.',
+      ),
+    )
+  const observed = [
+    ...items,
+    ...orderedOutcomes,
+    ...nodes.filter((v) => !latent.includes(v) && !orderedOutcomes.includes(v)),
+  ]
   const names = [...observed, ...latent]
   uniqueVariables(group ? [...names, group] : names)
   const id = (name: string) => names.indexOf(name) + 1
@@ -253,6 +319,7 @@ export function structuralModel({
     edges,
     effects,
     params: {
+      ...(orderedOutcomes.length ? { nOrderedOutcomes: orderedOutcomes.length } : {}),
       sizes: factors.map((f) => f.items.length),
       paths: edges.map((e): Edge => [id(e.to) - 1, id(e.from) - 1]),
       covariances: [

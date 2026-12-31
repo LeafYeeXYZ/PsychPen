@@ -6,6 +6,8 @@ import { standardize, type CfaInput, type SemInput, type LatentInput } from './d
 import { likelihoodDifference } from './measures.ts'
 import { fitNormal, normalContext, type ModelFit } from './normal.ts'
 import { meanPairs } from './partial.ts'
+import { pathComparisons } from './pathInference.ts'
+import { alignPathScales } from './pathOptions.ts'
 import { coefficients, meanDifferences, measurementQuality, pathResults } from './results.ts'
 import { fitOrdinal, ordinalContext, ordinalDifference } from './weighted.ts'
 
@@ -22,6 +24,7 @@ type Result<T> = T extends Plan<infer R> ? R : never
 type Fit = ReturnType<typeof fitNormal> | ReturnType<typeof fitOrdinal>
 function* prepare(input: LatentInput) {
   const data = standardize(input)
+  if (input.kind === 'sem') alignPathScales(input, data)
   if (input.estimator === 'WLSMV') {
     const ctx = yield* ordinalContext(data)
     return {
@@ -199,7 +202,15 @@ function* sem(input: SemInput, progress: Progress) {
   const result = pathResults(input, target, data)
   const measurement = coefficients(target, data, false)
   let lrt: number[] | undefined
-  if (samples.length > 1) {
+  let free: Fit | undefined = target
+  if (input.equalPaths?.length) {
+    progress(tx('检验指定的路径约束', 'Testing the specified path constraints'))
+    free = optional(() => fit({ ...input, equalPaths: undefined }))
+    if (free?.proper) {
+      const baseline = free
+      lrt = optional(() => comparison(baseline, target))
+    } else free = undefined
+  } else if (samples.length > 1) {
     progress(tx('检验组间路径差异', 'Testing path differences across groups'))
     const equal = optional(() => fit(input, 1))
     if (equal?.proper) lrt = optional(() => comparison(target, equal))
@@ -220,10 +231,13 @@ function* sem(input: SemInput, progress: Progress) {
     fit: target.stats,
     ...measurement,
     ...result,
+    ...pathComparisons(input, free, data),
     /**
-     * Joint test of equal paths across groups as Δχ², Δdf and p. Unavailable values are `NaN`.
+     * Joint test against free paths as Δχ², Δdf and p, for the specified blocks or by default
+     * all paths across groups. Unavailable values are `NaN`.
      *
-     * 各组路径系数相等的联合检验结果，依次为 Δχ²、Δdf 和 p 值。无法计算的值为 `NaN`。
+     * 将指定约束与自由路径模型比较，默认检验全部路径跨组相等。依次为 Δχ²、Δdf 和 p 值。
+     * 无法计算的值为 `NaN`。
      */
     lrt: lrt ?? [NaN, NaN, NaN],
     /**

@@ -128,6 +128,12 @@ export interface CfaInput extends ModelInput {
  */
 export interface SemInput extends ModelInput {
   /**
+   * Number of ordered outcome columns immediately after the indicators. Defaults to zero.
+   *
+   * 紧随测量指标的有序因变量列数，默认为零。
+   */
+  nOrderedOutcomes?: number
+  /**
    * Select structural equation modeling or observed-variable path analysis.
    *
    * 指定结构方程模型或观测变量路径分析。
@@ -151,6 +157,18 @@ export interface SemInput extends ModelInput {
    * 每个效应是若干路径系数乘积之和。每个乘积列出对应路径在 `paths` 中从 0 开始的索引。
    */
   effects: number[][][]
+  /**
+   * Blocks of equal coefficients as zero-based [group, path] pairs.
+   *
+   * 每个区块中的系数设为相等，每项依次给出从 0 开始的组别和路径索引。
+   */
+  equalPaths?: Edge[][]
+  /**
+   * Pairs of indirect effects to subtract. Each effect uses zero-based [group, effect] indices.
+   *
+   * 需相减的间接效应对。每项依次给出从 0 开始的组别和效应索引。
+   */
+  indirectContrasts?: [Edge, Edge][]
   /**
    * Number of bootstrap samples for ML, or 0 to skip resampling.
    *
@@ -193,9 +211,28 @@ export function checkParameters(k: number) {
  *
  * 对各组的连续变量使用统一的标准化尺度，以保留组间相等约束。
  */
-export function standardize({ groups, sizes, estimator }: ModelInput) {
+export function standardize(input: LatentInput) {
+  const { groups, sizes, estimator } = input
   const p = groups[0].length
-  const ordinal = estimator === 'WLSMV' ? sizes.reduce((s, v) => s + v, 0) : 0
+  const items = sizes.reduce((s, v) => s + v, 0)
+  const outcomes = input.kind === 'sem' ? (input.nOrderedOutcomes ?? 0) : 0
+  const ordinal = estimator === 'WLSMV' ? items + outcomes : 0
+  if (
+    !Number.isInteger(outcomes) ||
+    outcomes < 0 ||
+    (outcomes > 0 && estimator !== 'WLSMV') ||
+    (estimator === 'WLSMV' && (!ordinal || ordinal > p || input.fiml)) ||
+    (input.kind === 'sem' &&
+      Array.from({ length: outcomes }, (_, i) => items + i).some(
+        (i) => !input.paths.some(([to]) => to === i),
+      ))
+  )
+    throw new Error(
+      tx(
+        '请核对 WLSMV 的有序指标、有序因变量列和整行删除设置',
+        'Check the WLSMV indicators, ordered outcome columns and listwise deletion.',
+      ),
+    )
   // Each group needs at least one threshold per ordinal item and two moments per continuous variable.
   checkParameters((2 * p - ordinal) * groups.length)
   const center = Array<number>(p).fill(0),

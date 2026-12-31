@@ -3,7 +3,7 @@ import { quantile, std } from '../base.ts'
 import { dot, spd, type Matrix } from '../matrix.ts'
 import { rowSampler } from '../mediation/sample.ts'
 import { resample } from '../parallel/resample.ts'
-import { moments, type Data, type SemInput } from './data.ts'
+import { moments, type Data, type Edge, type SemInput } from './data.ts'
 import { sequence } from './model.ts'
 import { estimateNormal, type ModelFit } from './normal.ts'
 import type { OrdinalSample } from './ordinalSample.ts'
@@ -93,6 +93,11 @@ export function semTask({ groups, n, paths, effects, scale, refit }: SemJob) {
   return { evaluate, width: groups.length * (paths.length + effects.length) }
 }
 
+function interval(x: Float64Array) {
+  x.sort()
+  return [std(x), quantile(x, 0.025, true), quantile(x, 0.975, true)]
+}
+
 export function* bootstrap(
   input: SemInput,
   data: Data,
@@ -104,6 +109,7 @@ export function* bootstrap(
   const { data: groups, n } = data
   const endogenous = new Set(paths.map(([i]) => i))
   const simple =
+    !input.equalPaths?.length &&
     !input.sizes.length &&
     input.covariances.every(([i]) => !endogenous.has(i)) &&
     samples.every((s) => 'missing' in s && !s.missing)
@@ -137,18 +143,20 @@ export function* bootstrap(
   }
   report(0)
   const { used } = yield* resample(job, evaluate, sample, out, B, (_, attempts) => report(attempts))
+  // Subtract before sorting so both routes come from the same bootstrap fit.
+  const draws = ([g, k]: Edge) => out[g * count + paths.length + k].subarray(0, used)
+  const contrasts =
+    used >= 0.9 * B
+      ? (input.indirectContrasts ?? []).map(([a, b]) => {
+          const other = draws(b)
+          return interval(draws(a).map((v, i) => v - other[i]))
+        })
+      : []
   const rows =
     used >= 0.9 * B
       ? out.map((buf, i) => {
           const x = buf.subarray(0, used)
-          x.sort()
-          return [
-            1 + Math.floor(i / count),
-            1 + (i % count),
-            std(x),
-            quantile(x, 0.025, true),
-            quantile(x, 0.975, true),
-          ]
+          return [1 + Math.floor(i / count), 1 + (i % count), ...interval(x)]
         })
       : []
   return {
@@ -166,5 +174,11 @@ export function* bootstrap(
      * 有效样本数不足重抽样次数的 90% 时返回空数组。
      */
     rows,
+    /**
+     * Standard error and percentile limits in indirect contrast order, with the same 90% rule.
+     *
+     * 各间接效应对比的标准误和百分位区间上下限，同样要求至少 90% 的样本有效。
+     */
+    contrasts,
   }
 }
