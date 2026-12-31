@@ -261,7 +261,6 @@ export function* validity(
   fit: SemFit,
   progress?: (message: string) => void,
 ): Plan<MeasurementValidity | undefined> {
-  validateResampling(options)
   if (options.bootstrap && !Array.isArray(data))
     throw new RangeError(
       tx('重抽样需要原始记录', 'Bootstrap intervals require individual observations.'),
