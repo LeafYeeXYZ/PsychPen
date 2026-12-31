@@ -36,25 +36,4 @@ const { mean, sd } = describe([72, 78, 84])
 console.log(mean, sd)
 ```
 
-用 `bootstrap` 估计均值或自定义统计量的置信区间。默认重抽样 1,000 次，计算 95% 百分位区间。下面用 5,000 次重抽样计算平均变化量的 BCa 区间。每行是一人的两次测量，重抽样时保留配对关系。
-
-```js
-import { bootstrap, mean } from 'psychpen'
-
-const pairs = [
-  [12, 15],
-  [11, 10],
-  [8, 12],
-  [9, 11],
-  [14, 15],
-  [10, 16],
-]
-const { estimate, se, bias, ci } = bootstrap(
-  pairs,
-  (sample) => mean(sample.map(([before, after]) => after - before)),
-  { samples: 5000, confidence: 0.95, method: 'bca', seed: 2026 },
-)
-console.log(estimate, se, bias, ci)
-```
-
 常用函数可直接从 [`psychpen`](https://psychpen.leaf.place/docs/zh-CN/api/modules/psychpen/) 导入。各模块的导入路径、参数和返回值见 [API 参考](api.md)。
