@@ -1,6 +1,24 @@
+import { logitKernel } from '../kernels.ts'
 import type { Checkpoint } from '../qr.ts'
+import { wasm } from '../wasm.ts'
 import { coefficientTest, design, likelihood, sigmoid, unstable } from './logitBase.ts'
 import { contrast, newton, type Evaluation } from './newton.ts'
+
+// The ordinal model updates one predictor block, multinomial models update all category pairs.
+function workspace(n: number, p: number, d: number, k = 0) {
+  if ((!k && p < 5) || n * (k ? d : p) ** 2 < 100_000) return
+  const w = wasm(logitKernel, (d * d + p + k) * 8, 'logitOuter')
+  if (!w) return
+  const info = new Float64Array(w.memory.buffer, w.base, d * d)
+  const x = new Float64Array(w.memory.buffer, w.base + info.byteLength, p)
+  const prob = new Float64Array(w.memory.buffer, x.byteOffset + x.byteLength, k)
+  return {
+    info,
+    x,
+    prob,
+    add: (weight = 0) => w.logitOuter(w.base, x.byteOffset, prob.byteOffset, p, d, k, weight),
+  }
+}
 
 // Each wxxᵀ block is symmetric, so only its lower triangle needs updating.
 function outer(info: Float64Array, d: number, j: number, k: number, x: Float64Array, w: number) {
@@ -14,8 +32,9 @@ function outer(info: Float64Array, d: number, j: number, k: number, x: Float64Ar
 async function ordinal(y: number[], columns: Float64Array[], counts: number[], pause: Checkpoint) {
   const p = columns.length,
     d = p + counts.length - 1
+  const work = workspace(y.length, p, d)
   const initial = new Float64Array(d),
-    x = new Float64Array(p)
+    x = work?.x ?? new Float64Array(p)
   let cumulative = 0
   for (let j = 0; j < counts.length - 1; j++) {
     cumulative += counts[j]
@@ -84,11 +103,13 @@ async function ordinal(y: number[], columns: Float64Array[], counts: number[], p
           if (h < d) info[h * d + j] -= high * x[j]
           if (l >= p) info[l * d + j] -= low * x[j]
         }
-        outer(info, d, 0, 0, x, high + low)
+        if (work) work.add(high + low)
+        else outer(info, d, 0, 0, x, high + low)
       }
       return loss
     },
     pause,
+    work?.info,
   )
   // Each category probability is monotone or unimodal in eta, so its minimum is at an endpoint.
   for (const eta of [etaMin, etaMax]) {
@@ -110,9 +131,10 @@ async function multinomial(
   const p = columns.length + 1,
     k = counts.length - 1,
     d = p * k
+  const work = workspace(y.length, p, d, k)
   const initial = new Float64Array(d),
-    x = new Float64Array(p),
-    prob = new Float64Array(k)
+    x = work?.x ?? new Float64Array(p),
+    prob = work?.prob ?? new Float64Array(k)
   x[0] = 1
   for (let j = 0; j < k; j++) initial[j * p] = Math.log(counts[j + 1] / counts[0])
   const batch = Math.max(1, Math.min(1024, Math.floor(3e5 / (d * d))))
@@ -152,10 +174,13 @@ async function multinomial(
           minimum = Math.min(minimum, prob[j])
           const residual = Number(observed === j) - prob[j]
           for (let r = 0; r < p; r++) score[j * p + r] += x[r] * residual
-          for (let h = 0; h <= j; h++) {
-            outer(info, d, j * p, h * p, x, prob[j] * (Number(j === h) - prob[h]))
+          if (!work) {
+            for (let h = 0; h <= j; h++) {
+              outer(info, d, j * p, h * p, x, prob[j] * (Number(j === h) - prob[h]))
+            }
           }
         }
+        work?.add()
       }
       // Cholesky needs complete off-diagonal blocks below the main diagonal.
       for (let j = 1; j < k; j++)
@@ -167,6 +192,7 @@ async function multinomial(
       return loss
     },
     pause,
+    work?.info,
   )
   if (!(minimum >= 1e-12)) throw new Error(unstable())
   return fit

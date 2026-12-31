@@ -48,10 +48,10 @@ export async function newton(
   initial: Float64Array,
   evaluate: (fit: Evaluation) => Promise<number>,
   pause: Checkpoint,
+  info: Float64Array = new Float64Array(initial.length ** 2),
 ) {
   const d = initial.length
-  const info = new Float64Array(d * d),
-    score = new Float64Array(d)
+  const score = new Float64Array(d)
   const at = (b: Float64Array) => {
     score.fill(0)
     info.fill(0)

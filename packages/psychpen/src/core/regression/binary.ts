@@ -1,4 +1,6 @@
+import { logitKernel } from '../kernels.ts'
 import { product, project, solveUpper, type Checkpoint } from '../qr.ts'
+import { wasm } from '../wasm.ts'
 import { coefficientTest, design, likelihood, rankError, sigmoid, unstable } from './logitBase.ts'
 
 // Use XᵀWX = RᵀR to recover the weighted QR solution. Near collinearity,
@@ -8,12 +10,13 @@ function factorColumn(
   factor: Float64Array[],
   rhs: Float64Array,
   j: number,
+  dots?: Float64Array,
 ) {
   const x = matrix[j],
     out = factor[j]
-  let value = product(x, matrix[factor.length], 0)
+  let value = dots ? dots[0] : product(x, matrix[factor.length], 0)
   for (let k = 0; k <= j; k++) {
-    const dot = product(x, matrix[k], 0)
+    const dot = dots ? dots[k + 1] : product(x, matrix[k], 0)
     let residual = dot
     for (let i = 0; i < k; i++) residual -= out[i] * factor[k][i]
     if (j === k) {
@@ -50,7 +53,17 @@ export async function binaryLogit(
   const p = predictors.length + 1
   const { columns, offsets, scales } = await design(predictors, pause)
   const events = y.reduce((s, v) => s + v, 0)
-  const matrix = Array.from({ length: p + 1 }, () => new Float64Array(n))
+  // The response precedes the weighted columns so each batch includes its right-hand side.
+  const w =
+    p >= 4 && n * p * p >= 100_000
+      ? wasm(logitKernel, (n + 1) * (p + 1) * 8, 'logitProducts')
+      : undefined
+  const matrix = Array.from({ length: p + 1 }, (_, j) =>
+    w
+      ? new Float64Array(w.memory.buffer, w.base + (j === p ? 0 : j + 1) * n * 8, n)
+      : new Float64Array(n),
+  )
+  const dots = w && new Float64Array(w.memory.buffer, w.base + n * (p + 1) * 8, p + 1)
   const response = matrix[p]
   const factor = Array.from({ length: p }, () => new Float64Array(p))
   const rhs = new Float64Array(p)
@@ -71,7 +84,10 @@ export async function binaryLogit(
           out = matrix[j]
         for (let i = 0; i < n; i++) out[i] = weights[i] * x[i]
       }
-      useQR ||= !factorColumn(matrix, factor, rhs, j)
+      if (!useQR) {
+        if (w && dots) w.logitProducts(w.base, dots.byteOffset, n, j)
+        useQR = !factorColumn(matrix, factor, rhs, j, dots)
+      }
     }
     if (useQR && !(await project(matrix, p, pause)))
       throw new Error(step ? unstable() : rankError())
