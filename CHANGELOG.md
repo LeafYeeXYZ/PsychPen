@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.33.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.32.0...v3.33.0) - 2027-01-01
+
+### Changed
+
+- Replaced automatic analysis history with a statistical report. Select **Add to report** to keep a result or plot. Reorder items and export to Word or Markdown. PsychPen imports valid records for the current dataset into the report on first use.
+- Reports now use three decimal places. You can still copy supported tables at full precision.
+- Separated performance benchmarks from numerical accuracy checks. The bilingual API reference now draws directly from source comments and includes parameter descriptions.
+
+### Fixed
+
+- Restored the last statistical result and its settings when returning from another page, including after opening a histogram.
+- Kept the workspace visible while switching pages or statistical methods.
+
 ## [3.32.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.31.0...v3.32.0) - 2026-12-31
 
 ### Added
