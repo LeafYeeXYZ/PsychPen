@@ -297,6 +297,9 @@ main:focus {
 .outline a[aria-current] {
   border-color: currentColor;
 }
+.outline .subsection {
+  padding-left: 1.55rem;
+}
 h1 {
   margin-bottom: 0.65em;
 }
@@ -332,6 +335,14 @@ article li + li {
 }
 article a {
   overflow-wrap: anywhere;
+}
+article p:has(> a:first-child[href*='/api/functions/']) {
+  font-size: 0.88rem;
+  color: var(--sub);
+}
+article summary {
+  color: var(--active);
+  font-weight: 600;
 }
 article img {
   margin-inline: auto;

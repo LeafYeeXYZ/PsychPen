@@ -1,12 +1,12 @@
 # 性能
 
-在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**。
+在 Apple M3 上预热后，PsychPen 在 22 个公开数据集的 **96 组测试中均快于 R 和 webR**，中位加速分别为 **20.3×** 和 **124×**。
 
-[前 94 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/big5-benchmarks.csv) · [数据与模型](#数据与模型) · [复核方法](#复核方法) · [计算精度](accuracy.md)
+计时包括模型拟合和结果提取，排除启动、加载包、读取文件、预先分组和制表、向 webR 传输数据及生成报告。数值误差见[计算精度](accuracy.md)。
 
 ## 计算速度
 
-以 R 预热后的单次耗时中位数衡量计算负载。将 96 组测试按耗时从长到短分为高、中、低三档，每档 32 组。R 和 webR 共用这一分组。每组的加速倍数为 R 或 webR 的耗时中位数除以 PsychPen 的耗时中位数。各档和总体分别取所含测试的加速倍数中位数。
+每组的加速倍数为 R 或 webR 的单次耗时中位数除以 PsychPen 的单次耗时中位数。按 R 的耗时将 96 组测试等分为高、中、低三档，分别取各档及总体的加速倍数中位数。
 
 | 计算负载 | 测试组数 | 相对 R 的中位加速 | 相对 webR 的中位加速 |
 | -------- | -------: | ----------------: | -------------------: |
@@ -15,13 +15,18 @@
 | 低       |       32 |             15.4× |                 111× |
 | 总体     |       96 |             20.3× |                 124× |
 
-下图比较 8 种统计分析预热后的单次耗时中位数。每组都以 PsychPen 为 1 倍，与 R 和 webR 对照。每组单独设定刻度，柱子越短，计算越快。
+下图以 PsychPen 的单次耗时中位数为 1 倍，各行刻度独立。
 
 [![八组统计分析的单次耗时与相对 PsychPen 的耗时倍数](../../../../readme/performance.svg)](../../../../readme/performance.svg)
 
 ## 全部结果
 
-N 为有效样本量。加速倍数为 R 或 webR 的耗时除以 PsychPen 的耗时。
+[前 94 组耗时](../../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 耗时](../../../psychpen/benchmarks/results/big5-benchmarks.csv)
+
+<details>
+<summary>按统计方法和数据集查看 96 组加速倍数</summary>
+
+N 为各项分析的有效样本量。
 
 | 方法 · 数据集                          |      N | 相对 R | 相对 webR |
 | -------------------------------------- | -----: | -----: | --------: |
@@ -122,6 +127,8 @@ N 为有效样本量。加速倍数为 R 或 webR 的耗时除以 PsychPen 的�
 | 有序题 CFA（WLSMV） · BIG5             | 19,718 |  16.2× |     30.3× |
 | 潜在剖面分析 · BIG5                    | 19,718 |   4.2× |     9.85× |
 
+</details>
+
 ## 数据与模型
 
 各引擎按相同的行序读取同一份双精度数据。除全信息最大似然法（FIML）外，按所选变量保留完整记录。配对测量按被试编号对齐。
@@ -149,7 +156,10 @@ N 为有效样本量。加速倍数为 R 或 webR 的耗时除以 PsychPen 的�
 ### 认知与临床研究
 
 - [heplots · AddHealth](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/AddHealth.html) 比较七至十二年级学生情绪低落和难以放松的频率，多元检验取 Pillai 迹。
-- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) 按诊断组比较加工速度。单样本 Z 检验的假设均值为 20，总体标准差为 10，两组 Z 检验的总体标准差为 10 和 12。假设方差为 100，假设方差比为 1。Mood 检验按三组的合并中位数划分，相等值归入下方。双样本 KS 检验比较对照组和合并患者组。扩展描述统计包含加工速度的第 90 百分位数和 40 分的百分等级，Kendall τ-b 检验加工速度与注意的关联。点二列相关使用加工速度和男性指示变量。精确二项检验比较男性比例与假设值 0.6。两组检验和 ROC 曲线将两个患者组合并，对照组编码为 1。Logistic 回归以速度和年龄为预测变量。中介及路径分析依次使用速度、注意和记忆，言语成绩作为第二个中介或调节变量。潜在剖面分析使用这四个标准化指标，拟合两类等方差、类内协方差为零的模型，各用 5 个起点。
+- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) 按诊断分组。两组检验和 ROC 分析合并两个患者组，对照组编码为 1。
+  - **加工速度**取第 90 百分位数和 40 分的百分等级。单样本 Z 检验的假设均值为 20，总体标准差为 10。两组 Z 检验的总体标准差为 10 和 12。假设方差为 100，假设方差比为 1。
+  - **分布与关联**使用三组合并中位数做 Mood 检验，并列值归入下方。双样本 KS 检验比较对照组和合并患者组。加工速度与注意力计算 Kendall τ-b，与男性指示变量计算点二列相关。精确二项检验的假设男性比例为 0.6。
+  - **回归与潜变量模型**中，Logistic 回归用加工速度和年龄预测诊断组别。中介与路径模型依次使用加工速度、注意力和记忆，言语成绩作为第二个中介或调节变量。潜在剖面分析用这四个标准化指标，拟合两类等方差、类内协方差为零的模型，各用 5 个起点。
 - [MASS · anorexia](https://vincentarelbundock.github.io/Rdatasets/doc/MASS/anorexia.html) 比较三个治疗组的前后测体重。协方差分析以基线体重为协变量。
 - [HSAUR · schizophrenia2](https://vincentarelbundock.github.io/Rdatasets/doc/HSAUR/schizophrenia2.html) 取 44 人中基线和第 10 个月均记录思维障碍状态的 38 人，核对 McNemar 检验和 Cohen’s κ。
 
@@ -170,15 +180,17 @@ Apple M3，macOS 27.3.1，arm64。webR 0.6.1 在 Node.js 26.15.1 中运行。Psy
 
 首次调用可能复用先前加载的函数。webR 的时钟精度约为 1 毫秒，短时计算请参考多轮结果。
 
-计时包括拟合和提取结果，排除启动、加载包、读文件、预先分组和制表、向 webR 传输数据及生成报告。函数附带的诊断和返回内容有别。R 和 webR 共用[前 94 组](../../../psychpen/benchmarks/run.R)和 [BIG5](../../../psychpen/benchmarks/big5.R) 的模型代码。webR 只参与计时。
+R 和 webR 共用[前 94 组](../../../psychpen/benchmarks/run.R)和 [BIG5](../../../psychpen/benchmarks/big5.R) 的模型代码。各引擎附带的诊断和返回内容有所不同。webR 仅参与计时。
 
 ### 统计设置
 
-检验默认双侧，区间为 95%。配对 t 检验的功效计入两侧拒绝域。双因素和多因素组间方差分析采用和为零的对比与 III 型检验。平行中介和调节中介按行有放回抽样 100 次，种子为 2026，用于核对重抽样序列与区间端点。简单中介和路径分析不重抽样。
+检验默认双侧，区间为 95%。配对 t 检验的检验力计入两侧拒绝域。双因素和多因素组间方差分析采用和为零的对比与 III 型检验。平行中介和调节中介按行有放回抽样 100 次，种子为 2026，用于核对重抽样序列与区间端点。简单中介和路径分析不重抽样。
 
 ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。混合模型与 R 的 nlme 对照。[独立复核](../../../psychpen/benchmarks/reliability.mjs)使用 psych 和 lme4，另查 ICC 的置信区间。
 
-主表的探索性因素分析固定一个因素，使用最大似然法，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。CFA 采用相同的题目、因素结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。RMSEA 的 90% 区间直接与 lavaan 默认输出对照。MLR（含 FIML）用原始 χ² 和校正自由度反演，WLSMV 用平移缩放后的 χ² 反演，样本量减去组数。
+探索性因素分析（EFA）用极大似然法提取一个因子，不旋转。平行分析比较 10 组正态参照样本的第 95 百分位，种子为 2026。
+
+验证性因素分析（CFA）采用相同的题目、因子结构和估计方法，其他选项保留各自的默认设置。MLR 和 WLSMV 比较校正后的 χ²、CFI、TLI 和 RMSEA。χ² 的 p 值用 R 的 `pchisq` 直接取右尾。RMSEA 的 90% 区间直接与 lavaan 默认输出对照。MLR（含 FIML）用原始 χ² 和校正自由度反演，WLSMV 用平移缩放后的 χ² 反演，样本量减去组数。
 
 ### 数据与代码
 
@@ -186,35 +198,20 @@ ICC 按方差分析计算，McDonald’s ω 用单因子最小残差法估计。
 
 [变量筛选](../../../psychpen/benchmarks/data.R) · [逐项计算](../../../psychpen/benchmarks/cases.mjs) · [复核标准](../../../psychpen/benchmarks/methods.mjs)
 
-安装上述 R 包和 jsonlite 后，在仓库根目录运行以下命令，用 PsychPen 和 R 复算并核对前 94 组的数值。基准脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据，结果保存在 `packages/psychpen/benchmarks/results/`。可通过 `PSYCHPEN_DATA` 另行指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
+安装上述 R 包和 jsonlite 后，在仓库根目录构建统计库。脚本默认从 `packages/psychpen/benchmarks/datasets/` 读取数据。环境变量 `PSYCHPEN_DATA` 可指定 Rdatasets 原始 CSV 和 BIG5 压缩包所在目录。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build:lib
-node packages/psychpen/benchmarks/run.mjs --check
 ```
 
 ### 更新计时
 
-只改动 PsychPen 时，在同一台机器上运行 `pnpm run build:lib`，再重测受影响的用例。默认保留 R、webR 的逐轮耗时和所有精度文件。下面的命令只更新两组方差分析的 PsychPen 耗时。
+以下命令在临时目录安装 webR，重新测量三个引擎的 96 组耗时，结果写入同一临时目录。[BIG5 测试](../../../psychpen/benchmarks/big5.mjs)还需要 Chrome 和 Playwright。
 
 ```sh
-node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
+work=$(mktemp -d)
+npm install --prefix "$work" webr@0.6.1
+export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+NODE_PATH="$work/node_modules" node packages/psychpen/benchmarks/run.mjs "$work" --full
 ```
-
-用 `WLSMVBig5` 或 `LPABig5` 选择单个 [BIG5 模型](#人格与能力)，用 `BIG5` 同时选择两组。[BIG5 计时](../../../psychpen/benchmarks/big5.mjs)需要 Chrome 和 Playwright。省略 `--only` 时运行全部 96 组。只想比较新旧版本时，用 `pnpm run ci:bench` 加用例编号，保留公开计时。
-
-默认模式不启动 R 和 webR，也不检测它们的版本。新增用例，或数据、模型参数、R、webR、依赖版本、硬件或计时方式变化时，用 `--full` 重测三个引擎。可在 `--full` 后追加 `--only` 和用例编号。以下命令在临时目录安装 webR，重测全部 96 组。
-
-```sh
-(
-  set -e
-  tools=$(mktemp -d)
-  trap 'rm -rf "$tools"' EXIT
-  npm install --prefix "$tools" webr@0.6.1
-  export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs --full
-)
-```
-
-计时后运行 `node packages/psychpen/benchmarks/report.mjs --docs`，按[复核步骤](accuracy.md#数据与代码)格式化文档并核对双语汇总。数值结果变化时，先用 `--full` 更新默认结果并重建相应的独立参考值。另行[复核 BIG5](accuracy.md#复核-big5)。

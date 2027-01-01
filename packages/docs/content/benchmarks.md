@@ -1,12 +1,12 @@
 # Performance
 
-After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets.
+After warm-up on an Apple M3, PsychPen was **faster than R and webR in all 96 tests** across 22 public datasets. The median speedup was **20.3× over R** and **124× over webR**.
 
-[First 94 timings](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/big5-benchmarks.csv) · [Data and models](#data-and-models) · [Reproduction](#reproduction) · [Numerical accuracy](accuracy.md)
+Timings include model fitting and result extraction. They exclude startup, package loading, file access, grouping and tabulation, data transfer to webR and report rendering. See [Numerical accuracy](accuracy.md) for errors against independent references.
 
 ## Speed
 
-We ranked the 96 tests by R’s median time per call after warm-up, from longest to shortest, and split them into three workload groups of 32. Both comparisons use the same groups. For each test, we divided the median time for R or webR by the median time for PsychPen. We report the median of these ratios within each group and across all 96 tests.
+Each speedup is the median time per call for R or webR divided by the median for PsychPen. The table gives the median of these ratios overall and by workload. Workload groups are thirds of the 96 tests ranked by R time.
 
 | Workload | Tests | Median speedup vs R | Median speedup vs webR |
 | -------- | ----: | ------------------: | ---------------------: |
@@ -15,13 +15,18 @@ We ranked the 96 tests by R’s median time per call after warm-up, from longest
 | Low      |    32 |               15.4× |                   111× |
 | Overall  |    96 |               20.3× |                   124× |
 
-The chart compares median times per call after warm-up for PsychPen, R and webR. Each row has its own scale, with PsychPen as the 1× baseline. Shorter bars indicate faster computation.
+Each row uses its own scale, with PsychPen’s median time per call as the 1× baseline.
 
 [![Times per call for eight analyses, with ratios relative to PsychPen](../../../readme/en/performance.svg)](../../../readme/en/performance.svg)
 
 ## All results
 
-N is the sample size for each analysis. Each speed ratio divides the time for R or webR by PsychPen’s time.
+[Timings for the first 94 tests](../../psychpen/benchmarks/results/package-benchmarks.csv) · [BIG5 timings](../../psychpen/benchmarks/results/big5-benchmarks.csv)
+
+<details>
+<summary>Speedups by method and dataset for all 96 tests</summary>
+
+N is the sample size for each analysis.
 
 | Method · dataset                               |      N | Speed vs R | Speed vs webR |
 | ---------------------------------------------- | -----: | ---------: | ------------: |
@@ -122,6 +127,8 @@ N is the sample size for each analysis. Each speed ratio divides the time for R 
 | CFA (WLSMV) · BIG5                             | 19,718 |      16.2× |         30.3× |
 | Latent profiles · BIG5                         | 19,718 |       4.2× |         9.85× |
 
+</details>
+
 ## Data and models
 
 The engines read the same double-precision values in the same row order. We kept complete cases on the selected variables except for full information maximum likelihood (FIML). Participant IDs aligned paired observations.
@@ -149,7 +156,10 @@ The engines read the same double-precision values in the same row order. We kept
 ### Cognition and clinical studies
 
 - [heplots · AddHealth](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/AddHealth.html) compares how often students in grades 7–12 felt depressed or had trouble relaxing. The multivariate test uses Pillai’s trace.
-- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) compares processing speed by diagnosis. The one-sample Z test uses a null mean of 20 and SD of 10, and the two-group test uses SDs of 10 and 12. The variance and ratio tests use null values of 100 and 1. Mood’s test splits all three groups at the pooled median, counting ties below. The two-sample K–S test compares controls with patients. Extended summaries use speed, its 90th percentile and the percentile rank of 40. Kendall’s τ-b relates speed to attention. The point-biserial correlation pairs speed with the indicator for Male. The exact binomial test compares the proportion coded Male with 0.6. Two-group tests and ROC analysis pool both patient groups and code controls as 1. Logistic regression uses speed and age. Mediation and path models link speed, attention and memory, with verbal scores as a second mediator or moderator. Latent profiles use these four standardized indicators, two classes, equal diagonal covariance matrices and five starts per engine.
+- [heplots · NeuroCog](https://vincentarelbundock.github.io/Rdatasets/doc/heplots/NeuroCog.html) groups participants by diagnosis. Two-group tests and ROC analysis pool both patient groups and code controls as 1.
+  - **Processing speed.** Summaries include the 90th percentile and the percentile rank of 40. The one-sample Z test uses a null mean of 20 and SD of 10. The two-group Z test uses SDs of 10 and 12. The variance and ratio tests use null values of 100 and 1.
+  - **Distributions and associations.** Mood’s test splits all three groups at the pooled median, counting ties below. The two-sample K–S test compares controls with patients. Speed is paired with attention for Kendall’s τ-b and with the indicator for Male for point-biserial correlation. The exact binomial test uses a null proportion of 0.6 for Male.
+  - **Regression and latent models.** Logistic regression predicts diagnosis from speed and age. Mediation and path models link speed, attention and memory, with verbal scores as a second mediator or moderator. Latent profiles use these four standardized indicators, two classes, equal diagonal covariance matrices and five starts per engine.
 - [MASS · anorexia](https://vincentarelbundock.github.io/Rdatasets/doc/MASS/anorexia.html) compares pre- and post-treatment weights across three treatment groups. ANCOVA adjusts for baseline weight.
 - [HSAUR · schizophrenia2](https://vincentarelbundock.github.io/Rdatasets/doc/HSAUR/schizophrenia2.html) supplies thought disorder status at baseline and month 10 for 38 of 44 patients. McNemar’s test and Cohen’s κ use these pairs.
 
@@ -170,7 +180,7 @@ For the first 94 tests, each engine recorded its first call, then increased the 
 
 First calls can reuse functions initialized by earlier tests. The webR clock resolves about 1 ms, so use batch timings for short computations.
 
-Timing includes fitting and extracting results. It excludes startup, loading packages, file access, preparing groups and tables, transferring data to webR and rendering reports. Functions differ in the extra diagnostics they return. R and webR share the model code for the [first 94 tests](../../psychpen/benchmarks/run.R) and [BIG5](../../psychpen/benchmarks/big5.R). Only timing comparisons include webR.
+R and webR share the model code for the [first 94 tests](../../psychpen/benchmarks/run.R) and [BIG5](../../psychpen/benchmarks/big5.R). The engines differ in the extra diagnostics they return. Only the timing comparison includes webR.
 
 ### Statistical settings
 
@@ -178,7 +188,9 @@ Tests are two-sided where applicable, with 95% intervals. Power for the paired t
 
 The benchmark uses ANOVA estimates for ICC and a one-factor minimum residual model for McDonald’s ω. Mixed models use nlme in R. A [separate check](../../psychpen/benchmarks/reliability.mjs) uses psych and lme4 and also covers ICC confidence intervals.
 
-The main EFA comparison fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026. For CFA, both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly. For 90% RMSEA intervals, we use lavaan’s default limits directly. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size.
+The exploratory factor analysis (EFA) fits one unrotated maximum likelihood factor. Parallel analysis uses the 95th percentile of 10 normal reference samples with seed 2026.
+
+For confirmatory factor analysis (CFA), both programs use the same items, factors and estimator. Other options retain their defaults. MLR and WLSMV comparisons use scaled χ², CFI, TLI and RMSEA. R’s `pchisq` gives the upper-tail probability directly. For 90% RMSEA intervals, we use lavaan’s default limits directly. MLR, including FIML, uses the unscaled χ² and adjusted degrees of freedom. WLSMV uses the scaled and shifted χ² and subtracts the number of groups from the sample size.
 
 ### Data and code
 
@@ -186,35 +198,20 @@ Twenty CSVs come from a [pinned Rdatasets revision](https://github.com/vincentar
 
 [Data preparation](../../psychpen/benchmarks/data.R) · [Calculations](../../psychpen/benchmarks/cases.mjs) · [Numerical checks](../../psychpen/benchmarks/methods.mjs)
 
-Install the R packages above and jsonlite. Run these commands from the repository root to check the saved values for the first 94 tests against fresh PsychPen and R results. By default, the scripts read data from `packages/psychpen/benchmarks/datasets/` and store results in `packages/psychpen/benchmarks/results/`. Set `PSYCHPEN_DATA` to override the directory for the Rdatasets CSVs and BIG5 archive.
+Install the R packages above and jsonlite, then build the library from the repository root. The scripts read data from `packages/psychpen/benchmarks/datasets/` by default. Set `PSYCHPEN_DATA` to specify the directory containing the Rdatasets CSVs and BIG5 archive.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build:lib
-node packages/psychpen/benchmarks/run.mjs --check
 ```
 
 ### Updating timings
 
-When only PsychPen changes, run `pnpm run build:lib` on the same machine and retime the affected cases. The default preserves every R and webR timing and all accuracy files. This example updates only the PsychPen timings for two ANOVA cases.
+These commands install webR in a temporary directory and save the timings for all 96 tests and three engines in that directory. The [BIG5 tests](../../psychpen/benchmarks/big5.mjs) also require Chrome and Playwright.
 
 ```sh
-node packages/psychpen/benchmarks/run.mjs --only Factorial FactorialRM
+work=$(mktemp -d)
+npm install --prefix "$work" webr@0.6.1
+export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+NODE_PATH="$work/node_modules" node packages/psychpen/benchmarks/run.mjs "$work" --full
 ```
-
-Use `WLSMVBig5` or `LPABig5` for one [BIG5 model](#personality-and-ability), or `BIG5` for both. [Timing BIG5](../../psychpen/benchmarks/big5.mjs) requires Chrome and Playwright. Omit `--only` for all 96 tests. To compare revisions without updating public timings, append case IDs to `pnpm run ci:bench`.
-
-For new cases or changes to the data, model settings, R, webR, dependencies, hardware or timing procedures, use `--full` to time all three engines. The default run does not start R or webR to detect version changes. Append `--only` and case IDs after `--full` to select cases. These commands install webR in a temporary directory and retime all 96 tests.
-
-```sh
-(
-  set -e
-  tools=$(mktemp -d)
-  trap 'rm -rf "$tools"' EXIT
-  npm install --prefix "$tools" webr@0.6.1
-  export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-  NODE_PATH="$tools/node_modules" node packages/psychpen/benchmarks/run.mjs --full
-)
-```
-
-After timing, run `node packages/psychpen/benchmarks/report.mjs --docs`, then [format the reports](accuracy.md#data-and-code) and check both languages. If numerical results changed, first refresh the default outputs with `--full` and rebuild the corresponding independent references. [Verify BIG5 separately](accuracy.md#verifying-big5).

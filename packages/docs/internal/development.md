@@ -21,7 +21,7 @@
 1. Export the function and types explicitly. Test valid and invalid inputs and the installed package. Verify estimates against independent references and R.
 2. Register a stable ID, bilingual names, aliases, summary, input requirements and instructions. Preserve saved settings. Connect the lazy-loaded form, validation, report and assistant tool.
 3. Add an example in `tests/fixtures/methods.ts`. Map the ID to public functions and benchmarks in `tests/fixtures/methodCoverage.ts` or explain why no public benchmark applies.
-4. Update both guides and JSDoc. Use the same example in both languages to check adding results to a report and exporting it.
+4. Update both [user guides](#user-guides) and JSDoc. Use the same example in both languages to check adding results to a report and exporting it.
 
 ## Numerical accuracy and performance
 
@@ -40,18 +40,32 @@
 ## Benchmark updates
 
 - During optimization, run `pnpm run ci:bench <IDs>` for affected cases against the previous release. Override with a trusted local `BENCH_BASE` if needed. Request BIG5 explicitly. Version comparisons never update published timings.
-- [Refresh public timings](../content/benchmarks.md#updating-timings) for affected PsychPen cases, including callers of shared code. Reuse R and webR timings. Use `run.mjs --full` for new cases or changed conditions and all cases before major releases.
-- When results change, rebuild [independent references](../content/accuracy.md#reproduction) with `pnpm run ci:accuracy`. [Verify BIG5 separately](../content/accuracy.md#verifying-big5). Use method-specific reference scripts in `packages/psychpen/tests` for targeted checks.
+- After `pnpm run build:lib`, run `node packages/psychpen/benchmarks/run.mjs --only <IDs>` on the original machine for affected cases, including callers of shared code. This reuses R and webR timings and preserves accuracy files. Select `WLSMVBig5`, `LPABig5` or both with `BIG5`.
+- For new cases or changed data, models, hardware, dependencies or timing conditions, [time all three engines](../content/benchmarks.md#updating-timings) with `--full`, omitting the output directory argument to update published files. Append `--only <IDs>` for a subset. Run all cases before major releases.
+- When numerical results change, refresh defaults with `--full`, then run `node packages/psychpen/benchmarks/precision/run.mjs` and `node packages/psychpen/benchmarks/expanded/run.mjs` to rebuild [reference values](../content/accuracy.md#data-and-code). [Verify BIG5 separately](../content/accuracy.md#verifying-big5) and copy the verified `big5-precision.csv` into `packages/psychpen/benchmarks/results/`. Use method-specific scripts in `packages/psychpen/tests` for targeted checks.
 - Count only public datasets in README totals. Keep [constructed cases](../content/accuracy.md#additional-checks) separate. Compare default results with R and use webR only for timing. Label charts with the statistics and engine names PsychPen, R and webR.
-- Refresh both languages and run `node packages/psychpen/benchmarks/report.mjs --check --docs` and `pnpm run test:docs`.
+- Run `node packages/psychpen/benchmarks/report.mjs --docs`, sync summary figures in both languages and format the updated files. Verify with `node packages/psychpen/benchmarks/report.mjs --check --docs` and `pnpm run test:docs`.
 
 ## Documentation
 
 - Keep public guides in `packages/docs/content/` and internal notes in `packages/docs/internal/`. Exclude internal notes from site navigation, search and links. Link READMEs to the online guides.
-- Maintain navigation in `packages/docs/guides.mjs` only. Keep Quick start separate, group chapters under Statistics library and Web app, and separate performance from numerical accuracy.
+- Maintain navigation in `packages/docs/guides.mjs` only. Keep Quick start separate from Statistics library, Web app and Statistical methods. Preserve existing links and bookmarks when moving sections.
+- Run `pnpm run docs:build`. Check navigation and layout changes in both languages on desktop and mobile. Leave `public/docs/` untracked.
+
+### User guides
+
+- Write for researchers familiar with basic statistics. Explain what PsychPen does and which choices affect the analysis. Skip obvious controls, textbook definitions and generic advice.
+- Organize the [statistics overview](../content/statistics.md) by research question and group methods by topic. Keep simple methods brief. Give complex models searchable headings for distinct tasks.
+- Cover data layout, sample selection, defaults and interpretation where relevant. Explain calculation conventions, formulas and differences between app and library defaults that affect results. Cite sources for non-obvious choices.
+- End each method with direct links to the corresponding functions in that language’s API reference. For models with several workflows, place each link after the workflow it describes.
+- Match the structure, facts and examples across English and Simplified Chinese. Write naturally in each language and use consistent terminology and notation.
+- Use tables for comparisons, bullets for parallel choices and numbered steps only when order matters. Explain shared rules once and link back to them. Use examples to clarify decisions. Introduce each [assistant prompt](../content/assistant.md#example-requests) with its purpose, then put the prompt in a fenced `markdown` block.
+- Keep performance and numerical accuracy separate. Lead with the overall finding and representative figures. Distinguish accuracy against independent references from agreement with R. Keep test conditions, sources and reproduction instructions available, collapse long tables and leave maintenance steps in [Benchmark updates](#benchmark-updates).
+
+### API reference
+
 - Generate the API reference solely from public exports and JSDoc. Limit the index to modules and brief summaries. Put usage notes and examples on the relevant declarations.
 - Document every public member, overload, parameter and type parameter, including callback and returned-function parameters. Separate equivalent translations with a blank line. Explain relevant defaults, units, constraints, edge cases, returns and exceptions without repeating signatures.
-- Run `pnpm run docs:build`. Check navigation and layout changes in both languages on desktop and mobile. Leave `public/docs/` untracked.
 
 ## Releases and deployment
 

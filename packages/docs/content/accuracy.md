@@ -1,34 +1,43 @@
 # Numerical accuracy
 
-PsychPen passed all **2,277 checks in 96 tests**. R passed every check in **77 tests** with default settings and **78** with [adjusted settings](#adjusted-r-settings). Mean pass rates across tests were **100.00%**, **87.11%** and **88.43%**, respectively.
+PsychPen met the error limits for **all 2,277 results across 96 tests**. PsychPen and R used the same statistical definitions, independent references and error limits.
 
-[Results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) · [Data and models](benchmarks.md#data-and-models) · [Statistical settings](benchmarks.md#statistical-settings) · [Reproduction](#reproduction) · [Performance](benchmarks.md)
+| Measure                     | PsychPen | R (default) | R (adjusted) |
+| --------------------------- | -------: | ----------: | -----------: |
+| Tests passing every check   |       96 |          77 |           78 |
+| Mean pass rate across tests |  100.00% |      87.11% |       88.43% |
+
+Each test’s pass rate is the fraction of its results within the error limits. The mean gives equal weight to all 96 tests, with rounding only after averaging.
 
 ## Numerical accuracy and comparison with R
 
-All 2,277 planned results have independent references and matching definitions in PsychPen and R. A test passes only when every result meets the same limits in that program. For the mean, divide the number of passes by the number of results in each test, then average the 96 fractions without rounding. Each test has equal weight.
+- **Accuracy** measures error against independent references. PsychPen passed 2,277 checks. R passed 1,796 with defaults and 1,836 with [adjusted settings](#adjusted-r-settings). The [results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) include pass counts, maximum scaled errors and fields above their limits.
+- **Agreement** measures the absolute difference between PsychPen and R. With both programs at their defaults, 2,237 results (98.24%) differed by at most 0.00005.
 
 ### Error limits
 
-Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match exactly. For a continuous estimate x and independent reference r, the scaled error `|x − r| / max(1, |r|)` must be at most 10⁻¹² before rounding. For log likelihood, AIC, BIC and sample-size-adjusted BIC, divide both values by the sample size first.
+- Counts, sample sizes, integer degrees of freedom and deterministic discrete choices must match the reference exactly.
+- For continuous results, the scaled error `|x − r| / max(1, |r|)` must be at most 10⁻¹², where x is the unrounded estimate and r the independent reference. For log likelihood, AIC, BIC and sample-size-adjusted BIC, first divide both values by sample size.
 
-The [results by test](../../psychpen/benchmarks/results/package-pass-rates.csv) give counts, maximum scaled errors and fields above their limits. PsychPen passed 2,277 checks, R passed 1,796 with defaults and 1,836 after adjustment. For example, in the sleepstudy random-slope model R passed 13 of 31 checks with defaults and all 31 after adjustment.
+<details>
+<summary>Coverage and data fields for 873 primary and 1,404 additional results</summary>
 
-We checked 873 primary results and 1,404 additional results. The first 94 tests contributed [778 results from timed calls](../../psychpen/benchmarks/cases.mjs) and [1,309 additional results](../../psychpen/benchmarks/results/package-expanded.csv). The two [BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) contributed 95 of each, identified by `section`. Additional results include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
+The first 94 tests contributed [778 results from timed calls](../../psychpen/benchmarks/cases.mjs) and [1,309 additional results](../../psychpen/benchmarks/results/package-expanded.csv). The two [BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) contributed 95 of each, identified by `section`. Additional results include standard errors, interval endpoints, simple effects, pairwise contrasts and diagnostics. Each endpoint counts once. We omit duplicate fields and the mirrored half of symmetric matrices.
 
 In the additional results, `rSource` distinguishes fitted outputs and standard summaries (`output`) from [R calculations](../../psychpen/benchmarks/expanded/expanded.R) using the data or fitted parameters (`formula`). Blank `adjustedR` cells use the default value. The [reference calculations](../../psychpen/benchmarks/expanded/reference.py) use the same precision checks as the timed subset.
 
+</details>
+
 ### Accuracy of the 873 results from timed calls
 
-PsychPen passed all 873 checks. R passed 603 (69.07%) with default settings and 620 (71.02%) after adjustment. See references and errors for the [first 94 tests](../../psychpen/benchmarks/results/package-precision.csv) and [both BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv).
+The [first 94 tests](../../psychpen/benchmarks/results/package-precision.csv) and [two BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) use [independent references](#independent-references) from 452 direct calculations and 421 high-precision numerical solutions. PsychPen passed all 873 checks. R passed 603 (69.07%) with defaults and 620 (71.02%) after adjustment.
 
-**Numerical accuracy** measures how close each result is to an independent reference. We applied the same limits to both programs, using direct calculations for 452 results and high-precision numerical solutions for 421.
+With default settings, 662 results (75.83%) differed by at most 10⁻⁸. In all 39 cases where the difference exceeded 10⁻⁶, PsychPen was closer to the independent reference.
 
-**Agreement with R** measures the absolute difference between the two default outputs. For 662 results (75.83%), the difference was at most 10⁻⁸. In all 39 cases where it exceeded 10⁻⁶, PsychPen was closer to the independent reference.
+<details>
+<summary>Maximum absolute differences by method and statistic (446 rows)</summary>
 
-The table groups 873 results into 446 rows by method and statistic. The first two numeric columns show PsychPen’s absolute errors against the independent references. The last two show absolute differences between PsychPen and R. **Each column reports its own maximum** in the original units, rounded after taking the maximum. The maxima may come from different parameters, items or datasets. A dash means the comparison does not apply or we did not adjust R’s settings. Zero indicates matching values.
-
-[Default outputs for the first 94 tests](../../psychpen/benchmarks/results/package-accuracy.csv) · [BIG5 results](../../psychpen/benchmarks/results/big5-precision.csv) · [How we calculated the references](#independent-references)
+The first two numeric columns compare PsychPen with independent references. The last two compare PsychPen with R. Each column reports its own maximum in the original units, rounded after aggregation. Maxima can come from different parameters, items or datasets. A dash means the comparison does not apply or R used its defaults. Zero indicates matching values.
 
 | Method                            | Statistic                             | vs. direct calculation | vs. high-precision solution | vs. R (default) |         vs. R (adjusted) |
 | --------------------------------- | ------------------------------------- | ---------------------: | --------------------------: | --------------: | -----------------------: |
@@ -479,9 +488,18 @@ The table groups 873 results into 446 rows by method and statistic. The first tw
 | Latent profiles · BIG5            | BIC                                   |                      – |                 1.54 × 10⁻⁹ |     1.13 × 10⁻⁶ |  3.32 × 10⁻⁹<sup>h</sup> |
 | Latent profiles · BIG5            | Entropy                               |                      – |                5.35 × 10⁻¹⁵ |     3.62 × 10⁻⁶ |  1.17 × 10⁻⁷<sup>h</sup> |
 
+</details>
+
 ## Adjusted R settings
 
-We refitted nine models using the settings for the [first 94 tests](../../psychpen/benchmarks/precision/adjusted.R) and [BIG5](../../psychpen/benchmarks/precision/big5.R). The adjusted runs supplied 367 of the 2,277 results. The other 1,910 retained their default values. Of the 873 primary results, 145 came from the adjusted runs. Their pass count rose from 16 to 33. The other 728 retained their default values.
+Refitting nine models in R updated 367 results and left 1,910 at their defaults. Of the primary results, 145 came from refitted models. Their pass count rose from 16 to 33, with the other 728 unchanged. All timings use defaults. The extra Newton steps apply only to the [model-specific checks](#results-by-model).
+
+With defaults, 40 absolute differences exceeded 0.00005. BIG5 accounted for 28 (26 loading z scores, the scaled and shifted χ² and one profile mean), the random-slope model for eight, and binary and ordinal logistic regression for two each. After adjustment, only the BIG5 χ² difference remained above that threshold, falling from 0.00178 to 0.000491.
+
+<details>
+<summary>R functions and optimizer settings for superscripts a–h</summary>
+
+[First 94 tests](../../psychpen/benchmarks/precision/adjusted.R) · [BIG5 tests](../../psychpen/benchmarks/precision/big5.R)
 
 - <sup>a</sup> Binary logistic regression, `stats::glm` with `glm.control(epsilon = 1e-14)`.
 - <sup>b</sup> Ordinal logistic regression, `MASS::polr` with `control = list(reltol = 1e-12)`.
@@ -492,15 +510,13 @@ We refitted nine models using the settings for the [first 94 tests](../../psychp
 - <sup>g</sup> For BIG5 WLSMV, we switched `lavaan::cfa` from nlminb to BFGS with `control = list(reltol = 1e-14, maxit = 2000L)`.
 - <sup>h</sup> For BIG5 latent profiles, we kept all 20 starts and used BFGS in `stats::optim` with `control = list(reltol = 1e-14)`.
 
-The adjusted results exclude the extra Newton steps reported below. All timings use default settings.
-
-With defaults, 40 absolute differences exceeded 0.00005. These included 26 loading z scores, the scaled and shifted χ² and one profile mean on BIG5, eight results from the random-slope model and two each from binary and ordinal logistic regression. After adjustment, only the BIG5 χ² difference remained above this threshold, falling from 0.00178 to 0.000491. Absolute differences measure agreement between programs. Pass rates measure accuracy against independent references.
+</details>
 
 ## Results by model
 
 ### Confirmatory factor analysis
 
-Standardized loadings describe how strongly each item relates to its factor. The χ² statistic measures model misfit. ΔLoading and ΔSE give the largest absolute differences across items in standardized loadings and in the standard errors of unstandardized loadings, respectively.
+ΔLoading and ΔSE are the largest absolute differences from R defaults across items for standardized loadings and for the standard errors of unstandardized loadings, respectively.
 
 | CFA · dataset    |      N |  PsychPen χ² |         R χ² |          Δχ² |    ΔLoading |          ΔSE |
 | ---------------- | -----: | -----------: | -----------: | -----------: | ----------: | -----------: |
@@ -513,6 +529,8 @@ Standardized loadings describe how strongly each item relates to its factor. The
 For the WLSMV model on bfi, both PsychPen and lavaan fix the total variance of each underlying response at 1 (Delta parameterization). The largest absolute differences for N2–N5 were 2.26 × 10⁻⁹ for unstandardized loadings and 4.02 × 10⁻¹¹ for their standard errors.
 
 The [extended comparison](../../psychpen/benchmarks/results/package-cfa.csv) covers 35 models, including the first four above. The largest differences were **1.04 × 10⁻⁵** across 260 standardized loadings and **0.00119** for χ². Both occurred in the 15-item, three-factor bfi model. Sample sizes and degrees of freedom matched in all models.
+
+The [extended CFA comparison](../../psychpen/benchmarks/cfa.R) uses the five bfi personality scales, HS1939 cognitive tests, small.msq mood items and ADHD_df behavior items. Each model uses the sample available for its items. Checks cover loadings, χ², CFI, TLI and RMSEA. The timing and agreement summaries exclude this separate comparison.
 
 ### Structural equation modeling
 
@@ -527,7 +545,7 @@ All 202 results across six ML models met the error limit of 10⁻¹². The large
 
 The [independent calculation](../../psychpen/benchmarks/precision/structural.py) derives latent paths from factor covariances and observed paths from conditional regressions. We check estimates, standardized effects, standard errors, z statistics, χ² and degrees of freedom. The two latent models use visual (A), textual (B) and speed (C) factors. The serial models follow the order of the four cognitive tests or grades 8 to 11. The multigroup model compares paths by sex.
 
-An [independent WLSMV check](../../psychpen/benchmarks/precision/wlsmv.py) uses 2,447 complete bfi records. Items N1–N4 and E1–E4 measure two factors. The adjusted χ² references are 923.433694176568 for the two-factor CFA and 901.773769559334 for the mixed SEM with age and education. PsychPen’s relative error was below 2 × 10⁻¹³ in both models. Run `pnpm run ci:accuracy` to recompute the references at 100 and 150 digits. These checks are excluded from the public benchmark totals.
+An [independent WLSMV check](../../psychpen/benchmarks/precision/wlsmv.py) uses 2,447 complete bfi records. Items N1–N4 and E1–E4 measure two factors. The adjusted χ² references are 923.433694176568 for the two-factor CFA and 901.773769559334 for the mixed SEM with age and education. PsychPen’s relative error was below 2 × 10⁻¹³ in both models. These checks are excluded from the public benchmark totals.
 
 #### Custom models and diagnostics
 
@@ -541,7 +559,7 @@ Separate checks cover [equal loadings, derived parameters, score and Wald tests]
 
 The largest difference in the sleepstudy random-slope model was in the random intercept variance. PsychPen estimated 612.08994 ms² and R estimated 612.07951 ms². The difference of 0.0104 ms² was 0.0017% of the R estimate.
 
-All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen’s absolute error was 1.27 × 10⁻¹³ ms². Increasing R’s initial EM iterations to 100 gave the same estimate as PsychPen for this variance.
+All 18 participants were measured on the same 10 days, so this model has a closed-form REML solution. The random intercept variance is approximately 612.089938662525 ms². PsychPen’s absolute error was 1.27 × 10⁻¹³ ms². Increasing R’s initial EM iterations to 100 gave the same estimate as PsychPen for this variance. R went from passing 13 of 31 checks for this model to passing all 31.
 
 ### Binary logistic regression
 
@@ -595,9 +613,10 @@ The [independent calculation](../../psychpen/benchmarks/precision/multifactor.py
 
 ## Maximum absolute differences from R by test
 
-N is the sample size for each analysis. ΔR is the largest absolute difference between the default PsychPen and R results in each test, using only the 873 results from timed calls. Zero means all selected values matched.
+ΔR is the largest absolute difference between PsychPen and R defaults among each test’s primary results, in the statistic’s original units. N is the sample size. See the original values for the [first 94 tests](../../psychpen/benchmarks/results/package-accuracy.csv) and [both BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv).
 
-Differences use the units of the original statistic. The [first 94 tests](../../psychpen/benchmarks/results/package-accuracy.csv) and [two BIG5 tests](../../psychpen/benchmarks/results/big5-precision.csv) give the statistic and both values.
+<details>
+<summary>Maximum absolute differences by method and dataset for all 96 tests</summary>
 
 | Method · dataset                               |      N |           ΔR |
 | ---------------------------------------------- | -----: | -----------: |
@@ -698,17 +717,21 @@ Differences use the units of the original statistic. The [first 94 tests](../../
 | CFA (WLSMV) · BIG5                             | 19,718 |      0.00178 |
 | Latent profiles · BIG5                         | 19,718 |  3.62 × 10⁻⁶ |
 
+</details>
+
 ## Reproduction
 
-### Independent references
+[Data and models](benchmarks.md#data-and-models) · [Statistical settings](benchmarks.md#statistical-settings) · [Performance](benchmarks.md)
 
-[Factorial ANOVA](../../psychpen/benchmarks/precision/factorial.py) uses independent nonorthogonal cell contrasts to check sums of squares, degrees of freedom, mean squares, F, p and partial η². The seven effects in HS1939 share one residual sum of squares, degrees of freedom and mean square, giving 45 results. Each of the three effects in WordMemory has its own error term, giving 27 results. Only one R result exceeded the limit across both tests. The p value from `drop1` for the school effect differed from the reference by 1.14 × 10⁻¹¹.
+### Independent references
 
 The [reference scripts](../../psychpen/benchmarks/precision/verify.py) read the same binary64 inputs as the benchmarks. We computed at 100 decimal digits and repeated at 150. The relative difference must be at most 10⁻³⁰ for nonzero results. Zeros must match exactly. Working precision does not guarantee 100 correct digits.
 
 - **Direct calculations** (`direct`) use formulas or finite enumeration. For example, the random intercept variance in sleepstudy has a closed-form REML solution. For one-dimensional K-means, we enumerated every partition of the vocabulary scores into three contiguous clusters and chose the one with the smallest within-cluster sum of squares.
 - **High-precision numerical solutions** (`numeric`) cover tail probabilities, quantiles and iterative fits. We solved the score equations independently for all three logistic models and derived binary logistic standard errors from the information matrix at the solution. For single-factor analysis we recomputed correlations from item responses and fitted ML and MINRES models separately.
-- **Resampling** uses fixed draws. For Shapiro–Wilk and Lilliefors we checked only the evaluation of the specified approximations. The latent profile reference checks a local solution.
+- **Scope** varies by method. Resampling uses fixed draws. Shapiro–Wilk and Lilliefors checks cover only the evaluation of the specified approximations. The latent profile reference checks a local solution.
+
+[Factorial ANOVA](../../psychpen/benchmarks/precision/factorial.py) uses independent nonorthogonal cell contrasts to check sums of squares, degrees of freedom, mean squares, F, p and partial η². The seven effects in HS1939 share one residual sum of squares, degrees of freedom and mean square, giving 45 results. Each of the three effects in WordMemory has its own error term, giving 27 results. Only one R result exceeded the limit across both tests. The p value from `drop1` for the school effect differed from the reference by 1.14 × 10⁻¹¹.
 
 For the three groups in Friendly, we [cross-checked](../../psychpen/benchmarks/precision/anova.py) the upper-tail probabilities and critical values used by Tukey HSD and Games–Howell in two ways. We integrated over the angle and separately over the density of the studentized range. The R comparison uses the default results from `ptukey` and `qtukey`.
 
@@ -716,50 +739,42 @@ The CSVs retain nonzero references for 38 p values below the smallest positive b
 
 ### Data and code
 
-The [extended CFA comparison](../../psychpen/benchmarks/cfa.R) uses the five bfi personality scales, HS1939 cognitive tests, small.msq mood items and ADHD_df behavior items. Each model uses the sample available for its items. Checks cover loadings, χ², CFI, TLI and RMSEA. The timing and agreement summaries exclude this separate comparison.
-
-Follow the [data and code instructions](benchmarks.md#data-and-code) to prepare the datasets, install the R packages and check the default results for the first 94 tests.
-
-Rebuilding the [independent references and errors](../../psychpen/benchmarks/results/package-precision.csv) and adjusted R outputs for the first 94 tests requires Python 3 with `mpmath==1.3.0`. These commands preserve the default outputs and timings and update the benchmark tables and charts in both languages. Check the figures in both READMEs and the summary above against the script output.
+Follow the [benchmark setup](benchmarks.md#data-and-code) to install dependencies and build the library. The checks also require Python 3 and `mpmath==1.3.0`. These commands verify the default outputs, primary results and additional results for the first 94 tests, including the independent references and adjusted R values.
 
 ```sh
-node packages/psychpen/benchmarks/precision/run.mjs
-node packages/psychpen/benchmarks/expanded/run.mjs
-node packages/psychpen/benchmarks/report.mjs --docs
-vp fmt README.md README.zh-CN.md packages/docs/content/{,zh-CN/}{benchmarks,accuracy}.md
+node packages/psychpen/benchmarks/run.mjs --check
+node packages/psychpen/benchmarks/precision/run.mjs --check
+node packages/psychpen/benchmarks/expanded/run.mjs --check
 ```
 
 ### Verifying BIG5
 
 The [independent script](../../psychpen/benchmarks/precision/big5.py) fits both models from the original responses at 100 and 150 decimal digits. For WLSMV, it estimates polychoric correlations from 435 item-pair contingency tables, reconstructs the asymptotic covariance matrix, fits the three-factor model and computes the scaled and shifted χ² and robust standard errors. For latent profiles, it initializes Newton’s method from multiple EM fits, solves the score equations, checks that the observed information is positive definite and orders classes by mean extraversion. The largest relative difference between nonzero references at the two precisions was 2.46 × 10⁻⁴⁶.
 
-The [BIG5 checks](../../psychpen/benchmarks/results/big5-precision.csv) cover 159 WLSMV results and 31 latent profile results. They require Chrome, Playwright and the Python packages `mpmath==1.3.0`, `numpy==2.6.0` and `gmpy2==2.3.2`. These commands extract PsychPen and [R](../../psychpen/benchmarks/precision/big5.R) results without changing timings. The script writes the CSV only after the references agree and all PsychPen checks pass.
+The [BIG5 checks](../../psychpen/benchmarks/results/big5-precision.csv) cover 159 WLSMV results and 31 latent profile results. They require Chrome, Playwright and the Python packages `mpmath==1.3.0`, `numpy==2.6.0` and `gmpy2==2.3.2`. These commands extract PsychPen and [R](../../psychpen/benchmarks/precision/big5.R) results and write `big5-precision.csv` to the temporary directory after verification.
 
 ```sh
 work=$(mktemp -d)
 node packages/psychpen/benchmarks/big5.mjs --precision "$work"
 python3 packages/psychpen/benchmarks/precision/big5.py "$work"
-cp "$work/big5-precision.csv" packages/psychpen/benchmarks/results/
-node packages/psychpen/benchmarks/report.mjs --docs
-vp fmt README.md README.zh-CN.md packages/docs/content/{,zh-CN/}{benchmarks,accuracy}.md
 ```
 
 ## Additional checks
 
+The public benchmark totals exclude these checks. Reproduction requires the [benchmark dependencies](#reproduction) and the R packages psych, GPArotation, lavaan, semTools, jsonlite, carData, car, afex and emmeans. From the repository root, `pnpm run ci:accuracy` verifies references and `pnpm run test:lib` checks the library against saved values.
+
 ### Scale development checks
 
-All 222 ML parameter estimates and standard errors passed the 10⁻¹² limit on [four constructed measurement models](../../psychpen/tests/precision/measurement.py). The largest error was 1.81 × 10⁻¹⁴. The largest absolute difference between PsychPen and R (lavaan) was 7.78 × 10⁻⁸. Each covariance matrix comes from a known second-order, bifactor, method factor or multitrait–multimethod model. These checks and the additional examples below are separate from the public benchmark totals.
+All 222 ML parameter estimates and standard errors passed the 10⁻¹² limit on [four constructed measurement models](../../psychpen/tests/precision/measurement.py). The largest error was 1.81 × 10⁻¹⁴. The largest absolute difference between PsychPen and R (lavaan) was 7.78 × 10⁻⁸. Each covariance matrix comes from a known second-order, bifactor, method factor or multitrait–multimethod model.
 
 - [ESEM](../../psychpen/tests/latent/esem.py) uses eight continuous indicators and one outcome. The reference imposes the rotation equations in a bordered information matrix to check rotated loadings, regression slopes, residual variances and ML and MLR standard errors under Varimax and bi-quartimin.
 - [Score reliability](../../psychpen/tests/precision/validity.py) uses known bifactor loadings and residuals for standardized and raw sums. The interval checks use 100 fixed sets of row indices and analytic three-indicator solutions for CR and AVE, plus sample correlations for HTMT.
 - [Factor scores and item diagnostics](../../psychpen/benchmarks/precision/factorScores.py) use a known oblique structure and a Varimax solution, respectively. [Ordinal parallel analysis](../../psychpen/benchmarks/precision/ordinalParallel.py) uses balanced binary items and permutations from R. [Mixed correlations](../../psychpen/tests/precision/mixedEfa.py) use two continuous and two ordinal items. A sparse 4 × 2 table checks the magnitude of the correlation under reverse scoring and when continuous items are added.
-- Two separate bfi subsets check [MAP, EKC and VSS](../../psychpen/tests/precision/retention.py) and [oblique target rotation, Tucker congruence and aligned percentile intervals](../../psychpen/tests/rotationReference.mjs). The rotation check uses ten fixed draws to verify the calculation. Use more draws when estimating intervals for a study.
-
-Install the [benchmark dependencies](#reproduction) and the R packages psych and GPArotation. Run `pnpm run ci:accuracy` from the repository root to recompute the references at 100 and 150 decimal digits. Run `pnpm run test:lib` to compare PsychPen with the saved references.
+- Two separate bfi subsets check [MAP, EKC and VSS](../../psychpen/tests/precision/retention.py) and [oblique target rotation, Tucker congruence and aligned percentile intervals](../../psychpen/tests/rotationReference.mjs). The rotation check uses ten fixed draws to verify the calculation.
 
 ### Measurement invariance and structural effects
 
-The estimates and intervals checked against independent references met the 10⁻¹² error limit. All 80 [path and contrast results](../../psychpen/tests/precision/pathContrasts.py) and 192 [latent interaction results](../../psychpen/tests/precision/interaction.py) passed. These checks use 100 and 150 decimal digits. They do not count toward public benchmark totals. Install the R packages lavaan, semTools and jsonlite along with the dependencies above, then run `pnpm run ci:accuracy` and `pnpm run test:lib`.
+The estimates and intervals checked against independent references met the 10⁻¹² error limit. All 80 [path and contrast results](../../psychpen/tests/precision/pathContrasts.py) and 192 [latent interaction results](../../psychpen/tests/precision/interaction.py) passed.
 
 - [Partial invariance](../../psychpen/tests/precision/partial.py) checks all three group pairs and propagates uncertainty in the reference standard deviation. A [four-category example](../../psychpen/tests/precision/partialOrdinal.py) frees one threshold and checks the WLSMV corrections. [Longitudinal models](../../psychpen/tests/precision/longitudinal.py) retain the covariance between waves. [Continuous](../../psychpen/tests/precision/secondOrder.py) and [ordinal](../../psychpen/tests/precision/secondOrderOrdinal.py) second-order models check the scale and uncertainty of the general factor mean.
 - [MIMIC](../../psychpen/tests/precision/mimic.py) tests direct effects on items. [Ordinal SEM](../../psychpen/tests/precision/ordinalSem.py) checks binary and three-category outcomes, balanced binary predictors, standardized slopes and corrected group comparisons. Additional HS1939 group comparisons use R as a cross-check. Some fit and difference statistics for these data lack independent high-precision references.
@@ -768,18 +783,18 @@ The estimates and intervals checked against independent references met the 10⁻
 
 ### Edge cases
 
-The [two-sample K–S tests](../../psychpen/tests/omnibus.test.ts) enumerate small samples with ties and check the switch to the limiting distribution. For 1–100 versus 14–113, the two-sided limiting probability rounds to 0.3667210856 at both 100 and 150 digits, matching PsychPen. R 4.6.2 returns 0.3667264439. The [variance-ratio tests](../../psychpen/tests/parametric.test.ts) check the upper confidence limit against a closed form for F(1, 1). These constructed samples are excluded from public totals.
+The [two-sample K–S tests](../../psychpen/tests/omnibus.test.ts) enumerate small samples with ties and check the switch to the limiting distribution. For 1–100 versus 14–113, the two-sided limiting probability rounds to 0.3667210856 at both 100 and 150 digits, matching PsychPen. R 4.6.2 returns 0.3667264439. The [variance-ratio tests](../../psychpen/tests/parametric.test.ts) check the upper confidence limit against a closed form for F(1, 1).
 
-With mpmath installed, run `python3 packages/psychpen/benchmarks/precision/factorial.py` to check 730 results at 100 and 150 digits across six constructed designs with up to four factors, including sphericity corrections. Run `node packages/psychpen/tests/factorialReference.mjs` with carData, car, afex and emmeans installed in R to check mixed-design tests, estimated marginal means and pairwise comparisons on the constructed OBrienKaiser example. Neither check contributes to the public benchmark totals.
+[Factorial ANOVA](../../psychpen/benchmarks/precision/factorial.py) checks 730 results at 100 and 150 digits across six constructed designs with up to four factors, including sphericity corrections. The [mixed-design checks](../../psychpen/tests/factorialReference.mjs) use a constructed OBrienKaiser example for omnibus tests, estimated marginal means and pairwise comparisons.
 
 The [multifactor EFA tests](../../psychpen/tests/nativeFactors.test.ts) use orthogonal columns to construct a five-factor model with 20 items and exact fit. They check χ² against zero at a sample size of 2,048 and separately check constrained estimates when a uniqueness reaches its lower bound.
 
 The [extraction stress test](../../psychpen/tests/precision/factorStress.mjs) fits MINRES, ML and principal axis models to 100 simulated datasets with 2, 3, 5, 8 or 12 factors. All 296 interior solutions had stationarity residuals below 10⁻¹³. Three other fits had a minimum uniqueness at or below 0.005, and one principal axis fit did not converge. We report these residuals separately from errors against the independent references.
 
-The [studentized range tests](../../psychpen/tests/nativeStatistics.test.ts) cover 2 to 141 groups, fractional degrees of freedom, large samples and very small tail probabilities. Run `python3 packages/psychpen/tests/precision/studentized_range.py` to reproduce the [independent references](../../psychpen/tests/precision/studentized_range.py) used to assess accuracy. Run `node packages/psychpen/tests/rangeReference.ts` for a separate comparison with R’s default results.
+The [studentized range tests](../../psychpen/tests/nativeStatistics.test.ts) cover 2 to 141 groups, fractional degrees of freedom, large samples and very small tail probabilities. Comparisons use [independent references](../../psychpen/tests/precision/studentized_range.py) and [R defaults](../../psychpen/tests/rangeReference.ts).
 
 With 141 groups and 2.001 degrees of freedom, the independent 95th percentile was 23.32115237. PsychPen’s absolute error was 2.50 × 10⁻¹⁴. R 4.6.2 returned 22.69387848 at its defaults.
 
 [Large-sample tests](../../psychpen/tests/acceleration.test.ts) check fixed effects and variance components against closed-form solutions for balanced multilevel and longitudinal models with 100,002 IDs and five measurements per ID. They also fit a single profile with 50,001 cases. With WebAssembly enabled and disabled, the tests compare WLSMV across block boundaries, class assignments in latent profile analysis and [bootstrap draws and intervals in mediation models](../../psychpen/tests/nativeMediation.test.ts).
 
-[Numerical edge cases](../../psychpen/tests/numericalEdges.test.ts) cover tiny tails, tied cutoffs and large shifts of scale. [Mixed model tests](../../psychpen/tests/mixed.test.ts) also cover missed visits and zero variance components. These checks are excluded from the public benchmark totals.
+[Numerical edge cases](../../psychpen/tests/numericalEdges.test.ts) cover tiny tails, tied cutoffs and large shifts of scale. [Mixed model tests](../../psychpen/tests/mixed.test.ts) also cover missed visits and zero variance components.

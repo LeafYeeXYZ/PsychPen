@@ -1,39 +1,63 @@
 # AI assistant
 
-Use the assistant to run an analysis, explain a result or prepare a plot. Open the AI panel to choose a provider and model.
-
-Review any proposed change to data or file download before confirming.
+The assistant prepares data, runs analyses and creates plots using PsychPen. It can cite calculation reports when interpreting results. Without a dataset, it can use [Tools](tools.md) to plan sample sizes, convert p-values or simulate sampling.
 
 ## Set up the assistant
 
-The assistant is off by default. Open **AI**, choose a provider, enter your API key, turn on **Enable AI assistant** and select **Save settings**. OpenAI is preselected.
+The assistant is off by default. In **AI**, choose a provider or enter a custom API URL, enter your API key, turn on **Enable AI assistant** and save.
 
-- Choosing a provider fills in the base URL and model ID. The presets are OpenAI’s `gpt-6.3-astra`, DeepSeek’s `deepseek-flash` and Alibaba Cloud Model Studio’s `qwen4-max`. Switching origins clears the key field.
-- Under **Model ID and reasoning effort**, choose **Default** to let the model set the effort. Each preset lists its supported levels. For other model IDs, check the provider’s supported levels. Changing only the effort preserves the chat.
-- Custom endpoints must support the Responses API, streaming and [function calling](https://developers.openai.com/api/docs/guides/function-calling). Enter the base URL, such as `https://api.openai.com/v1`. The assistant appends `/responses`.
+Custom endpoints must allow cross-origin browser requests and support the Responses API, streaming and [function calling](https://developers.openai.com/api/docs/guides/function-calling). Use HTTPS for remote endpoints. Enter the base URL, such as `https://api.openai.com/v1`.
 
-[OpenAI](https://developers.openai.com/api/docs/guides/reasoning) and [Alibaba Cloud Model Studio](https://help.aliyun.com/en/model-studio/compatibility-with-openai-responses-api) can store responses on their servers. The assistant sends the previous response ID with new questions or tool results. Stateless endpoints such as [DeepSeek](https://api-docs.deepseek.com/guides/responses_api/) receive the full active context each time. After an ID expires or the chat is summarized, the assistant rebuilds the context from local history.
+**The key stays in memory for the current session by default.** Selecting **Remember key on this device** stores it locally as plain text. Switching to a different origin clears the key field. Changing the endpoint, key or model resets the conversation. Changing only the reasoning effort preserves it.
 
-The browser sends the conversation, workspace and variable summaries, filters and tool results directly to your provider. Check its privacy terms before sharing data. The key stays in memory unless you choose to store it as plain text on this device. Changing the URL, model or key clears the chat.
+## Example requests
 
-## Request an analysis
+Use [mixed ANOVA](statistics/anova.md#mixed-anova) to compare changes in weight across treatment groups.
 
-If you have no data loaded, ask the assistant to open a public dataset by name. Check the dataset in **Open public dataset** before confirming.
+```markdown
+Run a mixed ANOVA on anorexia, grouping by Treat.
+Use Prewt for pretreatment weight and Postwt for posttreatment weight.
+Plot each group’s mean weight over time and interpret the time-by-group interaction.
+```
 
-Describe the comparison and name the columns in your data. For a group comparison adjusted for baseline scores, identify the outcome, grouping factor and baseline covariate. Check which participants the analysis includes before interpreting the adjusted difference.
+Use [exploratory factor analysis](statistics/efa.md) to examine a scale’s structure and identify items with similar loadings on two factors.
 
-To compare changes across groups with a mixed ANOVA, specify the grouping column and list the measurement columns in chronological order. Inspect the time-by-group interaction and the corresponding means.
+```markdown
+Treat anxious, jittery, nervous, calm, relaxed and at.ease in small.msq as ordinal items.
+Run parallel analysis with 100 permutations per item and calculate MAP.
+Extract two factors with Geomin rotation.
+Which item has the smallest gap between its primary and secondary loadings?
+```
 
-For [EFA](statistics.md#exploratory-factor-analysis-efa), specify item types and what to check. For example, “Treat anxious, jittery, nervous, calm, relaxed and at.ease in small.msq as ordinal. Run parallel analysis with 100 item permutations and also calculate MAP. Extract two factors with Geomin rotation. Which item has the smallest gap between its primary and secondary loadings?”
+Compare latent means across two schools under [partial measurement invariance](statistics/cfa.md#partial-invariance).
 
-For [partial invariance](statistics.md#multigroup-measurement-invariance), name the reference group and the constraints to release. For example, “In HS1939, fit x4, x5 and x6 as one factor by school using ML. Test through scalar invariance with Pasteur as the reference. Free the x6 intercept in Grant-White. Report the mean difference in Pasteur factor SDs.”
+```markdown
+Fit a single factor to x4, x5 and x6 in HS1939, grouping by school.
+Use ML and test through scalar invariance with Pasteur as the reference group.
+Free the x6 intercept in Grant-White.
+How far apart are the latent means in units of the Pasteur group’s factor standard deviation?
+```
 
-For a [custom SEM comparison](statistics.md#custom-models-and-diagnostics-sem), specify which parameters to constrain. For example, “Use ML on small.msq. Fit two correlated factors with anxious, jittery and nervous on the first and calm, relaxed and at.ease on the second. Compare this model with one that constrains the jittery and nervous loadings to be equal.”
+## Data changes and confirmation
 
-For [measurement models and reliability](statistics.md#second-order-cfa-bifactor-and-method-factors), specify the item sets and resampling plan. For example, “Use HS1939 for first-order CFA and validity. Assign x1 to x3, x4 to x6 and x7 to x9 to three first-order factors. Fit by ML with 500 bootstrap draws and seed 2026. Explain composite reliability and the interval for each subscale.”
+Opening a public dataset, modifying data and downloading files each require confirmation. **Decline and stop** skips the pending action and all remaining steps. Stopping a conversation or editing a request leaves completed changes in place.
 
-To include a result in the [statistical report](reports.md), choose **View in Statistics** or **Show plot again**, then select **Add to report**.
+- Import personal files or clear the entire dataset manually in **[Data](data.md)**. Clearing the dataset resets the conversation.
+- Preview and confirm field reviews, scale scoring and reshaping in **[Variables](variables.md)**. The assistant can then analyze the resulting columns.
+- Custom exports run in an isolated environment without network access. The code and file name are available for review before confirmation.
 
-## Check the sources
+## Results and references
 
-A reference such as `R1.2.3` links to the third data row of the second table in the first report of that turn. Follow the reference to check the estimate and its uncertainty. After changing a plot, regenerate it or undo the change before downloading.
+Reports start at `R1` for each question. `【R1】` refers to the first report. `【R1.2.3】` points to the third data row of its second table, excluding the header. A citation opens the original report and highlights the referenced row. Changes to the data or filters mark earlier results as historical. Rerun the analysis for the new sample.
+
+Use **View in Statistics** or **Show plot again** to adjust settings and add results to the [statistical report](reports.md). After changing a plot, regenerate it or undo the changes before downloading. If you switch pages or run a calculation manually while the assistant is working, any late result stays in the conversation and subsequent actions stop.
+
+Replies support LaTeX formulas and Mermaid diagrams. Copying a reply preserves the Markdown source.
+
+## Shared data and context
+
+The browser sends your provider the conversation, current page, variable names, summary statistics, missing-value and imputation settings, filters and relevant tool results. Results may include group names, reports and plot settings. When reading a plot, the assistant receives the selected variables and some settings, without the image.
+
+Variable summaries cover the data before filtering, up to 40 columns at a time. The assistant can search by column name or request more pages. For summaries of the filtered sample, ask for descriptive statistics.
+
+When the estimated input reaches 400,000 tokens, the assistant tries to summarize earlier messages using the model. The summary may omit details. The original messages and reports remain available during the current session.

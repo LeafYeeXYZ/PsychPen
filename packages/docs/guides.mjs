@@ -51,6 +51,25 @@ function navigation(lang) {
         ['reports', t('统计报告', 'Statistical report')],
       ],
     ],
+    [
+      t('统计方法', 'Statistical methods'),
+      [
+        [
+          'statistics/descriptives',
+          t('描述统计与频数分析', 'Descriptive statistics and frequencies'),
+        ],
+        ['statistics/tests', t('假设检验', 'Hypothesis tests')],
+        ['statistics/anova', t('方差分析', 'Analysis of variance (ANOVA)')],
+        ['statistics/regression', t('相关与回归分析', 'Correlation and regression')],
+        ['statistics/mixed', t('多层与追踪分析', 'Multilevel and longitudinal models')],
+        ['statistics/mediation', t('中介与调节分析', 'Mediation and moderation')],
+        ['statistics/reliability', t('信度与一致性分析', 'Reliability and agreement')],
+        ['statistics/efa', t('探索性因素分析 (EFA)', 'Exploratory factor analysis (EFA)')],
+        ['statistics/cfa', t('验证性因素分析 (CFA)', 'Confirmatory factor analysis (CFA)')],
+        ['statistics/sem', t('结构方程模型 (SEM)', 'Structural equation modeling (SEM)')],
+        ['statistics/lpa', t('潜在剖面分析 (LPA)', 'Latent profile analysis (LPA)')],
+      ],
+    ],
   ]
   return groups.map(([group, entries]) => ({
     group,
@@ -125,6 +144,7 @@ function benchmarkTable(table) {
 function render(out, file) {
   const slug = new Slugger()
   const sections = []
+  const groupedMethods = /\/statistics\/(tests|regression)\.md$/.test(file)
   const headings = []
   const renderer = createHtmlRenderer({
     cjk: true,
@@ -143,9 +163,13 @@ function render(out, file) {
         const text = content.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')
         const id = slug.slug(text)
         if (level === '1') title = text
-        if (level === '2' || level === '3' || (level === '4' && file.endsWith('/accuracy.md')))
+        if (
+          level === '2' ||
+          level === '3' ||
+          (level === '4' && (file.endsWith('/accuracy.md') || file.includes('/statistics/')))
+        )
           headings.push([id, text])
-        if (level === '2') sections.push([id, text])
+        if (level === '2' || (groupedMethods && level === '3')) sections.push([id, text, level])
         return `<h${level} id="${id}">${content}</h${level}>`
       })
       .replaceAll('<table ', '<div class="table-wrap"><table ')
@@ -186,9 +210,14 @@ function shell(lang, groups, current, content) {
   const chapters = t('全部章节', 'Chapters')
   const outline = t('本页目录', 'On this page')
   const search = t('搜索文档', 'Search docs')
-  const links = sections.map(([id, text]) => `<a href="#${id}">${escapeHtml(text)}</a>`).join('')
+  const links = sections
+    .map(
+      ([id, text, level]) =>
+        `<a${level === '3' ? ' class="subsection"' : ''} href="#${id}">${escapeHtml(text)}</a>`,
+    )
+    .join('')
   const toc =
-    sections.length < 3
+    sections.length < (current.file.includes('/statistics/') ? 2 : 3)
       ? ''
       : `<details class="outline" open>
 <summary>${outline}</summary><nav aria-label="${outline}">${links}</nav></details>`

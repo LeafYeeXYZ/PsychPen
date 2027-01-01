@@ -1,113 +1,120 @@
 # Variables
 
-Check column names, types and missing codes before scoring or transforming variables. PsychPen marks and imputes missing values, summarizes the source columns, creates and summarizes derived columns, then filters rows.
+**Filtering takes effect after missing values and transformations are applied.** For example, when a filter retains only the treatment group, z-scores still use the mean and sample standard deviation of the full table.
 
-**The variable table and expressions use the data before filtering.** Data, plots, analyses and exports use the filtered rows. The effective sample for an analysis also depends on the selected columns and how the method handles missing values.
+| Operation                                                                | Data used                                                                                           |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [Scale scoring](#scale-scoring)                                          | Source items before filtering or imputation in the current table                                    |
+| Variable table, transformations and [expressions](#expression-syntax)    | All rows, including imputed values                                                                  |
+| Data preview, [reshaping](#choose-a-layout), analyses, plots and exports | Rows retained by the filter. Each method handles missing values in the selected columns separately. |
 
 ## Variables
 
-Review each column’s name, type, valid and missing counts, mean, standard deviation, minimum and maximum. If a column is unavailable for a numeric calculation, check its type. When several observations each occur only once, the mode is undefined. For tied modes, the variable table, descriptive statistics and the `mode` function all use the smallest value.
+The variable table shows column types, valid and missing counts and descriptive statistics. Valid counts include imputed values. The group selector counts groups after filtering. The [AI assistant](assistant.md) can compare valid, missing and distinct counts before and after filtering.
 
-Search for columns by name, label, role or measurement scale. Calculations use the original column names. The group selector shows the number of groups after filtering. Ask the [AI assistant](assistant.md) for valid, missing and distinct counts before and after filtering.
+When multiple observations each occur only once, the mode is undefined. For tied modes, the variable table, descriptive statistics and the `mode` function all use the smallest value.
 
-When defining missing codes, imputing values or transforming variables, review **Current settings** for each column. Valid counts include imputed values. The preview shows the first 10 selected columns, but changes apply to all selected columns.
+For missing codes, imputation and transformations, **Current settings** previews the first 10 selected columns. Changes apply to all selected columns.
 
 ## Review fields
 
-Search by column name or label. A record ID identifies one row. A subject ID can recur across visits. You can change the roles suggested from column names. For scale items, enter both endpoints of the response range and verify them again when scoring.
+Search by name, label, role or measurement scale. Calculations use the original column names. A record ID identifies a single row, while a subject ID can recur across visits. Roles inferred from column names are editable. Item ranges require both endpoints.
 
-For SAV files, review labels, measurement scales, numeric or short text value labels, missing codes and missing ranges. When the file omits the measurement scale, PsychPen infers a numeric or categorical type from the data. System missing values are recognized automatically. Review and edit user-defined missing rules by column, then select and apply them. A missing range includes both endpoints.
-
-With value labels enabled, Data shows entries such as “1 · Baseline”. Analyses and exports keep the underlying codes. Editing missing rules updates the column summaries and filter. The original responses stay in this browser.
-
-## Scale scoring
-
-1. Follow the scale manual to select items, enter the response range, mark reverse-scored items and specify missing codes and the minimum valid item count. Choose a mean or sum.
-2. Check the preview. Scoring uses the source items before filtering and imputation in the current table. It excludes missing responses before reversing items with `upper + lower − response`. A sum includes only valid responses, with no adjustment for missing items.
-3. The score stays blank if too few items are valid or a response is out of range or nonnumeric. Identical responses across all items (at least three) and durations outside the specified limits are flagged for review. You decide which records to exclude.
-4. Select **Create score columns**. PsychPen keeps the original items and adds the scale score, aligned item scores and a check column. The default names are `ScaleScore` and `ScaleScore_check`. Use the scale score for modeling. For [reliability or item analysis](statistics.md#reliability-and-agreement), use the aligned items and leave the reverse selection empty. When using individual items, check how the method handles missing responses.
-
-Changing missing codes does not update existing scores. To rescore with the current settings, clear **Use saved missing codes by item**, review any extra missing codes and choose **Revise scoring**. Revising a score under the same name reruns subsequent processing steps. Use a new name to keep both scores.
-
-**Save template** downloads the item names and scoring rules as a JSON file of up to 1 MiB. Before loading it for another questionnaire, check that items with the same names have the same meaning.
-
-## Reshape longitudinal data
-
-For a paired comparison, use a wide table with one row per person and a column for each occasion. For a [linear mixed model](statistics.md#mixed-models), use a long table with one row per visit and repeat the subject ID. Check the preview and save a copy before switching layouts.
-
-### Compare visits
-
-Choose the subject ID and wave to identify each visit. Select the group, measurement columns and score for checks. Inspect duplicate visits, group changes and missing measurements. Counts of departures and new participants use the first wave in sorted order as the baseline.
-
-Checks reflect the current filter and selected score. Compare the number of participants with scores at each wave with the number who have scores at every wave. Checks do not remove rows. Reshaping keeps records with missing scores.
-
-### Choose a layout
-
-- **Long to wide** requires a decision about missing IDs or waves and duplicate visits. Set aside all duplicates or keep the first or last row per visit in the current row order. Each wave gets its own source row number and measurement columns.
-- **Automatic conversion back to long** uses the source row numbers to restore recorded visits, including rows with no valid measurements. Participants who missed a visit get no extra row for that wave.
-- **Manual conversion to long** requires one row per participant and a unique, nonempty ID. Name the wave column, enter the wave labels in order and map each set of measurements in that same order. Other columns repeat for each participant. You can map up to 100 waves manually. Without source row numbers, the output includes every participant–wave combination.
-
-Reshaping takes the filtered, processed values, including any imputations. It clears the current filter and records earlier operations in the processing steps. To score original responses, do so before reshaping or select **Restore original data**.
-
-Restoring the original data removes later processing and derived columns but keeps field descriptions and the contents of your [statistical report](reports.md).
+SAV files can specify variable labels, measurement scales and value labels for numbers or short strings. When the scale is unspecified, PsychPen infers a numeric or categorical type. Value labels affect the display only. Analyses and exports use the original codes.
 
 ## Define missing values
 
-If `-99` marks an unanswered item, select the relevant source columns, enter `-99` and press Enter. Confirm each code separately, then select **Apply missing codes**. The same code may be valid in another column. Choose **All variables** on its own only if the codes apply to every source column.
+Missing codes apply to individual source columns. For example, define `-99` only for items that use it to indicate a skipped response. PsychPen recognizes SAV system missing values automatically. Select and apply user-defined missing codes and ranges to enable them. Ranges include both endpoints.
 
-The new codes replace the previous settings for the selected columns. Clear the codes and apply again to use the recorded values. Blank cells remain missing. Centered, standardized and grouped columns update with their source.
+New definitions replace previous ones for the selected columns and update summaries, derived variables and filters. Applying an empty set of codes restores the recorded values. Blank cells remain missing.
 
 ## Impute missing values
 
-Select one or more numeric source columns, choose a method and select **Apply imputation**.
+Imputation uses the full column before filtering, without grouping by participant or class. When imputing multiple columns, each uses the same data before imputation.
 
-- Mean and median imputation use the valid observations in each column.
-- Nearest neighbor and Lagrange interpolation need a separate numeric reference column. Selecting all numeric variables excludes the reference. A row with a missing reference value remains unimputed.
+| Method           | Replacement                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mean or median   | Mean or median of the valid observations in the column                                                                                                                                   |
+| Nearest neighbor | Value from the row with the closest reference value. The earliest valid row breaks ties.                                                                                                 |
+| Lagrange         | Mean of the observations at an exact reference match. Otherwise, polynomial interpolation uses up to three distinct reference points on each side, averaging observations at each point. |
 
-Imputation uses the full column before filtering, without splitting observations by participant or class. Interpolating several columns uses only the original valid pairs, so column order does not affect the result. Leave the method blank and apply to clear imputation while keeping the missing codes.
+The last two methods require a separate numeric reference column. Selecting all numeric columns excludes that reference. Rows with missing reference values remain unimputed. Apply an empty method to clear imputation while keeping the missing codes.
+
+## Scale scoring
+
+Compute a mean or sum using the item range, reverse-keyed items, missing codes and minimum valid item count. Scoring retains the original items and adds a scale score, aligned item scores and a check column. The default score and check columns are `ScaleScore` and `ScaleScore_check`.
+
+- **Reverse scoring** excludes missing responses before applying `upper + lower − response`. For [reliability or item analysis](statistics/reliability.md), use the aligned items without reversing them again.
+- **Missing responses** drop out of the mean or sum. Sums are not prorated. The score stays blank if too few items are valid or any response is out of range or nonnumeric.
+- **Review flags** identify identical original responses across all items (at least three) and missing, invalid or out-of-range response times. These flags alone do not suppress the score.
+
+### Revise and reuse scoring rules
+
+Existing scores retain the original missing rules. To use current rules, clear **Use saved missing codes by item** when revising a score and specify any additional codes. Revising a score under the same name reruns subsequent processing steps. A new name keeps both scores.
+
+A scoring template stores item names and rules in a JSON file (up to 1 MiB) for reuse across questionnaires with matching item names and meanings.
+
+## Reshape longitudinal data
+
+Paired tests typically use a wide table with one row per participant and one column per occasion. A [linear mixed model](statistics/mixed.md) uses a long table with one row per visit and the same subject ID across visits.
+
+### Compare visits
+
+Subject ID and wave identify each visit. Checks cover duplicates, group changes and missing measurements. Counts use the current filter and selected score, distinguishing participants with scores at each wave from those with scores at every wave. Departures and new entries are relative to the first wave in sorted order. Checks leave all rows intact.
+
+### Choose a layout
+
+- **Long to wide** requires resolving missing IDs or waves. For duplicate visits, set aside all duplicates or keep the first or last row in the current order. Each wave gets its own source row number and measurement columns.
+- **Automatic conversion back to long** uses source row numbers to restore recorded visits, even those with no valid measurements. Missed visits produce no extra rows.
+- **Manual conversion to long** requires unique, nonempty IDs. Map each set of measurements in wave label order, up to 100 waves. Other columns repeat across visits. Without source row numbers the result includes every participant–wave combination.
+
+Reshaping retains imputed values, clears the active filter and records previous processing steps. Score original responses before reshaping. **Restore original data** removes processing steps and derived columns added after import but preserves field descriptions and the [statistical report](reports.md).
 
 ## Transform variables
 
-Select one or more numeric source columns. You can apply several transformations at once.
+A numeric column can have several transformations. Derived columns update when the source column’s missing settings change. Discretizing again replaces only the grouped column. Apply an empty selection to remove all derived columns for the selected variables.
 
-- **Center** subtracts the column mean and creates `name_centered`.
-- **Standardize** divides the centered values by the sample standard deviation and creates `name_z`. It requires at least two valid values and a positive standard deviation.
-- **Discretize** takes a group count. Equal width, equal frequency and K-means create `name_equal_width`, `name_equal_frequency` and `name_kmeans`, respectively. Equal-frequency bins keep ties together, so their sizes may differ.
+| Method          | Calculation                                                                                                      | Column suffix      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Center          | Subtract the mean                                                                                                | `_centered`        |
+| Standardize     | Divide centered values by the sample SD. Requires at least two valid values and a positive SD.                   | `_z`               |
+| Equal width     | Divide the range into equal intervals                                                                            | `_equal_width`     |
+| Equal frequency | Assign each distinct value by its first position in sorted order. Ties stay together, so group sizes may differ. | `_equal_frequency` |
+| K-means         | Minimize the within-group sum of squares for the given group count                                               | `_kmeans`          |
 
-K-means labels groups from 0 in ascending order. Equal values stay together and missing cells stay blank. Choose at most as many groups as there are distinct values. For that group count, K-means minimizes the within-group sum of squares.
+Groups are numbered from 0 in ascending order. Missing values stay blank. Choose between two groups and the number of valid observations. K-means also limits the group count to the number of distinct values.
 
-Select **Apply transformations** and inspect the results in Variables or Data. Discretizing again replaces the grouped column and keeps other transformations. Apply an empty selection to clear all derived columns for the selected variables.
+[API · `centralize`](https://psychpen.leaf.place/docs/api/functions/psychpen.centralize/) · [API · `standardize`](https://psychpen.leaf.place/docs/api/functions/psychpen.standardize/) · [API · `kmeans1d`](https://psychpen.leaf.place/docs/api/functions/psychpen.kmeans1d/)
 
 ## Filter rows
 
-Search for columns and insert them into an [expression](#expression-syntax). In the public dataset `HS1939`, `:::x1::: >= mean(:::x1:::)` keeps rows where `x1` is at or above its mean. A missing value in a referenced column excludes that row. Preview the first five rows, then choose **Apply filter**. Choose **Clear filter** to restore all rows.
+A filter keeps rows that satisfy an [expression](#expression-syntax). A missing value in any referenced column excludes the row. Clearing the filter restores all rows.
 
-Using `Math.random()` reveals the random seed, which defaults to your local date in YYYYMMDD format. To repeat a sample, use the same source table, steps and seed.
+For example, in the public dataset `HS1939`, `:::x1::: >= mean(:::x1:::)` keeps observations where `x1` is at or above the full-table mean.
+
+When sampling with `Math.random()`, the random seed defaults to the local date in YYYYMMDD format. The same source table, processing steps and seed reproduce the sample.
 
 ## Compute a variable
 
-Enter a unique column name and an [expression](#expression-syntax), check the first five rows and choose **Create variable**. In the public dataset `anorexia`, `:::Postwt::: - :::Prewt:::` calculates weight after treatment minus weight before treatment.
+The [expression](#expression-syntax) writes numeric or text results to **all rows** under a unique column name. A missing value in any referenced column gives a missing result. Later changes to source settings leave the saved values unchanged.
 
-PsychPen writes numeric or text results to **all rows**. If a referenced value is missing, the result is missing too. The new column keeps its values when you subsequently change the source settings. Use [scale scoring](#scale-scoring) to align item directions or specify a minimum valid item count.
+For example, in the public dataset `anorexia`, `:::Postwt::: - :::Prewt:::` gives the change in weight after treatment. Positive values indicate a gain.
 
-### Expression syntax
+## Expression syntax
 
-In filters and computed columns, `:::name:::` refers to a value in the current row. Insert the column name to avoid typos. Expressions support numbers, quoted text, comparisons, logical operators, conditional expressions, column summaries and common `Math` functions.
+Filters and computed variables share the same syntax. Use `:::name:::` for a value in the current row and quotation marks for text.
 
-| Task                                                       | Expression                                                                        |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Average five items                                         | `(:::item1::: + :::item2::: + :::item3::: + :::item4::: + :::item5:::) / 5`       |
-| Reverse a 1–5 item                                         | `6 - :::item2:::`                                                                 |
-| Square, take a square root and find an absolute difference | `:::item1::: ** 2 + Math.sqrt(:::item2:::) + Math.abs(:::item3::: - :::item4:::)` |
-| Standardize an item                                        | `(:::item1::: - mean(:::item1:::)) / std(:::item1:::)`                            |
-| Group scores by the mean                                   | `:::score::: >= mean(:::score:::) ? 'High' : 'Low'`                               |
-| Keep rows where a exceeds b                                | `:::a::: > :::b:::`                                                               |
-| Keep values above the mean                                 | `:::a::: > mean(:::a:::)`                                                         |
-| Keep values above the mean and below the median            | `(:::a::: > mean(:::a:::)) && (:::a::: < q2(:::a:::))`                            |
+| Task                               | Expression                                          |
+| ---------------------------------- | --------------------------------------------------- |
+| Reverse a 1–5 item                 | `6 - :::item2:::`                                   |
+| Create a dummy variable            | `:::group::: === 'Treatment' ? 1 : 0`               |
+| Group scores by the mean           | `:::score::: >= mean(:::score:::) ? 'High' : 'Low'` |
+| Keep ages 18 through 25            | `:::age::: >= 18 && :::age::: <= 25`                |
+| Absolute difference between scores | `Math.abs(:::post::: - :::pre:::)`                  |
 
-#### Column summaries
+### Column summaries
 
-These functions apply to numeric columns. For example, `mean(:::score:::)` returns the mean score before filtering.
+These functions use valid values in numeric columns before filtering.
 
 | Functions             | Results                                              |
 | --------------------- | ---------------------------------------------------- |
@@ -115,18 +122,15 @@ These functions apply to numeric columns. For example, `mean(:::score:::)` retur
 | `mean`, `mode`, `std` | Mean, mode and sample standard deviation             |
 | `q1`, `q2`, `q3`      | 25th, 50th and 75th percentiles. The median is `q2`. |
 
-#### Arithmetic and conditions
+### Arithmetic and conditions
 
-Use parentheses `()` to group operations. Square brackets and braces cannot serve as parentheses.
+| Operators                     | Meaning                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `+`, `-`, `*`, `/`, `**`, `%` | Addition, subtraction, multiplication, division, exponentiation and remainder |
+| `>`, `<`, `>=`, `<=`          | Greater than, less than, greater than or equal to, less than or equal to      |
+| `==`, `!=`                    | Equal or unequal. Comparisons between text and numbers may convert types.     |
+| `===`, `!==`                  | Compare both value and type                                                   |
+| `&&`, `\|\|`, `!`             | AND, OR and NOT                                                               |
+| `? :`                         | Return the first value if the condition holds, otherwise the second           |
 
-| Operators                     | Meaning or example                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `+`, `-`, `*`, `/`, `**`, `%` | Addition, subtraction, multiplication, division, exponentiation and remainder                            |
-| `Math.abs()`, `Math.sqrt()`   | `Math.abs(:::a::: - :::b:::)` gives the absolute difference. `Math.sqrt(:::a:::)` gives the square root. |
-| `>`, `<`, `>=`, `<=`          | Greater than, less than, greater than or equal to, less than or equal to                                 |
-| `==`, `!=`                    | Equal or unequal. Comparing text and numbers can convert their types.                                    |
-| `===`, `!==`                  | Compare both value and type                                                                              |
-| `&&`, `\|\|`, `!`             | AND, OR and NOT. For example, `!(:::a::: > :::b:::)` means a does not exceed b.                          |
-| `? :`                         | Choose between two results, as in `:::a::: > :::b::: ? 'a exceeds b' : 'a is at most b'`.                |
-
-[Supported functions](../../../src/lib/calculates/expression.ts) · [MDN Math reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math)
+Parentheses control the order of operations. Supported [math functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math) include `Math.abs()`, `Math.sqrt()` and `Math.log()`.

@@ -115,24 +115,80 @@ async function loadIndex() {
   index = await response.json()
 }
 
-// Old benchmark links may point to sections now on the accuracy page.
-async function followAccuracyLink() {
+// Most former statistics sections kept their IDs. Only renamed sections and
+// sections promoted to whole chapters need explicit destinations.
+const movedSections = new Map([
+  ['prepare-a-file', '#import-data'],
+  ['check-the-import', '#preview-and-export'],
+  ['save-or-replace-a-dataset', '#storage-and-privacy'],
+  ['预览导出和清除数据', '#预览与导出'],
+  ['request-an-analysis', '#example-requests'],
+  ['提出分析请求', '#分析示例'],
+  ['check-the-sources', '#results-and-references'],
+  ['核对解读来源', '#结果与引用'],
+  ['上下文和缓存', '#数据发送与上下文'],
+  ['t分布动态演示', '#t-分布动态演示'],
+  ['统计量与p值相互转换', '#统计量与-p-值换算'],
+  ['总览', '#方法选择'],
+  ['overview', '#choosing-a-method'],
+  ['描述与频数', 'descriptives/'],
+  ['descriptives', 'descriptives/'],
+  ['方差分析', 'anova/'],
+  ['anova', 'anova/'],
+  ['多层与追踪', 'mixed/'],
+  ['mixed-models', 'mixed/'],
+  ['中介与调节', 'mediation/'],
+  ['mediation', 'mediation/'],
+  ['信度与一致性', 'reliability/'],
+  ['reliability-and-agreement', 'reliability/'],
+  ['因素与结构', '#方法选择'],
+  ['latent-models', '#choosing-a-method'],
+  ['探索性因素分析-efa', 'efa/'],
+  ['exploratory-factor-analysis-efa', 'efa/'],
+  ['验证性因素分析-cfa', 'cfa/'],
+  ['confirmatory-factor-analysis-cfa', 'cfa/'],
+  ['潜在剖面分析-lpa', 'lpa/'],
+  ['latent-profile-analysis-lpa', 'lpa/'],
+  ['保留几个因子', 'efa/#因子数与平行分析'],
+  ['how-many-factors', 'efa/#factor-retention-and-parallel-analysis'],
+  ['哪些题目需要修订', 'efa/#载荷与题目诊断'],
+  ['which-items-need-revision', 'efa/#loadings-and-item-diagnostics'],
+  ['结构稳定性与因子得分', 'efa/#结构稳定性'],
+  ['stability-and-scores', 'efa/#factor-stability'],
+  ['单样本t检验', 'tests/#单样本-t-检验'],
+  ['独立样本t检验', 'tests/#独立样本-t-检验'],
+  ['配对样本t检验', 'tests/#配对样本-t-检验'],
+  ['不等方差t检验-welchs-t-test', 'tests/#不等方差-t-检验-welch'],
+])
+
+async function followMovedSection() {
   const { hash, search } = location
-  if (!hash || !current.pathname.endsWith('/benchmarks/') || document.querySelector(':target'))
-    return
-  const target = new URL('../accuracy/', current.href)
+  if (!hash || document.querySelector(':target')) return
   try {
-    const path = target.pathname + decodeURIComponent(hash)
-    await loadIndex()
-    if (hash !== location.hash || !index.some(([, , href]) => href === path)) return
+    const id = decodeURIComponent(hash.slice(1))
+    const moved = movedSections.get(id)
+    if (moved?.startsWith('#') && document.getElementById(moved.slice(1))) {
+      location.replace(moved)
+      return
+    }
+    const stats = current.pathname.endsWith('/statistics/')
+    if (!stats && !current.pathname.endsWith('/benchmarks/')) return
+    const base = stats ? current.pathname : new URL('../accuracy/', current.href).pathname
+    if (!index) await loadIndex()
+    if (hash !== location.hash) return
+    const entry = index.find(([, , url]) =>
+      stats && moved ? url === base + moved : url.startsWith(base) && url.endsWith('#' + id),
+    )
+    if (!entry) return
+    const target = new URL(entry[2], current.href)
+    target.search = search
+    location.replace(target)
   } catch {
     return
   }
-  target.hash = hash
-  target.search = search
-  location.replace(target)
 }
-void followAccuracyLink()
+void followMovedSection()
+window.addEventListener('hashchange', () => void followMovedSection())
 
 async function openSearch() {
   closeMenus()
