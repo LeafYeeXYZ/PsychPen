@@ -6,10 +6,11 @@ import { shortId } from '../lib/utils'
 import { executeTool, checkRevision, type Confirm, type ToolResult } from '../tools/executeTool'
 import { toolLabel } from '../tools/tools'
 import { captureWorkspace } from '../tools/workspace'
-import { complete, type Connection, type Message } from './completion'
-import type { CompletionUsage } from './completionState'
+import { complete, type Message } from './completion'
 import { applyModelSummary, prepareHistory, checkToolBatch } from './history'
 import { replyPrompt, systemPrompt, workspaceSnapshot } from './prompt'
+import type { Connection } from './providers'
+import { responseContext, type CompletionUsage } from './responses'
 import { summaryInstruction } from './summary'
 
 interface Options {
@@ -128,7 +129,7 @@ export async function runTurn({
       let promptTokens: number | undefined
       onWaiting(tx('正在等待回复…', 'Waiting for reply…'))
       onMessages(history)
-      const { content, calls } = await complete(
+      const { content, calls, context } = await complete(
         ai,
         replyPrompt(),
         prepared.messages,
@@ -148,8 +149,10 @@ export async function runTurn({
       )
       signal.throwIfAborted()
       checkRevision(revision)
+      const response: Message = { role: 'assistant', id, content, calls, promptTokens }
+      responseContext.set(response, { ai, ...context })
       if (!calls.length) {
-        onMessages([...history, { role: 'assistant', id, content, promptTokens }])
+        onMessages([...history, response])
         return
       }
       if (workspace.changed())
@@ -159,13 +162,12 @@ export async function runTurn({
             'The workspace changed. Ask again to run this action.',
           ),
         )
-      const response: Message = { role: 'assistant', id, content, tool_calls: calls, promptTokens }
       checkToolBatch(history, response)
       history = [...history, response]
       let skip = false
       let stop = false
       for (const call of calls) {
-        const label = toolLabel(call.function.name) ?? tx('未知工具', 'Unknown tool')
+        const label = toolLabel(call.name) ?? tx('未知工具', 'Unknown tool')
         let result: ToolResult
         if (skip || signal.aborted) {
           result = {
@@ -191,14 +193,14 @@ export async function runTurn({
               display: { label, kind: 'error' },
             }
             skip = true
-            const key = call.function.name + ' ' + reason
+            const key = call.name + ' ' + reason
             stop = before.changed() || errors.has(key)
             errors.add(key)
           }
         }
         if (result.display.kind === 'report' && !result.display.detached)
           result.display.reportNumber = ++reports
-        history = [...history, { role: 'tool', id: shortId(), tool_call_id: call.id, ...result }]
+        history = [...history, { role: 'tool', id: shortId(), callId: call.call_id, ...result }]
         onMessages(history)
       }
       signal.throwIfAborted()

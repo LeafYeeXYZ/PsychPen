@@ -107,16 +107,14 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
           {messages.map((message, index) => {
             const user = message.role === 'user'
             const result = message.role === 'tool'
-            const raw = typeof message.content === 'string' ? message.content : ''
+            const text = message.content
             const display = message.display
-            if (message.role === 'assistant' && !raw && message.tool_calls?.length) return null
+            if (message.role === 'assistant' && !text && message.calls?.length) return null
             const report = display?.kind === 'report'
             const analysis = display?.analysis
             const stale = (report || display?.plot !== undefined) && display.revision !== revision
             const visible = display?.page === currentPage
             const utility = display?.kind === 'utility'
-            const thinking = !user && raw.startsWith('__think__')
-            const text = thinking ? raw.slice('__think__'.length) : raw
             return (
               <article key={message.id} className="agent-entry" data-user={user}>
                 {message.compaction && (
@@ -126,19 +124,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                 )}
                 <div className="agent-author">
                   {user ? <UserRound size={14} /> : <ChartNoAxesCombined size={14} />}
-                  {user ? (
-                    tr('你', 'You')
-                  ) : result ? (
-                    display?.label
-                  ) : thinking ? (
-                    loading && last === message && !status ? (
-                      <Activity label={tr('正在思考', 'Thinking')} variant="inline" />
-                    ) : (
-                      tr('思考过程', 'Reasoning')
-                    )
-                  ) : (
-                    'PsychPen'
-                  )}
+                  {user ? tr('你', 'You') : result ? display?.label : 'PsychPen'}
                   {report && display.reportNumber && <span> · R{display.reportNumber}</span>}
                 </div>
                 {report ? (
@@ -162,7 +148,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                     streaming={loading && last === message && message.role === 'assistant'}
                   />
                 ) : null}
-                {message.role === 'assistant' && !thinking && !(loading && last === message) && (
+                {message.role === 'assistant' && !(loading && last === message) && (
                   <Sources messages={messages} index={index} revision={revision} />
                 )}
                 {stale && (
@@ -194,7 +180,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                     )}
                   </p>
                 )}
-                {!user && text && !thinking && (
+                {!user && text && (
                   <div className="flex flex-wrap gap-2">
                     {analysis && !stale && (
                       <button

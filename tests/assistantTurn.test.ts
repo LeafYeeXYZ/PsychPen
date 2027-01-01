@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import type { Message } from '../src/agent/completion'
+import { systemPrompt } from '../src/agent/prompt'
 import { reportLinks } from '../src/agent/sources'
 import { runTurn } from '../src/agent/turn'
 import { analysisEntry } from '../src/hooks/useAnalysis'
@@ -12,6 +13,7 @@ import { Funcs } from '../src/tools/enum'
 import { executeTool, type Confirm } from '../src/tools/executeTool'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import { funcsTools } from '../src/tools/tools'
+import { call, completedResponse, type SentRequest } from './fixtures/responses'
 
 vi.mock('../src/hooks/useStates', () => ({
   useStates: { getState: () => ({ disabled: false, setDisabled: vi.fn() }) },
@@ -20,50 +22,39 @@ vi.mock('../src/agent/sandbox/execute', () => ({
   executeIsolated: () => Promise.reject(new Error('机密记录不应离开浏览器')),
 }))
 
-function call(name: string, input: unknown = {}, id = name) {
-  return { type: 'function' as const, id, function: { name, arguments: JSON.stringify(input) } }
-}
 function stream(...calls: ReturnType<typeof call>[]) {
   return streamWithUsage(12_000, ...calls)
 }
 function streamWithUsage(promptTokens: number, ...calls: ReturnType<typeof call>[]) {
-  const delta = calls.length
-    ? { tool_calls: calls.map((c, index) => ({ ...c, index })) }
-    : { content: '完毕' }
-  const chunk = {
-    choices: [{ index: 0, delta, finish_reason: calls.length ? 'tool_calls' : 'stop' }],
-    // Token counts must stay local even when only some responses in a turn report usage.
-    usage: calls.length
-      ? { prompt_tokens: promptTokens, prompt_cache_hit_tokens: 8192 }
-      : undefined,
-  }
-  return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n')
+  // Only the tool rounds report usage. Token counts must stay local.
+  return calls.length ? completedResponse('', calls, promptTokens, 8192) : completedResponse('完毕')
 }
 const question = '分析一下'
-interface SentMessage {
-  role: string
-  content?: string
-  tool_calls?: { id: string }[]
-  tool_call_id?: string
-}
-interface SentRequest {
-  messages: SentMessage[]
-  tools: unknown
-}
 
 // Even cancelled, denied or failed calls need matching replies before the next request.
-function checkReceipts(messages: SentMessage[]) {
+function checkReceipts(input: SentRequest['input']) {
   const pending: string[] = []
-  for (const message of messages) {
-    for (const key of Object.keys(message))
-      expect(['role', 'content', 'tool_calls', 'tool_call_id']).toContain(key)
-    if (message.role === 'tool') {
+  for (const item of input) {
+    if (item.type === 'function_call') {
+      if (!item.call_id) throw new Error('缺少工具调用 ID')
+      pending.push(item.call_id)
+      expect(item).toEqual({
+        type: 'function_call',
+        call_id: item.call_id,
+        name: expect.any(String),
+        arguments: expect.any(String),
+      })
+    } else if (item.type === 'function_call_output') {
       expect(pending.length).toBeGreaterThan(0)
-      expect(message.tool_call_id).toBe(pending.shift())
+      expect(item).toEqual({
+        type: 'function_call_output',
+        call_id: pending.shift(),
+        output: expect.any(String),
+      })
     } else {
       expect(pending).toHaveLength(0)
-      if (message.role === 'assistant' && message.tool_calls)
-        pending.push(...message.tool_calls.map((item) => item.id))
+      expect(['user', 'assistant']).toContain(item.role)
+      expect(item).toEqual({ role: item.role, content: expect.any(String) })
     }
   }
   expect(pending).toHaveLength(0)
@@ -96,20 +87,21 @@ function runner(confirm: Confirm = () => Promise.resolve(true)) {
     return JSON.parse(body(i))
   }
   function checkPrefix() {
-    const sent: SentMessage[][] = []
+    const sent: SentRequest['input'][] = []
     for (const [i, [url]] of request.mock.calls.entries()) {
       if (typeof url === 'string' && url.startsWith('/datasets/')) continue
-      const { messages, tools } = payload(i)
+      expect(url).toBe('https://example.org/v1/responses')
+      const { input, tools, instructions } = payload(i)
       expect(JSON.stringify(tools)).toBe(JSON.stringify(funcsTools))
-      expect(messages[0].role).toBe('system')
-      expect(messages.filter((m) => m.role === 'system')).toHaveLength(1)
+      expect(instructions).toBe(systemPrompt)
+      expect(input[0].role).toBe('user')
       const previous = sent.at(-1)
       if (previous) {
-        expect(messages.length).toBeGreaterThan(previous.length)
-        expect(JSON.stringify(messages.slice(0, previous.length))).toBe(JSON.stringify(previous))
+        expect(input.length).toBeGreaterThan(previous.length)
+        expect(JSON.stringify(input.slice(0, previous.length))).toBe(JSON.stringify(previous))
       }
-      checkReceipts(messages)
-      sent.push(messages)
+      checkReceipts(input)
+      sent.push(input)
     }
     expect(sent.length).toBeGreaterThan(1)
     return sent
@@ -299,10 +291,10 @@ describe('助手与软件集成', () => {
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
     expect(funcsTools).toHaveLength(92)
-    expect(funcsTools.at(-1)).toMatchObject({ function: { name: Funcs.OPEN_PUBLIC_DATASET } })
+    expect(funcsTools.at(-1)).toMatchObject({ name: Funcs.OPEN_PUBLIC_DATASET })
     for (const tool of funcsTools) {
-      if (tool.type !== 'function') throw new Error('应为函数')
-      const { parameters, strict } = tool.function
+      expect(tool.type).toBe('function')
+      const { parameters, strict } = tool
       expect(parameters).toMatchObject({ type: 'object', additionalProperties: false })
       if (strict)
         expect(parameters?.required ?? []).toEqual(Object.keys(parameters?.properties ?? {}))
@@ -361,9 +353,9 @@ describe('助手与软件集成', () => {
     request.mockResolvedValueOnce(stream())
     await submit()
     const [, batch, next] = checkPrefix()
-    expect(batch.at(-2)?.content).toContain(report)
-    expect(batch.at(-1)?.content).toContain('历史结果，数据已变更')
-    expect(batch.at(-1)?.content).toContain(':::x::: > 1')
+    expect(batch.at(-2)?.output).toContain(report)
+    expect(batch.at(-1)?.output).toContain('历史结果，数据已变更')
+    expect(batch.at(-1)?.output).toContain(':::x::: > 1')
     expect(next.at(-1)?.content).toContain('生成新变量')
     expect(history().at(-2)?.content).toBe(question)
   })
@@ -378,9 +370,10 @@ describe('助手与软件集成', () => {
       await submit()
     }
     const sent = checkPrefix().at(-1)
-    expect(sent?.filter((m) => m.role === 'tool')).toHaveLength(3)
+    const results = sent?.filter((m) => m.type === 'function_call_output')
+    expect(results).toHaveLength(3)
     for (const [i, report] of reports.entries())
-      expect(sent?.find((m) => m.tool_call_id === 'report-' + i)?.content).toContain(report)
+      expect(results?.find((m) => m.call_id === 'report-' + i)?.output).toContain(report)
   })
   it('批量修改再读取变量时，回执与最新数据状态保留在一个可解析的 JSON 对象里', async () => {
     const { request, submit, history, checkPrefix } = runner()
@@ -389,7 +382,7 @@ describe('助手与软件集成', () => {
       .mockResolvedValueOnce(stream())
     await submit()
     const sent = checkPrefix()[1].at(-1)
-    const result: unknown = JSON.parse(sent?.content ?? '')
+    const result: unknown = JSON.parse(sent?.output ?? '')
     expect(result).toMatchObject({
       variables: [
         { name: 'x', afterFilter: { valid: 3 } },
@@ -430,7 +423,7 @@ describe('助手与软件集成', () => {
     expect(useData.getState().filterExpression).toBe('')
     request.mockResolvedValueOnce(stream())
     await submit()
-    expect(checkPrefix()[1].filter((m) => m.role === 'tool')).toHaveLength(3)
+    expect(checkPrefix()[1].filter((m) => m.type === 'function_call_output')).toHaveLength(3)
   })
   it('非法工具参数有回执，允许模型修正，拒绝未知字段和非数值变量', async () => {
     const confirm = vi.fn<Confirm>()
@@ -486,7 +479,7 @@ describe('助手与软件集成', () => {
     expect(request).toHaveBeenCalledOnce()
     request.mockResolvedValueOnce(stream())
     await submit(new AbortController().signal)
-    expect(checkPrefix()[1].filter((m) => m.role === 'tool')).toHaveLength(3)
+    expect(checkPrefix()[1].filter((m) => m.type === 'function_call_output')).toHaveLength(3)
   })
   it('下一轮断流不会抹去已确认的修改', async () => {
     const { submit, request, history, checkPrefix } = runner()
@@ -496,7 +489,7 @@ describe('助手与软件集成', () => {
     expect(useData.getState().dataRows).toHaveLength(3)
     request.mockResolvedValueOnce(stream())
     await submit()
-    expect(checkPrefix()[2].filter((m) => m.role === 'tool')).toHaveLength(1)
+    expect(checkPrefix()[2].filter((m) => m.type === 'function_call_output')).toHaveLength(1)
   })
   it('用户确认前数据已变化，旧操作失效', async () => {
     const { submit, request } = runner(async () => {
@@ -541,11 +534,11 @@ describe('助手与软件集成', () => {
     await cleared.submit()
     const before = first.payload(0)
     const after = cleared.payload(0)
-    expect(before.messages.at(-1)?.content).toContain('私有列标识')
+    expect(before.input.at(-1)?.content).toContain('私有列标识')
     expect(first.body(0)).not.toContain('不应发送的原始值')
     expect(cleared.body(0)).not.toContain('私有列标识')
-    expect(after.messages).toHaveLength(2)
-    expect(JSON.stringify(after.messages[0])).toBe(JSON.stringify(before.messages[0]))
+    expect(after.input).toHaveLength(1)
+    expect(after.instructions).toBe(before.instructions)
     expect(JSON.stringify(after.tools)).toBe(JSON.stringify(before.tools))
   })
   it('没有数据时可导航到数据和工具页、演示和换算，但不能进入绘图页', async () => {
@@ -635,9 +628,9 @@ describe('助手与软件集成', () => {
     expect(request.mock.calls[1][0]).toBe('/datasets/bfi.csv')
     const [initial, imported, analyzed] = checkPrefix()
     expect(JSON.stringify(initial)).not.toContain('数据集独有列')
-    expect(imported.at(-1)?.content).toContain('数据集独有列')
+    expect(imported.at(-1)?.output).toContain('数据集独有列')
     expect(JSON.stringify(analyzed)).not.toContain('私有值')
-    expect(analyzed.at(-1)?.content).toContain('| x | 2 |')
+    expect(analyzed.at(-1)?.output).toContain('| x | 2 |')
     expect(useData.getState().dataset).toBe(current + 1)
     expect(useAnalysisState.getState().report).toContain('| x | 2 |')
     await useData.getState().setData(rows)

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import type { CompletionUsage } from '../src/agent/completionState'
+import type { CompletionUsage } from '../src/agent/responses'
 import { runTurn } from '../src/agent/turn'
 import { describeUsage, recordUsage } from '../src/components/assistant/usage'
+import { completedResponse } from './fixtures/responses'
 
 vi.mock('../src/hooks/useStates', () => ({
   useStates: { getState: () => ({ disabled: false }) },
@@ -21,12 +22,7 @@ describe('助手用量反馈', () => {
   })
 
   it('兼容接口完全没有返回 usage 时，完成对话后仍能显示本地估算', async () => {
-    const reply = { choices: [{ index: 0, delta: { content: '完成' }, finish_reason: 'stop' }] }
-    const request = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        new Response('data: ' + JSON.stringify(reply) + '\n\ndata: [DONE]\n\n'),
-      )
+    const request = vi.fn<typeof fetch>().mockResolvedValueOnce(completedResponse('完成'))
     vi.stubGlobal('fetch', request)
     const onUsage = vi.fn<(value: CompletionUsage) => void>()
     await runTurn({

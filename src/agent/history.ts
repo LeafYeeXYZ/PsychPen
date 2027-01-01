@@ -1,12 +1,10 @@
-import type OpenAI from 'openai'
-
 import { tx } from '../lib/locale'
 import { workspaceDataBytes } from '../tools/funcs/variable/info'
 import { dataChanges, funcsTools } from '../tools/tools'
 import { compactTarget, contextLimit, estimateTokens, requestByteLimit } from './budget'
 import type { Message } from './completion'
 import { systemPrompt, type WorkspaceSnapshot } from './prompt'
-import { copyResponseContext } from './responses'
+import { inputItems, responseContext, type ChatMessage as Sent } from './responses'
 import { localSummary, modelSummary, summaryText, type HistorySummary } from './summary'
 
 interface Compaction {
@@ -29,7 +27,6 @@ const encoder = new TextEncoder()
 // Reserve space for request metadata. The final byte check uses the serialized body.
 const baseBytes = encoder.encode(JSON.stringify([systemPrompt, funcsTools])).length + 4096
 const empty: Compaction = { firstUser: 0, resume: 1, summary: [] }
-type Sent = OpenAI.ChatCompletionMessageParam
 
 interface PreparedHistory {
   history: Message[]
@@ -37,17 +34,6 @@ interface PreparedHistory {
   tokens: number
   /** Public messages to summarize for this request only. 仅供本次请求生成摘要的公开消息。 */
   archive?: Sent[]
-}
-
-// Some providers reparse earlier arguments even after a tool reported invalid JSON.
-function normalizeArguments(text: string) {
-  try {
-    const parsed: unknown = JSON.parse(text)
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return text
-  } catch {
-    // Only the outgoing history uses the placeholder. Execution validates the original arguments.
-  }
-  return '{}'
 }
 
 function workspaceUpdate(current: WorkspaceSnapshot, previous?: WorkspaceSnapshot) {
@@ -79,7 +65,7 @@ function workspaceUpdate(current: WorkspaceSnapshot, previous?: WorkspaceSnapsho
 // Keep local questions and reports intact when shortening the model context.
 function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, summary = ''): Sent {
   const { role, display } = message
-  const text = message.excerpt ?? (typeof message.content === 'string' ? message.content : '')
+  const text = message.excerpt ?? message.content
   const workspace = update ? update.note + '\n' + update.json : ''
   if (role === 'user') {
     const content = [
@@ -116,27 +102,17 @@ function toWire(message: Message, update?: ReturnType<typeof workspaceUpdate>, s
       const state: Record<string, unknown> = JSON.parse(update.json)
       content = JSON.stringify({ ...result, workspace: { note: update.note, ...state } })
     } else if (update) content += '\n\n' + workspace
-    return { role, tool_call_id: message.tool_call_id, content }
+    return { role, callId: message.callId, content }
   }
-  if (role !== 'assistant') throw new Error(tx('不支持的对话消息', 'Unsupported chat message.'))
-  const calls = message.tool_calls?.map((call) =>
-    call.type === 'function'
-      ? {
-          type: call.type,
-          id: call.id,
-          function: {
-            name: call.function.name,
-            arguments: normalizeArguments(call.function.arguments),
-          },
-        }
-      : call,
-  )
-  copyResponseContext(message.tool_calls, calls)
-  return { role, content: text, ...(calls && { tool_calls: calls }) }
+  return { role, content: text, calls: message.calls }
+}
+
+function serializedInput(message: Sent) {
+  return JSON.stringify(inputItems(message))
 }
 
 function size(message: Sent) {
-  return estimateTokens(JSON.stringify(message)) + 4
+  return estimateTokens(serializedInput(message)) + 4
 }
 
 function render(history: Message[], cut: Compaction, measuredAfter: number) {
@@ -155,11 +131,15 @@ function render(history: Message[], cut: Compaction, measuredAfter: number) {
     const update = snapshot && workspaceUpdate(snapshot, workspace)
     if (snapshot) workspace = snapshot
     const sent = toWire(entry, update, i === cut.firstUser ? summaryText(cut.summary) : '')
+    const context = responseContext.get(entry)
+    // A summary replaces the prefix stored by the provider.
+    if (context)
+      responseContext.set(sent, i > measuredAfter ? context : { ...context, id: undefined })
     messages.push(sent)
     // The provider counts the entire preceding prompt, including cached tokens.
     if (i > measuredAfter && entry.role === 'assistant' && entry.promptTokens)
       tokens = entry.promptTokens
-    const serialized = JSON.stringify(sent)
+    const serialized = serializedInput(sent)
     bytes += encoder.encode(serialized).length + 1
     costs[i] = estimateTokens(serialized) + 4
     tokens += costs[i]
@@ -199,7 +179,7 @@ function compact(history: Message[], costs: number[], prior: Compaction): Compac
     }
     remaining -= costs[i] ?? 0
     // Keep whole batches, including at least the latest one even if it needs trimming.
-    if (i > start && message.role === 'assistant' && message.tool_calls?.length) {
+    if (i > start && message.role === 'assistant' && message.calls?.length) {
       const snapshot = history[i - 1].workspace ?? history[latest].workspace
       if (resume === start || question + workspaceCost(snapshot) <= remaining) resume = i
     }
@@ -245,7 +225,7 @@ function fitBatch(history: Message[], total: number) {
     const { display, content, excerpt } = history[i]
     // Workspace updates share the message but cannot be trimmed with the result.
     if (!display || !['report', 'workspace', 'utility'].includes(display.kind)) continue
-    const tokens = estimateTokens(JSON.stringify(excerpt ?? content ?? ''))
+    const tokens = estimateTokens(JSON.stringify(excerpt ?? content))
     if (tokens > 512) big.push({ index: i, tokens })
   }
   if (!big.length) return
@@ -263,7 +243,7 @@ function fitBatch(history: Message[], total: number) {
       '[工具回执过长，正文已省略。可缩小范围后重新查询，不可推断未展示的内容。]',
       '[Tool response too long. Request a smaller subset. Do not infer omitted content.]',
     )
-    if (m.display?.kind === 'report' && typeof m.content === 'string')
+    if (m.display?.kind === 'report')
       excerpt = reportExcerpt(m.excerpt ?? m.content, allowance - 128)
     else if (m.display?.format === 'json')
       excerpt = JSON.stringify({ omitted: true, note: excerpt })
@@ -346,7 +326,7 @@ export function applyModelSummary(prepared: PreparedHistory, text: string): Prep
 export function checkToolBatch(history: Message[], response: Message) {
   const user = history.findLast((m) => m.role === 'user')
   const snapshot = history.at(-1)?.workspace
-  if (!user || response.role !== 'assistant' || !response.tool_calls)
+  if (!user || response.role !== 'assistant' || !response.calls)
     throw new Error(tx('对话缺少提问或工具调用', 'Missing question or tool call.'))
   // The measured prefix cost still applies when no earlier turns or batches can be removed.
   const firstUser = history.findLast((m) => m.compaction)?.compaction?.firstUser ?? 0
@@ -354,16 +334,14 @@ export function checkToolBatch(history: Message[], response: Message) {
     history.length === firstUser + 1 && response.promptTokens
       ? response.promptTokens
       : baseTokens + size(toWire(user, snapshot && workspaceUpdate(snapshot)))
-  const replies = response.tool_calls.reduce(
-    (sum, call) => sum + size({ role: 'tool', tool_call_id: call.id, content: '' }) + 1024,
+  const replies = response.calls.reduce(
+    (sum, call) => sum + size({ role: 'tool', callId: call.call_id, content: '' }) + 1024,
     0,
   )
   // Data changes require a new variable page and filter, including JSON escaping.
-  const changesData = response.tool_calls.some(
-    (call) => call.type === 'function' && dataChanges.has(call.function.name),
-  )
+  const changesData = response.calls.some((call) => dataChanges.has(call.name))
   const reserve = changesData ? workspaceDataBytes * 1.5 + 4096 : 512
-  if (initial + size(toWire(response)) + replies + reserve >= contextLimit)
+  if (initial + size(response) + replies + reserve >= contextLimit)
     throw new Error(
       tx('本批工具参数和问题过长，请拆分任务', 'Too much input for one batch. Split the task.'),
     )

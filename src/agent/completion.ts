@@ -1,28 +1,21 @@
-import type OpenAI from 'openai'
-
 import { tx } from '../lib/locale'
 import type { ToolDisplay } from '../tools/executeTool'
 import { funcsTools } from '../tools/tools'
 import { requestByteLimit } from './budget'
-import { ChatCompletionState, type CompletionUsage } from './completionState'
 import type { ContextMetadata } from './history'
-import { modelProtocol } from './providers'
-import { ResponseEvents, responseBody } from './responses'
+import { findProvider, type Connection } from './providers'
+import {
+  inputItems,
+  contextFor,
+  readResponse,
+  type ChatMessage,
+  type CompletionUsage,
+} from './responses'
 import { readChatEventStream } from './stream'
-import { appendToolCalls, isCompleteFunctionToolCall } from './toolCalls'
 
-export type Message = OpenAI.ChatCompletionMessageParam &
-  ContextMetadata & { id: string; display?: ToolDisplay }
+export type Message = ChatMessage & ContextMetadata & { id: string; display?: ToolDisplay }
 
-export function answerText(text: string) {
-  return text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim()
-}
-
-export interface Connection {
-  endpoint: string
-  apiKey: string
-  model: string
-}
+const stateless = new WeakSet<Connection>()
 
 const requestIssues = {
   get context() {
@@ -37,12 +30,9 @@ const requestIssues = {
       'Check that the model supports tool calls and the specified parameters.',
     )
   },
-  get usage() {
-    return tx('当前接口不支持流式用量统计', 'This endpoint does not support streaming usage.')
-  },
 }
 
-function classifyRequestError(value: unknown): keyof typeof requestIssues | undefined {
+function classifyRequestError(value: unknown) {
   if (!value || typeof value !== 'object' || !('error' in value)) return
   const error = value.error
   const detail = error && typeof error === 'object' ? error : {}
@@ -54,25 +44,40 @@ function classifyRequestError(value: unknown): keyof typeof requestIssues | unde
     (typeof param === 'string' && /^tools\b/.test(param))
   )
     return 'tools'
-  if (param != null && param !== 'stream_options' && param !== 'stream_options.include_usage')
-    return
-  if (param && (code === 'unsupported_parameter' || code === 'unknown_parameter')) return 'usage'
-  const message = 'message' in detail ? detail.message : error
-  if (typeof message !== 'string') return
-  const reason = message.trim().toLowerCase().replace(/['"]/g, '')
+  if (param != null && param !== 'previous_response_id') return
+  const raw = 'message' in detail ? detail.message : error
+  const message = typeof raw === 'string' ? raw : ''
   if (
-    /^(?:json: )?(?:unknown field|unrecognized request argument supplied|unsupported parameter):?\s*stream_options(?:\.include_usage)?(?:\s|[.,:]?$)/.test(
-      reason,
-    ) ||
-    /^stream_options(?:\.include_usage)? is not supported\b/.test(reason)
+    code === 'previous_response_not_found' ||
+    code === 'invalid_previous_response_id' ||
+    /previous response (?:with id .+ )?(?:was )?(?:not found|expired)/i.test(message)
   )
-    return 'usage'
+    return 'expired'
+  if (param === 'previous_response_id' || /\bprevious_response_id\b/i.test(message)) {
+    if (
+      code === 'unsupported_parameter' ||
+      code === 'unknown_parameter' ||
+      /not supported|unsupported|unknown|unrecognized|stateless/i.test(message)
+    )
+      return 'unsupported'
+    if (param || /invalid|not found|expired/i.test(message)) return 'expired'
+  }
+}
+
+class RequestError extends Error {
+  readonly issue: ReturnType<typeof classifyRequestError>
+  constructor(status: number, issue: RequestError['issue']) {
+    const hint =
+      issue === 'tools' || issue === 'context' ? tx('。{0}', '. {0}', requestIssues[issue]) : ''
+    super(tx('AI 服务请求失败（HTTP {0}）{1}', 'AI request failed (HTTP {0}){1}', status, hint))
+    this.issue = issue
+  }
 }
 
 // Error bodies may expose keys, prompts or tool results. Surface only recognized issues.
 async function readRequestIssue(response: Response, signal: AbortSignal) {
   if (!response.body) return
-  if (response.status !== 400 && response.status !== 422) {
+  if (![400, 404, 422].includes(response.status)) {
     void response.body.cancel().catch(() => {})
     return
   }
@@ -101,16 +106,7 @@ async function readRequestIssue(response: Response, signal: AbortSignal) {
   }
 }
 
-// Remember unsupported options per connection to avoid resending long histories.
-const withoutUsage = new WeakSet<Connection>()
-
-async function openStream(
-  ai: Connection,
-  body: string,
-  signal: AbortSignal,
-  canRetryWithoutUsage: boolean,
-  responses: boolean,
-) {
+async function openStream(ai: Connection, body: string, signal: AbortSignal) {
   if (new TextEncoder().encode(body).length > requestByteLimit)
     throw new Error(
       tx(
@@ -127,46 +123,28 @@ async function openStream(
     60_000,
   )
   const requestSignal = AbortSignal.any([signal, controller.signal])
-  const send = (payload: string) =>
-    fetch(ai.endpoint.replace(/\/+$/, '') + (responses ? '/responses' : '/chat/completions'), {
+  try {
+    requestSignal.throwIfAborted()
+    const response = await fetch(ai.endpoint.replace(/\/+$/, '') + '/responses', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(ai.apiKey && { Authorization: 'Bearer ' + ai.apiKey }),
+        Authorization: 'Bearer ' + ai.apiKey,
         Accept: 'text/event-stream',
       },
-      body: payload,
+      body,
       signal: requestSignal,
       credentials: 'omit',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
       redirect: 'error',
     })
-  try {
-    requestSignal.throwIfAborted()
-    let response = await send(body)
-    while (!response.ok) {
+    if (!response.ok) {
       const issue = await readRequestIssue(response, requestSignal)
       requestSignal.throwIfAborted()
-      if (issue !== 'usage' || !canRetryWithoutUsage) {
-        const hint = issue ? tx('。{0}', '. {0}', requestIssues[issue]) : ''
-        throw new Error(
-          tx(
-            'AI 服务请求失败（HTTP {0}）{1}',
-            'AI request failed (HTTP {0}){1}',
-            response.status,
-            hint,
-          ),
-        )
-      }
-      const fallback: { stream_options?: unknown } = JSON.parse(body)
-      delete fallback.stream_options
-      canRetryWithoutUsage = false
-      response = await send(JSON.stringify(fallback))
-      if (response.ok) withoutUsage.add(ai)
+      throw new RequestError(response.status, issue)
     }
     return readChatEventStream(response, {
-      responses,
       idleTimeoutMs: 60_000,
       totalTimeoutMs: 600_000,
       maxBytes: 16 * 1024 * 1024,
@@ -182,69 +160,46 @@ async function openStream(
 export async function complete(
   ai: Connection,
   system: string,
-  messages: OpenAI.ChatCompletionMessageParam[],
+  messages: ChatMessage[],
   signal: AbortSignal,
   onText: ((text: string) => void) | undefined,
   onUsage: (usage: CompletionUsage) => void,
   purpose: 'reply' | 'compaction' = 'reply',
 ) {
-  const state = new ChatCompletionState()
   const compressing = purpose === 'compaction'
-  const protocol = modelProtocol(ai.endpoint, ai.model)
-  const responses = protocol.responses ? new ResponseEvents() : undefined
-  const includeUsage = !responses && !withoutUsage.has(ai)
-  const stream = await openStream(
-    ai,
-    JSON.stringify(
-      responses
-        ? responseBody(ai.model, system, messages, funcsTools, compressing)
-        : {
-            ...protocol.chat,
-            model: ai.model,
-            messages: [{ role: 'system', content: system }, ...messages],
-            stream: true,
-            tools: funcsTools,
-            stream_options: includeUsage ? { include_usage: true } : undefined,
-            tool_choice: compressing ? 'none' : undefined,
-          },
-    ),
-    signal,
-    !compressing && includeUsage,
-    Boolean(responses),
-  )
-  let text = ''
-  let reasoning = ''
-  const parts = new Map<number, OpenAI.Chat.ChatCompletionMessageFunctionToolCall>()
-  let calls: OpenAI.Chat.ChatCompletionMessageFunctionToolCall[] = []
-  for await (const event of stream) {
-    const chunk = state.accept(responses ? responses.accept(event) : event)
-    signal.throwIfAborted()
-    const choice = chunk.choices[0]
-    if (!choice) continue
-    const { delta } = choice
-    if (onText && 'reasoning_content' in delta && typeof delta.reasoning_content === 'string') {
-      reasoning += delta.reasoning_content
-      if (!text) onText('__think__' + reasoning)
-    }
-    if (delta.content) {
-      text += delta.content
-      onText?.(answerText(text))
-    }
-    if (delta.tool_calls?.length) calls = appendToolCalls(parts, delta.tool_calls)
+  const last = messages.findLastIndex((m) => m.role === 'assistant')
+  const fullHistory = findProvider(ai.endpoint)?.stateless || stateless.has(ai)
+  const previous =
+    !compressing && !fullHistory && last >= 0 ? contextFor(ai, messages[last])?.id : undefined
+  const send = (id?: string) => {
+    const input = id ? messages.slice(last + 1) : messages
+    return openStream(
+      ai,
+      JSON.stringify({
+        model: ai.model,
+        instructions: system,
+        input: input.flatMap((message) => inputItems(message, ai)),
+        previous_response_id: id,
+        reasoning: ai.effort && ai.effort !== 'default' ? { effort: ai.effort } : undefined,
+        stream: true,
+        tools: funcsTools,
+        tool_choice: compressing ? 'none' : undefined,
+        store: compressing && !fullHistory ? false : undefined,
+      }),
+      signal,
+    )
   }
-  signal.throwIfAborted()
-  if (
-    !calls.every(isCompleteFunctionToolCall) ||
-    new Set(calls.map((c) => c.id)).size !== calls.length
-  )
-    throw new Error(tx('工具调用信息不完整或重复', 'Incomplete or duplicate tool calls.'))
-  const content = answerText(text)
-  state.complete(content, calls.length, signal.aborted)
-  onUsage(compressing ? { ...state.usage, purpose } : state.usage)
+  const stream = await send(previous).catch((error: unknown) => {
+    if (!previous || !(error instanceof RequestError)) throw error
+    if (error.issue === 'unsupported') stateless.add(ai)
+    else if (error.issue !== 'expired') throw error
+    return send()
+  })
+  const { content, calls, usage, id, items } = await readResponse(stream, signal, onText)
+  onUsage(compressing ? { ...usage, purpose } : usage)
   if (compressing && calls.length)
     throw new Error(
       tx('压缩对话时不可调用工具', 'Tools are disabled during conversation summarization.'),
     )
-  responses?.remember(ai.model, calls)
-  return { content, calls }
+  return { content, calls, context: { id, items } }
 }

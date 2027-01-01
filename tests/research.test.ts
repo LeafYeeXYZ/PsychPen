@@ -167,9 +167,10 @@ describe('统计方法与分析报告', () => {
     }
     const result = await executeTool(
       {
-        type: 'function',
-        id: 'a',
-        function: { name: Funcs.POWER, arguments: JSON.stringify(opts) },
+        type: 'function_call',
+        call_id: 'a',
+        name: Funcs.POWER,
+        arguments: JSON.stringify(opts),
       },
       signal,
       () => Promise.resolve(false),

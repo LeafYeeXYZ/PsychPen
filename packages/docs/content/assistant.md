@@ -4,7 +4,17 @@ Use the assistant to run an analysis, explain a result or prepare a plot. Open t
 
 Review any proposed change to data or file download before confirming.
 
-For local Ollama, include `https://psychpen.leaf.place` in [OLLAMA_ORIGINS](https://ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) when using the main site.
+## Set up the assistant
+
+The assistant is off by default. Open **AI**, choose a provider, enter your API key, turn on **Enable AI assistant** and select **Save settings**. OpenAI is preselected.
+
+- Choosing a provider fills in the base URL and model ID. The presets are OpenAI’s `gpt-6.3-astra`, DeepSeek’s `deepseek-flash` and Alibaba Cloud Model Studio’s `qwen4-max`. Switching origins clears the key field.
+- Under **Model ID and reasoning effort**, choose **Default** to let the model set the effort. Each preset lists its supported levels. For other model IDs, check the provider’s supported levels. Changing only the effort preserves the chat.
+- Custom endpoints must support the Responses API, streaming and [function calling](https://developers.openai.com/api/docs/guides/function-calling). Enter the base URL, such as `https://api.openai.com/v1`. The assistant appends `/responses`.
+
+[OpenAI](https://developers.openai.com/api/docs/guides/reasoning) and [Alibaba Cloud Model Studio](https://help.aliyun.com/en/model-studio/compatibility-with-openai-responses-api) can store responses on their servers. The assistant sends the previous response ID with new questions or tool results. Stateless endpoints such as [DeepSeek](https://api-docs.deepseek.com/guides/responses_api/) receive the full active context each time. After an ID expires or the chat is summarized, the assistant rebuilds the context from local history.
+
+The browser sends the conversation, workspace and variable summaries, filters and tool results directly to your provider. Check its privacy terms before sharing data. The key stays in memory unless you choose to store it as plain text on this device. Changing the URL, model or key clears the chat.
 
 ## Request an analysis
 

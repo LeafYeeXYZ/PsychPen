@@ -1,11 +1,12 @@
 import { ArrowUpRight, KeyRound, Save } from 'lucide-react'
 import { useState } from 'react'
 
-import { providers, findProvider, isLocalOllama } from '../../agent/providers'
+import { providers, findProvider, modelEfforts, type Effort } from '../../agent/providers'
 import { useAssistant } from '../../hooks/useAssistant'
 import { useText } from '../../hooks/useLanguage'
 import { Checkbox, Input, Switch } from '../controls/Inputs'
 import { notify } from '../controls/notify'
+import { Select } from '../controls/Select'
 
 export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const tr = useText()
@@ -14,7 +15,20 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
   const [form, setForm] = useState(settings)
   const [error, setError] = useState('')
   const provider = findProvider(form.endpoint)
-  const local = isLocalOllama(form.endpoint)
+  const labels: Record<Effort, string> = {
+    default: tr('默认', 'Default'),
+    none: tr('关闭', 'None'),
+    minimal: tr('极低', 'Minimal'),
+    low: tr('低', 'Low'),
+    medium: tr('中', 'Medium'),
+    high: tr('高', 'High'),
+    xhigh: tr('极高', 'Extra high'),
+    max: tr('最高', 'Max'),
+  }
+  function modelSettings(endpoint: string, model: string) {
+    const effort = modelEfforts(endpoint, model).includes(form.effort) ? form.effort : 'default'
+    return { endpoint, model, effort }
+  }
   function changeEndpoint(endpoint: string, preset?: string) {
     const changedOrigin =
       !URL.canParse(form.endpoint) ||
@@ -23,8 +37,10 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
     const useExample = !form.model || form.model === provider?.example
     setForm({
       ...form,
-      endpoint,
-      model: preset ?? (useExample ? (findProvider(endpoint)?.example ?? '') : form.model),
+      ...modelSettings(
+        endpoint,
+        preset ?? (useExample ? (findProvider(endpoint)?.example ?? '') : form.model),
+      ),
       apiKey: changedOrigin ? '' : form.apiKey,
       remember: changedOrigin ? false : form.remember,
     })
@@ -81,72 +97,78 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
           spellCheck={false}
         />
       </div>
-      {local && !form.apiKey ? (
-        <p className="agent-hint">
-          {tr(
-            '请先在本机启动 Ollama 并安装所选模型。本机连接无需密钥',
-            'Start Ollama and install the model locally. No key required.',
-          )}
-        </p>
-      ) : (
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="ai-key">{tr('API 密钥', 'API key')}</label>
-            {provider?.key && (
-              <a
-                className="inline-flex items-center gap-1 text-xs"
-                href={provider.key}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <KeyRound size={12} />
-                {tr('获取密钥', 'Get a key')}
-                <ArrowUpRight size={12} />
-              </a>
-            )}
-          </div>
-          <Input
-            type="password"
-            id="ai-key"
-            value={form.apiKey}
-            autoComplete="off"
-            placeholder={tr('输入服务商提供的密钥', 'Enter your provider’s key')}
-            onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
-          />
-          <Checkbox
-            checked={form.remember}
-            onChange={(e) => setForm({ ...form, remember: e.target.checked })}
-          >
-            {tr(
-              '在此浏览器记住密钥（明文保存在本机）',
-              'Remember key on this device (stored as plain text)',
-            )}
-          </Checkbox>
-        </div>
-      )}
       <div className="grid gap-2">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="ai-model">{tr('模型名称', 'Model name')}</label>
+          <label htmlFor="ai-key">{tr('API 密钥', 'API key')}</label>
+          {provider?.key && (
+            <a
+              className="inline-flex items-center gap-1 text-xs"
+              href={provider.key}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <KeyRound size={12} />
+              {tr('获取密钥', 'Get a key')}
+              <ArrowUpRight size={12} />
+            </a>
+          )}
+        </div>
+        <Input
+          type="password"
+          id="ai-key"
+          value={form.apiKey}
+          autoComplete="off"
+          placeholder={tr('输入服务商提供的密钥', 'Enter your provider’s key')}
+          onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
+        />
+        <Checkbox
+          checked={form.remember}
+          onChange={(e) => setForm({ ...form, remember: e.target.checked })}
+        >
+          {tr(
+            '在此浏览器记住密钥（明文保存在本机）',
+            'Remember key on this device (stored as plain text)',
+          )}
+        </Checkbox>
+      </div>
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="ai-model">
+            {tr('模型ID和推理强度', 'Model ID and reasoning effort')}
+          </label>
           {provider && provider.example !== form.model && (
             <button
               type="button"
               className="agent-small text-xs"
-              onClick={() => setForm({ ...form, model: provider.example })}
+              onClick={() =>
+                setForm({ ...form, ...modelSettings(form.endpoint, provider.example) })
+              }
             >
               {tr('使用', 'Use')} {provider.example}
             </button>
           )}
         </div>
-        <Input
-          id="ai-model"
-          value={form.model}
-          placeholder={tr(
-            '支持流式输出和工具调用的模型 ID',
-            'Model ID with streaming and tool support',
-          )}
-          onChange={(e) => setForm({ ...form, model: e.target.value })}
-          spellCheck={false}
-        />
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <Input
+            id="ai-model"
+            value={form.model}
+            placeholder={tr(
+              '支持流式输出和工具调用的模型 ID',
+              'Model ID with streaming and tool support',
+            )}
+            onChange={(e) => setForm({ ...form, ...modelSettings(form.endpoint, e.target.value) })}
+            spellCheck={false}
+          />
+          <Select
+            aria-label={tr('推理强度', 'Reasoning effort')}
+            value={form.effort}
+            options={modelEfforts(form.endpoint, form.model).map((value) => ({
+              value,
+              label: labels[value],
+            }))}
+            onChange={(effort) => setForm({ ...form, effort })}
+          />
+        </div>
       </div>
       <p className="agent-hint agent-privacy">
         {tr(

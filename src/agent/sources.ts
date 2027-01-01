@@ -24,7 +24,7 @@ export function reportLinks(messages: Message[], index: number) {
   const links: ReportLink[] = []
   const result = { links, missing: false, numeric: false }
   const answer = messages[index]
-  if (answer?.role !== 'assistant' || typeof answer.content !== 'string') return result
+  if (answer?.role !== 'assistant') return result
   const reports = new Map<number, Message>()
   for (let pos = index - 1; pos >= 0; pos--) {
     const m = messages[pos]

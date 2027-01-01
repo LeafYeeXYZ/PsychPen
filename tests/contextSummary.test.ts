@@ -14,7 +14,7 @@ function answer(content: string): Message {
   return { id: 'assistant', role: 'assistant', content }
 }
 function tool(display: NonNullable<Message['display']>, content = ''): Message {
-  return { id: 'result', role: 'tool', display, content, tool_call_id: 'call' }
+  return { id: 'result', role: 'tool', display, content, callId: 'call' }
 }
 function entries(summary: string): unknown {
   return JSON.parse(summary.slice(summary.indexOf('\n') + 1))
@@ -62,26 +62,24 @@ describe('本地过往摘要', () => {
     expect(messages).toEqual(before)
   })
 
-  it('忽略系统消息、非文本内容、推理和工具调用参数，不凭请求推断已执行', () => {
+  it('忽略工具调用参数，不凭请求推断已执行', () => {
     expect(summarizeHistory([])).toBe('')
     expect(
       summarizeHistory([
-        { id: 'system', role: 'system', content: '系统提示' },
-        { id: 'file', role: 'user', content: [{ type: 'file', file: { file_data: '文件内容' } }] },
-        answer('__think__内部思考'),
         {
           id: 'request',
           role: 'assistant',
-          content: null,
-          tool_calls: [
+          content: '',
+          calls: [
             {
-              id: 'call',
-              type: 'function',
-              function: { name: 'filter', arguments: '{"code":"隐藏代码"}' },
+              call_id: 'call',
+              type: 'function_call',
+              name: 'filter',
+              arguments: '{"code":"隐藏代码"}',
             },
           ],
         },
-        { id: 'unknown', role: 'tool', tool_call_id: 'call', content: '未知回执' },
+        { id: 'unknown', role: 'tool', callId: 'call', content: '未知回执' },
       ]),
     ).toBe('')
   })

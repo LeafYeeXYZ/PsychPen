@@ -1,5 +1,5 @@
 import { contextLimit } from '../../agent/budget'
-import type { CompletionUsage } from '../../agent/completionState'
+import type { CompletionUsage } from '../../agent/responses'
 import { tx } from '../../lib/locale'
 
 export type ConversationUsage = {

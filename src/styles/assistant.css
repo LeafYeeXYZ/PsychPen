@@ -3,7 +3,6 @@
   --agent-inset: 1.5rem;
 }
 .agent-config {
-  container: setup / inline-size;
   width: 100%;
   max-width: calc(32rem + 2 * var(--agent-inset));
   padding: var(--agent-inset);
@@ -27,13 +26,8 @@
 }
 .agent-providers {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.45rem;
-}
-@container setup (max-width:29rem) {
-  .agent-providers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .agent-providers .agent-small {
   border: 1px solid var(--rule);

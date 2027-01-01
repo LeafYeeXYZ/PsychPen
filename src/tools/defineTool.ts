@@ -15,15 +15,13 @@ export function defineTool<N extends Funcs, S extends z.ZodObject>(
 ) {
   const parameters = z.toJSONSchema(schema, { target: 'draft-7', io: 'input' })
   delete parameters.$schema
-  const tool: OpenAI.ChatCompletionTool = {
+  const tool = {
     type: 'function',
-    function: {
-      name,
-      description,
-      parameters,
-      strict: isStrict(parameters),
-    },
-  }
+    name,
+    description,
+    parameters,
+    strict: isStrict(parameters),
+  } satisfies OpenAI.Responses.FunctionTool
   return { name, label, tool, schema }
 }
 

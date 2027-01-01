@@ -212,10 +212,9 @@ export function Chat({
   }
   function undo() {
     const index = messages.findLastIndex((m) => m.role === 'user')
-    const content = messages[index]?.content
-    if (index < 0 || typeof content !== 'string') return
+    if (index < 0) return
     setMessages(messages.slice(0, index))
-    edit(content)
+    edit(messages[index].content)
   }
   if (!configured || editing)
     return (

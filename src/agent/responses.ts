@@ -1,67 +1,70 @@
 import type OpenAI from 'openai'
 
 import { tx } from '../lib/locale'
+import { sameConnection, type Connection } from './providers'
 
-type Item = Record<string, unknown>
-type ChatMessage = OpenAI.ChatCompletionMessageParam
+type ToolCall = Pick<
+  OpenAI.Responses.ResponseFunctionToolCall,
+  'type' | 'call_id' | 'name' | 'arguments'
+>
+export type ChatMessage =
+  | { role: 'user'; content: string }
+  | { role: 'assistant'; content: string; calls?: ToolCall[] }
+  | { role: 'tool'; content: string; callId: string }
 
-// Keep encrypted context with its tool batch and out of chat displays, exports and other protocols.
-const replay = new WeakMap<object, { model: string; items: Item[] }>()
-export function copyResponseContext(source?: object, target?: object) {
-  const data = source && replay.get(source)
-  if (data && target) replay.set(target, data)
+export type CompletionUsage = {
+  purpose?: 'compaction'
+  totalTokens?: number
+  promptTokens?: number
+  estimatedPromptTokens?: number
+  cachedTokens?: number
 }
 
-export function responseBody(
-  model: string,
-  system: string,
-  messages: ChatMessage[],
-  tools: OpenAI.ChatCompletionTool[],
-  compressing: boolean,
-) {
-  const input: Item[] = []
-  for (const m of messages) {
-    const content = typeof m.content === 'string' ? m.content : ''
-    if (m.role === 'tool') {
-      input.push({ type: 'function_call_output', call_id: m.tool_call_id, output: content })
-    } else if (m.role === 'assistant') {
-      const saved = m.tool_calls && replay.get(m.tool_calls)
-      if (saved?.model === model) {
-        input.push(...saved.items)
-        continue
-      }
-      if (content) input.push({ role: m.role, content })
-      for (const call of m.tool_calls ?? []) {
-        if (call.type !== 'function')
-          throw new Error(tx('不支持的历史工具类型', 'Unsupported tool type in chat history.'))
-        input.push({
-          type: 'function_call',
-          call_id: call.id,
-          name: call.function.name,
-          arguments: call.function.arguments,
-        })
-      }
-    } else if (m.role === 'user' || m.role === 'system' || m.role === 'developer')
-      input.push({ role: m.role, content })
-    else throw new Error(tx('不支持的对话消息', 'Unsupported chat message.'))
-  }
-  return {
-    model,
-    instructions: system,
-    input,
-    stream: true,
-    store: false,
-    tools: tools.map((t) => {
-      if (t.type !== 'function') throw new Error(tx('不支持的工具类型', 'Unsupported tool type.'))
-      return { type: 'function', ...t.function }
-    }),
-    tool_choice: compressing ? 'none' : undefined,
-  }
+type Item = Record<string, unknown>
+interface ResponseContext {
+  ai: Connection
+  id?: string
+  items: Item[]
+}
+
+// Response IDs and reasoning belong to the exact reply, never to the visible chat or exports.
+export const responseContext = new WeakMap<ChatMessage, ResponseContext>()
+
+export function contextFor(ai: Connection, message: ChatMessage) {
+  const saved = responseContext.get(message)
+  if (saved && sameConnection(ai, saved.ai)) return saved
 }
 
 function record(item: unknown): item is Item {
   return typeof item === 'object' && item !== null && !Array.isArray(item)
 }
+
+function count(value: unknown) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
+}
+
+function usage(value: unknown): CompletionUsage {
+  if (!record(value)) return {}
+  const promptTokens = count(value.input_tokens)
+  const output = count(value.output_tokens)
+  const total = count(value.total_tokens)
+  const details = value.input_tokens_details
+  const cached = record(details) ? count(details.cached_tokens) : undefined
+  const result: CompletionUsage = {}
+  if (promptTokens !== undefined) {
+    result.promptTokens = promptTokens
+    if (cached !== undefined && cached <= promptTokens) result.cachedTokens = cached
+  }
+  if (total && total >= (promptTokens ?? 0)) result.totalTokens = total
+  else if (promptTokens !== undefined && output !== undefined)
+    result.totalTokens = count(promptTokens + output)
+  return result
+}
+
+export function answerText(text: string) {
+  return text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim()
+}
+
 const invalid = () =>
   new Error(
     tx(
@@ -69,14 +72,94 @@ const invalid = () =>
       'Incomplete or invalid response. No tools ran.',
     ),
   )
-export class ResponseEvents {
-  private text = ''
-  private finished = false
-  private id?: string
-  private items: Item[] = []
+const refusal = () => new Error(tx('模型拒绝了本次请求', 'The model declined this request.'))
 
-  accept(event: unknown) {
-    if (!record(event) || typeof event.type !== 'string' || this.finished) throw invalid()
+// Some providers parse earlier arguments even after a tool reported invalid JSON.
+function replayCall(call: ToolCall) {
+  try {
+    if (record(JSON.parse(call.arguments))) return call
+  } catch {
+    // Execution still validates the original arguments.
+  }
+  return { ...call, arguments: '{}' }
+}
+
+export function inputItems(message: ChatMessage, ai?: Connection): Item[] {
+  if (message.role === 'tool')
+    return [{ type: 'function_call_output', call_id: message.callId, output: message.content }]
+  const { role, content } = message
+  if (role === 'user') return [{ role, content }]
+  const saved = ai ? contextFor(ai, message) : responseContext.get(message)
+  if (saved) return saved.items
+  return [...(content ? [{ role, content }] : []), ...(message.calls ?? []).map(replayCall)]
+}
+
+function readOutput(output: unknown[]) {
+  let text = ''
+  const calls: ToolCall[] = []
+  const items: Item[] = []
+  for (const item of output) {
+    if (!record(item) || (item.status !== undefined && item.status !== 'completed')) throw invalid()
+    if (item.type === 'reasoning') {
+      if (typeof item.encrypted_content === 'string')
+        items.push({ type: 'reasoning', encrypted_content: item.encrypted_content, summary: [] })
+      else if (Array.isArray(item.content))
+        items.push({ type: 'reasoning', content: item.content, summary: [] })
+    } else if (item.type === 'message') {
+      if (item.role !== 'assistant' || !Array.isArray(item.content) || item.status !== 'completed')
+        throw invalid()
+      let message = ''
+      for (const part of item.content as unknown[]) {
+        if (!record(part)) throw invalid()
+        if (part.type === 'refusal') throw refusal()
+        if (part.type !== 'output_text' || typeof part.text !== 'string') throw invalid()
+        message += part.text
+      }
+      text += message
+      items.push({
+        role: 'assistant',
+        content: message,
+        ...(item.phase === 'commentary' || item.phase === 'final_answer'
+          ? { phase: item.phase }
+          : {}),
+      })
+    } else if (item.type === 'function_call') {
+      if (calls.length >= 32)
+        throw new Error(
+          tx('单次请求操作过多，请拆分任务', 'Too many actions in one request. Split the task.'),
+        )
+      const { call_id, name, arguments: args } = item
+      if (
+        typeof call_id !== 'string' ||
+        !call_id.trim() ||
+        typeof name !== 'string' ||
+        !name.trim() ||
+        typeof args !== 'string' ||
+        calls.some((call) => call.call_id === call_id)
+      )
+        throw invalid()
+      const call: ToolCall = { type: 'function_call', call_id, name, arguments: args }
+      calls.push(call)
+      items.push(replayCall(call))
+    } else throw invalid()
+  }
+  const content = answerText(text)
+  if (!content && !calls.length)
+    throw new Error(tx('聊天服务返回了空回复', 'The service returned an empty reply.'))
+  return { text, content, calls, items }
+}
+
+export async function readResponse(
+  stream: AsyncIterable<unknown>,
+  signal: AbortSignal,
+  onText?: (text: string) => void,
+) {
+  let text = ''
+  let id: string | undefined
+  let completed: Item | undefined
+  for await (const event of stream) {
+    signal.throwIfAborted()
+    if (!record(event) || typeof event.type !== 'string' || completed) throw invalid()
     const { type, response } = event
     if (
       type === 'error' ||
@@ -90,95 +173,32 @@ export class ResponseEvents {
           'The AI service returned an incomplete answer. No tools ran.',
         ),
       )
-    if (type.startsWith('response.refusal.'))
-      throw new Error(tx('模型拒绝了本次请求', 'The model declined this request.'))
+    if (type.startsWith('response.refusal.')) throw refusal()
     if (record(response) && typeof response.id === 'string') {
-      if (this.id && this.id !== response.id) throw invalid()
-      this.id = response.id
+      if (id && id !== response.id) throw invalid()
+      id = response.id
     }
     if (type === 'response.output_text.delta') {
       if (typeof event.delta !== 'string') throw invalid()
-      this.text += event.delta
-      return { choices: [{ index: 0, delta: { content: event.delta } }] }
+      text += event.delta
+      onText?.(answerText(text))
     }
     // A truncated stream can contain valid-looking arguments. Trust only the final call list.
-    if (type !== 'response.completed') return { choices: [] }
-    if (
-      !record(response) ||
-      response.status !== 'completed' ||
-      response.error ||
-      !Array.isArray(response.output)
-    )
-      throw invalid()
-    let full = ''
-    const calls: Item[] = []
-    for (const item of response.output as unknown[]) {
-      if (!record(item)) throw invalid()
-      if (item.type === 'reasoning') {
-        if (typeof item.encrypted_content === 'string')
-          this.items.push({
-            type: 'reasoning',
-            encrypted_content: item.encrypted_content,
-            summary: [],
-          })
-      } else if (item.type === 'message') {
-        if (
-          item.role !== 'assistant' ||
-          !Array.isArray(item.content) ||
-          item.status !== 'completed'
-        )
-          throw invalid()
-        let message = ''
-        for (const part of item.content as unknown[]) {
-          if (!record(part) || part.type !== 'output_text' || typeof part.text !== 'string')
-            throw invalid()
-          message += part.text
-        }
-        full += message
-        this.items.push({
-          role: 'assistant',
-          content: message,
-          ...(item.phase === 'commentary' || item.phase === 'final_answer'
-            ? { phase: item.phase }
-            : {}),
-        })
-      } else if (item.type === 'function_call') {
-        if (item.status !== undefined && item.status !== 'completed') throw invalid()
-        if (
-          typeof item.call_id !== 'string' ||
-          typeof item.name !== 'string' ||
-          typeof item.arguments !== 'string'
-        )
-          throw invalid()
-        calls.push({
-          type: 'function',
-          index: calls.length,
-          id: item.call_id,
-          function: { name: item.name, arguments: item.arguments },
-        })
-        this.items.push({
-          type: item.type,
-          call_id: item.call_id,
-          name: item.name,
-          arguments: item.arguments,
-        })
-      } else throw invalid()
-    }
-    if (this.text && full !== this.text) throw invalid()
-    this.finished = true
-    return {
-      usage: response.usage,
-      choices: [
-        {
-          index: 0,
-          delta: { content: this.text ? '' : full, tool_calls: calls },
-          finish_reason: calls.length ? 'tool_calls' : 'stop',
-        },
-      ],
+    if (type === 'response.completed') {
+      if (!record(response) || response.status !== 'completed' || response.error) throw invalid()
+      completed = response
     }
   }
-
-  remember(model: string, calls: unknown[]) {
-    if (this.finished && calls.length) replay.set(calls, { model, items: this.items })
+  signal.throwIfAborted()
+  if (!completed || !Array.isArray(completed.output)) throw invalid()
+  const result = readOutput(completed.output)
+  if (text && result.text !== text) throw invalid()
+  if (!text && result.content) onText?.(result.content)
+  return {
+    content: result.content,
+    calls: result.calls,
+    items: result.items,
+    id: completed.store === false ? undefined : id?.trim() || undefined,
+    usage: usage(completed.usage),
   }
 }

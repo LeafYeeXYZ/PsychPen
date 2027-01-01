@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { ChatCompletionState } from '../src/agent/completionState'
 import { readChatEventStream } from '../src/agent/stream'
 
 function splitBytes(text: string) {
@@ -24,7 +23,6 @@ describe('AI 流式响应', () => {
     ])
   })
   it.each([
-    ['data: {}\n\n', '意外中断'],
     ['data: invalid\n\n', '无效 JSON'],
     ['event: error\ndata: {}\n\n', '错误事件'],
   ])('拒绝不完整或错误事件 %s', async (source, error) => {
@@ -55,30 +53,5 @@ describe('AI 流式响应', () => {
       name: 'TimeoutError',
     })
     expect(response.body?.locked).toBe(false)
-  })
-})
-
-describe('AI 结束标记', () => {
-  it('完整结束前不能执行工具，结束后可以读取用量', () => {
-    const state = new ChatCompletionState()
-    expect(() => state.complete('', 1)).toThrow('结束标志')
-    state.accept({ choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] })
-    state.accept({ choices: [], usage: { prompt_tokens: 6, completion_tokens: 3 } })
-    expect(state.usage).toEqual({ promptTokens: 6, totalTokens: 9 })
-    expect(() => state.complete('', 0)).toThrow('未返回工具调用')
-    expect(() => state.complete('', 1)).not.toThrow()
-    expect(() => state.accept({ choices: [{ index: 0, delta: { content: '额外内容' } }] })).toThrow(
-      '结束后',
-    )
-  })
-  it('不能把部分生成、空回复或普通结束标记当作有效调用', () => {
-    const state = new ChatCompletionState()
-    expect(() =>
-      state.accept({ choices: [{ index: 0, delta: {}, finish_reason: 'length' }] }),
-    ).toThrow('长度限制')
-    state.accept({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })
-    expect(() => state.complete('', 0)).toThrow('空回复')
-    expect(() => state.complete('答复', 1)).toThrow('不一致')
-    expect(() => state.complete('答复', 0, true)).toThrow('已取消')
   })
 })

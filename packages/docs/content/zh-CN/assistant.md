@@ -2,16 +2,15 @@
 
 ## 服务设置
 
-AI 助手默认关闭。首次点击顶部「AI」会打开设置。选择服务和模型，打开「启用 AI 辅助分析」，点击「保存设置」。之后可在对话窗口点击「设置」修改配置。升级会保留浏览器中已保存的配置。
+AI 助手默认关闭。首次点击顶部「AI」会打开设置，默认选中 OpenAI。选择服务商，填写 API 密钥，打开「启用 AI 辅助分析」并点击「保存设置」。之后可在对话窗口点击「设置」修改配置。
 
-- **本机 Ollama** 首次预填的接口地址为 `http://localhost:11434/v1`，预填模型为 [`qwen4:latest`](https://ollama.com/library/qwen4:latest)。请先在本机启动 Ollama 并安装所选模型。[本机接口无需密钥](https://docs.ollama.com/api/authentication)。使用在线版时，请按 [Ollama 跨域设置说明](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama) 将 `https://psychpen.leaf.place` 加入 `OLLAMA_ORIGINS`。
-- **远程服务** 点击服务商按钮预填接口和默认模型。可选 [DeepSeek 的 `deepseek-flash`](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)、[阿里云百炼的 `qwen4-max`](https://help.aliyun.com/zh/model-studio/models) 和 [OpenAI 的 `gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra)。请填写自己的 API 密钥，并确认账户权限、价格及服务商的跨域支持。换到不同来源会清空密钥输入框。
+- 点击服务商可预填接口地址和模型 ID。预设为 OpenAI 的 `gpt-6.3-astra`、DeepSeek 的 `deepseek-flash` 和阿里云百炼的 `qwen4-max`。切换到不同来源时会清空密钥输入框。
+- 在「模型ID和推理强度」中选择「默认」会使用模型自身的设置。预设模型只显示对应的推理档位。手动输入其他模型 ID 时，请按服务商的说明选择档位。单独调整强度会保留对话。
+- 自定义接口须支持 Responses API、流式输出和[工具调用](https://developers.openai.com/api/docs/guides/function-calling)。填写基础地址即可，例如 `https://api.openai.com/v1`，助手会追加 `/responses`。请确认账户权限、价格及服务商的跨域支持。
 
-模型需支持流式输出和[工具调用](https://platform.openai.com/docs/guides/function-calling)。基础地址填到 `/v1` 等服务前缀即可，官方 OpenAI 的 GPT-6 系列使用 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)，请求设置 `store: false`，同一对话中的工具回合会带回官方接口提供的加密上下文。其余接口追加 `/chat/completions`。DeepSeek 和百炼默认模型使用非思考模式，便于连续调用工具。
+[OpenAI](https://developers.openai.com/api/docs/guides/reasoning) 和[阿里云百炼](https://help.aliyun.com/zh/model-studio/compatibility-with-openai-responses-api)可在服务端保存响应。助手用上一轮响应 ID 续接，只追加新问题或工具结果。[DeepSeek](https://api-docs.deepseek.com/zh-cn/guides/responses_api/) 等无状态接口每轮都会收到完整的当前上下文。响应 ID 失效或对话压缩后，助手会用本地记录重建上下文。
 
 密钥默认仅用于本次会话。若勾选「在此浏览器记住密钥」，密钥将明文保存在本机。请避免在公共设备使用这个选项。更换接口、模型或密钥会重置当前对话。
-
-若保留了旧版配置，点击模型名旁的「使用」可以恢复本服务的默认模型。重新点击服务商也会预填当前预设。手工填写的兼容接口仍可使用。
 
 发送消息时，浏览器直接把对话、当前页面、变量名、统计摘要、缺失值和插值设置、筛选条件及相关工具结果发给所选服务商。工具结果可能包含分组名称、报告和绘图参数。助手读取当前图表时只获取所选变量和部分设置，不发送图像。请先去除敏感信息，确认数据的使用许可，并留意服务商的收费和隐私条款。
 

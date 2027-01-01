@@ -1,4 +1,5 @@
 import type { Message } from './completion'
+import { answerText } from './responses'
 
 // Append only to the summarization request so the instruction never enters chat history.
 export const summaryInstruction = `[PsychPen 上下文压缩]
@@ -36,8 +37,7 @@ function excerpt(text: string, head: number, tail = 0) {
   return (left + '…' + right).toWellFormed()
 }
 
-function entry({ role, content, display, excerpt: sent }: Message) {
-  const body = typeof content === 'string' ? content : ''
+function entry({ role, content: body, display, excerpt: sent }: Message) {
   if (role === 'user') {
     const text = body.trim()
     if (!text) return
@@ -47,8 +47,8 @@ function entry({ role, content, display, excerpt: sent }: Message) {
       return { 用户: excerpt(text.slice(0, at), 80, 32) + excerpt(text.slice(at), 96, 80) }
     return { 用户: excerpt(text, 180, 108) }
   }
-  if (role === 'assistant' && !body.trimStart().startsWith('__think__')) {
-    const answer = body.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim()
+  if (role === 'assistant') {
+    const answer = answerText(body)
     if (answer) return { 助手: excerpt(answer, 160, 100) }
   }
   if (role !== 'tool' || !display) return
@@ -124,9 +124,7 @@ export function localSummary(messages: readonly Message[], previous: HistorySumm
   }
 
   // Long tool batches could crowd out the initial goal, constraints and failed or declined actions.
-  const first = messages.findIndex(
-    (m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim(),
-  )
+  const first = messages.findIndex((m) => m.role === 'user' && m.content.trim())
   if (first >= 0) include(first)
   const seen = new Set<string>()
   let constraints = 0
@@ -134,12 +132,7 @@ export function localSummary(messages: readonly Message[], previous: HistorySumm
     const { role, display, content } = messages[i]
     const key = role === 'tool' ? display?.kind : role
     if (key && !seen.has(key) && include(i)) seen.add(key)
-    if (
-      role === 'user' &&
-      constraints < 3 &&
-      typeof content === 'string' &&
-      constraint.test(content)
-    ) {
+    if (role === 'user' && constraints < 3 && constraint.test(content)) {
       include(i)
       constraints++
     }

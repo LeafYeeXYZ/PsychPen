@@ -4,7 +4,7 @@ import { compactTarget, contextLimit, contextWindow, estimateTokens } from '../s
 import type { Message } from '../src/agent/completion'
 import { applyModelSummary, prepareHistory, checkToolBatch } from '../src/agent/history'
 import { systemPrompt, workspaceSnapshot } from '../src/agent/prompt'
-import { appendToolCalls } from '../src/agent/toolCalls'
+import { inputItems } from '../src/agent/responses'
 import { showProcessing, useProcessing } from '../src/hooks/useProcessing'
 import { variablePage } from '../src/tools/funcs/variable/info'
 
@@ -15,14 +15,14 @@ function turn(id: string, content: string, args = '{}'): Message[] {
       id: id + '-call',
       role: 'assistant',
       content: '',
-      tool_calls: [
-        { type: 'function', id, function: { name: 'get_user_stat_result', arguments: args } },
+      calls: [
+        { type: 'function_call', call_id: id, name: 'get_user_stat_result', arguments: args },
       ],
     },
     {
       id: id + '-answer',
       role: 'tool',
-      tool_call_id: id,
+      callId: id,
       content,
       display: { label: '统计', kind: 'report', revision: 2 },
     },
@@ -56,7 +56,7 @@ describe('助手发送的上下文', () => {
     expect(tokens).toBeLessThan(contextLimit)
     expect(sent).toHaveLength(history.length)
     const results = sent.filter((m) => m.role === 'tool')
-    expect(results.map((m) => m.tool_call_id)).toEqual(['a', 'b', 'c'])
+    expect(results.map((m) => m.callId)).toEqual(['a', 'b', 'c'])
     for (const result of results) {
       expect(result.content).toContain(long)
       expect(result.content).not.toContain('报告已截断')
@@ -123,10 +123,7 @@ describe('助手发送的上下文', () => {
     expect(first.messages.map((m) => m.role)).toEqual(
       Array.from({ length: 2 }, () => ['user', 'assistant', 'tool']).flat(),
     )
-    expect(first.messages.filter((m) => m.role === 'tool').map((m) => m.tool_call_id)).toEqual([
-      '4',
-      '5',
-    ])
+    expect(first.messages.filter((m) => m.role === 'tool').map((m) => m.callId)).toEqual(['4', '5'])
     expect(first.history[0].content).toBe('问题0')
     expect(first.history.length).toEqual(history.length)
     const second = prepareHistory([...first.history, answer(), user('继续')], snapshot)
@@ -190,7 +187,7 @@ describe('助手发送的上下文', () => {
     const prepared = prepareHistory(history, snapshot)
     const result = applyModelSummary(prepared, '摘要'.repeat(750))
     const ids = (messages: typeof result.messages) =>
-      messages.filter((message) => message.role === 'tool').map((message) => message.tool_call_id)
+      messages.filter((message) => message.role === 'tool').map((message) => message.callId)
     expect(ids(prepared.archive ?? [])).toEqual(['0', '1', '2', '3', '4'])
     expect(ids(result.messages)).toEqual(['5', '6', '7'])
     expect(result.tokens).toBeLessThanOrEqual(compactTarget)
@@ -268,11 +265,12 @@ describe('助手发送的上下文', () => {
     const first = turn('a', '| 项目 | 1 |\n'.repeat(60000))
     first[0].content = '测'.repeat(250000)
     const assistant = first[1]
-    if (assistant.role !== 'assistant' || !assistant.tool_calls) throw new Error()
-    assistant.tool_calls.push({
-      type: 'function',
-      id: 'b',
-      function: { name: 'apply_filter', arguments: '{}' },
+    if (assistant.role !== 'assistant' || !assistant.calls) throw new Error()
+    assistant.calls.push({
+      type: 'function_call',
+      call_id: 'b',
+      name: 'apply_filter',
+      arguments: '{}',
     })
     const action = '已确认并执行。当前可用 1 行，共 40 列。'
     const expanded = {
@@ -293,7 +291,7 @@ describe('助手发送的上下文', () => {
         {
           role: 'tool',
           id: 't',
-          tool_call_id: 'b',
+          callId: 'b',
           content: action,
           display: { kind: 'action', label: '筛选' },
         },
@@ -333,14 +331,9 @@ describe('助手发送的上下文', () => {
     expect(estimateTokens('问题😀')).toBeGreaterThan(2)
   })
 
-  it('在执行之前拒绝无法完整回传的工具参数和过多的并行调用', () => {
+  it('在执行之前拒绝无法完整回传的工具参数', () => {
     const messages = turn('batch', '', JSON.stringify({ function_code: '文'.repeat(400000) }))
     expect(() => checkToolBatch([messages[0]], messages[1])).toThrow('拆分')
-    const parts: Parameters<typeof appendToolCalls>[0] = new Map()
-    const chunks = Array.from({ length: 32 }, (_, index) => ({ index }))
-    expect(appendToolCalls(parts, chunks)).toHaveLength(32)
-    expect(appendToolCalls(parts, [{ index: 0, id: 'call1' }])).toHaveLength(32)
-    expect(() => appendToolCalls(parts, [{ index: 32 }])).toThrow('操作过多')
   })
 
   it('为回执后的工作区预留空间，避免数据已修改才发现回答无法回传', () => {
@@ -357,11 +350,12 @@ describe('助手发送的上下文', () => {
       role: 'assistant',
       id: 'a',
       content: '',
-      tool_calls: [
+      calls: [
         {
-          type: 'function',
-          id: 'c',
-          function: { name: 'apply_filter', arguments: '{"filter_expression":":::x::: > 0"}' },
+          type: 'function_call',
+          call_id: 'c',
+          name: 'apply_filter',
+          arguments: '{"filter_expression":":::x::: > 0"}',
         },
       ],
     }
@@ -423,8 +417,8 @@ describe('助手发送的上下文', () => {
     (args) => {
       const history = turn('x', '参数错误', args)
       const { messages: sent } = prepareHistory(history, snapshot)
-      expect(sent[1]).toMatchObject({ tool_calls: [{ function: { arguments: '{}' } }] })
-      expect(history[1]).toMatchObject({ tool_calls: [{ function: { arguments: args } }] })
+      expect(inputItems(sent[1])).toMatchObject([{ arguments: '{}' }])
+      expect(history[1]).toMatchObject({ calls: [{ arguments: args }] })
     },
   )
 

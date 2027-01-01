@@ -67,15 +67,15 @@ export function checkRevision(revision: number) {
  * 每次修改或导出数据前，都须在当前请求中获得确认。
  */
 export async function executeTool(
-  call: OpenAI.Chat.ChatCompletionMessageFunctionToolCall,
+  call: OpenAI.Responses.ResponseFunctionToolCall,
   signal: AbortSignal,
   confirm: Confirm,
 ): Promise<ToolResult> {
   signal.throwIfAborted()
-  const fn = call.function.name
+  const fn = call.name
   const label = toolLabel(fn)
   if (!label) throw new Error(tx('未知工具 {0}', 'Unknown tool {0}', fn))
-  const raw: unknown = JSON.parse(call.function.arguments || '{}')
+  const raw: unknown = JSON.parse(call.arguments || '{}')
   const {
     data,
     dataCols: cols,
