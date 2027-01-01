@@ -15,7 +15,7 @@ it('keeps the dependency-free library and third-party notices in sync with the a
     expect(Object.keys(library[field] ?? {}), field).toEqual([])
   expect(read('LICENSE').replaceAll('\r\n', '\n')).toBe(installed('LICENSE'))
   expect(read('public/licenses/jstat.txt')).toBe(installed('licenses/jstat.txt'))
-  for (const name of ['jstat', 'savvy', 'sheetjs'])
+  for (const name of ['jstat', 'savvy'])
     expect(read('public/licenses/' + name + '.txt')).toMatch(/copyright/i)
   for (const name of ['Maple-Mono', 'Chill-Round-Gothic'])
     expect(read('public/fonts/OFL-' + name + '.txt')).toMatch(/SIL OPEN FONT LICENSE/i)

@@ -1,4 +1,3 @@
-import { strFromU8, unzipSync } from 'fflate'
 import { exploratory, type FactorInput } from 'psychpen/factors'
 import {
   compareSem,
@@ -55,6 +54,7 @@ import { entryOf, type Entry } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
+import { openZip } from '../src/lib/zip'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import {
   binaryHigher,
@@ -266,6 +266,23 @@ async function fileRoundTrip(signal: AbortSignal) {
     )
     check(activeWorkers() === 0, format + ' 读写后后台任务未释放')
   }
+  for (const ext of ['xls', 'dta', 'sav', 'parquet']) {
+    const name = 'sample.' + ext
+    const response = await fetch('/tests/fixtures/' + name, { signal })
+    check(response.ok, name + ' 加载失败')
+    const sheet = await loadRows(new File([await response.blob()], name), signal)
+    const { data } = prepareRows(sheet.rows)
+    check(
+      data.length === 4 &&
+        data[2].score === -3 &&
+        data[3].score === undefined &&
+        data[3].group === 'B',
+      name + ' 负数或缺失值导入错误',
+    )
+    check(activeWorkers() === 0, name + ' 读取后后台任务未释放')
+  }
+  const big5 = await loadRows('BIG5', signal)
+  check(big5.rows.length === 19719 && big5.rows[0].E1 === '4', 'BIG5 压缩数据导入错误')
   let rejected = false
   try {
     await loadRows(new File(['{}'], '错误.json'), signal)
@@ -273,7 +290,7 @@ async function fileRoundTrip(signal: AbortSignal) {
     rejected = e instanceof Error && e.message.includes('JSON')
   }
   check(rejected && activeWorkers() === 0, '异常文件未拒绝或任务未释放')
-  note('XLSX、CSV、Numbers、JSON 往返通过，取消和异常后后台任务 0')
+  note('XLSX、CSV、JSON 往返及 XLS、DTA、SAV、Parquet 导入通过，取消和异常后后台任务 0')
 }
 async function largeFile(signal: AbortSignal) {
   const file = new File(
@@ -437,15 +454,15 @@ async function checkFigures(signal: AbortSignal) {
     generateBook(content, kind, active, () => {})
   await cancel((s) => book('docx', s))
   const md = await (await book('md')).text()
-  const files = unzipSync(new Uint8Array(await (await book('docx')).arrayBuffer()))
-  const xml = strFromU8(files['word/document.xml'])
+  const files = openZip(await (await book('docx')).arrayBuffer())
+  const xml = new TextDecoder().decode(await files.read('word/document.xml'))
   const extents = [...xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"/g)]
   check(
     extents.length === 2 && md.match(/data:image\/png;base64,/g)?.length === 2,
     '文档缺少独立绘图',
   )
   for (const [i, section] of content.entries()) {
-    const png = files['word/media/plot' + (i + 1) + '.png']
+    const png = await files.read('word/media/plot' + (i + 1) + '.png')
     const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
     const ratio = Number(extents[i][1]) / Number(extents[i][2])
     check(Math.abs(view.getUint32(16) / view.getUint32(20) - ratio) < 1e-5, 'Word 改变了插图比例')
@@ -712,10 +729,9 @@ async function checkReports(signal: AbortSignal) {
       clean(markdown.replaceAll(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, '')),
       'Markdown 语言或正文异常 ' + sample,
     )
-    const bytes = new Uint8Array(await (await output('docx')).arrayBuffer())
-    const name = 'word/document.xml'
-    const xml = unzipSync(bytes, { filter: (f) => f.name === name })[name]
-    const doc = new DOMParser().parseFromString(strFromU8(xml), 'application/xml')
+    const archive = openZip(await (await output('docx')).arrayBuffer())
+    const xml = new TextDecoder().decode(await archive.read('word/document.xml'))
+    const doc = new DOMParser().parseFromString(xml, 'application/xml')
     const text = doc.documentElement.textContent
     check(
       !doc.querySelector('parsererror') && clean(text) && text.includes(reportTitle()),

@@ -1,6 +1,6 @@
 # 文件导入样本
 
-除 `utf8.sav` 外，各文件均由下表中的四行练习数据生成。空白单元格表示缺失值。
+除 `utf8.sav` 和 `mixed.parquet` 外，各文件均由下表中的四行练习数据生成。空白单元格表示缺失值。
 
 | score | group |
 | ----: | :---- |
@@ -13,6 +13,8 @@
 - `labels.sav` 在 `uncompressed.sav` 的四行数据上补入两列的中文标签、数值和文本值标签、数值缺失区间 −9 至 −2、缺失码 99 和文本缺失码 B，用于验证确认前后的差异。
 - 使用 pyreadstat 的 `write_sav` 生成 `sample.sav`（`row_compress=True`）和 `uncompressed.sav`（默认设置），用 `write_dta` 生成 `sample.dta`。
 - 使用 PyArrow 的 `parquet.write_table` 生成 `sample.parquet`，分数列类型为双精度浮点数。
+- `mixed.parquet` 由 PyArrow 27 写入两个行组，使用未压缩的 v2 数据页，关闭字典编码。日期、定点数和嵌套列表等取值见 [Parquet 测试](../parquet.test.ts)。
 - 使用 xlwt 生成 `sample.xls`，工作表名为 `Scores`，首行为列名。
+- `stream.xlsx` 由 openpyxl 写入不可回退的字节流。生成时将 Python 的 `zipfile.ZIP64_LIMIT` 设为 128，覆盖 ZIP64 目录和数据描述符。
 
 [表格测试](../sheet.test.ts) 直接读取这些文件，运行测试无需安装 Python 或上述工具。其他格式还会通过中文、小数和负数的导出与重新导入进行验证。

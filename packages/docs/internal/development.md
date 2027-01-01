@@ -6,7 +6,7 @@
 - Use `menuName`, `useText()` and `tx` with numbered placeholders. Preserve imported names, values, expressions and historical reports. Keep individual profile probabilities out of statistical reports.
 - Run expensive tasks with `runWorker`. Name Workers `psychpen-` plus the language at launch. Release Workers, listeners and temporary plots on completion, failure, cancellation or navigation.
 - For latent models, check matrix sizes before allocation. Preserve row order within groups and bootstrap whole rows within each group. Solve recursive paths equation by equation only for complete data without correlated residuals.
-- When upgrading spreadsheet dependencies, retest signed DTA values and the Numbers negative-value patch. Preserve [third-party notices](../../../public/licenses) and font licenses.
+- When changing spreadsheet readers or writers, retest signed DTA values and check Excel files with an independent reader or writer. Preserve [third-party notices](../../../public/licenses) and font licenses.
 
 ## Wasm parallelism
 

@@ -1,4 +1,3 @@
-import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/hooks/useNav'
@@ -24,6 +23,7 @@ import {
 import { createWord, splitGrid } from '../src/lib/publication/word'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
+import { openZip } from '../src/lib/zip'
 import { dataset } from './fixtures/datasets'
 
 const { data: rows, cols } = await dataset('NeuroCog')
@@ -138,7 +138,7 @@ it('粘贴电子表格可拆分区间和系数，文本不触发公式，合法�
   expect(display(estimate(-1e-11))).toBe('-1.000e-11')
 })
 
-it('按加入顺序混排，附属图和系数图始终跟随完整的统计结果', () => {
+it('按加入顺序混排，附属图和系数图始终跟随完整的统计结果', async () => {
   const trend = { title: '趋势', x: 'x', y: 'y', series: [{ name: 'x', data: [1, 2] }] }
   const plot = {
     id: 'standalone',
@@ -172,12 +172,14 @@ it('按加入顺序混排，附属图和系数图始终跟随完整的统计结�
   expect(parts[1]).toMatchObject({ kind: 'plot', figure: plot.figure })
   expect(parts[2]).toMatchObject({ kind: 'markdown', markdown: expect.stringContaining('y =') })
   const png = new Uint8Array([137, 80, 78, 71])
-  const bundle = unzipSync(createWord(parts.map((s) => sectionData(s, png))))
-  const xml = strFromU8(bundle['word/document.xml'])
+  const bundle = openZip((await createWord(parts.map((s) => sectionData(s, png)))).buffer)
+  const xml = new TextDecoder().decode(await bundle.read('word/document.xml'))
   expect(xml).toContain('趋势 &amp; &lt;均值&gt;')
   expect(xml).toContain('r:embed="image3"')
-  expect(Array.from(bundle['word/media/plot1.png'])).toEqual([...png])
-  expect(strFromU8(bundle['word/_rels/document.xml.rels'])).not.toContain('External')
+  expect(Array.from(await bundle.read('word/media/plot1.png'))).toEqual([...png])
+  expect(new TextDecoder().decode(await bundle.read('word/_rels/document.xml.rels'))).not.toContain(
+    'External',
+  )
   const md = bookMarkdown(
     parts,
     new Map(parts.map((s) => [s.key, 'data:image/png;base64,iVBORw=='])),
@@ -224,11 +226,11 @@ it('预览、Markdown、制表符与 Word 共用显示精度、解释、显著�
       .filter((b) => b.kind === 'grid')
       .map((b) => b.repeat),
   ).toEqual([2, 1])
-  const bundle = unzipSync(createWord(input))
-  expect(strFromU8(bundle['[Content_Types].xml'])).toContain(
+  const bundle = openZip((await createWord(input)).buffer)
+  expect(new TextDecoder().decode(await bundle.read('[Content_Types].xml'))).toContain(
     'xmlns="http://schemas.openxmlformats.org/package/2006/content-types"',
   )
-  const xml = strFromU8(bundle['word/document.xml'])
+  const xml = new TextDecoder().decode(await bundle.read('word/document.xml'))
   expect(xml).toContain('统计报告')
   expect(xml).toContain('<w:tblHeader/>')
   expect(xml).toContain('<w:tbl>')

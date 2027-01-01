@@ -1,4 +1,3 @@
-import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
@@ -12,6 +11,7 @@ import { parameters, validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
+import { openZip } from '../src/lib/zip'
 import { dataset } from './fixtures/datasets'
 import { measurementCases, partialCfaCase as options } from './fixtures/methods'
 
@@ -35,8 +35,8 @@ it.each(['zh', 'en'] as const)('部分强等价的参照组、约束和效应量
   expect(entry.values).toEqual(options)
   const content = sections([entry])
   const markdown = bookMarkdown(content, new Map())
-  const docx = createWord(content.map((s) => sectionData(s)))
-  const xml = strFromU8(unzipSync(docx)['word/document.xml'])
+  const docx = await createWord(content.map((s) => sectionData(s)))
+  const xml = new TextDecoder().decode(await openZip(docx.buffer).read('word/document.xml'))
   const expected =
     language === 'zh'
       ? ['参照组为 Pasteur', '部分强等价', '截距', '标准化差值']

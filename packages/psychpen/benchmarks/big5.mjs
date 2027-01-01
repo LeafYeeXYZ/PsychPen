@@ -32,7 +32,7 @@ const files = new Map(
     .flatMap((b) => b.output)
     .map((f) => ['/' + f.fileName, f.code]),
 )
-files.set('/big', Buffer.from(new Float64Array(big5Data().flat()).buffer))
+files.set('/big', Buffer.from(new Float64Array((await big5Data()).flat()).buffer))
 const server = createServer((req, res) => {
   if (req.url === '/') return res.end('<!doctype html><title>BIG5 benchmark</title>')
   res.setHeader(

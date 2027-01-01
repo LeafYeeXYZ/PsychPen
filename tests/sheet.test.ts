@@ -25,6 +25,12 @@ describe('表格适配器', () => {
       { 日期: '2025/01/02', 分组: '乙', 值: undefined },
     ])
   })
+  it('JSON 保留嵌套值、特殊列名和导出缩进', async () => {
+    const data = [{ ['__proto__']: '分组', scores: [1, null, -2.5], meta: { active: false } }]
+    const file = await exportSheet(data, ExportTypes.JSON)
+    expect(new TextDecoder().decode(file)).toBe(JSON.stringify(data, null, 2))
+    expect((await parseSheet(file.buffer, ImportTypes.JSON)).rows).toEqual(data)
+  })
   it('拒绝非记录类型的 JSON', async () => {
     await expect(parseSheet(bytes('[{"a":1},null]'), ImportTypes.JSON)).rejects.toThrow('JSON')
   })
@@ -33,6 +39,57 @@ describe('表格适配器', () => {
     const { data, cols } = prepareRows((await parseSheet(csv, ImportTypes.CSV)).rows)
     expect(cols.map((c) => c.name)).toEqual(['分组', '分数'])
     expect(data).toEqual(rows)
+  })
+
+  it('文本支持 UTF-8 BOM、制表符、分号、显式分隔符以及跨行双引号', async () => {
+    for (const separator of [',', ';', '\t', '|']) {
+      const heading = ['"编号,原值"', '分组', '分数'].join(separator)
+      const record = ['001', '"甲""组\r\n第二行"', '-1.25'].join(separator)
+      const prefix = separator === '|' ? 'sep=|\r\n' : ''
+      const source = bytes('\uFEFF' + prefix + heading + '\r\n' + record + '\r\n\r\n')
+      expect((await parseSheet(source, ImportTypes.TXT)).rows).toEqual([
+        { '编号,原值': '001', 分组: '甲"组\r\n第二行', 分数: '-1.25' },
+      ])
+    }
+    const utf16 = Uint8Array.from(Buffer.from('\uFEFF姓名\t年龄\r甲\t22', 'utf16le'))
+    expect((await parseSheet(utf16.buffer, ImportTypes.TXT)).rows).toEqual([
+      { 姓名: '甲', 年龄: '22' },
+    ])
+  })
+  it('空白列名和重名列各自保留，原型属性也作为普通列读取', async () => {
+    const file = bytes('x,x,x_1,x,,__proto__,constructor\n1,2,3,4,5,6,7')
+    expect((await parseSheet(file, ImportTypes.CSV)).rows).toEqual([
+      {
+        x: '1',
+        x_1: '2',
+        x_1_1: '3',
+        x_2: '4',
+        __EMPTY: '5',
+        ['__proto__']: '6',
+        constructor: '7',
+      },
+    ])
+  })
+  it.each(['a,b\n1,"未结束', 'a,b\n1,"值"错位'])('拒绝引号错误的文本 %s', async (csv) => {
+    await expect(parseSheet(bytes(csv), ImportTypes.CSV)).rejects.toThrow('引号')
+  })
+  it.each([ExportTypes.XLSX, ExportTypes.CSV])('%s 往返保留精度和特殊文本', async (format) => {
+    const table = [
+      { '编号;代号': '0007', 名称: '甲,"<组> &\n乙', 值: 1.12345678912345, 备注: '=1+2' },
+      { '编号;代号': '0008', 名称: '前\r后', 值: 0, 备注: '_x0041_ &#13; 🙂', 新列: -0.00001 },
+    ]
+    const output = await exportSheet(table, format, "问卷/测量'结果")
+    expect(prepareRows((await parseSheet(output.buffer, format)).rows).data).toEqual(table)
+  })
+  it('XLSX 正确处理 AA 列和布尔值，超长单元格不会静默截断', async () => {
+    const row = Object.fromEntries(
+      Array.from({ length: 27 }, (_, i) => ['字段' + i, i === 26 ? false : i]),
+    )
+    const output = await exportSheet([row], ExportTypes.XLSX)
+    expect((await parseSheet(output.buffer, ImportTypes.XLSX)).rows).toEqual([row])
+    await expect(exportSheet([{ 备注: '中'.repeat(32768) }], ExportTypes.XLSX)).rejects.toThrow(
+      'A2',
+    )
   })
   it('SAV 跨块中文保留原文，长变量名、值标签、系统和用户缺失码保持对应', async () => {
     const file = Uint8Array.from(await readFile('tests/fixtures/utf8.sav')).buffer
@@ -79,13 +136,14 @@ describe('表格适配器', () => {
       '无法识别 SAV 文件头',
     )
   })
-  // Independent fixtures from pyreadstat, PyArrow and xlwt catch incompatible file encodings.
+  // Independent writers catch incompatible file encodings.
   it.each([
     ['sample.dta', ImportTypes.DTA],
     ['sample.parquet', ImportTypes.PARQUET],
     ['sample.sav', ImportTypes.SAV],
     ['uncompressed.sav', ImportTypes.SAV],
     ['sample.xls', ImportTypes.XLS],
+    ['stream.xlsx', ImportTypes.XLSX],
   ] as const)('导入 %s，保留缺失值', async (filename, type) => {
     const raw = await readFile('tests/fixtures/' + filename)
     const { data } = prepareRows((await parseSheet(Uint8Array.from(raw).buffer, type)).rows)

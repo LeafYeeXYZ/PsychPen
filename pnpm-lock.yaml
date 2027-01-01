@@ -193,16 +193,10 @@ catalogs:
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4000
 
-patchedDependencies:
-  '@e965/xlsx@0.20.3': 4387458a86bce984dea1ed816996c3e523deb4bc1aa5b3b61076fd5f9325621f
-
 importers:
 
   .:
     dependencies:
-      '@e965/xlsx':
-        specifier: 0.20.3
-        version: 0.20.3(patch_hash=4387458a86bce984dea1ed816996c3e523deb4bc1aa5b3b61076fd5f9325621f)
       '@pierre/highlights':
         specifier: ^0.7.0
         version: 0.7.0
@@ -218,12 +212,6 @@ importers:
       dompurify:
         specifier: ^3.5.1
         version: 3.5.1
-      fflate:
-        specifier: 0.8.4
-        version: 0.8.4
-      hyparquet:
-        specifier: ^1.35.2
-        version: 1.35.2
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
@@ -321,9 +309,6 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
-      fflate:
-        specifier: 0.8.4
-        version: 0.8.4
       typescript:
         specifier: ~7.1.2
         version: 7.1.2
@@ -472,11 +457,6 @@ packages:
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
-
-  '@e965/xlsx@0.20.3':
-    resolution: {integrity: sha512-703RN/3OdsRD5mtse2HBX7Um7xwaP9tlswEG6svOtjqokXoX7rJdQj7DyabD2I+xk22RgaIIU+R6BHgkpZGB/w==}
-    engines: {node: '>=0.8'}
-    hasBin: true
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -1790,9 +1770,6 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  hyparquet@1.35.2:
-    resolution: {integrity: sha512-ujMaGyAjBYrwtncVc51/E28vpKoSiAi2Cy6XT6XGb1Ghm2Dn/AIr/za4NOrLz2zMyudS61r9sPHdIbhqzsNr1A==}
-
   idb-keyval@6.3.0:
     resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
 
@@ -2512,8 +2489,6 @@ snapshots:
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
-
-  '@e965/xlsx@0.20.3(patch_hash=4387458a86bce984dea1ed816996c3e523deb4bc1aa5b3b61076fd5f9325621f)': {}
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -3374,8 +3349,6 @@ snapshots:
   github-slugger@2.0.0: {}
 
   graceful-fs@4.2.12: {}
-
-  hyparquet@1.35.2: {}
 
   idb-keyval@6.3.0: {}
 

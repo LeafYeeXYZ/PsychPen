@@ -145,7 +145,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "fflate": "0.8.4",
     "typescript": "~7.1.2",
     "vite-plus": "^1.11.0"
   },

@@ -22,10 +22,17 @@ async function datasetFile(dataset: PublicDataset, signal?: AbortSignal) {
   const response = await fetch(path, { signal })
   if (!response.ok) throw new Error(tx('公开数据集加载失败', 'Could not load the public dataset'))
   if (dataset === 'BIG5') {
-    const [{ unzipSync }, buffer] = await Promise.all([import('fflate'), response.arrayBuffer()])
-    signal?.throwIfAborted()
-    const csv = unzipSync(new Uint8Array(buffer))['BIG5/data.csv']
-    return new File([csv], name)
+    const [openZip, buffer] = await Promise.all([
+      import('../zip').then((zip) => zip.openZip),
+      response.arrayBuffer(),
+    ])
+    try {
+      const csv = await openZip(buffer).read('BIG5/data.csv', 8 * 1024 * 1024, signal)
+      return new File([csv], name)
+    } catch {
+      signal?.throwIfAborted()
+      throw new Error(tx('公开数据集加载失败', 'Could not load the public dataset'))
+    }
   }
   return new File([await response.blob()], name)
 }

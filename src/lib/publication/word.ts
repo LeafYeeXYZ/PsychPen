@@ -1,6 +1,5 @@
-import { strToU8, zipSync } from 'fflate'
-
 import { tx } from '../locale'
+import { createZip } from '../zip'
 import { wordBlocks, type Grid, type DocumentInput } from './content'
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -188,7 +187,7 @@ function inlineFigure(caption: string, id: number, png: Uint8Array, wide: boolea
   )
 }
 function relationships(body: string) {
-  return strToU8(xml + `<Relationships xmlns="${packageRel}">${body}</Relationships>`)
+  return xml + `<Relationships xmlns="${packageRel}">${body}</Relationships>`
 }
 export function createWord(input: DocumentInput) {
   const blocks = wordBlocks(input)
@@ -197,7 +196,7 @@ export function createWord(input: DocumentInput) {
   const page = wide
     ? '<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>'
     : '<w:pgSz w:w="12240" w:h="15840"/>'
-  const files: Record<string, Uint8Array> = {}
+  const files: Record<string, string | Uint8Array> = {}
   let links = `<Relationship Id="styles" Type="${rel}/styles" Target="styles.xml"/>`
   let count = 0,
     remaining = 48 * 1024 * 1024
@@ -232,15 +231,14 @@ export function createWord(input: DocumentInput) {
     xml +
     `<w:document xmlns:w="${w}" xmlns:r="${rel}" xmlns:wp="${drawing}/wordprocessingDrawing" xmlns:a="${drawing}/main" xmlns:pic="${drawing}/picture">
   <w:body>${parts.join('')}<w:sectPr>${page}<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`
-  files['[Content_Types].xml'] = strToU8(
+  files['[Content_Types].xml'] =
     xml +
-      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
-  )
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`
   files['_rels/.rels'] = relationships(
     `<Relationship Id="root" Type="${rel}/officeDocument" Target="word/document.xml"/>`,
   )
-  files['word/document.xml'] = strToU8(body)
-  files['word/styles.xml'] = strToU8(styles)
+  files['word/document.xml'] = body
+  files['word/styles.xml'] = styles
   files['word/_rels/document.xml.rels'] = relationships(links)
-  return zipSync(files, { level: 4 })
+  return createZip(files)
 }

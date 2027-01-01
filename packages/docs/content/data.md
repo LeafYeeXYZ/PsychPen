@@ -8,9 +8,9 @@ Select **Public datasets** and click a row to load one of the [22 datasets](benc
 
 ## Prepare a file
 
-- Put column names in the first row of a spreadsheet. PsychPen uses the first sheet of XLS, XLSX and Numbers workbooks.
-- CSV and TXT files should have one record per row. For JSON, supply an array of objects with one object per row.
-- You can also open SAV, DTA and Parquet files. For SAV files, review variable labels, measurement levels and missing codes in **Variables → Review fields**.
+- Put column names in the first row of a spreadsheet. PsychPen uses the first sheet of XLS and XLSX workbooks. Formulas use their saved results and are not recalculated.
+- Use UTF-8 for CSV and TXT files and separate fields with commas, tabs or semicolons. For JSON, supply an array of objects with one object per row.
+- You can also open SAV, DTA and Parquet files. For Parquet, use uncompressed files or Snappy compression. For SAV files, review variable labels, measurement levels and missing codes in **Variables → Review fields**.
 
 ## Check the import
 
@@ -18,7 +18,7 @@ Check row and column counts before analysis. Look for numbers imported as text a
 
 ## Save or replace a dataset
 
-**Export data** saves the processed rows that pass the current filter. Choose XLSX, CSV, Numbers or JSON. Keep the original file separately.
+**Export data** saves the processed rows that pass the current filter. Choose XLSX, CSV or JSON. Keep the original file separately.
 
 Clearing or replacing a dataset removes its settings and [statistical report](reports.md). Export the results you need first.
 

@@ -39,7 +39,7 @@ for (const [id, { fn, fields, n, sample }] of Object.entries(models)) {
 }
 for (const [id, fields] of Object.entries(await additional(library, data))) add(id, fields)
 addBig5Timings(saved)
-const big = big5Data().map((col) => Float64Array.from(col))
+const big = (await big5Data()).map((col) => Float64Array.from(col))
 for (const [id, fit] of Object.entries(big5Models(big))) add(id + 'Big5', big5Fields(fit()))
 
 const total = computed.size

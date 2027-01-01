@@ -8,5 +8,3 @@ catalog:
   vite-plus: ^1.11.0
 overrides:
   vite@*: 'catalog:'
-patchedDependencies:
-  '@e965/xlsx@0.20.3': patches/xlsx-numbers.patch

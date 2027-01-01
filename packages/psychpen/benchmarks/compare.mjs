@@ -31,7 +31,7 @@ for (const id of ids)
 
 async function addBig5(latest, old, folder) {
   const { big5Models, big5Fields } = await import('./big5.ts')
-  const big = big5Data().map((column) => Float64Array.from(column))
+  const big = (await big5Data()).map((column) => Float64Array.from(column))
   async function previous(file, name) {
     const path = join(folder, 'core', file)
     const fn = existsSync(path) && (await import(pathToFileURL(path).href))[name]

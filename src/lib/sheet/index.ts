@@ -1,17 +1,10 @@
-import type { WorkBook, utils as SheetUtils } from '@e965/xlsx'
-
 import { tx } from '../locale'
 import type { Field } from '../study/fields'
+import { parseText, writeCsv } from './csv'
 import { ImportTypes, ExportTypes } from './formats'
 export { ImportTypes, ExportTypes } from './formats'
 
 type Row = Record<string, unknown>
-
-function firstSheet(book: WorkBook, utils: typeof SheetUtils): Row[] {
-  const sheet = book.Sheets[book.SheetNames[0]]
-  if (!sheet) throw new Error(tx('未找到可读取的工作表', 'No readable worksheet'))
-  return utils.sheet_to_json<Row>(sheet)
-}
 
 function isRow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -19,39 +12,31 @@ function isRow(value: unknown): value is Row {
 
 export type Sheet = { rows: Row[]; fields?: Field[] }
 export async function parseSheet(file: ArrayBuffer, type: ImportTypes): Promise<Sheet> {
-  if (type === ImportTypes.SAV) {
-    const { parseSav } = await import('./sav')
-    return parseSav(file)
-  }
-  return { rows: await rowsOnly(file, type) }
-}
-
-async function rowsOnly(file: ArrayBuffer, type: Exclude<ImportTypes, 'sav'>): Promise<Row[]> {
   switch (type) {
-    case ImportTypes.PARQUET: {
-      const { parquetReadObjects } = await import('hyparquet')
-      return parquetReadObjects({ file })
+    case ImportTypes.CSV:
+    case ImportTypes.TXT:
+      return { rows: parseText(file) }
+    case ImportTypes.XLS:
+      return { rows: (await import('./xls')).parseXls(file) }
+    case ImportTypes.XLSX: {
+      const { parseXlsx } = await import('./xlsx')
+      return { rows: await parseXlsx(file) }
     }
+    case ImportTypes.DTA:
+      return { rows: (await import('./dta')).parseDta(file) }
+    case ImportTypes.SAV:
+      return (await import('./sav')).parseSav(file)
+    case ImportTypes.PARQUET:
+      return { rows: (await import('./parquet')).parseParquet(file) }
     case ImportTypes.JSON: {
       const rows: unknown = JSON.parse(new TextDecoder().decode(file))
       if (!Array.isArray(rows) || !rows.every(isRow))
         throw new Error(
           tx('JSON 应当是由数据行对象组成的数组', 'JSON must be an array of row objects'),
         )
-      return rows
+      return { rows }
     }
   }
-  const { read, utils } = await import('@e965/xlsx')
-  if (type === ImportTypes.DTA) {
-    const dta = await import('./dta.min.js')
-    dta.set_utils(utils)
-    return firstSheet(dta.parse(new Uint8Array(file)), utils)
-  }
-  const book =
-    type === ImportTypes.CSV || type === ImportTypes.TXT
-      ? read(new TextDecoder().decode(file), { type: 'string', raw: true })
-      : read(file)
-  return firstSheet(book, utils)
 }
 
 export async function exportSheet(
@@ -59,18 +44,12 @@ export async function exportSheet(
   type: ExportTypes,
   filename = 'PsychPen',
 ): Promise<Uint8Array<ArrayBuffer>> {
-  if (type === ExportTypes.JSON) return new TextEncoder().encode(JSON.stringify(sheet, null, 2))
-  const { write, utils } = await import('@e965/xlsx')
-  const numbers =
-    type === ExportTypes.NUMBERS
-      ? (await import('@e965/xlsx/dist/xlsx.zahl.mjs')).default
-      : undefined
-  const book = utils.book_new()
-  const sheetName =
-    filename
-      .replace(/[\\/?*[\]:]/g, '_')
-      .slice(0, 31)
-      .trim() || 'PsychPen'
-  utils.book_append_sheet(book, utils.json_to_sheet(sheet), sheetName)
-  return new Uint8Array(write(book, { type: 'array', bookType: type, numbers }))
+  switch (type) {
+    case ExportTypes.JSON:
+      return new TextEncoder().encode(JSON.stringify(sheet, null, 2))
+    case ExportTypes.CSV:
+      return writeCsv(sheet)
+    case ExportTypes.XLSX:
+      return (await import('./writeXlsx')).writeXlsx(sheet, filename)
+  }
 }

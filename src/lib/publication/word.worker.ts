@@ -3,10 +3,10 @@ import { tx } from '../locale'
 import type { DocumentInput } from './content'
 import { createWord } from './word'
 
-globalThis.addEventListener('message', ({ data }: MessageEvent<DocumentInput>) => {
+async function processDocument(data: DocumentInput) {
   let reply: WorkerReply<Blob>
   try {
-    const file = new Blob([createWord(data)], {
+    const file = new Blob([await createWord(data)], {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     })
     reply = { result: file }
@@ -19,4 +19,8 @@ globalThis.addEventListener('message', ({ data }: MessageEvent<DocumentInput>) =
     }
   }
   globalThis.postMessage(reply)
-})
+}
+globalThis.addEventListener(
+  'message',
+  ({ data }: MessageEvent<DocumentInput>) => void processDocument(data),
+)

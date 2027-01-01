@@ -1,4 +1,3 @@
-import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { advancedSemReport } from '../src/lib/calculates/advancedSemReport'
@@ -12,6 +11,7 @@ import { parameters } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
+import { openZip } from '../src/lib/zip'
 import { dataset } from './fixtures/datasets'
 import { methodCases } from './fixtures/methods'
 
@@ -44,8 +44,8 @@ it.each(['zh', 'en'] as const)(
     expect(entry.values).toEqual(output.values)
     const content = sections([entry])
     const markdown = bookMarkdown(content, new Map())
-    const docx = createWord(content.map((s) => sectionData(s)))
-    const xml = strFromU8(unzipSync(docx)['word/document.xml'])
+    const docx = await createWord(content.map((s) => sectionData(s)))
+    const xml = new TextDecoder().decode(await openZip(docx.buffer).read('word/document.xml'))
     const required =
       language === 'zh'
         ? ['标准化 EPC', '相等约束的 Score 检验', '模型隐含协方差矩阵', '标准化残差矩阵']

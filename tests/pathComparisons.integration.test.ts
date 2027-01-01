@@ -1,4 +1,3 @@
-import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { calculate } from '../src/lib/calculates/pipeline'
@@ -11,6 +10,7 @@ import { parameters, validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
+import { openZip } from '../src/lib/zip'
 import type { DataRow, Variable } from '../src/types'
 import { dataset } from './fixtures/datasets'
 import { constrainedPathsCase } from './fixtures/methods'
@@ -37,8 +37,8 @@ async function checkExport(
   expect(entry.values).toMatchObject(options)
   const content = sections([entry])
   const markdown = bookMarkdown(content, new Map())
-  const docx = createWord(content.map((s) => sectionData(s)))
-  const xml = strFromU8(unzipSync(docx)['word/document.xml'])
+  const docx = await createWord(content.map((s) => sectionData(s)))
+  const xml = new TextDecoder().decode(await openZip(docx.buffer).read('word/document.xml'))
   for (const text of [entry.report, markdown, xml]) {
     for (const value of expected) expect(text).toContain(value)
     expect(text).not.toMatch(/undefined|NaN/)
