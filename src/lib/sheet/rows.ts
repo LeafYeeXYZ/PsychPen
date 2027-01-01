@@ -6,8 +6,7 @@ export function cellText(value: unknown): string {
   return JSON.stringify(value)
 }
 
-// Sparse worksheets can have large gaps. Never allocate a rectangle from their dimensions.
-export function sheetRows(rows: Iterable<unknown[]>) {
+export function createSheetRows(sparse = false) {
   const result: Record<string, unknown>[] = []
   const names: string[] = []
   const next = new Map<string, number>()
@@ -21,23 +20,42 @@ export function sheetRows(rows: Iterable<unknown[]>) {
     return name
   }
   let header = true
-  for (const cells of rows) {
+  function append(cells: unknown[]) {
     if (header) {
       for (let i = 0; i < cells.length; i++) names.push(column(cells[i]))
       header = false
-      continue
+      return
     }
-    const entries: [string, unknown][] = []
-    for (const key of Object.keys(cells)) {
-      const i = Number(key)
+    const row: Record<string, unknown> = {}
+    let populated = false
+    // Excel rows can have large gaps. Dense CSV rows need no per-row key array.
+    const keys = sparse ? Object.keys(cells) : undefined
+    const count = keys?.length ?? cells.length
+    for (let j = 0; j < count; j++) {
+      const i = keys ? Number(keys[j]) : j
       const value = cells[i]
       if (value == null || value === '') continue
       while (names.length <= i) names.push(column(undefined))
-      entries.push([names[i], value])
+      const name = names[i]
+      if (name === '__proto__')
+        Object.defineProperty(row, name, {
+          value,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        })
+      else row[name] = value
+      populated = true
     }
-    if (entries.length) result.push(Object.fromEntries(entries))
+    if (populated) result.push(row)
   }
-  return result
+  return { append, rows: result }
+}
+
+export function sheetRows(source: Iterable<unknown[]>) {
+  const { append, rows } = createSheetRows(true)
+  for (const cells of source) append(cells)
+  return rows
 }
 
 export function columnNames(rows: Record<string, unknown>[]) {

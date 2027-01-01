@@ -56,6 +56,44 @@ describe('表格适配器', () => {
       { 姓名: '甲', 年龄: '22' },
     ])
   })
+  it('跨块解析不整文件读取，保留 UTF-8、转义引号、换行和结尾字段', async () => {
+    const size = 256 * 1024
+    const start = 'a,b\r\n1,"'
+    const padding = 'x'.repeat(size - start.length - 1)
+    for (const [boundary, expected] of [
+      ['""', '"'],
+      ['🙂', '🙂'],
+      ['\r\n', '\r\n'],
+    ]) {
+      const file = new File([start, padding, boundary, '甲"  \r\n2,乙'], 'data.csv')
+      file.arrayBuffer = () => {
+        throw new Error('Unexpected full file read')
+      }
+      expect((await parseSheet(file, ImportTypes.CSV)).rows).toEqual([
+        { a: '1', b: padding + expected + '甲' },
+        { a: '2', b: '乙' },
+      ])
+    }
+  })
+  it('跨块检测多行列名和分隔符，并保留 UTF-16 代理对', async () => {
+    const name = 'a'.repeat(256 * 1024 - 2) + '\n,b'
+    const text = new Blob(['"', name, '";列\r1;2'])
+    expect((await parseSheet(text, ImportTypes.TXT)).rows).toEqual([{ [name]: '1', 列: '2' }])
+    const start = '\uFEFFx\ty\n1\t'
+    const value = 'x'.repeat(128 * 1024 - start.length - 1) + '🙂'
+    const utf16 = Buffer.from(start + value, 'utf16le')
+    for (const data of [utf16, Buffer.from(utf16).swap16()]) {
+      expect((await parseSheet(new Blob([data]), ImportTypes.TXT)).rows).toEqual([
+        { x: '1', y: value },
+      ])
+    }
+  })
+  it('跨块检查闭引号后的非法字符和未闭合的引号', async () => {
+    const prefix = 'a,b\n1,"'.padEnd(256 * 1024 - 1, 'x')
+    for (const ending of ['"错位', '""', '" "']) {
+      await expect(parseSheet(new Blob([prefix, ending]), ImportTypes.CSV)).rejects.toThrow('引号')
+    }
+  })
   it('空白列名和重名列各自保留，原型属性也作为普通列读取', async () => {
     const file = bytes('x,x,x_1,x,,__proto__,constructor\n1,2,3,4,5,6,7')
     expect((await parseSheet(file, ImportTypes.CSV)).rows).toEqual([

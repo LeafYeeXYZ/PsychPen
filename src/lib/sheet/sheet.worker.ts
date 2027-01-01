@@ -5,7 +5,7 @@ import type { SheetJob } from './load'
 async function processFile(job: SheetJob) {
   try {
     if ('file' in job) {
-      const result = await parseSheet(await job.file.arrayBuffer(), job.type)
+      const result = await parseSheet(job.file, job.type)
       globalThis.postMessage({ result })
     } else {
       const result = await exportSheet(job.rows, job.type, job.filename)

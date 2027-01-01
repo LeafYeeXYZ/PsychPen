@@ -1,5 +1,5 @@
 import { tx } from '../locale'
-import { cellText, columnNames, sheetRows } from './rows'
+import { cellText, columnNames, createSheetRows } from './rows'
 
 function delimiter(text: string) {
   const counts = new Map([
@@ -26,52 +26,99 @@ function delimiter(text: string) {
   return best
 }
 
-function* records(text: string) {
-  text = text.replace(/^[\r\n]+/, '')
-  const directive = /^sep=([^"])(?:\r\n?|\n)/i.exec(text)
-  const separator = directive?.[1] ?? delimiter(text)
-  let i = directive?.[0].length ?? 0
-  let row: string[] = []
-  while (i < text.length) {
-    if (text[i] === '"') {
-      const start = ++i
-      for (;;) {
-        i = text.indexOf('"', i)
-        if (i < 0) throw new Error(tx('文本字段的引号未闭合', 'Unclosed quoted field'))
-        if (text[i + 1] !== '"') break
-        i += 2
-      }
-      row.push(text.slice(start, i).replaceAll('""', '"'))
-      i++
-      while (text[i] === ' ') i++
-      if (i < text.length && text[i] !== separator && text[i] !== '\r' && text[i] !== '\n')
-        throw new Error(tx('引号后缺少分隔符', 'Expected a delimiter after the closing quote'))
-    } else {
-      const start = i
-      while (i < text.length && text[i] !== separator && text[i] !== '\n' && text[i] !== '\r') i++
-      row.push(text.slice(start, i))
-    }
-    if (text[i] === separator) {
-      i++
-      continue
-    }
-    if (text[i] === '\r') i++
-    if (text[i] === '\n') i++
-    if (row.length > 1 || row[0] !== '') yield row
-    row = []
+// Blob streams can deliver an entire file in one chunk. Bound both the read
+// and the decoded text while letting the decoder carry split characters.
+const chunkSize = 256 * 1024
+async function* chunks(file: Blob | ArrayBuffer) {
+  const size = file instanceof Blob ? file.size : file.byteLength
+  let decoder: TextDecoder | undefined
+  for (let start = 0; start < size; start += chunkSize) {
+    const end = Math.min(size, start + chunkSize)
+    const bytes =
+      file instanceof Blob
+        ? new Uint8Array(await file.slice(start, end).arrayBuffer())
+        : new Uint8Array(file, start, end - start)
+    decoder ??= new TextDecoder(
+      bytes[0] === 255 && bytes[1] === 254
+        ? 'utf-16le'
+        : bytes[0] === 254 && bytes[1] === 255
+          ? 'utf-16be'
+          : 'utf-8',
+    )
+    yield decoder.decode(bytes, { stream: end < size })
   }
-  if (row.length) yield row
 }
 
-export function parseText(file: ArrayBuffer) {
-  const bytes = new Uint8Array(file)
-  const encoding =
-    bytes[0] === 255 && bytes[1] === 254
-      ? 'utf-16le'
-      : bytes[0] === 254 && bytes[1] === 255
-        ? 'utf-16be'
-        : 'utf-8'
-  return sheetRows(records(new TextDecoder(encoding).decode(bytes)))
+export async function parseText(file: Blob | ArrayBuffer) {
+  const { append, rows } = createSheetRows()
+  let prefix = ''
+  let separator = ''
+  let quoted = false
+  const row: string[] = []
+  let cell = ''
+  let state: 'plain' | 'quoted' | 'closed' | 'padding' = 'plain'
+
+  function read(text: string, last = false) {
+    if (!separator) {
+      // The first logical record determines the delimiter and may itself span chunks.
+      if (!prefix) text = text.replace(/^[\r\n]+/, '')
+      let i = 0
+      for (; i < text.length; i++) {
+        if (text[i] === '"') quoted = !quoted
+        if (!quoted && (text[i] === '\r' || text[i] === '\n')) break
+      }
+      if (!last && i === text.length) {
+        prefix += text
+        return
+      }
+      text = prefix + text
+      prefix = ''
+      const directive = /^sep=([^"])(?:\r\n?|\n)/i.exec(text)
+      separator = directive?.[1] ?? delimiter(text)
+      if (directive) text = text.slice(directive[0].length)
+    }
+    for (let i = 0; i < text.length;) {
+      if (state === 'quoted') {
+        const end = text.indexOf('"', i)
+        if (end < 0) {
+          cell += text.slice(i)
+          break
+        }
+        cell += text.slice(i, end)
+        state = 'closed'
+        i = end + 1
+        continue
+      }
+      const c = text[i++]
+      if (c === separator || c === '\r' || c === '\n') {
+        row.push(cell)
+        cell = ''
+        state = 'plain'
+        if (c === separator) continue
+        if (row.length > 1 || row[0] !== '') append(row)
+        row.length = 0
+        if (c === '\r' && text[i] === '\n') i++
+      } else if (c === '"' && state === 'closed') {
+        cell += '"'
+        state = 'quoted'
+      } else if (state !== 'plain') {
+        if (c !== ' ')
+          throw new Error(tx('引号后缺少分隔符', 'Expected a delimiter after the closing quote'))
+        state = 'padding'
+      } else if (c === '"' && !cell) {
+        state = 'quoted'
+      } else {
+        const start = i - 1
+        while (i < text.length && text[i] !== separator && text[i] !== '\n' && text[i] !== '\r') i++
+        cell += text.slice(start, i)
+      }
+    }
+    if (last && state === 'quoted')
+      throw new Error(tx('文本字段的引号未闭合', 'Unclosed quoted field'))
+  }
+  for await (const text of chunks(file)) read(text)
+  read('\n', true)
+  return rows
 }
 
 function field(value: unknown) {

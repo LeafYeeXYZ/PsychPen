@@ -11,11 +11,10 @@ function isRow(value: unknown): value is Row {
 }
 
 export type Sheet = { rows: Row[]; fields?: Field[] }
-export async function parseSheet(file: ArrayBuffer, type: ImportTypes): Promise<Sheet> {
+export async function parseSheet(source: Blob | ArrayBuffer, type: ImportTypes): Promise<Sheet> {
+  if (type === ImportTypes.CSV || type === ImportTypes.TXT) return { rows: await parseText(source) }
+  const file = source instanceof Blob ? await source.arrayBuffer() : source
   switch (type) {
-    case ImportTypes.CSV:
-    case ImportTypes.TXT:
-      return { rows: parseText(file) }
     case ImportTypes.XLS:
       return { rows: (await import('./xls')).parseXls(file) }
     case ImportTypes.XLSX: {

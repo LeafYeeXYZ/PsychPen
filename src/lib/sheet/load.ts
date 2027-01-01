@@ -47,7 +47,7 @@ export async function loadRows(source: File | PublicDataset, signal?: AbortSigna
   // Keep the parser in the browser Worker bundle while allowing direct use in Node.
   const job: SheetJob = { file, type }
   const sheet = import.meta.env.SSR
-    ? await (await import('./index')).parseSheet(await file.arrayBuffer(), type)
+    ? await (await import('./index')).parseSheet(file, type)
     : await runWorker<Sheet>(worker, job, signal ?? new AbortController().signal)
   signal?.throwIfAborted()
   // Rdatasets adds a row index that is not a study variable.
