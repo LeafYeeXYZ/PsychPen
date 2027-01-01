@@ -337,6 +337,13 @@ function checkReport() {
     !body.querySelector('img,svg,form,script,[onclick],[style],[src]'),
     '报告中保留了外部资源或主动内容',
   )
+  template.innerHTML = renderMarkdown('效应量 $d$\n\n$$\nd = \\frac{a}{b}\n$$')
+  check(
+    body.querySelector('p svg[aria-label="d"] text') &&
+      body.querySelector('svg.math-block[viewBox] rect') &&
+      !body.querySelector('[style], [src], [href]'),
+    '报告公式、分数线或无障碍标签缺失',
+  )
   note('报告排版和内容过滤通过')
 }
 

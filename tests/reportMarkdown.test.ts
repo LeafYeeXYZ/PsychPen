@@ -11,6 +11,28 @@ function transcript(text: string) {
 }
 
 describe('统计报告、Word 与助手引用共用的 Markdown', () => {
+  it('网页排版行内、表内和独立公式，Word 保留完整的 TeX 表达式', () => {
+    const source = [
+      '效应量 $d$ 与 ' + reportLabel('$X_1$'),
+      '',
+      '| 统计量 |',
+      '| --- |',
+      '| $R^2$ |',
+      '| $$x + y$$ |',
+      '',
+      '$$',
+      'd = \\frac{a}{b} < 1',
+      '$$',
+    ].join('\n')
+    const html = reportHTML(source)
+    expect(html.match(/<svg\b/g)).toHaveLength(4)
+    expect(html).toContain('class="math-block"')
+    expect(transcript(source)).toEqual([
+      { kind: 'body', text: '效应量 $d$ 与 $X_1$' },
+      { kind: 'grid', repeat: 1, headers: ['统计量'], rows: [['$R^2$'], ['$$x + y$$']] },
+      { kind: 'body', text: '$$d = \\frac{a}{b} < 1$$' },
+    ])
+  })
   it('保留上下标、显著性、对齐方式和单元格内换行，文字只解码一次', () => {
     const label = String.raw`前|测 \A *B* [组] & &lt; <i>x</i> $X_1$`
     const source = [

@@ -121,6 +121,15 @@
 .book-note {
   margin-top: 0.4rem;
 }
+.book-text svg {
+  display: inline;
+  vertical-align: middle;
+  overflow: visible;
+}
+.book-text svg.math-block {
+  display: block;
+  margin: 1em auto;
+}
 .book-text .table-container {
   overflow: auto;
   margin: 0.75rem 0;

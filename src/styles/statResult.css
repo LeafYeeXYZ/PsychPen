@@ -16,9 +16,19 @@
 }
 * {
   scrollbar-width: thin;
-  font-family: 'Times', 'Times New Roman', '宋体', 'SimSun', '华文宋体', 'STSong', sans-serif;
   line-height: 1.55em;
   margin: 0;
+}
+*:not(svg, svg *) {
+  font-family: 'Times', 'Times New Roman', '宋体', 'SimSun', '华文宋体', 'STSong', sans-serif;
+}
+svg {
+  vertical-align: middle;
+  overflow: visible;
+}
+svg.math-block {
+  display: block;
+  margin: 1em auto;
 }
 h1 {
   font-size: 29px;
