@@ -15,7 +15,7 @@ const byVersion = {
   3.14: ['shapiroReport', 'repeatedAnalysis', 'iccReport'],
   3.15: ['mann', 'wilcoxon', 'kruskal', 'friedman'],
   3.16: ['twoWay', 'mixed', 'ancovaReport', 'manovaReport', 'mancova'],
-  3.17: ['model7', 'model14', 'parallel', 'serialGroup'],
+  3.17: ['firstStage', 'secondStage', 'parallel', 'serialGroup'],
   3.18: ['binary', 'binaryFactor'],
   3.19: ['ordinal', 'multinomial'],
   3.21: ['cfaReport', 'cfaFiml', 'cfaOrdinal', 'structuralReport', 'semGroup', 'semBootstrap'],
@@ -35,8 +35,7 @@ function exportName(key) {
   if (category(key)) return 'logisticReport'
   if (key.startsWith('power')) return 'powerReport'
   if (key.startsWith('binary')) return 'logisticReport'
-  if (mediation)
-    return key.startsWith('model') ? 'conditionalAnalysis' : 'multipleMediationAnalysis'
+  if (mediation) return key.endsWith('Stage') ? 'conditionalAnalysis' : 'multipleMediationAnalysis'
   if (rank) return 'rankReport'
   if (key === 'twoWay' || key === 'mixed') return 'factorialReport'
   if (key === 'mancova') return 'manovaReport'
@@ -368,8 +367,8 @@ async function measure(src, key, version, round) {
             reference: 'Control',
             event: 'Female',
           },
-          model7: { ...boot, m: 'Attention', w: 'Verbal', kind: 'continuous', stage: 'first' },
-          model14: {
+          firstStage: { ...boot, m: 'Attention', w: 'Verbal', kind: 'continuous', stage: 'first' },
+          secondStage: {
             ...boot,
             m: 'Attention',
             w: 'Sex',

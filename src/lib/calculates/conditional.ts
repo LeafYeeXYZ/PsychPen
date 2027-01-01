@@ -17,8 +17,8 @@ type ConditionalOptions = ModerationOptions & {
   seed: number
 }
 export const stageNames = (tr: Translate = tx) => ({
-  first: tr('第一阶段 · X → M（模型 7）', 'First stage · X → M (Model 7)'),
-  second: tr('第二阶段 · M → Y（模型 14）', 'Second stage · M → Y (Model 14)'),
+  first: tr('第一阶段 · X → M', 'First stage · X → M'),
+  second: tr('第二阶段 · M → Y', 'Second stage · M → Y'),
 })
 
 const display = ([b, se, l, h]: number[]) => [pub.estimate(b), pub.estimate(se), pub.bounds(l, h)]

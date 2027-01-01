@@ -137,7 +137,7 @@ try {
         ['parallel', 100, 'NeuroCog', 1],
         ['simple', 5000, 'NeuroCog', 1],
         ['parallel', 5000, 'NeuroCog', 1],
-        ['model7', 5000, 'NeuroCog', 1],
+        ['firstStage', 5000, 'NeuroCog', 1],
         ['profiles', 0, 'NeuroCog', 1],
         ['parallel', 5000, 'NeuroCog', 50],
         ['parallel', 50000, 'NeuroCog', 1, true],

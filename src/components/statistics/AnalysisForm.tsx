@@ -268,3 +268,19 @@ export function BlockList({
     </FieldList>
   )
 }
+
+export function BootstrapFields() {
+  const tr = useText()
+  return (
+    <div className="bootstrap-fields">
+      <IntegerField
+        name="B"
+        label={tr('Bootstrap 抽样次数', 'Bootstrap samples')}
+        min={100}
+        max={100000}
+        step={100}
+      />
+      <Seed />
+    </div>
+  )
+}

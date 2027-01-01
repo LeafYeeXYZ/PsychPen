@@ -81,32 +81,58 @@
   color: var(--line);
 }
 .model-help {
-  padding: 0.65rem 0.8rem;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  font-size: 0.85rem;
-  margin-block-end: 1.125rem;
+  margin: -1.125rem 0 1.125rem;
+  border-bottom: 1px solid var(--rule);
 }
 .model-help summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
   cursor: pointer;
-  color: var(--accent);
+  font-weight: 600;
+  color: inherit;
+  list-style: none;
+}
+.model-help summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.model-help summary::-webkit-details-marker {
+  display: none;
+}
+.model-help summary svg:last-child {
+  margin-left: auto;
+}
+.model-help[open] summary svg:last-child {
+  transform: rotate(180deg);
 }
 .model-help figure {
-  margin: 0.75rem auto 0;
-  overflow-wrap: anywhere;
+  margin: 0 auto 0.875rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 .model-help svg.pele {
   display: block;
-  width: 100%;
+  margin: auto;
+  width: min(100%, 20rem);
+  max-height: 13rem;
   height: auto;
-  --pele-bg: var(--surface);
+  --pele-bg: var(--panel);
   --pele-fg: var(--line);
   --pele-line: var(--line);
   --pele-muted: var(--muted);
-  --pele-surface: var(--soft);
+  --pele-surface: var(--surface);
   --pele-border: var(--field);
-  --pele-accent: var(--accent);
+  --pele-accent: var(--line);
   --pele-font: inherit;
+}
+.bootstrap-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  column-gap: 0.875rem;
+  align-items: end;
 }
 .form-actions {
   position: sticky;
@@ -175,13 +201,7 @@
   background: var(--accent);
   color: var(--surface);
 }
-:where(
-  .action-button,
-  .panel-options button,
-  .header-control,
-  .agent-small,
-  .model-help summary
-):focus-visible {
+:where(.action-button, .panel-options button, .header-control, .agent-small):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

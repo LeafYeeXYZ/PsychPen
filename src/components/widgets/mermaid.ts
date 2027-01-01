@@ -18,7 +18,7 @@ function diagram(document: Document, svg: string, prefix: string) {
   const template = document.createElement('template')
   template.innerHTML = svg
   const root = template.content.firstElementChild
-  if (root?.namespaceURI !== 'http://www.w3.org/2000/svg' || root.localName !== 'svg')
+  if (!(root instanceof SVGSVGElement))
     throw new Error(tx('未生成有效的 SVG 图表', 'No valid diagram was generated.'))
   DOMPurify.sanitize(root, {
     IN_PLACE: true,
@@ -63,7 +63,10 @@ export async function renderMermaid(block: HTMLElement, source: string, signal: 
     if (signal.aborted) return
     const idPrefix = `pele-${++sequence}`
     const { svg } = await renderAsync(source, { idPrefix, images: false, links: false })
-    if (!signal.aborted) block.replaceWith(diagram(block.ownerDocument, svg, idPrefix))
+    if (signal.aborted) return
+    const root = diagram(block.ownerDocument, svg, idPrefix)
+    block.replaceWith(root)
+    return root
   } catch (error) {
     if (signal.aborted) return
     const notice = block.ownerDocument.createElement('p')

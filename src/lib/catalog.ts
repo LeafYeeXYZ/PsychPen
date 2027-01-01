@@ -431,7 +431,7 @@ export const catalog: Record<
     title: 'Moderated mediation',
     group: '中介与调节',
     summary: '条件间接效应与调节中介指数',
-    aliases: '调节中介 第一阶段 第二阶段 moderated mediation PROCESS 模型7 模型14',
+    aliases: '调节中介 第一阶段 第二阶段 moderated mediation',
     enSummary: 'Conditional indirect effects and the index of moderated mediation',
   },
   [labels.MULTILEVEL_MODEL]: {

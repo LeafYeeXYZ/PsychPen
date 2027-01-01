@@ -17,7 +17,7 @@ export function run(rows: DataRow[], task: string, B: number, signal: AbortSigna
         { ...params, mediators: ['Attention', 'Verbal'], model: 'parallel' },
         signal,
       )
-    case 'model7':
+    case 'firstStage':
       return conditionalAnalysis(
         rows,
         { ...params, w: 'Verbal', kind: 'continuous', stage: 'first' },

@@ -607,10 +607,11 @@ async function checkNative(signal: AbortSignal) {
     chain.tables.length === 5 &&
       chain.report.includes('Speed → Attention → Verbal → Visual') &&
       moderated.tables.length === 4 &&
+      moderated.report.includes('第二阶段 · M → Y') &&
       moderated.report.includes('100 / 100'),
     '中介效应表或重抽样次数异常',
   )
-  note('中介分析 Worker 取消、分组链式路径和模型 14 复算通过')
+  note('中介分析 Worker 取消、分组链式路径和第二阶段调节复算通过')
   const binary = {
     kind: 'binary' as const,
     y: 'Sex',
@@ -759,6 +760,9 @@ async function checkReports(signal: AbortSignal) {
 
 async function run(signal: AbortSignal) {
   checkReport()
+  const { checkMediationDiagrams } = await import('./mediation.browser')
+  await checkMediationDiagrams()
+  note('中介路径和调节箭头切换通过')
   await checkNative(signal)
   await checkFigures(signal)
   await fileRoundTrip(signal)

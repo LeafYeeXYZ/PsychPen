@@ -343,7 +343,7 @@ export const additionalTools = [
   analysis(
     Funcs.MODERATED_MEDIATION,
     methods.MODERATED_MEDIATION,
-    'stage=first（模型 7）由 W 调节 X → M，second（模型 14）由 W 调节 M → Y。W 可连续或二分类。points 为逗号分隔的原始取值。报告条件间接效应及调节中介指数的 Bootstrap 区间。',
+    'stage=first 时 W 调节 X → M，stage=second 时 W 调节 M → Y。W 可连续或二分类。points 为逗号分隔的原始取值。报告条件间接效应及调节中介指数的 Bootstrap 区间。',
     z.strictObject({
       x: column,
       m: column,

@@ -8,7 +8,16 @@ import { structuralReport } from '../../lib/calculates/structural'
 import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
 import { Select } from '../controls/Select'
 import { FieldAction } from '../widgets/FieldAction'
-import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
+import {
+  AnalysisForm,
+  BlockList,
+  BootstrapFields,
+  Choice,
+  IntegerField,
+  Seed,
+  VariableField,
+} from './AnalysisForm'
+import { MediationDiagram } from './MediationDiagram'
 import { PathComparisons } from './PathComparisons'
 import { ModeratorFields } from './RegressionModels'
 
@@ -20,10 +29,11 @@ export function ModeratedMediation() {
       calculate={conditionalAnalysis}
       defaults={{ stage: 'first', kind: 'continuous', B: 5000, seed: 2026 }}
       note={tr(
-        '模型 7 调节第一段路径，模型 14 调节第二段。控制变量进入两条方程。连续 W 默认为均值及上下一个标准差',
-        'Model 7 moderates the first path and model 14 the second. Covariates enter both equations. Continuous W defaults to the mean and ±1 SD.',
+        '控制变量进入两条方程。连续 W 默认为均值及上下一个标准差',
+        'Covariates enter both equations. Continuous W defaults to the mean and ±1 SD.',
       )}
     >
+      <MediationDiagram model="conditional" />
       <Choice name="stage" label={tr('受调节的路径', 'Moderated path')} options={stageNames(tr)} />
       <VariableField name="x" label={tr('自变量 X', 'Predictor (X)')} />
       <VariableField name="m" label={tr('中介变量 M', 'Mediator (M)')} />
@@ -38,14 +48,7 @@ export function ModeratedMediation() {
       />
       <ModeratorFields />
       <VariableField name="controls" label={tr('控制变量', 'Controls')} multiple optional />
-      <IntegerField
-        name="B"
-        label={tr('Bootstrap 抽样次数', 'Bootstrap samples')}
-        min={100}
-        max={100000}
-        step={100}
-      />
-      <Seed />
+      <BootstrapFields />
     </AnalysisForm>
   )
 }

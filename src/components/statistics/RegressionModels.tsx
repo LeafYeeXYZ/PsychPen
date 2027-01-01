@@ -6,7 +6,8 @@ import { blockReport, moderationReport } from '../../lib/calculates/regressionRe
 import { Field, useWatch } from '../controls/Form'
 import { Input } from '../controls/Inputs'
 import { Select } from '../controls/Select'
-import { AnalysisForm, BlockList, Choice, IntegerField, Seed, VariableField } from './AnalysisForm'
+import { AnalysisForm, BlockList, BootstrapFields, Choice, VariableField } from './AnalysisForm'
+import { MediationDiagram } from './MediationDiagram'
 
 export function BlockRegression() {
   const tr = useText()
@@ -86,6 +87,7 @@ export function Moderation() {
         'Continuous X and W are centered. For continuous W, probe the mean and ±1 SD or enter values. Categorical W gives a slope per group',
       )}
     >
+      <MediationDiagram model="moderation" />
       <VariableField name="x" label={tr('自变量 X', 'Predictor (X)')} />
       <VariableField name="y" label={tr('因变量 Y', 'Outcome (Y)')} />
       <Choice
@@ -114,6 +116,7 @@ export function MultipleMediation() {
         'Controls are optional. Grouped analyses resample within groups and compare effects across groups',
       )}
     >
+      <MediationDiagram model="multiple" />
       <VariableField name="x" label={tr('自变量 X', 'Predictor (X)')} />
       <VariableField name="y" label={tr('因变量 Y', 'Outcome (Y)')} />
       <Choice
@@ -137,14 +140,7 @@ export function MultipleMediation() {
         kind="group"
         optional
       />
-      <IntegerField
-        name="B"
-        label={tr('Bootstrap 抽样次数', 'Bootstrap samples')}
-        min={100}
-        max={100000}
-        step={100}
-      />
-      <Seed />
+      <BootstrapFields />
     </AnalysisForm>
   )
 }
