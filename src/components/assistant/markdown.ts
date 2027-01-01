@@ -1,5 +1,8 @@
 import { defaultUrlTransform, type HtmlOptions } from '@pierre/words/html'
 
+export const highlightedLanguage =
+  /^(?:[cm]?js|javascript|[cm]?ts|typescript|md|markdown|r|rscript|py|python)$/
+
 // Allow generated math SVGs while preventing message images from making network requests.
 export const chatMarkdownOptions: HtmlOptions = {
   cjk: true,

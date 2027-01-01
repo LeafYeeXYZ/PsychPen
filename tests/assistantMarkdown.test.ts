@@ -1,7 +1,8 @@
 import { createHtmlRenderer } from '@pierre/words/html'
 import { describe, expect, it } from 'vite-plus/test'
 
-import { chatMarkdownOptions } from '../src/components/assistant/markdown'
+import { highlight } from '../src/components/assistant/highlight'
+import { chatMarkdownOptions, highlightedLanguage } from '../src/components/assistant/markdown'
 
 function render(content: string, idPrefix = 'message-') {
   const renderer = createHtmlRenderer({ ...chatMarkdownOptions, idPrefix })
@@ -45,6 +46,31 @@ describe('助手消息的 Markdown', () => {
     } finally {
       renderer.dispose()
     }
+  })
+
+  it('只高亮 JavaScript、TypeScript、Markdown、R、Python 及其别名', () => {
+    for (const [language, alias, source] of [
+      ['javascript', 'js', 'const x = 1'],
+      ['typescript', 'ts', 'const x: number = 1'],
+      ['markdown', 'md', '# Heading'],
+      ['r', 'rscript', 'mean(x)'],
+      ['python', 'py', 'print(x)'],
+    ]) {
+      expect(language).toMatch(highlightedLanguage)
+      expect(alias).toMatch(highlightedLanguage)
+      const html = highlight(source, language)
+      expect(html).toContain('<span style=')
+      expect(html).not.toMatch(/<(?:pre|code)\b/)
+      expect(highlight(source, alias)).toBe(html)
+    }
+    for (const language of ['sql', 'stata', 'text', 'mermaid', 'mojo', 'actionscript', 'unknown'])
+      expect(language).not.toMatch(highlightedLanguage)
+  })
+
+  it('代码里的 HTML 保持转义', () => {
+    const html = highlight('const x = "</code><script>run()</script>"', 'js')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).not.toMatch(/<\/?(?:code|script)\b/)
   })
 
   it('同名脚注只链接到各自的消息', () => {

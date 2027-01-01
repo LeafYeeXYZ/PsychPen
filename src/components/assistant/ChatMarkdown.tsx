@@ -2,7 +2,7 @@ import { createDomRenderer } from '@pierre/words/html'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 
 import { renderMermaid } from '../widgets/mermaid'
-import { chatMarkdownOptions, formatMessage } from './markdown'
+import { chatMarkdownOptions, formatMessage, highlightedLanguage } from './markdown'
 
 import '../../styles/markdown.css'
 
@@ -55,21 +55,16 @@ export function ChatMarkdown({ content, user, streaming }: Props) {
     for (const block of element.querySelectorAll<HTMLElement>('[data-markdown="code-block"]')) {
       const code = block.querySelector('pre > code')
       const language = block.dataset.language?.toLowerCase()
-      if (!code || !language || language === 'text') continue
-      const source = code.textContent ?? ''
+      if (!code || !language) continue
       if (language === 'mermaid') {
-        void renderMermaid(block, source, signal)
+        void renderMermaid(block, code.textContent ?? '', signal)
         continue
       }
+      if (!highlightedLanguage.test(language)) continue
       void import('./highlight')
-        .then(({ highlighter }) => {
+        .then(({ highlight }) => {
           if (signal.aborted) return
-          const html = highlighter.highlight({
-            code: source,
-            language,
-            meta: '',
-            isIncomplete: false,
-          })
+          const html = highlight(code.textContent ?? '', language)
           if (html) code.innerHTML = html
         })
         .catch(() => {
