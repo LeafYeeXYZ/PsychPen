@@ -878,10 +878,8 @@ async function run(signal: AbortSignal) {
       'LPA 数值偏差',
     )
     const count = document.body.childElementCount
-    check(
-      (await printChart(model.chart, signal)).startsWith('data:image/png;base64,'),
-      '报告插图生成失败',
-    )
+    const png = await printChart(model.chart, signal)
+    check(png.type === 'image/png' && png.size > 0, '报告插图生成失败')
     check(document.body.childElementCount === count, '报告插图容器未释放')
     const svg = figureSVG(reportFigure(model.chart))
     host.replaceChildren(svg)

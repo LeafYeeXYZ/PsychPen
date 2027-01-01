@@ -23,21 +23,21 @@ export async function generateBook(
     let png: Uint8Array | undefined
     if (s.kind !== 'markdown') {
       show(tx('正在绘制插图 {0} / {1}', 'Drawing figure {0} of {1}', ++index, count))
-      const { printChart } = await import('./capture')
+      const { printChart, markdownImage } = await import('./capture')
       signal.throwIfAborted()
-      const url = await printChart(s.kind === 'plot' ? s.figure : s.chart, signal)
-      budget -= url.length
-      if (!url.startsWith('data:image/png;base64,'))
+      const image = await printChart(s.kind === 'plot' ? s.figure : s.chart, signal)
+      signal.throwIfAborted()
+      if (image.type !== 'image/png' || !image.size)
         throw new Error(tx('插图渲染失败，请重试', 'Could not render the figure. Try again.'))
+      // Keep the same data URL budget for both formats without encoding Word images.
+      budget -= 'data:image/png;base64,'.length + 4 * Math.ceil(image.size / 3)
       if (budget < 0)
         throw new Error(tx('插图总量过大，请分批导出', 'Too many figures. Export in batches.'))
-      if (kind === 'md') images.set(s.key, url)
+      if (kind === 'md') images.set(s.key, await markdownImage(image, signal))
       else {
-        const binary = atob(url.slice(url.indexOf(',') + 1))
-        const data = new Uint8Array(binary.length)
-        for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i)
-        transfers.push(data.buffer)
-        png = data
+        const buffer = await image.arrayBuffer()
+        transfers.push(buffer)
+        png = new Uint8Array(buffer)
       }
       await new Promise((resolve) => setTimeout(resolve, 0))
       signal.throwIfAborted()
