@@ -1,5 +1,29 @@
 # Changelog
 
+## [3.34.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.33.0...v3.34.0) - 2027-01-01
+
+### Breaking changes
+
+- Upgrade to Node.js 22 or later before installing PsychPen 3.34.0.
+- The web assistant now uses the Responses API. If your custom endpoint only supports Chat Completions, switch to a provider that supports streaming Responses and function calling. Enter the base URL without `/responses`.
+
+### Added
+
+- Read Excel, CSV, TXT, SPSS (SAV), Stata (DTA), Parquet and JSON files and write XLSX, CSV and JSON with `psychpen/sheet`. Readers infer cell types by default. Pass `{ raw: true }` to skip conversion. The separate `psychpen/zip` entry point reads and creates ZIP archives. Both work without runtime dependencies.
+- Explore mediation and moderation models with interactive diagrams.
+- Adjust the assistant’s reasoning effort on supported models.
+
+### Changed
+
+- The web app defaults the random seed to the local date in YYYYMMDD format. To reproduce an earlier analysis, enter its original seed and keep the data order and settings unchanged.
+- The web app reads CSV and TXT files in chunks and renders only the visible part of large tables.
+- Reports render equations in the web app and preserve TeX expressions in Word exports.
+
+### Fixed
+
+- Preserved JSON integers outside the safe integer range as text so distinct IDs stay distinct.
+- Kept named columns in header order when importing Excel and delimited text, even when the first value or the entire column is missing.
+
 ## [3.33.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.32.0...v3.33.0) - 2027-01-01
 
 ### Changed

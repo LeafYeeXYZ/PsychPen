@@ -73,4 +73,4 @@ With default settings, **98.24%** of results (2,237 of 2,277) differed by at mos
 
 ## Citation
 
-Ye, Y. (2027). _PsychPen: A TypeScript statistics library and web app_ (Version 3.33.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.33.0
+Ye, Y. (2027). _PsychPen: A TypeScript statistics library and web app_ (Version 3.34.0) [Computer software]. GitHub. https://github.com/LeafYeeXYZ/PsychPen/releases/tag/v3.34.0

@@ -18,4 +18,4 @@ Use ES modules in Node.js 22+ or a browser with ES2023 support. TypeScript decla
 
 ## License
 
-[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.33.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.33.0/packages/psychpen/licenses/jstat.txt)
+[GPL-3.0](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.34.0/LICENSE) · [jStat notice](https://github.com/LeafYeeXYZ/PsychPen/blob/v3.34.0/packages/psychpen/licenses/jstat.txt)
