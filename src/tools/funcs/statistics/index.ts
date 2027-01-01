@@ -7,6 +7,7 @@ import {
   postHocKeys,
   regressionKeys,
 } from '../../../lib/calculates/analysisOptions'
+import { seedSchema } from '../../../lib/calculates/seedSchema'
 import { tx } from '../../../lib/locale'
 import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
@@ -269,7 +270,7 @@ export const analysisTools = [
       m: column,
       y: column,
       B: z.number().int().min(100).max(100000),
-      seed: z.int().min(0).max(2147483647).default(2026),
+      seed: seedSchema,
     }),
     (values) => ({ values, numeric: [values.x, values.m, values.y] }),
     async (values, { rows, signal }) => (await tests()).mediationAnalysis(rows, values, signal),

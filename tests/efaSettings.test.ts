@@ -6,8 +6,8 @@ const variables = ['a', 'b', 'c', 'd', 'e', 'f']
 const target = '* 0\n* 0\n* 0\n0 *\n0 *\n0 *'
 const settings = (fields: object) => efaSettings(efaSchema.parse({ variables, ...fields }))
 
-it('preserves legacy EFA defaults and leaves additional analyses off', () => {
-  const input = settings({})
+it('preserves an explicit EFA seed and leaves additional analyses off', () => {
+  const input = settings({ seed: 2026 })
   expect(input).toMatchObject({
     ordinal: false,
     requested: 0,

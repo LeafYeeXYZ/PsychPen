@@ -1,5 +1,6 @@
 import { useText } from '../../hooks/useLanguage'
 import { mediationAnalysis } from '../../lib/calculates/testReports'
+import { dateSeed } from '../../lib/utils'
 import { Field } from '../controls/Form'
 import { differentFrom } from '../controls/formStore'
 import { VariableSelect } from '../widgets/VariableSelect'
@@ -18,7 +19,7 @@ export function SimpleMediatorTest() {
     'Choose separate columns for X, M and Y.',
   )
   return (
-    <AnalysisForm calculate={mediationAnalysis} defaults={{ B: 5000, seed: 2026 }}>
+    <AnalysisForm calculate={mediationAnalysis} defaults={{ B: 5000, seed: dateSeed() }}>
       <MediationDiagram model="simple" />
       {fields.map(([name, label, placeholder]) => (
         <Field

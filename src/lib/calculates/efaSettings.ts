@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { tx } from '../locale'
 import { extractionKeys, rotationKeys } from './analysisOptions'
+import { seedSchema } from './seedSchema'
 
 const count = z.int().positive()
 const item = z.string().min(1)
@@ -19,7 +20,7 @@ export const efaSchema = z.strictObject({
   reference: z.string().optional().describe('用于 Tucker 一致性检验的数值载荷矩阵'),
   parallel: z.enum(['normal', 'permutation']).optional(),
   iterations: z.int().min(10).max(1000).default(100),
-  seed: z.int().min(0).max(2147483647).default(2026),
+  seed: seedSchema,
   scores: z.enum(['regression', 'bartlett']).optional(),
   crossLoading: z.number().positive().max(1).optional(),
   bootstrap: z.int().min(10).max(10000).optional(),

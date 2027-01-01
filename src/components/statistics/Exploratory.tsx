@@ -1,6 +1,7 @@
 import { useText } from '../../hooks/useLanguage'
 import { extractionLabels, rotationLabels } from '../../lib/calculates/analysisOptions'
 import { efaReport, possibleFactors } from '../../lib/calculates/efaReport'
+import { dateSeed } from '../../lib/utils'
 import { Field, useWatch } from '../controls/Form'
 import { NumberInput, RadioGroup, TextArea } from '../controls/Inputs'
 import { Select } from '../controls/Select'
@@ -246,7 +247,7 @@ export function EFA() {
         parallel: 'normal',
         confidence: 0.95,
         crossLoading: 0.3,
-        seed: 2026,
+        seed: dateSeed(),
       }}
       note={tr(
         '至少选择三道题。有序题按数值顺序编码，各题最多八级',

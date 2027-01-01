@@ -136,6 +136,32 @@ describe('助手和表单使用相同的分析参数', () => {
       expect(validateForm(tool.method, resolved.values, cols)).toEqual(resolved)
     })
   }
+  it('按解析参数时的本地日期填入种子，复用参数时保留原值', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      for (const method of [
+        'SIMPLE_MEDIATOR_TEST',
+        'MULTIPLE_MEDIATION',
+        'MODERATED_MEDIATION',
+        'EFA',
+        'STRUCTURAL_EQUATION_MODEL',
+        'LATENT_PROFILE',
+      ] as const) {
+        const form = { ...examples[method], seed: undefined }
+        vi.setSystemTime(new Date(2026, 11, 31, 23, 59))
+        const saved = validateForm(labels[method], form, cols)
+        expect(saved.values).toMatchObject({ seed: 20261231 })
+        vi.setSystemTime(new Date(2027, 0, 1, 0, 1))
+        expect(validateForm(labels[method], form, cols).values).toMatchObject({ seed: 20270101 })
+        expect(validateForm(labels[method], saved.values, cols)).toEqual(saved)
+        expect(validateForm(labels[method], { ...form, seed: 0 }, cols).values).toMatchObject({
+          seed: 0,
+        })
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it('独立样本分组描述不丢失组别', () => {
     const form = { type: 'independent', variable: 'x', group: 'g', statistic: ['count'] }
     expect(validateForm(labels.DESCRIPTION, form, cols)).toEqual({
@@ -149,6 +175,25 @@ describe('数据快照与分析结果', () => {
   beforeEach(async () => {
     await state().setData(null)
     await state().setData(rows)
+  })
+  it('按操作当天填入随机表达式的种子，跨日回放使用保存值', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(2027, 0, 1))
+      await state().addNewVar('抽样', 'Math.random()')
+      await state().setFilterExpression('Math.random() < 0.8')
+      const recipe = state().study?.recipe
+      if (!recipe) throw new Error('未保存数据处理步骤')
+      expect(recipe.seed).toBe(20270101)
+      expect(recipe.steps.at(-1)).toMatchObject({ kind: 'compute', seed: 20270101 })
+      vi.setSystemTime(new Date(2027, 0, 2))
+      const result = replaySteps(rows, recipe)
+      expect(result.data).toEqual(state().data)
+      await state().setFilterExpression('Math.random() < 0.8')
+      expect(state().study?.recipe.seed).toBe(20270102)
+    } finally {
+      vi.useRealTimers()
+    }
   })
   it('变量核对和缺失规则一起保存，后续修改和刷新保留标签，清除时删除全部快照字段', async () => {
     const fields = [{ name: 'x', label: '测验分数', lower: 0, upper: 10 }]

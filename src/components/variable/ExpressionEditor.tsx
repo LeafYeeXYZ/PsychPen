@@ -10,7 +10,7 @@ import { compileExpression } from '../../lib/calculates/expression'
 import { calculate, columnValue } from '../../lib/calculates/pipeline'
 import type { Translate } from '../../lib/locale'
 import { generator } from '../../lib/random'
-import { displayValue, yieldToPaint } from '../../lib/utils'
+import { dateSeed, displayValue, yieldToPaint } from '../../lib/utils'
 import type { DataRow, Variable } from '../../types'
 import { Input, NumberInput } from '../controls/Inputs'
 import { notify } from '../controls/notify'
@@ -19,6 +19,8 @@ import { Select } from '../controls/Select'
 import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 import { FormPanel } from '../widgets/FormPanel'
+
+const usesRandom = /Math\s*\.\s*random\s*\(/
 
 function previewFormula(
   expression: string,
@@ -65,10 +67,10 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
   const setDisabled = useStates((s) => s.setDisabled)
   const [name, setName] = useState('')
   const [text, setText] = useState(compute ? '' : filterExpression)
-  const savedSeed = compute ? 2026 : (study?.recipe.seed ?? 2026)
-  const [seed, setSeed] = useState<number | null>(savedSeed)
-  const random = /Math\s*\.\s*random\s*\(/.test(text)
-  const chosenSeed = random ? (seed ?? -1) : 2026
+  const savedSeed = !compute && usesRandom.test(filterExpression) ? study?.recipe.seed : undefined
+  const [seed, setSeed] = useState<number | null>(() => savedSeed ?? dateSeed())
+  const random = usesRandom.test(text)
+  const chosenSeed = seed ?? (random ? -1 : dateSeed())
   const busy = useProcessing()
   const frame = useRef<number | undefined>(undefined)
   useEffect(
@@ -121,7 +123,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
         notify.success(tr('已生成变量「{0}」', 'Created “{0}”', name.trim()))
         setName('')
       } else {
-        await setFilterExpression(formula, formula ? chosenSeed : 2026)
+        await setFilterExpression(formula, formula ? chosenSeed : undefined)
         notify.success(
           formula ? tr('已更新筛选条件', 'Filter updated') : tr('已清除筛选条件', 'Filter cleared'),
         )

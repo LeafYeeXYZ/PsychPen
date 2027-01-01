@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
+import { seedSchema } from '../../../lib/calculates/seedSchema'
 import { Funcs } from '../../enum'
 import { analysis, column } from './analysis'
 
@@ -65,7 +66,7 @@ export const clusterTools = [
       maxClasses: z.int().min(1).max(8).default(4),
       selected: z.int().min(1).max(8).optional(),
       starts: z.int().min(2).max(100).default(20),
-      seed: z.int().min(0).max(2147483647).default(1234),
+      seed: seedSchema,
       variance: z.enum(['equal', 'varying']).default('equal'),
       scale: z.enum(['z', 'raw']).default('z'),
     }),

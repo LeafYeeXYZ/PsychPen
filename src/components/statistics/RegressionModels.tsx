@@ -3,6 +3,7 @@ import { useText } from '../../hooks/useLanguage'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { multipleMediationAnalysis } from '../../lib/calculates/multipleMediation'
 import { blockReport, moderationReport } from '../../lib/calculates/regressionReports'
+import { dateSeed } from '../../lib/utils'
 import { Field, useWatch } from '../controls/Form'
 import { Input } from '../controls/Inputs'
 import { Select } from '../controls/Select'
@@ -110,7 +111,7 @@ export function MultipleMediation() {
   return (
     <AnalysisForm
       calculate={multipleMediationAnalysis}
-      defaults={{ model: 'parallel', B: 5000, seed: 2026 }}
+      defaults={{ model: 'parallel', B: 5000, seed: dateSeed() }}
       note={tr(
         '单个中介也可加入控制变量。分组时在各组内重抽样，并比较组间效应差异',
         'Controls are optional. Grouped analyses resample within groups and compare effects across groups',

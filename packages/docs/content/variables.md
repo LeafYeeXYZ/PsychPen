@@ -82,7 +82,7 @@ Select **Apply transformations** and inspect the results in Variables or Data. D
 
 Search for columns and insert them into an [expression](#expression-syntax). In the public dataset `HS1939`, `:::x1::: >= mean(:::x1:::)` keeps rows where `x1` is at or above its mean. A missing value in a referenced column excludes that row. Preview the first five rows, then choose **Apply filter**. Choose **Clear filter** to restore all rows.
 
-Using `Math.random()` reveals the random seed. To repeat a sample, use the same source table, steps and seed.
+Using `Math.random()` reveals the random seed, which defaults to your local date in YYYYMMDD format. To repeat a sample, use the same source table, steps and seed.
 
 ## Compute a variable
 

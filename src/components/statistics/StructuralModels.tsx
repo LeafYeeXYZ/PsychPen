@@ -5,6 +5,7 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { conditionalAnalysis, stageNames } from '../../lib/calculates/conditional'
 import { structuralReport } from '../../lib/calculates/structural'
+import { dateSeed } from '../../lib/utils'
 import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
 import { Select } from '../controls/Select'
 import { FieldAction } from '../widgets/FieldAction'
@@ -27,7 +28,7 @@ export function ModeratedMediation() {
   return (
     <AnalysisForm
       calculate={conditionalAnalysis}
-      defaults={{ stage: 'first', kind: 'continuous', B: 5000, seed: 2026 }}
+      defaults={{ stage: 'first', kind: 'continuous', B: 5000, seed: dateSeed() }}
       note={tr(
         '控制变量进入两条方程。连续 W 默认为均值及上下一个标准差',
         'Covariates enter both equations. Continuous W defaults to the mean and ±1 SD.',
@@ -326,7 +327,7 @@ export function Structural() {
         estimator: 'MLR',
         missing: 'listwise',
         B: 0,
-        seed: 2026,
+        seed: dateSeed(),
       }}
       note={tr(
         '自动列出间接路径。多组模型约束载荷相等，WLSMV 还约束测量指标的阈值相等。ML 可另算 Bootstrap 区间。',

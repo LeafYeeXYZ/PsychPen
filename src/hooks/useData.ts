@@ -17,6 +17,7 @@ import {
 import type { Field } from '../lib/study/fields'
 import type { ScaleRule } from '../lib/study/score'
 import type { Shape } from '../lib/study/waves'
+import { dateSeed } from '../lib/utils'
 import type { DataRow, Variable } from '../types'
 
 const loadPipeline = () => import('../lib/calculates/pipeline')
@@ -196,7 +197,7 @@ export const useData = create<DataState>()((set, get) => {
       const next = revise(configure(recipe, cols))
       return save(data, cols, fields ? { ...next, fields } : next)
     },
-    async setFilterExpression(expression, seed = 2026) {
+    async setFilterExpression(expression, seed = dateSeed()) {
       const { applyFilter } = await loadPipeline()
       const { data, dataCols, unfiltered, temporary, recipe, revise } = current()
       const study = revise({ ...recipe, filter: expression, seed })
@@ -210,7 +211,7 @@ export const useData = create<DataState>()((set, get) => {
         revision: state.revision + 1,
       }))
     },
-    async addNewVar(rawName, expression, seed = 2026) {
+    async addNewVar(rawName, expression, seed = dateSeed()) {
       const [{ computeColumn }, { reverseFormula }] = await Promise.all([
         loadPipeline(),
         import('../lib/study/score'),

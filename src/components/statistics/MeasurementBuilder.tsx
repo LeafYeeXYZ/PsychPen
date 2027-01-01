@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useText } from '../../hooks/useLanguage'
 import { semSettings } from '../../lib/calculates/advancedSem'
 import { tx } from '../../lib/locale'
+import { dateSeed } from '../../lib/utils'
 import { DraftFields, Field, useForm, useFormStore, useWatch } from '../controls/Form'
 import { Input, NumberInput } from '../controls/Inputs'
 import { Select } from '../controls/Select'
@@ -74,7 +75,7 @@ export function MeasurementBuilder() {
     estimator: moments?.trim() ? 'ML' : 'MLR',
     count: 3,
     bootstrap: 0,
-    seed: 2026,
+    seed: dateSeed(),
   })
   const kind = useWatch('kind', draft)
   const bootstrap = useWatch('bootstrap', draft)

@@ -9,6 +9,7 @@ import {
   cfaEstimators,
   invarianceLevels,
 } from '../../../lib/calculates/analysisOptions'
+import { seedSchema } from '../../../lib/calculates/seedSchema'
 import { Funcs } from '../../enum'
 import { analysis, column } from './analysis'
 import { exploratoryTool } from './exploratory'
@@ -18,7 +19,6 @@ const alternative = z.enum(alternatives).default('two.sided')
 const testOptions = { alternative, alpha: z.number().gt(0).lt(1).default(0.05) }
 const count = column.optional().describe('汇总表指定非负整数频数列，原始记录省略')
 const controls = z.array(column).optional().describe('数值型协变量，分类控制变量应先做虚拟编码')
-const seed = z.number().int().min(0).max(2147483647).default(2026)
 const categorical = () => import('../../../lib/calculates/categoricalReports')
 const omnibus = () => import('../../../lib/calculates/omnibusReports')
 const parametric = () => import('../../../lib/calculates/parametricReports')
@@ -355,7 +355,7 @@ export const additionalTools = [
       reference: column.optional(),
       controls,
       B: z.number().int().min(100).max(100000).default(5000),
-      seed,
+      seed: seedSchema,
     }),
     (v) => ({
       values: v,
@@ -405,7 +405,7 @@ export const additionalTools = [
       missing: z.enum(['listwise', 'fiml']).default('listwise'),
       group: column.optional(),
       B: z.number().int().min(0).max(10000).default(0),
-      seed,
+      seed: seedSchema,
     }),
     (v) => ({ values: v, numeric: structuralModel(v).observed, group: v.group }),
     async (v, { rows, signal }) =>
@@ -454,7 +454,7 @@ export const additionalTools = [
       controls,
       group: column.optional(),
       B: z.number().int().min(100).max(100000).default(5000),
-      seed,
+      seed: seedSchema,
     }),
     (values) => ({
       values,

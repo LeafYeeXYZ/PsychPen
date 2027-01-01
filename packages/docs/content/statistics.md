@@ -23,6 +23,8 @@ To plan a sample size before collecting data, open [Tools](tools.md).
 2. Check the sample size, group order and reference categories. Read estimates, confidence intervals and effect sizes together. The symbols `*`, `**` and `***` indicate p < .05, .01 and .001, respectively. For multiple comparisons, check which p-values the report adjusts.
 3. Use **Expand results** to inspect a wide table and Esc to return to the settings. Copy the result, download Markdown or select **Add to report** to [combine results and export Word or Markdown](reports.md).
 
+The **Random seed** field defaults to your local date in YYYYMMDD format. To reproduce a result on another day, enter the original seed and keep the data order and settings unchanged.
+
 When you return to **Statistics** from **Plots** or another page, the last result and its settings are still available. Switching methods, changing the data or filters, or refreshing the page clears the current result.
 
 ## Descriptives
@@ -309,7 +311,7 @@ Select the predictor X, mediator M and outcome Y. Set the number of bootstrap dr
 
 Select X, Y and the mediators. Even with one mediator, this method lets you add controls to every equation or compare groups. In a parallel model, each mediator connects X to Y separately. A serial model fits all forward paths in the chosen order, with up to eight mediators. With M₁ followed by M₂, inspect the paths through M₁ alone, M₂ alone and M₁ → M₂.
 
-The default is 5,000 valid bootstrap draws with seed 2026. Group comparisons resample within each group and estimate A − B directly. The percentile intervals apply to individual unstandardized effects or contrasts.
+The default is 5,000 valid bootstrap draws. Group comparisons resample within each group and estimate A − B directly. The percentile intervals apply to individual unstandardized effects or contrasts.
 
 ### Moderation
 
@@ -365,7 +367,7 @@ Choose minimum residual, principal axis or maximum likelihood extraction. The ap
 
 #### How many factors?
 
-Leave the count blank to use parallel analysis within the range of models with nonnegative degrees of freedom. The scree plot compares common-factor eigenvalues with simulated 95th percentiles. Count consecutive values above their thresholds starting from the first. The default uses 100 independent normal samples and seed 2026. For ordinal or mixed data, permutation shuffles each column independently, preserving category frequencies, and re-estimates the correlations. Check the number of usable simulations. At least ten are required.
+Leave the count blank to use parallel analysis within the range of models with nonnegative degrees of freedom. The scree plot compares common-factor eigenvalues with simulated 95th percentiles. Count consecutive values above their thresholds starting from the first. The default uses 100 independent normal samples. For ordinal or mixed data, permutation shuffles each column independently, preserving category frequencies, and re-estimates the correlations. Check the number of usable simulations. At least ten are required.
 
 Use **Additional retention criteria** to see how other rules compare. To compare fit without changing the selected count, add candidates under **Compare other factor counts**.
 

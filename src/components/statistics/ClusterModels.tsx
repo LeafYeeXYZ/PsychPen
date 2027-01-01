@@ -5,6 +5,7 @@ import { useText } from '../../hooks/useLanguage'
 import { sortGroupLabels } from '../../lib/calculates/groups'
 import { longitudinalReport, multilevelReport } from '../../lib/calculates/mixed'
 import { profileReport } from '../../lib/calculates/runProfiles'
+import { dateSeed } from '../../lib/utils'
 import { Field, useFormStore, useWatch } from '../controls/Form'
 import { RadioGroup } from '../controls/Inputs'
 import { Select } from '../controls/Select'
@@ -299,7 +300,7 @@ export function Profiles() {
   return (
     <AnalysisForm
       calculate={profileReport}
-      defaults={{ scale: 'z', variance: 'equal', maxClasses: 4, starts: 20, seed: 1234 }}
+      defaults={{ scale: 'z', variance: 'equal', maxClasses: 4, starts: 20, seed: dateSeed() }}
       note={tr(
         '每行一人，选择连续指标。比较从 1 类到指定上限的模型，类内协方差固定为零',
         'Use one row per person. Models range from one class to the selected maximum, with zero within-class covariances',
