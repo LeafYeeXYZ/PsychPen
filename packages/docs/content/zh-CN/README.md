@@ -18,17 +18,22 @@
 
 ## 统计库
 
-PsychPen 使用 ES 模块，可在 Node.js 20 及以上版本或兼容 ES2023 的浏览器中运行。部分统计方法使用 WebAssembly SIMD 加速，不支持时自动降级到 JavaScript。
+PsychPen 使用 ES 模块，可在 Node.js 22 及以上版本或兼容 ES2023 的浏览器中运行。部分统计方法使用 WebAssembly SIMD 加速，不支持时自动降级到 JavaScript。
 
 ```sh
 npm install psychpen
 ```
 
 ```js
-import { describe } from 'psychpen'
+import { readFile } from 'node:fs/promises'
 
-const { mean, sd } = describe([72, 78, 84])
-console.log(mean, sd)
+import { cfa } from 'psychpen'
+import { readCsv } from 'psychpen/sheet'
+
+const { rows } = await readCsv(await readFile('survey.csv'))
+const result = cfa(rows, { factors: { stress: ['a', 'b', 'c', 'd'] } })
+
+console.log(result)
 ```
 
 所有 API 都拥有完整的文档注释，详见 [API 参考](https://psychpen.leaf.place/docs/zh-CN/api/)。

@@ -64,7 +64,7 @@ describe('静态绘图', () => {
     expect(plotSchema.safeParse(spec).success).toBe(true)
     const figure =
       spec.page === P.FOREST
-        ? drawPlot(spec, estimates.data, calculate(estimates.cols, estimates.data).dataCols)
+        ? drawPlot(spec, estimates.rows, calculate(estimates.cols, estimates.rows).dataCols)
         : drawPlot(spec, rows, cols)
     expect(figure.description).not.toBe('')
     expect(figure.table.length).toBeGreaterThan(1)

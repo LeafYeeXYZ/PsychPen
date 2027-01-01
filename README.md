@@ -13,23 +13,22 @@ Run statistical analyses in Node.js or the browser, from hypothesis tests to str
 
 PsychPen’s [statistical methods](https://psychpen.leaf.place/docs/statistics/) include ANOVA, MANOVA, ANCOVA, EFA, CFA, sample size estimation, linear and logistic regression, ROC curve analysis, mixed-effects modeling, mediation and moderation analysis, SEM, reliability analysis, and LPA, among others.
 
+`psychpen/sheet` can also read Excel, CSV, TXT, SPSS (SAV), Stata (DTA), Parquet and JSON files and export data as XLSX, CSV or JSON.
+
 ```sh
 npm install psychpen
 ```
 
 ```typescript
+import { readFile } from 'node:fs/promises'
+
 import { cfa } from 'psychpen'
+import { readCsv } from 'psychpen/sheet'
 
-const { fit, loadings } = cfa(data, {
-  factors: {
-    motivation: ['M1', 'M2', 'M3'],
-    engagement: ['E1', 'E2', 'E3'],
-  },
-  estimator: 'MLR',
-})
+const { rows } = await readCsv(await readFile('survey.csv'))
+const result = cfa(rows, { factors: { stress: ['a', 'b', 'c', 'd'] } })
 
-console.log(fit.cfi, fit.rmsea, fit.srmr)
-console.table(loadings)
+console.log(result)
 ```
 
 ## Web app

@@ -1,5 +1,9 @@
-import { tx } from '../locale'
-import { sheetRows } from './rows'
+import { tx } from '../../locale.ts'
+import { Decoder } from './encoding.ts'
+import { finishSheet } from './prepare.ts'
+import { sheetRows } from './rows.ts'
+import { asBuffer, type SheetBytes } from './source.ts'
+import type { ReadOptions, Sheet } from './types.ts'
 
 function invalid(): never {
   throw new Error(tx('XLS 文件不完整或格式异常', 'Incomplete or invalid XLS workbook'))
@@ -63,7 +67,7 @@ function workbook(file: DataView) {
   const directory = stream(u32(file, 48))
   const root = part(directory, 0, 128)
   if (root.getUint8(66) !== 5) invalid()
-  const decoder = new TextDecoder('utf-16le')
+  const decoder = new Decoder('utf-16le')
   const pending = [u32(root, 76)]
   const visited = new Set<number>()
   // Follow only siblings of the root's child, never an embedded object's workbook.
@@ -122,7 +126,7 @@ function legacyDecoder(code: number) {
   }
   const encoding = code >= 1250 && code <= 1258 ? 'windows-' + code : encodings[code]
   if (!encoding) throw new Error(tx('不支持此 XLS 文本编码', 'Unsupported XLS text encoding'))
-  return new TextDecoder(encoding)
+  return new Decoder(encoding)
 }
 
 function parseBook(book: DataView) {
@@ -274,9 +278,32 @@ function parseBook(book: DataView) {
   return sheetRows(values())
 }
 
-export function parseXls(file: ArrayBuffer) {
+/**
+ * Read the first worksheet of a binary Excel workbook using its first row as column names. Formulas use cached values.
+ *
+ * 读取二进制 Excel 工作簿的第一张表，首行作为列名。公式取已缓存的结果。
+ *
+ * @typeParam Raw - Whether to keep decoded values.
+ *
+ * 是否保留解码原值。
+ * @param source - Excel XLS file bytes.
+ *
+ * Excel XLS 文件的字节数据。
+ * @param options - By default, apply {@link prepareRows}. Set raw to true to skip conversion.
+ *
+ * 默认应用 {@link prepareRows}，将 raw 设为 true 可跳过转换。
+ * @throws If the file is malformed or uses an unsupported feature. By default, empty tables and blank or duplicate names after trimming also cause an error.
+ *
+ * 文件损坏或使用了不支持的特性时抛出错误。默认模式下，表中无数据行或列，或列名去除两端空白后为空或重复时也会报错。
+ */
+export function readXls<Raw extends boolean = false>(
+  source: SheetBytes,
+  options?: ReadOptions<Raw>,
+): Sheet<Raw> {
+  const file = asBuffer(source)
   try {
-    return parseBook(workbook(new DataView(file)))
+    const { rows, header } = parseBook(workbook(new DataView(file)))
+    return finishSheet(rows, options, header)
   } catch (error) {
     if (error instanceof RangeError) invalid()
     throw error

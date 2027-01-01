@@ -1,4 +1,5 @@
-import { tx } from '../locale'
+import { tx } from '../../locale.ts'
+import { Decoder } from './encoding.ts'
 import {
   type Fields,
   MAX_BYTES,
@@ -7,9 +8,12 @@ import {
   readStruct,
   text,
   tooLarge,
-} from './parquetMetadata'
-import { unsnappy } from './parquetSnappy'
-import { decodeBitPacked, decodeHybrid, decodeValues } from './parquetValues'
+} from './parquetMetadata.ts'
+import { unsnappy } from './parquetSnappy.ts'
+import { decodeBitPacked, decodeHybrid, decodeValues } from './parquetValues.ts'
+import { finishSheet } from './prepare.ts'
+import { asBuffer, type SheetBytes } from './source.ts'
+import type { ReadOptions, Sheet } from './types.ts'
 
 type Row = Record<string, unknown>
 type Field = {
@@ -27,8 +31,6 @@ type Column = {
   typeLength: number
   convert?: (value: unknown) => unknown
 }
-
-const decoder = new TextDecoder()
 
 function binary(value: unknown) {
   return value instanceof Uint8Array ? value : invalid()
@@ -121,7 +123,10 @@ function conversion(field: Fields, logical: Fields | undefined, type: number): C
       }
     }
   if (logical?.has(13) || legacy === 20 || legacy === 21) return
-  if (type === 6) return (v) => decoder.decode(binary(v))
+  if (type === 6) {
+    const decoder = new Decoder()
+    return (v) => decoder.decode(binary(v))
+  }
 }
 
 function schema(elements: Fields[]) {
@@ -415,7 +420,29 @@ function readColumn(
   output?.finish()
 }
 
-export function parseParquet(file: ArrayBuffer): Row[] {
+/**
+ * Read uncompressed or Snappy-compressed Parquet data in row-group order. In raw mode INT64 values can be bigint and nested columns can contain objects or lists.
+ *
+ * 按行组顺序读取未压缩或采用 Snappy 压缩的 Parquet 数据。原始模式下 INT64 值可以是 bigint，嵌套列可包含对象或列表。
+ *
+ * @typeParam Raw - Whether to keep decoded values.
+ *
+ * 是否保留解码原值。
+ * @param source - Parquet file bytes.
+ *
+ * Parquet 文件的字节数据。
+ * @param options - By default, apply {@link prepareRows}. Set raw to true to skip conversion.
+ *
+ * 默认应用 {@link prepareRows}，将 raw 设为 true 可跳过转换。
+ * @throws If the file is malformed or uses an unsupported feature. By default, empty tables and blank or duplicate names after trimming also cause an error.
+ *
+ * 文件损坏或使用了不支持的特性时抛出错误。默认模式下，表中无数据行或列，或列名去除两端空白后为空或重复时也会报错。
+ */
+export function readParquet<Raw extends boolean = false>(
+  source: SheetBytes,
+  options?: ReadOptions<Raw>,
+): Sheet<Raw> {
+  const file = asBuffer(source)
   const view = new DataView(file)
   const length = file.byteLength
   if (length < 12 || view.getUint32(0) !== 0x50415231 || view.getUint32(length - 4) !== 0x50415231)
@@ -446,5 +473,5 @@ export function parseParquet(file: ArrayBuffer): Row[] {
     }
   }
   if (result.length !== total) invalid()
-  return result
+  return finishSheet(result, options)
 }

@@ -18,17 +18,22 @@ PsychPen plans to support [WebMCP](https://webmachinelearning.github.io/webmcp/)
 
 ## Statistics library
 
-PsychPen uses ES modules and runs in Node.js 20+ or browsers that support ES2023. Some methods use WebAssembly SIMD for acceleration and fall back to JavaScript automatically.
+PsychPen uses ES modules and runs in Node.js 22+ or browsers that support ES2023. Some methods use WebAssembly SIMD for acceleration and fall back to JavaScript automatically.
 
 ```sh
 npm install psychpen
 ```
 
 ```js
-import { describe } from 'psychpen'
+import { readFile } from 'node:fs/promises'
 
-const { mean, sd } = describe([72, 78, 84])
-console.log(mean, sd)
+import { cfa } from 'psychpen'
+import { readCsv } from 'psychpen/sheet'
+
+const { rows } = await readCsv(await readFile('survey.csv'))
+const result = cfa(rows, { factors: { stress: ['a', 'b', 'c', 'd'] } })
+
+console.log(result)
 ```
 
 All public APIs have documentation comments. See the [API reference](https://psychpen.leaf.place/docs/api/).

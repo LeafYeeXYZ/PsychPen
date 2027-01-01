@@ -1,6 +1,10 @@
-import { tx } from '../locale'
-import { openZip, ZipSizeError } from '../zip'
-import { sheetRows } from './rows'
+import { tx } from '../../locale.ts'
+import { openZip, ZipSizeError } from '../../zip.ts'
+import { Decoder } from './encoding.ts'
+import { finishSheet } from './prepare.ts'
+import { sheetRows } from './rows.ts'
+import { asBuffer, type SheetBytes } from './source.ts'
+import type { ReadOptions, Sheet } from './types.ts'
 
 function invalid(): never {
   throw new Error(tx('XLSX 工作簿不完整或格式无效', 'Incomplete or invalid XLSX workbook'))
@@ -24,7 +28,7 @@ function archive(file: ArrayBuffer) {
       )
       remaining -= data.length
       const encoding = data[0] === 255 ? 'utf-16le' : data[0] === 254 ? 'utf-16be' : 'utf-8'
-      return new TextDecoder(encoding, { fatal: true }).decode(data)
+      return new Decoder(encoding, { fatal: true }).decode(data)
     } catch (error) {
       if (error instanceof ZipSizeError)
         throw new Error(
@@ -217,7 +221,29 @@ function cell(type: string, value: string, strings: string[], date1904: boolean)
   return number
 }
 
-export async function parseXlsx(file: ArrayBuffer) {
+/**
+ * Read the first worksheet, using its first row as column names and cached values for formulas. Dates use the workbook’s serial date system.
+ *
+ * 读取第一张工作表，首行作为列名，公式取缓存值。日期按工作簿的日期系统读取为序列值。
+ *
+ * @typeParam Raw - Whether to keep decoded values.
+ *
+ * 是否保留解码原值。
+ * @param source - Excel XLSX file bytes.
+ *
+ * Excel XLSX 文件的字节数据。
+ * @param options - By default, apply {@link prepareRows}. Set raw to true to skip conversion.
+ *
+ * 默认应用 {@link prepareRows}，将 raw 设为 true 可跳过转换。
+ * @throws If the file is malformed or uses an unsupported feature. By default, empty tables and blank or duplicate names after trimming also cause an error.
+ *
+ * 文件损坏或使用了不支持的特性时抛出错误。默认模式下，表中无数据行或列，或列名去除两端空白后为空或重复时也会报错。
+ */
+export async function readXlsx<Raw extends boolean = false>(
+  source: SheetBytes,
+  options?: ReadOptions<Raw>,
+): Promise<Sheet<Raw>> {
+  const file = asBuffer(source)
   const read = archive(file)
   const links = await read('_rels/.rels', true)
   const workbook = links
@@ -284,5 +310,6 @@ export async function parseXlsx(file: ArrayBuffer) {
     },
   })
   if (data !== 'after') invalid()
-  return sheetRows(rows)
+  const table = sheetRows(rows)
+  return finishSheet(table.rows, options, table.header)
 }

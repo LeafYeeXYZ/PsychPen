@@ -1,14 +1,18 @@
+export function jsonValue(_key: string, value: unknown) {
+  return typeof value === 'bigint' ? String(value) : value
+}
+
 export function cellText(value: unknown): string {
   if (value == null) return ''
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean')
     return String(value)
-  return JSON.stringify(value)
+  return JSON.stringify(value, jsonValue)
 }
 
 export function createSheetRows(sparse = false) {
   const result: Record<string, unknown>[] = []
-  const names: string[] = []
+  let names: string[] | undefined
   const next = new Map<string, number>()
   function column(value: unknown) {
     const base = cellText(value) || '__EMPTY'
@@ -19,11 +23,10 @@ export function createSheetRows(sparse = false) {
     next.set(name, 0)
     return name
   }
-  let header = true
   function append(cells: unknown[]) {
-    if (header) {
-      for (let i = 0; i < cells.length; i++) names.push(column(cells[i]))
-      header = false
+    if (!names) {
+      // Preserve gaps in sparse Excel headers until a cell uses the column.
+      names = cells.map(column)
       return
     }
     const row: Record<string, unknown> = {}
@@ -35,8 +38,7 @@ export function createSheetRows(sparse = false) {
       const i = keys ? Number(keys[j]) : j
       const value = cells[i]
       if (value == null || value === '') continue
-      while (names.length <= i) names.push(column(undefined))
-      const name = names[i]
+      const name = (names[i] ??= column(undefined))
       if (name === '__proto__')
         Object.defineProperty(row, name, {
           value,
@@ -49,16 +51,26 @@ export function createSheetRows(sparse = false) {
     }
     if (populated) result.push(row)
   }
-  return { append, rows: result }
+  function table() {
+    const header = names?.filter(Boolean) ?? []
+    // Row-only exports infer keys from records. Keep the header on just the first row.
+    const first = result[0]
+    if (first)
+      result[0] = Object.fromEntries(
+        header.map((name) => [name, Object.hasOwn(first, name) ? first[name] : undefined]),
+      )
+    return { rows: result, header }
+  }
+  return { append, table }
 }
 
 export function sheetRows(source: Iterable<unknown[]>) {
-  const { append, rows } = createSheetRows(true)
+  const { append, table } = createSheetRows(true)
   for (const cells of source) append(cells)
-  return rows
+  return table()
 }
 
-export function columnNames(rows: Record<string, unknown>[]) {
+export function columnNames(rows: readonly Record<string, unknown>[]) {
   const names = new Set<string>()
   for (const row of rows) for (const key of Object.keys(row)) names.add(key)
   return [...names]

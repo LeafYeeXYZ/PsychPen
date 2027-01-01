@@ -99,6 +99,7 @@ export async function reference(out, lang) {
       [t('English', '简体中文')]: other,
     },
     customCss: join(tools, 'reference.css'),
+    excludeExternals: true,
     excludePrivate: true,
     excludeProtected: true,
     groupReferencesByType: true,

@@ -1,14 +1,40 @@
-import { tx } from '../locale'
+import { tx } from '../../locale.ts'
+import { Decoder } from './encoding.ts'
+import { finishSheet } from './prepare.ts'
+import { asBuffer, type SheetBytes } from './source.ts'
+import type { ReadOptions, Sheet } from './types.ts'
 
 function invalid(): never {
   throw new Error(tx('DTA 文件不完整或记录格式异常', 'Incomplete DTA file or invalid record'))
 }
 
-export function parseDta(file: ArrayBuffer): Record<string, unknown>[] {
+/**
+ * Read a Stata dataset. Labeled numeric codes use their labels and numeric missing values become undefined by default.
+ *
+ * 读取 Stata 数据。带标签的数值码转为对应标签，数值缺失默认记为 undefined。
+ *
+ * @typeParam Raw - Whether to keep decoded values.
+ *
+ * 是否保留解码原值。
+ * @param source - Stata DTA file bytes.
+ *
+ * Stata DTA 文件的字节数据。
+ * @param options - By default, apply {@link prepareRows}. Set raw to true to skip conversion.
+ *
+ * 默认应用 {@link prepareRows}，将 raw 设为 true 可跳过转换。
+ * @throws If the file is malformed or uses an unsupported feature. By default, empty tables and blank or duplicate names after trimming also cause an error.
+ *
+ * 文件损坏或使用了不支持的特性时抛出错误。默认模式下，表中无数据行或列，或列名去除两端空白后为空或重复时也会报错。
+ */
+export function readDta<Raw extends boolean = false>(
+  source: SheetBytes,
+  options?: ReadOptions<Raw>,
+): Sheet<Raw> {
+  const file = asBuffer(source)
   const bytes = new Uint8Array(file)
   const view = new DataView(file)
-  const utf8 = new TextDecoder('utf-8', { fatal: true })
-  const latin = new TextDecoder('windows-1252')
+  const utf8 = new Decoder('utf-8', { fatal: true })
+  const latin = new Decoder('windows-1252')
   let offset = 0
   function take(n: number) {
     if (!Number.isSafeInteger(n) || n < 0 || n > bytes.length - offset) invalid()
@@ -180,7 +206,7 @@ export function parseDta(file: ArrayBuffer): Record<string, unknown>[] {
   if (offset !== bytes.length) invalid()
   const labels = labelNames.map((name) => tables.get(name))
   offset = data
-  return Array.from({ length: nrows }, () =>
+  const rows = Array.from({ length: nrows }, () =>
     Object.fromEntries(
       readers.map((read, i) => {
         const value = read()
@@ -188,4 +214,5 @@ export function parseDta(file: ArrayBuffer): Record<string, unknown>[] {
       }),
     ),
   )
+  return finishSheet(rows, options)
 }

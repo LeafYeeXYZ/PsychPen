@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
+import { readDta } from 'psychpen/sheet'
 import { expect, it } from 'vite-plus/test'
-
-import { parseDta } from '../src/lib/sheet/dta'
 
 function field(name: string) {
   const bytes = Buffer.alloc(33)
@@ -35,15 +34,44 @@ function labelled() {
 }
 
 it('旧版 DTA 保留有符号码、未标记的数值和缺失值，多列可以共享标签', () => {
-  expect(parseDta(labelled())).toEqual([
+  expect(readDta(labelled()).rows).toEqual([
     { left: 'low', right: 'zero' },
     { left: 'zero', right: 'low' },
-    { left: null, right: 3 },
+    { left: undefined, right: 3 },
+  ])
+})
+
+it('DTA 三种整数宽度保留负值和最大有效值，并识别扩展缺失码', () => {
+  const header = Buffer.alloc(109)
+  header.set([115, 2, 1, 0, 3, 0, 3, 0, 0, 0])
+  const values = Buffer.alloc(21)
+  for (const [i, a, b, c] of [
+    [0, -127, -32767, -2147483647],
+    [7, 100, 32740, 2147483620],
+    [14, 101, 32742, 2147483647],
+  ]) {
+    values.writeInt8(a, i)
+    values.writeInt16LE(b, i + 1)
+    values.writeInt32LE(c, i + 3)
+  }
+  const file = Buffer.concat([
+    header,
+    Buffer.from([251, 252, 253]),
+    field('a'),
+    field('b'),
+    field('c'),
+    Buffer.alloc(8 + 3 * (49 + 33 + 81) + 5),
+    values,
+  ])
+  expect(readDta(file).rows).toEqual([
+    { a: -127, b: -32767, c: -2147483647 },
+    { a: 100, b: 32740, c: 2147483620 },
+    { a: undefined, b: undefined, c: undefined },
   ])
 })
 
 it('DTA 长字符串按变量和观测编号查找，允许多行引用同一段中文', async () => {
-  const sample = await readFile('tests/fixtures/sample.dta')
+  const sample = await readFile(new URL('../../../tests/fixtures/sample.dta', import.meta.url))
   // Replace the eight-byte double with an equally wide strL reference in release 119.
   sample.writeUInt16LE(32768, sample.indexOf('<variable_types>') + '<variable_types>'.length)
   const data = sample.indexOf('<data>') + '<data>'.length
@@ -66,15 +94,15 @@ it('DTA 长字符串按变量和观测编号查找，允许多行引用同一段
     content,
     sample.subarray(insert),
   ])
-  const rows = parseDta(Uint8Array.from(bytes).buffer)
+  const { rows } = readDta(bytes)
   const value = '调查记录'.repeat(200)
-  expect(rows.map((row) => row.score)).toEqual([value, value, '', value])
+  expect(rows.map((row) => row.score)).toEqual([value, value, undefined, value])
 })
 
 it('拒绝截断的 DTA 记录和超出文件大小的行数', () => {
   const file = labelled()
   for (const end of [2, 110, file.byteLength - 2])
-    expect(() => parseDta(file.slice(0, end))).toThrow('DTA')
+    expect(() => readDta(file.slice(0, end))).toThrow('DTA')
   new DataView(file).setUint32(6, 0x7fffffff)
-  expect(() => parseDta(file)).toThrow('DTA')
+  expect(() => readDta(file)).toThrow('DTA')
 })

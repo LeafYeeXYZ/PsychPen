@@ -1,7 +1,6 @@
+import { readXlsx } from 'psychpen/sheet'
+import { createZip } from 'psychpen/zip'
 import { describe, expect, it } from 'vite-plus/test'
-
-import { parseXlsx } from '../src/lib/sheet/xlsx'
-import { createZip } from '../src/lib/zip'
 
 // Keep the workbook order different from both ZIP entry order and numeric sheet IDs.
 async function workbook(rows: string, date1904 = false) {
@@ -37,8 +36,10 @@ describe('XLSX', () => {
         '<row/><!-- blank --><row r="1048576"><c t="str"><v>_x005F_x0041__x000D_&#10;&#x1F600;</v></c>' +
         '<c t="inlineStr"><is><t><![CDATA[<A>&]]></t></is></c><c r="AA1048576"><f>1+1</f></c><c t="e"><v>#N/A</v></c></row>',
     )
-    expect(await parseXlsx(bytes)).toEqual([
-      { 编号: '001', '姓&名': '张 三', 总分: -3, 有效: false },
+    const { rows, cols } = await readXlsx(bytes)
+    expect(cols.map((c) => c.name)).toEqual(['编号', '姓&名', '总分', '有效'])
+    expect(rows).toEqual([
+      { 编号: '001', '姓&名': '张 三', 总分: -3, 有效: 0 },
       { 编号: '_x0041_\r\n😀', '姓&名': '<A>&' },
     ])
   })
@@ -51,7 +52,7 @@ describe('XLSX', () => {
         '<row><c t="d"><v>1904-01-01T12:00:00</v></c><c t="d"><v>06:00:00</v></c></row>',
       epoch,
     )
-    expect(await parseXlsx(data)).toEqual([{ date: serial, time: 0.25 }])
+    expect((await readXlsx(data)).rows).toEqual([{ date: serial, time: 0.25 }])
   })
   it.each([
     '<row><c t="s"><v>9</v></c></row>',
@@ -62,9 +63,9 @@ describe('XLSX', () => {
     '<row><c t="str"><v>&missing;</v></c></row>',
     '<!DOCTYPE row><row/>',
   ])('拒绝无效的单元格或 XML：%s', async (row) => {
-    await expect(parseXlsx(await workbook(row))).rejects.toThrow('XLSX')
+    await expect(readXlsx(await workbook(row))).rejects.toThrow('XLSX')
   })
   it('拒绝截断的 ZIP', async () => {
-    await expect(parseXlsx((await workbook('<row/>')).slice(0, -20))).rejects.toThrow('XLSX')
+    await expect(readXlsx((await workbook('<row/>')).slice(0, -20))).rejects.toThrow('XLSX')
   })
 })

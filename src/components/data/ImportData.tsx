@@ -1,4 +1,5 @@
 import { ArrowUpRight, BookOpen, FolderOpen, LockKeyhole, Upload } from 'lucide-react'
+import { importFormats } from 'psychpen/sheet'
 import { useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
@@ -7,12 +8,10 @@ import { useText } from '../../hooks/useLanguage'
 import { useNav, VARIABLE_SUB_PAGES_LABELS } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
 import { datasets, type PublicDataset } from '../../lib/sheet/datasets'
-import { ImportTypes } from '../../lib/sheet/formats'
 import { loadRows } from '../../lib/sheet/load'
 import { Activity } from '../widgets/Activity'
 import { DatasetPicker } from './DatasetPicker'
 
-const supported = Object.values(ImportTypes)
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
 export function ImportData() {
   const tr = useText()
@@ -51,7 +50,7 @@ export function ImportData() {
     )
     try {
       // Defer workspace modules until import starts to keep the landing page lightweight.
-      const [{ rows, large, fields }] = await Promise.all([
+      const [sheet] = await Promise.all([
         loadRows(source, signal),
         import('../../lib/calculates/pipeline'),
         import('../../lib/records/recipe'),
@@ -60,8 +59,8 @@ export function ImportData() {
       signal.throwIfAborted()
       setReading(false)
       setProgress(tr('正在汇总变量', 'Summarizing variables'))
-      if (!(await setData(rows, large, fields))) return
-      if (fields?.length)
+      if (!(await setData(sheet))) return
+      if (sheet.fields?.length)
         useNav.setState({
           activeMainPage: '变量',
           activeVariableViewSubPage: VARIABLE_SUB_PAGES_LABELS.FIELDS,
@@ -118,7 +117,7 @@ export function ImportData() {
               hidden
               type="file"
               ref={input}
-              accept={supported.map((type) => '.' + type).join(',')}
+              accept={importFormats.map((type) => '.' + type).join(',')}
               onChange={(e) => {
                 const file = e.target.files?.[0]
                 e.target.value = ''
@@ -167,7 +166,7 @@ export function ImportData() {
               </>
             )}
           </div>
-          <p className="formats">{supported.map((type) => '.' + type).join('  ')}</p>
+          <p className="formats">{importFormats.map((type) => '.' + type).join('  ')}</p>
         </div>
         {error && (
           <p role="alert" className="import-error">

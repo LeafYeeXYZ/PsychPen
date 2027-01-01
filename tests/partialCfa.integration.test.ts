@@ -1,3 +1,4 @@
+import { openZip } from 'psychpen/zip'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
@@ -11,7 +12,6 @@ import { parameters, validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
-import { openZip } from '../src/lib/zip'
 import { dataset } from './fixtures/datasets'
 import { measurementCases, partialCfaCase as options } from './fixtures/methods'
 

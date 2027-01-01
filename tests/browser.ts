@@ -13,6 +13,8 @@ import {
   prepareSem,
   type CfaInput,
 } from 'psychpen/sem'
+import { exportFormats } from 'psychpen/sheet'
+import { openZip } from 'psychpen/zip'
 
 import { PLOTS_SUB_PAGES_LABELS as P } from '../src/hooks/useNav'
 import { mcnemarReport, partialAnalysis, shapiroReport } from '../src/lib/calculates/associations'
@@ -26,7 +28,7 @@ import { logisticReport } from '../src/lib/calculates/logistic'
 import { iccReport } from '../src/lib/calculates/measurement'
 import { multilevelReport, longitudinalReport } from '../src/lib/calculates/mixed'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
-import { calculate, prepareRows } from '../src/lib/calculates/pipeline'
+import { calculate } from '../src/lib/calculates/pipeline'
 import { powerReport } from '../src/lib/calculates/power'
 import { rankReport } from '../src/lib/calculates/rankReports'
 import { homoReliabilityReport } from '../src/lib/calculates/reliabilityReports'
@@ -52,9 +54,7 @@ import { generateBook } from '../src/lib/publication/export'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf, type Entry } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
-import { ExportTypes } from '../src/lib/sheet/formats'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
-import { openZip } from '../src/lib/zip'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import {
   binaryHigher,
@@ -152,7 +152,7 @@ async function checkParallel(columns: number[][], signal: AbortSignal) {
     JSON.stringify(result.models) === JSON.stringify(compareSem(rows, models).models),
     '自定义有序模型的并行结果不一致',
   )
-  const hs = prepareRows((await fixtureSheet(signal, measurementCases.sample)).rows).data
+  const hs = (await fixtureSheet(signal, measurementCases.sample)).rows
   const { cfa: measurement } = measurementCases
   const measure = (s: AbortSignal) =>
     runAdvancedSem(hs, { models: JSON.stringify([measurement]) }, s)
@@ -257,13 +257,10 @@ async function fileRoundTrip(signal: AbortSignal) {
   ]
   await cancel((s) => encodeSheet(rows, 'xlsx', '模拟', s))
   check(activeWorkers() === 0, '取消导出后后台任务未释放')
-  for (const format of Object.values(ExportTypes)) {
+  for (const format of exportFormats) {
     const bytes = await encodeSheet(rows, format, '模拟', signal)
     const result = await loadRows(new File([bytes], '模拟.' + format), signal)
-    check(
-      JSON.stringify(prepareRows(result.rows).data) === JSON.stringify(rows),
-      format + ' 往返内容不一致',
-    )
+    check(JSON.stringify(result.rows) === JSON.stringify(rows), format + ' 往返内容不一致')
     check(activeWorkers() === 0, format + ' 读写后后台任务未释放')
   }
   for (const ext of ['xls', 'dta', 'sav', 'parquet']) {
@@ -271,7 +268,7 @@ async function fileRoundTrip(signal: AbortSignal) {
     const response = await fetch('/tests/fixtures/' + name, { signal })
     check(response.ok, name + ' 加载失败')
     const sheet = await loadRows(new File([await response.blob()], name), signal)
-    const { data } = prepareRows(sheet.rows)
+    const { rows: data } = sheet
     check(
       data.length === 4 &&
         data[2].score === -3 &&
@@ -281,8 +278,12 @@ async function fileRoundTrip(signal: AbortSignal) {
     )
     check(activeWorkers() === 0, name + ' 读取后后台任务未释放')
   }
+  const ids = await loadRows(new File(['[{"id":9007199254740993}]'], 'id.json'), signal)
+  check(ids.rows[0].id === '9007199254740993', 'JSON 长整数精度丢失')
+  const csv = await loadRows(new File(['a,b,c\n,2,\n1,3,'], 'table.csv'), signal)
+  check(csv.cols.map((col) => col.name).join() === 'a,b,c', 'CSV 空列或列顺序错误')
   const big5 = await loadRows('BIG5', signal)
-  check(big5.rows.length === 19719 && big5.rows[0].E1 === '4', 'BIG5 压缩数据导入错误')
+  check(big5.rows.length === 19719 && big5.rows[0].E1 === 4, 'BIG5 压缩数据导入错误')
   let rejected = false
   try {
     await loadRows(new File(['{}'], '错误.json'), signal)
@@ -302,7 +303,7 @@ async function largeFile(signal: AbortSignal) {
   const t = performance.now()
   const result = await loadRows(file, signal)
   const parsed = performance.now()
-  const { data, cols } = prepareRows(result.rows)
+  const { rows: data, cols } = result
   const { dataRows } = calculate(cols, data)
   check(result.large && dataRows.length === 34000 && dataRows === data, '导入或源行共享异常')
   note(
@@ -348,7 +349,7 @@ function checkReport() {
 }
 
 async function checkFigures(signal: AbortSignal) {
-  const { cols, data } = prepareRows((await fixtureSheet(signal, 'NeuroCog')).rows)
+  const { cols, rows: data } = await fixtureSheet(signal, 'NeuroCog')
   const { dataRows: rows, dataCols } = calculate(cols, data)
   const spec = {
     page: P.STACK_LINE_PLOT,
@@ -480,9 +481,9 @@ async function checkFigures(signal: AbortSignal) {
 }
 
 async function checkNative(signal: AbortSignal) {
-  const rows = prepareRows((await fixtureSheet(signal, 'NeuroCog')).rows).data
-  const growth = prepareRows((await fixtureSheet(signal, 'VocabGrowth')).rows).data
-  const adhd = prepareRows((await fixtureSheet(signal, 'ADHD_df')).rows).data
+  const rows = (await fixtureSheet(signal, 'NeuroCog')).rows
+  const growth = (await fixtureSheet(signal, 'VocabGrowth')).rows
+  const adhd = (await fixtureSheet(signal, 'ADHD_df')).rows
   const mc = mcnemarReport(adhd, { variables: ['distract', 'forget'] }, signal)
   const partial = await partialAnalysis(
     rows,
@@ -631,7 +632,7 @@ async function checkNative(signal: AbortSignal) {
   )
   note('二元 Logistic 取消、改选事件与参照水平、预测和分类通过')
   const diagnosis = { kind: 'multinomial' as const, y: 'Dx', x: ['Age', 'Attention'] }
-  const mood = prepareRows((await fixtureSheet(signal, 'small.msq')).rows).data
+  const mood = (await fixtureSheet(signal, 'small.msq')).rows
   const item = { kind: 'ordinal' as const, y: 'anxious', x: ['jittery', 'calm'] }
   for (const [model, input] of [
     [diagnosis, rows],
@@ -684,7 +685,7 @@ async function checkReports(signal: AbortSignal) {
   let tables = 0
   for (const sample of samples) {
     const sheet = await fixtureSheet(signal, sample)
-    const { cols, data } = prepareRows(sheet.rows)
+    const { cols, rows: data } = sheet
     const { dataCols, dataRows } = calculate(cols, data)
     const study = newStudy(data, dataCols)
     const entries: Entry[] = []
@@ -770,7 +771,7 @@ async function run(signal: AbortSignal) {
   const { checkGrid } = await import('./grid.browser')
   await checkGrid()
   note('百万行、4096 列虚拟表格跳转、固定列和键盘操作通过')
-  const items = prepareRows((await fixtureSheet(signal, 'bfi')).rows).data
+  const items = (await fixtureSheet(signal, 'bfi')).rows
   const names = Array.from('ACENO').flatMap((key) => [1, 2, 3, 4, 5].map((j) => key + j))
   await checkParallel(numericColumns(items, names), signal)
   const variables = ['N1', 'N2', 'N3', 'N4', 'E1', 'E2', 'E3', 'E4']
@@ -789,9 +790,9 @@ async function run(signal: AbortSignal) {
       },
       s,
     )
-  const schools = prepareRows((await fixtureSheet(signal, 'MathAchieve')).rows).data
-  const sleep = prepareRows((await fixtureSheet(signal, 'sleepstudy')).rows).data
-  const neuro = prepareRows((await fixtureSheet(signal, 'NeuroCog')).rows).data
+  const schools = (await fixtureSheet(signal, 'MathAchieve')).rows
+  const sleep = (await fixtureSheet(signal, 'sleepstudy')).rows
+  const neuro = (await fixtureSheet(signal, 'NeuroCog')).rows
   const hlm = (s: AbortSignal) => multilevelReport(schools, { y: 'MathAch', cluster: 'School' }, s)
   const lmm = (s: AbortSignal) =>
     longitudinalReport(

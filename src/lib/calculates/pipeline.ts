@@ -7,45 +7,7 @@ import { compileExpression } from './expression'
 import { filter } from './filter'
 import { missing } from './missing'
 
-const limit = Number.MAX_SAFE_INTEGER / 10000
-function cell(value: unknown): DataRow[string] {
-  if (value == null) return undefined
-  if (typeof value === 'string') {
-    const text = value.trim()
-    if (!text) return undefined
-    if (/^[-+]?0\d+$/.test(text)) return value
-  }
-  if (typeof value === 'object')
-    return value instanceof Date
-      ? value.toISOString()
-      : JSON.stringify(value, (_, v: unknown) => (typeof v === 'bigint' ? String(v) : v))
-  const n = Number(value)
-  if (Math.abs(n) <= limit) return n
-  return typeof value === 'string' || typeof value === 'bigint' || typeof value === 'number'
-    ? String(value)
-    : undefined
-}
-
-export function prepareRows(raw: Record<string, unknown>[]) {
-  const columns = new Map<string, string>()
-  const data = raw.map((row) => {
-    // fromEntries preserves column names such as __proto__ as own properties.
-    return Object.fromEntries(
-      Object.entries(row).map(([original, value]) => {
-        const name = original.trim()
-        if (!name) throw new Error(tx('请填写空白列的列名', 'Name all columns'))
-        const known = columns.get(name)
-        if (known === undefined) columns.set(name, original)
-        else if (known !== original)
-          throw new Error(tx('列名重复：{0}', 'Duplicate column name: {0}', name))
-        return [name, cell(value)]
-      }),
-    )
-  })
-  if (!data.length || !columns.size)
-    throw new Error(tx('没有找到有效的数据行', 'No valid data rows found'))
-  return { data, cols: [...columns.keys()].map((name) => ({ name })) }
-}
+export { prepareRows } from 'psychpen/sheet'
 
 export function calculate(columns: Variable[], data: DataRow[], expression = '', seed = 2026) {
   const original = columns.filter((c) => !c.derived)

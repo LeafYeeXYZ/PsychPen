@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 
+import { readSheet } from 'psychpen/sheet'
+
 import { useData } from '../src/hooks/useData'
 import { pearsonAnalysis } from '../src/lib/calculates/analysisReports'
 import { describe } from '../src/lib/calculates/describe'
 import { prepareRows } from '../src/lib/calculates/pipeline'
 import { generator } from '../src/lib/random'
-import { parseSheet } from '../src/lib/sheet'
 
 async function measure(name: string, work: (round: number) => unknown) {
   const times: number[] = []
@@ -27,7 +28,7 @@ if (files.length) {
   for (const path of files) {
     if (!/\.sav$/i.test(path)) throw new Error('请提供 SAV 示例文件')
     const file = Uint8Array.from(await readFile(path)).buffer
-    await measure(basename(path), async () => (await parseSheet(file, 'sav')).rows)
+    await measure(basename(path), async () => (await readSheet(file, 'sav')).rows)
   }
 } else {
   const random = generator(311)
@@ -40,10 +41,10 @@ if (files.length) {
       ]),
     ),
   )
-  const { data, cols } = prepareRows(raw)
+  const { rows: data, cols } = prepareRows(raw)
 
   console.log(process.version, process.arch, data.length + ' × ' + cols.length)
-  await measure('行整理', () => prepareRows(raw).data)
+  await measure('行整理', () => prepareRows(raw).rows)
   await measure('列摘要', () => describe(cols, data).updatedCols)
   await measure('Pearson 496 对', () =>
     pearsonAnalysis(data, { variable, alpha: 0.05, correction: 'holm' }),

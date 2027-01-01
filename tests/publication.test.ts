@@ -1,3 +1,4 @@
+import { openZip } from 'psychpen/zip'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/hooks/useNav'
@@ -23,7 +24,6 @@ import {
 import { createWord, splitGrid } from '../src/lib/publication/word'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
-import { openZip } from '../src/lib/zip'
 import { dataset } from './fixtures/datasets'
 
 const { data: rows, cols } = await dataset('NeuroCog')

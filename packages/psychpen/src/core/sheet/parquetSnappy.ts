@@ -1,4 +1,4 @@
-import { tx } from '../locale'
+import { tx } from '../../locale.ts'
 
 function invalid(): never {
   throw new Error(tx('Parquet 的 Snappy 压缩数据无效', 'Invalid Snappy data in Parquet file'))

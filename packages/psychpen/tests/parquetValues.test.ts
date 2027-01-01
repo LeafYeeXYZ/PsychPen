@@ -1,6 +1,6 @@
 import { expect, it } from 'vite-plus/test'
 
-import { decodeBitPacked, decodeHybrid, decodeValues } from '../src/lib/sheet/parquetValues'
+import { decodeBitPacked, decodeHybrid, decodeValues } from '../src/core/sheet/parquetValues'
 
 const bytes = Uint8Array.of.bind(Uint8Array)
 const text = (s: string) => new TextEncoder().encode(s)

@@ -1,10 +1,10 @@
 import { Download, Filter, Trash2 } from 'lucide-react'
+import { exportFormats, type ExportFormat } from 'psychpen/sheet'
 import { useEffect, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useStates } from '../../hooks/useStates'
-import { ExportTypes } from '../../lib/sheet/formats'
 import { downloadSheet } from '../../lib/sheet/load'
 import { Input } from '../controls/Inputs'
 import { notify } from '../controls/notify'
@@ -62,7 +62,7 @@ export function DataActions() {
   const { disabled, setDisabled } = useStates()
   const [exportOpen, setExportOpen] = useState(false)
   const [filename, setFilename] = useState('')
-  const [format, setFormat] = useState<ExportTypes>('xlsx')
+  const [format, setFormat] = useState<ExportFormat>('xlsx')
   const [task, setTask] = useState<'save' | 'clear'>()
   const exporting = useRef<AbortController | null>(null)
   useEffect(() => () => exporting.current?.abort(), [])
@@ -186,7 +186,7 @@ export function DataActions() {
                   aria-label={tr('导出格式', 'Export format')}
                   value={format}
                   onChange={setFormat}
-                  options={Object.values(ExportTypes).map((type) => ({
+                  options={exportFormats.map((type) => ({
                     value: type,
                     label: '.' + type,
                   }))}

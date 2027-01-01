@@ -17,7 +17,7 @@ export const ALLOWED_DISCRETE_METHODS = {
 export type ALLOWED_DISCRETE_METHODS =
   (typeof ALLOWED_DISCRETE_METHODS)[keyof typeof ALLOWED_DISCRETE_METHODS]
 
-export type DataRow = Record<string, string | number | undefined>
+export type { SheetRow as DataRow } from 'psychpen/sheet'
 export type Variable = {
   name: string
   type?: '称名或等级数据' | '等距或等比数据'

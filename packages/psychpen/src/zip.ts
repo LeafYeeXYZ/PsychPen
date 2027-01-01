@@ -1,21 +1,76 @@
-const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
-  for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0)
-  return i
-})
+/**
+ * Read individual ZIP entries or create archives from text and binary data.
+ *
+ * 读取指定的 ZIP 条目，或将文本与二进制数据打包为 ZIP 文件。
+ *
+ * @module zip
+ */
+
+import { Decoder, Encoder } from './core/sheet/encoding.ts'
+import { asBuffer } from './core/sheet/source.ts'
+import { tx } from './locale.ts'
+
+// Only the stream operations used below are required, even without DOM declarations.
+interface ByteStream {
+  pipeThrough(transform: object, options?: { signal?: ZipSignal }): ByteStream
+  getReader(): {
+    read(): Promise<{ done: false; value: Uint8Array } | { done: true; value?: undefined }>
+    cancel(): Promise<void>
+  }
+}
+declare const Blob: new (parts: Uint8Array<ArrayBuffer>[]) => { stream(): ByteStream }
+declare const CompressionStream: new (format: 'deflate-raw') => object
+declare const DecompressionStream: new (format: 'deflate-raw') => object
+declare const Response: new (body: ByteStream) => { arrayBuffer(): Promise<ArrayBuffer> }
+
+let crcTable: Uint32Array | undefined
 
 function crc32(bytes: Uint8Array) {
+  crcTable ??= Uint32Array.from({ length: 256 }, (_, i) => {
+    for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0)
+    return i
+  })
   let crc = -1
   for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255]
   return (crc ^ -1) >>> 0
 }
 
 function invalid(): never {
-  throw new Error('Invalid or unsupported ZIP archive')
+  throw new Error(tx('ZIP 文件无效或格式不受支持', 'Invalid or unsupported ZIP archive'))
 }
 
-export class ZipSizeError extends Error {}
+/**
+ * An entry exceeds the read limit or the output exceeds classic ZIP limits.
+ *
+ * 条目超过读取上限，或输出超出传统 ZIP 格式的限制。
+ */
+export class ZipSizeError extends Error {
+  /**
+   * Report a ZIP size limit violation.
+   *
+   * 报告超出 ZIP 大小限制的错误。
+   */
+  constructor() {
+    super(tx('超出 ZIP 大小限制', 'ZIP size limit exceeded'))
+    this.name = 'ZipSizeError'
+  }
+}
 
-async function inflate(bytes: Uint8Array<ArrayBuffer>, size: number, signal?: AbortSignal) {
+/**
+ * The part of a native AbortSignal used when reading ZIP entries.
+ *
+ * 读取 ZIP 条目时用到的原生 AbortSignal 接口。
+ */
+export interface ZipSignal {
+  /**
+   * Throw the cancellation reason if the operation has been aborted.
+   *
+   * 操作已取消时，抛出取消原因。
+   */
+  throwIfAborted(): void
+}
+
+async function inflate(bytes: Uint8Array<ArrayBuffer>, size: number, signal?: ZipSignal) {
   const reader = new Blob([bytes])
     .stream()
     .pipeThrough(new DecompressionStream('deflate-raw'), { signal })
@@ -37,11 +92,61 @@ async function inflate(bytes: Uint8Array<ArrayBuffer>, size: number, signal?: Ab
   return result
 }
 
-// Index once. Sizes and offsets come from the directory, including for entries
-// whose local headers omit them and use trailing data descriptors instead.
-export function openZip(file: ArrayBuffer) {
-  const bytes = new Uint8Array(file)
-  const view = new DataView(file)
+/**
+ * Access the entries of an indexed ZIP archive by their exact paths.
+ *
+ * 按完整路径访问已建立索引的 ZIP 条目。
+ */
+export interface ZipArchive {
+  /**
+   * Check for a path without reading its contents.
+   *
+   * 检查路径是否存在，不读取条目内容。
+   * @param name - Case-sensitive path within the archive.
+   *
+   * 压缩包内区分大小写的路径。
+   */
+  has(name: string): boolean
+  /**
+   * Read a stored or DEFLATE-compressed entry and verify its size and CRC32.
+   *
+   * 读取未压缩或使用 DEFLATE 压缩的条目，校验大小和 CRC32。
+   * @param name - Case-sensitive path within the archive.
+   *
+   * 压缩包内区分大小写的路径。
+   * @param limit - Nonnegative integer byte limit before and after compression. Defaults to 256 MiB.
+   *
+   * 压缩前后均须满足的字节数上限，须为非负整数，默认为 256 MiB。
+   * @param signal - Optional native AbortSignal for cancelling the read.
+   *
+   * 可传入原生 AbortSignal 取消读取。
+   * @returns Uncompressed bytes. Stored entries can share memory with the input.
+   *
+   * 解压后的字节。未压缩条目可能与输入共享内存。
+   * @throws ZipSizeError when the size limit is exceeded. Missing, encrypted, damaged or unsupported entries and cancelled reads also reject.
+   *
+   * 超过大小限制时抛出 ZipSizeError。条目不存在、已加密、已损坏、格式不受支持或取消读取时也会失败。
+   */
+  read(name: string, limit?: number, signal?: ZipSignal): Promise<Uint8Array<ArrayBuffer>>
+}
+
+/**
+ * Index a single-volume ZIP or ZIP64 archive without decompressing its contents.
+ *
+ * 为单卷 ZIP 或 ZIP64 文件建立索引，不解压条目内容。
+ * @param file - Complete archive bytes. Keep them unchanged while using the archive.
+ *
+ * 完整的压缩包字节。访问条目期间请勿修改输入。
+ * @returns An index of entry paths decoded as UTF-8.
+ *
+ * 以 UTF-8 解码条目路径得到的索引。
+ * @throws An error for an invalid directory, duplicate paths or a multi-volume archive.
+ *
+ * 目录无效、路径重复或输入为分卷压缩包时抛出错误。
+ */
+export function openZip(file: ArrayBuffer | Uint8Array): ZipArchive {
+  const bytes = new Uint8Array(asBuffer(file))
+  const view = new DataView(bytes.buffer)
   const u16 = (p: number) => view.getUint16(p, true)
   const u32 = (p: number) => view.getUint32(p, true)
   function u64(p: number) {
@@ -73,7 +178,7 @@ export function openZip(file: ArrayBuffer) {
   }
   if (start + length > end || count > length / 46) invalid()
   const names = new Map<string, number>()
-  const decoder = new TextDecoder()
+  const decoder = new Decoder()
   let pos = start
   for (let i = 0; i < count; i++) {
     if (pos + 46 > start + length || u32(pos) !== 0x02014b50 || u16(pos + 34)) invalid()
@@ -87,8 +192,9 @@ export function openZip(file: ArrayBuffer) {
   }
   if (pos !== start + length) invalid()
 
-  async function read(name: string, limit = 256 * 1024 * 1024, signal?: AbortSignal) {
+  async function read(name: string, limit = 256 * 1024 * 1024, signal?: ZipSignal) {
     signal?.throwIfAborted()
+    if (!Number.isSafeInteger(limit) || limit < 0) throw new ZipSizeError()
     const entry = names.get(name) ?? invalid()
     const flags = u16(entry + 8)
     const method = u16(entry + 10)
@@ -137,8 +243,24 @@ export function openZip(file: ArrayBuffer) {
   return { has: (name: string) => names.has(name), read }
 }
 
-export async function createZip(files: Record<string, string | Uint8Array>) {
-  const encoder = new TextEncoder()
+/**
+ * Create a ZIP archive, compressing UTF-8 text with DEFLATE only when it saves space.
+ *
+ * 创建 ZIP 文件。文本按 UTF-8 编码，仅在能减小体积时使用 DEFLATE 压缩。
+ * @param files - Entry paths mapped to text or uncompressed byte arrays. Binary input is stored verbatim.
+ *
+ * 条目路径与文本或字节数组的映射。二进制数据原样存储。
+ * @returns Complete ZIP file bytes.
+ *
+ * 完整的 ZIP 文件字节。
+ * @throws ZipSizeError for empty or oversized names or archives that require ZIP64.
+ *
+ * 名称为空、名称过长或输出需要 ZIP64 时抛出 ZipSizeError。
+ */
+export async function createZip(
+  files: Record<string, string | Uint8Array>,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const encoder = new Encoder()
   const parts: Uint8Array[] = []
   const directory: Uint8Array[] = []
   let offset = 0
@@ -147,7 +269,6 @@ export async function createZip(files: Record<string, string | Uint8Array>) {
     const name = encoder.encode(path)
     let data: Uint8Array
     let body: Uint8Array
-    // Our binary parts are already compressed PNG images.
     if (typeof value === 'string') {
       const text = encoder.encode(value)
       const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))

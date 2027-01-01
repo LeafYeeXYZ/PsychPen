@@ -33,6 +33,7 @@ try {
     'README.md',
     'package.json',
     'licenses/jstat.txt',
+    'licenses/savvy.txt',
     'wasm/build.mjs',
     'wasm/bootstrap.c',
     'wasm/gram.c',
@@ -86,13 +87,18 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { extended, scale, customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { spreadsheets, extended, scale, customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({sheets:await spreadsheets(),extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
+  assert.deepEqual(output.sheets, [
+    [{ id: '001', score: -2.5 }],
+    [{ id: '001', score: -2.5 }],
+    true,
+  ])
   const extended = [-0.5, 0.5, 64, 64, 0.5, 0, 1, 0, 1]
   assert.equal(output.extended.length, extended.length)
   extended.forEach((target, i) => {
@@ -131,7 +137,7 @@ try {
   console.log(archive.id, archive.size, 'bytes packed,', archive.unpackedSize, 'bytes installed')
   console.log(
     imports.length,
-    'entry points, factorial ANOVA, power, figure statistics, ESM and declarations passed',
+    'entry points, CSV, XLSX, ZIP, factorial ANOVA, power, figure statistics, ESM and declarations passed',
   )
 } finally {
   rmSync(scratch, { recursive: true, force: true })

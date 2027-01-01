@@ -7,7 +7,7 @@ import { STATISTICS_SUB_PAGES_LABELS as methods } from '../src/hooks/useNav'
 import { prepareRows, calculate } from '../src/lib/calculates/pipeline'
 import { validateForm } from '../src/lib/records/parameters'
 import { replaySteps } from '../src/lib/records/recipe'
-import { parseSheet } from '../src/lib/sheet'
+import { loadRows } from '../src/lib/sheet/load'
 import { labelsFor, validateFields } from '../src/lib/study/fields'
 import { alignPosterior } from '../src/lib/study/posterior'
 import { captureRule, describeRule, scorer, addScale, type ScaleRule } from '../src/lib/study/score'
@@ -44,7 +44,7 @@ const wide: WideStep = {
   seed: 2026,
 }
 function preview(minimum: number) {
-  const computed = addScale(original.data, original.cols, { ...rule, minimum })
+  const computed = addScale(original.rows, original.cols, { ...rule, minimum })
   const { rows } = observations(computed.data, computed.columns)
   return {
     scores: rows.map((o) => o.row.量表分),
@@ -79,7 +79,7 @@ describe('量表计分和追踪', () => {
       minTime: 30,
       maxTime: 180,
     })
-    expect(c({ ...original.data[2], 耗时: 45 })).toMatchObject({
+    expect(c({ ...original.rows[2], 耗时: 45 })).toMatchObject({
       score: 9,
       count: 3,
       values: [3, undefined, 4, 2],
@@ -88,8 +88,8 @@ describe('量表计分和追踪', () => {
       score: 8,
       notes: ['可能直线作答', '时长超出设置范围'],
     })
-    expect(c(original.data[3]).invalid).toEqual(['Q4'])
-    expect(c(original.data[4]).notes).toContain('有效题不足')
+    expect(c(original.rows[3]).invalid).toEqual(['Q4'])
+    expect(c(original.rows[4]).notes).toContain('有效题不足')
   })
   it('检查量程、题目去重与二次反向', () => {
     expect(() => validateFields([{ name: 'Q1', lower: 2, upper: 1 }])).toThrow('上下界')
@@ -105,7 +105,7 @@ describe('量表计分和追踪', () => {
     expect(() => scorer(original.cols, { ...rule, itemMissing: [{ name: 'Q8' }] })).toThrow(
       '逐题缺失',
     )
-    const computed = addScale(original.data, original.cols, rule)
+    const computed = addScale(original.rows, original.cols, rule)
     const cols = calculate(computed.columns, computed.data).dataCols
     expect(() =>
       validateForm(
@@ -117,7 +117,7 @@ describe('量表计分和追踪', () => {
     expect(() => addScale(computed.data, cols, rule)).toThrow('重名')
   })
   it('被试键冲突处理、缺失键、跨时点换组及宽长往返', () => {
-    const { data: source, cols } = original
+    const { rows: source, cols } = original
     expect(() => reshape(source, cols, { ...wide, policy: 'ask' })).toThrow('处理方式')
     const first = reshape(source, cols, { ...wide, policy: 'first' })
     const last = reshape(source, cols, { ...wide, policy: 'last' })
@@ -161,22 +161,23 @@ describe('量表计分和追踪', () => {
       waves: ['前', '后'],
       series: [{ name: '分', columns: ['a', 'b'] }],
     }
-    expect(reshape(table.data, table.cols, long).data).toEqual([
+    expect(reshape(table.rows, table.cols, long).data).toEqual([
       { id: '002', time: '前', 分: 4, 源行号: 2 },
       { id: '002', time: '后', 分: 6, 源行号: 2 },
     ])
-    expect(() => reshape([...table.data, table.data[1]], table.cols, long)).toThrow('唯一')
+    expect(() => reshape([...table.rows, table.rows[1]], table.cols, long)).toThrow('唯一')
     expect(() =>
-      reshape(table.data, table.cols, { ...long, series: [{ name: '分', columns: ['a', 'a'] }] }),
+      reshape(table.rows, table.cols, { ...long, series: [{ name: '分', columns: ['a', 'a'] }] }),
     ).toThrow('重复')
   })
 })
 describe('修订数据与恢复原表', () => {
   beforeEach(async () => {
     useData.setState({ temporary: true })
-    await data().setData(original.data)
+    await data().setData(original)
   })
   it('修改量表有效题数后更新计分，宽长转换可还原，原始作答不变', async () => {
+    expect(data().data).toBe(original.rows)
     const validScores = () => data().dataRows.filter((row) => row.量表分 !== undefined)
     await data().applyScale(rule)
     expect(validScores()).toHaveLength(6)
@@ -191,10 +192,10 @@ describe('修订数据与恢复原表', () => {
     expect(validScores()).toHaveLength(2)
     const recipe = data().study?.recipe
     if (!recipe) throw new Error('未加载测试数据')
-    const restored = replaySteps(original.data, recipe)
+    const restored = replaySteps(original.rows, recipe)
     expect(calculate(restored.columns, restored.data).dataRows).toEqual(data().dataRows)
     await data().restoreSource()
-    expect(data().data).toEqual(original.data)
+    expect(data().data).toEqual(original.rows)
     expect(data().base).toBeNull()
   })
   it('计分读取原始答卷与已确认的缺失设置，不采用插值', async () => {
@@ -212,11 +213,18 @@ describe('修订数据与恢复原表', () => {
     expect(data().data?.[2].Q2).toBe(-99)
   })
 })
-it('SAV 数字与文本值标签、数值缺失区间和用户缺失码确认后才生效', async () => {
-  const { rows, fields } = await parseSheet(
-    Uint8Array.from(await readFile('tests/fixtures/labels.sav')).buffer,
-    'sav',
+it('SAV 测量尺度与工作区原有取值一致', async () => {
+  const { fields } = await loadRows(
+    new File([await readFile('tests/fixtures/utf8.sav')], 'utf8.sav'),
   )
+  expect(fields?.map((field) => field.scale)).toEqual([undefined, '称名', '等级', '标度'])
+})
+it('SAV 数字与文本值标签、数值缺失区间和用户缺失码确认后才生效', async () => {
+  const {
+    rows: source,
+    cols,
+    fields,
+  } = await loadRows(new File([await readFile('tests/fixtures/labels.sav')], 'labels.sav'))
   expect(fields).toMatchObject([
     {
       name: 'score',
@@ -240,7 +248,6 @@ it('SAV 数字与文本值标签、数值缺失区间和用户缺失码确认后
   ])
   expect(labelsFor(fields?.[1]).size).toBe(0)
   expect(labelsFor({ ...fields?.[1], name: 'group', showLabels: true }).get('B')).toBe('干预')
-  const { data: source, cols } = prepareRows(rows)
   expect(source[2].score).toBe(-3)
   const applied = calculate(
     cols.map((c, i) => ({

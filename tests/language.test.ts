@@ -116,7 +116,7 @@ it('语言切换可取消订阅，方法编号与分组保留原值', () => {
 it('切换语言不改变用户文件的列名和内容，保留用户的 rownames 列', async () => {
   const file = new File(['rownames,组别,动机1,Q3\n1,对照,4,-99'], 'bfi.csv')
   const { rows } = await loadRows(file)
-  expect(rows).toEqual([{ rownames: '1', 组别: '对照', 动机1: '4', Q3: '-99' }])
+  expect(rows).toEqual([{ rownames: 1, 组别: '对照', 动机1: 4, Q3: -99 }])
   setLanguage('en')
   expect((await loadRows(file)).rows).toEqual(rows)
 })

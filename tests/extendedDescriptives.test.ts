@@ -23,7 +23,7 @@ it('preserves interval settings, custom levels and score order in grouped report
     percentiles: [90, 10],
   }
   const form = { ...options, statistic: [...options.statistic] }
-  const { cols, data } = prepareRows(rows)
+  const { cols, rows: data } = prepareRows(rows)
   expect(validateForm(labels.DESCRIPTION, form, calculate(cols, data).dataCols)).toEqual({
     values: form,
     columns: ['x', 'g'],

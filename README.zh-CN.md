@@ -13,23 +13,22 @@
 
 支持的[统计方法](https://psychpen.leaf.place/docs/zh-CN/statistics/)包括：一元/多元方差分析、探索性/验证性因素分析、样本量估计、协方差分析、线性与 Logistic 回归、ROC 曲线、混合模型、中介与调节、结构方程模型、信度分析、潜在剖面等。
 
+此外，`psychpen/sheet` 还可读取 Excel、CSV、TXT、SPSS（SAV）、Stata（DTA）、Parquet、JSON，并导出为 XLSX、CSV 或 JSON。
+
 ```sh
 npm install psychpen
 ```
 
 ```typescript
+import { readFile } from 'node:fs/promises'
+
 import { cfa } from 'psychpen'
+import { readCsv } from 'psychpen/sheet'
 
-const { fit, loadings } = cfa(data, {
-  factors: {
-    motivation: ['M1', 'M2', 'M3'],
-    engagement: ['E1', 'E2', 'E3'],
-  },
-  estimator: 'MLR',
-})
+const { rows } = await readCsv(await readFile('survey.csv'))
+const result = cfa(rows, { factors: { stress: ['a', 'b', 'c', 'd'] } })
 
-console.log(fit.cfi, fit.rmsea, fit.srmr)
-console.table(loadings)
+console.log(result)
 ```
 
 ## 网页版

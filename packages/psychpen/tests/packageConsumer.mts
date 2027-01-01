@@ -63,6 +63,8 @@ import {
   type MimicOptions,
   type SemComparison,
 } from 'psychpen/sem'
+import { readCsv, readSheet, writeCsv, writeSheet, type Sheet } from 'psychpen/sheet'
+import { openZip, createZip } from 'psychpen/zip'
 
 const bootstrapOptions: BootstrapOptions = { samples: 200, seed: 3, confidence: 0.9, method: 'bca' }
 export const interval: BootstrapResult = bootstrap(
@@ -330,3 +332,14 @@ export const extended = [
   paths.contrasts[0].estimate,
   Number(paths.paths[0].standardizedSE > 0),
 ]
+
+export async function spreadsheets() {
+  const records = [{ id: '001', score: -2.5 }]
+  const csv = writeCsv(records)
+  const zip = openZip(await createZip({ 'table.csv': csv }))
+  const text: Sheet = await readCsv(await zip.read('table.csv'))
+  const book = await readSheet(await writeSheet(records, 'xlsx'), 'xlsx')
+  const survey = await readCsv(writeCsv(rows))
+  const model = cfa(survey.rows, { factors: measurement.factors, estimator: 'ML' })
+  return [text.rows, book.rows, model.fit.converged]
+}

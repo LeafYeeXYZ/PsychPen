@@ -1,8 +1,7 @@
 import { crc32, inflateRawSync } from 'node:zlib'
 
+import { createZip, openZip, ZipSizeError } from 'psychpen/zip'
 import { expect, it } from 'vite-plus/test'
-
-import { createZip, openZip, ZipSizeError } from '../src/lib/zip'
 
 it('ZIP 以标准 DEFLATE 和 CRC32 保存 UTF-8 文本，二进制内容原样存储', async () => {
   const name = '表格/内容.xml'
@@ -33,6 +32,18 @@ it('ZIP 仅读取指定条目，拒绝校验失败、大小超限和已取消的
     name: 'AbortError',
   })
   expect(await archive.read('b', 10000)).toHaveLength(10000)
+})
+
+it('ZIP 仅读取 Buffer 指定范围内的内容，拒绝无效的字节上限', async () => {
+  const bytes = await createZip({ '数据.csv': 'a,b', empty: '' })
+  const buffer = Buffer.concat([Buffer.alloc(9), bytes, Buffer.alloc(11)])
+  const archive = openZip(buffer.subarray(9, -11))
+  expect(archive.has('数据.csv')).toBe(true)
+  expect(archive.has('数据.CSV')).toBe(false)
+  expect(await archive.read('empty', 0)).toHaveLength(0)
+  expect(await archive.read('数据.csv', 3)).toEqual(Uint8Array.of(97, 44, 98))
+  for (const limit of [-1, 3.5, NaN, Infinity])
+    await expect(archive.read('数据.csv', limit)).rejects.toThrow(ZipSizeError)
 })
 
 it('ZIP 拒绝重复名称、越界偏移和与实际解压长度不一致的目录', async () => {

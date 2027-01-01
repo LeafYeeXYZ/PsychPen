@@ -1,5 +1,9 @@
-import { tx } from '../locale'
-import { cellText, columnNames, createSheetRows } from './rows'
+import { tx } from '../../locale.ts'
+import { Decoder, Encoder } from './encoding.ts'
+import { finishSheet } from './prepare.ts'
+import { cellText, columnNames, createSheetRows } from './rows.ts'
+import type { SheetBytes, SheetFile } from './source.ts'
+import type { ReadOptions, Sheet } from './types.ts'
 
 function delimiter(text: string) {
   const counts = new Map([
@@ -29,16 +33,18 @@ function delimiter(text: string) {
 // Blob streams can deliver an entire file in one chunk. Bound both the read
 // and the decoded text while letting the decoder carry split characters.
 const chunkSize = 256 * 1024
-async function* chunks(file: Blob | ArrayBuffer) {
-  const size = file instanceof Blob ? file.size : file.byteLength
-  let decoder: TextDecoder | undefined
+async function* chunks(file: SheetFile | SheetBytes) {
+  const size = 'size' in file ? file.size : file.byteLength
+  let decoder: Decoder | undefined
   for (let start = 0; start < size; start += chunkSize) {
     const end = Math.min(size, start + chunkSize)
     const bytes =
-      file instanceof Blob
+      'size' in file
         ? new Uint8Array(await file.slice(start, end).arrayBuffer())
-        : new Uint8Array(file, start, end - start)
-    decoder ??= new TextDecoder(
+        : ArrayBuffer.isView(file)
+          ? file.subarray(start, end)
+          : new Uint8Array(file, start, end - start)
+    decoder ??= new Decoder(
       bytes[0] === 255 && bytes[1] === 254
         ? 'utf-16le'
         : bytes[0] === 254 && bytes[1] === 255
@@ -49,8 +55,29 @@ async function* chunks(file: Blob | ArrayBuffer) {
   }
 }
 
-export async function parseText(file: Blob | ArrayBuffer) {
-  const { append, rows } = createSheetRows()
+/**
+ * Read CSV or delimited text in chunks. The first record names the columns. Numeric text is converted by default, except for integer IDs with leading zeros and very large values.
+ *
+ * 分块读取 CSV 或分隔文本。首条记录为列名，默认转换数值文本，带前导零的整数编号和超大数值保留为文本。
+ *
+ * @typeParam Raw - Whether to keep decoded values.
+ *
+ * 是否保留解码原值。
+ * @param file - UTF-8 or BOM-marked UTF-16 bytes or file. Commas, tabs, semicolons and a leading `sep=` directive are recognized.
+ *
+ * UTF-8 或带 BOM 的 UTF-16 字节数据或文件。自动识别逗号、制表符、分号和开头的 `sep=` 指令。
+ * @param options - By default, apply {@link prepareRows}. Set raw to true to skip conversion.
+ *
+ * 默认应用 {@link prepareRows}，将 raw 设为 true 可跳过转换。
+ * @throws If a quoted field is incomplete or has an invalid delimiter. By default, empty tables and blank or duplicate names after trimming also cause an error.
+ *
+ * 引号未闭合或闭引号后分隔符无效时抛出错误。默认模式下，表中无数据行或列，或列名去除两端空白后为空或重复时也会报错。
+ */
+export async function readCsv<Raw extends boolean = false>(
+  file: SheetFile | SheetBytes,
+  options?: ReadOptions<Raw>,
+): Promise<Sheet<Raw>> {
+  const { append, table } = createSheetRows()
   let prefix = ''
   let separator = ''
   let quoted = false
@@ -118,7 +145,8 @@ export async function parseText(file: Blob | ArrayBuffer) {
   }
   for await (const text of chunks(file)) read(text)
   read('\n', true)
-  return rows
+  const { rows, header } = table()
+  return finishSheet(rows, options, header)
 }
 
 function field(value: unknown) {
@@ -126,10 +154,19 @@ function field(value: unknown) {
   return /[",;\t\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
 }
 
-export function writeCsv(rows: Record<string, unknown>[]) {
+/**
+ * Encode a comma-separated table as UTF-8 with a BOM and CRLF line endings.
+ *
+ * 将逗号分隔的表格编码为带 BOM 的 UTF-8 字节，使用 CRLF 换行。
+ *
+ * @param rows - Records in output order. Columns follow first appearance and null or absent values produce empty cells.
+ *
+ * 按输出顺序排列的记录。列按首次出现的顺序排列，null 和缺失的键输出为空单元格。
+ */
+export function writeCsv(rows: readonly Record<string, unknown>[]) {
   const names = columnNames(rows)
   const lines = [names.map(field).join(',')]
   for (const row of rows)
     lines.push(names.map((name) => (Object.hasOwn(row, name) ? field(row[name]) : '')).join(','))
-  return new TextEncoder().encode('\uFEFF' + lines.join('\r\n'))
+  return new Encoder().encode('\uFEFF' + lines.join('\r\n'))
 }

@@ -8,7 +8,7 @@ import type { Variable } from '../src/types'
 
 describe('原始数据、变量和筛选', () => {
   it('只读筛选共用源行，写入型转换隔离数据', () => {
-    const { data, cols } = prepareRows([{ x: 1 }, { x: 2 }, { x: 3 }])
+    const { rows: data, cols } = prepareRows([{ x: 1 }, { x: 2 }, { x: 3 }])
     const original = structuredClone(data)
     data.forEach(Object.freeze)
     expect(calculate(cols, data).dataRows).toBe(data)
@@ -23,7 +23,7 @@ describe('原始数据、变量和筛选', () => {
   })
 
   it('预览隐藏浮点尾差并保留极小值，原始数值不变', () => {
-    const { data, cols } = prepareRows([{ a: 0.1, b: 0.2 }])
+    const { rows: data, cols } = prepareRows([{ a: 0.1, b: 0.2 }])
     const result = computeColumn('sum', ':::a::: + :::b:::', cols, data, data)
     expect(result[0].sum).toBe(0.1 + 0.2)
     expect(displayValue(result[0].sum)).toBe('0.3')
@@ -32,11 +32,14 @@ describe('原始数据、变量和筛选', () => {
     expect(displayValue(undefined, '缺失')).toBe('缺失')
   })
   it('保留零开头的编号和嵌套的大整数，空白按缺失处理', () => {
-    const { data } = prepareRows([{ 编号: '001', 分数: '  ', 补充: [9007199254740993n] }])
+    const { rows: data } = prepareRows([{ 编号: '001', 分数: '  ', 补充: [9007199254740993n] }])
     expect(data).toEqual([{ 编号: '001', 分数: undefined, 补充: '["9007199254740993"]' }])
   })
   it('毫秒时间戳按原规则保留文本，可用表达式生成以秒计的数值列', () => {
-    const { data, cols } = prepareRows([{ 时间戳: 1700000000123 }, { 时间戳: '1700000002123' }])
+    const { rows: data, cols } = prepareRows([
+      { 时间戳: 1700000000123 },
+      { 时间戳: '1700000002123' },
+    ])
     const result = computeColumn('秒', ':::时间戳::: / 1000', cols, data, data)
     expect(result).toEqual([
       { 时间戳: '1700000000123', 秒: 1700000000.123 },
@@ -44,7 +47,7 @@ describe('原始数据、变量和筛选', () => {
     ])
   })
   it('读取异构记录，处理空白、嵌套字段和大整数', () => {
-    const { cols, data } = prepareRows([
+    const { cols, rows: data } = prepareRows([
       { ' 组别 ': 'A', 分数: '' },
       { ' 组别 ': 'B', 分数: '0', 备注: { 值: '甲' }, 序号: 9007199254740993n },
     ])
@@ -73,11 +76,11 @@ describe('原始数据、变量和筛选', () => {
     expect(dataCols[2]).toMatchObject({ unique: 2, valid: 3, missing: 1, type: '称名或等级数据' })
     expect(dataCols[3]).toMatchObject({ valid: 1, mode: 2, q3: 2 })
     const named = prepareRows([{ ['__proto__']: '007', constructor: 1 }, { ['__proto__']: '002' }])
-    expect(Object.hasOwn(named.data[0], '__proto__')).toBe(true)
-    expect(named.data[0]['__proto__']).toBe('007')
+    expect(Object.hasOwn(named.rows[0], '__proto__')).toBe(true)
+    expect(named.rows[0]['__proto__']).toBe('007')
   })
   it('以原始数据重算缺失值，清除设置后恢复原值', () => {
-    const { data, cols } = prepareRows([{ x: -1 }, { x: 999 }, { x: 1 }])
+    const { rows: data, cols } = prepareRows([{ x: -1 }, { x: 999 }, { x: 1 }])
     const settings: Variable[] = [
       {
         name: 'x',

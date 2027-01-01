@@ -35,7 +35,8 @@
     "wasm",
     "LICENSE",
     "README.md",
-    "licenses/jstat.txt"
+    "licenses/jstat.txt",
+    "licenses/savvy.txt"
   ],
   "type": "module",
   "sideEffects": false,
@@ -127,10 +128,20 @@
       "types": "./dist/sem.d.ts",
       "default": "./dist/sem.js"
     },
+    "./sheet": {
+      "psychpen-source": "./src/sheet.ts",
+      "types": "./dist/sheet.d.ts",
+      "default": "./dist/sheet.js"
+    },
     "./tests": {
       "psychpen-source": "./src/tests.ts",
       "types": "./dist/tests.d.ts",
       "default": "./dist/tests.js"
+    },
+    "./zip": {
+      "psychpen-source": "./src/zip.ts",
+      "types": "./dist/zip.d.ts",
+      "default": "./dist/zip.js"
     }
   },
   "publishConfig": {
@@ -149,6 +160,6 @@
     "vite-plus": "^1.11.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

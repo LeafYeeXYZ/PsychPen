@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { openZip } from '../../../src/lib/zip.ts'
+import { openZip } from '../src/zip.ts'
 
 const datasets = process.env.PSYCHPEN_DATA ?? fileURLToPath(new URL('./datasets/', import.meta.url))
 export async function big5Data() {
@@ -14,7 +14,7 @@ export async function big5Data() {
     '67953298d75d3279d0486e7f4ec0195efc26a9e790b15e511cbcf4551751ba53',
     'BIG5.zip',
   )
-  const archive = openZip(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length))
+  const archive = openZip(bytes)
   const rows = new TextDecoder()
     .decode(await archive.read('BIG5/data.csv'))
     .trim()

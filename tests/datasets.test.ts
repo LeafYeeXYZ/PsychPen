@@ -18,9 +18,10 @@ it('公开数据集目录与发布文件一一对应', async () => {
 
 it.each(datasetNames)('公开数据集 %s 的行列数与导入结果一致', async (name) => {
   vi.stubGlobal('fetch', async (path: string) => new Response(await readFile('public' + path)))
-  const { rows } = await loadRows(name)
+  const { rows, cols } = await loadRows(name)
+  expect(cols).toHaveLength(datasets[name].columns)
   expect(rows).toHaveLength(datasets[name].rows)
   expect(rows[0]).not.toHaveProperty('rownames')
   expect(new Set(rows.flatMap((row) => Object.keys(row))).size).toBe(datasets[name].columns)
-  if (name === 'BIG5') expect(rows[0]).toMatchObject({ country: 'US', E1: '4', O10: '5' })
+  if (name === 'BIG5') expect(rows[0]).toMatchObject({ country: 'US', E1: 4, O10: 5 })
 })

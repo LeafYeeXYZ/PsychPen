@@ -1,5 +1,5 @@
-import { tx } from '../locale'
-import { invalid, MAX_BYTES, MAX_VALUES, tooLarge } from './parquetMetadata'
+import { tx } from '../../locale.ts'
+import { invalid, MAX_BYTES, MAX_VALUES, tooLarge } from './parquetMetadata.ts'
 
 type Column = { type: number; typeLength?: number }
 

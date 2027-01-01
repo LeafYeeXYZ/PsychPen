@@ -1,13 +1,21 @@
+import {
+  importFormats,
+  readSheet,
+  type ImportFormat,
+  type ExportFormat,
+  type Sheet,
+} from 'psychpen/sheet'
+
 import { runWorker } from '../calculates/task'
 import { downloadFile } from '../download'
 import { tx, getLanguage } from '../locale'
 import type { PublicDataset } from './datasets'
-import { ImportTypes, type ExportTypes } from './formats'
-import type { Sheet } from './index'
+
+const scales = { nominal: '称名', ordinal: '等级', scale: '标度' }
 
 export type SheetJob =
-  | { file: File; type: ImportTypes }
-  | { rows: Sheet['rows']; type: ExportTypes; filename: string }
+  | { file: File; type: ImportFormat }
+  | { rows: Sheet['rows']; type: ExportFormat; filename: string }
 
 function worker() {
   return new Worker(new URL('./sheet.worker.ts', import.meta.url), {
@@ -23,7 +31,7 @@ async function datasetFile(dataset: PublicDataset, signal?: AbortSignal) {
   if (!response.ok) throw new Error(tx('公开数据集加载失败', 'Could not load the public dataset'))
   if (dataset === 'BIG5') {
     const [openZip, buffer] = await Promise.all([
-      import('../zip').then((zip) => zip.openZip),
+      import('psychpen/zip').then((zip) => zip.openZip),
       response.arrayBuffer(),
     ])
     try {
@@ -41,25 +49,30 @@ export async function loadRows(source: File | PublicDataset, signal?: AbortSigna
   signal?.throwIfAborted()
   const file = typeof source === 'string' ? await datasetFile(source, signal) : source
   const ext = file.name.split('.').pop()?.toLowerCase()
-  const type = Object.values(ImportTypes).find((name) => name === ext)
+  const type = importFormats.find((name) => name === ext)
   if (!type) throw new Error(tx('请选择下方列出的文件格式', 'Choose a file format listed below'))
   const large = file.size > 1024 * 1024
   // Keep the parser in the browser Worker bundle while allowing direct use in Node.
   const job: SheetJob = { file, type }
   const sheet = import.meta.env.SSR
-    ? await (await import('./index')).parseSheet(file, type)
+    ? await readSheet(file, type)
     : await runWorker<Sheet>(worker, job, signal ?? new AbortController().signal)
   signal?.throwIfAborted()
   // Rdatasets adds a row index that is not a study variable.
   if (typeof source === 'string' && sheet.rows[0] && Object.hasOwn(sheet.rows[0], 'rownames')) {
     for (const row of sheet.rows) delete row.rownames
+    sheet.cols = sheet.cols.filter(({ name }) => name !== 'rownames')
   }
-  return { ...sheet, large }
+  const fields = sheet.fields?.map((field) => ({
+    ...field,
+    scale: field.scale && scales[field.scale],
+  }))
+  return { rows: sheet.rows, cols: sheet.cols, fields, large }
 }
 
 export async function encodeSheet(
   rows: Sheet['rows'],
-  type: ExportTypes,
+  type: ExportFormat,
   filename: string,
   signal: AbortSignal,
 ) {
@@ -68,7 +81,7 @@ export async function encodeSheet(
 }
 export async function downloadSheet(
   rows: Sheet['rows'],
-  type: ExportTypes,
+  type: ExportFormat,
   filename: string,
   signal: AbortSignal,
 ) {

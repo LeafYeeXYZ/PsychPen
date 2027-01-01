@@ -1,3 +1,4 @@
+import type { Sheet } from 'psychpen/sheet'
 import { create } from 'zustand'
 
 import { tx } from '../lib/locale'
@@ -23,14 +24,12 @@ import type { DataRow, Variable } from '../types'
 const loadPipeline = () => import('../lib/calculates/pipeline')
 const loadRecipe = () => import('../lib/records/recipe')
 
+type ImportedSheet = Pick<Sheet, 'rows' | 'cols'> & { large?: boolean; fields?: Field[] }
+
 interface DataState extends Snapshot {
   dataset: number
   revision: number
-  setData: (
-    rows: Record<string, unknown>[] | null,
-    isLarge?: boolean,
-    fields?: Field[],
-  ) => Promise<boolean>
+  setData: (source: Record<string, unknown>[] | ImportedSheet | null) => Promise<boolean>
   applyScale: (rule: ScaleRule, replace?: boolean) => Promise<void>
   convert: (shape: Shape) => Promise<void>
   restoreSource: () => Promise<void>
@@ -101,7 +100,7 @@ export const useData = create<DataState>()((set, get) => {
     ...empty,
     dataset: 0,
     revision: 0,
-    async setData(raw, isLarge = false, fields) {
+    async setData(raw) {
       if (raw === null) {
         const { temporary } = get()
         if (!temporary) await clearSnapshot()
@@ -125,12 +124,17 @@ export const useData = create<DataState>()((set, get) => {
         )
       )
         return false
-      const { data, cols } = prepareRows(raw)
+      const {
+        rows: data,
+        cols,
+        fields,
+        large = false,
+      }: ImportedSheet = Array.isArray(raw) ? prepareRows(raw) : raw
       await save(
         data,
         cols,
         { ...newStudy(data, cols), fields },
-        { replace: true, base: null, isLargeData: isLarge },
+        { replace: true, base: null, isLargeData: large },
       )
       return true
     },

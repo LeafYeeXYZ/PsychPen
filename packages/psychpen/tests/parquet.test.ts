@@ -1,13 +1,23 @@
 import { readFile } from 'node:fs/promises'
 
+import { readParquet } from 'psychpen/sheet'
 import { expect, it } from 'vite-plus/test'
 
-import { parseSheet } from '../src/lib/sheet'
-import { unsnappy } from '../src/lib/sheet/parquetSnappy'
+import { unsnappy } from '../src/core/sheet/parquetSnappy'
 
 it('Parquet v2 跨行组保留日期、定点数、布尔值、空列表和缺失值', async () => {
-  const file = Uint8Array.from(await readFile('tests/fixtures/mixed.parquet'))
-  const { rows } = await parseSheet(file.buffer, 'parquet')
+  const file = Uint8Array.from(
+    await readFile(new URL('../../../tests/fixtures/mixed.parquet', import.meta.url)),
+  )
+  expect(readParquet(file).rows[0]).toStrictEqual({
+    编号: 1,
+    ['__proto__']: 1,
+    score: 1.25,
+    day: '2024-01-01T00:00:00.000Z',
+    组别: '甲',
+    items: '["1",null,"3"]',
+  })
+  const { rows } = readParquet(file, { raw: true })
   expect(rows).toEqual([
     {
       编号: 1n,
@@ -38,14 +48,16 @@ it('Parquet v2 跨行组保留日期、定点数、布尔值、空列表和缺�
 })
 
 it('Parquet 拒绝错误文件头、截断的页和越界的元数据', async () => {
-  const file = Uint8Array.from(await readFile('tests/fixtures/sample.parquet'))
+  const file = Uint8Array.from(
+    await readFile(new URL('../../../tests/fixtures/sample.parquet', import.meta.url)),
+  )
   for (const data of [
     file.slice(1),
     file.slice(0, -1),
     file.slice().fill(0, 4, 20),
     file.slice().fill(255, -8, -4),
   ])
-    await expect(parseSheet(data.buffer, 'parquet')).rejects.toThrow('Parquet')
+    expect(() => readParquet(data)).toThrow('Parquet')
 })
 
 it('Snappy 支持重叠复制和三种偏移量宽度', () => {

@@ -1,7 +1,11 @@
-import { tx } from '../locale'
 // Adapted from mhermher/savvy via PsychSheet. Copyright (c) 2020, mhermher.
-// BSD-2-Clause. See public/licenses/savvy.txt.
-import type { Field } from '../study/fields'
+// BSD-2-Clause. See licenses/savvy.txt.
+
+import { tx } from '../../locale.ts'
+import { Decoder } from './encoding.ts'
+import { finishSheet } from './prepare.ts'
+import { asBuffer, type SheetBytes } from './source.ts'
+import type { ReadOptions, Sheet, SheetField } from './types.ts'
 
 type Cell = string | number | null
 interface Column {
@@ -10,12 +14,34 @@ interface Column {
   label?: string
   codes: (number | string)[]
   range?: [number, number]
-  values?: Field['values']
+  values?: SheetField['values']
 }
 
-export function parseSav(file: ArrayBuffer) {
+/**
+ * Read SPSS data and its variable dictionary. System missing values become undefined by default. User missing codes and ranges are recorded separately without replacing the stored values.
+ *
+ * 读取 SPSS 数据及变量字典。系统缺失默认记为 undefined，用户定义的缺失码和区间单独记录，保留原始取值。
+ *
+ * @typeParam Raw - Whether to keep decoded values.
+ *
+ * 是否保留解码原值。
+ * @param source - Uncompressed or bytecode-compressed SPSS system file bytes.
+ *
+ * 未压缩或采用字节码压缩的 SPSS 系统文件的字节数据。
+ * @param options - By default, apply {@link prepareRows}. Set raw to true to skip conversion.
+ *
+ * 默认应用 {@link prepareRows}，将 raw 设为 true 可跳过转换。
+ * @throws If the file is malformed or uses an unsupported feature. By default, empty tables and blank or duplicate names after trimming also cause an error.
+ *
+ * 文件损坏或使用了不支持的特性时抛出错误。默认模式下，表中无数据行或列，或列名去除两端空白后为空或重复时也会报错。
+ */
+export function readSav<Raw extends boolean = false>(
+  source: SheetBytes,
+  options?: ReadOptions<Raw>,
+): Sheet<Raw> & { fields: SheetField[] } {
+  const file = asBuffer(source)
   const view = new DataView(file)
-  const decoder = new TextDecoder()
+  const decoder = new Decoder()
   let offset = 0
   function take(size: number) {
     if (!Number.isSafeInteger(size) || size < 0 || size > file.byteLength - offset)
@@ -106,7 +132,8 @@ export function parseSav(file: ArrayBuffer) {
   }
 
   const names = new Map<string, string>()
-  const scales: (string | undefined)[] = []
+  const scales: SheetField['scale'][] = []
+  const levels = [undefined, 'nominal', 'ordinal', 'scale'] as const
   let little = true
   let systemMissing = -Number.MAX_VALUE
   function extension() {
@@ -127,7 +154,7 @@ export function parseSav(file: ArrayBuffer) {
         throw new Error(tx('SAV 测量尺度记录异常', 'Invalid SAV measurement level'))
       for (let i = start; i < start + length; i += 12) {
         const value = view.getInt32(i, true)
-        scales.push([undefined, '称名', '等级', '标度'][value])
+        scales.push(levels[value])
       }
     } else if (type === 13) {
       for (const item of text(start, length).split('\t')) {
@@ -143,7 +170,7 @@ export function parseSav(file: ArrayBuffer) {
     else throw new Error(tx('不支持的 SAV 字典记录', 'Unsupported SAV dictionary record'))
   }
   take(4)
-  const fields: Field[] = columns.map(({ key, label, values, codes, range }, i) => ({
+  const fields: SheetField[] = columns.map(({ key, label, values, codes, range }, i) => ({
     name: (names.get(key) || key).trim(),
     label,
     scale: scales[i],
@@ -202,5 +229,5 @@ export function parseSav(file: ArrayBuffer) {
     }
     rows.push(Object.fromEntries(entries))
   }
-  return { fields, rows }
+  return { ...finishSheet(rows, options), fields }
 }

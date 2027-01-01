@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 
+import { readXls } from 'psychpen/sheet'
 import { expect, it } from 'vite-plus/test'
-
-import { parseXls } from '../src/lib/sheet/xls'
 
 function words(...values: number[]) {
   const data = Buffer.alloc(values.length * 2)
@@ -48,7 +47,7 @@ it('XLS 字符串跨记录切换编码，保留稀疏列、带符号的 RK 数�
   const numbers = Buffer.alloc(12)
   numbers.writeInt32LE((-125 << 2) | 3, 2)
   numbers.writeInt32LE(0x40040000, 8)
-  const rows = parseXls(
+  const { rows } = readXls(
     biff(
       0x0600,
       [sst, tail],
@@ -62,7 +61,7 @@ it('XLS 字符串跨记录切换编码，保留稀疏列、带符号的 RK 数�
       ],
     ),
   )
-  expect(rows).toEqual([{ A分数: -1.25, B: 2.5, C: false, D: '文本' }, { B: 0 }])
+  expect(rows).toEqual([{ A分数: -1.25, B: 2.5, C: 0, D: '文本' }, { B: 0 }])
 })
 
 it('Excel 5 的文本按工作簿代码页解码', () => {
@@ -70,22 +69,27 @@ it('Excel 5 的文本按工作簿代码页解码', () => {
     0x0500,
     [record(0x0042, words(936))],
     [
-      record(0x0204, words(0, 0, 0, 2), Buffer.from([0xb7, 0xd6])),
-      record(0x0204, words(1, 0, 0, 1), Buffer.from('A')),
+      record(0x0204, words(0, 0, 0, 2), Buffer.from('id')),
+      record(0x0204, words(0, 1, 0, 2), Buffer.from([0xb7, 0xd6])),
+      record(0x0204, words(1, 1, 0, 1), Buffer.from('A')),
     ],
   )
-  expect(parseXls(file)).toEqual([{ 分: 'A' }])
+  const { rows, cols } = readXls(file)
+  expect(cols).toEqual([{ name: 'id' }, { name: '分' }])
+  expect(rows).toEqual([{ 分: 'A' }])
 })
 
 it('拒绝加密、截断、缺少字符串或扇区链成环的 XLS', () => {
-  expect(() => parseXls(biff(0x0600, [record(0x002f)], []))).toThrow('密码')
-  const file = Uint8Array.from(readFileSync('tests/fixtures/sample.xls'))
-  expect(() => parseXls(file.buffer.slice(0, -128))).toThrow('XLS')
+  expect(() => readXls(biff(0x0600, [record(0x002f)], []))).toThrow('密码')
+  const file = Uint8Array.from(
+    readFileSync(new URL('../../../tests/fixtures/sample.xls', import.meta.url)),
+  )
+  expect(() => readXls(file.buffer.slice(0, -128))).toThrow('XLS')
   const broken = biff(0x0600, [record(0x00fc, words(1, 0, 1, 0, 6), Buffer.from([0, 65]))], [])
-  expect(() => parseXls(broken)).toThrow('XLS')
+  expect(() => readXls(broken)).toThrow('XLS')
   const view = new DataView(file.buffer)
   const fat = (view.getUint32(76, true) + 1) * 512
   const directory = view.getUint32(48, true)
   view.setUint32(fat + directory * 4, directory, true)
-  expect(() => parseXls(file.buffer)).toThrow('XLS')
+  expect(() => readXls(file.buffer)).toThrow('XLS')
 })

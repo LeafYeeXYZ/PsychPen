@@ -1,4 +1,5 @@
-import { tx } from '../locale'
+import { tx } from '../../locale.ts'
+import { Decoder } from './encoding.ts'
 
 export const MAX_VALUES = 2 ** 24
 export const MAX_BYTES = 256 * 1024 * 1024
@@ -11,11 +12,12 @@ export function tooLarge(): never {
   throw new Error(tx('Parquet 数据量过大', 'Parquet data is too large'))
 }
 
-const utf8 = new TextDecoder('utf-8', { fatal: true })
+let utf8: Decoder | undefined
 
 export function text(bytes: unknown) {
   if (!(bytes instanceof Uint8Array)) invalid()
   try {
+    utf8 ??= new Decoder('utf-8', { fatal: true })
     return utf8.decode(bytes)
   } catch {
     invalid()

@@ -1,3 +1,4 @@
+import { openZip } from 'psychpen/zip'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 import { calculate } from '../src/lib/calculates/pipeline'
@@ -10,7 +11,6 @@ import { parameters, validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
-import { openZip } from '../src/lib/zip'
 import type { DataRow, Variable } from '../src/types'
 import { dataset } from './fixtures/datasets'
 import { constrainedPathsCase } from './fixtures/methods'

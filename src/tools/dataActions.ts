@@ -35,13 +35,13 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
         tx(datasets[dataset].label, datasets[dataset].enLabel),
       ),
       async run() {
-        const { rows, large } = await loadRows(dataset, signal)
+        const sheet = await loadRows(dataset, signal)
         signal.throwIfAborted()
         if (useData.getState().data)
           throw new Error(
             tx('已有数据，请勿覆盖', 'Clear the current data before opening a public dataset.'),
           )
-        if (!(await useData.getState().setData(rows, large)))
+        if (!(await useData.getState().setData(sheet)))
           throw new Error(tx('已取消导入数据', 'Data import canceled.'))
         useNav.getState().setMainPage('数据')
       },

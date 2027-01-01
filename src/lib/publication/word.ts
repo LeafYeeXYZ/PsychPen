@@ -1,5 +1,6 @@
+import { createZip } from 'psychpen/zip'
+
 import { tx } from '../locale'
-import { createZip } from '../zip'
 import { wordBlocks, type Grid, type DocumentInput } from './content'
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
