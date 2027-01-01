@@ -14,6 +14,8 @@ Select **Public datasets** and click a row to load one of the [22 datasets](benc
 
 ## Check the import
 
+Drag a column header to move the column. Drag its edge to adjust the width. Exported files keep the original column order.
+
 Check row and column counts before analysis. Look for numbers imported as text and codes such as −99 that might be counted as scores. Define [missing values](variables.md) before calculating scores or fitting models.
 
 ## Save or replace a dataset

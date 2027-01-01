@@ -1,0 +1,106 @@
+.preview-grid {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  color: var(--line);
+  font: 14px var(--font-sans);
+  user-select: none;
+  outline-offset: -2px;
+}
+.grid-track {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+  overflow: clip;
+}
+.grid-window {
+  position: absolute;
+  width: 100%;
+}
+.grid-record,
+.grid-heading {
+  position: relative;
+  box-sizing: border-box;
+  height: 35px;
+  line-height: 34px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.grid-record:hover,
+.grid-heading {
+  background: var(--soft);
+}
+.grid-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 41px;
+  line-height: 40px;
+  font-weight: 700;
+  touch-action: pan-y;
+}
+.preview-grid :is([role='columnheader'], [role='gridcell']) {
+  position: absolute;
+  box-sizing: border-box;
+  top: 0;
+  height: 100%;
+  padding-inline: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.preview-grid [role='gridcell'] {
+  border-right: 1px solid var(--rule);
+}
+.preview-grid [data-fixed='true'] {
+  position: sticky;
+  z-index: 1;
+  background: inherit;
+  border-right: 1px solid var(--rule);
+}
+.preview-grid:focus [data-active='true'] {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.grid-heading [role='columnheader']:not([data-fixed='true']) {
+  cursor: grab;
+}
+.grid-handle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 12px;
+  touch-action: none;
+  cursor: col-resize;
+}
+.grid-handle::before {
+  content: '';
+  position: absolute;
+  inset: 35% 1px 35% auto;
+  width: 2px;
+  background: var(--rule);
+}
+.grid-handle:hover::before {
+  background: var(--accent);
+}
+.grid-marker {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 3px;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: var(--accent);
+  pointer-events: none;
+}
+.grid-empty {
+  position: sticky;
+  height: 0;
+  bottom: 50%;
+  left: 0;
+  text-align: center;
+}

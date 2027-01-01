@@ -45,8 +45,6 @@
   "dependencies": {
     "@pierre/highlights": "^0.7.0",
     "@pierre/words": "^0.3.0",
-    "ag-grid-community": "^37.0.0",
-    "ag-grid-react": "^37.0.0",
     "dompurify": "^3.5.1",
     "idb-keyval": "^6.3.0",
     "jsep": "^1.6.0",

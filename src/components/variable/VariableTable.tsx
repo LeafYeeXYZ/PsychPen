@@ -1,96 +1,129 @@
-import { AgGridReact } from 'ag-grid-react'
+import { useMemo } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText, useLanguage } from '../../hooks/useLanguage'
 import { fieldText } from '../../lib/study/labels'
 import type { Variable } from '../../types'
-import { gridTheme } from '../data/grid'
+import { Grid } from '../grid/Grid'
+import type { Column } from '../grid/layout'
 
-function summary(col: Variable) {
+function metric(
+  field: 'min' | 'max' | 'mean' | 'q1' | 'q2' | 'q3' | 'std' | 'mode',
+  headerName: string,
+): Column<Variable> {
   return {
-    name: col.name,
-    unique: col.unique,
-    min: col.min?.toFixed(4),
-    max: col.max?.toFixed(4),
-    mean: col.mean?.toFixed(4),
-    q1: col.q1?.toFixed(4),
-    q2: col.q2?.toFixed(4),
-    q3: col.q3?.toFixed(4),
-    std: col.std?.toFixed(4),
-    mode: col.mode?.toFixed(4),
+    field,
+    headerName,
+    minWidth: field === 'mode' ? 150 : 130,
+    value: (col) => col[field]?.toFixed(4),
   }
 }
 
 export function VariableTable() {
   const tr = useText()
-
   const language = useLanguage()
-  const statisticColumns = [
-    { headerName: tr('最小值', 'Minimum'), field: 'min', minWidth: 130, flex: 1 },
-    { headerName: tr('最大值', 'Maximum'), field: 'max', minWidth: 130, flex: 1 },
-    { headerName: tr('均值', 'Mean'), field: 'mean', minWidth: 130, flex: 1 },
-    { headerName: tr('25%分位数', 'Q1'), field: 'q1', minWidth: 130, flex: 1 },
-    { headerName: tr('50%分位数', 'Median'), field: 'q2', minWidth: 130, flex: 1 },
-    { headerName: tr('75%分位数', 'Q3'), field: 'q3', minWidth: 130, flex: 1 },
-    { headerName: tr('标准差', 'SD'), field: 'std', minWidth: 130, flex: 1 },
-    { headerName: tr('众数', 'Mode'), field: 'mode', minWidth: 150, flex: 1 },
-  ] as const
-
   const dataCols = useData((state) => state.dataCols)
-  const derived = dataCols.filter((col) => col.derived)
+  const { original, derived } = useMemo(
+    () => ({
+      original: dataCols.filter((col) => !col.derived),
+      derived: dataCols.filter((col) => col.derived),
+    }),
+    [dataCols],
+  )
+
+  const stats: Column<Variable>[] = [
+    metric('min', tr('最小值', 'Minimum')),
+    metric('max', tr('最大值', 'Maximum')),
+    metric('mean', tr('均值', 'Mean')),
+    metric('q1', tr('25%分位数', 'Q1')),
+    metric('q2', tr('50%分位数', 'Median')),
+    metric('q3', tr('75%分位数', 'Q3')),
+    metric('std', tr('标准差', 'SD')),
+    metric('mode', tr('众数', 'Mode')),
+  ]
+  const distinct: Column<Variable> = {
+    headerName: tr('唯一值数', 'Distinct'),
+    field: 'unique',
+    width: 130,
+    value: (col) => col.unique,
+  }
   return (
     <div className="variable-tables">
-      <AgGridReact
-        theme={gridTheme}
-        rowData={dataCols
-          .filter((col) => !col.derived)
-          .map((col) => ({
-            ...summary(col),
-            type: col.type ? fieldText(col.type, language) : undefined,
-            count: col.count,
-            valid: col.valid,
-            missing: col.missing,
-            missingValues: [
-              col.missingValues?.join(', '),
-              col.missingRange?.join(tr(' 至 ', ' to ')),
-            ]
-              .filter(Boolean)
-              .join(tr('、', ', ')),
-            missingMethod: col.missingMethod
-              ? fieldText(col.missingMethod, language)
-              : tr('删除法', 'Deletion'),
-            missingRefer: col.missingRefer,
-          }))}
-        columnDefs={[
-          { headerName: tr('变量名', 'Variable'), field: 'name', pinned: 'left', width: 185 },
-          { headerName: tr('数据类型', 'Type'), field: 'type', width: 160 },
-          { headerName: tr('样本量', 'Sample size'), field: 'count', width: 130 },
-          { headerName: tr('有效值数(含插值)', 'Valid incl. imputed'), field: 'valid', width: 185 },
+      <Grid
+        label={tr('变量表格', 'Variables')}
+        rows={original}
+        columns={[
+          {
+            headerName: tr('变量名', 'Variable'),
+            field: 'name',
+            pinned: true,
+            width: 185,
+            value: (col) => col.name,
+          },
+          {
+            headerName: tr('数据类型', 'Type'),
+            field: 'type',
+            width: 160,
+            value: (col) => (col.type ? fieldText(col.type, language) : undefined),
+          },
+          {
+            headerName: tr('样本量', 'Sample size'),
+            field: 'count',
+            width: 130,
+            value: (col) => col.count,
+          },
+          {
+            headerName: tr('有效值数(含插值)', 'Valid incl. imputed'),
+            field: 'valid',
+            width: 185,
+            value: (col) => col.valid,
+          },
           {
             headerName: tr('缺失值数(未插值)', 'Missing (original)'),
             field: 'missing',
             width: 185,
+            value: (col) => col.missing,
           },
-          { headerName: tr('唯一值数', 'Distinct'), field: 'unique', width: 130 },
-          { headerName: tr('缺失值定义', 'Missing codes'), field: 'missingValues', width: 180 },
-          { headerName: tr('缺失值插值方法', 'Imputation'), field: 'missingMethod', width: 180 },
-          { headerName: tr('插值的参考变量', 'Reference'), field: 'missingRefer', width: 180 },
-          ...statisticColumns,
+          distinct,
+          {
+            headerName: tr('缺失值定义', 'Missing codes'),
+            field: 'missingValues',
+            width: 180,
+            value: (col) =>
+              [col.missingValues?.join(', '), col.missingRange?.join(tr(' 至 ', ' to '))]
+                .filter(Boolean)
+                .join(tr('、', ', ')),
+          },
+          {
+            headerName: tr('缺失值插值方法', 'Imputation'),
+            field: 'missingMethod',
+            width: 180,
+            value: (col) =>
+              col.missingMethod ? fieldText(col.missingMethod, language) : tr('删除法', 'Deletion'),
+          },
+          {
+            headerName: tr('插值的参考变量', 'Reference'),
+            field: 'missingRefer',
+            width: 180,
+            value: (col) => col.missingRefer,
+          },
+          ...stats,
         ]}
       />
       {derived.length > 0 && (
-        <AgGridReact
-          theme={gridTheme}
-          rowData={derived.map(summary)}
-          columnDefs={[
+        <Grid
+          label={tr('子变量', 'Derived variables')}
+          rows={derived}
+          columns={[
             {
               headerName: tr('子变量', 'Derived variable'),
               field: 'name',
-              pinned: 'left',
+              pinned: true,
               width: 200,
+              value: (col) => col.name,
             },
-            { headerName: tr('唯一值数', 'Distinct'), field: 'unique', width: 130 },
-            ...statisticColumns,
+            distinct,
+            ...stats,
           ]}
         />
       )}

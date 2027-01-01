@@ -756,6 +756,9 @@ async function run(signal: AbortSignal) {
   await checkFigures(signal)
   await fileRoundTrip(signal)
   await largeFile(signal)
+  const { checkGrid } = await import('./grid.browser')
+  await checkGrid()
+  note('百万行、4096 列虚拟表格跳转、固定列和键盘操作通过')
   const items = prepareRows((await fixtureSheet(signal, 'bfi')).rows).data
   const names = Array.from('ACENO').flatMap((key) => [1, 2, 3, 4, 5].map((j) => key + j))
   await checkParallel(numericColumns(items, names), signal)
