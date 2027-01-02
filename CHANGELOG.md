@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.36.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.35.0...v3.36.0) - 2027-01-02
+
+### Added
+
+- Score multiple scales and dimensions together. Set the minimum number of answered items and choose a sum or mean for each score. Save the rules as a reusable template.
+- Create dummy variables with a selectable reference category. Missing values stay blank in every indicator column.
+- Screen responses for repeated patterns, low variability, missing answers, failed attention checks, unusual completion times and possible duplicates.
+- Explore missingness by respondent, variable and pattern, plot the distribution and run Little’s MCAR test.
+- Flag outliers using z-scores, interquartile ranges, median absolute deviations or Mahalanobis distances. Screening and outlier flags retain all rows. Download row-level details for all three checks.
+- Combine descriptive statistics and correlations in one table with optional reliability coefficients. Pairwise deletion shows the sample size for each correlation.
+- Compare multiple outcomes across demographic groups with parametric or rank tests, effect sizes, pairwise comparisons and multiple-testing corrections.
+
+### Changed
+
+- Revising a scale under the same name replaces its dimensions and recalculates subsequent steps. Rename the scale and its dimensions to keep both versions. Recalculating saved scores may change the last decimal places because summation is more precise.
+
 ## [3.35.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.34.0...v3.35.0) - 2027-01-02
 
 ### Added
