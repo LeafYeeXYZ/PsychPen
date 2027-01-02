@@ -22,8 +22,8 @@ Follow the [approval requirements](../../../AGENTS.md) before editing this guide
 
 1. Export the function and types explicitly. Test valid and invalid inputs and the installed package. Verify estimates against independent references and R.
 2. Register a stable ID, bilingual names, aliases, summary, input requirements and instructions. Preserve saved settings. Connect the lazy-loaded form, validation, report and assistant tool.
-3. Add an example in `tests/fixtures/methods.ts`. Map the ID to public functions and benchmarks in `tests/fixtures/methodCoverage.ts` or explain why no public benchmark applies.
-4. Update both [user guides](#user-guides) and JSDoc. Use the same example in both languages to check adding results to a report and exporting it.
+3. Add a fixture in `tests/fixtures/methods.ts`. Use it in both languages to test adding results to a report and exporting it. Map the ID to public functions and benchmarks in `tests/fixtures/methodCoverage.ts` or explain any benchmark exemption.
+4. Update the bilingual [user guides](#user-guides) and JSDoc. Keep test cases in tests and verification evidence in review reports.
 
 ## Numerical accuracy and performance
 
@@ -56,12 +56,12 @@ Follow the [approval requirements](../../../AGENTS.md) before editing this guide
 
 ### User guides
 
-- Write for researchers familiar with basic statistics. Explain what PsychPen does and which choices affect the analysis. Skip obvious controls, textbook definitions and generic advice.
-- Organize the [statistics overview](../content/statistics.md) by research question and group methods by topic. Keep simple methods brief. Give complex models searchable headings for distinct tasks.
-- Cover data layout, sample selection, defaults and interpretation where relevant. Explain calculation conventions, formulas and differences between app and library defaults that affect results. Cite sources for non-obvious choices.
-- End each method with direct links to the corresponding functions in that language’s API reference. For models with several workflows, place each link after the workflow it describes.
-- Match the structure, facts and examples across English and Simplified Chinese. Write naturally in each language and use consistent terminology and notation.
-- Use tables for comparisons, bullets for parallel choices and numbered steps only when order matters. Explain shared rules once and link back to them. Use examples to clarify decisions. Introduce each [assistant prompt](../content/assistant.md#example-requests) with its purpose, then put the prompt in a fenced `markdown` block.
+- Assume basic statistical knowledge. Skip what the interface makes clear, textbook material, derivations and implementation details. During review, cut anything unnecessary for correct use or interpretation.
+- Organize the [statistics overview](../content/statistics.md) by research question and group methods by topic. Prefer a sentence in an existing paragraph over a new section or table. Give distinct tasks in complex models searchable headings.
+- Explain only choices, defaults and conventions that affect use, results or interpretation. Cite non-obvious choices. Explain shared rules once and link to them.
+- End each method or workflow with direct links to its functions in the same language’s API reference.
+- Write naturally in English and Simplified Chinese. Match structure, facts, terminology, notation and any examples across languages.
+- Use examples only when a brief explanation leaves a choice ambiguous. State the purpose of each [assistant prompt](../content/assistant.md#example-requests) before its fenced `markdown` block. Use tables for comparisons, bullets for parallel choices and numbered steps only when order matters.
 - Keep performance and numerical accuracy separate. Lead with the overall finding and representative figures. Distinguish accuracy against independent references from agreement with R. Keep test conditions, sources and reproduction instructions available, collapse long tables and leave maintenance steps in [Benchmark updates](#benchmark-updates).
 
 ### API reference
