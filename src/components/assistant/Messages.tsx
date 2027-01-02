@@ -48,7 +48,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
     if (pending || last?.role === 'user') scrollToEnd()
   }, [last, pending, scrollToEnd])
 
-  // Late layout of report frames and equations can push the confirmation button off screen.
+  // Late layout of reports and equations can push the confirmation button off screen.
   const followEnd = useEffectEvent(() => {
     if (atEnd) scrollToEnd()
   })
@@ -128,9 +128,7 @@ export function Messages({ messages, status, loading, onUndo, pending, close }: 
                   {report && display.reportNumber && <span> · R{display.reportNumber}</span>}
                 </div>
                 {report ? (
-                  <div className="agent-report">
-                    <Result result={text} fitHeight />
-                  </div>
+                  <Result result={text} />
                 ) : result && !utility ? (
                   <div className="agent-tool bd grid gap-2">
                     {display?.preview && <ActionPreview preview={display.preview} />}

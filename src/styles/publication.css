@@ -105,56 +105,101 @@
 .book-preview h3 {
   margin-bottom: 0.7rem;
 }
-.book-text :is(h1, h2, h3, h4, h5, h6) {
-  font-size: 0.92rem;
-  font-weight: 600;
-  margin: 1rem 0 0.45rem;
-}
-.book-text :is(p, ul, ol) {
-  margin: 0.55rem 0;
-}
-.book-note,
-.book-text :is(blockquote, li) {
+.book-note {
+  margin-top: 0.4rem;
   color: var(--muted);
   font-size: 0.8125rem;
 }
-.book-note {
-  margin-top: 0.4rem;
-}
-.book-text svg {
-  display: inline;
-  vertical-align: middle;
-  overflow: visible;
-}
-.book-text svg.math-block {
-  display: block;
-  margin: 1em auto;
-}
-.book-text .table-container {
+.report-body > .report-text,
+.sheet-dialog > .report-text {
+  flex: 1;
   overflow: auto;
-  margin: 0.75rem 0;
+  padding-inline-end: 0.375rem;
 }
-.book-text table {
-  margin: auto;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  border-block: 2px solid;
+.report-body > .report-text {
+  width: 100%;
 }
-.book-text :is(th, td) {
-  padding: 0.24rem 0.55rem;
+.sheet-dialog > .report-text {
+  padding: 0.65rem;
 }
-.book-text th {
-  border-bottom: 1px solid;
-  font-weight: 600;
+:is(.report-figure, .book-preview) .paper-figure > svg {
+  font-family: var(--font-sans);
 }
-.book-text tr > :first-child:not(:only-child) {
-  position: sticky;
-  inset-inline-start: 0;
-  min-width: 4rem;
-  max-width: clamp(5rem, 28vw, 12rem);
-  white-space: normal;
-  background: var(--surface);
+.report-text {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.75;
+
+  :is(h1, h2) {
+    font-size: 1.125rem;
+    margin: 0.25rem 0 0.7rem;
+    line-height: 1.45;
+  }
+  :is(h3, h4, h5, h6) {
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin: 1rem 0 0.45rem;
+  }
+  :is(p, ul, ol) {
+    margin: 0.55rem 0;
+  }
+  :is(blockquote, li) {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  :is(code, pre) {
+    font-family: inherit;
+  }
+  svg {
+    display: inline;
+    vertical-align: middle;
+    overflow: visible;
+  }
+  svg.math-block {
+    display: block;
+    margin: 1em auto;
+  }
+  .table-container {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    margin: 0.75rem 0;
+    outline-offset: -2px;
+  }
+  table {
+    margin: auto;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    border-block: 2px solid;
+  }
+  :is(th, td) {
+    padding: 0.24rem 0.55rem;
+  }
+  th {
+    border-bottom: 1px solid;
+    font-weight: 600;
+  }
+  tr > :first-child:not(:only-child) {
+    position: sticky;
+    inset-inline-start: 0;
+    min-width: 4rem;
+    max-width: clamp(5rem, 29cqi, 12rem);
+    white-space: normal;
+    background: var(--surface);
+  }
+  .table-container[tabindex] tr > :first-child:not(:only-child) {
+    box-shadow: 1px 0 color-mix(in srgb, currentColor 21%, transparent);
+  }
+  .cited-row {
+    --surface: var(--soft);
+    background: var(--surface);
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+  .significant {
+    color: var(--danger);
+  }
 }
 .book-notice {
   padding: 0.5rem 1.25rem;

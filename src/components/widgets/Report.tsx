@@ -381,9 +381,7 @@ export function Report({ chartControls }: { chartControls?: ReactNode } = {}) {
             </ChartPanel>
           </Suspense>
         ) : report ? (
-          <div className="min-h-0 w-full flex-1">
-            <Result result={report} />
-          </div>
+          <Result result={report} />
         ) : typeof notice === 'object' ? (
           <Elapsed {...notice} />
         ) : (

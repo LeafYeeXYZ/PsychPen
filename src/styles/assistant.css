@@ -200,17 +200,14 @@
   align-items: center;
   gap: 0.4rem;
 }
-.agent-report,
-.agent-tool {
+.agent-entry > .report-text {
   width: 100%;
-  min-width: 0;
-}
-.agent-report {
-  min-height: 9rem;
-  height: 18rem;
+  overflow: auto;
   max-height: min(44dvh, 32rem);
 }
 .agent-tool {
+  width: 100%;
+  min-width: 0;
   padding: 0.8rem;
   background: var(--soft);
 }

@@ -29,8 +29,6 @@ export function useResultView(busy: boolean, hasResult: boolean) {
   useEffect(() => {
     const node = ref.current
     if (!expanded || !node) return
-    const controller = new AbortController()
-    const { signal } = controller
     function exit(e: KeyboardEvent) {
       if (
         e.key === 'Escape' &&
@@ -42,20 +40,8 @@ export function useResultView(busy: boolean, hasResult: boolean) {
         node?.querySelector<HTMLButtonElement>('.expand-result')?.focus({ preventScroll: true })
       }
     }
-    function watch(frame: Element | null) {
-      if (frame instanceof HTMLIFrameElement && frame.closest('.report-body'))
-        frame.contentDocument?.addEventListener('keydown', exit, { signal })
-    }
-    watch(node.querySelector('.report-body iframe'))
-    node.addEventListener(
-      'load',
-      (e) => {
-        if (e.target instanceof HTMLIFrameElement) watch(e.target)
-      },
-      { capture: true, signal },
-    )
-    window.addEventListener('keydown', exit, { signal })
-    return () => controller.abort()
+    window.addEventListener('keydown', exit)
+    return () => window.removeEventListener('keydown', exit)
   }, [expanded])
   return { ref, expanded, toggle: () => expand(!expanded) }
 }

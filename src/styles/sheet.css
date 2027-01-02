@@ -94,11 +94,6 @@
   cursor: pointer;
   flex-shrink: 0;
 }
-.sheet-result {
-  min-height: 0;
-  flex: 1;
-  padding: 0 0.65rem;
-}
 .sheet-dialog .action-button {
   font-size: 0.82rem;
   padding-inline: 0.65rem;

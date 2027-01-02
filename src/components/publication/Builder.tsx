@@ -5,7 +5,6 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { useData } from '../../hooks/useData'
 import { useLanguage, useText } from '../../hooks/useLanguage'
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../hooks/useNav'
-import { renderMarkdown } from '../../lib/markdown'
 import { menuName } from '../../lib/menu'
 import { reportTitle, sections, type Section } from '../../lib/publication/book'
 import { reportFigure } from '../../lib/publication/chart'
@@ -16,6 +15,7 @@ import { ConfirmAction } from '../controls/Overlays'
 import { errorMessage } from '../study/shared'
 import { Activity } from '../widgets/Activity'
 import { FigureView } from '../widgets/FigureView'
+import { Result } from '../widgets/Result'
 import { SheetDialog } from '../widgets/SheetDialog'
 
 function PreviewError({ error }: { error: unknown }) {
@@ -26,12 +26,7 @@ function Preview({ section }: { section: Section }) {
   const id = useId()
   const body = useMemo(() => {
     if (section.kind === 'markdown')
-      return (
-        <div
-          className="book-text"
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(section.markdown) }}
-        />
-      )
+      return <Result result={section.markdown} title={section.caption} />
     const figure = section.kind === 'chart' ? reportFigure(section.chart) : section.figure
     return <FigureView id={id} figure={figure} table={false} />
   }, [section, id])

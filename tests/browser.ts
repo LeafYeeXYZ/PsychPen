@@ -333,6 +333,8 @@ function checkReport() {
       '',
       '<img src="/ignored"><svg></svg><form></form><script>ignored</script>',
       '<a onclick="ignored" style="display:none">文本</a>',
+      '',
+      '[变量名](https://example.org/)',
     ].join('\n'),
   )
   const template = document.createElement('template')
@@ -347,14 +349,15 @@ function checkReport() {
     '报告表格或统计符号缺失',
   )
   check(
-    !body.querySelector('img,svg,form,script,[onclick],[style],[src]'),
+    body.textContent?.includes('变量名') &&
+      !body.querySelector('a,img,svg,form,script,iframe,[onclick],[style],[src],[href]'),
     '报告中保留了外部资源或主动内容',
   )
   template.innerHTML = renderMarkdown('效应量 $d$\n\n$$\nd = \\frac{a}{b}\n$$')
   check(
     body.querySelector('p svg[aria-label="d"] text') &&
       body.querySelector('svg.math-block[viewBox] rect') &&
-      !body.querySelector('[style], [src], [href]'),
+      !body.querySelector('[style], [src], [href], [font-family]'),
     '报告公式、分数线或无障碍标签缺失',
   )
   note('报告排版和内容过滤通过')
