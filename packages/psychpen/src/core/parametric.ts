@@ -80,7 +80,7 @@ function standardError(x: number[], sigma: number) {
   return sigma / Math.sqrt(x.length)
 }
 
-function inferZ(
+export function inferZ(
   estimate: number,
   remainder: number,
   se: number,
@@ -188,7 +188,7 @@ function sampleVariance(x: number[]) {
 }
 
 // Inverting the lower tail directly preserves small probabilities lost in 1 − tail.
-function lowerCritical(tail: number, df: number) {
+export function lowerCritical(tail: number, df: number) {
   if (tail >= 0.001) return p2c(1 - tail, df)
   return positiveQuantile(df, (q) => regularizedGamma(df / 2, q / 2, 'lower') < tail)
 }

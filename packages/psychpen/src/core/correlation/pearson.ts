@@ -74,7 +74,7 @@ function coefficient(a: Cached, b: Cached, cross?: number) {
   )
 }
 
-function inference(value: number, n: number, alpha: number) {
+export function inference(value: number, n: number, alpha: number) {
   if (!Number.isFinite(value))
     throw new Error(
       tx('变量缺少变异，无法计算相关系数', 'Correlation requires variation in both variables'),

@@ -7,6 +7,13 @@
  */
 
 export {
+  summaryAnalysis,
+  type SummaryInput,
+  type SummaryResult,
+  type SummarySample,
+  type SummaryZSample,
+} from './summary.ts'
+export {
   oneSampleZTest,
   independentZTest,
   varianceTest,

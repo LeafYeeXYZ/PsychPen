@@ -166,6 +166,11 @@ export {
   type Factors,
 } from './sem.ts'
 export {
+  summaryAnalysis,
+  type SummaryInput,
+  type SummaryResult,
+  type SummarySample,
+  type SummaryZSample,
   oneSampleZTest,
   independentZTest,
   varianceTest,
