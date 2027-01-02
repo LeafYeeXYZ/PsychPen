@@ -11,6 +11,20 @@ type Coverage = [
 // The library-only bootstrap callback has no fixed estimator for a public benchmark.
 // See packages/psychpen/tests/precision/bootstrap.py for fixed-draw checks.
 
+export const calculationCoverage = {
+  SUMMARY: [
+    { reason: 'Inputs are sufficient statistics without a row-level dataset.' },
+    'summaryAnalysis',
+  ],
+  EFFECTS: [
+    {
+      reason:
+        'Fixed effects and degrees of freedom allow direct checks of interval coverage equations.',
+    },
+    'effectSize',
+  ],
+} satisfies Record<string, Coverage>
+
 // Use saved method IDs so a display-name change cannot silently drop coverage.
 export const methodCoverage: Record<Method, Coverage> = {
   DESCRIPTION: [['Describe', 'Extended'], 'describe', 'extendedDescriptives'],

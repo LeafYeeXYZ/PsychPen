@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 
+import { showCalculation, useAnalysisState } from '../src/hooks/useAnalysisState'
 import { useData } from '../src/hooks/useData'
+import { TOOLS_VIEW_SUB_PAGES_LABELS as tools } from '../src/hooks/useNav'
 import type { Entry, SavedPlot } from '../src/lib/records/report'
 import { restore } from '../src/lib/records/storage'
 
@@ -52,6 +54,36 @@ beforeEach(async () => {
 })
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('无数据时保留计算结果草稿，导入数据前仍确认未导出的更改', async () => {
+  await state().setData(null)
+  showCalculation(tools.SUMMARY, {}, { report: '## t\n\nt = 2.5' })
+  const { calculation } = useAnalysisState.getState()
+  if (!calculation) throw new Error('没有计算结果')
+  expect(calculation.study).toBeNull()
+  state().setReport([calculation])
+  expect(await restore()).toMatchObject({
+    data: null,
+    study: null,
+    report: [calculation],
+    reportDirty: true,
+  })
+  const confirm = vi.fn().mockReturnValue(false)
+  vi.stubGlobal('window', { confirm })
+  expect(await state().setData(rows)).toBe(false)
+  state().markExported()
+  expect((await restore()).reportDirty).toBe(false)
+  expect(await state().setData(rows)).toBe(true)
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(state().report).toEqual([])
+  expect(() => state().setReport([calculation])).toThrow()
+  showCalculation(tools.EFFECTS, {}, { report: '## d\n\nd = 0.5' })
+  const next = useAnalysisState.getState().calculation
+  if (!next) throw new Error('没有计算结果')
+  const report = [analysis(), next, plot()]
+  state().setReport(report)
+  expect((await restore()).report).toEqual(report)
+})
 
 it('保留统计与绘图的加入顺序，筛选、变量修改和刷新都不改变快照', async () => {
   const report = [analysis(), plot(), analysis(2)]

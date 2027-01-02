@@ -2,7 +2,7 @@ import { CircleAlert, CircleStop, FileChartColumn, ChartSpline } from 'lucide-re
 import { use, type ReactNode } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
-import { WorkspaceNav } from '../../hooks/useNav'
+import { TOOLS_VIEW_SUB_PAGES_LABELS as tools, WorkspaceNav } from '../../hooks/useNav'
 import { menuName } from '../../lib/menu'
 import { uiText } from '../../lib/uiText'
 import { methodDetails } from '../views/methodCatalog'
@@ -33,10 +33,26 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
   const {
     activeMainPage: page,
     activePlotsViewSubPage,
+    activeToolsViewSubPage,
     activeStatisticsViewSubPage,
   } = use(WorkspaceNav)
   const method = plot ? activePlotsViewSubPage : activeStatisticsViewSubPage
-  const power = page === '工具'
+  const tool = page === '工具'
+  const hint =
+    activeToolsViewSubPage === tools.SUMMARY
+      ? tr(
+          '用样本量、均值等汇总数据进行检验或估计区间',
+          'Run tests or estimate intervals from summary statistics',
+        )
+      : activeToolsViewSubPage === tools.EFFECTS
+        ? tr(
+            '估计效应量及其置信区间，或换算效应量',
+            'Estimate effect sizes and confidence intervals or convert between measures',
+          )
+        : tr(
+            '估算所需样本量、检验力或最小可检出效应',
+            'Estimate sample size, power or the minimum detectable effect',
+          )
   const cancelled =
     notice === '已取消计算' ||
     notice === '已取消绘图' ||
@@ -65,7 +81,7 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
               : tr('未能完成计算', 'Analysis failed')
           : plot
             ? tr('图表预览', 'Plot preview')
-            : power
+            : tool
               ? tr('计算结果', 'Result')
               : menuName(method)}
       </h2>
@@ -74,11 +90,8 @@ export function ResultHint({ plot = false, notice }: { plot?: boolean; notice?: 
           ? cancelled
             ? tr('参数已保留，可调整后重试', 'Adjust the settings and try again')
             : uiText(notice)
-          : power
-            ? tr(
-                '估算所需样本量、检验力或最小可检出效应',
-                'Estimate sample size, power or the minimum detectable effect',
-              )
+          : tool
+            ? hint
             : tr(methodDetails[method].summary, methodDetails[method].enSummary)}
       </p>
     </div>

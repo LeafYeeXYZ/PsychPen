@@ -2,6 +2,29 @@
 
 All tools work without an imported dataset.
 
+## Summary data analysis
+
+Use sample sizes and summary statistics for t-tests, Z-tests, one-way ANOVA or Pearson correlation. You can also estimate confidence intervals for a mean, a difference between independent means, a variance, an SD or a proportion.
+
+- Paired t-tests use the number of complete pairs, the mean difference and the SD of the differences. Alternatively, supply both measurement SDs and their correlation in place of the difference SD.
+- Z-tests require known population SDs.
+- Intervals for differences between independent means use Welch’s method by default.
+- Variance and SD intervals assume normality. Proportions use a [Wilson interval](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm) without continuity correction.
+
+[API · `summaryAnalysis`](https://psychpen.leaf.place/docs/api/functions/psychpen.summaryAnalysis/)
+
+## Effect size calculator
+
+Estimate effect sizes and confidence intervals from means and SDs, F statistics or Pearson correlations.
+
+- Paired d<sub>z</sub> uses the SD of the differences, independent-groups d uses the pooled SD and Glass’s Δ uses the SD of control group B. Differences are A − B.
+- Intervals for fixed between-subjects effects and regression use the [noncentral F distribution](https://doi.org/10.1037/1082-989X.9.2.164). For incremental f², use the F for change at that step.
+- Conversions give point estimates only. Converting between d and a point-biserial correlation requires both group sizes, with A coded 1 and B coded 0.
+
+**Use for power analysis** transfers the magnitude of a compatible effect to [Power and sample size](#power-and-sample-size).
+
+[API · `effectSize`](https://psychpen.leaf.place/docs/api/functions/effects.effectSize/)
+
 ## Power and sample size
 
 - **A priori analysis** gives the smallest integer sample size that achieves the target power at the assumed effect size. It also adjusts recruitment for expected attrition.

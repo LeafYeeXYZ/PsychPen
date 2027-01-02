@@ -10,6 +10,11 @@ const calm = ['calm', 'relaxed', 'at.ease']
 const path = { x: 'Speed', m: 'Attention', y: 'Visual' }
 const bootstrap = { B: 1000, seed: 2026 }
 
+export const calculationCases = {
+  SUMMARY: { method: 'pairedT', n: 25, meanDiff: 2, sdDiff: 4 },
+  EFFECTS: { kind: 'paired', n: 25, difference: 2, sd: 4 },
+} as const
+
 const factors = { A: ['x1', 'x2', 'x3'], B: ['x4', 'x5', 'x6'], C: ['x7', 'x8', 'x9'] }
 export const measurementCases = {
   sample: 'HS1939',

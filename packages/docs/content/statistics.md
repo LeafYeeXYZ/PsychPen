@@ -1,6 +1,6 @@
 # Statistics
 
-Choose a category in **Statistics** or press `/` to search by method, abbreviation or design, such as paired samples, hierarchical regression or `CFA`. [Power and sample size](tools.md#power-and-sample-size) is available under **Tools**.
+Choose a category in **Statistics** or press `/` to search by method, abbreviation or design, such as paired samples, hierarchical regression or `CFA`. Find [summary data analysis](tools.md#summary-data-analysis), the [effect size calculator](tools.md#effect-size-calculator) and [power and sample size](tools.md#power-and-sample-size) in **Tools**.
 
 ## Choosing a method
 

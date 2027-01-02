@@ -71,6 +71,8 @@ export const PLOTS_SUB_PAGES_MAP: Record<string, PLOTS_SUB_PAGES_LABELS[]> = {
 }
 
 export const TOOLS_VIEW_SUB_PAGES_LABELS = {
+  SUMMARY: '汇总数据分析',
+  EFFECTS: '效应量计算器',
   POWER: '检验力与样本量',
   NORMAL_DISTRIBUTION: '正态分布动态演示',
   T_DISTRIBUTION: 'T分布动态演示',

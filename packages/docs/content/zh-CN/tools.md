@@ -2,6 +2,29 @@
 
 以下工具均可在未导入数据时使用。
 
+## 汇总数据分析
+
+用样本量和汇总统计量做 t 检验、Z 检验、单因素方差分析或 Pearson 相关检验，也可单独计算均值、独立组均值差、方差、标准差或比例的置信区间。
+
+- 配对 t 检验用完整配对数、差值均值和差值标准差。差值标准差也可由两次测量的标准差和相关系数推算。
+- Z 检验用已知的总体标准差。
+- 独立组均值差区间默认采用 Welch 法。
+- 方差和标准差区间假定总体正态，比例采用不做连续性校正的 [Wilson 区间](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm)。
+
+[API · `summaryAnalysis`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.summaryAnalysis/)
+
+## 效应量计算器
+
+可由均值和标准差、F 统计量或 Pearson 相关系数估计效应量及其置信区间。
+
+- 配对 d<sub>z</sub> 用差值标准差，两独立组的 d 用合并标准差，Glass’s Δ 用对照组 B 的标准差。差值方向为 A − B。
+- 组间固定效应和回归的区间采用[非中心 F 分布](https://doi.org/10.1037/1082-989X.9.2.164)。计算增量 f² 时使用该步的增量 F 值。
+- 效应量换算只给出点估计。d 与点二列相关互转需两组人数，A 编码为 1，B 编码为 0。
+
+转入[检验力与样本量](#检验力与样本量)时，计算器自动取效应量的绝对值。
+
+[API · `effectSize`](https://psychpen.leaf.place/docs/zh-CN/api/functions/effects.effectSize/)
+
 ## 检验力与样本量
 
 - **事前分析**根据假定效应量和目标检验力求最小整数样本量，并按预计流失率计算招募人数。

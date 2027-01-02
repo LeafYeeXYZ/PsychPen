@@ -28,7 +28,7 @@ export function FormPanel({ children }: { children: ReactNode }) {
           {variable
             ? tr('变量处理', 'Variable settings')
             : tools
-              ? tr('规划参数', 'Planning parameters')
+              ? tr('计算参数', 'Calculation settings')
               : page === '绘图'
                 ? tr('绘图设置', 'Plot settings')
                 : tr('分析设置', 'Analysis settings')}

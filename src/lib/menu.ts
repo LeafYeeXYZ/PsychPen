@@ -28,6 +28,8 @@ const pages = {
   '中心化/标准化/离散化': 'Transform variables',
   数据筛选: 'Filter rows',
   生成新变量: 'Compute a variable',
+  汇总数据分析: 'Summary data analysis',
+  效应量计算器: 'Effect size calculator',
   检验力与样本量: 'Power and sample size',
   正态分布动态演示: 'Normal distribution',
   T分布动态演示: 't distribution',

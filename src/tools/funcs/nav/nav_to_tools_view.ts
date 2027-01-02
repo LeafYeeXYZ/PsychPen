@@ -11,6 +11,22 @@ const nav_to_tools_view_type = z.strictObject({
 
 export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, () => string> = new Map([
   [
+    TOOLS_VIEW_SUB_PAGES_LABELS.SUMMARY,
+    () =>
+      tx(
+        '选择检验或区间，填写汇总数据。配对检验需提供差值标准差，或两次测量的标准差和相关系数。',
+        'Choose a test or interval and enter the summaries. Paired tests require the SD of differences or both SDs and their correlation.',
+      ),
+  ],
+  [
+    TOOLS_VIEW_SUB_PAGES_LABELS.EFFECTS,
+    () =>
+      tx(
+        '按研究设计填写汇总数据，计算效应量和区间。换算已有的效应量时，先选择原指标。',
+        'Choose a design and enter summaries for effect sizes and intervals. For conversions, select the original measure.',
+      ),
+  ],
+  [
     TOOLS_VIEW_SUB_PAGES_LABELS.POWER,
     () =>
       tx(

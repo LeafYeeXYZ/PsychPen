@@ -3,6 +3,12 @@ import { lazy, use } from 'react'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, WorkspaceNav } from '../../hooks/useNav'
 
 const pages = {
+  [TOOLS_VIEW_SUB_PAGES_LABELS.SUMMARY]: lazy(() =>
+    import('../tools/Summary').then((m) => ({ default: m.Summary })),
+  ),
+  [TOOLS_VIEW_SUB_PAGES_LABELS.EFFECTS]: lazy(() =>
+    import('../tools/Effects').then((m) => ({ default: m.Effects })),
+  ),
   [TOOLS_VIEW_SUB_PAGES_LABELS.POWER]: lazy(() =>
     import('../tools/Power').then((m) => ({ default: m.Power })),
   ),
