@@ -91,6 +91,7 @@ export {
   studentizedRange,
   type Correction,
 } from './distributions.ts'
+export { effectSize, type EffectSizeOptions, type EffectEstimate } from './effects.ts'
 export { efa, omegaTotal, tuckerCongruence, type EFAOptions } from './factors.ts'
 export { logisticRegression, roc, type LogisticOptions } from './logistic.ts'
 export {

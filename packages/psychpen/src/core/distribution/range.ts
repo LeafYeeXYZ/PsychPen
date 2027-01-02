@@ -3,7 +3,7 @@ import { p2t, t2p } from './t.ts'
 import { z2p } from './z.ts'
 
 // Symmetry lets us solve for only the positive Gauss–Legendre nodes for even n.
-function quadrature(n: number) {
+export function quadrature(n: number) {
   const nodes = new Float64Array(n),
     weights = new Float64Array(n)
   for (let i = 1; i <= n / 2; i++) {
@@ -157,8 +157,7 @@ const hermite = [
 // Write the normal range tail as exp(−r²/4) H(r). Absorb the exponential into the
 // chi-square density to obtain P(Q > q) = a^df E[H(q a s)], where df s² ~ χ²(df)
 // and a = (1 + q²/(2df))^(−1/2). Normalizing the weights cancels the gamma constant.
-function mixture(k: number, df: number) {
-  const scaled = normalRange(k)
+export function mixture(k: number, df: number, scaled = normalRange(k), tilted = true) {
   const scales: number[] = [],
     weights: number[] = []
   let total = 0
@@ -176,7 +175,7 @@ function mixture(k: number, df: number) {
     scales.push(Math.exp(u))
     return true
   }
-  if (df === Infinity) return (q: number) => combine((-q * q) / 4, scaled(q))
+  if (df === Infinity) return tilted ? (q: number) => combine((-q * q) / 4, scaled(q)) : scaled
   if (df >= 20000 && k <= 256) {
     for (const [x, w] of hermite) {
       const u = x / Math.sqrt(df)
@@ -197,7 +196,7 @@ function mixture(k: number, df: number) {
     }
   }
   return (q: number) => {
-    const { log, r } = tilt(q, df)
+    const { log, r } = tilted ? tilt(q, df) : { log: 0, r: q }
     if (log < -840) return 0
     let sum = 0
     for (let i = 0; i < scales.length; i++) sum += weights[i] * scaled(r * scales[i])

@@ -73,6 +73,11 @@
       "types": "./dist/distributions.d.ts",
       "default": "./dist/distributions.js"
     },
+    "./effects": {
+      "psychpen-source": "./src/effects.ts",
+      "types": "./dist/effects.d.ts",
+      "default": "./dist/effects.js"
+    },
     "./factors": {
       "psychpen-source": "./src/factors.ts",
       "types": "./dist/factors.d.ts",

@@ -3,20 +3,28 @@ import { betaWeight, betaTail, betaCritical, regularizedGamma } from './utils.ts
 import { z2p } from './z.ts'
 
 // Recur from the Poisson mode in both directions. Relative weights avoid underflow in exp(−u).
-function mixture(a: number, b: number, r: number, u: number, offset: number) {
+export function mixture(
+  a: number,
+  b: number,
+  r: number,
+  u: number,
+  offset: number,
+  lower = false,
+  cutoff = 1e-17,
+) {
   const m = Math.floor(u)
   const shape = a + m
   const w = betaWeight(shape, b, r)
-  const center = betaTail(shape, b, r, w)
+  const center = lower ? betaTail(b, shape, 1 / r, w) : betaTail(shape, b, r, w)
   const x = r / (1 + r)
   let sum = center,
     mass = 1
   let weight = 1,
     tail = center,
-    step = w / shape
+    step = (lower ? -w : w) / shape
   for (let j = m; j > 0; j--) {
     weight *= (j + offset) / u
-    if (weight < 1e-17) break
+    if (weight < cutoff) break
     step *= (a + j) / (x * (a + j - 1 + b))
     tail = Math.max(0, tail - step)
     sum += weight * tail
@@ -24,10 +32,10 @@ function mixture(a: number, b: number, r: number, u: number, offset: number) {
   }
   weight = 1
   tail = center
-  step = w / shape
+  step = (lower ? -w : w) / shape
   for (let j = m; ; j++) {
     weight *= u / (j + 1 + offset)
-    if (weight < 1e-17) break
+    if (weight < cutoff) break
     tail = Math.min(1, tail + step)
     step *= (x * (a + j + b)) / (a + j + 1)
     sum += weight * tail
