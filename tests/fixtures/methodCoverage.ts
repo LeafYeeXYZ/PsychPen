@@ -118,7 +118,7 @@ export const methodCoverage: Record<Method, Coverage> = {
   PARTIAL_CORRELATION: ['Partial', 'partialCorrelation', 'correlationPairs'],
   CORRELATION_DIFFERENCE: ['CompareR', 'compareCorrelations', 'compareDependentCorrelations'],
   ONE_LINEAR_REGRESSION: ['SimpleOLS', 'linearRegression'],
-  MULTI_LINEAR_REGRESSION: ['OLS', 'linearRegression'],
+  MULTI_LINEAR_REGRESSION: [['OLS', 'Stepwise'], 'linearRegression', 'stepwiseRegression'],
   BLOCK_REGRESSION: ['Blocks', 'hierarchicalRegression'],
   LOGISTIC: ['Logistic', 'logisticRegression'],
   ROC: ['ROC', 'roc'],

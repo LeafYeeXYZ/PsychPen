@@ -74,7 +74,7 @@ k 个候选自变量至少需要 k + 2 条完整记录。各方法的区别在�
 
 最终模型报告系数区间、标准化系数、偏相关、半偏相关、容忍度和 VIF。残差图以拟合值为横轴、原始残差为纵轴。时间戳等数值较大的自变量可能在方程中以中心化形式出现，预测时需保留减去均值的运算。
 
-[API · `linearRegression`](https://psychpen.leaf.place/docs/zh-CN/api/functions/regression.linearRegression/)
+[API · `linearRegression`](https://psychpen.leaf.place/docs/zh-CN/api/functions/regression.linearRegression/) · [API · `stepwiseRegression`](https://psychpen.leaf.place/docs/zh-CN/api/functions/regression.stepwiseRegression/)
 
 ### 分块回归
 

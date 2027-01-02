@@ -74,7 +74,7 @@ With k candidate predictors, at least k + 2 complete rows are required. Entry me
 
 The final model includes coefficient intervals, standardized coefficients, partial and semipartial correlations, tolerance and VIF. The residual plot shows raw residuals against fitted values. For predictors with large values, such as timestamps, the equation may center the predictor. Retain the subtraction of its mean when predicting.
 
-[API · `linearRegression`](https://psychpen.leaf.place/docs/api/functions/regression.linearRegression/)
+[API · `linearRegression`](https://psychpen.leaf.place/docs/api/functions/regression.linearRegression/) · [API · `stepwiseRegression`](https://psychpen.leaf.place/docs/api/functions/regression.stepwiseRegression/)
 
 ### Hierarchical regression
 
