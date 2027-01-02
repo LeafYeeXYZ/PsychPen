@@ -24,6 +24,96 @@ import { countTotal, tableTotal } from './validation.ts'
 export { countTotal } from './validation.ts'
 
 /**
+ * Treatment contrasts for a single categorical variable.
+ *
+ * 单个分类变量的参照组虚拟编码。
+ */
+export interface DummyCoding {
+  /**
+   * Category coded zero in every column.
+   *
+   * 在所有列中编码为 0 的参照组。
+   */
+  reference: string
+  /**
+   * Nonmissing counts keyed by category in order of first appearance.
+   *
+   * 各类别的有效频数，按首次出现顺序排列。
+   */
+  counts: Map<string, number>
+  /**
+   * One column per nonreference category in input row order. Membership is 1, other observed categories are 0 and missing values are undefined.
+   *
+   * 每个非参照类别对应一列，保留原行序。属于该类别记为 1，其他有效类别记为 0，缺失记为 undefined。
+   */
+  columns: Map<string, (0 | 1 | undefined)[]>
+}
+
+/**
+ * Create one fewer indicator than the number of observed categories.
+ *
+ * 生成虚拟变量，列数比有效类别数少一。
+ *
+ * @param values - Category labels. Numbers match their string representations. Null, undefined and blank strings are missing.
+ *
+ * 类别标签。数值与其字符串形式视为同一类别。null、undefined 和空白字符串视为缺失。
+ * @param reference - Observed category to omit. Defaults to the first nonmissing category.
+ *
+ * 不单独生成列的参照组，默认为首个非缺失类别。
+ * @returns The reference, category counts and indicator columns in order of first appearance.
+ *
+ * 参照组、各类别频数及按首次出现顺序排列的虚拟变量列。
+ * @throws RangeError for invalid labels, fewer than two categories, an absent reference or more than 5 million output cells.
+ *
+ * 标签无效、有效类别不足两个、参照组不存在或输出超过 500 万个单元格时抛出 RangeError。
+ */
+export function dummyCode(
+  values: readonly (string | number | null | undefined)[],
+  reference?: string | number,
+): DummyCoding {
+  const counts = new Map<string, number>()
+  const labels = Array.from(values, (value) => {
+    if (value == null || (typeof value === 'string' && !value.trim())) return undefined
+    if (typeof value !== 'string' && !Number.isFinite(value))
+      throw new RangeError(
+        tx('类别须为文本或有限数值', 'Categories must be text or finite numbers.'),
+      )
+    const label = String(value)
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+    return label
+  })
+  if (counts.size < 2)
+    throw new RangeError(
+      tx('虚拟编码至少需要两个有效类别', 'Dummy coding requires at least two observed categories.'),
+    )
+  const base = reference === undefined ? counts.keys().next().value : String(reference)
+  if (
+    base === undefined ||
+    !counts.has(base) ||
+    (typeof reference !== 'string' && reference !== undefined && !Number.isFinite(reference))
+  )
+    throw new RangeError(
+      tx('请选择有效类别作为参照组', 'Choose an observed category as the reference.'),
+    )
+  if (values.length * (counts.size - 1) > 5_000_000)
+    throw new RangeError(
+      tx(
+        '虚拟变量超过 500 万个单元格，请减少类别',
+        'Dummy columns exceed 5 million cells. Reduce the number of categories.',
+      ),
+    )
+  const columns: DummyCoding['columns'] = new Map()
+  for (const label of counts.keys()) {
+    if (label === base) continue
+    columns.set(
+      label,
+      labels.map((value) => (value === undefined ? undefined : value === label ? 1 : 0)),
+    )
+  }
+  return { reference: base, counts, columns }
+}
+
+/**
  * Return a `Map` of category counts in order of first appearance.
  *
  * 按类别首次出现的顺序返回各类别的频数表（`Map`）。

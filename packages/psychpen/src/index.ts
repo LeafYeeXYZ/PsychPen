@@ -30,6 +30,8 @@ export {
   type TwoProportionResult,
   binomialTest,
   type BinomialTestResult,
+  dummyCode,
+  type DummyCoding,
   frequencies,
   goodnessOfFit,
   chiSquare,
