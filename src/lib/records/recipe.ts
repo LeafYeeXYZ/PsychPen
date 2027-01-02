@@ -6,6 +6,7 @@ import { tx } from '../locale'
 import { replayExperiment, type ExperimentStep } from '../study/experiment'
 import type { Field } from '../study/fields'
 import { addRandomColumn, randomFrame, type RandomStep } from '../study/randomization'
+import { appendResults, type ResultStep } from '../study/resultColumns'
 import { addScale, reverseFormula, type ScaleRule } from '../study/score'
 import { reshape, type Shape, type LongStep } from '../study/waves'
 import { shortId } from '../utils'
@@ -15,6 +16,7 @@ type ColumnSetting = Pick<
   'name' | 'missingRange' | 'missingValues' | 'missingMethod' | 'missingRefer' | 'subVars' | 'dummy'
 >
 type Step =
+  | ResultStep
   | Shape
   | ExperimentStep
   | RandomStep
@@ -77,7 +79,12 @@ export function configure(recipe: Recipe, cols: Variable[]): Recipe {
 }
 
 export function sourceRows(data: DataRow[], recipe: Recipe) {
-  if (!recipe.steps.some((s) => s.kind === 'score' || s.kind === 'compute' || s.kind === 'random'))
+  if (
+    !recipe.steps.some(
+      (s) =>
+        s.kind === 'score' || s.kind === 'compute' || s.kind === 'random' || s.kind === 'analysis',
+    )
+  )
     return data
   return data.map((row) =>
     Object.fromEntries(
@@ -118,6 +125,10 @@ export function replaySteps(source: DataRow[], recipe: Recipe) {
       inverse = undefined
     } else if (step.kind === 'score') {
       const next = addScale(data, columns, step.rule)
+      data = next.data
+      columns = next.columns
+    } else if (step.kind === 'analysis') {
+      const next = appendResults(data, columns, step)
       data = next.data
       columns = next.columns
     } else if (step.kind === 'random') {

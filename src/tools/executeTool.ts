@@ -265,7 +265,7 @@ export async function executeTool(
   if (tool) {
     if (!rows.length) throw new Error(tx('筛选后没有可用数据', 'No rows left after filtering.'))
     const before = captureWorkspace()
-    const { attachment, ...result } = await tool.execute(raw, {
+    const { attachment, derived, ...result } = await tool.execute(raw, {
       rows,
       cols,
       signal,
@@ -274,7 +274,7 @@ export async function executeTool(
     const detached = before.changed()
     signal.throwIfAborted()
     const analysis = { ...result, entry: analysisEntry(result) }
-    if (!detached) showAnalysis({ ...analysis, attachment })
+    if (!detached) showAnalysis({ ...analysis, attachment, derived })
     return {
       content: analysis.report,
       display: { label, kind: 'report', analysis, revision, detached },

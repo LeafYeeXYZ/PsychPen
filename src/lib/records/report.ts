@@ -17,7 +17,7 @@ export function methodId(name: Method): MethodId {
 function isMethod(key: string): key is MethodId {
   return Object.hasOwn(labels, key)
 }
-export interface Entry extends Omit<AnalysisOutput, 'attachment'> {
+export interface Entry extends Omit<AnalysisOutput, 'attachment' | 'derived'> {
   method: MethodId
   values: object
   id: string
@@ -34,7 +34,7 @@ export type SavedPlot = {
   figure: Figure
 }
 
-export interface SavedCalculation extends Omit<AnalysisOutput, 'attachment'> {
+export interface SavedCalculation extends Omit<AnalysisOutput, 'attachment' | 'derived'> {
   id: string
   study: string | null
   title: string

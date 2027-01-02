@@ -55,6 +55,7 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       report: '',
       chart: undefined,
       attachment: undefined,
+      derived: undefined,
       tables: undefined,
       entry: undefined,
       calculation: undefined,

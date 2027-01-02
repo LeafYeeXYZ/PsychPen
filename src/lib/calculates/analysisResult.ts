@@ -26,6 +26,10 @@ export interface ReportChart {
     intervals?: [number, number][]
   }[]
 }
+export interface DerivedColumn {
+  name: string
+  values: (number | string | undefined)[]
+}
 export interface AnalysisOutput {
   report: string
   tables?: ResultTable[]
@@ -35,6 +39,7 @@ export interface AnalysisOutput {
    *
    * 逐行得分或分类仅用于当前结果，不加入统计报告。
    */
+  derived?: DerivedColumn[]
   attachment?: Blob
 }
 export type AnalysisResult = string | AnalysisOutput

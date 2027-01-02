@@ -1,9 +1,10 @@
 import type { Sheet } from 'psychpen/sheet'
 import { create } from 'zustand'
 
+import type { DerivedColumn } from '../lib/calculates/analysisResult'
 import { tx } from '../lib/locale'
 import type { Study, Recipe } from '../lib/records/recipe'
-import type { ReportItem } from '../lib/records/report'
+import type { Entry, ReportItem } from '../lib/records/report'
 import {
   clearSnapshot,
   empty,
@@ -35,6 +36,7 @@ interface DataState extends Snapshot {
   setData: (source: Record<string, unknown>[] | ImportedSheet | null) => Promise<boolean>
   applyCombination: (sheet: ImportedSheet, revision: number) => Promise<void>
   applyScale: (rule: ScaleRule | ScaleRule[], replace?: boolean) => Promise<void>
+  saveResults: (entry: Entry, columns: DerivedColumn[]) => Promise<string[]>
   applyRandom: (preview: RandomPreview) => Promise<void>
   applyExperiment: (preview: ExperimentPreview, layout: Layout) => Promise<void>
   convert: (shape: Shape) => Promise<void>
@@ -192,6 +194,17 @@ export const useData = create<DataState>()((set, get) => {
       }
       const result = addScales(data, dataCols, rules)
       return save(result.data, result.columns, next)
+    },
+    async saveResults(entry, columns) {
+      const { alignResults, appendResults } = await import('../lib/study/resultColumns')
+      const state = current()
+      const { data, dataCols, recipe, revise } = state
+      if (entry.study !== state.study?.id || entry.revision !== state.study.revision)
+        throw new Error(tx('数据已变更，请重新计算', 'The data changed. Run the analysis again.'))
+      const step = alignResults(state, entry.id, columns)
+      const result = appendResults(data, dataCols, step)
+      await save(result.data, result.columns, revise({ ...recipe, steps: [...recipe.steps, step] }))
+      return step.columns.map((column) => column.name)
     },
     async applyRandom({ step, revision, allocation }) {
       const { addRandomColumn } = await import('../lib/study/randomization')

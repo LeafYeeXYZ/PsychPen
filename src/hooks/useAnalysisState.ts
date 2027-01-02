@@ -32,6 +32,7 @@ function setCurrentResult(result?: AnalysisState) {
     report: result?.report ?? '',
     chart: result?.chart,
     attachment: result?.attachment,
+    derived: result?.derived,
     tables: result?.tables,
     entry: result?.entry,
     calculation: undefined,
@@ -72,7 +73,21 @@ const unsubscribeData = useData.subscribe((next, prev) => {
   if (next.dataset !== prev.dataset) useAnalysisState.setState({ recent: [] })
   if (next.revision !== prev.revision) {
     suspended = undefined
-    setCurrentResult()
+    const current = useAnalysisState.getState()
+    const step = next.study?.recipe.steps.at(-1)
+    // Appending the displayed scores leaves all analysis inputs unchanged.
+    if (
+      step?.kind === 'analysis' &&
+      step !== prev.study?.recipe.steps.at(-1) &&
+      current.entry?.id === step.result &&
+      current.derived &&
+      next.study
+    ) {
+      useAnalysisState.setState({
+        derived: undefined,
+        entry: { ...current.entry, revision: next.study.revision },
+      })
+    } else setCurrentResult()
   }
 })
 
@@ -113,6 +128,7 @@ export function showCalculation(
     tables: output.tables,
     chart: undefined,
     attachment: undefined,
+    derived: undefined,
     entry: undefined,
     calculation: calculationOf(page, output),
     notice: undefined,
@@ -126,6 +142,7 @@ export function showAnalysis({
   report,
   chart,
   attachment,
+  derived,
   tables,
   entry,
 }: Analysis) {
@@ -135,6 +152,7 @@ export function showAnalysis({
     report,
     chart,
     attachment,
+    derived: derived ?? (entry && s.entry?.id === entry.id ? s.derived : undefined),
     tables,
     entry,
     calculation: undefined,
