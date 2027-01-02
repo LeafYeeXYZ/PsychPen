@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.35.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.34.0...v3.35.0) - 2027-01-02
+
+### Added
+
+- Run t-tests, Z-tests, one-way ANOVA and Pearson correlation tests or estimate confidence intervals from summary statistics without importing individual observations.
+- Calculate effect sizes and confidence intervals, convert between measures and use the results for power or sample size analysis.
+- Specify planned or orthogonal contrasts, test polynomial trends or compare groups with a control using Dunnett’s method in one-way ANOVA.
+- Compare two Pearson correlations from the same sample, with or without a shared variable.
+- Save and export tool results without a dataset. Export the report before importing data, which clears the current report.
+
+### Changed
+
+- Correlation matrices show the sample size for each pair. Listwise deletion remains the default. With pairwise deletion, sample sizes can differ across pairs. Heatmaps inherit the selected setting.
+- Reports include effect size intervals for supported t-tests, fixed-effects models and hierarchical regression.
+
 ## [3.34.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.33.0...v3.34.0) - 2027-01-01
 
 ### Breaking changes
