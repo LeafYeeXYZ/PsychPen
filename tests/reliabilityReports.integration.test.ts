@@ -86,11 +86,25 @@ describe('按需运行 Omega', () => {
     expect(result).toContain('| 2 | 3 | 4 | <i>.835</i> | <i>.856</i> |')
     expect(result).toContain('| 10 | 3 | 4 | <i>.944</i> | <i>.951</i> |')
   })
-  it('单组保留组名，转义表格符号并提示因子过多', async () => {
+  it('两题保留 α，省略不可识别的 ω', async () => {
+    const data = [1, 3, 4, 2, 5, 6].map((y, i) => ({ x: i + 1, y }))
+    const report = await homoReliabilityReport(
+      data,
+      { variables: ['x', 'y'], calculateOmega: true },
+      signal,
+    )
+    expect(report).toContain('| - | 2 | 6 | <i>.906</i> |\n')
+    expect(report).toContain('总 ω 至少需要 3 道题')
+    expect(report).not.toContain('| ω |')
+    expect(report).not.toContain('References')
+  })
+  it('单组保留组名，转义表格符号，因子过多时仅报告 α', async () => {
     const data = rows.map((row) => ({ ...row, group: '二班|\n甲' }))
     const report = await homoReliabilityReport(data, { ...omega, manualNFactors: 2 }, signal)
-    expect(report).toContain('| 二班\\| 甲 | 3 | 8 | <i>.942</i> |')
+    expect(report).toContain('| 二班\\| 甲 | 3 | 8 | <i>.942</i> |\n')
     expect(report).toContain('自由度为负')
+    expect(report).not.toContain('| ω |')
+    expect(report).not.toContain('最小残差')
   })
   it.each([0, 1.5, 3, 4, NaN])('拒绝无效因子数 %s', async (manualNFactors) => {
     await expect(homoReliabilityReport(rows, { ...omega, manualNFactors }, signal)).rejects.toThrow(

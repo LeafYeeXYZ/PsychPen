@@ -150,13 +150,11 @@ export function efa(items: number[][], options: EFAOptions = {}) {
  * @param items - At least three item columns in matching participant order. Complete cases must outnumber items.
  *
  * 每题一列，各列被试顺序一致。至少三题，完整作答人数须多于题数。
- * @param factors - Positive integer below the item count. Omit to use the count from `defaultOmega`.
+ * @param factors - Positive integer that leaves nonnegative model degrees of freedom. Omit to use `defaultOmega`.
  *
- * 小于题数的正整数。省略时由 `defaultOmega` 根据题数确定。
+ * 使模型自由度非负的正整数。省略时由 `defaultOmega` 根据题数确定。
  */
 export function omegaTotal(items: number[][], factors?: number) {
   columns(items, 3, items.length + 1)
-  if (factors !== undefined && !Number.isInteger(factors))
-    throw new RangeError(tx('因子数须为整数', 'Expected an integer factor count'))
   return omega(items, factors)
 }

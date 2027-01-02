@@ -346,7 +346,7 @@ export const analysisTools = [
   analysis(
     Funcs.HOMO_RELIABILITY,
     methods.HOMO_RELIABILITY,
-    '默认只计算 Alpha。用户要求 Omega 时才开启。manualNFactors 须小于题目数，单维量表可指定 1。',
+    '默认只计算 α。用户要求总 ω 时至少选 3 题，manualNFactors 须使模型自由度非负，单维量表可指定 1。',
     z.strictObject({
       variables: z.array(column).min(2),
       group: column.optional(),

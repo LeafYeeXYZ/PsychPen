@@ -1,11 +1,11 @@
 /**
- * Return the default factor count for total ω. Use one for up to four items, two for five and three for six or more.
+ * Return the default factor count for total ω. Use one for three or four items, two for five and three for six or more.
  *
- * 返回估计总 ω 时的默认因子数。四题及以下取一个，五题取两个，六题及以上取三个。
+ * 返回估计总 ω 时的默认因子数。三至四题取一个，五题取两个，六题及以上取三个。
  *
- * @param p - Number of items in the scale.
+ * @param p - Number of items in the scale, at least three.
  *
- * 量表题数。
+ * 量表题数，至少三题。
  */
 export function defaultOmega(p: number) {
   return p >= 6 ? 3 : p === 5 ? 2 : 1

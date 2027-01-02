@@ -1,4 +1,4 @@
-import { defaultOmega } from 'psychpen/factors'
+import { defaultOmega, possibleFactors } from 'psychpen/factors'
 import { AlphaReliability, CorrReliability, HalfReliability } from 'psychpen/reliability'
 
 import type { DataRow } from '../../types'
@@ -144,25 +144,25 @@ export async function homoReliabilityReport(
   const alpha = groups.map(({ items }) => new AlphaReliability(items).alpha[0])
   const omega: number[] = []
   const notes: string[] = []
-  if (calculateOmega) {
-    if (
-      manualNFactors != null &&
-      (!Number.isSafeInteger(manualNFactors) ||
-        manualNFactors < 1 ||
-        manualNFactors >= variables.length)
+  const factors = manualNFactors ?? defaultOmega(variables.length)
+  if (
+    calculateOmega &&
+    (!Number.isSafeInteger(factors) || factors < 1 || factors >= variables.length)
+  )
+    throw new Error(
+      tx(
+        'Omega 因子数须为小于题目数的正整数',
+        'For omega, enter a positive integer below the item count.',
+      ),
     )
-      throw new Error(
-        tx(
-          'Omega 因子数须为小于题目数的正整数',
-          'For omega, enter a positive integer below the item count.',
-        ),
-      )
+  const estimateOmega = calculateOmega && possibleFactors(variables.length).includes(factors)
+  if (estimateOmega) {
     const result = await runOmega(
       groups.map(({ items }) => items.map((item) => Float64Array.from(item))),
-      manualNFactors,
+      factors,
       signal,
     )
-    result.forEach(({ value, keys, underidentified }, i) => {
+    result.forEach(({ value, keys }, i) => {
       if (!Number.isFinite(value))
         throw new Error(
           tx(
@@ -175,32 +175,33 @@ export async function homoReliabilityReport(
       if (reversed.length)
         notes.push(
           tx(
-            '{0}计算 ω 时按一般因子方向自动反向{1}，α 仍使用原计分。',
-            '{0}Items reverse-scored for ω to match the general factor: {1}. α uses the original scores.',
+            '{0}计算 ω 时自动反向{1}，α 仍使用原计分。',
+            '{0}Items reverse-scored for ω: {1}. α uses the original scores.',
             group ? tx('{0} 组', 'Group {0}: ', groups[i].label) : '',
             names(reversed),
           ),
         )
-      if (i === 0 && underidentified)
-        notes.push(
-          tx(
-            '模型自由度为负。请减少因子数或增加题目。',
-            'Negative model degrees of freedom. Reduce the number of factors or add items.',
-          ),
-        )
     })
-  }
+  } else if (calculateOmega)
+    notes.push(
+      variables.length < 3
+        ? tx('总 ω 至少需要 3 道题。', 'Total ω requires at least three items.')
+        : tx(
+            '模型自由度为负，无法估计总 ω。请减少因子数或增加题目。',
+            'Total ω is unavailable because the model has negative degrees of freedom. Reduce the number of factors or add items.',
+          ),
+    )
   const table = groups.map(
     ({ label, n }, i) =>
-      `| ${label} | ${variables.length} | ${n} | ${markS(alpha[i])} |${calculateOmega ? ` ${markS(omega[i])} |` : ''}`,
+      `| ${label} | ${variables.length} | ${n} | ${markS(alpha[i])} |${estimateOmega ? ` ${markS(omega[i])} |` : ''}`,
   )
   return `
 ## ${tx('同质性信度', 'Internal consistency')}
 
-${tx('量表题目为{0}。{1}{2}', 'Items: {0}.{1}{2}', names(variables), grouping(group), calculateOmega ? tx('用最小残差法提取 {0} 个因子，计算标准化总 Omega 系数。', ' Standardized total omega uses minimum residual extraction. Factors: {0}.', manualNFactors ?? defaultOmega(variables.length)) : '')}
+${tx('量表题目为{0}。{1}{2}', 'Items: {0}.{1}{2}', names(variables), grouping(group), estimateOmega ? tx('用最小残差法提取 {0} 个因子，计算标准化总 Omega 系数。', ' Standardized total omega uses minimum residual extraction. Factors: {0}.', factors) : '')}
 
-| ${tx('分组', 'Group')} | ${tx('量表题目数', 'Items')} | ${tx('样本量', 'Sample size')} | Cronbach’s α |${calculateOmega ? ' ω |' : ''}
-| :---: | :---: | :---: | :---: |${calculateOmega ? ' :---: |' : ''}
+| ${tx('分组', 'Group')} | ${tx('量表题目数', 'Items')} | ${tx('样本量', 'Sample size')} | Cronbach’s α |${estimateOmega ? ' ω |' : ''}
+| :---: | :---: | :---: | :---: |${estimateOmega ? ' :---: |' : ''}
 ${table.join('\n')}
-${notes.map((note) => '\n> ' + note + '\n').join('')}${calculateOmega ? reference : ''}`
+${notes.map((note) => '\n> ' + note + '\n').join('')}${estimateOmega ? reference : ''}`
 }

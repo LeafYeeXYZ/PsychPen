@@ -1,4 +1,4 @@
-import { efa, possibleFactors } from 'psychpen/factors'
+import { efa, omegaTotal, possibleFactors } from 'psychpen/factors'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { exploratory, omega, type FactorInput } from '../src/core/factors'
@@ -25,8 +25,22 @@ describe('原生因子分析与 Omega', () => {
     expect(fit[0][7] * Math.SQRT2).toBeCloseTo(rms, 14)
   })
   it('允许的因子数满足模型自由度约束', () => {
+    expect(possibleFactors(2)).toEqual([])
     expect(possibleFactors(3)).toEqual([1])
     expect(possibleFactors(6)).toEqual([1, 2, 3])
+  })
+  it('总 ω 拒绝两题和负自由度模型，允许零自由度的单因子模型自动反向', () => {
+    const items = [
+      [1, 2, 3, 4, 5, 6],
+      [1, 3, 4, 2, 5, 6],
+      [6, 5, 3, 4, 2, 1],
+    ]
+    for (const estimate of [omega, omegaTotal]) {
+      expect(() => estimate(items.slice(0, 2))).toThrow(RangeError)
+      expect(() => estimate(items, 2)).toThrow(RangeError)
+      expect(() => estimate(items, 1.5)).toThrow(RangeError)
+      expect(estimate(items)).toMatchObject({ k: 1, keys: [1, 1, -1], underidentified: false })
+    }
   })
   it('批量与单个抽样跨过 MT 状态边界时延续 R 的正态序列', () => {
     // R 4.6: set.seed(2026), rnorm(626)[c(1,311:314,623:626)]

@@ -14,11 +14,11 @@ Analyze one subscale at a time, with at least two items, three complete cases an
 
 ## Internal consistency
 
-Cronbach’s α uses the unstandardized scores of at least two items. Optional standardized total ω uses the item correlation matrix from complete cases.
+Cronbach’s α uses the unstandardized scores of at least two items. Standardized total ω uses the item correlation matrix and requires at least three items and more complete cases than items.
 
-The default number of factors for ω is one for two to four items, two for five items and three for six or more items. For a unidimensional scale, specify one factor. The factor count must be below the item count and leave nonnegative model degrees of freedom.
+The default number of factors for ω is one for three or four items, two for five items and three for six or more items. For a unidimensional scale, specify one factor. Models with negative degrees of freedom yield no ω estimate.
 
-Multifactor models align item signs with general-factor loadings. The report lists automatic reversals, which leave the original responses and α scoring unchanged.
+For total ω, item signs follow the loadings on the single factor or, in multifactor models, the general factor. The report lists automatic reversals, which leave the original responses and α scoring unchanged.
 
 [API · `cronbachAlpha`](https://psychpen.leaf.place/docs/api/functions/reliability.cronbachAlpha/) · [API · `omegaTotal`](https://psychpen.leaf.place/docs/api/functions/factors.omegaTotal/)
 

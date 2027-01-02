@@ -88,8 +88,8 @@ export function HomoReliability() {
           </Watch>
           <p className="field-note">
             {tr(
-              '默认取 3 个因子，5 题取 2 个，4 题及以下取 1 个。单维量表可指定 1 个因子。',
-              'Defaults to 3 factors for 6 or more items, 2 for 5 items and 1 for up to 4 items. For a unidimensional scale, set this to 1.',
+              '总 ω 默认按题数提取因子。3 至 4 题取 1 个，5 题取 2 个，6 题及以上取 3 个。单维量表可指定 1 个。',
+              'Total ω defaults to 1 factor for 3–4 items, 2 for 5 items and 3 for 6 or more. For a unidimensional scale, set this to 1.',
             )}
           </p>
           <ReportActions onCancel={disabled ? cancel : undefined} />

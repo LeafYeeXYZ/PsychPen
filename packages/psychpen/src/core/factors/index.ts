@@ -75,22 +75,29 @@ export interface FactorInput extends FactorExtensions {
 
 /**
  * Estimate total ω by minimum residual factor analysis.
- * A −1 in `keys` marks a reverse-scored item. `underidentified` flags negative model degrees of freedom.
+ * A −1 in `keys` marks a reverse-scored item. Models with negative degrees of freedom are rejected.
  *
  * 用最小残差法提取因子并估计总 ω 系数。
- * `keys` 中的 −1 表示反向计分，`underidentified` 表示模型自由度为负。
+ * `keys` 中的 −1 表示反向计分。模型自由度为负时不估计 ω。
  *
- * @param items - One column per item in matching participant order. Complete cases must outnumber items.
+ * @param items - At least three item columns in matching participant order. Complete cases must outnumber items.
  *
- * 每题一列，各列被试顺序一致。完整作答人数须多于题数。
- * @param factors - Positive integer below the item count. Omit to use the count from `defaultOmega`.
+ * 每题一列，各列被试顺序一致。至少三题，完整作答人数须多于题数。
+ * @param factors - A count returned by `possibleFactors`. Omit to use `defaultOmega`.
  *
- * 小于题数的正整数。省略时由 `defaultOmega` 根据题数确定。
+ * 取 `possibleFactors` 列出的因子数之一。省略时由 `defaultOmega` 根据题数确定。
  */
 export function omega(items: (Float64Array | number[])[], factors?: number) {
-  const k = factors ?? defaultOmega(items.length)
-  if (k < 1 || k >= items.length)
-    throw new Error(tx('Omega 因子数须小于题目数', 'Omega requires fewer factors than items'))
+  const k = factors === undefined ? defaultOmega(items.length) : factors
+  if (!possibleFactors(items.length).includes(k))
+    throw new RangeError(
+      items.length < 3
+        ? tx('总 ω 至少需要 3 道题', 'Total ω requires at least three items')
+        : tx(
+            '请检查因子数，模型自由度不能为负',
+            'Choose a factor count with nonnegative model degrees of freedom',
+          ),
+    )
   if (items.length >= items[0].length)
     throw new Error(
       tx('Omega 完整样本量须大于题目数', 'Omega requires more complete cases than items'),
@@ -109,7 +116,7 @@ export function omega(items: (Float64Array | number[])[], factors?: number) {
         'Check item variance, sample size and number of factors for omega',
       ),
     )
-  return { value, keys, k, underidentified: (items.length - k) ** 2 < items.length + k }
+  return { value, keys, k, underidentified: false }
 }
 
 function scoringKeys(load: Matrix, k: number) {
