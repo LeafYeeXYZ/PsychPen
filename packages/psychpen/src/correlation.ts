@@ -23,6 +23,7 @@ export {
 export { pearsonSample, PearsonCorrTest } from './core/correlation/pearson.ts'
 export { unitResidual } from './core/correlation/partial.ts'
 export { compareDependentCorrelations } from './core/correlation/dependent.ts'
+export type { CorrelationTableOptions, CorrelationTableResult } from './correlationTable.ts'
 
 import { sp } from './core/base.ts'
 import { kendallRanks, kendallSample } from './core/correlation/kendall.ts'
@@ -30,8 +31,13 @@ import { ResidualError, unitResidual } from './core/correlation/partial.ts'
 import { PearsonCorrTest } from './core/correlation/pearson.ts'
 import { t2p, z2p } from './core/distribution/index.ts'
 import { ranks, spearman as ranked } from './core/nonparam/rank.ts'
+import {
+  tableRows,
+  type CorrelationTableOptions,
+  type CorrelationTableResult,
+} from './correlationTable.ts'
 import { tx } from './locale.ts'
-import { checkAlpha, columns, invalidValue } from './validation.ts'
+import { checkAlpha, choice, columns, invalidValue } from './validation.ts'
 
 /**
  * Compute Pearson’s `r` and the two-sided p-value for testing whether the population correlation is zero.
@@ -371,4 +377,49 @@ export function* correlationPairs(
       }
       yield { i, j, n, test: undefined }
     }
+}
+
+/**
+ * Combine means, sample SDs and correlations. For each requested α, use the
+ * variable's descriptive sample and further exclude incomplete item responses.
+ * Item missingness never changes the correlations. Spearman ranks are computed
+ * within each sample, with exact tests for up to nine untied pairs.
+ *
+ * 合并均值、样本标准差和相关系数。估计各变量的 α 时，在该变量的描述统计样本中再排除
+ * 题目缺失的记录。题目缺失不改变相关分析样本。Spearman 在各自样本内编秩，无并列且
+ * 不超过九对时采用精确检验。
+ *
+ * @param data - Two or more aligned numeric columns. Missing values are null, undefined or NaN.
+ *
+ * 至少两列对齐的数值数据。缺失值用 null、undefined 或 NaN 表示。
+ *
+ * @param options - Correlation method, deletion rule and diagonal entries.
+ *
+ * 相关方法、缺失值处理方式及对角线设置。
+ *
+ * @returns Variable summaries and all pairwise coefficients, tests and sample sizes.
+ *
+ * 逐变量摘要及各变量对的相关系数、检验结果和样本量。
+ *
+ * @throws Invalid options, misaligned or infinite values, or undefined α.
+ * Listwise deletion also requires three complete cases and nonconstant variables.
+ * Pairwise deletion leaves individual short or constant pairs untested.
+ *
+ * 设置无效、列长不一致、含无穷值或 α 无法估计时抛出错误。整行删除还要求至少三条
+ * 完整记录且各变量均有变异。成对删除时仅跳过样本不足或含常量的变量对。
+ */
+export function correlationTable(
+  data: (number | null | undefined)[][],
+  options: CorrelationTableOptions = {},
+): CorrelationTableResult {
+  const { method = 'pearson', missing } = options
+  choice(method, ['pearson', 'spearman'])
+  const pairs = Array.from(correlationPairs(data, { method, missing }), ({ i, j, n, test }) => ({
+    i,
+    j,
+    n,
+    r: test?.r,
+    p: test?.p,
+  }))
+  return { rows: tableRows(data, options), pairs }
 }

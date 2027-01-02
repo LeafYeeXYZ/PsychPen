@@ -53,6 +53,9 @@ export {
   compareDependentCorrelations,
   correlationPairs,
   type CorrelationPairOptions,
+  correlationTable,
+  type CorrelationTableOptions,
+  type CorrelationTableResult,
 } from './correlation.ts'
 export {
   bootstrap,
