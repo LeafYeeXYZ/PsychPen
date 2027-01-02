@@ -1,5 +1,7 @@
 # Development
 
+Follow the [approval requirements](../../../AGENTS.md) before editing this guide, `AGENTS.md`, the documentation landing pages or the repository root READMEs.
+
 ## Architecture
 
 - Use the library’s public exports through `psychpen-source`. Forms and assistant tools share report functions. Preserve unrounded table values and reuse plot coordinates and labels across previews, reports and exports.
