@@ -6,7 +6,7 @@ Choose a category in **Statistics** or press `/` to search by method, abbreviati
 
 | Research objective                                                                                        | Methods                                                              |
 | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Summarize distributions, compare proportions or analyze contingency tables                                | [Descriptive statistics and frequencies](statistics/descriptives.md) |
+| Summarize distributions, compare proportions, analyze contingency tables or assess signal detection       | [Descriptive statistics and frequencies](statistics/descriptives.md) |
 | Screen responses, examine missing data and outliers, tabulate correlations or compare demographic groups  | [Questionnaire research](statistics/questionnaires.md)               |
 | Check normality or equal variances, compare means, variances or distributions                             | [Hypothesis tests](statistics/tests.md)                              |
 | Compare groups or occasions, test interactions, adjust for covariates or analyze several outcomes jointly | [Analysis of variance](statistics/anova.md)                          |
@@ -23,7 +23,7 @@ Choose a category in **Statistics** or press `/` to search by method, abbreviati
 
 Analyses use rows retained by the [filter](variables.md#filter-rows). Sample sizes can differ across analyses of the same dataset because each method handles missing observations in the selected columns separately.
 
-Paired tests and repeated-measures ANOVA use wide data with one row per participant and one column per occasion. Longitudinal linear mixed models use long data with one row per visit and a shared participant ID across visits. [Reshape the data](variables.md#reshape-longitudinal-data) in **Variables**.
+Paired tests and repeated-measures ANOVA use wide data with one row per participant and one column per occasion. Longitudinal linear mixed models use long data with one row per visit and a shared participant ID across visits. In **Variables**, [reshape longitudinal data](variables.md#reshape-longitudinal-data) or [summarize trials](variables.md#experiment-data).
 
 ## Results and reproducibility
 

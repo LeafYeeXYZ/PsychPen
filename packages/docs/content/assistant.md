@@ -42,8 +42,8 @@ How far apart are the latent means in units of the Pasteur group’s factor stan
 
 Opening a public dataset, modifying data and downloading files each require confirmation. **Decline and stop** skips the pending action and all remaining steps. Stopping a conversation or editing a request leaves completed changes in place.
 
-- Import personal files or clear the entire dataset manually in **[Data](data.md)**. Clearing the dataset resets the conversation.
-- Preview and confirm field reviews and reshaping in **[Variables](variables.md)**. The assistant can then analyze the resulting columns.
+- Import, merge, append or clear data manually in **[Data](data.md)**. Clearing the dataset resets the conversation.
+- Confirm field reviews, reshaping and trial summaries in **[Variables](variables.md)**. The assistant can preview [trial summaries](variables.md#experiment-data) and fill in the settings for you.
 - Custom exports run in an isolated environment without network access. The code and file name are available for review before confirmation.
 
 ## Results and references

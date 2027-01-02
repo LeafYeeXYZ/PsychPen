@@ -1,6 +1,6 @@
 # Variables
 
-**Filtering takes effect after missing values and transformations are applied.** For example, when a filter retains only the treatment group, z-scores still use the mean and sample standard deviation of the full table.
+Choose a category or press `/` to search. **Filtering follows missing-value handling and transformations.** Standardization always uses the mean and sample standard deviation before filtering.
 
 | Operation                                                                | Data used                                                                                           |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
@@ -61,6 +61,18 @@ A scoring template stores item names and rules in a JSON file (up to 1 MiB) for 
 The first observed category is the default reference. Each other category gets a column with 1 for members and 0 for all other observed categories. The reference group has zeros in every column. Missing values stay blank throughout. Changing the reference replaces the existing dummy columns for that variable.
 
 [API · `dummyCode`](https://psychpen.leaf.place/docs/api/functions/categorical.dummyCode/)
+
+## Experiment data
+
+[Append multiple files](data.md#import-data) first if needed. Summarize filtered trials by participant, condition and block using values before imputation.
+
+With a response outcome column, only correct trials contribute to reaction times. Accuracy, error and omission rates use all nonpractice trials with complete grouping data, regardless of reaction time exclusions. Missing outcomes count as omissions.
+
+Reaction time limits include both endpoints. Optionally exclude outliers once using a sample SD cutoff around the mean for each participant or each condition combination within participant.
+
+The trial review lists reasons for exclusion. The long table has one row per participant and condition combination. The wide table supports [repeated-measures ANOVA](statistics/anova.md#repeated-measures-anova) and condition differences (A − B, blank if either is missing). Applying either table clears filters and variable settings. The report stays available and you can restore the original data.
+
+[API · `aggregateTrials`](https://psychpen.leaf.place/docs/api/functions/psychpen.aggregateTrials/)
 
 ## Reshape longitudinal data
 

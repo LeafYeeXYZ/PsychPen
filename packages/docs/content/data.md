@@ -15,6 +15,12 @@ Use **Import data** or drop a file onto the home page. Column names must be uniq
 
 Blank cells count as missing. Integer strings with leading zeros and numbers with an absolute value above about 900.7 billion remain text. For example, in **Compute a variable**, `:::timestamp::: / 1000` converts a 13-digit timestamp in milliseconds to a numeric value in seconds.
 
+Select or drop several files to **Append rows**. Columns match by name and keep their first definition. Missing columns stay blank. Checking IDs flags missing and duplicate values without dropping rows. Keep the source filename if it identifies the participant or batch.
+
+With a table open, use **Data actions** to append rows or **Merge by ID**. A merge keeps every current row, leaves unmatched fields blank and renames incoming columns that would overwrite existing ones. IDs must match exactly, including leading zeros. Only the incoming table requires unique, nonempty IDs.
+
+Both operations use the full table before filtering. **Restore original data** will return to the combined table. Computed values, scores, random draws, assignments and saved reports stay fixed. Missing-value rules, imputation, transformations and filters run again.
+
 [API · `readSheet`](https://psychpen.leaf.place/docs/api/functions/sheet.readSheet/) · [API · `prepareRows`](https://psychpen.leaf.place/docs/api/functions/sheet.prepareRows/)
 
 ## Public datasets
