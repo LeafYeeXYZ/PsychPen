@@ -25,6 +25,13 @@ Follow the [approval requirements](../../../AGENTS.md) before editing this guide
 3. Add a fixture in `tests/fixtures/methods.ts`. Use it in both languages to test adding results to a report and exporting it. Map the ID to public functions and benchmarks in `tests/fixtures/methodCoverage.ts` or explain any benchmark exemption.
 4. Update the bilingual [user guides](#user-guides) and JSDoc. Keep test cases in tests and verification evidence in review reports.
 
+## Statistical reports
+
+- Use [JARS–Quant](https://apastyle.apa.org/jars/quantitative/) and method-specific guidelines to select results. Report the effective sample, effect estimates and confidence intervals where applicable. For tests, include the statistic, applicable degrees of freedom and _p_ value.
+- Identify the comparison direction, reference levels and missing-data handling where relevant. State which comparisons each adjustment covers and whether intervals are pointwise or simultaneous.
+- Flag unreliable estimates and explain missing results. Never infer a difference between effects from their separate significance tests.
+- Follow [APA 7](https://apastyle.apa.org/instructional-aids/numbers-statistics-guide.pdf) for symbols and numbers. Round only for display. Increase precision when rounding would obscure a sign or threshold. Use _p_ < .001 for smaller values unless the decision requires more precision.
+
 ## Numerical accuracy and performance
 
 - Apply the [published limits](../content/accuracy.md#error-limits) before rounding. Match samples, estimators, scales, factor signs, class labels and resampling indices. Separate differences in statistical definitions from numerical errors.
