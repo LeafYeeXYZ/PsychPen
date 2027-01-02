@@ -46,6 +46,7 @@ export const Funcs = {
   POWER: 'power_analysis',
   CONVERT_STATISTIC: 'convert_statistic',
   DISTRIBUTION_PROBABILITY: 'distribution_probability',
+  SAMPLING_SIMULATION: 'sampling_simulation',
   SHOW_DISTRIBUTION: 'show_distribution',
   DESCRIPTION: 'descriptive_statistics',
   FREQUENCY: 'frequency_goodness_of_fit',

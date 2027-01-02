@@ -319,7 +319,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(103)
+    expect(funcsTools).toHaveLength(104)
     expect(funcsTools.at(-1)).toMatchObject({ name: Funcs.OPEN_PUBLIC_DATASET })
     for (const tool of funcsTools) {
       expect(tool.type).toBe('function')
@@ -537,6 +537,7 @@ describe('助手与软件集成', () => {
       Funcs.EFFECTS,
       Funcs.POWER,
       Funcs.DISTRIBUTION_PROBABILITY,
+      Funcs.SAMPLING_SIMULATION,
       Funcs.CONVERT_STATISTIC,
       Funcs.SHOW_DISTRIBUTION,
       Funcs.NAV_TO_DATA_VIEW,

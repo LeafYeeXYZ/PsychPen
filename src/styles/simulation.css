@@ -1,0 +1,240 @@
+.simulation-parameters .native-select {
+  width: auto;
+}
+.simulation-parameters input {
+  width: 6rem;
+}
+.simulation-metrics,
+.simulation-charts,
+.simulation-coverage {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.simulation-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  text-align: center;
+  gap: 0.5rem 1.5rem;
+  color: var(--muted);
+  padding: 0.7rem 0.5rem;
+  margin-block: 1rem;
+  background: var(--panel);
+  border-block: 1px solid var(--rule);
+}
+.simulation-metrics dd {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.simulation-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-block: 1.25rem 0.5rem;
+}
+.simulation-charts figcaption,
+.simulation-coverage figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+.simulation-charts figcaption {
+  flex-direction: column;
+}
+.simulation-charts figcaption span {
+  color: var(--muted);
+}
+.simulation-histogram {
+  display: flex;
+  position: relative;
+  align-items: flex-end;
+  height: clamp(9rem, 25dvh, 20rem);
+  margin-left: 2.85rem;
+  background: linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 50%;
+  border-left: 1px solid var(--field);
+  border-bottom: 1px solid var(--field);
+}
+.simulation-histogram span {
+  position: absolute;
+  right: calc(100% + 0.25rem);
+  top: 0;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.simulation-histogram span:nth-child(2) {
+  top: 100%;
+}
+.simulation-histogram > div {
+  flex: 1;
+  background: color-mix(in srgb, var(--accent) 80%, var(--surface));
+  border-inline-end: 1px solid var(--surface);
+}
+.simulation-charts figure:first-child .simulation-histogram > div {
+  background: var(--muted);
+}
+.simulation-histogram p,
+.interval-plot p {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: max-content;
+  max-width: 100%;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 0.3rem;
+}
+.simulation-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.simulation-charts .simulation-axis {
+  margin-left: 2.85rem;
+}
+.simulation-axis > :last-child {
+  text-align: right;
+}
+.simulation-coverage {
+  max-width: 58rem;
+}
+.interval-plot {
+  position: relative;
+  height: clamp(17rem, 36dvh, 30rem);
+  margin-inline: 0.4rem;
+  border-bottom: 1px solid var(--field);
+}
+.interval-truth {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 2px solid var(--line);
+  transform: translateX(-50%);
+}
+.interval-hit {
+  color: var(--accent);
+}
+.interval-miss {
+  color: var(--danger);
+}
+.interval-plot > :is(.interval-hit, .interval-miss) {
+  position: absolute;
+  width: 100%;
+}
+.interval-range {
+  position: absolute;
+  border-top: 2px solid currentColor;
+  transform: translateY(-50%);
+}
+.interval-miss .interval-range {
+  border-top-style: dashed;
+}
+.interval-range::before,
+.interval-range::after {
+  content: '';
+  position: absolute;
+  height: 0.45rem;
+  top: -1px;
+  transform: translateY(-50%);
+  border-left: 2px solid currentColor;
+}
+.interval-range::after {
+  right: 0;
+}
+.interval-point {
+  position: absolute;
+  background: currentColor;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.interval-miss .interval-point {
+  border-radius: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.simulation-coverage .sampling-note {
+  margin-top: 0.5rem;
+}
+@container (max-width:62rem) {
+  .simulation-charts {
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 42rem;
+  }
+  .simulation-charts figure:last-child {
+    grid-column: 1 / -1;
+  }
+  .simulation-charts figcaption {
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
+  }
+  .simulation-charts figure:last-child figcaption {
+    flex-direction: row;
+  }
+  .simulation-charts .simulation-axis {
+    font-size: 0.75rem;
+  }
+  .simulation-charts .plot-data[open] table :is(th, td) {
+    padding-inline: 0.4rem;
+  }
+  .simulation-histogram {
+    height: clamp(5rem, 13dvh, 9rem);
+  }
+  .simulation-charts .plot-data {
+    margin-top: 0.25rem;
+  }
+  .simulation-charts summary {
+    padding-block: 0.25rem;
+  }
+}
+@container (max-width:36rem) {
+  .playback-settings.simulation-parameters {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .simulation-parameters input {
+    width: 100%;
+  }
+  .simulation-metrics {
+    gap: 0.35rem 0.75rem;
+    font-size: 0.8125rem;
+    margin-block: 0.75rem;
+  }
+  .simulation-metrics dd {
+    font-size: 1rem;
+  }
+}
+
+@container (max-width:26rem) {
+  .simulation-charts figure:not(:last-child) .simulation-axis > span:nth-child(2) {
+    display: none;
+  }
+  .simulation-charts {
+    margin-block-start: 0.75rem;
+  }
+  .simulation-charts .plot-data summary {
+    font-size: 0.8125rem;
+  }
+  .simulation-charts figure:not(:last-child) .simulation-histogram {
+    height: clamp(4rem, 9dvh, 6rem);
+  }
+  .simulation-charts figure:not(:last-child) .simulation-histogram p {
+    font-size: 0.75rem;
+  }
+}

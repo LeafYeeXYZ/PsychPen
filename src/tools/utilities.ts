@@ -62,6 +62,33 @@ export const exploreDistribution = defineTool(
   }),
 )
 
+export const samplingTool = defineTool(
+  Funcs.SAMPLING_SIMULATION,
+  '抽样与覆盖率演示',
+  '无需数据。clt 为中心极限定理，任选正态、均匀、指数或二项总体。confidence 为区间覆盖率，仅选正态均值（n≥2）或比例。n 为每次样本量，repetitions 为目标次数，samples 立即追加次数并暂停，speed 为每半秒次数，running 控制播放。相同参数和种子 reset 可重放。',
+  z.strictObject({
+    demo: z.enum(['clt', 'confidence']),
+    population: z
+      .discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('normal'), mean: location, std: scale }),
+        z.strictObject({ kind: z.literal('uniform'), min: location, max: location }),
+        z.strictObject({ kind: z.literal('exponential'), rate: scale }),
+        z.strictObject({
+          kind: z.literal('binomial'),
+          trials: z.int().min(1).max(100),
+          p: probability,
+        }),
+        z.strictObject({ kind: z.literal('proportion'), p: probability }),
+      ])
+      .meta({ type: 'object' })
+      .optional(),
+    n: z.int().min(1).max(1000).optional(),
+    confidence: z.number().min(0.01).max(0.9999).optional(),
+    repetitions: z.int().min(1).max(100000).optional(),
+    ...playback,
+  }),
+)
+
 export const showDistribution = defineTool(
   Funcs.SHOW_DISTRIBUTION,
   '正态分布与 t 分布动态演示',
@@ -198,6 +225,7 @@ export const effectsTool = defineTool(
 export const utilityTools = [
   convertStatistic,
   exploreDistribution,
+  samplingTool,
   showDistribution,
   powerTool,
   summaryTool,

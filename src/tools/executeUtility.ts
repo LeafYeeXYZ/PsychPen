@@ -5,10 +5,11 @@ import { setConversion, showDemo, useUtility } from '../hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../lib/calculates/distributionDemo'
 import { eventText } from '../lib/calculates/probability'
+import { showSimulation } from '../lib/calculates/simulation'
 import { tx } from '../lib/locale'
 import { menuName } from '../lib/menu'
 import { Funcs } from './enum'
-import { convertStatistic, showDistribution, exploreDistribution } from './utilities'
+import { convertStatistic, showDistribution, exploreDistribution, samplingTool } from './utilities'
 
 function open(page: TOOLS_VIEW_SUB_PAGES_LABELS) {
   useNav.setState({ activeMainPage: '工具', activeToolsViewSubPage: page })
@@ -107,7 +108,8 @@ export function executeUtility(
   fn:
     | typeof Funcs.CONVERT_STATISTIC
     | typeof Funcs.SHOW_DISTRIBUTION
-    | typeof Funcs.DISTRIBUTION_PROBABILITY,
+    | typeof Funcs.DISTRIBUTION_PROBABILITY
+    | typeof Funcs.SAMPLING_SIMULATION,
   raw: unknown,
 ): string {
   switch (fn) {
@@ -115,6 +117,8 @@ export function executeUtility(
       return convert(raw)
     case Funcs.SHOW_DISTRIBUTION:
       return demonstrate(raw)
+    case Funcs.SAMPLING_SIMULATION:
+      return showSimulation(samplingTool.schema.parse(raw))
     case Funcs.DISTRIBUTION_PROBABILITY: {
       const explorer = exploreDistribution.schema.parse(raw)
       const { distribution, query } = explorer

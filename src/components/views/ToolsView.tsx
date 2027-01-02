@@ -19,6 +19,12 @@ const pages = {
   [TOOLS_VIEW_SUB_PAGES_LABELS.T_DISTRIBUTION]: lazy(() =>
     import('../tools/Distribution.tsx').then((m) => ({ default: m.TDistribution })),
   ),
+  [TOOLS_VIEW_SUB_PAGES_LABELS.CENTRAL_LIMIT]: lazy(() =>
+    import('../tools/Sampling').then((m) => ({ default: m.CentralLimit })),
+  ),
+  [TOOLS_VIEW_SUB_PAGES_LABELS.CONFIDENCE]: lazy(() =>
+    import('../tools/Sampling').then((m) => ({ default: m.Confidence })),
+  ),
   [TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE]: lazy(() =>
     import('../tools/StatisticToPvalue.tsx').then((m) => ({ default: m.StatisticToPvalue })),
   ),

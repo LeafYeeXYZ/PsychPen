@@ -43,6 +43,22 @@ export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, () => stri
       ),
   ],
   [
+    TOOLS_VIEW_SUB_PAGES_LABELS.CENTRAL_LIMIT,
+    () =>
+      tx(
+        '选择总体、样本量与重复次数，比较样本均值的模拟标准误与理论值。',
+        'Choose a population, sample size and number of repetitions to compare simulated and theoretical standard errors.',
+      ),
+  ],
+  [
+    TOOLS_VIEW_SUB_PAGES_LABELS.CONFIDENCE,
+    () =>
+      tx(
+        '选择均值或比例，调整置信水平和样本量，查看覆盖真值的区间占比。',
+        'Choose a mean or proportion, confidence level and sample size to see how often intervals cover the true value.',
+      ),
+  ],
+  [
     TOOLS_VIEW_SUB_PAGES_LABELS.NORMAL_DISTRIBUTION,
     () =>
       tx(

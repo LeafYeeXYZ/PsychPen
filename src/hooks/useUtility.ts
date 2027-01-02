@@ -3,6 +3,7 @@ import { create } from 'zustand'
 
 import type { ConversionInput } from '../lib/calculates/conversion'
 import type { Demo } from '../lib/calculates/distributionDemo'
+import type { SimulationState } from '../lib/calculates/simulation'
 import { useNav } from './useNav'
 
 interface UtilityState {
@@ -11,6 +12,7 @@ interface UtilityState {
   revision?: number
   demo?: Demo
   explorer?: { distribution: ProbabilityDistribution; query: ProbabilityQuery }
+  simulation?: SimulationState
 }
 
 export const useUtility = create<UtilityState>(() => ({ inputs: {} }))
@@ -34,6 +36,6 @@ export function setConversion(field: string, input: ConversionInput, reveal = fa
 }
 
 // A new request replaces any incomplete local inputs, even on the same page.
-export function showDemo(next: Pick<UtilityState, 'demo'>) {
+export function showDemo(next: Pick<UtilityState, 'simulation' | 'demo'>) {
   useUtility.setState((state) => ({ ...next, revision: (state.revision ?? 0) + 1 }))
 }
