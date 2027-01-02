@@ -58,6 +58,11 @@
       "types": "./dist/categorical.d.ts",
       "default": "./dist/categorical.js"
     },
+    "./clustering": {
+      "psychpen-source": "./src/clustering.ts",
+      "types": "./dist/clustering.d.ts",
+      "default": "./dist/clustering.js"
+    },
     "./correlation": {
       "psychpen-source": "./src/correlation.ts",
       "types": "./dist/correlation.d.ts",

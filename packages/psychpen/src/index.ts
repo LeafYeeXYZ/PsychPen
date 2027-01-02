@@ -25,6 +25,17 @@ export {
   manova,
 } from './anova.ts'
 export {
+  kMeans,
+  hierarchicalClustering,
+  type ClusterPartition,
+  type ClusterMerge,
+  type KMeansComparison,
+  type KMeansResult,
+  type HierarchicalResult,
+  type KMeansOptions,
+  type HierarchicalOptions,
+} from './clustering.ts'
+export {
   demographicDifferences,
   type DemographicOptions,
   type DemographicPair,
