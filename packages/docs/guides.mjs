@@ -58,6 +58,7 @@ function navigation(lang) {
           'statistics/descriptives',
           t('描述统计与频数分析', 'Descriptive statistics and frequencies'),
         ],
+        ['statistics/questionnaires', t('问卷研究', 'Questionnaire research')],
         ['statistics/tests', t('假设检验', 'Hypothesis tests')],
         ['statistics/anova', t('方差分析', 'Analysis of variance (ANOVA)')],
         ['statistics/regression', t('相关与回归分析', 'Correlation and regression')],

@@ -7,6 +7,7 @@ Choose a category in **Statistics** or press `/` to search by method, abbreviati
 | Research objective                                                                                        | Methods                                                              |
 | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Summarize distributions, compare proportions or analyze contingency tables                                | [Descriptive statistics and frequencies](statistics/descriptives.md) |
+| Screen responses, examine missing data and outliers, tabulate correlations or compare demographic groups  | [Questionnaire research](statistics/questionnaires.md)               |
 | Check normality or equal variances, compare means, variances or distributions                             | [Hypothesis tests](statistics/tests.md)                              |
 | Compare groups or occasions, test interactions, adjust for covariates or analyze several outcomes jointly | [Analysis of variance](statistics/anova.md)                          |
 | Estimate associations, predict continuous or categorical outcomes or assess discrimination                | [Correlation and regression](statistics/regression.md)               |
