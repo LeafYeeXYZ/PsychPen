@@ -171,3 +171,22 @@ describe('方法选择器', () => {
     expect(searchMethods(plots, 'q-q')).toEqual([plot.QQ_PLOT])
   })
 })
+
+it('按论文术语和完整缩写定位基础分析', () => {
+  for (const [term, method] of [
+    ['配对t检验', stat.PEER_SAMPLE_T_TEST],
+    ['配对 t 检验', stat.PEER_SAMPLE_T_TEST],
+    ['多元回归', stat.MULTI_LINEAR_REGRESSION],
+    ['VIF', stat.MULTI_LINEAR_REGRESSION],
+    ['信度检验', stat.HOMO_RELIABILITY],
+    ['测量等值性', stat.CFA],
+    ['区分效度', stat.CFA],
+    ['CR', stat.CFA],
+  ] as const)
+    expect(searchMethods(stats, term)[0], term).toBe(method)
+  expect(searchMethods(stats, 'CR')).not.toContain(stat.DESCRIPTION)
+  expect(searchMethods(stats, '相关分析').slice(0, 2)).toEqual([
+    stat.CORRELATION_TABLE,
+    stat.PEARSON_CORRELATION_TEST,
+  ])
+})

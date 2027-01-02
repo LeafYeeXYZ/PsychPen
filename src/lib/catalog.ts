@@ -190,7 +190,7 @@ export const catalog: Record<
     title: 'Paired-samples t-test',
     group: '差异与 t 检验',
     summary: '比较同一批被试的两次测量，可选置换检验',
-    aliases: 'paired t test 前后测 配对样本置换检验 permutation',
+    aliases: 'paired t test 配对t检验 前后测 配对样本置换检验 permutation',
     enSummary: 'Compare paired measurements with a t-test or permutation test',
   },
   [labels.WELCH_T_TEST]: {
@@ -456,7 +456,7 @@ export const catalog: Record<
     title: 'Multiple linear regression',
     group: '回归分析',
     summary: '同时、逐个或逐步纳入自变量',
-    aliases: 'ols regression 逐步回归 序列回归 HC3 影响点 Cook',
+    aliases: 'ols regression 多元回归 VIF 方差膨胀因子 逐步回归 序列回归 HC3 影响点 Cook',
     enSummary: 'Enter predictors together, in order or stepwise',
   },
   [labels.BLOCK_REGRESSION]: {
@@ -587,7 +587,7 @@ export const catalog: Record<
     title: 'Internal consistency',
     group: '信度与一致性',
     summary: '内部一致性，α 与 ω 系数',
-    aliases: '信度分析 内部一致性信度 克隆巴赫 cronbach alpha omega reliability',
+    aliases: '信度分析 信度检验 内部一致性信度 克隆巴赫 cronbach alpha omega reliability',
     enSummary: 'Cronbach’s alpha and McDonald’s omega',
   },
   [labels.EFA]: {
@@ -603,7 +603,7 @@ export const catalog: Record<
     group: '因素与潜变量',
     summary: '测量等价性、组合信度与潜均值',
     aliases:
-      '验证性因子分析 lavaan 测量不变性 部分等价性 锚题 效应量 partial invariance latent mean differences 效度 HTMT CR AVE',
+      '验证性因子分析 lavaan 测量不变性 测量等值性 区分效度 聚合效度 部分等价性 锚题 效应量 partial invariance latent mean differences 效度 HTMT CR AVE',
     enSummary: 'Measurement invariance, composite reliability and latent means',
   },
   [labels.STRUCTURAL_EQUATION_MODEL]: {

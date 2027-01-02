@@ -182,30 +182,42 @@ export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[
     .replace(/^k\s+(?=均值|means\b)/i, 'k')
     .split(/\s+/)
     .map(normalize)
-  const results = Object.entries(groups).flatMap(([name, items]) =>
-    items.filter((item) => {
-      // Joining aliases such as "serial" and "parallel" would create a false match for "LPA".
+  const key = normalize(query)
+  const ranked = Object.entries(groups).flatMap(([name, items]) =>
+    items.flatMap((item) => {
       const { summary, enSummary, aliases } = methodDetails[item]
+      const title = menuName(item, 'en')
+      const names = [item, title].map(normalize)
+      const words = title.split(/\s+/).map(normalize)
+      const synonyms = aliases.split(/\s+/).map(normalize)
+      // Match abbreviations as words before considering incidental substrings.
+      const exact = names.includes(key)
+        ? 3
+        : words.includes(key)
+          ? 2
+          : synonyms.includes(key)
+            ? 1
+            : 0
       const text = [
-        item,
-        ...menuName(item, 'en').split(/\s+/),
-        name,
-        ...menuName(name, 'en').split(/\s+/),
-        summary,
-        ...enSummary.split(/\s+/),
-        ...aliases.split(/\s+/),
-      ].map(normalize)
-      return terms.every((term) => text.some((word) => word.includes(term)))
+        ...names.slice(0, 1),
+        ...words,
+        ...synonyms,
+        normalize(name),
+        normalize(summary),
+        ...menuName(name, 'en').split(/\s+/).map(normalize),
+        ...enSummary.split(/\s+/).map(normalize),
+      ]
+      if (!exact && !terms.every((term) => text.some((word) => word.includes(term)))) return []
+      const hits = terms.filter((term) => names.some((label) => label.includes(term))).length
+      const acronym = aliases
+        .split(/\s+/)
+        .some((alias) => /^[A-Z]{2,4}$/.test(alias) && normalize(alias) === key)
+      return [{ item, exact, hits, acronym }]
     }),
   )
-  const priority = (item: T) => {
-    const title = menuName(item, 'en')
-    const words = title.split(/\s+/).map(normalize)
-    // Prefer names like Phi over incidental substrings in “demographic”.
-    return terms.reduce((score, term) => {
-      if (words.includes(term) || normalize(item) === term) return score + 2
-      return score + Number(normalize(item).includes(term) || normalize(title).includes(term))
-    }, 0)
-  }
-  return results.toSorted((a, b) => priority(b) - priority(a))
+  const abbreviation = ranked.some((r) => r.acronym)
+  return ranked
+    .filter((r) => !abbreviation || r.exact)
+    .toSorted((a, b) => b.exact - a.exact || b.hits - a.hits)
+    .map((r) => r.item)
 }
