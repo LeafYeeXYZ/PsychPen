@@ -1,5 +1,15 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import {
+  samplingSimulation,
+  type SamplingOptions,
+  type SamplingResult,
+  type NormalSummary,
+  normalSimulation,
+  distributionProbability,
+  type ProbabilityQuery,
+  type TTestDesign,
+  tTestPower,
+  tTestObservation,
   correlationTable,
   demographicDifferences,
   dummyCode,
@@ -64,8 +74,10 @@ import {
   meanSummary,
   quantilePairs,
 } from 'psychpen/descriptive'
+import { distributionDensity, type ProbabilityDistribution } from 'psychpen/distributions'
 import { effectSize, type EffectSizeOptions } from 'psychpen/effects'
 import { efa, type EFAOptions } from 'psychpen/factors'
+import { tDensity, drawT } from 'psychpen/power'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { measurementModel, type MeasurementOptions } from 'psychpen/sem'
 import {
@@ -78,9 +90,43 @@ import {
   type MimicOptions,
   type SemComparison,
 } from 'psychpen/sem'
-import { readCsv, readSheet, writeCsv, writeSheet, type Sheet } from 'psychpen/sheet'
+import {
+  randomizeRows,
+  type RandomAllocation,
+  type RandomPlan,
+  readCsv,
+  readSheet,
+  writeCsv,
+  writeSheet,
+  type Sheet,
+} from 'psychpen/sheet'
 import { openZip, createZip } from 'psychpen/zip'
 
+const distribution: ProbabilityDistribution = { kind: 'binomial', trials: 2, prob: 0.5 }
+const query: ProbabilityQuery = { region: 'inside', lower: 1, upper: 1 }
+const sampling: SamplingOptions = {
+  population: { kind: 'normal', mean: 0, std: 1 },
+  n: 4,
+  seed: 42,
+  confidence: 0.95,
+}
+const simulatedSample: SamplingResult = samplingSimulation(sampling)(10)
+const normal: NormalSummary = normalSimulation({ mean: 0, std: 1, df: 3 })(10)
+const tDesign: TTestDesign = { kind: 'one', number: 4, effect: 0, alpha: 0.05, alternative: 'two' }
+const plan: RandomPlan = { kind: 'equal', groups: 2 }
+const allocated: RandomAllocation = randomizeRows([1, 1, 2, 2], plan, 42)
+export const teaching = [
+  distributionProbability(distribution, query).probability,
+  distributionDensity(distribution, 1),
+  simulatedSample.theoreticalSE,
+  simulatedSample.intervals.length,
+  normal.count,
+  tTestPower(tDesign).power,
+  tTestObservation(tDesign, 0).p,
+  tDensity(0, 1),
+  drawT(3, 0, () => 0.5),
+  ...allocated.totals,
+]
 const bootstrapOptions: BootstrapOptions = { samples: 200, seed: 3, confidence: 0.9, method: 'bca' }
 export const interval: BootstrapResult = bootstrap(
   [1, 2, 4, 8, 16, 32, 64, 128],
