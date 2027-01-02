@@ -148,7 +148,7 @@ table.three-line-table {
   width: min(35rem, calc(100vw - 2rem));
 }
 .catalog-body:lang(en):not([data-searching='true']) {
-  grid-template-columns: clamp(6.25rem, 34%, 11rem) minmax(0, 1fr);
+  grid-template-columns: clamp(7.25rem, 34%, 11rem) minmax(0, 1fr);
 }
 .catalog-groups:lang(en) button span {
   hyphens: auto;
@@ -261,6 +261,9 @@ table.three-line-table {
   }
   .catalog-body {
     grid-template-columns: clamp(6.875rem, 31%, 8.625rem) minmax(0, 1fr);
+  }
+  .catalog-body[data-statistics]:lang(zh):not([data-searching='true']) {
+    grid-template-columns: clamp(7.625rem, 35%, 8.625rem) minmax(0, 1fr);
   }
   .catalog-body > div {
     padding: 0.25rem;

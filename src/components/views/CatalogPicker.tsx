@@ -232,7 +232,11 @@ export function CatalogPicker<T extends CatalogMethod>({
               </button>
             )}
           </div>
-          <div className="catalog-body" data-searching={filtering}>
+          <div
+            className="catalog-body"
+            data-statistics={title === '统计' || undefined}
+            data-searching={filtering}
+          >
             {!filtering && (
               <div
                 ref={groupList}

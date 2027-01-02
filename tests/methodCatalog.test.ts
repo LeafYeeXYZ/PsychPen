@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { groupFor, methodDetails, searchMethods } from '../src/components/views/methodCatalog'
 import {
+  useNav,
   VARIABLE_SUB_PAGES_LABELS as variable,
   VARIABLE_SUB_PAGES_MAP as variables,
   PLOTS_SUB_PAGES_LABELS as plot,
@@ -33,6 +34,45 @@ describe('方法选择器', () => {
     expect(searchMethods(variables, 'SAV')).toContain(variable.FIELDS)
     expect(searchMethods(variables, '随机化')).toContain(variable.RANDOM)
   })
+  it('从描述统计开始，按论文分析任务排列常用方法', () => {
+    expect(useNav.getInitialState().activeStatisticsViewSubPage).toBe(stat.DESCRIPTION)
+    expect(Object.keys(stats).slice(0, 7)).toEqual([
+      '描述与相关',
+      '差异与 t 检验',
+      '方差分析',
+      '回归分析',
+      '中介与调节',
+      '信度与一致性',
+      '因素与潜变量',
+    ])
+    expect(stats.描述与相关.slice(0, 4)).toEqual([
+      stat.DESCRIPTION,
+      stat.CORRELATION_TABLE,
+      stat.PEARSON_CORRELATION_TEST,
+      stat.SPEARMAN,
+    ])
+    expect(stats['差异与 t 检验'].slice(0, 3)).toEqual([
+      stat.DEMOGRAPHICS,
+      stat.TWO_SAMPLE_T_TEST,
+      stat.PEER_SAMPLE_T_TEST,
+    ])
+    expect(stats.回归分析.slice(0, 2)).toEqual([
+      stat.MULTI_LINEAR_REGRESSION,
+      stat.BLOCK_REGRESSION,
+    ])
+    expect(stats.信度与一致性[0]).toBe(stat.HOMO_RELIABILITY)
+    expect(searchMethods(stats, '问卷研究').toSorted()).toEqual(
+      [
+        stat.SCREENING,
+        stat.MISSING_DATA,
+        stat.OUTLIERS,
+        stat.CORRELATION_TABLE,
+        stat.DEMOGRAPHICS,
+      ].toSorted(),
+    )
+    expect(searchMethods(stats, '链式中介')).toContain(stat.MULTIPLE_MEDIATION)
+    expect(searchMethods(stats, '信度分析')[0]).toBe(stat.HOMO_RELIABILITY)
+  })
   it('合并相近分析并保留前提检验的检索词', () => {
     expect(stats.方差分析).toEqual(
       expect.arrayContaining([
@@ -46,7 +86,16 @@ describe('方法选择器', () => {
     expect(stats.信度与一致性).toEqual(
       expect.arrayContaining([stat.ICC, stat.KAPPA, stat.HOMO_RELIABILITY]),
     )
-    expect(stats.前提检验.join('')).not.toMatch(/[（(]/)
+    expect(stats.筛查与前提检验).toEqual(
+      expect.arrayContaining([
+        stat.SCREENING,
+        stat.MISSING_DATA,
+        stat.OUTLIERS,
+        stat.SHAPIRO,
+        stat.LEVENE_TEST,
+      ]),
+    )
+    expect(stats['信号检测与 ROC']).toEqual([stat.SIGNAL_DETECTION, stat.ROC])
     expect(searchMethods(stats, '方差齐性检验')).toContain(stat.LEVENE_TEST)
     expect(searchMethods(stats, '正态分布检验')).toContain(stat.KOLMOGOROV_SMIRNOV_TEST)
   })
@@ -63,8 +112,6 @@ describe('方法选择器', () => {
   })
   it('多元统计按任务排列，区分成分、因素、聚类和潜在剖面', () => {
     expect(stats.多元统计).toEqual([stat.PCA, stat.CLUSTERING, stat.DISCRIMINANT, stat.CCA])
-    const groups = Object.keys(stats)
-    expect(groups[groups.indexOf('回归与预测') + 1]).toBe('多元统计')
     for (const [method, terms] of [
       [stat.PCA, ['PCA', '主成分', 'principal component', '双标图']],
       [stat.CLUSTERING, ['K-means', 'K 均值', '层次聚类', 'hierarchical clustering', 'Ward']],
@@ -79,7 +126,7 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, 'CFA')).toEqual([stat.CFA])
   })
   it('跨分类查找别名、缩写和带连字符的方法', () => {
-    expect(groupFor(stats, stat.CFA)).toBe('因素与结构')
+    expect(groupFor(stats, stat.CFA)).toBe('因素与潜变量')
     expect(searchMethods(stats, 'HLM')).toEqual([stat.MULTILEVEL_MODEL])
     expect(searchMethods(stats, '多层线性模型HLM')).toEqual([stat.MULTILEVEL_MODEL])
     expect(searchMethods(stats, 'AR(1)')).toContain(stat.LINEAR_MIXED_MODEL)
