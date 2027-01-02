@@ -76,9 +76,9 @@ export const TOOLS_VIEW_SUB_PAGES_LABELS = {
   SUMMARY: '汇总数据分析',
   EFFECTS: '效应量计算器',
   POWER: '检验力与样本量',
+  STATISTIC_TO_PVALUE: '统计量与P值相互转换',
   NORMAL_DISTRIBUTION: '正态分布动态演示',
   T_DISTRIBUTION: 'T分布动态演示',
-  STATISTIC_TO_PVALUE: '统计量与P值相互转换',
 } as const
 export type TOOLS_VIEW_SUB_PAGES_LABELS =
   (typeof TOOLS_VIEW_SUB_PAGES_LABELS)[keyof typeof TOOLS_VIEW_SUB_PAGES_LABELS]

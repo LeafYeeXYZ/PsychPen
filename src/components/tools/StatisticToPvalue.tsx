@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useText } from '../../hooks/useLanguage'
 import { setConversion, useUtility } from '../../hooks/useUtility'
@@ -10,7 +10,10 @@ import {
   type Distribution,
   type ConversionInput,
 } from '../../lib/calculates/conversion'
-import { NumberInput } from '../controls/Inputs'
+import { NumberInput, RadioGroup } from '../controls/Inputs'
+import { Probability } from './Probability'
+
+import '../../styles/probability.css'
 
 function ConversionRow({
   distribution,
@@ -42,6 +45,8 @@ function ConversionRow({
   return (
     <div
       ref={row}
+      role="group"
+      aria-labelledby={field + '-label'}
       className={
         target
           ? 'conversion-row scroll-m-2 outline outline-offset-4 outline-[var(--accent)]'
@@ -49,7 +54,7 @@ function ConversionRow({
       }
     >
       <div className="conversion-heading">
-        <h3>
+        <h3 id={field + '-label'}>
           {tr(name, distribution.nameEn)} · {tr(tail, distribution.tailEn)}
         </h3>
         <output htmlFor={field}>
@@ -92,11 +97,24 @@ function ConversionRow({
           </>
         )}
       </div>
+      {result === '—' && (
+        <p role="alert">
+          {value === null || df1 === null || df2 === null
+            ? tr('请补全输入。', 'Complete all fields.')
+            : df1 < 1 || df2 < 1
+              ? tr('自由度至少为 1。', 'Use at least 1 degree of freedom.')
+              : inverse
+                ? tr('p 值须在 0 至 1 之间。', 'Enter a p-value from 0 to 1.')
+                : min === 0 && value < 0
+                  ? tr('统计量不能为负。', 'Enter a nonnegative statistic.')
+                  : tr('输入超出可计算范围。', 'The input is outside the supported range.')}
+        </p>
+      )}
     </div>
   )
 }
 
-export function StatisticToPvalue() {
+function ConversionTable() {
   const tr = useText()
 
   return (
@@ -113,6 +131,34 @@ export function StatisticToPvalue() {
           ))}
         </section>
       ))}
+    </div>
+  )
+}
+
+export function StatisticToPvalue() {
+  const tr = useText()
+  const target = useUtility((s) => s.target)
+  const explorer = useUtility((s) => s.explorer)
+  const [view, setView] = useState({ table: !!target, explorer })
+  const table = view.explorer === explorer && view.table
+  if (target && !table) setView({ table: true, explorer })
+  return (
+    <div className="probability-tool">
+      <div className="probability-switch">
+        <RadioGroup
+          aria-label={tr('换算方式', 'Conversion mode')}
+          options={[
+            { value: false, label: tr('概率分布图', 'Distribution plot') },
+            { value: true, label: tr('统计量与 p 值换算', 'Statistics and p-values') },
+          ]}
+          value={table}
+          onChange={(choice) => {
+            useUtility.setState({ target: undefined })
+            setView({ table: choice, explorer })
+          }}
+        />
+      </div>
+      {table ? <ConversionTable /> : <Probability />}
     </div>
   )
 }

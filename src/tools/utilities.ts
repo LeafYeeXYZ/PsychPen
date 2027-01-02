@@ -19,6 +19,8 @@ export const convertStatistic = defineTool(
   }),
 )
 
+const probability = z.number().min(0).max(1)
+const df = z.number().min(1).max(100000)
 const location = z.number().min(-100000).max(100000)
 const scale = z.number().min(0.0001).max(100000)
 const playback = {
@@ -28,6 +30,38 @@ const playback = {
   running: z.boolean().optional(),
   reset: z.boolean().optional(),
 }
+export const exploreDistribution = defineTool(
+  Funcs.DISTRIBUTION_PROBABILITY,
+  '概率分布图',
+  '无需数据。指定分布参数与概率区域，左尾和右尾用 value，区间内外用 lower 和 upper，或只给目标 probability 反求端点（双端点等尾）。离散分布用整数端点，单尾和区间内含端点，区间外不含。返回实际概率。',
+  z.strictObject({
+    distribution: z
+      .discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('normal'), mean: z.number(), sd: z.number().positive() }),
+        z.strictObject({ kind: z.enum(['t', 'chi']), df }),
+        z.strictObject({ kind: z.literal('f'), df1: df, df2: df }),
+        z.strictObject({ kind: z.literal('poisson'), lambda: z.number().min(0).max(100000) }),
+        z.strictObject({
+          kind: z.literal('binomial'),
+          trials: z.int().min(0).max(100000),
+          prob: probability,
+        }),
+      ])
+      .meta({ type: 'object' }),
+    query: z
+      .union([
+        z.strictObject({ region: z.enum(['left', 'right']), value: z.number() }),
+        z.strictObject({
+          region: z.enum(['inside', 'outside']),
+          lower: z.number(),
+          upper: z.number(),
+        }),
+        z.strictObject({ region: z.enum(['left', 'right', 'inside', 'outside']), probability }),
+      ])
+      .meta({ type: 'object' }),
+  }),
+)
+
 export const showDistribution = defineTool(
   Funcs.SHOW_DISTRIBUTION,
   '正态分布与 t 分布动态演示',
@@ -163,6 +197,7 @@ export const effectsTool = defineTool(
 
 export const utilityTools = [
   convertStatistic,
+  exploreDistribution,
   showDistribution,
   powerTool,
   summaryTool,

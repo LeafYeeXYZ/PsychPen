@@ -1,3 +1,4 @@
+import type { ProbabilityDistribution, ProbabilityQuery } from 'psychpen/distributions'
 import { create } from 'zustand'
 
 import type { ConversionInput } from '../lib/calculates/conversion'
@@ -9,6 +10,7 @@ interface UtilityState {
   target?: { field: string }
   revision?: number
   demo?: Demo
+  explorer?: { distribution: ProbabilityDistribution; query: ProbabilityQuery }
 }
 
 export const useUtility = create<UtilityState>(() => ({ inputs: {} }))

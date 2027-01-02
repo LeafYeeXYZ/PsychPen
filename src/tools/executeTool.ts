@@ -129,6 +129,7 @@ export async function executeTool(
       showCalculation(page, values, output)
       return workspace(output.report, 'utility')
     }
+    case Funcs.DISTRIBUTION_PROBABILITY:
     case Funcs.CONVERT_STATISTIC:
     case Funcs.SHOW_DISTRIBUTION:
       return workspace(executeUtility(fn, raw), 'utility')

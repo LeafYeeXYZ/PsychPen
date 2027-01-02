@@ -74,6 +74,7 @@ const actions = new Map(
     打开统计页面: 'Open Statistics',
     查看变量摘要: 'View variable summary',
     查看绘图参数: 'View plot settings',
+    概率分布图: 'Distribution plot',
     '正态分布与 t 分布动态演示': 'Distribution demo',
     清除子变量: 'Clear derived columns',
     清除插值方法: 'Clear imputation',

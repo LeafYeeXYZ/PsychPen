@@ -38,8 +38,8 @@ export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, () => stri
     TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE,
     () =>
       tx(
-        '在「统计量转 P 值」或「P 值转统计量」中找到对应分布和尾部方向，输入数值即可查看结果。t 和卡方分布需填自由度，F 分布需分别填分子和分母自由度。',
-        'Select a direction, distribution and tail. Specify df for t or chi-square, and numerator and denominator df for F.',
+        '选择分布和概率区域，拖动或输入端点，也可输入概率反求端点。换算表保留常用检验的统计量与 p 值互转。',
+        'Choose a distribution and region. Drag or enter cutoffs, or enter a probability to find them. Use the conversion table for common tests.',
       ),
   ],
   [

@@ -35,7 +35,7 @@ const pages = {
   检验力与样本量: 'Power and sample size',
   正态分布动态演示: 'Normal distribution',
   T分布动态演示: 't distribution',
-  统计量与P值相互转换: 'Statistics and p-values',
+  统计量与P值相互转换: 'Distributions and p-values',
   问卷研究: 'Questionnaire research',
   描述与频数: 'Descriptives',
   'Z 与方差检验': 'Z and variance tests',
@@ -81,6 +81,7 @@ for (const [key, item] of Object.entries(catalog)) names.set(key, item.title)
 
 export function menuName(label: string, language = getLanguage()) {
   if (language === 'en') return names.get(label) ?? label
+  if (label === '统计量与P值相互转换') return '概率分布与 p 值换算'
   if (label === 'T分布动态演示') return 't 分布动态演示'
   return label
 }

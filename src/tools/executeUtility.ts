@@ -1,11 +1,14 @@
+import { distributionProbability } from 'psychpen/distributions'
+
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { setConversion, showDemo, useUtility } from '../hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../lib/calculates/distributionDemo'
+import { eventText } from '../lib/calculates/probability'
 import { tx } from '../lib/locale'
 import { menuName } from '../lib/menu'
 import { Funcs } from './enum'
-import { convertStatistic, showDistribution } from './utilities'
+import { convertStatistic, showDistribution, exploreDistribution } from './utilities'
 
 function open(page: TOOLS_VIEW_SUB_PAGES_LABELS) {
   useNav.setState({ activeMainPage: '工具', activeToolsViewSubPage: page })
@@ -101,8 +104,24 @@ function demonstrate(raw: unknown) {
 }
 
 export function executeUtility(
-  fn: typeof Funcs.CONVERT_STATISTIC | typeof Funcs.SHOW_DISTRIBUTION,
+  fn:
+    | typeof Funcs.CONVERT_STATISTIC
+    | typeof Funcs.SHOW_DISTRIBUTION
+    | typeof Funcs.DISTRIBUTION_PROBABILITY,
   raw: unknown,
 ): string {
-  return fn === Funcs.CONVERT_STATISTIC ? convert(raw) : demonstrate(raw)
+  switch (fn) {
+    case Funcs.CONVERT_STATISTIC:
+      return convert(raw)
+    case Funcs.SHOW_DISTRIBUTION:
+      return demonstrate(raw)
+    case Funcs.DISTRIBUTION_PROBABILITY: {
+      const explorer = exploreDistribution.schema.parse(raw)
+      const { distribution, query } = explorer
+      const result = distributionProbability(distribution, query)
+      open(TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE)
+      useUtility.setState({ explorer, target: undefined })
+      return eventText(result, query.region)
+    }
+  }
 }
