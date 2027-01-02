@@ -3,6 +3,9 @@ import { sp, sum } from '../base.ts'
 import { isNegligibleSS } from '../center.ts'
 import { squareUnit } from '../moments.ts'
 
+// Pairwise deletion can leave a rank-deficient subset even when other pairs are estimable.
+export class ResidualError extends Error {}
+
 /**
  * Replace `x` with its unit-length residual after removing the intercept and the orthonormal basis.
  *
@@ -42,7 +45,7 @@ export function unitResidual(x: Float64Array, basis: Float64Array[], control: bo
     !Number.isFinite(residual) ||
     (control ? residual <= 1e-7 ** 2 * total : isNegligibleSS(residual, total))
   )
-    throw new Error(
+    throw new ResidualError(
       tx(
         '控制变量共线，或控制后的残差无变异',
         'Check for collinear controls or constant residuals',

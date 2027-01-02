@@ -1,7 +1,7 @@
 /**
- * Measure linear and rank associations, adjust for covariates and compare independent correlations.
+ * Measure linear and rank associations, adjust for covariates and compare correlations.
  *
- * 衡量线性相关和秩相关，控制协变量或比较独立组的相关系数。
+ * 衡量线性相关和秩相关，控制协变量或比较相关系数。
  *
  * @module correlation
  */
@@ -22,14 +22,16 @@ export {
 } from './core/correlation/kendall.ts'
 export { pearsonSample, PearsonCorrTest } from './core/correlation/pearson.ts'
 export { unitResidual } from './core/correlation/partial.ts'
+export { compareDependentCorrelations } from './core/correlation/dependent.ts'
 
 import { sp } from './core/base.ts'
-import { unitResidual } from './core/correlation/partial.ts'
+import { kendallRanks, kendallSample } from './core/correlation/kendall.ts'
+import { ResidualError, unitResidual } from './core/correlation/partial.ts'
 import { PearsonCorrTest } from './core/correlation/pearson.ts'
 import { t2p, z2p } from './core/distribution/index.ts'
 import { ranks, spearman as ranked } from './core/nonparam/rank.ts'
 import { tx } from './locale.ts'
-import { checkAlpha, columns } from './validation.ts'
+import { checkAlpha, columns, invalidValue } from './validation.ts'
 
 /**
  * Compute Pearson’s `r` and the two-sided p-value for testing whether the population correlation is zero.
@@ -173,4 +175,200 @@ export function compareCorrelations(first: [number[], number[]], second: [number
   const [a, b] = groups
   const z = (a.z - b.z) / Math.sqrt(1 / (a.n - 3) + 1 / (b.n - 3))
   return { groups, difference: a.r - b.r, z, p: 2 * z2p(-Math.abs(z)) }
+}
+
+/**
+ * Options for testing the distinct pairs of a correlation matrix.
+ *
+ * 相关矩阵中各变量对的检验选项。
+ */
+export interface CorrelationPairOptions {
+  /**
+   * Coefficient to estimate. Defaults to Pearson’s r.
+   *
+   * 相关系数的种类，默认为 Pearson r。
+   */
+  method?: 'pearson' | 'spearman' | 'kendall' | 'partial'
+  /**
+   * Use complete rows across all columns (default) or separately for each pair and its controls.
+   *
+   * 默认整行删除，也可按每对变量及控制变量单独筛选完整记录。
+   */
+  missing?: 'listwise' | 'pairwise'
+  /**
+   * Significance level for Pearson intervals in (0, 1). Defaults to 0.05.
+   *
+   * Pearson 置信区间的显著性水平，取值在 (0, 1) 内，默认 0.05。
+   */
+  alpha?: number
+  /**
+   * Aligned control columns. Required only for partial correlations.
+   *
+   * 与目标变量逐行对齐的控制变量列，仅偏相关需要。
+   */
+  controls?: (number | null | undefined)[][]
+}
+
+type Method = NonNullable<CorrelationPairOptions['method']>
+
+type Columns = (number | null | undefined)[][]
+
+function allComplete(data: Columns): data is number[][] {
+  let valid = true
+  for (const column of data) {
+    if (column.length !== data[0].length)
+      throw new RangeError(tx('各列行数须相同', 'Columns must have the same length'))
+    for (const value of column) {
+      if (value == null || Number.isNaN(value)) valid = false
+      else if (!Number.isFinite(value)) invalidValue()
+    }
+  }
+  return valid
+}
+
+function complete(data: Columns): number[][] {
+  const output: number[][] = data.map(() => [])
+  rows: for (let row = 0; row < data[0].length; row++) {
+    for (const column of data) if (!Number.isFinite(column[row])) continue rows
+    for (let col = 0; col < data.length; col++) output[col].push(Number(data[col][row]))
+  }
+  return output
+}
+
+function* testedPairs(data: number[][], controls: number[][], method: Method, alpha: number) {
+  const n = data[0].length
+  if (method === 'pearson') {
+    for (const { i, j, ...test } of PearsonCorrTest.pairs(data, alpha))
+      yield { i, j, n, test: { method, ...test, ci: Math.abs(test.r) < 1 ? test.ci : undefined } }
+    return
+  }
+
+  const df = n - controls.length - 2
+  const basis: Float64Array[] = []
+  function residual(values: number[], control: boolean) {
+    const x = new Float64Array(values)
+    unitResidual(x, basis, control)
+    return x
+  }
+  for (const column of controls) basis.push(residual(column, true))
+  const samples =
+    method === 'kendall'
+      ? ({ method, columns: data.map(kendallSample) } as const)
+      : method === 'spearman'
+        ? ({ method, columns: data.map(ranks) } as const)
+        : ({ method, columns: data.map((column) => residual(column, false)) } as const)
+  for (let i = 0; i < data.length - 1; i++)
+    for (let j = i + 1; j < data.length; j++) {
+      if (samples.method === 'partial') {
+        const test = partialTest(samples.columns[i], samples.columns[j], df)
+        yield {
+          i,
+          j,
+          n,
+          test: {
+            method: samples.method,
+            ...test,
+            ci: df > 1 && Math.abs(test.r) < 1 ? test.ci : undefined,
+          },
+        }
+      } else {
+        const tied = Boolean(samples.columns[i].tied || samples.columns[j].tied)
+        const test =
+          samples.method === 'spearman'
+            ? ranked(samples.columns[i], samples.columns[j])
+            : kendallRanks(samples.columns[i], samples.columns[j])
+        const r = 'tau' in test ? test.tau : test.rho
+        yield { i, j, n, test: { method: samples.method, r, p: test.p, exact: test.exact, tied } }
+      }
+    }
+}
+
+/**
+ * Yield the distinct pairs of a correlation matrix in ascending column order.
+ * Pairwise deletion recomputes ranks and control regressions on each subset.
+ * The resulting matrix need not be positive semidefinite.
+ *
+ * 按列索引升序逐对返回相关矩阵的检验结果。
+ * 成对删除时，在每个子样本内重新编秩或拟合控制变量的回归，所得矩阵不一定半正定。
+ *
+ * @param data - Two or more aligned numeric columns. Use null, undefined or NaN for missing values.
+ *
+ * 至少两列逐行对齐的数值数据。缺失值用 null、undefined 或 NaN 表示。
+ *
+ * @param options - Coefficient, missing-data rule, Pearson interval level or partial-correlation controls.
+ *
+ * 设置相关系数种类、缺失值处理方式、Pearson 区间水平或偏相关的控制变量。
+ *
+ * @returns Each pair has zero-based indices `i < j`, a complete-case count n and a test with coefficient r
+ * and unadjusted two-sided p. Pearson and partial intervals are undefined with one test degree of freedom or a perfect correlation.
+ * Partial intervals use 95% confidence. Rank tests report ties and whether the test was exact.
+ *
+ * 每对给出从 0 开始的列索引 `i < j`、有效样本量 n 和检验结果 test，其中 r 为相关系数，p 为未校正的双侧概率。
+ * Pearson 相关及偏相关在检验自由度为 1 或完全相关时不提供区间，偏相关的置信水平固定为 95%。秩相关标明并列情况和是否采用精确检验。
+ *
+ * @throws Listwise deletion requires every pair to be estimable. With pairwise deletion, a short sample,
+ * constant variable or rank-deficient adjustment instead leaves that pair’s test undefined.
+ *
+ * 整行删除时，任一变量对无法估计即抛出错误。成对删除时，若样本不足、变量为常量或控制后秩亏，
+ * 仅该对的 test 为 undefined。
+ */
+export function* correlationPairs(
+  data: (number | null | undefined)[][],
+  {
+    method = 'pearson',
+    missing = 'listwise',
+    alpha = 0.05,
+    controls = [],
+  }: CorrelationPairOptions = {},
+) {
+  if (
+    !['pearson', 'spearman', 'kendall', 'partial'].includes(method) ||
+    (missing !== 'pairwise' && missing !== 'listwise')
+  )
+    throw new RangeError(
+      tx('请检查相关方法与缺失值设置', 'Check the correlation and missing-data options.'),
+    )
+  if ((method === 'partial') !== Boolean(controls.length))
+    throw new RangeError(
+      tx('仅偏相关须提供控制变量', 'Provide controls for partial correlation only.'),
+    )
+  if (method !== 'pearson' && alpha !== 0.05)
+    throw new RangeError(
+      tx('仅 Pearson 相关可设置区间水平', 'Only Pearson intervals have a configurable level.'),
+    )
+  checkAlpha(alpha)
+  if (data.length < 2) throw new RangeError(tx('至少需要两列数据', 'Supply at least two columns.'))
+  const all = [...data, ...controls]
+  const completeInput = allComplete(all)
+  const min = method === 'kendall' ? 2 : 3 + controls.length
+  // Keep the shared rank caches and Gram kernel when no pair needs its own sample.
+  if (
+    missing === 'listwise' ||
+    (completeInput &&
+      method !== 'partial' &&
+      all[0].length >= min &&
+      all.every((column) => column.some((value) => value !== column[0])))
+  ) {
+    const sample = completeInput ? all : complete(all)
+    if (sample[0].length < min)
+      throw new RangeError(
+        tx('至少需要 {0} 条完整记录', 'At least {0} complete cases are required.', min),
+      )
+    yield* testedPairs(sample.slice(0, data.length), sample.slice(data.length), method, alpha)
+    return
+  }
+  for (let i = 0; i < data.length - 1; i++)
+    for (let j = i + 1; j < data.length; j++) {
+      const [a, b, ...adjust] = complete([data[i], data[j], ...controls])
+      const n = a.length
+      if (n >= min && a.some((x) => x !== a[0]) && b.some((x) => x !== b[0])) {
+        try {
+          for (const { test } of testedPairs([a, b], adjust, method, alpha)) yield { i, j, n, test }
+          continue
+        } catch (error) {
+          if (!(error instanceof ResidualError)) throw error
+        }
+      }
+      yield { i, j, n, test: undefined }
+    }
 }

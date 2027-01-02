@@ -48,6 +48,9 @@ export {
   spearman,
   partialCorrelation,
   compareCorrelations,
+  compareDependentCorrelations,
+  correlationPairs,
+  type CorrelationPairOptions,
 } from './correlation.ts'
 export {
   bootstrap,
