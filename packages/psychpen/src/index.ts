@@ -98,6 +98,10 @@ export {
   type Observation,
 } from './descriptive.ts'
 export {
+  distributionProbability,
+  distributionDensity,
+  type ProbabilityDistribution,
+  type ProbabilityQuery,
   adjustPValues,
   c2p,
   f2p,

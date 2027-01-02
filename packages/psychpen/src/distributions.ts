@@ -8,6 +8,12 @@
 
 export { c2p, p2c, f2p, p2f, t2p, p2t, p2z, z2p, randomNormal } from './core/distribution/index.ts'
 export { studentizedRange } from './core/distribution/range.ts'
+export {
+  distributionProbability,
+  distributionDensity,
+  type ProbabilityDistribution,
+  type ProbabilityQuery,
+} from './core/probability.ts'
 
 import { choice } from './validation.ts'
 /**
