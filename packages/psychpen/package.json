@@ -123,6 +123,11 @@
       "types": "./dist/mixed.d.ts",
       "default": "./dist/mixed.js"
     },
+    "./ordination": {
+      "psychpen-source": "./src/ordination.ts",
+      "types": "./dist/ordination.d.ts",
+      "default": "./dist/ordination.js"
+    },
     "./outliers": {
       "psychpen-source": "./src/outliers.ts",
       "types": "./dist/outliers.d.ts",

@@ -42,6 +42,15 @@ export {
   type DiscriminantPredictions,
 } from './discriminant.ts'
 export {
+  principalComponents,
+  canonicalCorrelation,
+  type PrincipalComponentOptions,
+  type PrincipalComponentResult,
+  type CanonicalCorrelationResult,
+  type CanonicalSet,
+  type CanonicalTest,
+} from './ordination.ts'
+export {
   demographicDifferences,
   type DemographicOptions,
   type DemographicPair,
