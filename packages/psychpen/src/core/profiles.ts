@@ -1,5 +1,6 @@
 import { tx } from '../locale.ts'
 import { profilesKernel } from './kernels.ts'
+import { columnStats } from './moments.ts'
 import { threads, type Phase, type Model } from './parallel/jobs.ts'
 import { runSync } from './parallel/sync.ts'
 import { wasm } from './wasm.ts'
@@ -432,14 +433,13 @@ export function profileFitsMemory(n: number, p: number, k: number) {
 }
 
 function standardize(column: Float64Array) {
-  const n = column.length
-  const mean = column.reduce((s, x) => s + x, 0) / n
-  const sd = Math.sqrt(column.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1))
-  if (!Number.isFinite(sd) || sd === 0 || column.every((x) => x === column[0]))
+  const origin = column[0]
+  const { mean, offset, std: sd } = columnStats(column)
+  if (!Number.isFinite(sd) || sd === 0)
     throw new Error(
       tx('各剖面指标必须有变异且量尺有限', 'Each indicator needs variation and a finite scale'),
     )
-  for (let i = 0; i < n; i++) column[i] = (column[i] - mean) / sd
+  for (let i = 0; i < column.length; i++) column[i] = (column[i] - origin - offset) / sd
   return { mean, sd }
 }
 

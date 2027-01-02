@@ -1,4 +1,5 @@
-import { estimateProfiles } from 'psychpen/profiles'
+import { generator } from 'psychpen/distributions'
+import { estimateProfiles, latentProfiles } from 'psychpen/profiles'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { numericRows } from './datasets'
@@ -14,6 +15,24 @@ const profileInput = (indicators = 2) => ({
   standardized: false,
 })
 describe('潜在剖面分析', () => {
+  it('指标整体平移后，标准化拟合的似然、类别和后验概率不变', () => {
+    const n = 100
+    const random = generator(4)
+    const sample = Array.from({ length: 2 }, () =>
+      Array.from({ length: n }, (_, i) => Math.floor(random() * 6) + (i < n / 2 ? 0 : 3)),
+    )
+    const original = latentProfiles(sample)
+    const shifted = latentProfiles([sample[0].map((x) => x + 2 ** 50), sample[1]])
+    // Each sample-standardized indicator has single-class ML variance (n − 1) / n.
+    const ll = -n * (1 + Math.log((2 * Math.PI * (n - 1)) / n))
+    expect(shifted.candidates[0].ll).toBeCloseTo(ll, 11)
+    expect(shifted.candidates[0].bic).toBeCloseTo(-2 * ll + 4 * Math.log(n), 11)
+    expect(shifted.candidates).toEqual(original.candidates)
+    expect(shifted.bestK).toBe(3)
+    expect(shifted.membership).toEqual(original.membership)
+    expect(shifted.posterior).toEqual(original.posterior)
+  })
+
   it.each([
     ['equal', 2],
     ['varying', 2],
