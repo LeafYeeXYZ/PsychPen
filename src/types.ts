@@ -63,6 +63,10 @@ export type Variable = {
   missingRefer?: string
   /** Derived columns cannot generate further columns. 派生列不能再生成子变量。 */
   derived?: true
+  /** Reference and column prefix for dummy coding. 虚拟编码的参照组和列名前缀。 */
+  dummy?: { reference: string; prefix: string }
+  /** Source variable of this indicator column. 此虚拟变量对应的源变量名。 */
+  dummySource?: string
   /** Transformations applied to this source column. 对此源列应用的变换。 */
   subVars?: {
     /** Transformations whose output names use English suffixes. 生成列名使用英文后缀的变换。 */

@@ -8,7 +8,7 @@ import { shortId } from '../utils'
 
 type ColumnSetting = Pick<
   Variable,
-  'name' | 'missingRange' | 'missingValues' | 'missingMethod' | 'missingRefer' | 'subVars'
+  'name' | 'missingRange' | 'missingValues' | 'missingMethod' | 'missingRefer' | 'subVars' | 'dummy'
 >
 type Step =
   | Shape
@@ -22,6 +22,7 @@ export interface Recipe {
   seed: number
 }
 export interface Study {
+  lastScales?: string[]
   fields?: Field[]
   inverse?: LongStep
   id: string
@@ -33,15 +34,17 @@ function settings(cols: Variable[]): ColumnSetting[] {
   return cols
     .filter(
       (c) =>
-        !c.derived && (c.missingValues?.length || c.missingRange || c.missingMethod || c.subVars),
+        !c.derived &&
+        (c.missingValues?.length || c.missingRange || c.missingMethod || c.subVars || c.dummy),
     )
-    .map(({ name, missingMethod, missingValues, missingRefer, missingRange, subVars }) => ({
+    .map(({ name, missingMethod, missingValues, missingRefer, missingRange, subVars, dummy }) => ({
       name,
       missingMethod,
       missingRange,
       missingValues,
       missingRefer,
       subVars,
+      dummy,
     }))
 }
 

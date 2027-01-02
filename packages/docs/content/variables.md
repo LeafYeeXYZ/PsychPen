@@ -4,7 +4,7 @@
 
 | Operation                                                                | Data used                                                                                           |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| [Scale scoring](#scale-scoring)                                          | Source items before filtering or imputation in the current table                                    |
+| [Scale scoring](#scale-scoring) and [dummy coding](#dummy-coding)        | Source columns before filtering or imputation in the current table                                  |
 | Variable table, transformations and [expressions](#expression-syntax)    | All rows, including imputed values                                                                  |
 | Data preview, [reshaping](#choose-a-layout), analyses, plots and exports | Rows retained by the filter. Each method handles missing values in the selected columns separately. |
 
@@ -42,17 +42,25 @@ The last two methods require a separate numeric reference column. Selecting all 
 
 ## Scale scoring
 
-Compute a mean or sum using the item range, reverse-keyed items, missing codes and minimum valid item count. Scoring retains the original items and adds a scale score, aligned item scores and a check column. The default score and check columns are `ScaleScore` and `ScaleScore_check`.
+Score multiple scales and dimensions together. Scoring retains the original items and adds scores, aligned items and check columns. Dimensions use a subset of their scale’s items and share its range, keying and missing codes. Each scale and dimension has its own minimum valid item count and choice of mean or sum.
 
 - **Reverse scoring** excludes missing responses before applying `upper + lower − response`. For [reliability or item analysis](statistics/reliability.md), use the aligned items without reversing them again.
-- **Missing responses** drop out of the mean or sum. Sums are not prorated. The score stays blank if too few items are valid or any response is out of range or nonnumeric.
+- **Missing responses** drop out of the mean or sum. Sums are not prorated. Each scale or dimension stays blank if too few of its items are valid or any of its responses are out of range or nonnumeric.
 - **Review flags** identify identical original responses across all items (at least three) and missing, invalid or out-of-range response times. These flags alone do not suppress the score.
 
 ### Revise and reuse scoring rules
 
-Existing scores retain the original missing rules. To use current rules, clear **Use saved missing codes by item** when revising a score and specify any additional codes. Revising a score under the same name reruns subsequent processing steps. A new name keeps both scores.
+Existing scores retain the original missing rules. To use current rules, clear **Use saved missing codes by item** when revising a score and specify any additional codes. Revising a score under the same name reruns subsequent processing steps. To keep both versions, rename the scale and each dimension.
 
 A scoring template stores item names and rules in a JSON file (up to 1 MiB) for reuse across questionnaires with matching item names and meanings.
+
+[API · `scaleScorer`](https://psychpen.leaf.place/docs/api/functions/psychpen.scaleScorer/)
+
+## Dummy coding
+
+The first observed category is the default reference. Each other category gets a column with 1 for members and 0 for all other observed categories. The reference group has zeros in every column. Missing values stay blank throughout. Changing the reference replaces the existing dummy columns for that variable.
+
+[API · `dummyCode`](https://psychpen.leaf.place/docs/api/functions/categorical.dummyCode/)
 
 ## Reshape longitudinal data
 
@@ -72,7 +80,7 @@ Reshaping retains imputed values, clears the active filter and records previous 
 
 ## Transform variables
 
-A numeric column can have several transformations. Derived columns update when the source column’s missing settings change. Discretizing again replaces only the grouped column. Apply an empty selection to remove all derived columns for the selected variables.
+A numeric column can have several transformations. Derived columns update when the source column’s missing settings change. Discretizing again replaces only the grouped column. An empty selection removes centering, standardization and binning for the selected variables. Clear dummy coding separately.
 
 | Method          | Calculation                                                                                                      | Column suffix      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |

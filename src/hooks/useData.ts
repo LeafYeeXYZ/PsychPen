@@ -30,7 +30,7 @@ interface DataState extends Snapshot {
   dataset: number
   revision: number
   setData: (source: Record<string, unknown>[] | ImportedSheet | null) => Promise<boolean>
-  applyScale: (rule: ScaleRule, replace?: boolean) => Promise<void>
+  applyScale: (rule: ScaleRule | ScaleRule[], replace?: boolean) => Promise<void>
   convert: (shape: Shape) => Promise<void>
   restoreSource: () => Promise<void>
   updateData: (cols: Variable[], fields?: Field[]) => Promise<void>
@@ -139,32 +139,37 @@ export const useData = create<DataState>()((set, get) => {
       )
       return true
     },
-    async applyScale(rule, replace = false) {
-      const [{ replaySteps, sourceRows }, { addScale }] = await Promise.all([
+    async applyScale(input, replace = false) {
+      const [{ replaySteps, sourceRows }, { addScales, validateScoreNames }] = await Promise.all([
         loadRecipe(),
         import('../lib/study/score'),
       ])
       const { data, dataCols, base, recipe, revise } = current()
-      const step = { kind: 'score' as const, rule }
+      const rules = Array.isArray(input) ? input : [input]
+      const steps = recipe.steps.slice()
+      let changed = false
+      if (replace) validateScoreNames(dataCols, rules, true)
+      for (const rule of rules) {
+        const step = { kind: 'score' as const, rule }
+        const index =
+          replace && dataCols.some((c) => c.name === rule.name && c.scored?.scale === rule.name)
+            ? recipe.steps.findLastIndex((s) => s.kind === 'score' && s.rule.name === rule.name)
+            : -1
+        if (index < 0) steps.push(step)
+        else {
+          steps[index] = step
+          changed = true
+        }
+      }
+      const next = { ...revise({ ...recipe, steps }), lastScales: rules.map((r) => r.name) }
       if (replace) {
-        const index = recipe.steps.findLastIndex(
-          (s) => s.kind === 'score' && s.rule.name === rule.name,
-        )
-        if (
-          index < 0 ||
-          !dataCols.some((c) => c.name === rule.name && c.scored?.scale === rule.name)
-        )
+        if (!changed)
           throw new Error(tx('请确认要修订的计分列', 'Select the score column to update'))
-        const next = revise({ ...recipe, steps: recipe.steps.with(index, step) })
         const result = replaySteps(base ?? sourceRows(data, recipe), next.recipe)
         return save(result.data, result.columns, { ...next, inverse: result.inverse })
       }
-      const result = addScale(data, dataCols, rule)
-      return save(
-        result.data,
-        result.columns,
-        revise({ ...recipe, steps: [...recipe.steps, step] }),
-      )
+      const result = addScales(data, dataCols, rules)
+      return save(result.data, result.columns, next)
     },
     async convert(shape) {
       const [{ reshape }, { sourceRows }] = await Promise.all([
@@ -191,7 +196,7 @@ export const useData = create<DataState>()((set, get) => {
       return save(
         original,
         recipe.source.names.map((name) => ({ name })),
-        { ...next, inverse: undefined },
+        { ...next, inverse: undefined, lastScales: undefined },
         { base: null },
       )
     },

@@ -3,6 +3,7 @@ import { kmeans1d, max, min } from 'psychpen/descriptive'
 import { ALLOWED_DISCRETE_METHODS, type DataRow, type Variable } from '../../types.ts'
 import { tx } from '../locale'
 import { derivedNames } from './derivedNames'
+import { dummyValues, indicatorName } from './dummy'
 
 /**
  * Write derived values into the input rows and prepend their column definitions.
@@ -11,13 +12,24 @@ import { derivedNames } from './derivedNames'
 export function derive(
   dataCols: Variable[],
   dataRows: DataRow[],
+  source: DataRow[] = dataRows,
 ): {
   updatedCols: Variable[]
   updatedRows: DataRow[]
 } {
   const derivedCols: Variable[] = []
   for (const col of dataCols) {
-    if (col.derived || !col.subVars) continue
+    if (col.derived) continue
+    if (col.dummy) {
+      const { reference, prefix } = col.dummy
+      const { columns } = dummyValues(source, col, reference)
+      for (const [label, values] of columns) {
+        const name = indicatorName(prefix, label)
+        derivedCols.push({ name, derived: true, dummySource: col.name })
+        for (let i = 0; i < dataRows.length; i++) dataRows[i][name] = values[i]
+      }
+    }
+    if (!col.subVars) continue
     const names = derivedNames(col.name, col.subVars)
     if (col.subVars.standard && names.standard) {
       const name = names.standard

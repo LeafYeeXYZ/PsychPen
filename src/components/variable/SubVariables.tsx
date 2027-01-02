@@ -69,7 +69,7 @@ export function SubVariables() {
             <Select
               mode="multiple"
               className="w-full"
-              placeholder={tr('留空则会清除所有现有子变量', 'Leave blank to clear')}
+              placeholder={tr('留空则清除本页设置', 'Leave blank to clear these transformations')}
               options={options}
             />
           </Field>
@@ -148,8 +148,8 @@ export function SubVariables() {
         </p>
         <p>
           {tr(
-            '添加子变量会保留其他类型的转换。将「生成子变量」留空并应用，才会清除所选源变量的全部子变量',
-            'Other transformations are kept. Apply an empty selection to clear all derived columns for the selected variables.',
+            '添加子变量会保留其他类型的转换。留空并应用可清除本页设置，虚拟编码不受影响。',
+            'Other transformations are kept. Apply an empty selection to clear these transformations. Dummy coding is unaffected.',
           )}
         </p>
       </VariableGuide>

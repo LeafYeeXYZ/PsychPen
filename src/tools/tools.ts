@@ -11,17 +11,21 @@ import { nav_to_tools_view } from './funcs/nav/nav_to_tools_view'
 import { nav_to_variable_view } from './funcs/nav/nav_to_variable_view'
 import { analysisTools } from './funcs/statistics'
 import { clear_sub_var, create_sub_var } from './funcs/variable/create_sub_var'
+import { dummy_code } from './funcs/variable/dummy'
 import { apply_filter, create_new_var } from './funcs/variable/expressions'
 import { variableInfo } from './funcs/variable/info'
 import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate'
 import { clear_missing_value, define_missing_value } from './funcs/variable/missing_value'
+import { scoreScales } from './funcs/variable/scales'
 import { plotTool } from './plots'
 import { utilityTools } from './utilities'
 
 const variableChanges = [
   create_new_var,
+  scoreScales,
   create_sub_var,
   clear_sub_var,
+  dummy_code,
   apply_filter,
   define_missing_value,
   clear_missing_value,

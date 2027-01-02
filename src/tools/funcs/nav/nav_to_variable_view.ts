@@ -30,8 +30,8 @@ export const nav_to_variable_view_desc: Map<VARIABLE_SUB_PAGES_LABELS, () => str
     VARIABLE_SUB_PAGES_LABELS.SCALE,
     () =>
       tx(
-        '选择题目和反向题，设置量程、缺失编码与最低有效题数，核对预览后生成计分列。计分使用筛选前未插值的源题，先排除缺失再反向。',
-        'Select items and reverse scoring. Set the scale range, missing codes and minimum valid count. Check the preview and save the score column. Scoring uses source items before filtering or imputation and excludes missing values before reverse scoring.',
+        '可添加多个量表和维度，分别设置最低有效题数和求和或均分。维度沿用量表的量程、题目方向与缺失编码。按筛选和插值前的作答计分，先排除缺失再反向。',
+        'Add scales and dimensions, each with its own minimum item count and choice of sum or mean. Dimensions share the scale’s range, item keys and missing codes. Scoring uses responses before filtering or imputation and excludes missing values before reversal.',
       ),
   ],
   [
@@ -62,8 +62,16 @@ export const nav_to_variable_view_desc: Map<VARIABLE_SUB_PAGES_LABELS, () => str
     VARIABLE_SUB_PAGES_LABELS.SUB_VARIABLES,
     () =>
       tx(
-        '选好数值型源变量后，可同时选择标准化、中心化和离散化。离散化还需选择方法并填写组数。点击「应用子变量设置」生成子变量。子变量选项留空会清除所选源变量的全部子变量。',
-        'Choose numeric source variables. Combine standardization, centering or binning. For bins, specify a method and count. Apply with no options selected to remove derived variables.',
+        '选好数值型源变量后，可同时选择标准化、中心化和离散化。离散化还需选择方法并填写组数。留空并应用可清除本页设置。',
+        'Choose numeric source variables. Combine standardization, centering or binning. For bins, specify a method and count. Apply with no options selected to clear these transformations.',
+      ),
+  ],
+  [
+    VARIABLE_SUB_PAGES_LABELS.DUMMY,
+    () =>
+      tx(
+        '选择分类源变量和参照组，核对新列名。参照组各列为 0，缺失保留为空白。编码使用筛选和插值前的全部记录。',
+        'Choose a categorical source and a reference. Review the column names. The reference has all zeros and missing values stay blank. Coding uses all rows before filtering and imputation.',
       ),
   ],
   [

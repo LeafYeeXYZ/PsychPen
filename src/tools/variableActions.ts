@@ -1,14 +1,18 @@
 import { useData } from '../hooks/useData'
+import { dummyValues, prepareDummy } from '../lib/calculates/dummy'
 import { compileExpression } from '../lib/calculates/expression'
 import { prepareVariableChange, type VariableChange } from '../lib/calculates/variableActions'
-import { tx } from '../lib/locale'
+import { getLanguage, tx } from '../lib/locale'
 import { fieldText } from '../lib/study/labels'
+import { batchScorer, captureRule, describeRule, validateScoreNames } from '../lib/study/score'
 import type { Variable } from '../types'
 import { Funcs } from './enum'
 import { clear_sub_var, create_sub_var } from './funcs/variable/create_sub_var'
+import { dummy_code } from './funcs/variable/dummy'
 import { apply_filter, create_new_var } from './funcs/variable/expressions'
 import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate'
 import { clear_missing_value, define_missing_value } from './funcs/variable/missing_value'
+import { scoreScales } from './funcs/variable/scales'
 
 function parseChange(fn: string, raw: unknown): VariableChange {
   switch (fn) {
@@ -85,8 +89,8 @@ function describeChange(change: VariableChange, all: boolean, count: number) {
     case 'subVariables': {
       if (!change.subVars)
         return tx(
-          '清除{0}的所有子变量，保留源变量。',
-          'Remove all derived variables for {0}. Keep the source variables.',
+          '清除{0}的标准化、中心化和离散化设置，保留源变量。',
+          'Remove standardization, centering and binning for {0}. Keep the source variables.',
           target,
         )
       const { standard, center, discrete } = change.subVars
@@ -119,6 +123,43 @@ export function prepareVariableAction(
   raw: unknown,
   cols: Variable[],
 ): { summary: string; expression?: string; run: () => Promise<void> } {
+  if (fn === Funcs.SCORE_SCALES) {
+    const { scales, replace = false } = scoreScales.schema.parse(raw)
+    const saved = useData.getState().study?.recipe.steps
+    const rules = scales.map((rule) => {
+      const old = saved?.findLast((step) => step.kind === 'score' && step.rule.name === rule.name)
+      const english = old?.kind === 'score' ? old.rule.english : getLanguage() === 'en' || undefined
+      if (
+        replace &&
+        old?.kind === 'score' &&
+        old.rule.itemMissing &&
+        old.rule.duration === rule.duration &&
+        old.rule.items.length === rule.items.length &&
+        old.rule.items.every((item) => rule.items.includes(item))
+      )
+        return { ...rule, english, itemMissing: old.rule.itemMissing }
+      return captureRule({ ...rule, english }, cols)
+    })
+    validateScoreNames(cols, rules, replace)
+    batchScorer(cols, rules)
+    return {
+      summary: [
+        replace
+          ? tx(
+              '替换同名量表并重算后续处理。',
+              'Replace matching scales and rerun subsequent steps.',
+            )
+          : tx(
+              '保留原题，生成得分、同向题目和核查列。',
+              'Keep original items and add scores, keyed items and checks.',
+            ),
+        ...rules.map((rule) => describeRule(rule, true)),
+      ].join('\n'),
+      async run() {
+        await useData.getState().applyScale(rules, replace)
+      },
+    }
+  }
   if (fn === Funcs.APPLY_FILTER) {
     const { filter_expression: expression } = apply_filter.schema.parse(raw)
     if (expression) compileExpression(expression, cols)
@@ -151,6 +192,21 @@ export function prepareVariableAction(
         await useData.getState().addNewVar(name, expression)
       },
     }
+  }
+  if (fn === Funcs.DUMMY_CODE) {
+    const { variable, reference, prefix, clear } = dummy_code.schema.parse(raw)
+    const source = cols.find((c) => c.name === variable && !c.derived)
+    if (!source) throw new Error(tx('请选择已有的源变量', 'Select an existing source variable.'))
+    if (clear && (prefix !== undefined || reference !== undefined))
+      throw new Error(
+        tx(
+          '清除虚拟编码时请移除前缀和参照组设置',
+          'Remove the prefix and reference when clearing dummy coding.',
+        ),
+      )
+    const coding = clear ? undefined : dummyValues(useData.getState().data ?? [], source, reference)
+    const { summary, columns } = prepareDummy(cols, source, coding, prefix)
+    return { summary, run: () => useData.getState().updateData(columns) }
   }
   const change = parseChange(fn, raw)
   const { columns, all, count } = prepareVariableChange(cols, change)

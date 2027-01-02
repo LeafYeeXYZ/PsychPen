@@ -13,11 +13,16 @@ export function calculate(columns: Variable[], data: DataRow[], expression = '',
   const original = columns.filter((c) => !c.derived)
   // Descriptive statistics and filters can share source rows. Imputation and derivation need copies.
   const writes = original.some(
-    (col) => col.missingMethod || col.missingValues?.length || col.missingRange || col.subVars,
+    (col) =>
+      col.missingMethod ||
+      col.missingValues?.length ||
+      col.missingRange ||
+      col.subVars ||
+      col.dummy,
   )
   const cleaned = writes ? missing(original, data).updatedRows : data
   const before = describe(original, cleaned).updatedCols
-  const derived = derive(before, cleaned)
+  const derived = derive(before, cleaned, data)
   const added = derived.updatedCols.filter((c) => c.derived)
   const dataCols = [...describe(added, cleaned).updatedCols, ...before]
   if (new Set(dataCols.map((col) => col.name)).size !== dataCols.length)

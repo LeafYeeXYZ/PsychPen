@@ -18,6 +18,8 @@ const summaryKeys = [
   'missingRefer',
   'derived',
   'subVars',
+  'dummy',
+  'dummySource',
   'mean',
   'std',
   'min',
@@ -86,7 +88,12 @@ function summarize(col: Variable, filteredRows?: DataRow[]) {
   // Reserve space for omission markers, filtered counts and pagination.
   let remaining = pageBytes - 512
   for (const key of summaryKeys) {
-    const value = key === 'subVars' && col.subVars ? subVariables(col.subVars) : col[key]
+    const value =
+      key === 'subVars' && col.subVars
+        ? subVariables(col.subVars)
+        : key === 'dummy' && col.dummy
+          ? { reference: col.dummy.reference, prefix: col.dummy.prefix }
+          : col[key]
     if (value === undefined) continue
     const field = { [key]: value }
     const bytes = canMeasure(value, remaining) ? jsonBytes(field) : Infinity

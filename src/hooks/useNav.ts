@@ -21,6 +21,7 @@ export const VARIABLE_SUB_PAGES_LABELS = {
   MISSING_VALUE: '定义缺失值',
   INTERPOLATE: '缺失值插值',
   SUB_VARIABLES: '中心化/标准化/离散化',
+  DUMMY: '虚拟编码',
   DATA_FILTER: '数据筛选',
   COMPUTE_VAR: '生成新变量',
 } as const

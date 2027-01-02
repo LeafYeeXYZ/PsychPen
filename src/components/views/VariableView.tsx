@@ -25,6 +25,9 @@ const pages = {
   [VARIABLE_SUB_PAGES_LABELS.SUB_VARIABLES]: lazy(() =>
     import('../variable/SubVariables.tsx').then((m) => ({ default: m.SubVariables })),
   ),
+  [VARIABLE_SUB_PAGES_LABELS.DUMMY]: lazy(() =>
+    import('../variable/DummyCoding').then((m) => ({ default: m.DummyCoding })),
+  ),
   [VARIABLE_SUB_PAGES_LABELS.DATA_FILTER]: lazy(() =>
     import('../variable/ExpressionEditor.tsx').then((m) => ({ default: m.DataFilter })),
   ),

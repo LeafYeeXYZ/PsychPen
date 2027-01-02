@@ -26,6 +26,7 @@ const pages = {
   定义缺失值: 'Define missing values',
   缺失值插值: 'Impute missing values',
   '中心化/标准化/离散化': 'Transform variables',
+  虚拟编码: 'Dummy coding',
   数据筛选: 'Filter rows',
   生成新变量: 'Compute a variable',
   汇总数据分析: 'Summary data analysis',

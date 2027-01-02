@@ -1,4 +1,5 @@
-import { Calculator, Download, Upload, ArrowRight } from 'lucide-react'
+import { Calculator, Download, Upload, ArrowRight, Plus, X } from 'lucide-react'
+import type { ScaleDimension, ScalePartScore } from 'psychpen/reliability'
 import { useRef, useState, useMemo, useDeferredValue } from 'react'
 
 import { useData } from '../../hooks/useData'
@@ -7,8 +8,14 @@ import { useNav, VARIABLE_SUB_PAGES_LABELS as pages } from '../../hooks/useNav'
 import { downloadFile } from '../../lib/download'
 import { tx } from '../../lib/locale'
 import { suggestRole, uniqueRole } from '../../lib/study/fields'
-import { scaleSchema } from '../../lib/study/scaleSchema'
-import { captureRule, describeRule, scorer, type ScaleRule } from '../../lib/study/score'
+import { scaleTemplate } from '../../lib/study/scaleSchema'
+import {
+  batchScorer,
+  captureRule,
+  describeRule,
+  validateScoreNames,
+  type ScaleRule,
+} from '../../lib/study/score'
 import type { DataRow, Variable } from '../../types'
 import { Activity } from '../widgets/Activity'
 import {
@@ -44,24 +51,164 @@ function defaults(cols: Variable[]): ScaleRule {
     duration: duration || undefined,
   }
 }
-function inspect(data: DataRow[], cols: Variable[], rule: ScaleRule) {
+function countsFor(name: string, minimum: number, items: number, dimension = false) {
+  return { name, minimum, items, dimension, valid: 0, held: 0, missing: 0, flagged: 0 }
+}
+function tally(count: ReturnType<typeof countsFor>, part: ScalePartScore, flagged = part.straight) {
+  if (part.score !== undefined) count.valid++
+  if (part.invalid.length) count.held++
+  if (part.gaps.length) count.missing++
+  if (flagged) count.flagged++
+}
+function inspect(data: DataRow[], cols: Variable[], rules: ScaleRule[]) {
   try {
-    const evaluate = scorer(cols, rule)
-    let valid = 0,
-      held = 0,
-      missing = 0,
-      flagged = 0
+    validateScoreNames(cols, rules, true)
+    const evaluate = batchScorer(cols, rules, true)
+    const counts = rules.map((rule) => [
+      countsFor(rule.name, rule.minimum, rule.items.length),
+      ...(rule.dimensions ?? []).map((part) =>
+        countsFor(part.name, part.minimum, part.items.length, true),
+      ),
+    ])
     for (const row of data) {
-      const status = evaluate(row)
-      if (status.score !== undefined) valid++
-      if (status.invalid.length) held++
-      if (status.gaps.length) missing++
-      if (status.flagged) flagged++
+      evaluate(row).forEach((status, i) => {
+        tally(counts[i][0], status, status.flagged)
+        status.dimensions.forEach((part, j) => tally(counts[i][j + 1], part))
+      })
     }
-    return { evaluate, valid, held, missing, flagged }
+    return { evaluate, counts }
   } catch (e) {
     return { error: errorMessage(e) }
   }
+}
+function edit(rule: ScaleRule) {
+  return {
+    rule,
+    codes: rule.missing.join(tx('，', ', ')),
+    keepCodes: rule.itemMissing !== undefined,
+  }
+}
+
+function selectItems(part: ScaleDimension, items: string[]) {
+  return {
+    items,
+    minimum:
+      part.minimum === part.items.length
+        ? items.length || 1
+        : Math.max(1, Math.min(part.minimum, items.length)),
+  }
+}
+
+function Aggregation({
+  part,
+  update,
+}: {
+  part: ScaleDimension
+  update: (change: Partial<ScaleDimension>) => void
+}) {
+  const tr = useText()
+  return (
+    <div className="study-pair">
+      <label>
+        {tr('最低有效题数', 'Minimum valid items')}
+        <input
+          type="number"
+          min={1}
+          max={part.items.length || 1}
+          value={Number.isFinite(part.minimum) ? part.minimum : ''}
+          onChange={(e) => update({ minimum: e.target.valueAsNumber })}
+        />
+      </label>
+      <StudySelect<ScaleRule['aggregate']>
+        title={tr('计分方式', 'Scoring method')}
+        value={part.aggregate}
+        set={(aggregate) => update({ aggregate })}
+        choices={[
+          ['mean', tr('有效题均分', 'Mean')],
+          ['sum', tr('有效题合计', 'Sum')],
+        ]}
+      />
+    </div>
+  )
+}
+function Dimensions({
+  rule,
+  set,
+}: {
+  rule: ScaleRule
+  set: (dimensions: ScaleDimension[]) => void
+}) {
+  const tr = useText()
+  const parts = rule.dimensions ?? []
+  function add() {
+    let index = parts.length + 1
+    const name = () => tr('{0}_维度{1}', '{0}_D{1}', rule.name, index)
+    while (parts.some((p) => p.name === name())) index++
+    set([...parts, { name: name(), items: [], aggregate: rule.aggregate, minimum: 1 }])
+  }
+  return (
+    <>
+      {parts.map((part, index) => {
+        const update = (change: Partial<ScaleDimension>) =>
+          set(parts.with(index, { ...part, ...change }))
+        return (
+          <fieldset key={index}>
+            <legend>
+              {tr(
+                '维度 {0} · 已选 {1} 题',
+                'Dimension {0} · Items: {1}',
+                index + 1,
+                part.items.length,
+              )}
+            </legend>
+            <div className="flex items-center gap-2">
+              <input
+                aria-label={tr('维度 {0} 得分列名', 'Score name for dimension {0}', index + 1)}
+                value={part.name}
+                onChange={(e) => update({ name: e.target.value })}
+              />
+              <button
+                type="button"
+                className="action-button"
+                aria-label={tr('移除维度 {0}', 'Remove dimension {0}', part.name)}
+                onClick={() => set(parts.filter((_, i) => i !== index))}
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="item-pick">
+              {rule.items.map((name) => (
+                <div key={name}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={part.items.includes(name)}
+                      aria-label={tr('{0} 选择题目 {1}', 'Select {1} for {0}', part.name, name)}
+                      onChange={() => update(selectItems(part, toggle(part.items, name)))}
+                    />{' '}
+                    {name}
+                  </label>
+                  <span className="text-xs">
+                    {rule.reverse.includes(name) ? tr('反向', 'Reversed') : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <Aggregation part={part} update={update} />
+          </fieldset>
+        )
+      })}
+      <button
+        type="button"
+        className="action-button self-start"
+        disabled={!rule.items.length}
+        onClick={add}
+      >
+        <Plus size={14} />
+        {tr('添加维度', 'Add dimension')}
+      </button>
+    </>
+  )
 }
 function toggle(items: string[], name: string) {
   return items.includes(name) ? items.filter((n) => n !== name) : [...items, name]
@@ -76,58 +223,95 @@ export function Scale() {
   const cols = useData((s) => s.dataCols)
   const rows = useData((s) => s.data)
   const study = useData((s) => s.study)
-  const saved =
-    study?.recipe.steps.flatMap((step) =>
-      step.kind === 'score' && cols.some((c) => c.name === step.rule.name && c.scored)
-        ? [step.rule]
-        : [],
-    ) ?? []
+  const saved = useMemo(
+    () =>
+      study?.recipe.steps.flatMap((step) =>
+        step.kind === 'score' && cols.some((c) => c.name === step.rule.name && c.scored)
+          ? [step.rule]
+          : [],
+      ) ?? [],
+    [cols, study],
+  )
   const { ask, dialog, disabled } = useConfirmChange()
   const [query, find] = useState('')
   const [message, inform] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  const [draft, set] = useState<ScaleRule>(() => saved.at(-1) ?? defaults(cols))
-  const [codes, editCodes] = useState(() => draft.missing.join(tr('，', ', ')))
-  const [keepCodes, keep] = useState(draft.itemMissing !== undefined)
+  const [drafts, set] = useState(() => {
+    const batch = study?.lastScales?.flatMap((name) => saved.filter((entry) => entry.name === name))
+    return batch?.length ? batch.map(edit) : [edit(saved.at(-1) ?? defaults(cols))]
+  })
+  const [index, select] = useState(0)
+  const { rule: draft, codes, keepCodes } = drafts[index]
   const [loading, load] = useState(false)
   const [allRows, setAll] = useState(false)
+  function update(current: ReturnType<typeof edit>) {
+    set(drafts.with(index, current))
+    inform('')
+    setAll(false)
+  }
   function patch(v: Partial<ScaleRule>) {
-    if (v.items || 'duration' in v) keep(false)
-    set((prev) => ({ ...prev, ...v }))
-    inform('')
-    setAll(false)
+    update({
+      rule: { ...draft, ...v },
+      codes,
+      keepCodes: v.items || 'duration' in v ? false : keepCodes,
+    })
   }
-  function choose(v: ScaleRule) {
-    inform('')
-    setAll(false)
-    set(v)
-    editCodes(v.missing.join(tr('，', ', ')))
-    keep(v.itemMissing !== undefined)
+  function switchTo(i: number) {
+    select(i)
     find('')
+    inform('')
   }
-  const existing = saved.find((r) => r.name === draft.name)
-  const english = existing ? existing.english : language === 'en' || undefined
-  const active = useMemo(() => {
-    const current = { ...draft, missing: words(codes), english }
-    if (!keepCodes) return captureRule(current, cols)
-    const relevant = new Set([...current.items, current.duration])
-    return { ...current, itemMissing: current.itemMissing?.filter((c) => relevant.has(c.name)) }
-  }, [codes, cols, draft, keepCodes, english])
-  const rule = useDeferredValue(active)
-  const large = (rows?.length ?? 0) * rule.items.length > 250000
+  function add() {
+    const rule = defaults(cols)
+    let n = drafts.length + 1
+    while ([...saved, ...drafts.map((entry) => entry.rule)].some((r) => r.name === rule.name + n))
+      n++
+    set([...drafts, edit({ ...rule, name: rule.name + n, items: [], minimum: 1 })])
+    switchTo(drafts.length)
+    setAll(false)
+  }
+  const active = useMemo(
+    () =>
+      drafts.map(({ rule, codes: text, keepCodes: preserve }) => {
+        const existing = saved.find((r) => r.name === rule.name)
+        const english = existing ? existing.english : language === 'en' || undefined
+        const current = { ...rule, missing: words(text), english }
+        if (!preserve) return captureRule(current, cols)
+        const use = new Set([...current.items, current.duration])
+        return { ...current, itemMissing: current.itemMissing?.filter((c) => use.has(c.name)) }
+      }),
+    [cols, drafts, language, saved],
+  )
+  const deferred = useDeferredValue(active)
+  const rules = deferred.length === active.length ? deferred : active
+  const rule = rules[index]
+  const large =
+    (rows?.length ?? 0) *
+      rules.reduce(
+        (n, r) => n + r.items.length + (r.dimensions ?? []).reduce((m, d) => m + d.items.length, 0),
+        0,
+      ) >
+    250000
   const preview = useMemo(
-    () => (!large || allRows ? inspect(rows ?? [], cols, rule) : undefined),
-    [rule, cols, rows, large, allRows],
+    () => (!large || allRows ? inspect(rows ?? [], cols, rules) : undefined),
+    [rules, cols, rows, large, allRows],
   )
   const matching = cols.filter((c) => !c.derived && !c.scored && c.name.includes(query))
   const fields = study?.fields ?? []
-  const names = new Set(rule.items)
-  const mismatch = fields.filter(
-    (f) =>
-      names.has(f.name) &&
-      f.lower !== undefined &&
-      (f.lower !== rule.lower || f.upper !== rule.upper),
-  )
+  const mismatches = rules.map((entry) => {
+    const names = new Set(entry.items)
+    return fields.filter(
+      (f) =>
+        names.has(f.name) &&
+        f.lower !== undefined &&
+        (f.lower !== entry.lower || f.upper !== entry.upper),
+    )
+  })
+  const mismatch = mismatches[index]
+  const replacements = saved.filter((s) => rules.some((r) => r.name === s.name))
+  const actionLabel = replacements.length
+    ? tr('修订计分', 'Revise scoring')
+    : tr('生成计分列', 'Create score columns')
   const old = saved.find((r) => r.name === rule.name)
   const subject =
     uniqueRole(fields, '记录号') || cols.find((c) => suggestRole(c.name) === '记录号')?.name
@@ -137,13 +321,16 @@ export function Scale() {
       if (source.size > 1024 * 1024)
         throw new Error(tr('计分模板上限为 1 MiB', 'Scoring templates must be 1 MiB or smaller.'))
       const parsed: unknown = JSON.parse(await source.text())
-      const result = scaleSchema.safeParse(parsed)
+      const result = scaleTemplate.safeParse(parsed)
       if (!result.success)
         throw new Error(
           tr('计分模板格式或版本不兼容', 'Unsupported scoring template format or version.'),
         )
-      scorer(cols, result.data)
-      choose(result.data)
+      const loaded = Array.isArray(result.data) ? result.data : [result.data]
+      batchScorer(cols, loaded)
+      set(loaded.map(edit))
+      switchTo(0)
+      setAll(false)
       inform(
         tr(
           '已载入模板，请核对题目和缺失规则后再计分',
@@ -157,9 +344,10 @@ export function Scale() {
     }
   }
   function save() {
-    const text = JSON.stringify(rule, null, 2)
+    const template = rules.length === 1 ? rule : rules
+    const text = JSON.stringify(template, null, 2)
     if (
-      !scaleSchema.safeParse(rule).success ||
+      !scaleTemplate.safeParse(template).success ||
       new TextEncoder().encode(text).length > 1024 * 1024
     ) {
       inform(tr('模板超出格式或大小限制', 'Check the template format and size.'))
@@ -172,27 +360,31 @@ export function Scale() {
   }
   function apply() {
     ask({
-      label: old ? tr('修订计分', 'Revise scoring') : tr('生成计分列', 'Create score columns'),
+      label: actionLabel,
       body: (
         <>
-          <p>{describeRule(rule, true)}</p>
           <p>
             {tr(
-              '保留原题，生成得分、{0} 列同向题目和核查说明。可计分 {1} 行。',
-              'Keep the original items and add a score, {0} keyed items and a check column. Scorable rows: {1}.',
-              rule.items.length,
-              preview?.valid,
+              '保留原题，生成得分、同向题目和核查列。',
+              'Keep original items and add scores, keyed items and checks.',
             )}
           </p>
-          {old && (
+          {rules.map((r, i) => (
+            <p key={r.name}>
+              {describeRule(r, true)} ·{' '}
+              {tr('可计分 {0} 行', 'Scorable rows: {0}', preview?.counts?.[i][0].valid)}
+            </p>
+          ))}
+          {!!replacements.length && (
             <p>
               {tr(
-                '将替换同名量表上一次的计分规则，并重算后续处理。若要并排保留两套得分，请取消并修改列名',
-                'Replace the existing rule and rerun subsequent steps. To keep both scores, use a new column name.',
+                '将替换以下量表的计分规则和全部维度，并重算后续处理：{0}。要保留原得分，请修改列名。',
+                'Replace these scales and all their dimensions, then rerun subsequent steps: {0}. Use new column names to keep existing scores.',
+                replacements.map((r) => r.name).join(tr('、', ', ')),
               )}
             </p>
           )}
-          {!!mismatch.length && (
+          {mismatches.some((list) => list.length > 0) && (
             <p className="sheet-warning">
               {tr(
                 '量程与部分登记设置不同，本次使用表单中指定的上下界',
@@ -202,32 +394,34 @@ export function Scale() {
           )}
         </>
       ),
-      action: () => useData.getState().applyScale(rule, !!old),
+      action: () => useData.getState().applyScale(rules, !!replacements.length),
     })
   }
   const changeItem = (name: string) => {
     const items = toggle(draft.items, name)
     patch({
-      items,
+      ...selectItems(draft, items),
       reverse: draft.reverse.filter((n) => items.includes(n)),
-      minimum:
-        draft.minimum === draft.items.length
-          ? items.length || 1
-          : Math.max(1, Math.min(draft.minimum, items.length)),
+      dimensions: draft.dimensions?.map((part) => ({
+        ...part,
+        ...selectItems(
+          part,
+          part.items.filter((n) => items.includes(n)),
+        ),
+      })),
     })
   }
-  const numberInput = (key: 'lower' | 'upper' | 'minimum', label: string) => (
+  const numberInput = (key: 'lower' | 'upper', label: string) => (
     <label>
       {label}
       <input
         type="number"
         value={Number.isFinite(draft[key]) ? draft[key] : ''}
-        min={key === 'minimum' ? 1 : undefined}
         onChange={(e) => patch({ [key]: e.target.valueAsNumber })}
       />
     </label>
   )
-  const ready = rule === active && preview?.evaluate && !loading
+  const ready = rules === active && preview?.evaluate && !loading
   return (
     <div className="component-main study-page">
       <section className="component-form">
@@ -272,13 +466,58 @@ export function Scale() {
             </button>
           </div>
           {message && <p role="status">{message}</p>}
+          {drafts.length > 1 && (
+            <StudySelect<number>
+              title={tr('本批量表', 'Scales in this batch')}
+              choices={drafts.map(({ rule: entry }, i) => [
+                i,
+                tr(
+                  '{0}. {1}（{2} 题）',
+                  '{0}. {1} ({2} items)',
+                  i + 1,
+                  entry.name,
+                  entry.items.length,
+                ),
+              ])}
+              value={index}
+              set={switchTo}
+            />
+          )}
+          <div className="sheet-actions">
+            <button type="button" className="action-button" onClick={add}>
+              <Plus size={14} />
+              {tr('添加量表', 'Add scale')}
+            </button>
+            {drafts.length > 1 && (
+              <button
+                type="button"
+                className="action-button"
+                onClick={() => {
+                  set(drafts.filter((_, i) => i !== index))
+                  switchTo(Math.max(0, index - 1))
+                  setAll(false)
+                }}
+              >
+                <X size={14} />
+                {tr('移出本批', 'Remove from batch')}
+              </button>
+            )}
+          </div>
           {!!saved.length && (
             <StudySelect
               title={tr('已应用的量表', 'Applied scales')}
               value=""
               set={(name) => {
+                const open = drafts.findIndex((entry) => entry.rule.name === name)
+                if (open !== -1 && open !== index) {
+                  switchTo(open)
+                  return
+                }
                 const picked = saved.find((v) => v.name === name)
-                if (picked) choose(picked)
+                if (picked) {
+                  update(edit(picked))
+                  find('')
+                }
               }}
               choices={[
                 ['', tr('选择已有规则', 'Choose a saved rule')],
@@ -346,32 +585,25 @@ export function Scale() {
             {numberInput('lower', tr('量程下界', 'Minimum score'))}
             {numberInput('upper', tr('量程上界', 'Maximum score'))}
           </div>
-          <div className="study-pair">
-            {numberInput('minimum', tr('最低有效题数', 'Minimum valid items'))}
-            <StudySelect<ScaleRule['aggregate']>
-              title={tr('计分方式', 'Scoring method')}
-              value={draft.aggregate}
-              set={(aggregate) => patch({ aggregate })}
-              choices={[
-                ['mean', tr('有效题均分', 'Mean')],
-                ['sum', tr('有效题合计', 'Sum')],
-              ]}
-            />
-          </div>
+          <Aggregation part={draft} update={patch} />
+          <Dimensions rule={draft} set={(dimensions) => patch({ dimensions })} />
           <label>
             {tr('额外缺失编码', 'Additional missing codes')}
             <input
               placeholder={tr('逗号分隔，如 -99', 'Comma-separated, e.g. -99')}
               value={codes}
               onChange={(e) => {
-                editCodes(e.target.value)
-                setAll(false)
+                update({ ...drafts[index], codes: e.target.value })
               }}
             />
           </label>
           {draft.itemMissing !== undefined && (
             <label>
-              <input type="checkbox" checked={keepCodes} onChange={(e) => keep(e.target.checked)} />{' '}
+              <input
+                type="checkbox"
+                checked={keepCodes}
+                onChange={(e) => update({ ...drafts[index], keepCodes: e.target.checked })}
+              />{' '}
               {tr('沿用原规则的逐题缺失设置', 'Use saved missing codes by item')}
               {draft.itemMissing.length ? '' : tr('（未设置）', '(unset)')}
             </label>
@@ -409,14 +641,18 @@ export function Scale() {
               onClick={apply}
             >
               <Calculator size={15} />
-              {old ? tr('修订计分', 'Revise scoring') : tr('生成计分列', 'Create score columns')}
+              {actionLabel}
             </button>
           </div>
         </div>
       </section>
       <section className="study-content">
         <div className="study-title">
-          <h2>{tr('逐行预览', 'Row preview')}</h2>
+          <h2 className="wrap-anywhere">
+            {rules.length > 1 && rule.name
+              ? tr('{0} · 逐行预览', '{0} · Row preview', rule.name)
+              : tr('逐行预览', 'Row preview')}
+          </h2>
           <button
             type="button"
             className="action-button"
@@ -427,11 +663,11 @@ export function Scale() {
         </div>
         <p>
           {tr(
-            '按筛选和插值前的作答计分，排除缺失编码。反向分 = 上界 + 下界 − 原分。越界行暂缓计分，直线作答和时长异常仅标记',
-            'Scoring uses original responses before filtering and imputation, excluding missing codes. Reversed score = upper + lower − original. Out-of-range rows are held for review. Straightlining and unusual durations are flagged.',
+            '按筛选和插值前的作答计分，排除缺失编码。反向分 = 上界 + 下界 − 原分。越界只影响包含该题的得分，直线作答和时长异常仅标记。',
+            'Scoring uses original responses before filtering and imputation, excluding missing codes. Reversed score = upper + lower − original. Out-of-range responses withhold only scores using that item. Straightlining and unusual durations are flagged.',
           )}
         </p>
-        {rule !== active ? (
+        {rules !== active ? (
           <Activity label={tr('正在预览计分', 'Previewing scores')} />
         ) : !preview ? (
           <button type="button" className="action-button" onClick={() => setAll(true)}>
@@ -443,12 +679,49 @@ export function Scale() {
           </p>
         ) : (
           <>
-            <dl className="study-counts">
-              <Count name={tr('可计分', 'Scorable')} value={preview.valid} />
-              <Count name={tr('含缺失', 'With missing values')} value={preview.missing} />
-              <Count name={tr('越界待核查', 'Out of range')} value={preview.held} />
-              <Count name={tr('作答提示', 'Flagged')} value={preview.flagged} />
-            </dl>
+            {rules.length > 1 || !!rule.dimensions?.length ? (
+              <div className="review-grid">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{tr('量表或维度', 'Scale or dimension')}</th>
+                      <th>{tr('最低有效题数', 'Minimum valid items')}</th>
+                      <th>{tr('可计分', 'Scorable')}</th>
+                      <th>{tr('含缺失', 'With missing values')}</th>
+                      <th>{tr('越界待核查', 'Out of range')}</th>
+                      <th>{tr('作答提示', 'Flagged')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.counts.flat().map((part) => (
+                      <tr key={part.name}>
+                        <td>
+                          {part.dimension ? '　' : ''}
+                          {part.name}
+                        </td>
+                        <td>
+                          {part.minimum} / {part.items}
+                        </td>
+                        <td>{part.valid}</td>
+                        <td>{part.missing}</td>
+                        <td>{part.held}</td>
+                        <td>{part.flagged}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <dl className="study-counts">
+                <Count name={tr('可计分', 'Scorable')} value={preview.counts[0][0].valid} />
+                <Count
+                  name={tr('含缺失', 'With missing values')}
+                  value={preview.counts[0][0].missing}
+                />
+                <Count name={tr('越界待核查', 'Out of range')} value={preview.counts[0][0].held} />
+                <Count name={tr('作答提示', 'Flagged')} value={preview.counts[0][0].flagged} />
+              </dl>
+            )}
             <p>{describeRule(rule)}</p>
             {!!rule.itemMissing?.length && (
               <details>
@@ -473,8 +746,8 @@ export function Scale() {
             {old && (
               <p>
                 {tr(
-                  '上次规则　{0}。修改列名可保留两个版本',
-                  'Previous rule: {0}. Rename the column to keep both versions.',
+                  '上次规则　{0}。更改所有得分列名可保留两个版本。',
+                  'Previous rule: {0}. Rename all scores to keep both versions.',
                   describeRule(old),
                 )}
               </p>
@@ -486,18 +759,28 @@ export function Scale() {
                 tr('有效题', 'Valid items'),
                 tr('得分', 'Score'),
                 tr('核查说明', 'Checks'),
+                ...(rule.dimensions ?? []).flatMap((part) => [
+                  part.name,
+                  tr('{0} · 有效题', '{0} · Valid items', part.name),
+                  tr('{0} · 核查', '{0} · Checks', part.name),
+                ]),
                 ...rule.items.map(
                   (n) => n + (rule.reverse.includes(n) ? tr(' · 反向', ' · Reversed') : ''),
                 ),
               ]}
               row={(i) => {
                 const row = rows?.[i] ?? {}
-                const status = preview.evaluate(row)
+                const status = preview.evaluate(row)[index]
                 return [
                   String(subject ? (row[subject] ?? i + 1) : i + 1),
                   status.count,
                   numberCell(status.score),
                   status.notes.join(tr('，', ', ')) || '—',
+                  ...status.dimensions.flatMap((part) => [
+                    numberCell(part.score),
+                    part.count,
+                    part.notes.join(tr('，', ', ')) || '—',
+                  ]),
                   ...rule.items.map((n, k) => {
                     const raw = row[n] ?? tr('空白', 'Blank'),
                       value = numberCell(status.values[k])
