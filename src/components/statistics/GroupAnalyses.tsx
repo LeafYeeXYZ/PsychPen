@@ -397,13 +397,13 @@ export function MixedAnova() {
         'One row per participant and one column per occasion. Only complete cases are included',
       )}
     >
-      <div className="mb-4">
+      <div className="mb-4 [&>button]:max-w-full [&>button]:whitespace-normal">
         <FieldAction
           onClick={() =>
             useNav.getState().setStatisticsViewSubPage(labels.FACTORIAL_REPEATED_ANOVA)
           }
         >
-          {tr('使用多个组间或组内因素', 'Use multiple between- or within-subjects factors')}
+          {tr('使用多个组间或组内因素', 'Use multiple factors')}
         </FieldAction>
       </div>
       <VariableField name="group" kind="group" label={tr('组间因素', 'Between-subjects factor')} />
