@@ -150,7 +150,13 @@ export {
   type OutlierScores,
   type OutlierResult,
 } from './outliers.ts'
-export { power, type PowerOptions } from './power.ts'
+export {
+  power,
+  type PowerOptions,
+  tTestObservation,
+  tTestPower,
+  type TTestDesign,
+} from './power.ts'
 export { latentProfiles, type ProfileOptions } from './profiles.ts'
 export {
   medianTest,

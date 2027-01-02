@@ -41,3 +41,11 @@ export async function power(options: PowerOptions) {
     loss: result.loss,
   }
 }
+
+export {
+  tTestPower,
+  tTestObservation,
+  tDensity,
+  drawT,
+  type TTestDesign,
+} from './core/hypothesis.ts'
