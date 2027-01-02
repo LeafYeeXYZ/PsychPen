@@ -3,6 +3,7 @@ import { randomizeRows } from 'psychpen/sheet'
 import type { DataRow, Variable } from '../../types'
 import { calculate, computeColumn } from '../calculates/pipeline'
 import { tx } from '../locale'
+import { replayExperiment, type ExperimentStep } from '../study/experiment'
 import type { Field } from '../study/fields'
 import { addRandomColumn, randomFrame, type RandomStep } from '../study/randomization'
 import { addScale, reverseFormula, type ScaleRule } from '../study/score'
@@ -15,6 +16,7 @@ type ColumnSetting = Pick<
 >
 type Step =
   | Shape
+  | ExperimentStep
   | RandomStep
   | { kind: 'score'; rule: ScaleRule }
   | { kind: 'settings'; columns: ColumnSetting[] }
@@ -109,6 +111,11 @@ export function replaySteps(source: DataRow[], recipe: Recipe) {
       data = next.data
       columns = next.columns
       inverse = next.inverse
+    } else if (step.kind === 'experiment') {
+      const next = replayExperiment(data, columns, step)
+      data = next.data
+      columns = next.columns
+      inverse = undefined
     } else if (step.kind === 'score') {
       const next = addScale(data, columns, step.rule)
       data = next.data

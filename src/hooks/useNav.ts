@@ -18,6 +18,7 @@ export const VARIABLE_SUB_PAGES_LABELS = {
   FIELDS: '变量核对',
   SCALE: '量表计分',
   WAVES: '追踪与宽长转换',
+  EXPERIMENT: '实验数据处理',
   MISSING_VALUE: '定义缺失值',
   INTERPOLATE: '缺失值插值',
   SUB_VARIABLES: '中心化/标准化/离散化',

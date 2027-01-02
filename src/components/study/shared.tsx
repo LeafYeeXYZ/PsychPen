@@ -187,8 +187,8 @@ function resetRequest(): Request {
     body: (
       <p>
         {tx(
-          '保留原始行、变量说明和统计报告。移除缺失规则、插值、生成列、筛选和宽长转换。',
-          'Keep original rows, variable labels and the statistical report. Remove missing rules, imputation, generated columns, filters and reshaping.',
+          '保留原始行、变量说明和统计报告。移除缺失规则、插值、生成列、筛选、宽长转换和试次汇总。',
+          'Keep original rows, variable labels and the statistical report. Remove missing rules, imputation, generated columns, filters, reshaping and trial summaries.',
         )}
       </p>
     ),

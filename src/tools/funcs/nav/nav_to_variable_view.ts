@@ -35,6 +35,14 @@ export const nav_to_variable_view_desc: Map<VARIABLE_SUB_PAGES_LABELS, () => str
       ),
   ],
   [
+    VARIABLE_SUB_PAGES_LABELS.EXPERIMENT,
+    () =>
+      tx(
+        '选择被试、反应时及条件或区组列，指定练习和作答编码。核对排除原因，确认使用长表或宽表。反应时剔除不改变正确率、错误率和遗漏率。',
+        'Choose participant, reaction time and any condition or block columns. Specify practice and response codes. Review exclusions before applying the long or wide table. Reaction time exclusions do not change accuracy, error or omission rates.',
+      ),
+  ],
+  [
     VARIABLE_SUB_PAGES_LABELS.WAVES,
     () =>
       tx(

@@ -14,6 +14,7 @@ type Page =
   | TOOLS_VIEW_SUB_PAGES_LABELS
   | VARIABLE_SUB_PAGES_LABELS
 const pages = {
+  实验数据处理: 'Experiment data',
   数据: 'Data',
   变量: 'Variables',
   绘图: 'Plots',

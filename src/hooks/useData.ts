@@ -15,6 +15,8 @@ import {
   storeSnapshot,
   type Snapshot,
 } from '../lib/records/storage'
+import type { Layout } from '../lib/study/experiment'
+import type { ExperimentPreview } from '../lib/study/experimentPreview'
 import type { Field } from '../lib/study/fields'
 import type { RandomPreview } from '../lib/study/randomPreview'
 import type { ScaleRule } from '../lib/study/score'
@@ -34,6 +36,7 @@ interface DataState extends Snapshot {
   applyCombination: (sheet: ImportedSheet, revision: number) => Promise<void>
   applyScale: (rule: ScaleRule | ScaleRule[], replace?: boolean) => Promise<void>
   applyRandom: (preview: RandomPreview) => Promise<void>
+  applyExperiment: (preview: ExperimentPreview, layout: Layout) => Promise<void>
   convert: (shape: Shape) => Promise<void>
   restoreSource: () => Promise<void>
   updateData: (cols: Variable[], fields?: Field[]) => Promise<void>
@@ -205,6 +208,34 @@ export const useData = create<DataState>()((set, get) => {
         result.data,
         result.columns,
         revise({ ...recipe, steps: [...recipe.steps, step] }),
+      )
+    },
+    async applyExperiment(preview, layout) {
+      const [{ aggregateTable, materialize }, { sourceRows }] = await Promise.all([
+        import('../lib/study/experiment'),
+        loadRecipe(),
+      ])
+      const { data, base, recipe, revise, revision } = current()
+      const { step, result, names } = preview
+      if (
+        preview.historical ||
+        preview.revision !== revision ||
+        recipe.filter !== step.filter ||
+        recipe.seed !== step.seed
+      )
+        throw new Error(tx('数据已变更，请重新预览', 'The data changed. Refresh the preview.'))
+      const table = materialize(aggregateTable(result, step, layout, names))
+      const next = revise({
+        ...recipe,
+        filter: '',
+        seed: 2026,
+        steps: [...recipe.steps, { ...step, layout }],
+      })
+      return save(
+        table.data,
+        table.columns,
+        { ...next, inverse: undefined, lastScales: undefined },
+        { base: base ?? sourceRows(data, recipe) },
       )
     },
     async convert(shape) {

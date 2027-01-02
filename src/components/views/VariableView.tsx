@@ -4,6 +4,9 @@ import { useData } from '../../hooks/useData'
 import { VARIABLE_SUB_PAGES_LABELS, WorkspaceNav } from '../../hooks/useNav'
 
 const pages = {
+  [VARIABLE_SUB_PAGES_LABELS.EXPERIMENT]: lazy(() =>
+    import('../variable/Experiment').then((m) => ({ default: m.Experiment })),
+  ),
   [VARIABLE_SUB_PAGES_LABELS.FIELDS]: lazy(() =>
     import('../study/Fields').then((m) => ({ default: m.Fields })),
   ),
@@ -42,14 +45,12 @@ export function VariableView() {
   const active = use(WorkspaceNav).activeVariableViewSubPage
   const Current = pages[active]
   const revision = useData((s) => s.revision)
-  const { FIELDS, SCALE, WAVES, RANDOM } = VARIABLE_SUB_PAGES_LABELS
-  return (
-    <Current
-      key={
-        active === FIELDS || active === SCALE || active === WAVES || active === RANDOM
-          ? revision
-          : active
-      }
-    />
-  )
+  const { FIELDS, SCALE, WAVES, RANDOM, EXPERIMENT } = VARIABLE_SUB_PAGES_LABELS
+  const refresh =
+    active === FIELDS ||
+    active === SCALE ||
+    active === WAVES ||
+    active === RANDOM ||
+    active === EXPERIMENT
+  return <Current key={refresh ? revision : active} />
 }
