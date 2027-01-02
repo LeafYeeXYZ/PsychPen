@@ -263,6 +263,16 @@ async function fileRoundTrip(signal: AbortSignal) {
     const bytes = await encodeSheet(rows, format, '模拟', signal)
     const result = await loadRows(new File([bytes], '模拟.' + format), signal)
     check(JSON.stringify(result.rows) === JSON.stringify(rows), format + ' 往返内容不一致')
+    const sparse = [
+      { id: 2, x: 0 },
+      { id: 3, x: 6 },
+    ]
+    const header = ['id', 'score', 'x'].map((name) => ({ name }))
+    const filtered = await encodeSheet(sparse, format, '筛选后', signal, header)
+    const read = await loadRows(new File([filtered], '筛选后.' + format), signal)
+    check(JSON.stringify(read.cols) === JSON.stringify(header), format + ' 筛选后丢失空列')
+    check(read.rows[0].x === 0 && read.rows[0].score === undefined, format + ' 筛选后数据错位')
+    check(!Object.hasOwn(sparse[0], 'score'), '导出改动了源数据')
     check(activeWorkers() === 0, format + ' 读写后后台任务未释放')
   }
   for (const ext of ['xls', 'dta', 'sav', 'parquet']) {
