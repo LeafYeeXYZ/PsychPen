@@ -80,7 +80,7 @@ The final model includes coefficient intervals, standardized coefficients, parti
 
 Enter predictors in nonoverlapping blocks. Each step retains earlier blocks and uses the same complete observations. For example, predict final grades from pretest scores and age, then add motivation and engagement. The second step’s ΔR² and F test for change quantify what motivation and engagement add.
 
-The first comparison uses the intercept-only model as the baseline. Each later step compares against the preceding model. Incremental f² = ΔR² / (1 − current R²).
+The first comparison uses the intercept-only model as the baseline. Each later step compares against the preceding model. Incremental f² = ΔR² / (1 − current R²). Its 95% confidence interval treats the predictors as fixed.
 
 #### Robust inference and influential cases in multiple and hierarchical regression
 

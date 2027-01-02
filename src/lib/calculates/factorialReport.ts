@@ -13,6 +13,7 @@ import {
   table,
   type ReportChart,
 } from './analysisResult'
+import { partialEtaInterval, partialEtaNote } from './effectIntervals'
 import { calculationBreaks, completeRows, encodeGroups } from './groups'
 import type { Adjustment } from './rankReports'
 import { reportLabel } from './reportLabel'
@@ -111,6 +112,7 @@ export async function factorialReport(
     'F',
     'p',
     tx('偏 η²', 'Partial η²'),
+    ...(mixed ? [] : ['95% CI']),
     ...(gg ? ['ε', 'GG df₁', 'GG df₂', 'GG p'] : []),
   ]
   function describe(
@@ -140,6 +142,7 @@ export async function factorialReport(
       stat(f),
       probability(p),
       stat(eta),
+      ...(mixed ? [] : [partialEtaInterval({ f, df1: d1, df2: d2 }, valid.length)]),
       ...(gg ? corrected : []),
     ]
   }
@@ -175,6 +178,7 @@ export async function factorialReport(
       '使用 III 型平方和。组样本量不等时，主效应按另一因素各水平等权的边际均值检验。',
       'Type III sums of squares. For unequal cell sizes, main effects use marginal means weighted equally across levels of the other factor.',
     ),
+    ...(mixed ? [] : [partialEtaNote()]),
     table(
       header,
       main.map((row, i) => describe([x, w, x + ' × ' + w][i], row, i > 0)),

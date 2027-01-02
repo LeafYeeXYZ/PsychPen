@@ -56,7 +56,9 @@
 
 ## t 检验
 
-默认采用双尾检验。单尾检验的左尾和右尾分别对应小于和大于假设值，p 值与[置信区间](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html)采用同一方向。
+默认采用双尾检验。单尾检验的左尾和右尾分别对应小于和大于假设值，p 值与[均值或均值差的区间](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html)采用同一方向。
+
+[标准化均值差](../tools.md#效应量计算器)扣除假设值后计算，区间始终为双侧。Welch 检验用合并标准差计算 d，不提供 d 的置信区间。
 
 ### 单样本 t 检验
 

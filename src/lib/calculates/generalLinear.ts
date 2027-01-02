@@ -6,6 +6,7 @@ import { tx } from '../locale'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
 import { stat, interval, probability, sampleSize, table } from './analysisResult'
+import { partialEtaInterval, partialEtaNote } from './effectIntervals'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -51,7 +52,7 @@ export async function ancovaReport(
           .join(tx('、', ', ')),
       ),
     table(
-      [tx('检验', 'Test'), 'df₁', 'df₂', 'F', 'p', tx('偏 η²', 'Partial η²')],
+      [tx('检验', 'Test'), 'df₁', 'df₂', 'F', 'p', tx('偏 η²', 'Partial η²'), '95% CI'],
       [fit.main, fit.slope].map((test, i) => [
         i
           ? tx('组别 × 协变量（联合）', 'Group × covariates (joint)')
@@ -61,8 +62,10 @@ export async function ancovaReport(
         stat(test?.f ?? NaN),
         probability(test?.p ?? NaN),
         stat(test?.eta ?? NaN),
+        partialEtaInterval(test, valid.length),
       ]),
     ),
+    partialEtaNote(),
     !Number.isFinite(p)
       ? tx(
           '> 无法估计交互模型，斜率齐性尚未验证。',
@@ -226,7 +229,16 @@ export async function manovaReport(
       : []),
     tx('### 单变量后续检验', '### Follow-up univariate tests'),
     table(
-      [tx('因变量', 'Outcome'), 'df₁', 'df₂', 'F', 'p', tx('偏 η²', 'Partial η²'), 'Holm p'],
+      [
+        tx('因变量', 'Outcome'),
+        'df₁',
+        'df₂',
+        'F',
+        'p',
+        tx('偏 η²', 'Partial η²'),
+        '95% CI',
+        'Holm p',
+      ],
       uni.map(({ df1: d1, df2: d2, f, p, eta }, i) => [
         reportLabel(variables[i]),
         d1,
@@ -234,8 +246,10 @@ export async function manovaReport(
         stat(f),
         probability(p),
         stat(eta),
+        partialEtaInterval({ f, df1: d1, df2: d2 }, valid.length),
         probability(adjusted[i]),
       ]),
     ),
+    partialEtaNote(),
   ].join('\n\n')
 }

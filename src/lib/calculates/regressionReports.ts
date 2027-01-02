@@ -1,5 +1,6 @@
 import { mean, std } from 'psychpen/descriptive'
 import { p2t, t2p } from 'psychpen/distributions'
+import { effectSize } from 'psychpen/effects'
 import {
   type LinearRegressionSequential,
   type LinearRegressionStandard,
@@ -193,6 +194,10 @@ function blockTable(
       '每步与上一步比较，第一步与仅含截距的模型比较。增量 f² = ΔR² / (1 − 本步 R²)。',
       'Each step compares with the previous model, starting with the intercept-only model. Incremental f² = ΔR² / (1 − current R²).',
     ),
+    tx(
+      '增量 f² 的区间以预测变量取值固定为前提，未作多重校正。',
+      'Intervals for incremental f² condition on the observed predictors and are unadjusted for multiple comparisons.',
+    ),
   ]
   if (fit.model.SSe === 0)
     notes.push(
@@ -206,6 +211,7 @@ function blockTable(
     title: tx('模型比较与增量检验', 'Model comparisons and change tests'),
     sample,
     n: fit.model.dfT + 1,
+    confidence: 95,
     notes,
     headers: [
       tx('模型', 'Model'),
@@ -220,21 +226,35 @@ function blockTable(
       tx('增量 F', 'F change'),
       tx('增量 p', 'p for change'),
       tx('增量 f²', 'Incremental f²'),
+      tx('f² 95% CI', '95% CI for f²'),
     ],
-    rows: fit.models.map((m, i) => [
-      i + 1,
-      blocks[i].join(tx('、', ', ')),
-      pub.value(m.r2),
-      pub.value(m.r2adj),
-      pub.value(m.F),
-      pub.probability(m.p),
-      pub.value(fit.r2Changes[i]),
-      blocks[i].length,
-      m.dfE,
-      pub.value(fit.fChanges[i]),
-      pub.probability(fit.pChanges[i]),
-      m.r2 < 1 ? pub.value(fit.r2Changes[i] / (1 - m.r2)) : '—',
-    ]),
+    rows: fit.models.map((m, i) => {
+      const fStatistic = fit.fChanges[i]
+      const effect = Number.isFinite(fStatistic)
+        ? effectSize({
+            kind: 'regression',
+            fStatistic,
+            df1: blocks[i].length,
+            df2: m.dfE,
+            n: m.dfT + 1,
+          })[0]
+        : undefined
+      return [
+        i + 1,
+        blocks[i].join(tx('、', ', ')),
+        pub.value(m.r2),
+        pub.value(m.r2adj),
+        pub.value(m.F),
+        pub.probability(m.p),
+        pub.value(fit.r2Changes[i]),
+        blocks[i].length,
+        m.dfE,
+        pub.value(fit.fChanges[i]),
+        pub.probability(fit.pChanges[i]),
+        pub.value(effect?.value),
+        effect?.ci ? pub.bounds(...effect.ci) : '—',
+      ]
+    }),
   }
 }
 function blockSummary(summary: pub.ResultTable) {

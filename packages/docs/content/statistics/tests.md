@@ -56,7 +56,9 @@ Use two independent normal samples. The first variance is the numerator and the 
 
 ## t-tests
 
-Tests are two-sided by default. For a one-sided test, the left and right tails correspond to values below and above the null value, respectively. The p-value and [confidence interval](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html) follow the same direction.
+Tests are two-sided by default. For a one-sided test, the left and right tails correspond to values below and above the null value, respectively. The p-value and the [interval for the mean or difference](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html) follow the same direction.
+
+The [standardized difference](../tools.md#effect-size-calculator) subtracts the null value before dividing by the SD. Its interval is always two-sided. Welch’s test gives only a point estimate of d using the pooled SD.
 
 ### One-sample t-test
 

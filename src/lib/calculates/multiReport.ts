@@ -3,6 +3,7 @@ import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
 import { tx } from '../locale'
 import { correlationCorrections } from './adjust'
 import { interval, probability, sampleSize, stat, table, type ReportChart } from './analysisResult'
+import { partialEtaInterval, partialEtaNote } from './effectIntervals'
 import { reportLabel } from './reportLabel'
 import type { FactorialJob, MultiOptions } from './runFactorial'
 
@@ -13,7 +14,7 @@ const at = (names: string[], levels: (string | number)[]) =>
   names.map((v, i) => reportLabel(v) + ' = ' + reportLabel(levels[i])).join(', ')
 const term = (effect: Effect) => label(effect.names)
 
-const row = (e: Effect) => [
+const row = (e: Effect, n?: number) => [
   stat(e.ss),
   e.df1,
   stat(e.ms),
@@ -23,6 +24,7 @@ const row = (e: Effect) => [
   stat(e.f),
   probability(e.p),
   stat(e.eta),
+  ...(n ? [partialEtaInterval(e, n)] : []),
 ]
 
 function plotDesign(opt: MultiOptions) {
@@ -155,6 +157,7 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
       ? tx('多因素混合设计方差分析', 'Factorial mixed-design ANOVA')
       : tx('多因素重复测量方差分析', 'Factorial repeated-measures ANOVA')
     : tx('多因素方差分析', 'Factorial ANOVA')
+  const fixedN = within.length ? undefined : fit.n
   const header = [
     tx('效应', 'Effect'),
     'SS',
@@ -166,6 +169,7 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
     'F',
     'p',
     tx('偏 η²', 'Partial η²'),
+    ...(within.length ? [] : ['95% CI']),
   ]
   const summary = [sampleSize(fit.n, total)]
   if (opt.value) summary.push(tx('因变量为“{0}”。', 'Outcome: {0}.', reportLabel(opt.value)))
@@ -180,9 +184,10 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
       '采用 III 型平方和，未固定的其他因素各水平等权。表中自由度和 p 值未经校正。',
       'Type III sums of squares, with equal weights across remaining levels. Degrees of freedom and p values are unadjusted.',
     ),
+    ...(fixedN ? [partialEtaNote()] : []),
     table(
       header,
-      main.map((e) => [term(e), ...row(e)]),
+      main.map((e) => [term(e), ...row(e, fixedN)]),
     ),
   ]
   if (main.some((e) => !Number.isFinite(e.f)))
@@ -250,7 +255,7 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
       ),
       table(
         [...header, adjusted],
-        simple.map((v) => [name(v), ...row(v.effect), probability(v.adjusted)]),
+        simple.map((v) => [name(v), ...row(v.effect, fixedN), probability(v.adjusted)]),
       ),
     )
     sphericity(

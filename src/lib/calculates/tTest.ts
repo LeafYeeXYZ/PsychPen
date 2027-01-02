@@ -9,6 +9,8 @@ import {
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
 import { markP, markS } from '../utils'
+import { interval as effectInterval, table } from './analysisResult'
+import { standardizedCI, standardizedNotes } from './effectIntervals'
 import { numericColumns, twoGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -108,14 +110,48 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
     ? ''
     : tx('均值差按“{0}”减“{1}”计算。', 'Mean difference = “{0}” − “{1}”. ', labels[0], labels[1])
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
+  const welch = request.kind === 'welch'
+  const d = request.kind === 'paired' ? 'dz' : 'd'
+  const ci = welch
+    ? undefined
+    : 'dfA' in test
+      ? standardizedCI(test.cohenD, test.dfA + 1, alpha, test.dfB + 1)
+      : standardizedCI(test.cohenD, test.df + 1, alpha)
+  const notes = standardizedNotes(request.kind, expect)
+  if (!welch && !ci)
+    notes.push(tx('无法估计 {0} 的区间。', 'The interval for {0} could not be estimated.', d))
+  else if (ci && !test.twoside)
+    notes.push(tx('{0} 的置信区间为双侧。', 'The interval for {0} is two-sided.', d))
+  const results = table(
+    [
+      simple ? tx('样本均值', 'Sample mean') : tx('均值差异', 'Mean difference'),
+      tx('自由度', 'Degrees of freedom'),
+      't',
+      'p',
+      tx('{0} {1}% CI', '{1}% CI for {0}', measure, confidence),
+      'Cohen’s ' + d,
+      ...(welch ? [] : [tx('{0} {1}% CI', '{1}% CI for {0}', d, confidence)]),
+      'R²',
+    ],
+    [
+      [
+        markS(estimate),
+        Number(test.df.toFixed(3)),
+        markS(test.t, test.p),
+        markP(test.p),
+        interval(test.ci),
+        markS(test.cohenD),
+        ...(welch ? [] : [ci ? effectInterval(...ci) : '—']),
+        markS(test.r2),
+      ],
+    ],
+  )
   return `
 ## ${title}
 
 ${tx('{0}，{1}检验，α = {2}。{3}备择假设为{4} {5} {6}。', '{0}. {1}, α = {2}. {3}Alternative: {4} {5} {6}.', subject, directionNames()[alternative], alpha, order, measure, hypotheses[alternative], expect)}
 
-| ${simple ? tx('样本均值', 'Sample mean') : tx('均值差异', 'Mean difference')} | ${tx('自由度', 'Degrees of freedom')} | t | p | ${tx('{0}%置信区间', '{0}% CI', confidence)} | Cohen's d | R² |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| ${markS(estimate)} | ${Number(test.df.toFixed(3))} | ${markS(test.t, test.p)} | ${markP(test.p)} | ${interval(test.ci)} | ${markS(test.cohenD)} | ${markS(test.r2)} |
+${results}${notes.length ? '\n\n' + notes.join(' ') : ''}
 
 ### ${tx('描述统计', 'Descriptive statistics')}
 
