@@ -14,12 +14,16 @@ type Page =
   | TOOLS_VIEW_SUB_PAGES_LABELS
   | VARIABLE_SUB_PAGES_LABELS
 const pages = {
-  实验数据处理: 'Experiment data',
   数据: 'Data',
   变量: 'Variables',
   绘图: 'Plots',
   统计: 'Statistics',
   工具: 'Tools',
+  变量与缺失: 'Fields & missing data',
+  计算与编码: 'Scoring & coding',
+  筛选与抽样: 'Filter & sample',
+  实验与追踪: 'Experiments & follow-up',
+  实验数据处理: 'Experiment data',
   变量表格: 'Variables',
   变量核对: 'Review fields',
   量表计分: 'Scale scoring',

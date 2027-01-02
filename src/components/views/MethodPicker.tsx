@@ -8,7 +8,7 @@ import {
   PLOTS_SUB_PAGES_MAP,
   STATISTICS_SUB_PAGES_MAP,
   TOOLS_VIEW_SUB_PAGES_LABELS,
-  VARIABLE_SUB_PAGES_LABELS,
+  VARIABLE_SUB_PAGES_MAP,
   useNav,
 } from '../../hooks/useNav'
 import { useStates } from '../../hooks/useStates'
@@ -26,17 +26,11 @@ function Picker<T extends string>({
 }) {
   const lang = useLanguage()
   const disabled = useStates((s) => s.disabled)
-  const title = useNav((s) => s.activeMainPage)
   const listId = useId()
   const highlighted = useRef<HTMLButtonElement>(null)
   const [cursor, setCursor] = useState<{ item: T; scroll: boolean } | null>(null)
   const open = cursor !== null && !disabled
-  const label =
-    lang === 'en'
-      ? title === '工具'
-        ? 'Choose a tool'
-        : 'Choose a variable operation'
-      : '选择' + title + '功能'
+  const label = lang === 'en' ? 'Choose a tool' : '选择工具功能'
 
   useLayoutEffect(() => {
     if (cursor?.scroll) highlighted.current?.scrollIntoView({ block: 'nearest' })
@@ -90,7 +84,7 @@ function Picker<T extends string>({
   }
 
   return (
-    <div className="method-picker" data-wide={title === '工具' && lang === 'en'}>
+    <div className="method-picker" data-wide={lang === 'en'}>
       <button
         type="button"
         role="combobox"
@@ -158,8 +152,9 @@ export function MethodPicker() {
       return null
     case MAIN_PAGES_LABELS.VARIABLE:
       return (
-        <Picker
-          items={Object.values(VARIABLE_SUB_PAGES_LABELS)}
+        <CatalogPicker
+          title="变量"
+          groups={VARIABLE_SUB_PAGES_MAP}
           active={nav.activeVariableViewSubPage}
           onChange={nav.setVariableViewSubPage}
         />

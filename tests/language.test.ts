@@ -6,6 +6,7 @@ import { afterEach, it, expect } from 'vite-plus/test'
 import {
   MAIN_PAGES_LABELS,
   VARIABLE_SUB_PAGES_LABELS,
+  VARIABLE_SUB_PAGES_MAP,
   PLOTS_SUB_PAGES_MAP,
   STATISTICS_SUB_PAGES_MAP,
   TOOLS_VIEW_SUB_PAGES_LABELS,
@@ -94,7 +95,7 @@ it('语言切换可取消订阅，方法编号与分组保留原值', () => {
   setLanguage('en')
   setLanguage('en')
   stop()
-  for (const menu of [PLOTS_SUB_PAGES_MAP, STATISTICS_SUB_PAGES_MAP]) {
+  for (const menu of [PLOTS_SUB_PAGES_MAP, STATISTICS_SUB_PAGES_MAP, VARIABLE_SUB_PAGES_MAP]) {
     const labels = Object.values(menu).flat()
     expect(new Set(labels.map((label) => menuName(label))).size).toBe(labels.length)
     for (const key of [...Object.keys(menu), ...labels]) {

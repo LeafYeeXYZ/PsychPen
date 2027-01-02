@@ -17,7 +17,7 @@ export function CatalogPicker<T extends CatalogMethod>({
   onChange: (next: T) => void
   groups: Record<string, T[]>
   recent?: T[]
-  title: '绘图' | '统计'
+  title: '绘图' | '统计' | '变量'
 }) {
   const lang = useLanguage()
   const tr = useText()
@@ -38,7 +38,9 @@ export function CatalogPicker<T extends CatalogMethod>({
   const label =
     title === '统计'
       ? tr('选择统计功能', 'Choose an analysis')
-      : tr('选择绘图功能', 'Choose a plot')
+      : title === '变量'
+        ? tr('选择变量功能', 'Choose a variable operation')
+        : tr('选择绘图功能', 'Choose a plot')
 
   useEffect(() => {
     if (disabled || open) return
@@ -161,7 +163,7 @@ export function CatalogPicker<T extends CatalogMethod>({
       className="method-picker"
       role="group"
       aria-label={label}
-      data-wide={title === '统计'}
+      data-wide={title !== '绘图'}
       ref={host}
     >
       <button
@@ -199,12 +201,19 @@ export function CatalogPicker<T extends CatalogMethod>({
               aria-label={
                 title === '统计'
                   ? tr('搜索全部统计方法', 'Search analyses')
-                  : tr('搜索全部绘图方法', 'Search plots')
+                  : title === '变量'
+                    ? tr('搜索变量操作', 'Search variable operations')
+                    : tr('搜索全部绘图方法', 'Search plots')
               }
               placeholder={
                 title === '统计'
                   ? tr('搜索方法，如「中介」或 EFA', 'Search methods, e.g. mediation or EFA')
-                  : tr('搜索图表，如「散点」或「热图」', 'Search plots, e.g. scatter or heatmap')
+                  : title === '变量'
+                    ? tr(
+                        '搜索操作，如「计分」或「反应时」',
+                        'Search operations, e.g. scoring or reaction time',
+                      )
+                    : tr('搜索图表，如「散点」或「热图」', 'Search plots, e.g. scatter or heatmap')
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}

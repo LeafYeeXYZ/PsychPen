@@ -30,6 +30,19 @@ export const VARIABLE_SUB_PAGES_LABELS = {
 export type VARIABLE_SUB_PAGES_LABELS =
   (typeof VARIABLE_SUB_PAGES_LABELS)[keyof typeof VARIABLE_SUB_PAGES_LABELS]
 
+const variable = VARIABLE_SUB_PAGES_LABELS
+export const VARIABLE_SUB_PAGES_MAP: Record<string, VARIABLE_SUB_PAGES_LABELS[]> = {
+  变量与缺失: [
+    variable.VARIABLE_TABLE,
+    variable.FIELDS,
+    variable.MISSING_VALUE,
+    variable.INTERPOLATE,
+  ],
+  计算与编码: [variable.COMPUTE_VAR, variable.SUB_VARIABLES, variable.DUMMY, variable.SCALE],
+  筛选与抽样: [variable.DATA_FILTER, variable.RANDOM],
+  实验与追踪: [variable.EXPERIMENT, variable.WAVES],
+}
+
 export const PLOTS_SUB_PAGES_LABELS = {
   BASIC_SCATTER_PLOT: '基础散点图',
   BASIC_LINE_PLOT: '基础折线图',

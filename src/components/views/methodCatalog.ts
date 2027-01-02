@@ -1,16 +1,78 @@
 import {
+  VARIABLE_SUB_PAGES_LABELS as variable,
   PLOTS_SUB_PAGES_LABELS as plots,
   STATISTICS_SUB_PAGES_LABELS as stats,
 } from '../../hooks/useNav'
 import { catalog } from '../../lib/catalog'
 import { menuName } from '../../lib/menu'
 
-export type CatalogMethod = plots | stats
+export type CatalogMethod = plots | stats | variable
 
 export const methodDetails: Record<
   CatalogMethod,
   { summary: string; enSummary: string; aliases: string }
 > = {
+  [variable.VARIABLE_TABLE]: {
+    summary: '查看类型、有效值数与分布',
+    enSummary: 'Review types, valid counts and distributions',
+    aliases: '描述 摘要 列 summary descriptive',
+  },
+  [variable.FIELDS]: {
+    summary: '核对角色、标签、量程与逐列缺失规则',
+    enSummary: 'Check roles, labels, bounds and missing codes by column',
+    aliases: 'SAV SPSS 元数据 还原 恢复原表 restore metadata',
+  },
+  [variable.MISSING_VALUE]: {
+    summary: '批量设置或清除缺失编码',
+    enSummary: 'Set or clear missing codes across columns',
+    aliases: '未作答 重编码 recode',
+  },
+  [variable.INTERPOLATE]: {
+    summary: '用均值、中位数或参考变量填补缺失',
+    enSummary: 'Fill gaps using a mean, median or reference column',
+    aliases: '插补 最临近点 拉格朗日 imputation nearest Lagrange',
+  },
+  [variable.COMPUTE_VAR]: {
+    summary: '用表达式计算新列',
+    enSummary: 'Calculate a new column from an expression',
+    aliases: '公式 反向 差值 计算变量 formula reverse difference',
+  },
+  [variable.SUB_VARIABLES]: {
+    summary: '生成中心化得分、标准分或分组',
+    enSummary: 'Center, standardize or bin numeric values',
+    aliases: '子变量 z-score discretize 聚类 等频 等宽',
+  },
+  [variable.DUMMY]: {
+    summary: '选定参照组，将类别转成指示变量',
+    enSummary: 'Choose a reference category and create indicators',
+    aliases: '哑变量 虚拟变量 dummy indicator',
+  },
+  [variable.SCALE]: {
+    summary: '按题目求和或平均，处理反向题与缺失',
+    enSummary: 'Reverse items and calculate scale totals or means',
+    aliases: '问卷 总分 维度 questionnaire score',
+  },
+  [variable.DATA_FILTER]: {
+    summary: '按条件保留分析所用的行',
+    enSummary: 'Select rows for analysis using an expression',
+    aliases: '排除 表达式 条件过滤 subset exclude',
+  },
+  [variable.RANDOM]: {
+    summary: '抽取样本或随机分派被试',
+    enSummary: 'Draw a sample or assign participants to groups',
+    aliases: '分层 随机化 randomization random stratified',
+  },
+  [variable.EXPERIMENT]: {
+    summary: '筛除试次，按被试与条件汇总反应时和正确率',
+    enSummary: 'Screen trials and summarize reaction time and accuracy by condition',
+    aliases:
+      '区组 聚合 干扰 启动效应 错误率 遗漏率 重复测量 RT block aggregate interference priming',
+  },
+  [variable.WAVES]: {
+    summary: '核查多次测量，转换宽表与长表',
+    enSummary: 'Check repeated observations and switch between wide and long formats',
+    aliases: '纵向 时点 宽转长 长转宽 长宽 重复测量 reshape pivot waves longitudinal',
+  },
   [plots.BASIC_LINE_PLOT]: {
     enSummary: 'Track a series over ordered values',
     summary: '观察随顺序变化的趋势',

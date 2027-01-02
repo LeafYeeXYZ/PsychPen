@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { groupFor, methodDetails, searchMethods } from '../src/components/views/methodCatalog'
 import {
+  VARIABLE_SUB_PAGES_LABELS as variable,
+  VARIABLE_SUB_PAGES_MAP as variables,
   PLOTS_SUB_PAGES_LABELS as plot,
   PLOTS_SUB_PAGES_MAP as plots,
   STATISTICS_SUB_PAGES_LABELS as stat,
@@ -10,11 +12,26 @@ import {
 
 describe('方法选择器', () => {
   it('每个方法恰好出现在一个小组，且有说明', () => {
+    expect(Object.values(variables).flat().toSorted()).toEqual(Object.values(variable).toSorted())
     expect(Object.values(stats).flat().toSorted()).toEqual(Object.values(stat).toSorted())
     expect(Object.values(plots).flat().toSorted()).toEqual(Object.values(plot).toSorted())
-    for (const list of [...Object.values(stats), ...Object.values(plots)]) {
+    for (const list of [
+      ...Object.values(stats),
+      ...Object.values(plots),
+      ...Object.values(variables),
+    ]) {
       list.forEach((item) => expect(methodDetails[item].summary).toBeTruthy())
     }
+  })
+  it('变量目录保留原入口并支持按实验指标和操作名称检索', () => {
+    expect(groupFor(variables, variable.EXPERIMENT)).toBe('实验与追踪')
+    for (const term of ['试次', '反应时', 'RT', 'priming', 'accuracy', '干扰', 'block'])
+      expect(searchMethods(variables, term)).toContain(variable.EXPERIMENT)
+    expect(searchMethods(variables, '插补')).toEqual([variable.INTERPOLATE])
+    expect(searchMethods(variables, 'z-score')).toEqual([variable.SUB_VARIABLES])
+    expect(searchMethods(variables, 'dummy')).toEqual([variable.DUMMY])
+    expect(searchMethods(variables, 'SAV')).toContain(variable.FIELDS)
+    expect(searchMethods(variables, '随机化')).toContain(variable.RANDOM)
   })
   it('合并相近分析并保留前提检验的检索词', () => {
     expect(stats.方差分析).toEqual(
@@ -34,6 +51,8 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, '正态分布检验')).toContain(stat.KOLMOGOROV_SMIRNOV_TEST)
   })
   it('用常用简称优先找到对应的相关或一致性入口', () => {
+    expect(searchMethods(stats, 'SDT')).toEqual([stat.SIGNAL_DETECTION])
+    expect(searchMethods(stats, '虚报率')).toEqual([stat.SIGNAL_DETECTION])
     expect(searchMethods(stats, 'Phi')[0]).toBe(stat.PHI)
     expect(searchMethods(stats, 'φ')[0]).toBe(stat.PHI)
     expect(searchMethods(stats, '点双列相关')[0]).toBe(stat.POINT_BISERIAL)
