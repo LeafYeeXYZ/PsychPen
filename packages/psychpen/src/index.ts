@@ -157,6 +157,7 @@ export {
   tTestPower,
   type TTestDesign,
 } from './power.ts'
+export { randomizeRows, type RandomPlan, type RandomAllocation } from './core/randomize.ts'
 export { latentProfiles, type ProfileOptions } from './profiles.ts'
 export {
   medianTest,

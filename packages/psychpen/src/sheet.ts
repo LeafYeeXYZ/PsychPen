@@ -1,12 +1,13 @@
 /**
- * Read Excel, delimited text, SPSS, Stata, Parquet and JSON tables. Write XLSX, CSV and JSON.
+ * Read Excel, delimited text, SPSS, Stata, Parquet and JSON tables. Write XLSX, CSV and JSON. Sample rows or assign them to groups.
  *
- * 读取 Excel、分隔文本、SPSS、Stata、Parquet 和 JSON 数据表，写入 XLSX、CSV 和 JSON。
+ * 读取 Excel、分隔文本、SPSS、Stata、Parquet 和 JSON 数据表，写入 XLSX、CSV 和 JSON。按行随机抽样或分组。
  *
  * @module sheet
  */
 
 export { prepareRows } from './core/sheet/prepare.ts'
+export { randomizeRows, type RandomPlan, type RandomAllocation } from './core/randomize.ts'
 export { readSheet, writeSheet } from './core/sheet/dispatch.ts'
 export { readCsv, writeCsv } from './core/sheet/csv.ts'
 export { readJson, writeJson } from './core/sheet/json.ts'
