@@ -146,6 +146,13 @@ export {
 } from './reliability.ts'
 export { cronbachAlpha, kappa, itemAnalysis, splitHalf, testRetest, icc } from './reliability.ts'
 export {
+  screenResponses,
+  type AttentionCheck,
+  type ScreeningOptions,
+  type ScreeningRow,
+  type ScreeningResult,
+} from './screening.ts'
+export {
   cfa,
   sem,
   fitSem,
