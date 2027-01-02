@@ -98,6 +98,11 @@
       "types": "./dist/mediation.d.ts",
       "default": "./dist/mediation.js"
     },
+    "./missingData": {
+      "psychpen-source": "./src/missingData.ts",
+      "types": "./dist/missingData.d.ts",
+      "default": "./dist/missingData.js"
+    },
     "./mixed": {
       "psychpen-source": "./src/mixed.ts",
       "types": "./dist/mixed.d.ts",

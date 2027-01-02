@@ -60,7 +60,12 @@ function marginal(x: Float64Array) {
 type Normal = { mean: number[]; cov: Matrix }
 
 // EM for the unrestricted model needs only the sufficient statistics of each missingness pattern.
-function completeMoments(initial: Normal, patterns: Pattern[], n: number): Normal {
+function completeMoments(
+  initial: Normal,
+  patterns: Pattern[],
+  n: number,
+  tolerance?: number,
+): Normal {
   const p = initial.mean.length
   const seen = zeros(p)
   for (const { idx, n: count } of patterns)
@@ -118,7 +123,11 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
     })
     mean = next
     cov = updated
-    if (delta < 1e-12 || (iter + 1 === limit && delta < 1e-9)) return { mean, cov }
+    if (
+      delta < (tolerance ?? 1e-12) ||
+      (tolerance === undefined && iter + 1 === limit && delta < 1e-9)
+    )
+      return { mean, cov }
   }
   throw new Error(
     tx(
@@ -128,7 +137,7 @@ function completeMoments(initial: Normal, patterns: Pattern[], n: number): Norma
   )
 }
 
-export function normalSample(columns: Columns, groups = 1) {
+export function normalSample(columns: Columns, groups = 1, tolerance?: number) {
   const n = columns[0].length,
     p = columns.length
   const patterns = collect(columns, groups)
@@ -148,6 +157,7 @@ export function normalSample(columns: Columns, groups = 1) {
         },
         patterns,
         n,
+        tolerance,
       )
     : patterns[0]
   const decomposition = spd(

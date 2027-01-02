@@ -110,6 +110,15 @@ export {
   type MultipleMediationOptions,
   type ModeratedMediationOptions,
 } from './mediation.ts'
+export {
+  missingData,
+  type MissingDataOptions,
+  type MissingSummary,
+  type MissingCase,
+  type MissingPattern,
+  type MissingDataResult,
+  type LittleMcarResult,
+} from './missingData.ts'
 export { linearMixedModel, type MixedOptions } from './mixed.ts'
 export { power, type PowerOptions } from './power.ts'
 export { latentProfiles, type ProfileOptions } from './profiles.ts'
