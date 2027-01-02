@@ -7,6 +7,23 @@ import { displayValue } from '../src/lib/utils'
 import type { Variable } from '../src/types'
 
 describe('原始数据、变量和筛选', () => {
+  it('大基线上的中心化和标准化使用筛选前有效值，并保留缺失位置', () => {
+    const base = 1.7e15
+    const data = [{ x: base + 6 }, { x: -1 }, ...Array.from({ length: 10 }, () => ({ x: base }))]
+    const { dataRows, dataCols, unfiltered } = calculate(
+      [{ name: 'x', missingValues: [-1], subVars: { center: true, standard: true } }],
+      data,
+      ':::x_标准化::: > 3',
+    )
+    expect(dataRows).toHaveLength(1)
+    expect(dataRows[0].x_中心化).toBeCloseTo(60 / 11, 14)
+    expect(dataRows[0].x_标准化).toBeCloseTo(10 / Math.sqrt(11), 14)
+    expect(unfiltered[1].x_标准化).toBeUndefined()
+    expect(unfiltered[1].x_中心化).toBeUndefined()
+    expect(unfiltered[2].x_中心化).toBeCloseTo(-6 / 11, 14)
+    expect(dataCols.find((col) => col.name === 'x')?.std).toBeCloseTo(6 / Math.sqrt(11), 14)
+  })
+
   it('只读筛选共用源行，写入型转换隔离数据', () => {
     const { rows: data, cols } = prepareRows([{ x: 1 }, { x: 2 }, { x: 3 }])
     const original = structuredClone(data)

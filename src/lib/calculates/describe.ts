@@ -98,9 +98,9 @@ export function describe(
       }
       if (!valid) return { ...col, count, missing: count, valid, unique: 0, type: '称名或等级数据' }
       const nums = scratch.subarray(0, valid)
+      const sd = valid > 1 ? std(nums) : undefined
       nums.sort()
       const { unique, mode } = frequencies(nums)
-      const average = mean(nums)
       return {
         ...col,
         count,
@@ -110,8 +110,8 @@ export function describe(
         type: '等距或等比数据',
         min: nums[0],
         max: nums[valid - 1],
-        mean: average,
-        std: valid > 1 ? std(nums, true, average) : undefined,
+        mean: mean(nums),
+        std: sd,
         q1: quantile(nums, 0.25, true),
         q2: quantile(nums, 0.5, true),
         q3: quantile(nums, 0.75, true),

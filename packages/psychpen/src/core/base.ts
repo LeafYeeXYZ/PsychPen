@@ -540,10 +540,14 @@ export function centralize(
   abs = false,
   _stat?: number,
 ): number[] {
-  const r: number[] = []
-  const c = _stat ?? (stat === 'mean' ? mean(data) : median(data))
-  for (let i = 0; i < data.length; i++) {
-    r.push(abs ? Math.abs(data[i] - c) : data[i] - c)
+  // Nearby values subtract exactly. Keep their center relative to the origin so
+  // rounding a large absolute mean or midpoint cannot erase the remaining offset.
+  const first = data[0]
+  const shift = _stat == null && data.every((v) => Math.abs(v - first) <= Math.abs(first) / 2)
+  const r = shift ? data.map((v) => v - first) : data.slice()
+  const c = _stat ?? (stat === 'mean' ? mean(r) : median(r))
+  for (let i = 0; i < r.length; i++) {
+    r[i] = abs ? Math.abs(r[i] - c) : r[i] - c
   }
   return r
 }
@@ -580,11 +584,10 @@ export function standardize(
   _mean?: number,
   _std?: number,
 ): number[] {
-  const r: number[] = []
-  const m = _mean ?? mean(data)
-  const s = _std ?? std(data, sample, m)
-  for (let i = 0; i < data.length; i++) {
-    r.push(abs ? Math.abs((data[i] - m) / s) : (data[i] - m) / s)
+  const r = centralize(data, 'mean', false, _mean)
+  const s = _std ?? std(data, sample, _mean)
+  for (let i = 0; i < r.length; i++) {
+    r[i] = abs ? Math.abs(r[i] / s) : r[i] / s
   }
   return r
 }

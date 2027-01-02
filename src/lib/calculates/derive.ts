@@ -1,4 +1,4 @@
-import { kmeans1d, max, min } from 'psychpen/descriptive'
+import { centralize, kmeans1d, max, min } from 'psychpen/descriptive'
 
 import { ALLOWED_DISCRETE_METHODS, type DataRow, type Variable } from '../../types.ts'
 import { tx } from '../locale'
@@ -31,44 +31,27 @@ export function derive(
     }
     if (!col.subVars) continue
     const names = derivedNames(col.name, col.subVars)
-    if (col.subVars.standard && names.standard) {
-      const name = names.standard
+    if (names.standard || names.center) {
       if (col.type === '称名或等级数据') {
         throw new Error(
-          tx(
-            '请选择等距或等比变量进行标准化',
-            'Select an interval or ratio variable to standardize',
-          ),
+          names.standard
+            ? tx(
+                '请选择等距或等比变量进行标准化',
+                'Select an interval or ratio variable to standardize',
+              )
+            : tx(
+                '请选择等距或等比变量进行中心化',
+                'Select an interval or ratio variable to center',
+              ),
         )
       }
-      if (col.mean === undefined || !col.std) {
+      if (names.standard && (col.mean === undefined || !col.std)) {
         throw new Error(
           tx(
             '变量 {0} 至少需要两个有效值且标准差须大于零',
             '{0} needs at least two valid values and a positive standard deviation',
             col.name,
           ),
-        )
-      }
-      derivedCols.push({
-        name,
-        derived: true,
-        count: col.count,
-        missing: col.missing,
-        valid: col.valid,
-        unique: col.unique,
-        type: col.type,
-      })
-      for (const row of dataRows) {
-        const value = row[col.name]
-        row[name] = typeof value === 'number' ? (value - col.mean) / col.std : undefined
-      }
-    }
-    if (col.subVars.center && names.center) {
-      const name = names.center
-      if (col.type === '称名或等级数据') {
-        throw new Error(
-          tx('请选择等距或等比变量进行中心化', 'Select an interval or ratio variable to center'),
         )
       }
       if (col.mean === undefined) {
@@ -80,18 +63,30 @@ export function derive(
           ),
         )
       }
-      derivedCols.push({
-        name,
-        derived: true,
-        count: col.count,
-        missing: col.missing,
-        valid: col.valid,
-        unique: col.unique,
-        type: col.type,
-      })
+      for (const name of [names.standard, names.center]) {
+        if (name)
+          derivedCols.push({
+            name,
+            derived: true,
+            count: col.count,
+            missing: col.missing,
+            valid: col.valid,
+            unique: col.unique,
+            type: col.type,
+          })
+      }
+      const values: number[] = []
       for (const row of dataRows) {
         const value = row[col.name]
-        row[name] = typeof value === 'number' ? value - col.mean : undefined
+        if (typeof value === 'number') values.push(value)
+      }
+      const centered = centralize(values)
+      let index = 0
+      for (const row of dataRows) {
+        const value = typeof row[col.name] === 'number' ? centered[index++] : undefined
+        if (names.standard && col.std)
+          row[names.standard] = value === undefined ? undefined : value / col.std
+        if (names.center) row[names.center] = value
       }
     }
     if (col.subVars.discrete && names.discrete) {

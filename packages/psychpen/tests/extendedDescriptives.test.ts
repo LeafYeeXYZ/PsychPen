@@ -1,6 +1,29 @@
 import { expect, it } from 'vite-plus/test'
 
-import { extendedDescriptives } from '../src/descriptive'
+import { centralize, extendedDescriptives, mean, standardize, std } from '../src/descriptive'
+import { outliers } from '../src/outliers'
+
+it('centers and standardizes near a large origin without rounding the center first', () => {
+  const base = 1.7e15
+  const x = [base + 6, ...Array<number>(10).fill(base)]
+  const z = standardize(x)
+  expect(z[0]).toBeCloseTo(10 / Math.sqrt(11), 14)
+  expect(mean(z)).toBeCloseTo(0, 14)
+  expect(std(z)).toBeCloseTo(1, 14)
+  expect(z).toEqual(outliers([x], { methods: ['z'] }).columns[0].z?.scores)
+  expect(standardize(x, false, true)[1]).toBeCloseTo(1 / Math.sqrt(10), 14)
+  expect(centralize(x)[0]).toBeCloseTo(60 / 11, 14)
+  expect(centralize([base, base + 0.25], 'median')).toEqual([-0.125, 0.125])
+  expect(x[0]).toBe(base + 6)
+})
+
+it('preserves explicit centers, scales and small observations among mixed signs', () => {
+  const x = [1e16, 1, -1e16]
+  expect(centralize(x)[1]).toBeCloseTo(2 / 3, 14)
+  expect(centralize([8, 9], 'median', true, 10)).toEqual([2, 1])
+  expect(standardize([8, 9], true, false, 10, 2)).toEqual([-1, -0.5])
+  expect(standardize([8, 8]).every(Number.isNaN)).toBe(true)
+})
 
 it('uses sample SD, a t interval, unscaled MAD and standardized moments', () => {
   const values = [6, 2, 3, 3, 1]
