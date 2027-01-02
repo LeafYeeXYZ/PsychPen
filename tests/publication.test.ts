@@ -185,9 +185,9 @@ it('按加入顺序混排，附属图和系数图始终跟随完整的统计结�
   )
   const md = bookMarkdown(
     parts,
-    new Map(parts.map((s) => [s.key, 'data:image/png;base64,iVBORw=='])),
+    new Map(parts.map((s, i) => [s.key, 'images/figure-' + (i + 1) + '.png'])),
   )
-  expect(md.match(/data:image\/png;base64,/g)).toHaveLength(3)
+  expect(md.match(/images\/figure-\d+\.png/g)).toHaveLength(3)
   for (const text of [xml, md]) {
     const order = ['Pearson 相关检验', '图 1', '一元线性回归', '图 2', '图 3'].map((name) =>
       text.indexOf(name),
@@ -222,7 +222,8 @@ it('预览、Markdown、制表符与 Word 共用显示精度、解释、显著�
   expect(md).toContain('α = .05')
   expect(md).not.toContain('***')
   expect(md).toContain('<i>p</i>')
-  const exported = await generateBook(content, 'md', new AbortController().signal, vi.fn())
+  const exported = await generateBook(content, 'md', new AbortController().signal)
+  expect(exported.type).toContain('text/markdown')
   expect(await exported.text()).toBe(md)
   const input = content.map((s) => sectionData(s))
   expect(
@@ -287,7 +288,7 @@ it('Word 导出中断和传输失败都会清理 Worker', async () => {
   }
   vi.stubGlobal('Worker', FakeWorker)
   const controller = new AbortController()
-  const pending = generateBook(content, 'docx', controller.signal, vi.fn())
+  const pending = generateBook(content, 'docx', controller.signal)
   expect(activeWorkers()).toBe(1)
   controller.abort()
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
@@ -300,9 +301,9 @@ it('Word 导出中断和传输失败都会清理 Worker', async () => {
       }
     },
   )
-  await expect(
-    generateBook(content, 'docx', new AbortController().signal, vi.fn()),
-  ).rejects.toThrow('传输失败')
+  await expect(generateBook(content, 'docx', new AbortController().signal)).rejects.toThrow(
+    '传输失败',
+  )
   expect(activeWorkers()).toBe(0)
   expect(terminate).toHaveBeenCalledTimes(2)
 })

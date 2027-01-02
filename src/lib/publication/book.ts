@@ -105,9 +105,15 @@ export function reportTitle() {
   return tx('统计报告', 'Statistical report')
 }
 
-export function bookMarkdown(content: Section[], images: Map<string, string>) {
-  const parts = ['# ' + reportTitle()]
+export function bookMarkdown(
+  content: Section[],
+  images: Map<string, string>,
+  singleReport?: string,
+) {
+  if (singleReport !== undefined && !images.size) return singleReport
+  const parts = [singleReport?.trimEnd() ?? '# ' + reportTitle()]
   for (const section of content) {
+    if (singleReport !== undefined && section.kind === 'markdown') continue
     const caption = reportLabel(section.caption)
     parts.push('## ' + caption)
     if (section.kind === 'markdown') parts.push(section.markdown)

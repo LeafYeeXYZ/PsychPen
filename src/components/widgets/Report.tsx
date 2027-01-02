@@ -74,15 +74,14 @@ function DownloadResult() {
     setOpen(false)
     const controller = new AbortController()
     setTask(controller)
-    const done =
-      format === 'docx' && notify.loading(tr('正在生成 Word 文件', 'Creating Word document'))
+    const done = notify.loading(tr('正在导出结果', 'Exporting results'))
     try {
       await downloadReport(menuName(method), current, format, controller.signal)
     } catch (error) {
       if (!controller.signal.aborted)
         notify.error(error instanceof Error ? error.message : tr('导出失败', 'Export failed'))
     } finally {
-      if (done) done()
+      done()
       setTask(undefined)
     }
   }

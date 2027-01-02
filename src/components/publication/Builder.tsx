@@ -96,7 +96,7 @@ export default function Builder({ close }: { close: () => void }) {
     warn('')
     update(tr('正在整理报告', 'Preparing report'))
     try {
-      const file = await generateBook(content, kind, controller.signal, update)
+      const file = await generateBook(content, kind, controller.signal, { show: update })
       controller.signal.throwIfAborted()
       saveBook(file, kind)
       const current = useData.getState()

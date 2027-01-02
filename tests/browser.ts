@@ -473,18 +473,22 @@ async function checkFigures(signal: AbortSignal) {
     },
     { id: 'chart-2', study, title: '相关系数', columns: inputs.spec.variables, figure: heat },
   ])
-  const book = (kind: 'docx' | 'md', active = signal) =>
-    generateBook(content, kind, active, () => {})
+  const book = (kind: 'docx' | 'md', active = signal) => generateBook(content, kind, active)
   await cancel((s) => book('docx', s))
-  const md = await (await book('md')).text()
+  await cancel((s) => book('md', s))
+  const bundle = openZip(await (await book('md')).arrayBuffer())
+  const md = new TextDecoder().decode(await bundle.read('report.md'))
   const files = openZip(await (await book('docx')).arrayBuffer())
   const xml = new TextDecoder().decode(await files.read('word/document.xml'))
   const extents = [...xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"/g)]
-  check(
-    extents.length === 2 && md.match(/data:image\/png;base64,/g)?.length === 2,
-    '文档缺少独立绘图',
-  )
+  check(extents.length === 2 && !md.includes('data:image'), '文档缺少独立绘图')
   for (const [i, section] of content.entries()) {
+    const path = 'images/figure-' + (i + 1) + '.png'
+    const image = await bundle.read(path)
+    check(
+      md.includes('](' + path + ')') && image[0] === 137 && image[1] === 80,
+      'Markdown 配图缺失',
+    )
     const png = await files.read('word/media/plot' + (i + 1) + '.png')
     const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
     const ratio = Number(extents[i][1]) / Number(extents[i][2])
@@ -792,12 +796,16 @@ async function checkReports(signal: AbortSignal) {
       tableCounts.set(key, rendered.length)
     }
     const content = sections(entries)
-    const output = (kind: 'md' | 'docx') => generateBook(content, kind, signal, () => {})
-    const markdown = await (await output('md')).text()
-    check(
-      clean(markdown.replaceAll(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, '')),
-      'Markdown 语言或正文异常 ' + sample,
-    )
+    const output = (kind: 'md' | 'docx') => generateBook(content, kind, signal)
+    const file = await output('md')
+    const figures = content.filter((section) => section.kind !== 'markdown')
+    const zip = figures.length ? openZip(await file.arrayBuffer()) : undefined
+    const markdown = zip ? new TextDecoder().decode(await zip.read('report.md')) : await file.text()
+    check(clean(markdown) && !markdown.includes('data:image'), 'Markdown 语言或正文异常 ' + sample)
+    for (const [i] of figures.entries()) {
+      const path = 'images/figure-' + (i + 1) + '.png'
+      check(zip?.has(path) && markdown.includes('](' + path + ')'), 'Markdown 缺少 ' + path)
+    }
     const archive = openZip(await (await output('docx')).arrayBuffer())
     const xml = new TextDecoder().decode(await archive.read('word/document.xml'))
     const doc = new DOMParser().parseFromString(xml, 'application/xml')
