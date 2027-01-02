@@ -1,6 +1,6 @@
 # Descriptive statistics and frequencies
 
-Frequencies, exact binomial tests, two-sample proportion tests and crosstabs accept aggregated counts. Leave the frequency column empty for individual records. For aggregated data, supply a nonnegative integer count for each row.
+Frequencies, exact binomial tests, two-sample proportion tests, crosstabs and signal detection accept aggregated counts. Leave the frequency column empty for individual records. For aggregated data, supply a nonnegative integer count for each row.
 
 ## Descriptive statistics
 
@@ -48,6 +48,14 @@ With groups in rows and pass or fail in columns, row percentages give each group
 A 2 × 2 table also gives a two-sided Fisher exact test and a signed φ. Reversing either axis changes the sign of φ. If all four counts are positive, the report includes the sample odds ratio and its Wald confidence interval.
 
 [API · `chiSquare`](https://psychpen.leaf.place/docs/api/functions/categorical.chiSquare/)
+
+## Signal detection theory
+
+Specify the codes for signal present and a “yes” response. Each group needs both signal and noise trials. Hit, miss, false alarm and correct rejection rates always use observed counts.
+
+For sensitivity d′, criterion c and likelihood ratio β, the default [correction](https://doi.org/10.3758/BF03203619) replaces 0 and 1 with 0.5/N and 1 − 0.5/N, where N is the number of trials for that stimulus type. Log-linear correction adds 0.5 to all four counts. Without correction, extreme rates leave all three indices undefined.
+
+[API · `signalDetection`](https://psychpen.leaf.place/docs/api/functions/psychpen.signalDetection/)
 
 ## Cochran’s Q test
 

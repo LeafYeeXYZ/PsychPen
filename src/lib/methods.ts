@@ -47,6 +47,14 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enGuide:
       'Select the outcome, target event and group. The difference is the first rate minus the second.',
   },
+  [labels.SIGNAL_DETECTION]: {
+    ...catalog[labels.SIGNAL_DETECTION],
+    shape: '刺激和反应各一列，可另选频数列',
+    enShape: 'Binary stimulus and response columns with optional counts',
+    guide: '指定有信号和回答“有”的原始值。可按被试、条件分组。比例校正只影响 d′、c 和 β。',
+    enGuide:
+      'Specify the raw values for signal present and a yes response. Optionally group by participant or condition. Rate correction affects only d′, c and β.',
+  },
   [labels.CROSS_TAB]: {
     enGuide:
       'Choose row and column categories. Add counts for aggregated data. A 2 × 2 table includes a two-sided Fisher exact test.',

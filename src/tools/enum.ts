@@ -19,6 +19,7 @@ export const Funcs = {
   BINOMIAL: 'binomial_test',
   SIGN_TEST: 'sign_test',
   KENDALL: 'kendall',
+  SIGNAL_DETECTION: 'signal_detection',
   TWO_PROPORTIONS: 'two_proportions',
   ONE_SAMPLE_Z: 'one_sample_z',
   INDEPENDENT_Z: 'independent_z',

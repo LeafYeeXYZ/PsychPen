@@ -174,10 +174,18 @@ export function Frequency() {
   )
 }
 
-export function TargetEvent() {
+export function TargetEvent({
+  source = 'variable',
+  name = 'event',
+  label,
+}: {
+  source?: string
+  name?: string
+  label?: string
+}) {
   const tr = useText()
   const id = useId()
-  const variable = useWatch<string>('variable')
+  const variable = useWatch<string>(source)
   const rows = useData((s) => s.dataRows)
   const levels = new Set<string>()
   if (variable) {
@@ -188,8 +196,8 @@ export function TargetEvent() {
   }
   return (
     <Field
-      name="event"
-      label={tr('目标事件', 'Target event')}
+      name={name}
+      label={label ?? tr('目标事件', 'Target event')}
       rules={[{ required: true, message: tr('请填写目标类别', 'Enter the target category') }]}
     >
       <Input

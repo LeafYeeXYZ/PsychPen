@@ -45,6 +45,13 @@ export const methodCoverage: Record<Method, Coverage> = {
   ],
   BINOMIAL: ['Binomial', 'binomialTest'],
   TWO_PROPORTIONS: ['Proportions', 'twoProportionTest'],
+  SIGNAL_DETECTION: [
+    {
+      reason:
+        'Fixed four-cell counts exercise both rate boundaries and the two corrections against inverse-erf and R references.',
+    },
+    'signalDetection',
+  ],
   CROSS_TAB: ['Independence', 'chiSquare'],
   COCHRAN_Q: ['Cochran', 'cochranQ'],
   MCNEMAR: ['McNemar', 'mcnemar'],

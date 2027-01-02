@@ -104,6 +104,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.TWO_PROPORTIONS]: lazy(() =>
     import('../statistics/Proportions').then((m) => ({ default: m.Proportions })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.SIGNAL_DETECTION]: lazy(() =>
+    import('../statistics/SignalDetection').then((m) => ({ default: m.SignalDetection })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.CROSS_TAB]: lazy(() =>
     group().then((m) => ({ default: m.CrossTab })),
   ),

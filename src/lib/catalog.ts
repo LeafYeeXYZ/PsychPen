@@ -7,6 +7,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   FREQUENCY: '频数与 χ² 拟合优度检验',
   BINOMIAL: '精确二项检验',
   TWO_PROPORTIONS: '两独立样本比例检验',
+  SIGNAL_DETECTION: '信号检测论',
   CROSS_TAB: '交叉表与 χ² 独立性检验',
   COCHRAN_Q: 'Cochran Q 检验',
   MCNEMAR: 'McNemar 配对检验',
@@ -109,6 +110,13 @@ export const catalog: Record<
     summary: '比较两组的事件比例并估计比例差',
     enSummary: 'Compare event rates and estimate their difference',
     aliases: '两比例检验 率差 独立组 prop.test two proportions',
+  },
+  [labels.SIGNAL_DETECTION]: {
+    title: 'Signal detection theory',
+    group: '描述与频数',
+    summary: '击中率、虚报率、辨别力 d′ 与反应偏向',
+    enSummary: 'Hit and false alarm rates, sensitivity d′ and response bias',
+    aliases: "SDT 信号检测 敏感性 漏报率 正确拒绝率 判断标准 d' dprime criterion beta β",
   },
   [labels.CROSS_TAB]: {
     title: 'Crosstabs and χ² test of independence',

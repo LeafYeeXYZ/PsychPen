@@ -53,6 +53,7 @@ const examples: Record<MethodId, object> = {
   BINOMIAL: { variable: 'g', event: '1', proportion: 0.4 },
   SIGN_TEST: pair,
   KENDALL: pair,
+  SIGNAL_DETECTION: { stimulus: 'g', signal: '1', response: 't', yes: '1', groups: ['id'] },
   TWO_PROPORTIONS: { variable: 'g', group: 't', event: '1' },
   ONE_SAMPLE_Z: { ...tFields, variable: 'x', sigma: 2 },
   INDEPENDENT_Z: { ...tFields, ...grouped, sigma1: 2, sigma2: 3 },

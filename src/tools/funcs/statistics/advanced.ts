@@ -183,6 +183,27 @@ export const additionalTools = [
     async (values, { rows }) => (await categorical()).signReport(rows, values),
   ),
   analysis(
+    Funcs.SIGNAL_DETECTION,
+    methods.SIGNAL_DETECTION,
+    '根据刺激 stimulus 和反应 response 统计四率、d′、c 和 β。signal 和 yes 填有信号、回答有的原值。groups 可按被试、条件分组。默认仅校正极端比例，loglinear 为各格加 0.5，none 不校正。',
+    z.strictObject({
+      stimulus: column,
+      signal: column,
+      response: column,
+      yes: column,
+      groups: z.array(column).optional(),
+      count,
+      correction: z.enum(['extreme', 'loglinear', 'none']).default('extreme'),
+    }),
+    (values) => ({
+      values,
+      numeric: values.count ? [values.count] : [],
+      groups: [values.stimulus, values.response, ...(values.groups ?? [])],
+    }),
+    async (values, { rows }) =>
+      (await import('../../../lib/calculates/signalDetection')).signalDetectionReport(rows, values),
+  ),
+  analysis(
     Funcs.TWO_PROPORTIONS,
     methods.TWO_PROPORTIONS,
     '比较两个独立组的事件比例，event 填原始值。按组别升序，比例差为第一组减第二组。',

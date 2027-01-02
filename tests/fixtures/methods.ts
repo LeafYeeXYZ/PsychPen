@@ -71,6 +71,16 @@ export const methodCases = {
     sample: 'ADHD_df',
     parameters: { variable: 'distract', event: '1', group: 'group' },
   },
+  [labels.SIGNAL_DETECTION]: {
+    sample: 'ADHD_df',
+    parameters: {
+      stimulus: 'distract',
+      signal: '1',
+      response: 'forget',
+      yes: '1',
+      groups: ['group'],
+    },
+  },
   [labels.CROSS_TAB]: {
     sample: 'NeuroCog',
     parameters: { row: 'Sex', column: 'Dx' },
