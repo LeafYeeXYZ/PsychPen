@@ -24,6 +24,8 @@ import {
   pearson,
   spearman,
   power,
+  summaryAnalysis,
+  compareDependentCorrelations,
   type CFAOptions,
   fitSem,
   longitudinalInvariance,
@@ -38,7 +40,12 @@ import {
   type SemModel,
   type SemFit,
 } from 'psychpen'
-import { factorialRepeatedMeasuresAnova, type FactorialOptions } from 'psychpen/anova'
+import {
+  factorialRepeatedMeasuresAnova,
+  oneWayContrasts,
+  type FactorialOptions,
+} from 'psychpen/anova'
+import { correlationPairs } from 'psychpen/correlation'
 import {
   type BootstrapOptions,
   boxSummary,
@@ -50,6 +57,7 @@ import {
   meanSummary,
   quantilePairs,
 } from 'psychpen/descriptive'
+import { effectSize, type EffectSizeOptions } from 'psychpen/effects'
 import { efa, type EFAOptions } from 'psychpen/factors'
 import { fitTrend, LinearRegressionOne } from 'psychpen/regression'
 import { measurementModel, type MeasurementOptions } from 'psychpen/sem'
@@ -99,6 +107,24 @@ export const foundations = [
   extendedDescriptives([1, 2, 3]).iqr,
 ]
 export const exactTests = [binomialTest(0, 4).p, signTest([3, 4, 5, 6], 2).test?.p]
+
+const pairedEffect: EffectSizeOptions = { kind: 'paired', difference: 2, sd: 4, n: 25 }
+const sample = [
+  [1, 3, 2, 4, 5],
+  [2, 4, 5, 1, 3],
+  [4, 3, 2, 1, 5],
+]
+const groups = [3, 6, 7].map((value) => ({ n: 10, mean: value, sd: 2 }))
+export const comparisons = [
+  summaryAnalysis({ method: 'pairedT', n: 25, meanDiff: 2, sdDiff: 4 }).t,
+  effectSize(pairedEffect).find((e) => e.measure === 'dz')?.value,
+  oneWayContrasts(groups, { type: 'dunnett', control: 0 }).rows[0].estimate,
+  compareDependentCorrelations(sample).method,
+  ...Array.from(
+    correlationPairs([...sample, [1, null, 3, 2, 4]], { missing: 'pairwise' }),
+    (pair) => pair.n,
+  ).toSorted((a, b) => a - b),
+]
 
 export async function factorialModels() {
   const options: FactorialOptions = { marginal: ['a'] }
