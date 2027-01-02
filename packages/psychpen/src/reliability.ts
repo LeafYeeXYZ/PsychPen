@@ -6,6 +6,13 @@
  * @module reliability
  */
 
+export {
+  scaleScorer,
+  type ScaleDimension,
+  type ScaleScoringRule,
+  type ScalePartScore,
+  type ScaleScore,
+} from './core/reliability/scoring.ts'
 export { CorrReliability, HalfReliability, AlphaReliability } from './core/reliability/index.ts'
 export { intraclass } from './core/reliability/icc.ts'
 

@@ -135,6 +135,13 @@ export {
   stepwiseRegression,
   moderation,
 } from './regression.ts'
+export {
+  scaleScorer,
+  type ScaleDimension,
+  type ScaleScoringRule,
+  type ScalePartScore,
+  type ScaleScore,
+} from './reliability.ts'
 export { cronbachAlpha, kappa, itemAnalysis, splitHalf, testRetest, icc } from './reliability.ts'
 export {
   cfa,
