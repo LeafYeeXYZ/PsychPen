@@ -32,7 +32,8 @@ export const methodCoverage: Record<Method, Coverage> = {
   TWO_SAMPLE_T_TEST: ['Student', 'independentTTest'],
   PEER_SAMPLE_T_TEST: ['Paired', 'pairedTTest'],
   WELCH_T_TEST: ['Welch', 'welchTTest'],
-  ONE_WAY_ANOVA: ['ANOVA', 'oneWayAnova'],
+  // Prespecified weights, scores and control groups vary by design. Test contrasts against fixed references.
+  ONE_WAY_ANOVA: ['ANOVA', 'oneWayAnova', 'oneWayContrasts'],
   WELCH_ANOVA: ['WelchANOVA', 'welchAnova'],
   TWO_WAY_ANOVA: ['TwoWay', 'twoWayAnova'],
   FACTORIAL_ANOVA: ['Factorial', 'factorialAnova'],

@@ -104,7 +104,7 @@ export const methodCases = {
   },
   [labels.ONE_WAY_ANOVA]: {
     sample: 'NeuroCog',
-    parameters: { ...groups, method: ['Tukey'] },
+    parameters: { ...groups, method: ['Tukey'], contrast: 'dunnett', control: 'Control' },
   },
   [labels.WELCH_ANOVA]: {
     sample: 'NeuroCog',

@@ -23,7 +23,10 @@ import {
   type OneWayAnovaOptions,
   type PeerAnovaOptions,
 } from './analysisOptions'
+import { interval, table } from './analysisResult'
+import { anovaIntervals } from './effectIntervals'
 import { checkPairCount, numericColumns, splitGroups } from './groups'
+import { oneWayContrastTables } from './oneWayContrasts'
 import { reportLabel } from './reportLabel'
 
 const metrics: Record<(typeof metricKeys)[number], (rows: number[]) => number | undefined> = {
@@ -184,7 +187,12 @@ ${notes.join('\n')}
 
 export { pearsonAnalysis } from './runCorrelation'
 
-export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: OneWayAnovaOptions) {
+export function oneWayAnovaReport(rows: DataRow[], options: OneWayAnovaOptions) {
+  return buildOneWayAnova(oneWayInput(rows, options)).report
+}
+
+export function oneWayInput(rows: DataRow[], options: OneWayAnovaOptions) {
+  const { value, group } = options
   if (value === group)
     throw new Error(
       tx('因变量和分组变量相同，请另选一列', 'Choose different outcome and grouping variables'),
@@ -202,10 +210,16 @@ export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: One
         'Add observations to increase the within-group degrees of freedom.',
       ),
     )
+  return { groups, data, options }
+}
+
+export function buildOneWayAnova({ groups, data, options }: ReturnType<typeof oneWayInput>) {
+  const { value, group, method } = options
   // Numeric codes preserve the sign of contrasts when the model sorts the groups.
   const codes = data.flatMap((sample, i) => sample.map(() => i))
   const model = new OneWayAnova(data.flat(), codes)
-  return anovaReport(
+  const tables = oneWayContrastTables(model, groups, options)
+  const report = anovaReport(
     model,
     tx(
       '按“{0}”分组，比较“{1}”的组间差异',
@@ -215,7 +229,9 @@ export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: One
     ),
     method,
     groups,
+    tables,
   )
+  return { report, tables }
 }
 
 export function peerAnovaReport(rows: DataRow[], options: PeerAnovaOptions) {
@@ -252,6 +268,7 @@ function anovaReport(
   subject: string,
   method: OneWayAnovaOptions['method'],
   groups?: string[],
+  contrasts: pub.ResultTable[] = [],
 ) {
   const groupLabel = (key: string | number) => reportLabel(groups ? groups[Number(key)] : key)
   const repeated = m instanceof PeerAnova
@@ -344,14 +361,60 @@ function anovaReport(
     return `| ${cells.join(' | ')} |`
   })
 
+  const ci = repeated ? undefined : anovaIntervals(m.f, m.dfB, m.dfW, m.n)
+  const results = table(
+    [
+      repeated ? tx('被试数', 'Participants') : tx('样本量', 'Sample size'),
+      tx('水平数', 'Levels'),
+      tx(
+        '自由度 (组间/{0})',
+        'df (between/{0})',
+        repeated ? tx('误差', 'Error') : tx('组内', 'Within'),
+      ),
+      'F',
+      'p',
+      'η²',
+      repeated ? 'η²<sub>p</sub>' : tx('η² 95% CI', '95% CI for η²'),
+      "Cohen's f",
+      ...(repeated ? [] : [tx('f 95% CI', '95% CI for f')]),
+    ],
+    [
+      [
+        m.n,
+        m.k,
+        m.dfB + ' / ' + (repeated ? m.dfError : m.dfW),
+        markS(m.f, m.p),
+        markP(m.p),
+        markS(m.r2),
+        repeated ? markS(m.r2adj) : ci?.eta2 ? interval(...ci.eta2) : '—',
+        markS(m.cohenF),
+        ...(repeated ? [] : [ci?.f ? interval(...ci.f) : '—']),
+      ],
+    ],
+  )
+  const note = !ci
+    ? ''
+    : ci.eta2 && ci.f
+      ? tx(
+          'η² 和 f 的区间按固定效应模型计算。',
+          'Intervals for η² and f assume a fixed-effects model.',
+        )
+      : tx('无法估计 η² 和 f 的置信区间。', 'Intervals for η² and f could not be estimated.')
+
+  const summary = [
+    results,
+    note,
+    ...contrasts.flatMap((t) => ['### ' + t.title, pub.tableMarkdown(t), ...(t.notes ?? [])]),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+
   return `
 ## ${title}
 
 ${tx('{0}。α = 0.05。', '{0}. α = 0.05.', subject)}
 
-| ${repeated ? tx('被试数', 'Participants') : tx('样本量', 'Sample size')} | ${tx('水平数', 'Levels')} | ${tx('自由度 (组间/{0})', 'df (between/{0})', repeated ? tx('误差', 'Error') : tx('组内', 'Within'))} | F | p | η² |${repeated ? ' η²<sub>p</sub> |' : ''} Cohen's f |
-| :---: | :---: | :---: | :---: | :---: | :---: |${repeated ? ' :---: |' : ''} :---: |
-| ${m.n} | ${m.k} | ${m.dfB} / ${repeated ? m.dfError : m.dfW} | ${markS(m.f, m.p)} | ${markP(m.p)} | ${markS(m.r2)} |${repeated ? ` ${markS(m.r2adj)} |` : ''} ${markS(m.cohenF)} |
+${summary}
 
 ### ${tx('方差分解', 'Variance decomposition')}
 

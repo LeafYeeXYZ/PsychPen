@@ -13,11 +13,24 @@
 | 控制前测成绩后比较组别           | 协方差                | 后测成绩、组别和前测成绩列         |
 | 联合比较多项测验成绩             | 多元方差              | 多个得分列和组别列                 |
 
+组间固定效应的报告给出[效应量](../tools.md#效应量计算器)的 95% 置信区间。
+
 ## 单因素方差分析
 
 选择一个数值型因变量和一个至少有两个组别的分组变量。可选 Scheffé、Bonferroni 或 Tukey 事后比较。各组人数不等时，Tukey 比较自动采用 [Tukey–Kramer](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/TukeyHSD.html)。
 
 [API · `oneWayAnova`](https://psychpen.leaf.place/docs/zh-CN/api/functions/anova.oneWayAnova/)
+
+### 组间对比
+
+组间对比假定方差相等。仅 Dunnett 法校正多重比较。
+
+- **计划比较**按组别顺序输入系数，系数之和须为零且不能全为零。
+- **正交对比**还会根据各组样本量检查对比之间的正交性。
+- **多项式趋势**默认将 k 组视为等距水平，检验至 k − 1 阶。间距不等时可输入实际水平值。
+- **[Dunnett 法](https://doi.org/10.1080/01621459.1955.10501294)** 用各组均值减去指定的对照组均值，报告校正后的 p 值和同时置信区间。
+
+[API · `oneWayContrasts`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.oneWayContrasts/)
 
 ## Welch 单因素方差分析
 

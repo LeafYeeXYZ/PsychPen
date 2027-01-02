@@ -13,11 +13,24 @@ Each model and its follow-up tests use the same complete observations.
 | Adjust for pretest scores                              | ANCOVA                      | Posttest, group and pretest                                       |
 | Compare outcomes jointly                               | MANOVA                      | Multiple scores and a group column                                |
 
+Reports include 95% confidence intervals for [effect sizes](../tools.md#effect-size-calculator) of fixed between-subjects effects.
+
 ## One-way ANOVA
 
 Use one numeric outcome and a grouping factor with at least two levels. Choose Scheffé, Bonferroni or Tukey comparisons to identify differences between groups. Tukey uses the [Tukey–Kramer adjustment](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/TukeyHSD.html) for unequal group sizes.
 
 [API · `oneWayAnova`](https://psychpen.leaf.place/docs/api/functions/anova.oneWayAnova/)
+
+### Contrasts
+
+Contrasts assume equal variances. Only Dunnett’s method adjusts for multiple comparisons.
+
+- **Planned contrasts** require one coefficient per group in the displayed order. Coefficients must sum to zero and cannot all be zero.
+- **Orthogonal contrasts** also check orthogonality using the group sizes.
+- **Polynomial trends** default to equally spaced levels and test up to degree k − 1 for k groups. Enter the actual values for unequally spaced levels.
+- **[Dunnett’s method](https://doi.org/10.1080/01621459.1955.10501294)** subtracts the selected control mean from each other group mean and reports adjusted p-values and simultaneous confidence intervals.
+
+[API · `oneWayContrasts`](https://psychpen.leaf.place/docs/api/functions/psychpen.oneWayContrasts/)
 
 ## Welch’s ANOVA
 

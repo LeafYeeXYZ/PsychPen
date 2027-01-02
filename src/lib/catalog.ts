@@ -185,9 +185,10 @@ export const catalog: Record<
   [labels.ONE_WAY_ANOVA]: {
     title: 'One-way ANOVA',
     group: '方差分析',
-    summary: '一个组间因素，比较多组均值',
-    aliases: 'one way anova Tukey Kramer',
-    enSummary: 'Compare group means for one factor',
+    summary: '比较多组均值，检验组间对比与趋势',
+    aliases:
+      'one way anova Tukey Kramer Dunnett 对照组 计划比较 自定义 正交对比 多项式 线性 二次 planned orthogonal contrasts polynomial trends',
+    enSummary: 'Compare group means and test contrasts and trends',
   },
   [labels.WELCH_ANOVA]: {
     title: 'Welch’s ANOVA',

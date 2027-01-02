@@ -135,12 +135,12 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.ONE_WAY_ANOVA]: {
     enGuide:
-      'Select a numeric outcome and a factor with two or more groups. Choose any post hoc tests. Unequal group sizes use Tukey–Kramer for Tukey comparisons.',
+      'Choose an outcome and at least two groups. Enter contrast coefficients or trend scores by group, or select a Dunnett control. Tukey comparisons use Tukey–Kramer for unequal group sizes.',
     ...catalog[labels.ONE_WAY_ANOVA],
     shape: '一个组间因素，一列数值结果',
     enShape: 'One between-subjects factor and a numeric outcome',
     guide:
-      '选择数值型因变量和至少有两个有效组别的分组变量。事后检验可留空或多选。样本量不等时使用 Tukey–Kramer。',
+      '选择因变量和至少有两组的分组变量。可逐组填写对比系数或趋势分数，也可指定 Dunnett 对照组。各组样本量不等时，Tukey 检验采用 Tukey–Kramer。',
   },
   [labels.WELCH_ANOVA]: {
     enGuide:

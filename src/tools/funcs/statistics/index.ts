@@ -3,9 +3,11 @@ import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
 import {
+  contrastKeys,
   descriptionKeys,
   postHocKeys,
   regressionKeys,
+  validateContrasts,
 } from '../../../lib/calculates/analysisOptions'
 import { seedSchema } from '../../../lib/calculates/seedSchema'
 import { tx } from '../../../lib/locale'
@@ -115,10 +117,36 @@ export const analysisTools = [
   analysis(
     Funcs.ONE_WAY_ANOVA,
     methods.ONE_WAY_ANOVA,
-    '按 group 比较数值列 value。不等样本量时 Tukey 自动使用 Tukey–Kramer，方差不齐可选 welch_anova。',
-    z.strictObject({ value: column, group: column, method }),
-    (values) => ({ values, numeric: [values.value], group: values.group }),
-    async (values, { rows }) => (await reports()).oneWayAnovaReport(rows, values),
+    '按 group 比较 value。Tukey 在不等组时用 Tukey–Kramer。planned、orthogonal 按 levels 指定系数，polynomial 按 levels 指定趋势，dunnett 指定对照组。方差不齐可选 welch_anova。',
+    z.strictObject({
+      value: column,
+      group: column,
+      method,
+      contrast: z.enum(contrastKeys).optional(),
+      levels: z
+        .array(z.string())
+        .min(2)
+        .optional()
+        .describe('除 Dunnett 外的对比须列出所有有效组名，数字用字符串'),
+      coefficients: z
+        .array(z.array(z.number()).min(2))
+        .min(1)
+        .optional()
+        .describe('每行一组对比系数，按 levels 顺序，和为 0'),
+      scores: z
+        .array(z.number())
+        .min(2)
+        .optional()
+        .describe('按 levels 顺序的互异趋势分数，默认 1, 2, …'),
+      degree: z.int().positive().optional().describe('最高阶数，默认组数减一'),
+      control: z.string().optional().describe('Dunnett 对照组名称，数字用字符串'),
+    }),
+    (values) => {
+      validateContrasts(values)
+      return { values, numeric: [values.value], group: values.group }
+    },
+    async (values, { rows, signal }) =>
+      (await import('../../../lib/calculates/runOneWay')).runOneWay(rows, values, signal),
   ),
   analysis(
     Funcs.PEER_ANOVA,

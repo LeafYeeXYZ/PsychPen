@@ -86,7 +86,50 @@ export type DescriptionOptions = import('psychpen/descriptive').ExtendedDescript
   variables?: string[]
   statistic: Metric[]
 }
-export type OneWayAnovaOptions = { value: string; group: string; method?: PostHoc[] }
+export const contrastKeys = ['planned', 'orthogonal', 'polynomial', 'dunnett'] as const
+export const contrastLabels = (tr: Translate = tx) => ({
+  planned: tr('计划比较', 'Planned contrasts'),
+  orthogonal: tr('正交对比', 'Orthogonal contrasts'),
+  polynomial: tr('多项式趋势', 'Polynomial trends'),
+  dunnett: tr('Dunnett 对照组比较', 'Dunnett comparisons'),
+})
+export type OneWayAnovaOptions = {
+  value: string
+  group: string
+  method?: PostHoc[]
+  contrast?: (typeof contrastKeys)[number]
+  levels?: string[]
+  coefficients?: number[][]
+  scores?: number[]
+  degree?: number
+  control?: string
+}
+export function validateContrasts(v: OneWayAnovaOptions) {
+  const { contrast, levels, coefficients, scores, degree, control } = v
+  const custom = contrast === 'planned' || contrast === 'orthogonal'
+  if (
+    (contrast !== 'dunnett' && control !== undefined) ||
+    (!custom && coefficients !== undefined) ||
+    (contrast !== 'polynomial' && (degree !== undefined || scores !== undefined)) ||
+    ((!contrast || contrast === 'dunnett') && levels !== undefined)
+  )
+    throw new Error(tx('对比参数与所选方法不符', 'Check the options for the selected contrast.'))
+  if (!contrast) return
+  if (contrast === 'dunnett') {
+    if (control === undefined) throw new Error(tx('请选择对照组', 'Choose a control group.'))
+    return
+  }
+  if (!levels || levels.length < 2 || new Set(levels).size !== levels.length)
+    throw new Error(
+      tx('请按顺序列出所有组别，不可重复', 'List each group once in the intended order.'),
+    )
+  if (custom && (!coefficients?.length || coefficients.some((row) => row.length !== levels.length)))
+    throw new Error(
+      tx('每个对比须为各组分别指定一个系数', 'Give one coefficient per group in each contrast.'),
+    )
+  if (scores && scores.length !== levels.length)
+    throw new Error(tx('请为各组分别指定一个水平分数', 'Give one score per group.'))
+}
 export type PeerAnovaOptions = { value: string[]; method?: PostHoc[] }
 export type MissingMode = NonNullable<
   import('psychpen/correlation').CorrelationPairOptions['missing']
