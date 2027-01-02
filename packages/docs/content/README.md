@@ -2,7 +2,7 @@
 
 ## Web app
 
-On the [home page](data.md), select **Import data** or **Public datasets** to open a dataset. You can use [Tools](tools.md) to plan sample sizes or convert between test statistics and p-values without loading data.
+On the [home page](https://psychpen.leaf.place/), select **Import data** or **Public datasets** to open a dataset. You can use [Tools](tools.md) to plan sample sizes or convert between test statistics and p-values without loading data.
 
 - [Variables](variables.md) lets you transform variables, define missing values and impute missing data.
 - [Statistics](statistics.md) lets you choose and run an analysis.
