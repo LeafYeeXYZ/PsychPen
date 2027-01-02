@@ -396,7 +396,7 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.LOGISTIC]: {
     enGuide:
-      'Choose a categorical outcome and predictors. Specify the event for binary outcomes. Ordered categories follow numeric order. Multinomial models use the first observed group as reference.',
+      'Choose a categorical outcome and predictors. Specify the event for binary outcomes. Ordered categories follow numeric order. Multinomial models use the first sorted group as reference.',
     ...catalog[labels.LOGISTIC],
     shape: '分类因变量和预测变量',
     enShape: 'A categorical outcome and predictors',

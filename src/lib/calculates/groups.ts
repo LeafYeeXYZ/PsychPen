@@ -41,15 +41,39 @@ export function checkPairCount(size: number) {
     )
 }
 
+function complete(row: DataRow, numeric: string[], groups: string[]) {
+  return (
+    numeric.every((key) => Number.isFinite(row[key])) &&
+    groups.every((key) => row[key] !== undefined)
+  )
+}
+
 export function completeRows(rows: DataRow[], numeric: string[], groups: string[] = []) {
   uniqueVariables([...numeric, ...groups])
-  const valid = rows.filter(
-    (row) =>
-      numeric.every((key) => Number.isFinite(row[key])) &&
-      groups.every((key) => row[key] !== undefined),
-  )
+  const valid = rows.filter((row) => complete(row, numeric, groups))
   if (!valid.length) throw new Error(tx('没有完整的有效记录', 'No complete observations'))
   return valid
+}
+
+// Use the model's complete cases for the event and reference selectors.
+export function predictionLevels(
+  rows: DataRow[],
+  column: string,
+  numeric: string[],
+  otherGroup: string | undefined,
+  max: number,
+) {
+  const groups = otherGroup ? [column, otherGroup] : [column]
+  const levels = new Set<string>()
+  let numbers = true
+  for (const row of rows) {
+    if (!complete(row, numeric, groups)) continue
+    const value = row[column]
+    if (typeof value !== 'number') numbers = false
+    levels.add(String(value))
+    if (levels.size > max) return []
+  }
+  return levels.size < 2 ? [] : sortGroupLabels(levels, numbers)
 }
 export function splitGroups(rows: DataRow[], variable: string, group: string) {
   const groups = new Map<string, number[]>()

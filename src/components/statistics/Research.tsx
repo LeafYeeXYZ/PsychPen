@@ -7,7 +7,7 @@ import {
   mcnemarReport,
 } from '../../lib/calculates/associations'
 import { ancovaReport, manovaReport } from '../../lib/calculates/generalLinear'
-import { sortGroupLabels } from '../../lib/calculates/groups'
+import { predictionLevels } from '../../lib/calculates/groups'
 import { logisticKinds, logisticReport } from '../../lib/calculates/logistic'
 import { itemReport, kappaReport, iccReport } from '../../lib/calculates/measurement'
 import { welchAnalysis } from '../../lib/calculates/robustAnova'
@@ -288,33 +288,39 @@ export function Items() {
 function Level({ field }: { field: 'y' | 'factor' }) {
   const tr = useText()
 
-  const column = useWatch<string>(field)
-  const rows = useData((s) => s.dataRows)
-  const values = column ? rows.map((r) => r[column]).filter((x) => x !== undefined) : []
-  const levels = sortGroupLabels(
-    new Set(values.map(String)),
-    values.every((v) => typeof v === 'number'),
-  )
   const event = field === 'y'
+  const name = event ? 'event' : 'reference'
+  const selected = useWatch<string>(name)
+  const column = useWatch<string>(field)
+  const other = useWatch<string>(event ? 'factor' : 'y')
+  const x = useWatch<string[]>('x')
+  const score = useWatch<string>('score')
+  const rows = useData((s) => s.dataRows)
   if (!column) return null
+  const levels = predictionLevels(rows, column, score ? [score] : (x ?? []), other, event ? 2 : 30)
+  const options = levels.map((value) => ({ label: value, value, disabled: false }))
+  if (selected !== undefined && levels.length && !levels.includes(selected)) {
+    options.unshift({
+      label: tr('{0}（无有效记录）', '{0} (no complete cases)', selected),
+      value: selected,
+      disabled: true,
+    })
+  }
   return (
     <Field
-      name={event ? 'event' : 'reference'}
-      label={
-        event
-          ? tr('目标事件', 'Target event')
-          : tr('分类预测变量的参照组', 'Reference levels for categorical predictors')
-      }
+      name={name}
+      label={event ? tr('目标事件', 'Target event') : tr('分类预测变量的参照组', 'Reference group')}
       clearOnUnmount
     >
       <Select
         allowClear
-        placeholder={
+        placeholder={tr('默认：{0}', 'Default: {0}', levels[event ? 1 : 0])}
+        emptyText={
           event
-            ? tr('默认使用第二个有效水平', 'Defaults to the second observed level')
-            : tr('默认使用首个有效水平', 'First valid level by default')
+            ? tr('需要两个有效水平', 'Two valid levels required')
+            : tr('需要 2 至 30 个有效水平', '2–30 valid levels required')
         }
-        options={levels.map((value) => ({ label: value, value }))}
+        options={options}
       />
     </Field>
   )
@@ -331,8 +337,8 @@ export function Logistic() {
       calculate={logisticReport}
       defaults={{ kind: 'binary' }}
       note={tr(
-        '至少选择一项预测变量。有序模型按数值升序，多项模型以第一个有效水平为参照',
-        'Select at least one predictor. Ordinal models use ascending numeric order. Multinomial models use the first observed level as the reference.',
+        '至少选择一项预测变量。有序模型按数值升序，多项模型以排序后的首个水平为参照',
+        'Select at least one predictor. Ordinal models use ascending numeric order. Multinomial models use the first level after sorting as the reference.',
       )}
     >
       <Choice name="kind" label={tr('模型', 'Model')} options={logisticKinds(tr)} />

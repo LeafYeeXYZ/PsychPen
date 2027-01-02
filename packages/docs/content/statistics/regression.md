@@ -90,9 +90,9 @@ The final models include HC3 robust standard errors, confidence intervals and Co
 
 ### Logistic regression
 
-Use a categorical outcome with numeric predictors, one categorical predictor or both. The categorical predictor defaults to its first valid level as the reference. Sparse categories or complete separation can destabilize estimates.
+Use a categorical outcome with numeric predictors, one categorical predictor or both. The first level of the categorical predictor is the default reference. The app sorts levels from complete cases by numeric value or Chinese collation, treating embedded digits as numbers. Sparse categories or complete separation can destabilize estimates.
 
-- **Binary.** The event defaults to the second valid level. The report gives odds ratios and intervals, plus the event probability at the numeric predictors’ means and the categorical predictor’s reference level. In-sample classification treats a predicted probability ≥ .5 as an event.
+- **Binary.** The default event is the second level after sorting. When specifying `levels` in `logisticRegression`, put the event second. The report gives odds ratios and intervals, plus the event probability at the numeric predictors’ means and the categorical predictor’s reference level. In-sample classification treats a predicted probability ≥ .5 as an event.
 - **Ordinal.** Code 3 to 20 ordered categories in increasing numeric order. Positive coefficients in the cumulative logit proportional odds model indicate a shift toward higher categories. Thresholds separate adjacent categories.
 - **Multinomial.** For 3 to 20 unordered categories, the first valid category serves as the reference for all relative risk ratios. The overall likelihood ratio test compares the fitted model with an intercept-only model. With K categories and p predictor columns including dummies but excluding the intercept, df = (K − 1) × p.
 

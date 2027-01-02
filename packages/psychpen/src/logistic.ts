@@ -139,6 +139,7 @@ export function roc(
 }
 
 import { c2p } from './core/distribution/c.ts'
+import { sortedLevels } from './core/groups.ts'
 import { binaryLogit } from './core/regression/binary.ts'
 import { categoricalLogit } from './core/regression/categorical.ts'
 import { checkpoint, groupCodes, isMatrix, type Group } from './validation.ts'
@@ -156,10 +157,12 @@ export interface LogisticOptions {
    */
   kind?: 'binary' | 'ordinal' | 'multinomial'
   /**
-   * Outcome levels in ascending numeric or lexical order by default. Binary models use the second
-   * level as the event and multinomial models the first as the baseline.
+   * Binary models use the second level as the event. By default, sort numbers by value and text
+   * by Chinese collation with embedded numbers in numeric order. Ordinal and multinomial models
+   * default to numeric or lexical order. The first multinomial level is the baseline.
    *
-   * 因变量水平默认按数值或字典序升序排列。二元模型以第二个水平为事件，多项模型以第一个水平为参照。
+   * 二元模型以第二个水平为事件。默认数值按大小、文本按中文排序，文本中的数字按数值大小排序。
+   * 有序和多项模型默认按数值或字典序升序排列，多项模型以第一个水平为参照。
    */
   levels?: Group[]
 }
@@ -193,19 +196,21 @@ export async function logisticRegression(
 ) {
   const predictors = isMatrix(x) ? x : [x]
   const n = columns(predictors, 1, predictors.length + 2)
+  const kind = options.kind ?? 'binary'
   const order =
     options.levels ??
-    [...new Set(y)].toSorted((a, b) =>
-      typeof a === 'number' && typeof b === 'number'
-        ? a - b
-        : String(a) < String(b)
-          ? -1
-          : String(a) > String(b)
-            ? 1
-            : 0,
-    )
+    (kind === 'binary'
+      ? sortedLevels(y)
+      : [...new Set(y)].toSorted((a, b) =>
+          typeof a === 'number' && typeof b === 'number'
+            ? a - b
+            : String(a) < String(b)
+              ? -1
+              : String(a) > String(b)
+                ? 1
+                : 0,
+        ))
   const { levels, codes } = groupCodes(y, n, order)
-  const kind = options.kind ?? 'binary'
   if (
     !['binary', 'ordinal', 'multinomial'].includes(kind) ||
     (kind === 'binary') !== (levels.length === 2) ||
