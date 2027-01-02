@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises'
 
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { buildClustering } from '../src/lib/calculates/clusteringReport'
+import { buildDiscriminant } from '../src/lib/calculates/discriminantReport'
 import { buildMediationReport } from '../src/lib/calculates/mediationReport'
+import { buildCCA, buildPCA } from '../src/lib/calculates/ordinationReport'
 import { calculate } from '../src/lib/calculates/pipeline'
 import { buildProfileReport, profileInput } from '../src/lib/calculates/profileReport'
 import { setLanguage } from '../src/lib/locale'
@@ -20,7 +23,7 @@ import { entryOf } from '../src/lib/records/report'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import { dataset } from './fixtures/datasets'
 import { methodCoverage } from './fixtures/methodCoverage'
-import { methodCases, samples } from './fixtures/methods'
+import { methodCases, multivariateVariants, samples } from './fixtures/methods'
 
 // Node lacks browser Workers, so the fixtures invoke the same computations directly.
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
@@ -32,6 +35,12 @@ vi.mock(import('../src/lib/calculates/runMediation'), () => ({
 }))
 vi.mock(import('../src/lib/calculates/runProfiles'), () => ({
   profileReport: (rows, opt) => Promise.resolve(buildProfileReport(profileInput(rows, opt))),
+}))
+vi.mock(import('../src/lib/calculates/runMultivariate'), () => ({
+  pcaReport: (rows, opt) => Promise.resolve(buildPCA(rows, opt)),
+  ccaReport: (rows, opt) => Promise.resolve(buildCCA(rows, opt)),
+  discriminantReport: (rows, opt) => Promise.resolve(buildDiscriminant(rows, opt)),
+  clusteringReport: (rows, opt) => Promise.resolve(buildClustering(rows, opt)),
 }))
 
 const datasets = Object.fromEntries(
@@ -49,17 +58,11 @@ it('每个统计入口都有公开 API 和公开基准或豁免理由', async ()
   expect(Object.keys(methodCoverage).toSorted()).toEqual(Object.keys(labels).toSorted())
   const readme = await readFile('packages/psychpen/README.md', 'utf8')
   expect(Number(readme.match(/(\d+) statistical methods\b/)?.[1])).toBe(Object.keys(labels).length)
-  const rates = await readFile(
-    'packages/psychpen/benchmarks/results/package-pass-rates.csv',
-    'utf8',
-  )
-  const benchmarks = new Set(
-    rates
-      .trim()
-      .split('\n')
-      .slice(1)
-      .map((row) => row.split(',')[0]),
-  )
+  const benchmarks = new Set<string>()
+  for (const file of ['package-pass-rates.csv', 'multivariate-accuracy.csv']) {
+    const csv = await readFile('packages/psychpen/benchmarks/results/' + file, 'utf8')
+    for (const row of csv.trim().split('\n').slice(1)) benchmarks.add(row.split(',')[0])
+  }
   for (const [id, [benchmark, ...apis]] of Object.entries(methodCoverage)) {
     if (typeof benchmark === 'object' && 'reason' in benchmark) {
       expect(benchmark.reason.trim(), id).not.toBe('')
@@ -91,6 +94,10 @@ it('目录、稳定编号、操作说明和工具入口同步', () => {
 })
 
 const structured = new Set<string>([
+  labels.PCA,
+  labels.CLUSTERING,
+  labels.DISCRIMINANT,
+  labels.CCA,
   labels.SIGNAL_DETECTION,
   labels.SCREENING,
   labels.MISSING_DATA,
@@ -154,7 +161,9 @@ describe('逐项验证统计分析与报告', () => {
         const body = items[0]
         if (body.kind !== 'markdown') throw new Error(label)
         expect(items.filter((item) => item.kind === 'chart')).toHaveLength(
-          Number(!!entry.chart) + Number(!!coefficientChart(entry.tables)),
+          Number(!!entry.chart) +
+            Number(!!entry.chart?.companion) +
+            Number(!!coefficientChart(entry.tables)),
         )
         const link = linkedPlot(entry)
         expect(!!link).toBe(withPlot.has(id))
@@ -191,23 +200,50 @@ describe('逐项验证统计分析与报告', () => {
 })
 
 describe('相同输入下切换报告语言', () => {
-  for (const [id, label] of Object.entries(labels)) {
+  const cases = Object.values(labels).map((label) => ({
+    label,
+    key: label,
+    params: methodCases[label].parameters,
+  }))
+  for (const { key, label, params: input } of [...cases, ...multivariateVariants]) {
     it(
-      label,
+      key,
       async () => {
         const m = methodCases[label]
-        const input = m.parameters
         const { rows, cols, study } = datasets[m.sample]
         const tool = analysisTools.find(
           (t) => t.method === label && t.schema.safeParse(input).success,
         )
-        if (!tool) throw new Error(id)
+        if (!tool) throw new Error(key)
         const { columns } = tool.resolve(input, cols)
         const signal = new AbortController().signal
         const run = async () => {
           const output = await tool.execute(input, { rows, cols, signal })
           const entry = entryOf(output, columns, study, rows)
-          const content = sections([entry]).filter((s) => s.kind === 'markdown')
+          const items = sections([entry])
+          const content = items.filter((s) => s.kind === 'markdown')
+          const charts = items.filter((s) => s.kind === 'chart')
+          if (label === labels.PCA || label === labels.CLUSTERING) {
+            expect(charts).toHaveLength(2)
+            for (const item of charts)
+              expect(reportFigure(item.chart).table.length).toBeGreaterThan(1)
+          }
+          if (
+            label === labels.PCA ||
+            label === labels.CLUSTERING ||
+            label === labels.DISCRIMINANT ||
+            label === labels.CCA
+          ) {
+            expect(output.derived?.length).toBeGreaterThan(0)
+            expect(output.derived?.every((column) => column.values.length === rows.length)).toBe(
+              true,
+            )
+            expect(entry).not.toHaveProperty('derived')
+            expect(validateForm(label, entry.values, cols)).toEqual({
+              values: output.values,
+              columns,
+            })
+          }
           const blocks = wordBlocks(content.map((s) => sectionData(s)))
           const markdown = bookMarkdown(content, new Map())
           const link = linkedPlot(entry)
@@ -237,7 +273,10 @@ describe('相同输入下切换报告语言', () => {
           return {
             printed,
             grids,
-            chart: entry.chart?.series.map((s) => s.data),
+            chart: [entry.chart, entry.chart?.companion].map((chart) =>
+              chart?.series.map((s) => s.data),
+            ),
+            derived: output.derived?.map((column) => column.values),
             report: entry.report,
           }
         }
@@ -247,6 +286,7 @@ describe('相同输入下切换报告语言', () => {
           const en = await run()
           expect(en.grids).toEqual(zh.grids)
           expect(en.chart).toEqual(zh.chart)
+          expect(en.derived).toEqual(zh.derived)
           expect(en.report).not.toEqual(zh.report)
           expect(en.printed.match(/.{0,30}[\p{Script=Han}，。；：、（）].{0,35}/gu)).toBeNull()
           for (const { report } of [en, zh])

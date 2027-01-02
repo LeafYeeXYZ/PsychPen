@@ -61,6 +61,20 @@ describe('方法选择器', () => {
     expect(searchMethods(stats, 'KendallW')[0]).toBe(stat.KENDALL_W)
     expect(searchMethods(stats, 'Kendall τ-b')[0]).toBe(stat.KENDALL)
   })
+  it('多元统计按任务排列，区分成分、因素、聚类和潜在剖面', () => {
+    expect(stats.多元统计).toEqual([stat.PCA, stat.CLUSTERING, stat.DISCRIMINANT, stat.CCA])
+    const groups = Object.keys(stats)
+    expect(groups[groups.indexOf('回归与预测') + 1]).toBe('多元统计')
+    for (const [method, terms] of [
+      [stat.PCA, ['PCA', '主成分', 'principal component', '双标图']],
+      [stat.CLUSTERING, ['K-means', 'K 均值', '层次聚类', 'hierarchical clustering', 'Ward']],
+      [stat.DISCRIMINANT, ['LDA', 'QDA', '判别', 'discriminant analysis']],
+      [stat.CCA, ['CCA', '典型相关', 'canonical correlation']],
+      [stat.EFA, ['EFA', '探索性因素']],
+      [stat.LATENT_PROFILE, ['LPA', '潜在剖面']],
+    ] as const)
+      for (const term of terms) expect(searchMethods(stats, term), term).toEqual([method])
+  })
   it('分类搜索只命中一次', () => {
     expect(searchMethods(stats, 'CFA')).toEqual([stat.CFA])
   })

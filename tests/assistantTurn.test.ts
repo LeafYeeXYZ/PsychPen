@@ -302,6 +302,41 @@ describe('助手与软件集成', () => {
     expect(useAnalysisState.getState().attachment).toBeUndefined()
     expect(useAnalysisState.getState().chart).toBeUndefined()
   })
+  it('待保存的变量只留在当前工作区，模型收到统计报告正文', async () => {
+    const derived = [{ name: 'PC1', values: [0.123456789, 1, 2, 3] }]
+    const worker = await import('../src/lib/calculates/runMultivariate')
+    vi.spyOn(worker, 'pcaReport').mockResolvedValue({
+      report: '主成分概况',
+      chart: {
+        title: '双标图',
+        x: 'PC1',
+        y: 'PC2',
+        series: [{ name: '个案', data: [[0.987654321, 1]] }],
+      },
+      derived,
+    })
+    const { request, submit, body, history } = runner()
+    request
+      .mockResolvedValueOnce(
+        stream(call(Funcs.PCA, { variables: ['x', 'y'] }), call(Funcs.GET_USER_STAT_RESULT)),
+      )
+      .mockResolvedValueOnce(stream())
+    await submit()
+    expect(body(1)).toContain('主成分概况')
+    expect(body(1)).not.toContain('0.123456789')
+    expect(body(1)).not.toContain('0.987654321')
+    expect(useAnalysisState.getState().derived).toEqual(derived)
+    expect(useAnalysisState.getState().entry).not.toHaveProperty('derived')
+    for (const message of history())
+      if (message.display?.analysis) expect(message.display.analysis).not.toHaveProperty('derived')
+    const analysis = history().find((m) => m.display?.analysis)?.display?.analysis
+    if (!analysis) throw new Error('缺少主成分报告')
+    showAnalysis(analysis)
+    expect(useAnalysisState.getState().derived).toEqual(derived)
+    useNav.getState().setStatisticsViewSubPage('描述统计')
+    showAnalysis(analysis)
+    expect(useAnalysisState.getState().derived).toBeUndefined()
+  })
   it('分块分析回填区块与本地图表，给模型的工具回执仅含 Markdown', async () => {
     const signal = new AbortController().signal
     const confirm = vi.fn<Confirm>()
@@ -323,7 +358,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(107)
+    expect(funcsTools).toHaveLength(111)
     expect(funcsTools.at(-1)).toMatchObject({ name: Funcs.OPEN_PUBLIC_DATASET })
     for (const tool of funcsTools) {
       expect(tool.type).toBe('function')

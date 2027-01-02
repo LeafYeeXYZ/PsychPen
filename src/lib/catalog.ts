@@ -56,6 +56,10 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   BLOCK_REGRESSION: '分块回归',
   LOGISTIC: 'Logistic 回归',
   ROC: 'ROC 曲线分析',
+  PCA: '主成分分析 (PCA)',
+  CLUSTERING: '聚类分析',
+  DISCRIMINANT: '判别分析',
+  CCA: '典型相关分析 (CCA)',
   MULTILEVEL_MODEL: '多层线性模型 (HLM)',
   LINEAR_MIXED_MODEL: '线性混合效应模型 (LMM)',
   SIMPLE_MEDIATOR_TEST: '简单中介效应检验',
@@ -487,6 +491,37 @@ export const catalog: Record<
     aliases: '调节中介 第一阶段 第二阶段 moderated mediation',
     enSummary: 'Conditional indirect effects and the index of moderated mediation',
   },
+  [labels.PCA]: {
+    title: 'Principal component analysis (PCA)',
+    group: '多元统计',
+    summary: '用少数成分概括多个变量的总变异',
+    enSummary: 'Summarize total variation in fewer components',
+    aliases:
+      '主成份分析 降维 方差贡献率 成分得分 碎石图 双标图 特征值 biplot scree eigenvalues scores',
+  },
+  [labels.CLUSTERING]: {
+    title: 'Cluster analysis',
+    group: '多元统计',
+    summary: '用 K-means 或层次聚类划分个案',
+    enSummary: 'Group cases with K-means or hierarchical clustering',
+    aliases:
+      'K均值 K-均值 系统聚类 分层聚类 分群 肘部图 轮廓系数 树状图 Ward dendrogram silhouette elbow',
+  },
+  [labels.DISCRIMINANT]: {
+    title: 'Discriminant analysis',
+    group: '多元统计',
+    summary: '根据已知组别预测类别，交叉验证分类表现',
+    enSummary: 'Predict known classes and assess accuracy with cross-validation',
+    aliases:
+      '线性判别 二次判别 判别函数 混淆矩阵 先验概率 LDA QDA linear quadratic classification confusion matrix',
+  },
+  [labels.CCA]: {
+    title: 'Canonical correlation analysis (CCA)',
+    group: '多元统计',
+    summary: '考察两组变量的线性组合之间的相关',
+    enSummary: 'Relate linear combinations of two sets of variables',
+    aliases: '典型变量 典型权重 结构系数 交叉载荷 冗余指数 redundancy cross-loadings',
+  },
   [labels.MULTILEVEL_MODEL]: {
     title: 'Multilevel linear model (HLM)',
     group: '多层与追踪',
@@ -536,7 +571,7 @@ export const catalog: Record<
     group: '信度与一致性',
     summary: '比较两次测验或两份复本',
     aliases: '重测信度 复本信度 reliability',
-    enSummary: 'Compare scores across occasions or forms',
+    enSummary: 'Compare scores across two tests or parallel forms',
   },
   [labels.HALF_RELIABILITY]: {
     title: 'Split-half reliability',

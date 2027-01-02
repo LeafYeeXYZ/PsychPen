@@ -36,6 +36,10 @@ const examples: Record<MethodId, object> = {
   MULTILEVEL_MODEL: { y: 'y', cluster: 'id', within: ['x'] },
   LINEAR_MIXED_MODEL: { y: 'y', subject: 'id', time: 't', group: 'g', reference: '1' },
   LATENT_PROFILE: pair,
+  PCA: { ...pair, matrix: 'covariance', components: 1 },
+  CLUSTERING: { ...pair, scale: 'raw', clusters: 3, compareTo: 5 },
+  DISCRIMINANT: { ...pair, group: 'g', method: 'qda', folds: 4 },
+  CCA: { x: ['x', 'y'], y: ['w', 'm'] },
   MODERATED_MEDIATION: { x: 'x', m: 'm', y: 'y', w: 'w', stage: 'first' },
   STRUCTURAL_EQUATION_MODEL: { equations: [{ outcome: 'y', predictors: ['x', 'm'] }] },
   ADVANCED_SEM: { models: JSON.stringify([{ factors: { F: ['x', 'y', 'm'] } }]) },
@@ -152,6 +156,8 @@ describe('助手和表单使用相同的分析参数', () => {
         'EFA',
         'STRUCTURAL_EQUATION_MODEL',
         'LATENT_PROFILE',
+        'CLUSTERING',
+        'DISCRIMINANT',
       ] as const) {
         const form = { ...examples[method], seed: undefined }
         vi.setSystemTime(new Date(2026, 11, 31, 23, 59))
@@ -166,6 +172,51 @@ describe('助手和表单使用相同的分析参数', () => {
       }
     } finally {
       vi.useRealTimers()
+    }
+  })
+  it('层次聚类保留距离与联结，不引入随机参数', () => {
+    const values = {
+      ...pair,
+      method: 'hierarchical',
+      metric: 'manhattan',
+      linkage: 'single',
+      clusters: 3,
+      scale: 'z',
+    }
+    expect(validateForm(labels.CLUSTERING, values, cols)).toEqual({
+      values,
+      columns: pair.variables,
+    })
+    expect(() => validateForm(labels.CLUSTERING, { ...values, linkage: 'ward' }, cols)).toThrow(
+      'Ward',
+    )
+    expect(() => validateForm(labels.CLUSTERING, { ...values, seed: 0 }, cols)).toThrow('K-means')
+    expect(() => validateForm(labels.CLUSTERING, { ...pair, linkage: 'complete' }, cols)).toThrow(
+      '层次聚类',
+    )
+    expect(() =>
+      validateForm(labels.CLUSTERING, { ...pair, clusters: 5, compareTo: 3 }, cols),
+    ).toThrow('比较上限')
+  })
+  it('多元分析检查变量重叠和保留维数', () => {
+    expect(() => validateForm(labels.CCA, { x: ['x', 'y'], y: ['y'] }, cols)).toThrow('不重复')
+    expect(() => validateForm(labels.DISCRIMINANT, { ...pair, group: 'x' }, cols)).toThrow('不重复')
+    expect(() => validateForm(labels.PCA, { ...pair, components: 3 }, cols)).toThrow('成分数')
+  })
+  it('助手对插值列及其子变量执行判别分析前检查数据泄漏', async () => {
+    const method = labels.DISCRIMINANT
+    const settings: Variable[] = [
+      ...cols.map((col): Variable =>
+        col.name === 'x' ? { ...col, missingMethod: '均值插值', subVars: { standard: true } } : col,
+      ),
+      { name: 'x_标准化', derived: true, type: '等距或等比数据' },
+    ]
+    const signal = new AbortController().signal
+    for (const variable of ['x', 'x_标准化']) {
+      const { tool, raw } = parameters(method, { variables: [variable], group: 'g' })
+      await expect(tool.execute(raw, { cols: settings, rows, signal })).rejects.toThrow(
+        '全样本插值',
+      )
     }
   })
   it('独立样本分组描述不丢失组别', () => {

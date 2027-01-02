@@ -177,7 +177,11 @@ export function groupFor<T extends string>(groups: Record<string, T[]>, item: T)
 }
 
 export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[]>, query: string) {
-  const terms = query.trim().split(/\s+/).map(normalize)
+  const terms = query
+    .trim()
+    .replace(/^k\s+(?=均值|means\b)/i, 'k')
+    .split(/\s+/)
+    .map(normalize)
   const results = Object.entries(groups).flatMap(([name, items]) =>
     items.filter((item) => {
       // Joining aliases such as "serial" and "parallel" would create a false match for "LPA".

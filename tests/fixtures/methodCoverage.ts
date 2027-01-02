@@ -27,6 +27,10 @@ export const calculationCoverage = {
 
 // Use saved method IDs so a display-name change cannot silently drop coverage.
 export const methodCoverage: Record<Method, Coverage> = {
+  PCA: ['PCA', 'principalComponents'],
+  CLUSTERING: [['KMeansMulti', 'Hierarchical'], 'kMeans', 'hierarchicalClustering'],
+  DISCRIMINANT: [['LDA', 'QDA'], 'discriminantAnalysis'],
+  CCA: ['CCA', 'canonicalCorrelation'],
   DESCRIPTION: [['Describe', 'Extended'], 'describe', 'extendedDescriptives'],
   FREQUENCY: ['Frequency', 'frequencies', 'goodnessOfFit'],
   OUTLIERS: [

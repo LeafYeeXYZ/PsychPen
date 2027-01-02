@@ -19,6 +19,7 @@ import { clusterTools } from './cluster'
 import { correlationTableTool } from './correlationTable'
 import { demographicsTool } from './demographics'
 import { missingDataTool } from './missingData'
+import { multivariateTools } from './multivariate'
 import { outliersTool } from './outliers'
 import { researchTools } from './research'
 import { screeningTool } from './screening'
@@ -87,6 +88,7 @@ export const analysisTools = [
   demographicsTool,
   ...additionalTools,
   ...clusterTools,
+  ...multivariateTools,
   ...researchTools,
   analysis(
     Funcs.DESCRIPTION,

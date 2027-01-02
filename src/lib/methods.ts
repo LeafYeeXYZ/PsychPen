@@ -470,6 +470,40 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     guide:
       '选择 X、M、Y 和连续或二分类 W。选择第一或第二阶段，设置探查点、Bootstrap 次数和随机种子，检查调节中介指数与区间。',
   },
+  [labels.PCA]: {
+    ...catalog[labels.PCA],
+    shape: '至少两个数值变量',
+    enShape: 'Two or more numeric variables',
+    guide: '量纲不同时用相关矩阵。结合累计方差贡献率和碎石图选择成分数，用双标图查看个案与变量。',
+    enGuide:
+      'Use the correlation matrix for different units. Check cumulative variance and the scree plot to choose components. Inspect cases and variables in the biplot.',
+  },
+  [labels.CLUSTERING]: {
+    ...catalog[labels.CLUSTERING],
+    shape: '每行一个个案，至少两个数值变量',
+    enShape: 'One case per row and at least two numeric variables',
+    guide:
+      '选择聚类指标和类别数。用肘部图和轮廓系数比较 K-means 方案，或在层次聚类树状图中调整类别数。',
+    enGuide:
+      'Select variables and a cluster count. Compare K-means solutions with the elbow plot and silhouettes, or change the cluster count on the dendrogram.',
+  },
+  [labels.DISCRIMINANT]: {
+    ...catalog[labels.DISCRIMINANT],
+    shape: '已知组别和数值预测变量',
+    enShape: 'Known groups and numeric predictors',
+    guide:
+      '选择分组列和预测变量。线性判别共用协方差矩阵，二次判别分组估计。用交叉验证结果评估预测表现。',
+    enGuide:
+      'Choose the group and predictors. LDA pools covariance across groups. QDA estimates it separately. Assess prediction with cross-validation.',
+  },
+  [labels.CCA]: {
+    ...catalog[labels.CCA],
+    shape: '同一个案的两组数值变量，列名不重复',
+    enShape: 'Two nonoverlapping sets of numeric variables on the same cases',
+    guide: '分别选择两组变量。查看各对典型相关及显著性，用结构系数和冗余指数解释两组变量的联系。',
+    enGuide:
+      'Choose each set of variables. Check the canonical correlations and significance tests, then interpret structure coefficients and redundancy.',
+  },
   [labels.MULTILEVEL_MODEL]: {
     enGuide:
       'Choose a cluster ID and continuous outcome for the null model. Add within- and between-cluster predictors, cluster factors, random slopes or cross-level interactions.',

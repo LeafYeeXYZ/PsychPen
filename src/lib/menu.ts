@@ -53,6 +53,7 @@ const pages = {
   前提检验: 'Assumptions',
   相关分析: 'Correlation',
   回归与预测: 'Regression',
+  多元统计: 'Multivariate analysis',
   中介与调节: 'Mediation',
   多层与追踪: 'Mixed models',
   信度与一致性: 'Reliability and agreement',

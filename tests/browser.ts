@@ -64,6 +64,7 @@ import {
   partialCfaCase,
   measurementCases,
   methodCases,
+  multivariateVariants,
   permutationCases,
   samples,
 } from './fixtures/methods'
@@ -692,10 +693,11 @@ async function checkReports(signal: AbortSignal) {
     const entries: Entry[] = []
     const cases = Object.values(labels)
       .filter((label) => methodCases[label].sample === sample)
-      .flatMap((label) => {
+      .flatMap<{ label: labels; key: string; params: object }>((label) => {
         const params = methodCases[label].parameters
         const standard = { label, key: label, params }
-        if (!Object.hasOwn(permutationCases, methodId(label))) return [standard]
+        if (!Object.hasOwn(permutationCases, methodId(label)))
+          return [standard, ...multivariateVariants.filter((variant) => variant.label === label)]
         return [
           standard,
           {
@@ -718,6 +720,18 @@ async function checkReports(signal: AbortSignal) {
         signal,
       })
       const entry = entryOf(result, columns, study, dataRows)
+      if (
+        label === labels.PCA ||
+        label === labels.CLUSTERING ||
+        label === labels.CCA ||
+        label === labels.DISCRIMINANT
+      )
+        check(
+          result.derived?.length &&
+            result.derived.every((column) => column.values.length === dataRows.length) &&
+            !('derived' in entry),
+          '逐行结果长度或保存范围错误 ' + key,
+        )
       if ('permutation' in params)
         check(
           entry.tables?.[0].id === 'permutation' &&
@@ -772,7 +786,10 @@ async function checkReports(signal: AbortSignal) {
     check(!activeWorkers(), '导出任务未释放')
   }
   check(
-    tableCounts.size === Object.keys(methodCases).length + Object.keys(permutationCases).length,
+    tableCounts.size ===
+      Object.keys(methodCases).length +
+        Object.keys(permutationCases).length +
+        multivariateVariants.length,
     '统计报告检查不完整',
   )
   note(

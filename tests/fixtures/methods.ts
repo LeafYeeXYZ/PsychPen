@@ -9,6 +9,33 @@ const anxiety = ['anxious', 'jittery', 'nervous']
 const calm = ['calm', 'relaxed', 'at.ease']
 const path = { x: 'Speed', m: 'Attention', y: 'Visual' }
 const bootstrap = { B: 1000, seed: 2026 }
+const indicators = ['Speed', 'Attention', 'Memory']
+
+export const multivariateVariants = [
+  {
+    label: labels.CLUSTERING,
+    key: 'hierarchical',
+    params: {
+      variables: indicators,
+      method: 'hierarchical',
+      metric: 'manhattan',
+      linkage: 'average',
+      clusters: 3,
+    },
+  },
+  {
+    label: labels.DISCRIMINANT,
+    key: 'qda',
+    params: {
+      variables: indicators,
+      group: 'Dx',
+      method: 'qda',
+      prior: 'equal',
+      folds: 4,
+      seed: 0,
+    },
+  },
+] as const
 
 export const permutationCases = {
   TWO_SAMPLE_T_TEST: { ...tTest, dataVar: 'x', groupVar: 'g', permutation: 'exact' },
@@ -367,6 +394,22 @@ export const methodCases = {
   [labels.HOMO_RELIABILITY]: {
     sample: 'small.msq',
     parameters: { variables: anxiety },
+  },
+  [labels.PCA]: {
+    sample: 'NeuroCog',
+    parameters: { variables: indicators, components: 2 },
+  },
+  [labels.CLUSTERING]: {
+    sample: 'NeuroCog',
+    parameters: { variables: indicators, clusters: 3, compareTo: 5, seed: 2026 },
+  },
+  [labels.DISCRIMINANT]: {
+    sample: 'NeuroCog',
+    parameters: { variables: indicators, group: 'Dx', seed: 2026 },
+  },
+  [labels.CCA]: {
+    sample: 'NeuroCog',
+    parameters: { x: ['Speed', 'Attention'], y: ['Memory', 'Visual'] },
   },
   [labels.EFA]: {
     sample: 'small.msq',

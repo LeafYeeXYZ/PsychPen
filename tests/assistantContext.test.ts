@@ -345,7 +345,9 @@ describe('助手发送的上下文', () => {
       totalCount: 1,
       usableCount: 1,
     })
-    const current = prepareHistory([user('测'.repeat(350000))], large)
+    const overhead = prepareHistory([user('测')], large).tokens - 1
+    const current = prepareHistory([user('测'.repeat(contextLimit - overhead - 4000))], large)
+    expect(() => checkToolBatch(current.history, turn('read', '')[1])).not.toThrow()
     const action: Message = {
       role: 'assistant',
       id: 'a',

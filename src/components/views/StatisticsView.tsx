@@ -15,6 +15,18 @@ const research = () => import('../statistics/Research')
 const structuralmodels = () => import('../statistics/StructuralModels')
 const clustered = () => import('../statistics/ClusterModels')
 const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
+  [STATISTICS_SUB_PAGES_LABELS.PCA]: lazy(() =>
+    import('../statistics/Ordination').then((m) => ({ default: m.PCA })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.CLUSTERING]: lazy(() =>
+    import('../statistics/Clustering').then((m) => ({ default: m.Clustering })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.DISCRIMINANT]: lazy(() =>
+    import('../statistics/Discriminant').then((m) => ({ default: m.Discriminant })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.CCA]: lazy(() =>
+    import('../statistics/Ordination').then((m) => ({ default: m.CCA })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.MULTILEVEL_MODEL]: lazy(() =>
     clustered().then((m) => ({ default: m.Multilevel })),
   ),
