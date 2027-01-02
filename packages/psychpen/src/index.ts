@@ -32,6 +32,10 @@ export {
   type DemographicTest,
 } from './demographics.ts'
 export {
+  signalDetection,
+  type SignalDetectionCounts,
+  type SignalDetectionCorrection,
+  type SignalDetectionResult,
   twoProportionTest,
   type TwoProportionOptions,
   type TwoProportionResult,

@@ -7,6 +7,12 @@
  */
 
 export {
+  signalDetection,
+  type SignalDetectionCounts,
+  type SignalDetectionCorrection,
+  type SignalDetectionResult,
+} from './core/nonparam/signalDetection.ts'
+export {
   twoProportionTest,
   type TwoProportionOptions,
   type TwoProportionResult,
