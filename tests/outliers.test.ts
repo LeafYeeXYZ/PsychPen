@@ -21,12 +21,14 @@ it('keeps source positions and full precision through the outlier report and CSV
   const result = await runOutliers(rows, { variables: ['x', 'y'], alpha: 0.05 }, signal, source)
   expect(source).toEqual(original)
   expect(result.report).toContain('13 条记录中有 3 条被标记')
+  expect(result.report).toContain('各列分别使用有效值')
+  expect(result.report).toContain('马氏距离采用完整记录的样本协方差')
   expect(result.report).not.toMatch(/NaN|undefined/)
   expect(result.tables?.find((t) => t.id === 'mahalanobisRows')?.rows[0]).toMatchObject([
     14,
     { value: expect.closeTo(Math.sqrt(8.335961853465621), 12) },
     { value: expect.closeTo(8.335961853465621, 12) },
-    { value: expect.closeTo(0.01548349088723327, 12) },
+    { value: expect.closeTo(0.01548349088723327, 12), alpha: 0.05 },
   ])
   expect(
     result.tables?.find((t) => t.id === 'outlierRows')?.rows.map((r) => r.slice(0, 3)),
@@ -41,6 +43,26 @@ it('keeps source positions and full precision through the outlier report and CSV
   expect(lines).toHaveLength(14)
   expect(lines?.[4]).toMatch(/^5,1,,,,,9,.*IQR \/ MAD,,,,$/)
   expect(lines?.[13]).toMatch(/^14,1,36,.*IQR \/ MAD,.*1$/)
+})
+
+it('keeps both tails distinguishable from the selected Z cutoff', async () => {
+  const result = await runOutliers(
+    [{ x: 0 }, { x: 1 }],
+    { variables: ['x'], methods: ['z'], z: Number(Math.SQRT1_2.toFixed(3)) },
+    signal,
+  )
+  expect(result.report).toContain('| -0.7071 |')
+  expect(result.report).toContain('| 0.7071 |')
+})
+
+it('keeps the rounded IQR fence below a flagged value', async () => {
+  const result = await runOutliers(
+    [0, 1, 2, 2.9999, 6].map((v) => ({ x: v })),
+    { variables: ['x'], methods: ['iqr'] },
+    signal,
+  )
+  expect(result.report).toMatch(/5\.999\d+\]/)
+  expect(result.report).toContain('| 6.000 | IQR |')
 })
 
 it('round-trips custom assistant thresholds, row decisions and Word table columns', async () => {

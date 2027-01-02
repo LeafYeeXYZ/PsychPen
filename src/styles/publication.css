@@ -163,7 +163,7 @@
   .table-container {
     overflow-x: auto;
     overscroll-behavior-inline: contain;
-    margin: 0.75rem 0;
+    margin: 1rem 0;
     outline-offset: -2px;
   }
   table {
@@ -196,9 +196,6 @@
     background: var(--surface);
     outline: 2px solid currentColor;
     outline-offset: -2px;
-  }
-  .significant {
-    color: var(--danger);
   }
 }
 .book-notice {

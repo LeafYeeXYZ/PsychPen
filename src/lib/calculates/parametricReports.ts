@@ -55,7 +55,7 @@ function testTable(
         pub.value(estimate),
         [parameter, direction, nullValue].join(' '),
         ...columns.map(([, v]) => v),
-        pub.probability(result.p),
+        pub.probability(result.p, undefined, alpha),
         pub.openBounds(...result.ci),
       ],
     ],
@@ -109,7 +109,7 @@ export function oneSampleZReport(
     result,
     [
       ['SE', pub.value(result.se)],
-      ['Z', pub.value(result.z)],
+      ['z', pub.value(result.z)],
     ],
   )
   const report = [
@@ -148,7 +148,7 @@ export function independentZReport(
     result,
     [
       ['SE', pub.value(result.se)],
-      ['Z', pub.value(result.z)],
+      ['z', pub.value(result.z)],
     ],
   )
   return groupedReport(

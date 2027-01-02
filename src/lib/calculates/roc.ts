@@ -50,9 +50,9 @@ export function rocReport(
   }: typeof best) {
     return [
       threshold,
-      pub.value(sensitivity),
-      pub.value(specificity),
-      pub.value(youden),
+      pub.bounded(sensitivity),
+      pub.bounded(specificity),
+      pub.bounded(youden),
       tp,
       fp,
       tn,
@@ -80,8 +80,21 @@ export function rocReport(
         'DeLong SE',
         tx('近似 95% CI', 'Approx. 95% CI'),
       ],
-      [[pos, neg, pub.value(auc), pub.value(se), ci ? pub.bounds(...ci) : '—']],
+      [
+        [
+          pos,
+          neg,
+          pub.bounded(auc, undefined, 3),
+          pub.estimate(se),
+          ci ? pub.boundedCI(...ci, 3) : '—',
+        ],
+      ],
     ),
+    !ci &&
+      tx(
+        'DeLong 标准误为零，无法估计 AUC 置信区间。',
+        'The DeLong standard error is zero, so the AUC confidence interval is unavailable.',
+      ),
     table(
       tx('阈值与分类结果', 'Cutoffs and classification'),
       [
@@ -101,10 +114,12 @@ export function rocReport(
       ],
     ),
     tx(
-      '相同得分按半次正确计入 AUC。若多个观测阈值并列，取假阳性较少的一个。',
-      'Tied scores receive half credit for AUC. Ties between cutoffs favor fewer false positives.',
+      '相同得分按半次正确计入 AUC。最大 J 阈值在本样本中选取，并列时取假阳性较少的一个。',
+      'Tied scores receive half credit for AUC. The maximum J cutoff is selected in this sample. Ties favor fewer false positives.',
     ),
-  ].join('\n\n')
+  ]
+    .filter(Boolean)
+    .join('\n\n')
   const chart: ReportChart = {
     title: tx('ROC 曲线', 'ROC curve'),
     x: tx('1 − 特异度', '1 − specificity'),

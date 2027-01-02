@@ -1,5 +1,6 @@
 import { createZip } from 'psychpen/zip'
 
+import { headerParts } from '../calculates/reportLabel'
 import { tx } from '../locale'
 import { wordBlocks, type Grid, type DocumentInput } from './content'
 
@@ -18,9 +19,10 @@ function escapeXml(text: string) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 }
-function textRun(s: string) {
+function textRun(s: string, italic = false) {
   return (
     '<w:r>' +
+    (italic ? '<w:rPr><w:i/></w:rPr>' : '') +
     s
       .split(/\r\n?|\n/)
       .map((line) => '<w:t xml:space="preserve">' + escapeXml(line) + '</w:t>')
@@ -29,7 +31,13 @@ function textRun(s: string) {
   )
 }
 function paragraph(text: string, style = 'Normal', properties = '') {
-  return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${properties}</w:pPr>${textRun(text)}</w:p>`
+  const runs =
+    style === 'HeaderCell'
+      ? headerParts(text)
+          .map((part, i) => (part ? textRun(part, i % 2 === 1) : ''))
+          .join('')
+      : textRun(text)
+  return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${properties}</w:pPr>${runs}</w:p>`
 }
 const font =
   '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="宋体" w:cs="Times New Roman"/>'

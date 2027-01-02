@@ -65,7 +65,7 @@ it('按组合删除缺失并选择检验，助手设置复算后保留未舍入�
   ])
   const grids = wordBlocks([sectionData(sections([entry])[0])]).filter((b) => b.kind === 'grid')
   expect(grids.map((grid) => grid.repeat)).toEqual([2, 3, 4])
-  expect(grids[1].rows[0].slice(2, 5)).toEqual(['A|B', '6', '3.500'])
+  expect(grids[1].rows[0].slice(2, 5)).toEqual(['A|B', '6', '3.50'])
   for (const part of splitGrid(grids[2], 7200))
     expect(part.slice(0, 4).map((c) => c.i)).toEqual([0, 1, 2, 3])
 })

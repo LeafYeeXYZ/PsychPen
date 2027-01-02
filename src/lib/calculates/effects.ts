@@ -3,7 +3,14 @@ import type { PowerOptions } from 'psychpen/power'
 
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale'
-import { bounds, estimate, tableMarkdown, type ResultTable } from '../publication/table'
+import {
+  bounded,
+  boundedCI,
+  bounds,
+  estimate,
+  tableMarkdown,
+  type ResultTable,
+} from '../publication/table'
 
 export type EffectsOptions = EffectSizeOptions
 
@@ -197,11 +204,14 @@ export function effectsReport(_rows: DataRow[], v: EffectsOptions, signal: Abort
       convert ? tx('数值', 'Value') : tx('估计值', 'Estimate'),
       ...(convert ? [] : [tx('{0}% 置信区间', '{0}% CI', confidence)]),
     ],
-    rows: results.map(({ measure, value, ci }) => [
-      label[measure],
-      estimate(value),
-      ...(convert ? [] : [ci ? bounds(...ci) : '—']),
-    ]),
+    rows: results.map(({ measure, value, ci }) => {
+      const unit = ['r', 'eta2', 'partialEta2', 'omega2'].includes(measure)
+      return [
+        label[measure],
+        unit ? bounded(value) : estimate(value),
+        ...(convert ? [] : [ci ? (unit ? boundedCI(...ci) : bounds(...ci)) : '—']),
+      ]
+    }),
   }
   const report = ['## ' + title, tableMarkdown(table), table.sample, ...notes(v, results)].join(
     '\n\n',

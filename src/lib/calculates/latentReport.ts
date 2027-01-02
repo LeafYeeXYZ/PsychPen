@@ -5,6 +5,20 @@ import * as pub from '../publication/table'
 
 export type ModelTable = ReturnType<typeof pub.createTables>['table']
 
+export function justIdentified() {
+  return tx(
+    '> 恰好识别的模型（<i>df</i> = 0）无法检验整体拟合。',
+    '> Overall fit cannot be tested for just-identified models (<i>df</i> = 0).',
+  )
+}
+
+export function undefinedHtmt() {
+  return tx(
+    '因子内题间绝对相关的均值为零或无法估计时，HTMT 无定义。',
+    'HTMT cannot be calculated if the mean absolute within-factor correlation is zero or unavailable.',
+  )
+}
+
 export function correction(estimator: Estimator) {
   switch (estimator) {
     case 'MLR':
@@ -27,18 +41,18 @@ export function correction(estimator: Estimator) {
  * 按模型输出顺序格式化拟合指标，WLSMV 不报告 AIC 和 BIC。
  */
 export function fitColumns(ordinal: boolean) {
-  const headers = ['χ²', 'df', 'p', 'CFI', 'TLI', 'RMSEA', '90% CI', 'SRMR']
+  const headers = ['χ²', 'df', 'p', 'CFI', 'TLI', 'RMSEA', 'RMSEA 90% CI', 'SRMR']
   if (!ordinal) headers.push('AIC', 'BIC')
   function values([chi, df, p, cfi, tli, rmsea, low, high, srmr, aic, bic]: number[]) {
     const cells = [
       pub.value(chi),
       Number.isFinite(df) ? df : '—',
       pub.probability(p),
-      pub.value(cfi),
-      pub.value(tli),
-      pub.value(rmsea),
+      pub.estimate(cfi),
+      pub.estimate(tli),
+      pub.estimate(rmsea),
       pub.bounds(low, high),
-      pub.value(srmr),
+      pub.estimate(srmr),
     ]
     if (!ordinal) cells.push(pub.value(aic), pub.value(bic))
     return cells

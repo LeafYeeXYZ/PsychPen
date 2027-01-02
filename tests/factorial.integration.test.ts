@@ -71,3 +71,11 @@ it('rejects reused columns, unmatched cells and invalid plot dimensions', async 
     runFactorial(rows, { ...opt, hold: [{ name: 'site', level: '2' }] }, signal),
   ).rejects.toThrow()
 })
+
+it('omits duplicate adjusted columns when no multiplicity correction is selected', async () => {
+  const { report, tables } = await runFactorial(rows, { ...opt, correction: 'none' }, signal)
+  expect(report).toContain('未作多重比较校正')
+  expect(
+    tables?.filter((t) => ['指定效应', '两两比较'].includes(t.title)).map((t) => t.headers.at(-1)),
+  ).toEqual(['偏 η²', '95% CI'])
+})

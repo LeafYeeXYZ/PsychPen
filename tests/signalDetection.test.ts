@@ -2,7 +2,7 @@ import { expect, it } from 'vite-plus/test'
 
 import { signalDetectionReport } from '../src/lib/calculates/signalDetection'
 import { sheetText } from '../src/lib/publication/book'
-import { value } from '../src/lib/publication/table'
+import { bounded } from '../src/lib/publication/table'
 
 const input = { stimulus: 's', signal: 'target', response: 'r', yes: '1' }
 const weighted = { ...input, count: 'n' }
@@ -21,7 +21,12 @@ it('汇总频数和逐试次分析一致，表格导出保留观测四率和指�
   )
   expect(report).toContain('因缺失排除 1 条')
   expect(tables.map((table) => table.rows)).toEqual(raw.tables.map((table) => table.rows))
-  expect(tables[1].rows[0]).toEqual([value(14 / 19), value(5 / 19), value(7 / 24), value(17 / 24)])
+  expect(tables[1].rows[0]).toEqual([
+    bounded(14 / 19),
+    bounded(5 / 19),
+    bounded(7 / 24),
+    bounded(17 / 24),
+  ])
   expect(sheetText(tables[0], true)).toContain('1.182162283477')
   expect(sheetText(tables[1], true)).toContain(String(7 / 24))
 })
@@ -44,7 +49,7 @@ it('按被试和条件区分复合键，保留信号不全的组及极端值原�
   expect(indices.rows).toHaveLength(3)
   expect(indices.rows[0]).toEqual(['a|b', 'c', '—', '—', '—', 14, 17])
   expect(indices.rows[2]).toEqual(['z', 'c', '—', '—', '—', 5, 0])
-  expect(rates.rows[0]).toEqual(['a|b', 'c', value(1), value(0), value(0), value(1)])
+  expect(rates.rows[0]).toEqual(['a|b', 'c', bounded(1), bounded(0), bounded(0), bounded(1)])
   expect(report).toContain('a\\|b')
   expect(report).toContain('只列试次数')
   expect(report).toContain('因缺失排除 1 条')
@@ -60,7 +65,7 @@ it('允许所有试次都回答无的任务，明确标记未观测到的原值'
   const result = signalDetectionReport([rows[1], rows[3]], { ...weighted, correction: 'loglinear' })
   expect(result.report).toContain('均计为“无”')
   expect(result.report).toContain('对数线性校正')
-  expect(result.tables[1].rows[0]).toEqual([value(0), value(1), value(0), value(1)])
+  expect(result.tables[1].rows[0]).toEqual([bounded(0), bounded(1), bounded(0), bounded(1)])
 })
 
 it('拒绝无效的编码、重复变量、单一刺激、非二分类数据和无效频数', () => {

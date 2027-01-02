@@ -47,7 +47,7 @@ function resultSection(entry: Entry | SavedCalculation): Section {
       )
     for (const note of t.notes ?? []) notes.add(note)
   }
-  if (report.includes('*</i>'))
+  if (!report.includes('*** p < .001') && (report.includes('*</sup>') || report.includes('*</i>')))
     notes.add(tx('* p < .05，** p < .01，*** p < .001。', '* p < .05, ** p < .01, *** p < .001.'))
   const body = report
     .slice(heading?.[0].length ?? 0)

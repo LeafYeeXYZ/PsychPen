@@ -4,15 +4,15 @@ import { STATISTICS_SUB_PAGES_LABELS as methods } from '../catalog'
 import { tx } from '../locale'
 import { menuName } from '../menu'
 import {
-  estimate,
+  bounded,
   probability,
   tableMarkdown,
   value,
   type Cell,
   type ResultTable,
 } from '../publication/table'
+import { inlineP } from '../utils'
 import { adjustmentLabels } from './analysisOptions'
-import { probability as formattedP } from './analysisResult'
 import type { DemographicInput } from './runDemographics'
 
 interface Comparison {
@@ -68,7 +68,11 @@ function comparisonTable(
       ...(df2 ? [degrees(test?.df2)] : []),
       test ? probability(test.p) : '—',
       ...(adjusted ? [test ? probability(test.adjusted) : '—'] : []),
-      test ? estimate(test.effect) : '—',
+      test
+        ? test.kind === 't' || test.kind === 'welchT'
+          ? value(test.effect)
+          : bounded(test.effect)
+        : '—',
       ...(failed ? [reason ?? ''] : []),
     ]),
   }
@@ -89,7 +93,7 @@ export function demographicReport({ groups, outcomes, options }: DemographicInpu
     const labels = [options.groups[result.group], options.outcomes[result.outcome]]
     overall.push({ labels, test: result.test, reason: result.reason })
     for (const { label, n, mean, sd } of result.groups)
-      summaries.push([...labels, label, n, estimate(mean), estimate(sd)])
+      summaries.push([...labels, label, n, value(mean), value(sd)])
     for (const { i, j, test, reason } of result.pairs)
       pairs.push({
         labels: [...labels, result.groups[i].label, result.groups[j].label],
@@ -104,23 +108,22 @@ export function demographicReport({ groups, outcomes, options }: DemographicInpu
   const count = tested.filter((test) => test.adjusted < 0.05).length
   const parts = ['## ' + menuName(methods.DEMOGRAPHICS)]
   if (tested.length === 1) {
-    const p = tested[0].adjusted
-    const result = (p < 0.001 ? '' : '= ') + formattedP(p)
+    const result = inlineP(tested[0].adjusted)
     parts.push(
       corrected
         ? tx(
-            '总体检验经 {0} 校正后 p {1}。',
-            'The overall test yielded {0}-adjusted p {1}.',
+            '总体检验经 {0} 校正后 {1}。',
+            'The overall test yielded {0}-adjusted {1}.',
             adjustment,
             result,
           )
-        : tx('总体检验未经校正，p {0}。', 'The overall test yielded unadjusted p {0}.', result),
+        : tx('总体检验未经校正，{0}。', 'The overall test yielded unadjusted {0}.', result),
     )
   } else if (tested.length)
     parts.push(
       tx(
-        '{0} 项总体检验中，有 {1} 项{2} p < .05。',
-        'Of {0} overall tests, {1} had {2} p < .05.',
+        '{0} 项总体检验中，有 {1} 项{2} <i>p</i> < .05。',
+        'Of {0} overall tests, {1} had {2} <i>p</i> < .05.',
         tested.length,
         count,
         corrected ? tx('经 {0} 校正后', '{0}-adjusted', adjustment) : tx('的原始', 'unadjusted'),
@@ -166,6 +169,10 @@ export function demographicReport({ groups, outcomes, options }: DemographicInpu
     )
 
   const notes = [sample]
+  if (results.some((result) => result.groups.some(({ n }) => n === 1)))
+    notes.push(
+      tx('组内只有 1 个观测时无法估计标准差。', 'A group with one observation has no sample SD.'),
+    )
   if (corrected)
     notes.push(
       pairs.length
@@ -180,6 +187,8 @@ export function demographicReport({ groups, outcomes, options }: DemographicInpu
             adjustment,
           ),
     )
+  else if (overall.length > 1 || pairs.length)
+    notes.push(tx('未作多重比较校正。', 'No adjustment for multiple comparisons.'))
   const tests = [...tested, ...pairs.flatMap(({ test }) => (test ? [test] : []))]
   if (tests.some(({ kind }) => kind === 't' || kind === 'welchT'))
     notes.push(

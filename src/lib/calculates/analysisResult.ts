@@ -1,6 +1,6 @@
 import { tx } from '../locale'
 import type { ResultTable } from '../publication/table'
-import { markCoefficient, markP, markS } from '../utils'
+import { formatPair, markCoefficient, markP, markS } from '../utils'
 
 /**
  * Local chart data, stored separately from the Markdown report.
@@ -75,7 +75,7 @@ export function probability(p: number) {
 }
 export function interval(low: number, high: number) {
   return Number.isFinite(low) && Number.isFinite(high)
-    ? `[${coefficient(low)}, ${coefficient(high)}]`
+    ? '[' + formatPair(low, high).join(', ') + ']'
     : '—'
 }
 

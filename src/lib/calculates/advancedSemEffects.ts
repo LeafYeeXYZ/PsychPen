@@ -39,8 +39,8 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
         ]),
       ),
       tx(
-        'Holm 校正覆盖表中所有直接效应检验。95% 区间为逐项区间。',
-        'Holm adjustment covers all direct effects in the table. The 95% intervals are pointwise.',
+        'Holm 校正覆盖表中所有直接效应检验。',
+        'Holm adjustment covers all direct effects in the table.',
       ),
     )
     if (difference && Number.isFinite(difference.p))
@@ -73,8 +73,8 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
       ]),
     ),
     tx(
-      '锚题对应的直接效应固定为零。潜变量回归系数的解释取决于这一假设。',
-      'Direct effects on anchor items are fixed to zero. Interpretation of the latent regressions depends on this assumption.',
+      '锚题的直接效应固定为零。潜变量回归系数的解释取决于这一假设。所有 95% 区间均为逐项区间。',
+      'Direct effects on anchor items are fixed to zero. Interpretation of the latent regressions depends on this assumption. All 95% intervals are pointwise.',
     ),
     table(
       tx('锚题', 'Anchor items'),
@@ -112,8 +112,8 @@ export function interactionReport({ options, result }: Analysis<'interaction'>, 
     ),
     tx('### 简单斜率', '### Simple slopes'),
     tx(
-      '{0} 以中心化后的标记指标为单位，0 对应均值。条件效应的标准误和 95% 区间采用 Delta 法。',
-      'Values of {0} use centered marker units, with zero at the mean. Conditional effects use delta-method standard errors and 95% intervals.',
+      '{0} 以中心化后的标记指标为单位，0 对应均值。条件效应的标准误和逐项 95% 区间采用 Delta 法。',
+      'Values of {0} use centered marker units, with zero at the mean. Conditional effects use delta-method standard errors and pointwise 95% intervals.',
       w,
     ),
     table(

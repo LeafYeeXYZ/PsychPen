@@ -42,7 +42,7 @@ describe('评分与重复测量', () => {
       signal,
     )
     expect(report).toContain('无法可靠检验球形性')
-    expect(report).toContain('Greenhouse–Geisser (GG) | <i>.500')
+    expect(report).toContain('Greenhouse–Geisser (GG) | .50')
     expect(report).not.toMatch(/NaN|Infinity/)
   })
 

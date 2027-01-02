@@ -1,7 +1,13 @@
 import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
 
 import { tx } from '../locale'
-import { createTables, bounds as interval, probability, value as stat } from '../publication/table'
+import {
+  bounded,
+  createTables,
+  bounds as interval,
+  probability,
+  value as stat,
+} from '../publication/table'
 import { correlationCorrections } from './adjust'
 import { sampleSize, type ReportChart } from './analysisResult'
 import { partialEtaInterval, partialEtaNote } from './effectIntervals'
@@ -24,7 +30,7 @@ const row = (e: Effect, n?: number) => [
   stat(e.mse),
   stat(e.f),
   probability(e.p),
-  stat(e.eta),
+  bounded(e.eta),
   ...(n ? [partialEtaInterval(e, n)] : []),
 ]
 
@@ -109,13 +115,13 @@ function sphericity(
       [title, 'Mauchly W', 'χ²', 'df', 'p', 'GG ε', 'HF ε', 'LB ε'],
       rows.map(({ name, s }) => [
         name,
-        stat(s.w),
+        bounded(s.w),
         stat(s.chi2),
         s.df,
         probability(s.p),
-        stat(s.gg),
-        stat(s.hf),
-        stat(s.lower),
+        bounded(s.gg),
+        bounded(s.hf),
+        bounded(s.lower),
       ]),
     ),
     tx(
@@ -208,9 +214,17 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
       main.map((e) => [term(e), ...row(e, fixedN)]),
     ),
   ]
-  if (main.some((e) => !Number.isFinite(e.f)))
+  if (
+    main.some((e) => !Number.isFinite(e.f)) ||
+    simple.some(
+      ({ effect, pairs }) => !Number.isFinite(effect.f) || pairs.some((p) => !Number.isFinite(p.t)),
+    )
+  )
     parts.push(
-      tx('误差项无变异的效应无法检验，以“—”表示。', 'A dash marks tests with zero error variance.'),
+      tx(
+        '误差项无变异的效应或比较无法检验，不计入多重校正。',
+        'Tests with zero error variance are unavailable and excluded from adjustment.',
+      ),
     )
   sphericity(
     parts,
@@ -255,6 +269,10 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
   const meansTitle = tx('估计边际均值', 'Estimated marginal means')
   parts.push(
     '### ' + meansTitle,
+    tx(
+      '边际均值的 95% 置信区间未作多重校正。',
+      'The 95% intervals for marginal means are pointwise.',
+    ),
     table(
       meansTitle,
       [...marginal.names, tx('均值', 'Mean'), 'SE', 'df', '95% CI'],
@@ -263,27 +281,35 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
         stat(m.mean),
         stat(m.se),
         m.df,
-        interval(m.low, m.high),
+        interval(m.low, m.high, false),
       ]),
     ),
   )
   if (simple.length) {
-    const adjusted = tx('校正 p', 'Adjusted p')
+    const corrected = correction !== 'none'
+    const adjusted = corrected ? [tx('校正 p', 'Adjusted p')] : []
     const name = (v: Fit['simple'][number]) =>
       [label(test), at(by, v.levels)].filter(Boolean).join(' · ')
     const method = correlationCorrections()[correction]
     const testTitle = tx('指定效应', 'Selected tests')
     parts.push(
       '### ' + tx('指定效应与两两比较', 'Selected tests and pairwise comparisons'),
-      tx(
-        '使用完整模型的合并残差。适用时先进行 GG 校正，再对指定效应整体进行多重比较处理。两两比较在每个固定组合内分别处理。方法为 {0}。',
-        'Tests use pooled full-model residuals and GG correction where applicable. Adjustments apply across selected tests and separately to pairs within each slice. Method: {0}.',
-        method,
-      ),
+      tx('使用完整模型的合并残差。', 'Tests use pooled full-model residuals. ') +
+        (corrected
+          ? tx(
+              '适用时先做 GG 校正。{0} 校正涵盖所有可检验的指定效应，各固定组合内的两两比较分别校正。',
+              'GG correction applies first where relevant. {0} adjustment covers all estimable selected effects and separately the pairs within each fixed combination.',
+              method,
+            )
+          : tx('未作多重比较校正。', 'No adjustment for multiple comparisons.')),
       table(
         testTitle,
-        [...header, adjusted],
-        simple.map((v) => [name(v), ...row(v.effect, fixedN), probability(v.adjusted)]),
+        [...header, ...adjusted],
+        simple.map((v) => [
+          name(v),
+          ...row(v.effect, fixedN),
+          ...(corrected ? [probability(v.adjusted)] : []),
+        ]),
       ),
     )
     sphericity(
@@ -308,7 +334,7 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
           'df',
           't',
           'p',
-          adjusted,
+          ...adjusted,
           '95% CI',
         ],
         simple.flatMap((v) =>
@@ -321,8 +347,8 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
             p.df,
             stat(p.t),
             probability(p.p),
-            probability(p.adjusted),
-            interval(p.low, p.high),
+            ...(corrected ? [probability(p.adjusted)] : []),
+            p.se > 0 ? interval(p.low, p.high, false) : '—',
           ]),
         ),
       ),

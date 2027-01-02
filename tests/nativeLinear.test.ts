@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { factorialReport } from '../src/lib/calculates/factorialReport'
 import { ancovaReport, manovaReport } from '../src/lib/calculates/generalLinear'
+import { welchAnalysis } from '../src/lib/calculates/robustAnova'
 
 const signal = new AbortController().signal
 const cells = Array.from({ length: 25 }, (_, i) => {
@@ -11,11 +12,19 @@ const cells = Array.from({ length: 25 }, (_, i) => {
 })
 
 describe('方差分析报告', () => {
+  it('Welch 两组比较和多组同时区间使用各自的校正说明', async () => {
+    const two = await welchAnalysis(cells, { value: 'y', group: 'g' }, signal)
+    expect(two.report).toContain('无需多重校正')
+    expect(two.tables[1].headers.at(-2)).toBe('p')
+    const three = await welchAnalysis(cells, { value: 'y', group: 'h' }, signal)
+    expect(three.report).toContain('同时置信区间')
+    expect(three.tables[1].headers.at(-2)).toBe('校正 p')
+  })
   it('组间设计报告显示检验结果和交互图，拒绝空单元格', async () => {
     const opt = { factorA: 'g', factorB: 'h', value: 'y', correction: 'holm' as const }
     const { report, chart } = await factorialReport(cells, opt, signal)
-    expect(report).toContain('4.241')
-    expect(report).toContain('15.275')
+    expect(report).toContain('4.24')
+    expect(report).toContain('15.28')
     expect(report).toContain('.947')
     expect(chart.categories).toEqual(['0', '1', '2'])
     expect(chart.series).toHaveLength(2)
@@ -30,11 +39,11 @@ describe('方差分析报告', () => {
   it('混合设计报告显示各项检验，仅在三个以上测量时点显示球形性', async () => {
     const options = { group: 'g', variables: ['y', 't2', 't3'], correction: 'holm' as const }
     const { report } = await factorialReport(cells, options, signal)
-    expect(report).toContain('69.234')
-    expect(report).toContain('8.828')
-    expect(report).toContain('9.971')
-    expect(report).toContain('W = <i>.778</i>')
-    expect(report).toContain('ε = <i>.818</i>')
+    expect(report).toContain('69.23')
+    expect(report).toContain('8.83')
+    expect(report).toContain('9.97')
+    expect(report).toContain('<i>W</i> = .78')
+    expect(report).toContain('ε = .82')
     const two = await factorialReport(cells, { ...options, variables: ['y', 't2'] }, signal)
     expect(two.report).not.toContain('球形性')
   })
@@ -56,7 +65,7 @@ describe('方差分析报告', () => {
       signal,
     )
     expect(repeated.report).toContain('误差项缺少变异')
-    expect(repeated.report).toContain('W = —')
+    expect(repeated.report).toContain('无法可靠检验球形性')
     expect(repeated.report).not.toMatch(/e\+\d+|NaN|Infinity/)
   })
   it('整行删除缺失值，分组按数值顺序，条件按所选顺序，保留两个方向的比较', async () => {
@@ -81,7 +90,7 @@ describe('方差分析报告', () => {
       signal,
     )
     expect(report).toContain('无法可靠检验球形性')
-    expect(report).toContain('ε = <i>.500</i>')
+    expect(report).toContain('ε = .50')
     expect(report).toContain('| — | — | — |')
     expect(report).not.toMatch(/NaN|Infinity/)
   })
@@ -122,7 +131,11 @@ const model = { group: 'g', value: 'y', controls: ['x'], correction: 'holm' as c
 
 describe('协方差和多元模型报告', () => {
   it('报告显示调整后的组间比较结果', async () => {
-    expect((await ancovaReport(rows, model, signal)).report).toContain('.224')
+    const { report, tables } = await ancovaReport(rows, model, signal)
+    expect(report).toContain('.224')
+    expect(tables[2].headers.slice(3, 6)).toEqual(['SE', 'df', '95% CI'])
+    expect(tables[2].rows[0][4]).toBe(56)
+    expect(tables[3].rows[0][5]).toBe(54)
   })
   it('多个协变量剔除缺失行，省略单协变量的重叠区间', async () => {
     const { report } = await ancovaReport(
@@ -179,6 +192,9 @@ describe('协方差和多元模型报告', () => {
       signal,
     )
     expect(report).toContain('MANCOVA')
+    expect(report).toContain('0 <i>n</i> = 20')
+    expect(report).toContain('Holm 校正涵盖所有因变量')
+    expect(report).toContain('Roy 的近似 F 为上界')
     expect(report).toContain('.619')
   })
   it('分母自由度不为正时报告无法计算近似 F', async () => {

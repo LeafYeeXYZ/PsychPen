@@ -20,13 +20,19 @@ it('按数值组顺序计算比例差，汇总与逐行数据一致', () => {
     rows.flatMap((r) => Array(r.n).fill(r)),
     settings,
   )
-  for (const text of ['.370', '.029', '.052', '.688', 'Yates']) {
+  for (const text of ['.37', '.029', '[.05, .69]', 'Yates']) {
     expect(raw).toContain(text)
     expect(weighted).toContain(text)
   }
   expect(
     proportionReport(rows, { ...settings, event: '0', count: 'n', correct: false }).report,
   ).toContain('.013')
+})
+it('单侧比例检验报告有方向的 z 和单侧 p', () => {
+  const { report } = proportionReport(rows, { ...settings, count: 'n', alternative: 'greater' })
+  expect(report).toContain('比例差 ＞ 0')
+  expect(report).toContain('<i>z</i> = 2.18')
+  expect(report).not.toContain('χ²')
 })
 it('标出小期望数并拒绝无效事件和频数', () => {
   expect(proportionReport(rows, settings).report).toContain('Fisher')

@@ -4,16 +4,28 @@ import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
+import { formatPair, formatStatistic, inlineP, markBounded } from '../utils'
 import { extractionLabels, rotationLabels } from './analysisOptions'
-import { probability, sampleSize, stat, type ReportChart } from './analysisResult'
+import { sampleSize, stat, type ReportChart } from './analysisResult'
 import { efaSettings, type EfaOptions } from './efaSettings'
 import { uniqueVariables } from './groups'
+import { justIdentified } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runExploratory } from './runFactors'
 export { possibleFactors }
 
 type Result = ReturnType<typeof exploratory>
 type Table = ReturnType<typeof pub.createTables>['table']
+
+function loading(value: number, cutoff: number, highlight = false) {
+  const text = formatStatistic(value, 3, false, [-0.4, 0.4, -cutoff, cutoff])
+  return pub.formatted(value, highlight && Math.abs(value) >= 0.4 ? '<b>' + text + '</b>' : text)
+}
+
+function eigenvalues(observed: number, threshold: number) {
+  const values = formatPair(observed, threshold)
+  return [observed, threshold].map((x, i) => pub.formatted(x, values[i]))
+}
 
 function scoreFile(indices: number[], labels: string[], values: number[][]) {
   const chunks: BlobPart[] = ['\ufeff', ['row', ...labels].join(','), '\r\n']
@@ -121,13 +133,12 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       rotationLabels()[k === 1 ? 'none' : rotation],
     ),
     tx(
-      'KMO = {0}。Bartlett 球形检验 χ²({1}) = {2}，p {3}{4}。',
-      'KMO = {0}. Bartlett’s test of sphericity gives χ²({1}) = {2}, p {3}{4}.',
-      stat(kmo),
+      'KMO = {0}。Bartlett 球形检验 χ²({1}) = {2}，{3}。',
+      'KMO = {0}. Bartlett’s test of sphericity gives χ²({1}) = {2}, {3}.',
+      markBounded(kmo, undefined, 3),
       df,
       stat(chi),
-      pValue < 0.001 ? '' : '= ',
-      probability(pValue),
+      inlineP(pValue),
     ),
     ...(ordinal
       ? [
@@ -164,9 +175,22 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         pub.value(x),
         Number.isFinite(d) ? d : '—',
         pub.probability(pv),
-        ...metrics.map((v) => pub.value(v)),
+        ...metrics.map((v) => pub.estimate(v)),
       ]),
     ),
+    fit.some(([, , d]) => d === 0) ? justIdentified() : '',
+    fit.some(([, x]) => !Number.isFinite(x))
+      ? tx(
+          '> 因子提取失败或模型隐含矩阵非正定时，无法计算 χ² 及相关拟合指标。',
+          '> The χ² test and related fit indices are unavailable if extraction fails or the model-implied matrix is not positive definite.',
+        )
+      : '',
+    fit.some(([, x, , , cfi]) => Number.isFinite(x) && !Number.isFinite(cfi))
+      ? tx(
+          '基线模型的 χ² 不超过其自由度时，CFI 无定义。',
+          'CFI is unavailable when the baseline χ² does not exceed its degrees of freedom.',
+        )
+      : '',
     tx(
       'RMSR 采用 psych::fa 的相关矩阵输入口径。按不重复题对计算的残差均方根等于表中 RMSR × √2。',
       'RMSR follows psych::fa with a correlation matrix as input. Multiply it by √2 for the root mean square residual over distinct item pairs.',
@@ -174,28 +198,26 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
     ...retentionReport(result, !!ordinal, table),
     tx('### 模式矩阵与共同度', '### Pattern matrix and communalities'),
     tx(
-      'MSA 为逐题取样适切性，h² 为共同度，u² 为独特性。粗体标出绝对值 ≥ .40 的载荷。',
-      'MSA measures sampling adequacy for each item. h² is communality and u² is uniqueness. Bold loadings have absolute values ≥ .40.',
+      'MSA 为逐题取样适切性，h² 为共同度，u² 为独特性。粗体标出绝对值 ≥ 0.40 的载荷。',
+      'MSA measures sampling adequacy for each item. h² is communality and u² is uniqueness. Bold loadings have absolute values ≥ 0.40.',
     ),
     table(
       tx('模式矩阵与共同度', 'Pattern matrix and communalities'),
       [tx('题目', 'Item'), 'MSA', 'h²', 'u²', ...labels],
       items.map(([msa, h, u, ...loadings], i) => [
         variables[i],
-        pub.value(msa),
-        pub.value(h),
-        pub.value(u),
-        ...loadings.map((v) =>
-          Math.abs(v) >= 0.4 ? pub.formatted(v, `<b>${stat(v)}</b>`) : pub.value(v),
-        ),
+        pub.bounded(msa, undefined, 3),
+        pub.bounded(h, undefined, 3),
+        pub.bounded(u, undefined, 3),
+        ...loadings.map((v) => loading(v, crossLoading, true)),
       ]),
     ),
   ]
   if (items.some(([, h]) => h >= 1 || h < 0))
     parts.push(
       tx(
-        '> 有共同度超出合理范围，请检查 Heywood 情形，尝试减少因子数或更换提取方法。',
-        '> Communalities outside [0, 1] suggest a Heywood case. Try fewer factors or another extraction method.',
+        '> 有共同度小于 0 或达到 1，请检查 Heywood 情形，尝试减少因子数或更换提取方法。',
+        '> Communalities below 0 or at least 1 suggest a Heywood case. Try fewer factors or another extraction method.',
       ),
     )
   if (settings.target)
@@ -247,7 +269,7 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       table(
         tx('结构矩阵', 'Structure matrix'),
         [tx('题目', 'Item'), ...labels],
-        structure.map((v, i) => [variables[i], ...v.map((x) => pub.value(x))]),
+        structure.map((v, i) => [variables[i], ...v.map((x) => pub.bounded(x, undefined, 3))]),
       ),
     )
   if (k > 1)
@@ -256,7 +278,7 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       table(
         tx('因子相关', 'Factor correlations'),
         [tx('因子', 'Factor'), ...labels],
-        phi.map((v, i) => [labels[i], ...v.map((x) => pub.value(x))]),
+        phi.map((v, i) => [labels[i], ...v.map((x) => pub.bounded(x, undefined, 3))]),
       ),
     )
   if (ordinalItems) {
@@ -270,7 +292,10 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       table(
         tx('混合相关矩阵', 'Mixed correlation matrix'),
         [tx('题目', 'Item'), ...variables],
-        result.correlationMatrix.map((row, i) => [variables[i], ...row.map((v) => pub.value(v))]),
+        result.correlationMatrix.map((row, i) => [
+          variables[i],
+          ...row.map((v) => pub.bounded(v, undefined, 3)),
+        ]),
       ),
     )
   }
@@ -284,7 +309,12 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         tx('比例', 'Proportion'),
         tx('累计比例', 'Cumulative proportion'),
       ],
-      variance.map((v, i) => [labels[i], ...v.map((x) => pub.value(x))]),
+      variance.map(([contribution, share, cumulative], i) => [
+        labels[i],
+        pub.value(contribution),
+        pub.bounded(share, undefined, 3),
+        pub.bounded(cumulative, undefined, 3),
+      ]),
     ),
     ...(oblique
       ? [
@@ -323,7 +353,11 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         tx('公因子', 'Common factor'),
         tx('模拟 P95', 'Simulated P95'),
       ],
-      spectrum.map((v, i) => [i + 1, ...v.map((x) => pub.value(x))]),
+      spectrum.map(([raw, common, threshold], i) => [
+        i + 1,
+        pub.estimate(raw),
+        ...eigenvalues(common, threshold),
+      ]),
     ),
   )
   const chart: ReportChart = {
@@ -375,7 +409,7 @@ function retentionReport({ retention, spectrum }: Result, ordinal: boolean, tabl
       table(
         'EKC',
         [tx('序号', 'Index'), tx('特征值', 'Eigenvalue'), tx('EKC 阈值', 'EKC threshold')],
-        ekc.reference.map((v, i) => [i + 1, pub.value(spectrum[i][0]), pub.value(v)]),
+        ekc.reference.map((v, i) => [i + 1, ...eigenvalues(spectrum[i][0], v)]),
       ),
     )
   if (vss)
@@ -397,7 +431,7 @@ function retentionReport({ retention, spectrum }: Result, ordinal: boolean, tabl
       table(
         'VSS',
         [tx('因子数', 'Factors'), 'VSS 1', 'VSS 2'],
-        vss.values.map((row, i) => [i + 1, ...row.map((v) => pub.value(v))]),
+        vss.values.map((row, i) => [i + 1, ...row.map((v) => pub.bounded(v, undefined, 3))]),
       ),
     )
   return parts
@@ -437,10 +471,10 @@ function diagnosticReport(
           names[i],
           pub.value(d.complexity),
           labels[d.primary - 1],
-          pub.value(d.primaryLoading),
+          loading(d.primaryLoading, cutoff),
           d.secondary === null ? '—' : labels[d.secondary - 1],
-          d.secondaryLoading === null ? '—' : pub.value(d.secondaryLoading),
-          d.gap === null ? '—' : pub.value(d.gap),
+          d.secondaryLoading === null ? '—' : loading(d.secondaryLoading, cutoff),
+          d.gap === null ? '—' : pub.estimate(d.gap),
           d.crossLoading ? tx('是', 'Yes') : tx('否', 'No'),
         ]),
       ),
@@ -459,7 +493,7 @@ function diagnosticReport(
           labels[i],
           labels[j],
           congruence.signs[i],
-          pub.value(congruence.coefficients[i]),
+          pub.bounded(congruence.coefficients[i], undefined, 3),
         ]),
       ),
       tx(
@@ -469,7 +503,10 @@ function diagnosticReport(
       table(
         tx('配对前的一致性', 'Congruence before matching'),
         [tx('参考因子', 'Reference'), ...labels],
-        congruence.matrix.map((row, i) => [labels[i], ...row.map((v) => pub.value(v))]),
+        congruence.matrix.map((row, i) => [
+          labels[i],
+          ...row.map((v) => pub.bounded(v, undefined, 3)),
+        ]),
       ),
     )
   if (bootstrap) {
@@ -513,7 +550,7 @@ function diagnosticReport(
         table(
           tx('Tucker 均值', 'Mean Tucker'),
           [tx('因子', 'Factor'), tx('Tucker 均值', 'Mean Tucker')],
-          similarities.map((v, i) => [labels[i], pub.value(v)]),
+          similarities.map((v, i) => [labels[i], pub.bounded(v, undefined, 3)]),
         ),
       )
     const intervals = Number.isFinite(lower[0][0])
@@ -532,8 +569,8 @@ function diagnosticReport(
     else
       parts.push(
         tx(
-          '以下为载荷的 {0}% 百分位置信区间。',
-          'The table gives {0}% percentile confidence intervals for loadings.',
+          '以下为载荷的逐项 {0}% 百分位置信区间。',
+          'The table gives pointwise {0}% percentile confidence intervals for loadings.',
           Number((100 * confidence).toPrecision(12)),
         ),
       )
@@ -546,7 +583,7 @@ function diagnosticReport(
           [item, tx('主因子一致率', 'Primary agreement'), ...(intervals ? labels : [])],
           lower.map((row, i) => [
             names[i],
-            pub.value(primary[i]),
+            pub.bounded(primary[i], undefined, 3),
             ...(intervals ? row.map((v, j) => pub.bounds(v, upper[i][j])) : []),
           ]),
         ),

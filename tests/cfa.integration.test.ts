@@ -49,8 +49,8 @@ describe('原生验证性因素分析', () => {
     expect(Number(sheetText(quality, true).split('\n')[1].split('\t')[2])).toBeCloseTo(16 / 19, 6)
     const plain = result.replaceAll(/<\/?i>/g, '')
     expect(plain).toContain('| 0 | A | .842 | .640 | .800 |')
-    expect(plain).toContain('| 0 | A | B | .500 |')
-    expect(plain).toContain('| 1 | A | .320 |')
+    expect(plain).toContain('| 0 | A | B | 0.500 |')
+    expect(plain).toContain('| 1 | A | 0.320 |')
   })
   it('单因子比较与测量等价性的自由度逐级变化，FIML 保留部分缺失', async () => {
     const options = {
@@ -62,7 +62,7 @@ describe('原生验证性因素分析', () => {
     }
     // Group 1 comes first and is larger, exposing labels assigned by order of appearance.
     const { report } = await cfaReport(sample.slice(1), options, signal)
-    expect(report).toContain('0 n = 239，1 n = 240')
+    expect(report).toContain('0 <i>n</i> = 239，1 <i>n</i> = 240')
     for (const [label, df] of [
       ['形态等价', 16],
       ['单因子竞争模型', 18],
@@ -93,6 +93,8 @@ describe('原生验证性因素分析', () => {
       signal,
     )
     expect(one).toContain('恰好识别')
+    expect(one).toContain('无法检验整体拟合')
+    expect(one).toContain('RMSEA 90% CI')
     expect(one).not.toContain('因子间允许相关')
     expect(one).not.toContain('Delta 参数化')
   })
@@ -112,7 +114,7 @@ describe('原生验证性因素分析', () => {
     const { report } = await cfaReport(ordered, opts, signal)
     expect(report).toContain('theta 参数化')
     expect(report).not.toContain('Delta 参数化')
-    expect(report).toContain('0 n = 239，1 n = 240')
+    expect(report).toContain('0 <i>n</i> = 239，1 <i>n</i> = 240')
     expect(report).toContain('阈值等价')
     expect(report).toContain('| 组别 | 因子 | 题目 |')
     expect(report).not.toMatch(/AIC|BIC|三分类|排除 0 条/)

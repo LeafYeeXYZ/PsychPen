@@ -3,8 +3,16 @@ import { describe, expect, it } from 'vite-plus/test'
 import { mcnemarReport, partialAnalysis } from '../src/lib/calculates/associations'
 import { powerReport } from '../src/lib/calculates/power'
 import { welchAnalysis } from '../src/lib/calculates/robustAnova'
+import { rocReport } from '../src/lib/calculates/roc'
 
 const signal = new AbortController().signal
+
+it('ROC 完全区分时解释缺失的 DeLong 区间', () => {
+  const rows = [0, 1, 2, 3].map((score) => ({ score, y: Number(score > 1) }))
+  const { report, tables } = rocReport(rows, { score: 'score', y: 'y', direction: 'high' })
+  expect(tables[0].rows[0]).toMatchObject([2, 2, { value: 1 }, { value: 0 }, '—'])
+  expect(report).toContain('DeLong 标准误为零')
+})
 
 it('McNemar 报告排除不完整记录，并标明没有不一致对', () => {
   const rows = [{ a: '甲', b: '甲' }, { a: '乙', b: '乙' }, { a: '丙' }]
@@ -59,6 +67,7 @@ describe('偏相关报告与结果表', () => {
       expect(pairs.rows[i].slice(2)).toMatchObject([
         { value: expect.closeTo(r, 12) },
         { lower: expect.closeTo(low, 12), upper: expect.closeTo(high, 12) },
+        { value: expect.closeTo(r * Math.sqrt(7 / (1 - r * r)), 12) },
         { value: expect.closeTo(p, 12) },
         { value: expect.closeTo(q, 12) },
         11,
@@ -72,7 +81,7 @@ describe('偏相关报告与结果表', () => {
       { ...options, controls: ['b', 'a'], correction: 'BH' },
       signal,
     )
-    expect(fit.tables[1].rows[1][5]).toMatchObject({
+    expect(fit.tables[1].rows[1][6]).toMatchObject({
       value: expect.closeTo(0.54722995569325805, 12),
     })
     const small = await partialAnalysis(
@@ -84,11 +93,11 @@ describe('偏相关报告与结果表', () => {
     const unadjusted = [0.3767355681643927, 0.7509356742033044, 0.8723287576323027]
     for (const [i, pair] of small.tables[1].rows.entries()) {
       expect(pair[3]).toBe('—')
-      expect(pair[4]).toMatchObject({
+      expect(pair[5]).toMatchObject({
         kind: 'probability',
         value: expect.closeTo(unadjusted[i], 12),
       })
-      expect(pair[5]).toBe(5)
+      expect(pair[6]).toBe(5)
     }
   })
   it('共线、无变异和控制后无残差时拒绝计算', async () => {
@@ -116,7 +125,7 @@ describe('Welch 与 Games–Howell', () => {
       opts,
       signal,
     )
-    expect(report).toContain('| 2 | 10 | <i>-3.000</i>')
+    expect(report).toContain('| 2 | 10 | -3.00 |')
     expect(report).toContain('因缺失排除 2 条')
   })
 })
@@ -126,21 +135,19 @@ describe('Pearson 检验力报告', () => {
   it('单尾和双尾取满足目标的最小样本，招募人数向上取整', async () => {
     const v = { ...opts, mode: 'size' as const, loss: 10 }
     const report = await powerReport([], v, signal)
-    expect(report).toContain('| \\|ρ\\| | 有效 N | 设计检验力 |')
-    expect(report).toContain('| 0.3 | 85 | 0.804396')
+    expect(report).toContain('| \\|ρ\\| | 有效 <i>N</i> | 设计检验力 |')
+    expect(report).toContain('| .300 | 85 | .804 |')
     expect(report).toContain('95 人')
     expect(await powerReport([], { ...v, alternative: 'one' }, signal)).toContain(
-      '| 0.3 | 67 | 0.802389',
+      '| .300 | 67 | .802 |',
     )
-    expect(await powerReport([], { ...opts, mode: 'power', number: 84 }, signal)).toContain(
-      '0.799647',
-    )
+    expect(await powerReport([], { ...opts, mode: 'power', number: 84 }, signal)).toContain('.7996')
   })
   it('灵敏度、最小有效样本与人数上限', async () => {
     const v = { ...opts, mode: 'sensitivity' as const, number: 34 }
-    expect(await powerReport([], v, signal)).toContain('0.459689')
-    expect(await powerReport([], { ...v, alternative: 'one' }, signal)).toContain('0.413668')
-    expect(await powerReport([], { ...v, number: 4 }, signal)).toContain('0.986849')
+    expect(await powerReport([], v, signal)).toContain('.460')
+    expect(await powerReport([], { ...v, alternative: 'one' }, signal)).toContain('.414')
+    expect(await powerReport([], { ...v, number: 4 }, signal)).toContain('.987')
     await expect(powerReport([], { ...v, number: 3 }, signal)).rejects.toThrow('4 对')
     await expect(powerReport([], { ...opts, mode: 'size', effect: 1e-6 }, signal)).rejects.toThrow(
       '100 万',

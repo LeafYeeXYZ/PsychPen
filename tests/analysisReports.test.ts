@@ -25,24 +25,33 @@ describe('页面与助手共用的报告', () => {
     }).report
     const [table] = tables(report)
     expect(table.header).toHaveLength(metricKeys.length + 1)
-    expect(table.rows[0].map((cell) => cell.replace(/<\/?i>/g, ''))).toEqual([
+    expect(table.rows[0]).toEqual([
       'x',
       '8',
       '8',
-      '63.000',
-      '7.875',
-      '7.500',
-      '5.194',
-      '26.982',
-      '3.750',
-      '7.500',
-      '11.500',
+      '63.00',
+      '7.88',
+      '7.50',
+      '5.19',
+      '26.98',
+      '3.75',
+      '7.50',
+      '11.50',
       '(无)',
-      '1.000',
-      '16.000',
-      '15.000',
+      '1.00',
+      '16.00',
+      '15.00',
     ])
     expect(table.rows[1][1]).toBe('9')
+  })
+  it('描述统计未选计数列时注明有效样本量和置信区间口径', () => {
+    const { report } = descriptionAnalysis([...rows, { y: -1 }], {
+      type: 'peer',
+      variables: ['x', 'y'],
+      statistic: ['mean', 'ci'],
+    })
+    expect(report).toContain('按表中行序，有效数分别为 8、9')
+    expect(report).toContain('逐项计算，未作多重校正')
   })
   it('分组描述统计排除缺失分组，转义组别，单样本不输出标准差', () => {
     const report = descriptionAnalysis(
@@ -50,8 +59,8 @@ describe('页面与助手共用的报告', () => {
       { type: 'independent', group: 'g', variable: 'x', statistic: ['mean', 'count', 'std'] },
     ).report
     expect(tables(report)[0].rows).toHaveLength(2)
-    expect(report).toContain('| 一\\|班 A | <i>3.000</i> | 1 | (无) |')
-    expect(report).toContain('| 二 | <i>15.000</i> | 2 | <i>7.071</i> |')
+    expect(report).toContain('| 一\\|班 A | 3.00 | 1 | (无) |')
+    expect(report).toContain('| 二 | 15.00 | 2 | 7.07 |')
     expect(() =>
       descriptionAnalysis(rows, {
         type: 'independent',
@@ -68,13 +77,13 @@ describe('页面与助手共用的报告', () => {
     }).report
     const [pairs, matrix] = tables(report)
     expect(pairs.rows).toHaveLength(3)
-    expect(pairs.header[4]).toBe('90%置信区间')
-    expect(pairs.rows[0][4]).toBe('[<i>.674</i>, <i>.980</i>]')
+    expect(pairs.header[4]).toBe('90% Fisher 置信区间')
+    expect(pairs.rows[0][4]).toBe('[.67, .98]')
     expect(pairs.rows[0][7]).toBe('6')
     expect(matrix.rows).toHaveLength(3)
-    expect(matrix.rows[0][2]).toBe('<i>.915**</i>')
+    expect(matrix.rows[0][2]).toBe('.91')
     expect(matrix.rows[1][1]).toBe(matrix.rows[0][2])
-    expect(matrix.rows[1][3]).toBe('<i>.887**</i>')
+    expect(matrix.rows[1][3]).toBe('.89')
   })
   it('Pearson 保留三对数据的检验，拒绝重复变量和越界显著性水平', () => {
     expect(
@@ -91,15 +100,18 @@ describe('页面与助手共用的报告', () => {
     })
     const [test, details, summary, comparisons] = tables(report)
     expect(test.rows[0].slice(0, 3)).toEqual(['8', '4', '3 / 4'])
+    expect(report).toContain('因缺失排除 2 条')
+    expect(report).toContain('Tukey 校正涵盖所有两两比较')
+    expect(report).toContain('Scheffé 校正涵盖所有线性对比')
     expect(details.rows).toHaveLength(3)
     expect(summary.rows).toHaveLength(4)
     expect(comparisons.rows).toHaveLength(6)
     expect(comparisons.header).toHaveLength(10)
-    expect(comparisons.rows[0].slice(0, 3)).toEqual(['1', '2', '<i>-3.500</i>'])
-    expect(comparisons.rows[0][7]).toBe('.1500')
-    expect(comparisons.rows[0][9]).toBe('<i>.398</i>')
-    expect(comparisons.rows[2][9]).toBe('<i>.011*</i>')
-    expect(report).toContain('8.013')
+    expect(comparisons.rows[0].slice(0, 3)).toEqual(['1', '2', '-3.50'])
+    expect(comparisons.rows[0][7]).toBe('.150')
+    expect(comparisons.rows[0][9]).toBe('.398')
+    expect(comparisons.rows[2][9]).toBe('.011')
+    expect(report).toContain('8.01')
     const unbalanced = oneWayAnovaReport(rows.slice(1), {
       value: 'x',
       group: 'group',
@@ -107,7 +119,7 @@ describe('页面与助手共用的报告', () => {
     })
     expect(unbalanced).toContain('Tukey–Kramer')
     expect(unbalanced).toContain('.779')
-    expect(unbalanced).toContain('12.537')
+    expect(unbalanced).toContain('12.54')
     expect(tables(unbalanced)[3].rows[0].at(-1)).not.toEqual(tables(unbalanced)[3].rows[5].at(-1))
   })
   it('单因素方差分析按分组描述统计的顺序相减，数值水平 2 在 10 之前', () => {
@@ -116,7 +128,7 @@ describe('页面与助手共用的报告', () => {
       oneWayAnovaReport(data, { value: 'x', group: 'group' }),
     )
     expect(summary.rows.map((row) => row[0])).toEqual(['2', '10'])
-    expect(comparisons.rows[0].slice(0, 3)).toEqual(['2', '10', '<i>-8.250</i>'])
+    expect(comparisons.rows[0].slice(0, 3)).toEqual(['2', '10', '-8.25'])
   })
   it('重复测量使用完整被试数而非总观测数，误差项为 MSerror', () => {
     const report = peerAnovaReport([...rows, { x: -10, y: 123 }], {
@@ -124,17 +136,20 @@ describe('页面与助手共用的报告', () => {
       method: ['Bonferroni'],
     })
     const [test, details, summary, comparisons] = tables(report)
-    expect(test.rows[0].slice(0, 5)).toEqual(['8', '3', '2 / 14', '<i>.029</i>', '<i>.971</i>'])
+    expect(test.rows[0].slice(0, 5)).toEqual(['8', '3', '2 / 14', '0.03', '.971'])
+    expect(report).toContain('因缺失排除 1 条')
     expect(details.rows).toHaveLength(5)
     expect(summary.rows).toHaveLength(3)
     expect(comparisons.rows).toHaveLength(3)
     expect(comparisons.header).toHaveLength(6)
     expect(report).toContain('误差均方 MS<sub>error</sub>')
   })
-  it('Bonferroni 原始 p 值接近一时不会变成零，极小 p 值保留有效数字', () => {
-    expect(markBonferroniP(0.999999, 0.01)).toBe('1')
-    expect(markBonferroniP(0.00000123, 0.01)).toContain('1.230e-6')
-    expect(markBonferroniP(0.25, 0.01, false)).toBe('0.2500')
+  it('Bonferroni 仅加粗通过校正的原始 p 值，必要时保留阈值两侧的精度', () => {
+    expect(markBonferroniP(0.999999, 0.01)).toBe('.999999')
+    expect(markBonferroniP(0.00000123, 0.01)).toBe('<strong>< .001</strong>')
+    expect(markBonferroniP(0.00049, 0.0005)).toBe('<strong>.00049</strong>')
+    expect(markBonferroniP(0.00051, 0.0005)).toBe('.00051')
+    expect(markBonferroniP(0.25, 0.01)).toBe('.250')
   })
   it('方差分析拒绝无效模型，不报告缺乏误差变异的结果', () => {
     expect(() => oneWayAnovaReport(rows, { value: 'x', group: 'x' })).toThrow('相同')
@@ -168,12 +183,13 @@ describe('页面与助手共用的报告', () => {
       method,
     })
     const { report } = output
-    expect(report).toContain('8 条完整记录')
+    expect(report).toContain('8 条完整记录，因缺失排除 1 条')
+    if (method.startsWith('stepwise')) expect(report).toContain('检验和区间未考虑变量筛选的影响')
     expect(report).toContain('b1 = b2 = 0')
-    expect(report).toContain('<i>38.770***</i>')
-    expect(report).toContain('<i>-.772</i>')
-    expect(report).toContain('<i>.607</i>')
-    expect(report).toContain('<i>.516</i>')
+    expect(report).toContain('38.77 | < .001')
+    expect(report).toContain('| b0 (截距) | -0.772 |')
+    expect(report).toContain('| b1 (x) | 0.607 |')
+    expect(report).toContain('| b2 (z) | 0.516 |')
     expect(report).not.toMatch(/NaN|undefined|Infinity|已剔除/)
     const [summary, diagnostics] = report.split('## 最终模型诊断')
     const blocks = tables(summary)
@@ -186,8 +202,9 @@ describe('页面与助手共用的报告', () => {
     ])
     expect(output.chart?.title).toBe('残差图')
     if (method === 'sequence') {
-      expect(blocks[0].rows[0][7]).toBe('<i>30.665**</i>')
-      expect(blocks[0].rows[1][7]).toBe('<i>8.507*</i>')
+      expect(blocks[0].rows.map((row) => row[2])).toEqual(['1, 6', '2, 5'])
+      expect(blocks[0].rows[0][8]).toBe('30.67')
+      expect(blocks[0].rows[1][8]).toBe('8.51')
     }
   })
   it('逐步回归没有入选变量时只报告截距，不虚构斜率检验', () => {
@@ -195,7 +212,8 @@ describe('页面与助手共用的报告', () => {
     const report = multiLinearAnalysis(data, { x: ['x'], y: 'y', method: 'stepwise-fwd' }).report
     expect(report).toContain('最终模型仅含截距')
     expect(report).not.toMatch(/F =|NaN|undefined|Infinity|b1/)
-    expect(report).toContain('| 回归 (R) | 0 | <i>.000</i> | — |')
+    expect(report).toContain('| 回归 (R) | 0 | 0.00 | — |')
+    expect(report).toContain('[1.061, 2.939]')
   })
   it('多元回归检查重复列、残差自由度与变量变异', () => {
     const config = { x: ['x', 'z'], y: 'y', method: 'standard' as const }
@@ -246,7 +264,7 @@ describe('线性回归报告', () => {
   it('正交项没有额外解释量时，分层回归的增量为零', () => {
     const data = [5, 4, 2, 1].map((score, i) => ({ x: i + 1, z: [1, 2, 2, 1][i], y: score }))
     const report = multiLinearAnalysis(data, { x: ['x', 'z'], y: 'y', method: 'sequence' }).report
-    expect(tables(report)[0].rows[1].slice(-2)).toEqual(['<i>.000</i>', '<i>1</i>'])
+    expect(tables(report)[0].rows[1].slice(-2)).toEqual(['0.00', '1'])
   })
   it.each(regressionKeys)('完全拟合时 %s 不会将舍入产生的微小斜率标为显著', (method) => {
     const data = [3, 8, 8, 10, 7, 6].map((v, i) => ({ x: i + 1, z: v, y: 2 * (i + 1) + 1 }))
@@ -265,7 +283,7 @@ describe('线性回归报告', () => {
     const report = multiLinearAnalysis(data, { x: ['x', 'z'], y: 'y', method: 'sequence' }).report
     const slope = Number(report.match(/\+ ([\d.e-]+) × x1/)?.[1])
     expect(slope * 1e9).toBeCloseTo(0.7397260273972602, 12)
-    expect(report).toContain('b1 = <i>7.397e-10</i>')
-    expect(report).toContain('| b1 (x) | <i>7.397e-10</i> | <i>2.044e-10</i> |')
+    expect(report).toContain('b1 = 7.397e-10')
+    expect(report).toContain('| b1 (x) | 7.397e-10 | 2.044e-10 |')
   })
 })

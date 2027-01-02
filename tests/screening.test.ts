@@ -24,6 +24,18 @@ const settings = {
 }
 const signal = new AbortController().signal
 
+it('preserves the side of each screening threshold and explains unavailable SDs', () => {
+  const result = buildScreeningReport(
+    screeningInput([{ a: 1, b: 2 }, { a: 1 }], {
+      variables: ['a', 'b', 'c'],
+      maxSD: 0.71,
+      missingPercent: 33.33,
+    }),
+  )
+  expect(result.report).toContain('| 0.707 | 33.333 |')
+  expect(result.report).toContain('少于两题时无定义')
+})
+
 it('uses source positions for filtered records and every duplicate, without changing rows', async () => {
   const data = [
     { a: 1, b: 2, c: 3, time: 10, check: 'OK' },
@@ -50,8 +62,8 @@ it('uses source positions for filtered records and every duplicate, without chan
   expect(output.tables[1].rows[1]).toEqual([
     3,
     1,
-    { kind: 'stat', value: 0 },
-    { kind: 'stat', value: expect.closeTo(100 / 3, 12) },
+    { kind: 'formatted', value: 0, markdown: '0.00' },
+    { kind: 'formatted', value: expect.closeTo(100 / 3, 12), markdown: '33.33' },
     8,
     'check、c',
     '—',

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vite-plus/test'
 
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
+import { buildMediationReport } from '../src/lib/calculates/mediationReport'
 import { multipleMediationAnalysis } from '../src/lib/calculates/multipleMediation'
 import { rankData } from './fixtures/rankData'
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
@@ -14,6 +15,25 @@ const sample = Array.from({ length: 160 }, (_, i) => {
   return { x, z, a, b, y: 0.6 * b + 0.5 * a - 0.3 * x + Math.cos(i * 0.7), g: i % 2 }
 })
 describe('中介分析报告和参数校验', () => {
+  it('简单中介逐路径报告自由度和区间，明确排除样本及间接效应的推断方法', () => {
+    const { report, tables } = buildMediationReport({
+      x: 'x',
+      m: 'a',
+      y: 'y',
+      B: 100,
+      N: sample.length,
+      total: sample.length + 3,
+      xData: sample.map((r) => r.x),
+      mData: sample.map((r) => r.a),
+      yData: sample.map((r) => r.y),
+    })
+    expect(report).toContain('因缺失排除 3 条')
+    expect(report).toContain('逐项 Bootstrap 百分位区间')
+    expect(report).toContain('df = 158')
+    expect(report).toContain('df = 157')
+    expect(report).toContain('间接效应 ab 仅用区间推断')
+    expect(tables[0].rows[4].slice(2, 4)).toEqual(['—', '—'])
+  })
   it('中介模型检查组内常数和重复控制变量', async () => {
     const options = {
       x: 'a',
@@ -116,5 +136,7 @@ describe('中介分析报告和参数校验', () => {
       'index',
     ])
     expect(result.report).toContain('100 / 100')
+    expect(result.report).toContain('第 1 组减第 0 组')
+    expect(result.report).not.toContain('线性变化')
   })
 })

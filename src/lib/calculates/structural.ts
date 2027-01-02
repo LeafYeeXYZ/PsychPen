@@ -3,9 +3,10 @@ import { type SemResult, type StructuralOptions, prepareSem } from 'psychpen/sem
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
+import { inlineP } from '../utils'
 import { adjust } from './adjust'
-import { probability, stat } from './analysisResult'
-import { fitColumns, parameterTable, type ModelTable } from './latentReport'
+import { stat } from './analysisResult'
+import { fitColumns, justIdentified, parameterTable, type ModelTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
 
@@ -34,16 +35,15 @@ function pathComparisons(
       : tx('### 组间路径差异', '### Path differences between groups'),
     Number.isFinite(p)
       ? tx(
-          '{0}与路径自由估计模型相比，{1}差异 χ²({2}) = {3}，p {4}{5}。',
-          '{0} vs. freely estimated paths. {1}Δχ²({2}) = {3}, p {4}{5}.',
+          '{0}与路径自由估计模型相比，{1}差异 χ²({2}) = {3}，{4}。',
+          '{0} vs. freely estimated paths. {1}Δχ²({2}) = {3}, {4}.',
           constrained
             ? tx('指定约束模型', 'Specified constraints')
             : tx('全部路径跨组相等模型', 'All paths equal across groups'),
           correction ? tx('{0} 校正后', '{0} adjusted ', correction) : '',
           df,
           stat(delta),
-          p < 0.001 ? '' : '= ',
-          probability(p),
+          inlineP(p),
         )
       : tx(
           '约束模型无法可靠比较，已省略卡方差异检验。',
@@ -62,8 +62,8 @@ function pathComparisons(
       (labels.length > 1 ? labels[g - 1] + ' · ' : '') + paths[i - 1]
     parts.push(
       tx(
-        '各约束分别用自由路径模型做 Wald 检验。非标准化系数差为左侧减右侧，p 值和区间均未作多重比较校正。',
-        'Each Wald test uses the free path model. Differences subtract the right coefficient from the left in original units. P values and intervals are unadjusted.',
+        '各约束分别用自由路径模型做 Wald 检验。非标准化系数差为左侧减右侧，<i>p</i> 值和区间均未作多重比较校正。',
+        'Each Wald test uses the free path model. Differences subtract the right coefficient from the left in original units. <i>p</i> values and intervals are unadjusted.',
       ),
       table(
         tx('路径相等约束检验', 'Path equality tests'),
@@ -97,7 +97,7 @@ function pathComparisons(
       constrained ? tx('#### 组间路径差异', '#### Path differences between groups') : '',
       tx(
         '自由路径模型中各组减去 {0} 的非标准化系数差，按联合协方差进行 Wald 检验。Holm 校正覆盖下表全部比较，区间为逐项 95% CI。',
-        'Wald tests compare each group with {0} using the joint covariance of the freely estimated unstandardized paths. Holm adjustment covers this table. Each 95% CI is unadjusted.',
+        'Wald tests use each group’s unstandardized coefficient minus that of {0}, with joint covariance from the free path model. Holm adjustment covers this table. Each 95% CI is unadjusted.',
         reportLabel(labels[0]),
       ),
       parameterTable(table, labels)(
@@ -185,7 +185,7 @@ export async function structuralReport(
       ? tx(
           '{0}。',
           '{0}.',
-          labels.map((label, i) => reportLabel(label) + ' n = ' + n[i]).join(tx('，', ', ')),
+          labels.map((label, i) => reportLabel(label) + ' <i>n</i> = ' + n[i]).join(tx('，', ', ')),
         )
       : '',
     (input.covariances.length > residualPairs
@@ -225,10 +225,9 @@ export async function structuralReport(
       : '',
     tx('### 拟合指标', '### Model fit'),
     table(tx('拟合指标', 'Model fit'), metrics.headers, [metrics.values(result.fit)]),
-    result.fit[1] === 0
-      ? tx('> 模型恰好识别（df = 0）。', '> The model is just identified (df = 0).')
-      : '',
+    result.fit[1] === 0 ? justIdentified() : '',
     tx('### 直接路径', '### Direct paths'),
+    tx('以下 95% 置信区间均为逐项区间。', 'All 95% confidence intervals below are pointwise.'),
     parameters(
       tx('直接路径', 'Direct paths'),
       [tx('路径', 'Path'), ...headers],
@@ -252,8 +251,8 @@ export async function structuralReport(
     parts.push(
       tx('### 特定间接效应差', '### Specific indirect effect contrasts'),
       tx(
-        '左侧效应减去右侧效应。Delta 法区间计入两个效应的协方差。',
-        'Each contrast subtracts the right effect from the left. Delta-method intervals account for their covariance.',
+        '左侧效应减去右侧效应，<i>p</i> 值未校正。Delta 法区间计入两个效应的协方差。',
+        'Each contrast subtracts the right effect from the left. The <i>p</i> values are unadjusted. Delta-method intervals account for their covariance.',
       ),
       table(
         tx('特定间接效应差', 'Specific indirect contrasts'),
@@ -296,8 +295,8 @@ export async function structuralReport(
     parts.push(
       tx('### Bootstrap 百分位区间', '### Percentile bootstrap intervals'),
       tx(
-        '{0}整行有放回抽样，随机种子 {1}，有效 {2} / {3} 次。{4}',
-        'Rows sampled with replacement{0}. Seed: {1}. Valid samples: {2} / {3}.{4}',
+        '区间针对非标准化效应。{0}整行有放回抽样，随机种子 {1}，有效 {2} / {3} 次。{4}',
+        'Intervals refer to unstandardized effects. Rows sampled with replacement{0}. Seed: {1}. Valid samples: {2} / {3}.{4}',
         group ? tx('组内', ' within groups') : '',
         seed,
         used,
@@ -364,7 +363,7 @@ export async function structuralReport(
           se === 0 ? tx('固定', 'Fixed') : pub.estimate(se),
           pub.value(z),
           pub.probability(q),
-          pub.value(s),
+          key === 'loadings' ? pub.estimate(s) : pub.bounded(s, undefined, 3),
         ]),
       ),
     )
@@ -374,7 +373,7 @@ export async function structuralReport(
     parameters(
       tx('解释量', 'Explained variance'),
       [tx('变量', 'Variable'), 'R²'],
-      result.r2.map(([g, i, v]) => [g, names[i - 1], pub.value(v)]),
+      result.r2.map(([g, i, v]) => [g, names[i - 1], pub.bounded(v, undefined, 3)]),
     ),
   )
   return { report: parts.filter(Boolean).join('\n\n'), tables }

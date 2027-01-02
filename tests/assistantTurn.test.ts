@@ -500,7 +500,7 @@ describe('助手与软件集成', () => {
     expect(confirm).toHaveBeenCalledTimes(2)
     const replies = history().filter((m) => m.role === 'tool')
     expect(replies.map((m) => m.display?.kind)).toEqual(['action', 'action', 'report', 'report'])
-    expect(replies[2].content).toContain('| 双倍 | 3 | <i>6.000</i> |')
+    expect(replies[2].content).toContain('| 双倍 | 3 | 6.00 |')
     expect(replies[3].content).toBe(replies[2].content)
     expect(useAnalysisState.getState().report).toBe(replies[2].content)
     expect(useAnalysisState.getState().initialValues).toMatchObject({

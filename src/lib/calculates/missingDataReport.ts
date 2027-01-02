@@ -1,7 +1,8 @@
 import { missingData, type MissingDataResult } from 'psychpen/missingData'
 
 import { tx } from '../locale'
-import { estimate, probability, tableMarkdown, type ResultTable } from '../publication/table'
+import { probability, tableMarkdown, value, type ResultTable } from '../publication/table'
+import { formatStatistic } from '../utils'
 import type { ReportChart } from './analysisResult'
 import { detailCsv } from './detailCsv'
 import { rowNumberLabel } from './sourceRows'
@@ -61,16 +62,17 @@ export function buildMissingReport({ matrix, variables: names, indices, mcar }: 
   const k = names.length
   const complete = patterns.find((p) => !p.missing.length)?.count ?? 0
   const sample = tx(
-    '完整记录 {0} 条。{1} 个变量共缺失 {2} 个值，缺失率为 {3}%。',
-    '{0} cases were complete. Across {1} variables, {2} values were missing ({3}%).',
+    '完整记录 {0} 条，含缺失值的记录 {4} 条。{1} 个变量共缺失 {2} 个值，缺失率为 {3}%。',
+    '{0} cases were complete and {4} had missing values. Across {1} variables, {2} values were missing ({3}%).',
     complete,
     k,
     result.missing,
-    Number((result.rate * 100).toPrecision(4)),
+    formatStatistic(result.rate * 100),
+    n - complete,
   )
   const parts = [
     tx('## 缺失数据分析', '## Missing data analysis'),
-    tx('N = {0}。{1}', 'N = {0}. {1}', n, sample),
+    tx('<i>N</i> = {0}。{1}', '<i>N</i> = {0}. {1}', n, sample),
   ]
   const tables: ResultTable[] = []
   function add(table: ResultTable) {
@@ -92,7 +94,7 @@ export function buildMissingReport({ matrix, variables: names, indices, mcar }: 
         : sample,
       n: n - empty,
       headers: ['n', 'χ²', 'df', 'p'],
-      rows: [[n - empty, estimate(test.statistic), test.df, probability(test.p)]],
+      rows: [[n - empty, value(test.statistic), test.df, probability(test.p)]],
     })
     if (empty) parts.push(tables[0].sample)
     parts.push(
@@ -135,7 +137,7 @@ export function buildMissingReport({ matrix, variables: names, indices, mcar }: 
       names[i],
       n - missing,
       missing,
-      estimate(rate * 100),
+      value(rate * 100),
     ]),
   })
   add({
@@ -150,7 +152,7 @@ export function buildMissingReport({ matrix, variables: names, indices, mcar }: 
         i + 1,
         patternNames[i] || tx('无缺失', 'Complete'),
         count,
-        estimate(rate * 100),
+        value(rate * 100),
       ]),
   })
   if (patterns.length > maxPatterns)
@@ -178,7 +180,7 @@ export function buildMissingReport({ matrix, variables: names, indices, mcar }: 
           indices?.[i] ?? i + 1,
           cases[i].pattern + 1,
           cases[i].missing,
-          estimate(cases[i].rate * 100),
+          value(cases[i].rate * 100),
         ]),
     })
     parts.push(

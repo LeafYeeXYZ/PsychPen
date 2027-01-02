@@ -2,7 +2,7 @@ import type { MeasurementOptions, MeasurementValidity } from 'psychpen/sem'
 
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import type { ModelTable } from './latentReport'
+import { undefinedHtmt, type ModelTable } from './latentReport'
 
 export function measurementName(kind: MeasurementOptions['kind']) {
   switch (kind) {
@@ -46,8 +46,8 @@ function scaling(kind: MeasurementOptions['kind']) {
   }
 }
 
-const ciCell = (ci?: [number, number]) => (ci ? pub.bounds(...ci) : '—')
-const value = (estimate?: number) => pub.estimate(estimate ?? NaN)
+const ciCell = (ci?: [number, number]) => (ci ? pub.boundedCI(...ci, 3) : '—')
+const value = (estimate?: number) => pub.bounded(estimate ?? NaN, undefined, 3)
 
 export function measurementReport(
   table: ModelTable,
@@ -86,7 +86,7 @@ export function measurementReport(
       ],
       composites.map((c) => [
         c.name,
-        pub.estimate(c.cr),
+        value(c.cr),
         ...(intervals ? [ciCell(c.crCI)] : []),
         ...(raw ? [value(c.rawCr)] : []),
         ...(ave ? [value(c.ave), ...(intervals ? [ciCell(c.aveCI)] : [])] : []),
@@ -130,7 +130,7 @@ export function measurementReport(
           pair.first,
           pair.second,
           pub.estimate(pair.estimate),
-          ...(intervals ? [ciCell(pair.ci)] : []),
+          ...(intervals ? [pair.ci ? pub.bounds(...pair.ci) : '—'] : []),
         ]),
       ),
       tx(
@@ -138,6 +138,7 @@ export function measurementReport(
         'Higher HTMT indicates stronger between-factor item correlations relative to within-factor correlations, warranting closer scrutiny of discriminant validity.',
       ),
     )
+  if (htmt.some((pair) => !Number.isFinite(pair.estimate))) parts.push(undefinedHtmt())
   if (bootstrap) {
     const { used, requested, failed } = bootstrap
     parts.push(
@@ -157,8 +158,8 @@ export function measurementReport(
     parts.push(
       intervals
         ? tx(
-            '95% 百分位区间使用同一批有效重抽样。',
-            'The 95% percentile intervals use the same retained draws.',
+            '逐项 95% 百分位区间使用同一批有效重抽样。',
+            'The pointwise 95% percentile intervals use the same retained draws.',
           )
         : tx(
             '有效比例低于 90%，不报告区间。',

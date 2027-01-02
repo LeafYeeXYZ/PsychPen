@@ -7,7 +7,7 @@ import {
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { tableMarkdown, value, type ResultTable } from '../publication/table'
+import { bounded, tableMarkdown, value, type ResultTable } from '../publication/table'
 import { sampleSize, stat } from './analysisResult'
 import { completeRows } from './groups'
 import { reportLabel } from './reportLabel'
@@ -118,10 +118,10 @@ export function signalDetectionReport(rows: DataRow[], options: Options) {
     ],
     rows: results.map(({ labels, result }) => [
       ...labels,
-      value(result?.hitRate),
-      value(result?.missRate),
-      value(result?.falseAlarmRate),
-      value(result?.correctRejectionRate),
+      result ? bounded(result.hitRate) : '—',
+      result ? bounded(result.missRate) : '—',
+      result ? bounded(result.falseAlarmRate) : '—',
+      result ? bounded(result.correctRejectionRate) : '—',
     ]),
   }
   const one = results.length === 1 ? results[0].result : undefined
@@ -132,8 +132,8 @@ export function signalDetectionReport(rows: DataRow[], options: Options) {
     tx('## 信号检测论', '## Signal detection theory'),
     one?.dPrime !== undefined && one.c !== undefined
       ? tx(
-          '辨别力 d′ = {0}，判断标准 c = {1}。{2}',
-          'Sensitivity d′ = {0} and criterion c = {1}. {2}',
+          '辨别力 <i>d</i>′ = {0}，判断标准 <i>c</i> = {1}。{2}',
+          'Sensitivity <i>d</i>′ = {0} and criterion <i>c</i> = {1}. {2}',
           stat(one.dPrime),
           stat(one.c),
           one.c > 0

@@ -1,6 +1,7 @@
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
+import { markBounded } from '../utils'
 import { coefficient, sampleSize, stat, type ReportChart } from './analysisResult'
 import {
   longitudinalDesign,
@@ -97,9 +98,9 @@ async function mixedReport(
           'Null model with independent residuals on the same cases. Between-ID variance = {0}, within-ID variance = {1}, ICC = {2}.',
           coefficient(b0),
           coefficient(e0),
-          stat(icc),
+          markBounded(icc),
         )
-      : 'ICC = ' + stat(icc),
+      : 'ICC = ' + markBounded(icc),
     table(
       tx('方差成分', 'Variance components'),
       [tx('成分', 'Component'), tx('估计值', 'Estimate')],
@@ -109,11 +110,11 @@ async function mixedReport(
           ? [
               [tx('随机斜率方差', 'Random slope variance'), pub.estimate(slope)],
               [tx('截距与斜率协方差', 'Intercept–slope covariance'), pub.estimate(covariance)],
-              [tx('截距与斜率相关', 'Intercept–slope correlation'), pub.value(corr)],
+              [tx('截距与斜率相关', 'Intercept–slope correlation'), pub.bounded(corr)],
             ]
           : []),
         [tx('残差方差', 'Residual variance'), pub.estimate(e)],
-        ...(ar1 ? [[tx('AR(1) 系数', 'AR(1) coefficient'), pub.value(phi)]] : []),
+        ...(ar1 ? [[tx('AR(1) 系数', 'AR(1) coefficient'), pub.bounded(phi)]] : []),
       ],
     ),
     tx('### 固定效应', '### Fixed effects'),
@@ -131,8 +132,8 @@ async function mixedReport(
       ]),
     ),
     tx(
-      '按组内与组间变异分层近似分母自由度，使用双侧 t 检验。{0}',
-      'Two-tailed t tests use denominator degrees of freedom approximated from within- and between-group variation.{0}',
+      '双侧 t 检验和逐项区间采用按组内与组间变异近似的分母自由度。{0}',
+      'Two-tailed t tests and pointwise intervals use denominator degrees of freedom approximated from within- and between-group variation.{0}',
       method === 'ML'
         ? tx(
             'ML 固定效应标准误按 n / (n − p) 调整残差方差。',
@@ -162,12 +163,26 @@ async function mixedReport(
         ]),
       ),
       tx(
-        '联合检验同一项的全部系数是否为零。',
-        'Each test evaluates whether all coefficients for one term are zero.',
+        'Wald F 检验同时检验同一项的全部系数是否为零。',
+        'Each Wald F test assesses whether all coefficients of a term are zero.',
       ),
     )
+    if (result.tests.some(([, d]) => !Number.isFinite(d)))
+      messages.push(
+        tx(
+          '同一项中的系数若分母自由度不同，则不提供该项的联合检验。',
+          'A joint test is unavailable when coefficients of a term have different denominator degrees of freedom.',
+        ),
+      )
   }
   const warnings = []
+  if (random && !Number.isFinite(corr))
+    warnings.push(
+      tx(
+        '随机截距或斜率方差为零，两者的相关无定义',
+        'The intercept–slope correlation is unavailable because one of the variances is zero',
+      ),
+    )
   if (counts.length < 20)
     warnings.push(
       tx(

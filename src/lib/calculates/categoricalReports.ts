@@ -12,7 +12,8 @@ import type { Alternative } from 'psychpen/tests'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { interval, probability, sampleSize, stat } from './analysisResult'
+import { formatStatistic, inlineP, markBounded, proportionLabel } from '../utils'
+import { interval, sampleSize, stat } from './analysisResult'
 import {
   completeRows,
   encodeGroups,
@@ -72,10 +73,10 @@ function exactTable(
     [
       [
         result.n,
-        pub.value(result.proportion),
-        'π ' + direction + ' ' + nullValue,
-        pub.probability(result.p),
-        pub.bounds(...result.ci),
+        pub.bounded(result.proportion),
+        'π ' + direction + ' ' + proportionLabel(nullValue),
+        pub.probability(result.p, undefined, alpha),
+        pub.boundedCI(...result.ci),
       ],
     ],
   )
@@ -117,7 +118,7 @@ export function binomialReport(
       n,
       successes,
       reportLabel(event),
-      (result.proportion * 100).toFixed(2),
+      percentText(result.proportion * 100),
     ),
     exactTable(table, title, result, proportion, alternative, alpha),
     description.trimEnd(),
@@ -156,8 +157,8 @@ export function signReport(
       ? [
           exactTable(table, title, test, 0.5, alternative, alpha),
           tx(
-            '剔除相等值后，检验正差值比例是否为 0.5。',
-            'The test compares the proportion of positive differences among nonzero differences with 0.5.',
+            '剔除相等值后，检验正差值比例是否为 .5。',
+            'The test compares the proportion of positive differences among nonzero differences with .5.',
           ),
         ]
       : [
@@ -171,19 +172,28 @@ export function signReport(
   return { report, tables }
 }
 
+function expectedCount(value: number) {
+  return formatStatistic(value, 2, false, [5])
+}
+
 function sparseNote(expected: number[]) {
   const below5 = expected.filter((n) => n < 5).length
   if (!below5) return ''
   return tx(
-    '> 有 {0} 个单元格的期望频数小于 5，最小期望频数为 {1}。',
-    '> Expected counts below 5: {0}. Minimum: {1}.',
+    '> 有 {0} 个单元格的期望频数小于 5，最小期望频数为 {1}。χ² 近似可能不可靠。',
+    '> Expected counts below 5: {0}. Minimum: {1}. The χ² approximation may be unreliable.',
     below5,
-    stat(Math.min(...expected)),
+    expectedCount(Math.min(...expected)),
   )
 }
+
+function percentText(value: number) {
+  return formatStatistic(value, 2, false, [100])
+}
+
 function percent(fraction: number) {
   const value = fraction * 100
-  return pub.compound([value], ['(%)'], value.toFixed(2) + '%')
+  return pub.compound([value], ['(%)'], percentText(value) + '%')
 }
 
 export function frequencyReport(
@@ -281,16 +291,16 @@ export function frequencyReport(
         observed[i],
         percent(observed[i] / n),
         percent(target[i] / n),
-        pub.value(target[i]),
+        pub.formatted(target[i], expectedCount(target[i])),
         pub.value(residuals[i]),
       ]),
     ),
     tx(
-      'χ²({0}) = {1}，p = {2}，Cohen’s w = {3}。',
-      'χ²({0}) = {1}, p = {2}, Cohen’s w = {3}.',
+      'χ²({0}) = {1}，{2}，Cohen’s <i>w</i> = {3}。',
+      'χ²({0}) = {1}, {2}, Cohen’s <i>w</i> = {3}.',
       df,
       stat(chi),
-      probability(p),
+      inlineP(p),
       stat(w),
     ),
     sparseNote(target),
@@ -355,9 +365,9 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
                 '{0}<br>{1}% / {2}%<br>期望 {3}',
                 '{0}<br>{1}% / {2}%<br>Expected {3}',
                 v,
-                rowPercent.toFixed(2),
-                columnPercent.toFixed(2),
-                stat(expected[i][j]),
+                percentText(rowPercent),
+                percentText(columnPercent),
+                expectedCount(expected[i][j]),
               ),
             )
           }),
@@ -367,12 +377,12 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
       ],
     ),
     tx(
-      'Pearson χ²({0}) = {1}，p = {2}（未做连续性校正）。Cramér’s V = {3}。',
-      'Pearson χ²({0}) = {1}, p = {2} (no continuity correction). Cramér’s V = {3}.',
+      'Pearson χ²({0}) = {1}，{2}（未做连续性校正）。Cramér’s <i>V</i> = {3}。',
+      'Pearson χ²({0}) = {1}, {2} (no continuity correction). Cramér’s <i>V</i> = {3}.',
       df,
       stat(chi),
-      probability(p),
-      stat(cramersV),
+      inlineP(p),
+      markBounded(cramersV),
     ),
     sparseNote(expected.flat()),
   ]
@@ -396,10 +406,10 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
       )
     parts.push(
       tx(
-        '按表中顺序编码，φ = {0}。双侧 Fisher 精确检验 p = {1}。',
-        'Using the displayed category order, φ = {0}. Two-sided Fisher’s exact p = {1}.',
-        stat(phi),
-        probability(fisherP),
+        '按表中顺序编码，φ = {0}。双侧 Fisher 精确检验，{1}。',
+        'Using the displayed category order, φ = {0}. Two-sided Fisher’s exact test, {1}.',
+        markBounded(phi),
+        inlineP(fisherP),
       ),
     )
   }

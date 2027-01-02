@@ -35,7 +35,7 @@ it('单因素各表复制原始数值与原始组名，Bonferroni 显著性标�
   expect(Number(firstRow(decomposition)[2])).toBe(model.SSt)
   expect(firstRow(descriptives).slice(0, 3)).toEqual(['A|1', '3', String(model.groupsMean[0])])
   expect(result.report).toContain('A\\|1')
-  expect(result.report).toContain('<span class="significant">')
+  expect(result.report).toContain('<strong>< .001</strong>')
   expect(Number(firstRow(pairs)[5])).toBe(model.bonferroni()[0].p)
 })
 

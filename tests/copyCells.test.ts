@@ -19,7 +19,7 @@ it('复制保留小概率、单侧区间、组合数值和文本标签', () => {
     ],
   )
   const copy = JSON.parse(JSON.stringify(tables[0]))
-  expect(sheetText(copy).split('\n')[1]).toBe("'=自定义\t<.001***\t.333\t(−∞, .333]\t3 33.3%")
+  expect(sheetText(copy).split('\n')[1]).toBe("'=自定义\t< .001\t.333\t(−∞, 0.33]\t3 33.3%")
   expect(sheetText(copy, true).split('\n')[1]).toBe(
     ["'=自定义", 0.000012, x, '−∞', x, 3, 100 * x].join('\t'),
   )

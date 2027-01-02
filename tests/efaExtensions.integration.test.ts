@@ -71,13 +71,13 @@ it.each(['zh', 'en'] as const)(
     for (const text of [entry.report, markdown, xml]) {
       expect(text).toContain('√2')
       const plain = text.replace(/<\/?[a-z][^>]*>/gi, '').replaceAll('&lt;', '<')
-      expect(plain).toMatch(/Bartlett[^\n]*?p <\.001/)
+      expect(plain).toMatch(/Bartlett[^\n]*?p < \.001/)
       for (const name of [...required, 'Tucker', '90%', 'MAP', 'EKC', 'VSS 2', 'Bootstrap'])
         expect(text).toContain(name)
       expect(text).not.toMatch(/undefined|NaN|row,F1,F2/)
       if (language === 'en') expect(text).not.toMatch(/\p{Script=Han}/u)
     }
-    const tables = reportTables(markdown)
+    const tables = reportTables(markdown.replaceAll(/<\/?i>/g, ''))
     const structured = entry.tables ?? []
     expect(structured.map((t) => t.headers)).toEqual(tables.map((t) => t.header))
     const pattern = structured.find((t) => t.headers.includes('MSA'))
@@ -100,6 +100,22 @@ it.each(['zh', 'en'] as const)(
     expect(stability?.rows[0][2]).toMatch(/^\[/)
   },
 )
+
+it('keeps cross-loadings on the correct side of the chosen cutoff after rounding', async () => {
+  const { tables } = await efaReport(rows, efaSchema.parse(options), signal)
+  const secondary = tables.find((t) => t.headers.includes('次载荷'))?.rows[0][5]
+  if (typeof secondary !== 'object' || !('value' in secondary)) throw new Error('Missing loading')
+  const magnitude = Math.abs(secondary.value)
+  const crossLoading = Number(magnitude.toFixed(3))
+  const result = await efaReport(rows, efaSchema.parse({ ...options, crossLoading }), signal)
+  const diagnostics = result.tables.find((t) => t.headers.includes('次载荷'))
+  if (!diagnostics) throw new Error('Missing cross-loading diagnostics')
+  const row = sheetText(diagnostics).split('\n')[1].split('\t')
+  expect(Math.sign(Math.abs(Number(row[5])) - crossLoading)).toBe(
+    Math.sign(magnitude - crossLoading),
+  )
+  expect(row[7]).toBe(magnitude >= crossLoading ? '是' : '否')
+})
 
 it.each(['regression', 'bartlett'] as const)(
   'CSV maps %s scores to the same complete cases as the fit',

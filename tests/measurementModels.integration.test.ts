@@ -95,7 +95,8 @@ async function checkExport(
   const docx = await createWord(content.map((s) => sectionData(s)))
   const xml = new TextDecoder().decode(await openZip(docx.buffer).read('word/document.xml'))
   for (const text of [entry.report, markdown, xml]) {
-    for (const name of expected) expect(text.replaceAll('\\*', '*')).toContain(name)
+    const plain = text.replace(/<\/?[a-z][^>]*>/gi, '').replaceAll('\\*', '*')
+    for (const name of expected) expect(plain).toContain(name)
     expect(text).not.toMatch(/undefined|NaN/)
   }
   for (const table of reportTables(markdown))
@@ -250,14 +251,14 @@ it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行及导出
   const ordinary = await checkExport(settings(esem), [
     'Varimax',
     'F1 → x9',
-    '22.897',
+    '22.90',
     zh ? '联合估计' : 'estimated jointly',
   ])
   const bifactor = await checkExport(settings({ ...esem, rotation: 'biquartimin' }), [
     'Bifactor-ESEM',
     'Bi-quartimin',
     'G → x9',
-    '22.897',
+    '22.90',
   ])
   for (const text of [ordinary, bifactor]) expect(text).not.toMatch(/\| MI \||ωHS|HTMT/)
 })

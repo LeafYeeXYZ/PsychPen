@@ -11,7 +11,8 @@ import {
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { probability, sampleSize, stat, type ReportChart } from './analysisResult'
+import { inlineP } from '../utils'
+import { sampleSize, stat, type ReportChart } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns, uniqueVariables } from './groups'
 import { johnsonNeyman, probePoints } from './probes'
 import { reportLabel } from './reportLabel'
@@ -47,12 +48,12 @@ export function parametersTable(
       pub.estimate(b),
       pub.estimate(se),
       pub.bounds(b - delta, b + delta),
-      pub.value(beta),
+      pub.estimate(beta),
       pub.value(t),
       pub.probability(model.pValues[i]),
-      pub.value(partial),
-      pub.value(beta / Math.sqrt(vif)),
-      pub.value(1 / vif),
+      pub.bounded(partial),
+      pub.bounded(beta / Math.sqrt(vif)),
+      pub.bounded(1 / vif),
       pub.value(vif),
     ]
   })
@@ -86,7 +87,13 @@ export function parametersTable(
               'Perfect fit. Coefficient tests are unavailable.',
             ),
           ]
-        : [],
+        : [
+            tx(
+              '系数检验使用残差自由度 {0}，区间为逐项区间。',
+              'Coefficient tests use {0} residual degrees of freedom. Intervals are pointwise.',
+              model.dfE,
+            ),
+          ],
   }
 }
 
@@ -153,7 +160,12 @@ export function robustDiagnostics(
         tx('残差', 'Residual'),
         tx('Cook 距离', 'Cook’s distance'),
       ],
-      rows: top.map((o) => [o.row, pub.value(o.h), pub.estimate(o.residual), pub.estimate(o.cook)]),
+      rows: top.map((o) => [
+        o.row,
+        pub.bounded(o.h),
+        pub.estimate(o.residual),
+        pub.estimate(o.cook),
+      ]),
     },
   ]
   const report = tables
@@ -195,8 +207,8 @@ function blockTable(
       'Each step compares with the previous model, starting with the intercept-only model. Incremental f² = ΔR² / (1 − current R²).',
     ),
     tx(
-      '增量 f² 的区间以预测变量取值固定为前提，未作多重校正。',
-      'Intervals for incremental f² condition on the observed predictors and are unadjusted for multiple comparisons.',
+      '增量 f² 的区间以预测变量取值固定为前提。各步检验与区间均未作多重校正。',
+      'Intervals for incremental f² condition on the observed predictors. Tests and intervals are unadjusted across steps.',
     ),
   ]
   if (fit.model.SSe === 0)
@@ -218,6 +230,7 @@ function blockTable(
       tx('本步加入', 'Added predictors'),
       'R²',
       tx('调整 R²', 'Adjusted R²'),
+      tx('模型 df', 'Model df'),
       'F',
       'p',
       'ΔR²',
@@ -242,11 +255,12 @@ function blockTable(
       return [
         i + 1,
         blocks[i].join(tx('、', ', ')),
-        pub.value(m.r2),
-        pub.value(m.r2adj),
+        pub.bounded(m.r2),
+        pub.bounded(m.r2adj),
+        m.dfR,
         pub.value(m.F),
         pub.probability(m.p),
-        pub.value(fit.r2Changes[i]),
+        pub.bounded(fit.r2Changes[i]),
         blocks[i].length,
         m.dfE,
         pub.value(fit.fChanges[i]),
@@ -393,6 +407,17 @@ export function moderation(
       : tx('W 按均值中心化。', 'W is mean-centered.'),
     controls.length ? tx('控制 {0}。', ' Adjusted for {0}.', controls.join(tx('、', ', '))) : '',
   )
+  const slopeNote =
+    model.SSe === 0
+      ? tx(
+          '完全拟合时无法检验简单斜率或估计区间。',
+          'Perfect fit precludes slope tests and intervals.',
+        )
+      : tx(
+          '简单斜率的双侧检验使用残差自由度 {0}。各水平的检验和区间未作多重校正。',
+          'Two-sided slope tests use {0} residual degrees of freedom. Tests and intervals are unadjusted across levels.',
+          model.dfE,
+        )
   const tables: pub.ResultTable[] = [
     blockTable(fit, blocks, sample),
     parametersTable(model, blocks.flat(), sample),
@@ -402,6 +427,7 @@ export function moderation(
       sample,
       n: valid.length,
       confidence: 95,
+      notes: [slopeNote],
       headers: [tx('W 水平', 'Level of W'), 'B', 'SE', 't', 'p', '95% CI'],
       rows: slopes.map((s) => [
         s.name,
@@ -443,21 +469,26 @@ export function moderation(
       reportLabel(y),
       sampleSize(valid.length, rows.length),
       stat(center),
-      coding,
+      coding +
+        (controls.length
+          ? tx('控制 {0}。', ' Adjusted for {0}.', controls.map(reportLabel).join(tx('、', ', ')))
+          : ''),
     ),
     blockSummary(tables[0]),
-    tx(
-      '交互项的联合检验 F({0}, {1}) = {2}，p = {3}。{4}',
-      'Joint interaction test: F({0}, {1}) = {2}, p = {3}.{4}',
-      terms.length,
-      model.dfE,
-      stat(fit.fChanges[last]),
-      probability(interaction),
-      interaction >= 0.05 ? tx('调节效应不显著。', ' The interaction is nonsignificant.') : '',
-    ),
+    Number.isFinite(interaction)
+      ? tx(
+          '交互项的联合检验为 <i>F</i>({0}, {1}) = {2}，{3}。',
+          'Joint interaction test, <i>F</i>({0}, {1}) = {2}, {3}.',
+          terms.length,
+          model.dfE,
+          stat(fit.fChanges[last]),
+          inlineP(interaction),
+        )
+      : tx('无法进行交互项的联合检验。', 'The joint interaction test is unavailable.'),
     tx('### 最终模型', '### Final model'),
     pub.tableMarkdown(tables[1]),
     tx('### 简单斜率', '### Simple slopes'),
+    slopeNote,
     pub.tableMarkdown(tables[2]),
     ...(categorical
       ? []

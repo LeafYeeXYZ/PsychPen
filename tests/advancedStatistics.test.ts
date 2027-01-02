@@ -80,8 +80,8 @@ describe('等级相关与分类数据报告', () => {
   ]
   it('列联表报告显示加权频数、关联方向及百分比', () => {
     const { report, tables } = crossReport(counts, { row: 'a', column: 'b', count: 'w' })
-    expect(report).toContain('10.971')
-    expect(report).toContain('-.676')
+    expect(report).toContain('10.97')
+    expect(report).toContain('-.68')
     expect(report).toContain('90.00%')
     const [header, first, , total] = sheetText(tables[0], true)
       .split('\n')
@@ -100,7 +100,7 @@ describe('等级相关与分类数据报告', () => {
       '10',
     ])
     expect(total).toEqual(['合计', '12', '', '', '', '12', '', '', '', '24'])
-    expect(sheetText(tables[0])).toContain('1 10.00% / 8.33% 期望 5.000')
+    expect(sheetText(tables[0])).toContain('1 10.00% / 8.33% 期望 5.00')
   })
   it('自定义比例保留零观测类别，拒绝漏填类别或无效权重', () => {
     const expected = [

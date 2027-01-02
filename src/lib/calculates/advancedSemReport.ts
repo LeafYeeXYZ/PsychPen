@@ -9,7 +9,7 @@ import { invarianceReport } from './advancedSemInvariance'
 import { cells, correction, estimateHeaders, fitMetrics, sampleNote } from './advancedSemTables'
 import type { AdvancedSemResult } from './advancedSemTask'
 import { coefficient } from './analysisResult'
-import type { ModelTable } from './latentReport'
+import { justIdentified, type ModelTable } from './latentReport'
 import { measurementName, measurementReport } from './measurementReport'
 import { reportLabel } from './reportLabel'
 import { runAdvancedSem } from './runLatent'
@@ -66,13 +66,13 @@ function differences(table: ModelTable, comparisons: Comparison[], estimator: Se
         c.second + ' − ' + c.first,
         c.nested ? tx('是', 'Yes') : tx('否', 'No'),
         comparisonLabel(c),
-        pub.value(c.chi ?? NaN),
+        pub.estimate(c.chi ?? NaN),
         c.df ?? '—',
         pub.probability(c.p ?? NaN),
-        pub.value(c.deltaCfi),
-        pub.value(c.deltaTli),
-        pub.value(c.deltaRmsea),
-        pub.value(c.deltaSrmr),
+        pub.estimate(c.deltaCfi),
+        pub.estimate(c.deltaTli),
+        pub.estimate(c.deltaRmsea),
+        pub.estimate(c.deltaSrmr),
         ...(ordinal ? [] : [pub.value(c.deltaAic ?? NaN), pub.value(c.deltaBic ?? NaN)]),
       ]),
     ),
@@ -215,8 +215,8 @@ function diagnostics(table: ModelTable, model: Fit) {
     parts.push(
       tx('#### 修正指数', '#### Modification indices'),
       tx(
-        'MI 近似表示单独释放一个固定参数后 χ² 的降幅，EPC 表示参数的预期变化。残差协方差的 EPC 按残差标准差标准化。',
-        'MI approximates the drop in χ² when one fixed parameter is freed. EPC estimates the change in that parameter. Standardized EPCs for residual covariances use residual standard deviations.',
+        'MI 近似表示单独释放一个固定参数后 χ² 的降幅（<i>df</i> = 1），EPC 表示参数的预期变化。残差协方差的 EPC 按残差标准差标准化。',
+        'MI approximates the drop in χ² when one fixed parameter is freed (<i>df</i> = 1). EPC estimates the change in that parameter. Standardized EPCs for residual covariances use residual standard deviations.',
       ),
       table(
         tx('修正指数', 'Modification indices'),
@@ -235,7 +235,7 @@ function diagnostics(table: ModelTable, model: Fit) {
     table(
       title,
       [tx('变量', 'Variable'), ...names],
-      values.map((row, i) => [names[i], ...row.map((v) => pub.value(v))]),
+      values.map((row, i) => [names[i], ...row.map((v) => pub.estimate(v))]),
     )
   parts.push(
     tx('#### 模型隐含协方差矩阵', '#### Model-implied covariance matrix'),
@@ -303,10 +303,11 @@ export async function advancedSemReport(
         ...metrics.values(fit),
       ]),
     ),
+    models.some(({ fit }) => fit.df === 0) ? justIdentified() : '',
     options.moments?.trim()
       ? tx(
-          '采用 {0} 拟合样本协方差矩阵，N = {1}。',
-          '{0} fit to the sample covariance matrix, N = {1}.',
+          '采用 {0} 拟合样本协方差矩阵，<i>N</i> = {1}。',
+          '{0} fit to the sample covariance matrix, <i>N</i> = {1}.',
           estimator,
           n,
         )
@@ -325,9 +326,13 @@ export async function advancedSemReport(
           'Matrices refer to the continuous responses underlying ordinal indicators, each with total variance fixed to 1.',
         )
       : tx(
-          '残差计算使用分母为 N 的样本协方差。',
-          'Sample covariances for residuals use N as the divisor.',
+          '残差计算使用分母为 <i>N</i> 的样本协方差。',
+          'Sample covariances for residuals use <i>N</i> as the divisor.',
         ),
+    tx(
+      '各检验的 <i>p</i> 值未作多重比较校正，95% 置信区间为逐项区间。',
+      'The <i>p</i> values are unadjusted for multiple testing. The 95% confidence intervals are pointwise.',
+    ),
     ...(comparisons.length ? differences(table, comparisons, estimator) : []),
   ]
   for (const [i, model] of models.entries()) {
@@ -338,10 +343,7 @@ export async function advancedSemReport(
     parts.push(
       '### ' + reportLabel(name),
       model.maxGradient === undefined
-        ? tx(
-            '模型局部可识别，解恰当。',
-            'The model is locally identified and the solution is proper.',
-          )
+        ? ''
         : tx(
             '{0}，{1}，最大绝对梯度为 {2}。',
             '{0}, {1}, maximum absolute gradient {2}.',
@@ -351,6 +353,12 @@ export async function advancedSemReport(
               : tx('局部识别异常', 'local identification in doubt'),
             coefficient(model.maxGradient),
           ),
+      !model.converged || !identified
+        ? tx(
+            '> 模型未收敛或局部识别异常，参数估计与区间不可靠。',
+            '> Estimates and intervals are unreliable when convergence or local identification fails.',
+          )
+        : '',
       heywood.length
         ? tx(
             '> Heywood 情况。{0} 的方差或残差方差非正，请检查模型设定。',

@@ -3,7 +3,8 @@ import { screenResponses, type ScreeningOptions, type ScreeningRow } from 'psych
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import { tableMarkdown, value, type ResultTable } from '../publication/table'
+import { formatted, tableMarkdown, value, type ResultTable } from '../publication/table'
+import { formatStatistic } from '../utils'
 import { detailCsv } from './detailCsv'
 import { uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
@@ -43,6 +44,11 @@ export function screeningInput(rows: DataRow[], settings: ScreeningForm, indices
 }
 
 type Flag = ScreeningRow['flags'][number]
+
+function score(x: number | undefined, threshold?: number) {
+  if (x === undefined || threshold === undefined) return value(x)
+  return formatted(x, formatStatistic(x, 2, false, [threshold]))
+}
 
 export function buildScreeningReport({
   items,
@@ -164,8 +170,8 @@ export function buildScreeningReport({
     detail.rows.push([
       indices?.[i] ?? i + 1,
       row.longestRun,
-      value(row.sd),
-      value(100 * row.missingRate),
+      score(row.sd, maxSD),
+      score(100 * row.missingRate, missingPercent),
       ...fields(row, i).map((v) => (v === undefined || v === '' ? '—' : v)),
     ])
     if (detail.rows.length === 30) break
@@ -180,8 +186,8 @@ export function buildScreeningReport({
     ),
     tableMarkdown(summary),
     tx(
-      '题目顺序为 {0}。缺失会中断连续同答，个体内样本标准差按已答题目计算。',
-      'Item order: {0}. Missing answers break runs. Within-person sample SD uses answered items.',
+      '题目顺序为 {0}。缺失会中断连续同答，个体内样本标准差按已答题目计算，少于两题时无定义。',
+      'Item order: {0}. Missing answers break runs. Within-person sample SD requires at least two answered items.',
       variables.map(reportLabel).join(tx('、', ', ')),
     ),
     attention.length &&

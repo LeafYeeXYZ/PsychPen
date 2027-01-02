@@ -102,32 +102,26 @@ export async function multipleMediationAnalysis(
   ]
   const labels = groups.labels
   const tables: pub.ResultTable[] = []
+  const modelName =
+    nM === 1 ? tx('简单', 'Simple') : serial ? tx('链式', 'Serial') : tx('并行', 'Parallel')
   const sample = tx(
-    '完整记录。X = {0}，M = {1}，Y = {2}。{3}{4}',
-    'Complete cases. X = {0}, M = {1}, Y = {2}.{3}{4}',
+    '{5}中介，完整记录。X = {0}，M = {1}，Y = {2}。{3}{4}',
+    '{5} mediation, complete cases. X = {0}, M = {1}, Y = {2}.{3}{4}',
     x,
     mediators.join(tx('、', ', ')),
     y,
     controls.length ? tx('控制 {0}。', ' Adjusted for {0}.', controls.join(tx('、', ', '))) : '',
     group ? tx('按 {0} 分组。', ' Grouped by {0}.', group) : '',
+    modelName,
   )
   const method = tx(
-    '{0}中介。组内按行 Bootstrap 百分位区间，非标准化估计，每组有效抽样 {1} 次，随机种子 {2}。',
-    '{0} mediation. Within-group case bootstrap with percentile intervals. Unstandardized estimates, {1} valid samples per group, seed {2}.',
-    nM === 1 ? tx('简单', 'Simple') : serial ? tx('链式', 'Serial') : tx('并行', 'Parallel'),
+    '非标准化估计的 Bootstrap 标准误和逐项 95% 百分位区间基于组内按行重抽样。每组有效抽样 {0} 次，随机种子 {1}。',
+    'Bootstrap SEs and pointwise 95% percentile CIs for unstandardized estimates use {0} valid row resamples per group (seed {1}).',
     B,
     seed,
   )
   const parts = [
-    tx(
-      '## {0}中介分析',
-      '## {0} mediation',
-      nM === 1
-        ? tx('含协变量或分组的简单', 'Simple adjusted or grouped')
-        : serial
-          ? tx('链式', 'Serial')
-          : tx('并行', 'Parallel'),
-    ),
+    tx('## {0}中介分析', '## {0} mediation', modelName),
     tx(
       '{0}自变量为“{1}”，因变量为“{2}”。{3}{4}',
       '{0}Predictor: “{1}”. Outcome: “{2}”.{3}{4}',
@@ -144,8 +138,8 @@ export async function multipleMediationAnalysis(
       group ? tx('按“{0}”分组。', ' Grouped by “{0}”.', reportLabel(group)) : '',
     ),
     tx(
-      '用逐式最小二乘回归估计连续变量路径模型。{0}每次按行有放回抽样，重新拟合全部方程。随机种子 {1}，每组有效抽样 {2} 次。Bootstrap 标准误和百分位 95% CI 均针对非标准化估计。',
-      'The continuous path model uses ordinary least squares for each equation. {0}All equations are refitted after resampling rows with replacement. Seed: {1}. Valid samples per group: {2}. Bootstrap SEs and percentile 95% CIs refer to unstandardized estimates.',
+      '各方程均用最小二乘法估计。{0}{1}',
+      'Each equation uses ordinary least squares. {0}{1}',
       nM > 1
         ? serial
           ? tx(
@@ -154,8 +148,7 @@ export async function multipleMediationAnalysis(
             )
           : tx('并行中介允许中介变量的残差相关。', 'Mediator residuals may correlate. ')
         : '',
-      seed,
-      B,
+      method,
     ),
   ]
   const headers = [
@@ -173,7 +166,7 @@ export async function multipleMediationAnalysis(
       pub.estimate(se),
       pub.bounds(low, high),
       low <= 0 && high >= 0 ? tx('是', 'Yes') : tx('否', 'No'),
-      pub.value(std),
+      pub.estimate(std),
     ])
     const [indirect, direct, total] = data.slice(-3)
     const caution = [
@@ -222,13 +215,11 @@ export async function multipleMediationAnalysis(
     if (caution) parts.push('> ' + caution)
   }
   if (group) {
-    parts.push(
-      tx('### 组间效应差异', '### Between-group differences in effects'),
-      tx(
-        '组内独立重抽样，逐次计算 A − B。区间针对每一项比较，未校正多重比较。',
-        'Independent resampling within groups. Differences are A − B at each draw. Intervals are unadjusted for multiple comparisons.',
-      ),
+    const contrast = tx(
+      '各组独立重抽样，逐次计算 A − B。组间差的区间未校正多重比较。',
+      'Groups are resampled independently. Differences are A − B at each draw. Intervals for between-group differences are unadjusted for multiple comparisons.',
     )
+    parts.push(tx('### 组间效应差异', '### Between-group differences in effects'), contrast)
     const differences: pub.Cell[][] = []
     for (let i = 1; i < labels.length; i++)
       for (let j = 0; j < i; j++) {
@@ -251,7 +242,7 @@ export async function multipleMediationAnalysis(
       sample,
       n: valid.length,
       confidence: 95,
-      correction: tx('未校正多重比较', 'Unadjusted for multiple comparisons'),
+      correction: contrast,
       headers: [
         'A',
         'B',
@@ -262,14 +253,7 @@ export async function multipleMediationAnalysis(
         tx('区间含零', 'CI includes zero'),
       ],
       rows: differences,
-      notes: [
-        method,
-        tx(
-          '各组独立重抽样，逐次计算 A − B。{0}。',
-          'Groups are resampled independently. Differences are A − B at each draw. {0}.',
-          labels.map((s, k) => s + ' n = ' + counts[k]).join(tx('，', ', ')),
-        ),
-      ],
+      notes: [method, labels.map((s, k) => s + ' n = ' + counts[k]).join(tx('，', ', '))],
     }
     tables.push(diff)
     parts.push(pub.tableMarkdown(diff))

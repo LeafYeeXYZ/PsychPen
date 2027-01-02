@@ -5,8 +5,9 @@ import { createShapiroWilk } from 'psychpen/tests'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
+import { inlineP } from '../utils'
 import { comparisonColumns, type ComparisonOptions } from './analysisOptions'
-import { stat, probability, sampleSize } from './analysisResult'
+import { stat, sampleSize } from './analysisResult'
 import {
   calculationBreaks,
   splitGroups,
@@ -37,8 +38,8 @@ export function correlationComparison(rows: DataRow[], options: ComparisonOption
     n: result.n,
     headers: [tx('变量 A', 'Variable A'), tx('变量 B', 'Variable B'), 'r'],
     rows: [
-      [x, y, pub.value(result.first)],
-      [shared ? x : z, shared ? z : w, pub.value(result.second)],
+      [x, y, pub.bounded(result.first)],
+      [shared ? x : z, shared ? z : w, pub.bounded(result.second)],
     ],
   }
   const test: pub.ResultTable = {
@@ -89,12 +90,15 @@ export function compareCorrelations(
     return [a, b]
   }
   const { groups: result, z, p, difference } = compare(groupData(0), groupData(1))
-  const sample = tx(
-    '比较 {0} 与 {1} 的 Pearson 相关。按第一组减第二组进行 Fisher z 检验。',
-    'Pearson correlation between {0} and {1}. Fisher’s z compares the first group minus the second.',
-    reportLabel(x),
-    reportLabel(y),
-  )
+  const sample =
+    sampleSize(valid.length, rows.length) +
+    tx(
+      '按 {2} 分组比较 {0} 与 {1} 的 Pearson 相关。Fisher z 检验按第一组减第二组计算。',
+      'Pearson correlations between {0} and {1} by {2}. Fisher’s z compares the first group minus the second.',
+      reportLabel(x),
+      reportLabel(y),
+      reportLabel(group),
+    )
   const correlations: pub.ResultTable = {
     id: 'correlations',
     title: tx('两独立组的相关系数比较', 'Comparing correlations in independent groups'),
@@ -103,7 +107,7 @@ export function compareCorrelations(
     rows: result.map(({ n, r, z: transform }, i) => [
       labels[i],
       n,
-      pub.value(r),
+      pub.bounded(r),
       pub.value(transform),
     ]),
   }
@@ -112,11 +116,11 @@ export function compareCorrelations(
     sample,
     pub.tableMarkdown(correlations),
     tx(
-      'Δr = {0}，z = {1}，双侧 p = {2}。',
-      'Δr = {0}, z = {1}, two-tailed p = {2}.',
+      'Δ<i>r</i> = {0}，<i>z</i> = {1}，双侧 {2}。',
+      'Δ<i>r</i> = {0}, <i>z</i> = {1}, two-tailed {2}.',
       stat(difference),
       stat(z),
-      probability(p),
+      inlineP(p),
     ),
   ].join('\n\n')
   return { report, tables: [correlations] }
@@ -140,7 +144,7 @@ export async function shapiroReport(
   for (const [i, name] of names.entries()) {
     const sample = groups ? groups.data[i] : numericColumns(rows, [variables[i]])[0]
     const { w, p } = test(sample)
-    results.push([name, sample.length, pub.value(w), pub.probability(p)])
+    results.push([name, sample.length, pub.bounded(w), pub.probability(p)])
     await pause()
   }
   signal.throwIfAborted()
@@ -149,8 +153,8 @@ export async function shapiroReport(
     title: tx('Shapiro–Wilk 正态性检验', 'Shapiro–Wilk normality test'),
     sample: group
       ? tx(
-          '按 {0} 比较 {1}。',
-          'Compare {1} across levels of {0}.',
+          '去除缺失记录后，按 {0} 分组检验 {1} 的正态性。',
+          'Normality of {1} within each level of {0}, excluding incomplete cases.',
           reportLabel(group),
           reportLabel(variables[0]),
         )
@@ -218,12 +222,12 @@ export function mcnemarReport(
     pub.tableMarkdown(contingency),
     test
       ? tx(
-          '不一致对共 {0} 对。连续性校正 χ²(1) = {1}，p = {2}。双侧精确二项检验 p = {3}。',
-          'Discordant pairs: {0}. Continuity-corrected χ²(1) = {1}, p = {2}. Two-sided exact binomial p = {3}.',
+          '不一致对共 {0} 对。连续性校正 χ²(1) = {1}，{2}。双侧精确二项检验 {3}。',
+          'Discordant pairs: {0}. Continuity-corrected χ²(1) = {1}, {2}. Two-sided exact binomial test {3}.',
           b + c,
           stat(test.chi),
-          probability(test.p),
-          probability(test.exact),
+          inlineP(test.p),
+          inlineP(test.exact),
         )
       : tx('没有不一致对，无法估计差异检验。', 'No discordant pairs to test.'),
   ].join('\n\n')

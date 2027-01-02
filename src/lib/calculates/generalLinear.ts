@@ -3,7 +3,13 @@ import { mean } from 'psychpen/descriptive'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { createTables, bounds as interval, probability, value as stat } from '../publication/table'
+import {
+  bounded,
+  createTables,
+  bounds as interval,
+  probability,
+  value as stat,
+} from '../publication/table'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
 import { stat as displayStat, sampleSize } from './analysisResult'
@@ -59,11 +65,11 @@ export async function ancovaReport(
         i
           ? tx('组别 × 协变量（联合）', 'Group × covariates (joint)')
           : tx('调整后组别效应', 'Adjusted group effect'),
-        stat(test?.df1 ?? NaN),
-        stat(test?.df2 ?? NaN),
+        test?.df1 ?? '—',
+        test?.df2 ?? '—',
         stat(test?.f ?? NaN),
         probability(test?.p ?? NaN),
-        stat(test?.eta ?? NaN),
+        bounded(test?.eta),
         partialEtaInterval(test, valid.length),
       ]),
     ),
@@ -75,8 +81,8 @@ export async function ancovaReport(
         )
       : p < 0.05
         ? tx(
-            '> 组间斜率差异显著，请查看交互模型的条件差异。',
-            '> Slopes differ significantly by group. See the conditional group differences.',
+            '> 组间斜率差异显著，共同斜率模型无法反映组间差异随协变量的变化。',
+            '> Slopes differ significantly. The common-slope model cannot capture how group differences vary with covariates.',
           )
         : tx('组间斜率差异不显著。', 'Slope differences across groups are nonsignificant.'),
     tx('### 共同斜率模型', '### Common-slope model'),
@@ -96,12 +102,12 @@ export async function ancovaReport(
         stat(raw),
         stat(estimate),
         stat(se),
-        interval(low, high),
+        interval(low, high, false),
       ]),
     ),
     tx(
-      'A 减 B。置信区间未作多重校正，各表内的 p 分别采用 {0} 校正。',
-      'A minus B. Confidence intervals are unadjusted. P values use {0} adjustment within each table.',
+      '差值为 A 减 B。各置信区间未作多重校正。各比较表内的全部双侧 p 值分别作 {0} 校正。',
+      'Differences are A minus B. Intervals are pointwise. All two-sided p values in each comparison table share one {0} adjustment.',
       adjustmentLabels[correction],
     ),
     table(
@@ -111,6 +117,7 @@ export async function ancovaReport(
         tx('组 B', 'Group B'),
         tx('差值', 'Difference'),
         'SE',
+        'df',
         '95% CI',
         'p',
         tx('校正 p', 'Adjusted p'),
@@ -120,7 +127,8 @@ export async function ancovaReport(
         labels[j],
         stat(difference),
         stat(se),
-        interval(low, high),
+        fit.main.df2,
+        interval(low, high, false),
         probability(q),
         probability(pairs[index]),
       ]),
@@ -138,16 +146,20 @@ export async function ancovaReport(
               tx('组 A', 'Group A'),
               tx('组 B', 'Group B'),
               tx('差值', 'Difference'),
+              'SE',
+              'df',
               '95% CI',
               'p',
               tx('校正 p', 'Adjusted p'),
             ],
-            fit.simple.map(({ point, i, j, difference, low, high, p: q }, index) => [
+            fit.simple.map(({ point, i, j, difference, se, low, high, p: q }, index) => [
               stat(point),
               labels[i],
               labels[j],
               stat(difference),
-              interval(low, high),
+              stat(se),
+              fit.slope?.df2 ?? '—',
+              interval(low, high, false),
               probability(q),
               probability(simple[index]),
             ]),
@@ -176,6 +188,8 @@ export async function manovaReport(
     throw new Error(tx('请至少选择两个因变量', 'Select at least two outcomes.'))
   const valid = completeRows(rows, [...variables, ...controls], [group])
   const { labels, codes } = encodeGroups(valid, group, 60)
+  const counts = labels.map(() => 0)
+  for (const code of codes) counts[code]++
   const cols = numericColumns(valid, [...controls, ...variables])
   const { mult, uni } = await fitManova(
     codes,
@@ -198,10 +212,13 @@ export async function manovaReport(
       : tx('## 多元方差分析 MANOVA', '## Multivariate analysis of variance (MANOVA)'),
     sampleSize(valid.length, rows.length) +
       tx(
-        '组别 {0}（{1}）。',
-        'Groups: {0} ({1}). ',
+        '因变量为 {2}，按 {0} 分组（{1}）。',
+        'Outcomes: {2}. Groups: {0} ({1}). ',
         reportLabel(group),
-        labels.map(reportLabel).join(tx('、', ', ')),
+        labels
+          .map((label, i) => reportLabel(label) + ' <i>n</i> = ' + counts[i])
+          .join(tx('、', ', ')),
+        variables.map(reportLabel).join(tx('、', ', ')),
       ) +
       (controls.length
         ? tx(
@@ -215,10 +232,10 @@ export async function manovaReport(
       [testTitle, tx('统计量', 'Statistic'), tx('近似 F', 'Approx. F'), 'df₁', 'df₂', 'p'],
       mult.map(({ value: v, f, df1: d1, df2: d2, p }, i) => [
         ['Pillai', 'Wilks', 'Hotelling–Lawley', 'Roy'][i],
-        stat(v),
+        i === 1 ? bounded(v) : stat(v),
         stat(f),
-        stat(d1),
-        stat(d2),
+        Number.isInteger(d1) ? d1 : stat(d1),
+        Number.isInteger(d2) ? d2 : stat(d2),
         probability(p),
       ]),
     ),
@@ -230,7 +247,14 @@ export async function manovaReport(
           ),
         ]
       : []),
+    ...(labels.length > 2
+      ? [tx('Roy 的近似 F 为上界。', 'Roy’s approximate F is an upper bound.')]
+      : []),
     '### ' + followUpTitle,
+    tx(
+      'Holm 校正涵盖所有因变量的单变量检验。',
+      'Holm adjustment covers the univariate tests across all outcomes.',
+    ),
     table(
       followUpTitle,
       [
@@ -249,7 +273,7 @@ export async function manovaReport(
         d2,
         stat(f),
         probability(p),
-        stat(eta),
+        bounded(eta),
         partialEtaInterval({ f, df1: d1, df2: d2 }, valid.length),
         probability(adjusted[i]),
       ]),

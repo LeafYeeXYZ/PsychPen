@@ -5,7 +5,8 @@ import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import { modelDetails } from '../publication/linear'
 import * as pub from '../publication/table'
-import { formatCoefficient } from '../utils'
+import { formatCoefficient, formatPair } from '../utils'
+import { sampleSize } from './analysisResult'
 import { numericColumns, splitGroups } from './groups'
 import type { MediationInput } from './mediationReport'
 import { reportLabel } from './reportLabel'
@@ -30,11 +31,14 @@ function samples(rows: DataRow[], { type, variable, group, variables }: SampleOp
     if (!variables?.length) throw new Error(tx('请选择变量', 'Select variables'))
     if (new Set(variables).size !== variables.length)
       throw new Error(tx('待检验变量有重复', 'Choose distinct test variables.'))
+    const data = variables.map((name) => numericColumns(rows, [name])[0])
     return {
       labels: variables,
-      data: variables.map((name) => numericColumns(rows, [name])[0]),
+      data,
       labelTitle: tx('变量', 'Variable'),
-      scope: '',
+      scope: data.some((column) => column.length < rows.length)
+        ? tx('各列分别排除缺失值。', 'Missing values were excluded separately for each variable. ')
+        : '',
       subject: tx('各变量', 'each variable'),
     }
   }
@@ -51,8 +55,13 @@ function samples(rows: DataRow[], { type, variable, group, variables }: SampleOp
     labels: groups,
     data,
     labelTitle: tx('组别', 'Group'),
-    scope: tx('按“{0}”分组，', 'Grouped by “{0}”. ', reportLabel(group)),
-    subject: tx('各组的“{0}”', '“{0}” in each group', reportLabel(variable)),
+    scope:
+      tx('按“{0}”分组。', 'Grouped by “{0}”. ', reportLabel(group)) +
+      sampleSize(
+        data.reduce((n, groupData) => n + groupData.length, 0),
+        rows.length,
+      ),
+    subject: tx('各组中“{0}”', '“{0}” in each group', reportLabel(variable)),
   }
 }
 
@@ -75,8 +84,8 @@ export function ksReport(rows: DataRow[], values: SampleOptions) {
     id: 'ks',
     title: tx('单样本 Kolmogorov–Smirnov 检验', 'One-sample Kolmogorov–Smirnov test'),
     sample: tx(
-      '{0}{1}的均值和标准差由样本估计。Lilliefors 校正，α = 0.05。',
-      '{0}Mean and SD estimated from the sample for {1}. Lilliefors correction, α = 0.05.',
+      '{0}{1}的均值和标准差由样本估计。Lilliefors 校正，α = .05。',
+      '{0}Mean and SD estimated from the sample for {1}. Lilliefors correction, α = .05.',
       scope,
       subject,
     ),
@@ -90,11 +99,12 @@ export function ksReport(rows: DataRow[], values: SampleOptions) {
     ],
     rows: data.map((sample, i) => {
       const m = new OneSampleKSTest(sample)
+      const [observed, critical] = formatPair(m.d, m.decide, 3, true)
       return [
         labels[i],
         m.count,
-        pub.value(m.d),
-        pub.value(m.decide),
+        pub.formatted(m.d, observed),
+        pub.formatted(m.decide, critical),
         pub.probability(m.p),
         m.rejected
           ? tx('拒绝正态性假设', 'Reject normality')
@@ -110,8 +120,8 @@ export function kurtosisReport(rows: DataRow[], values: SampleOptions) {
     id: 'moments',
     title: tx('峰度和偏度检验', 'Kurtosis and skewness tests'),
     sample: tx(
-      '{0}检验{1}的超额峰度和偏度是否为零。p 值采用大样本正态近似。',
-      '{0}Tests of zero excess kurtosis and skewness for {1}. P values use the large-sample normal approximation.',
+      '{0}分别检验{1}的超额峰度和偏度是否为零。双侧 <i>p</i> 值采用正态近似，未校正。',
+      '{0}Tests of zero excess kurtosis and skewness for {1}. Two-sided <i>p</i> values use the normal approximation without multiplicity adjustment.',
       scope,
       subject,
     ),
@@ -132,10 +142,10 @@ export function kurtosisReport(rows: DataRow[], values: SampleOptions) {
         labels[i],
         sample.length,
         pub.value(k.kurtosis),
-        pub.value(k.z, k.p),
+        pub.value(k.z),
         pub.probability(k.p),
         pub.value(s.skewness),
-        pub.value(s.z, s.p),
+        pub.value(s.z),
         pub.probability(s.p),
       ]
     }),
@@ -152,7 +162,7 @@ export function leveneReport(rows: DataRow[], values: SampleOptions) {
     id: 'levene',
     title: tx('Levene 方差齐性检验', 'Levene’s test for equal variances'),
     sample: tx('{0}比较{1}的方差。', '{0}Compare variances for {1}.', scope, subject),
-    headers: [tx('自由度', 'Degrees of freedom'), 'F (w)', 'p'],
+    headers: [tx('自由度', 'Degrees of freedom'), 'F', 'p'],
     rows: [
       [
         pub.compound(
@@ -160,7 +170,7 @@ export function leveneReport(rows: DataRow[], values: SampleOptions) {
           [tx('组间', 'Between'), tx('组内', 'Within')],
           `${m.dfB}, ${m.dfW}`,
         ),
-        pub.value(m.w, m.p),
+        pub.value(m.w),
         pub.probability(m.p),
       ],
     ],
@@ -174,8 +184,8 @@ export function leveneReport(rows: DataRow[], values: SampleOptions) {
       tx('样本量', 'Sample size'),
       tx('原始均值', 'Original mean'),
       tx('原始中位数', 'Original median'),
-      tx('中心化均值', 'Mean deviation'),
-      tx('中心化中位数', 'Median deviation'),
+      tx('绝对离差均值', 'Mean absolute deviation'),
+      tx('绝对离差中位数', 'Median absolute deviation'),
     ],
     rows: labels.map((label, i) => [
       label,
@@ -195,7 +205,7 @@ ${pub.tableMarkdown(test)}
 
 ### ${descriptives.title}
 
-${tx('中心化数值为各观测值与本组{0}之差的绝对值。', 'Centered values are absolute deviations from the group {0}.', center === 'mean' ? tx('均值', 'mean') : tx('中位数', 'median'))}
+${tx('绝对离差以各组的{0}为中心计算。', 'Absolute deviations are measured from the group {0}.', center === 'mean' ? tx('均值', 'mean') : tx('中位数', 'median'))}
 
 ${pub.tableMarkdown(descriptives)}
 `
@@ -232,6 +242,15 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
   )
   const n = xData.length
   const slope = m.slopeInterval()
+  const notes =
+    m.SSe === 0
+      ? [
+          tx(
+            '模型完全拟合，残差方差为零，省略 t 检验和 F 检验。',
+            'Perfect fit. Residual variance is zero, so t and F tests are omitted.',
+          ),
+        ]
+      : []
   const tables: pub.ResultTable[] = [
     {
       id: 'model',
@@ -242,10 +261,10 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
       headers: [
         tx('a (截距)', 'a (intercept)'),
         tx('b (斜率)', 'b (slope)'),
-        'F',
-        't',
+        `F(${m.dfR}, ${m.dfE})`,
+        `t(${m.dfE})`,
         'p',
-        tx('测定系数 (R²)', 'R²'),
+        tx('决定系数 (R²)', 'R²'),
         'SE (b)',
         tx('b 的 95% CI', '95% CI for b'),
       ],
@@ -253,23 +272,15 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
         [
           pub.estimate(m.b0),
           pub.estimate(m.b1),
-          pub.value(m.F, m.p, tx('(无)', '—')),
-          pub.value(m.t, m.p, tx('(无)', '—')),
+          pub.value(m.F, tx('(无)', '—')),
+          pub.value(m.t, tx('(无)', '—')),
           pub.probability(m.p, tx('(无)', '—')),
-          pub.value(m.r2),
+          pub.bounded(m.r2),
           pub.estimate(m.SEb1),
           slope ? pub.bounds(...slope) : '—',
         ],
       ],
-      notes:
-        m.SSe === 0
-          ? [
-              tx(
-                '模型完全拟合，残差方差为零，省略 t 检验和 F 检验。',
-                'Perfect fit. Residual variance is zero, so t and F tests are omitted.',
-              ),
-            ]
-          : [],
+      notes,
     },
     modelDetails(m, sample),
     {
@@ -287,7 +298,7 @@ export function oneLinearAnalysis(rows: DataRow[], values: OneLinearOptions) {
   const report = `
 ## ${tx('一元线性回归', 'Simple linear regression')}
 
-${tx('x = “{0}”，y = “{1}”。{2} 条完整记录， y = {3} {4} {5} × x。{6}', 'x = “{0}”, y = “{1}”. {2} complete cases. y = {3} {4} {5} × x. {6}', x, y, xData.length, formatCoefficient(m.b0), m.b1 < 0 ? '−' : '+', formatCoefficient(Math.abs(m.b1)), m.SSe === 0 ? tx('模型完全拟合，残差方差为零，省略 t 检验和 F 检验。', 'Perfect fit. Residual variance is zero, so t and F tests are omitted.') : '')}
+${tx('x = “{0}”，y = “{1}”。{2}回归方程为 y = {3} {4} {5} × x。{6}', 'x = “{0}”, y = “{1}”. {2}The fitted equation is y = {3} {4} {5} × x. {6}', x, y, sampleSize(n, rows.length), formatCoefficient(m.b0), m.b1 < 0 ? '−' : '+', formatCoefficient(Math.abs(m.b1)), notes.join(' '))}
 
 ${pub.tableMarkdown(tables[0])}
 
@@ -329,7 +340,7 @@ export function mediationAnalysis(rows: DataRow[], values: MediationOptions, sig
       ),
     )
   return runMediation(
-    { x, m, y, B, seed: values.seed, xData, mData, yData, N: xData.length },
+    { x, m, y, B, seed: values.seed, xData, mData, yData, N: xData.length, total: rows.length },
     signal,
   )
 }

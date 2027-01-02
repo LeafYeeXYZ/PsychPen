@@ -38,6 +38,7 @@ describe('手动提交与助手共用的统计报告', () => {
     '%s 按列独立删除缺失值，按组忽略无效记录',
     (report) => {
       const { report: columns } = report(rows, { type: 'paired', variables: ['y', 'x'] })
+      expect(columns).toContain('各列分别排除缺失值')
       expect(columns).toContain('| y | 10 |')
       expect(columns).toContain('| x | 9 |')
       expect(columns.indexOf('| y |')).toBeLessThan(columns.indexOf('| x |'))
@@ -55,11 +56,9 @@ describe('手动提交与助手共用的统计报告', () => {
 
   it('Levene 依据所选中心计算离差并拒绝不可估计的检验', () => {
     const median = leveneReport(grouped, { ...byGroup, center: 'median' })
-    expect(median.report).toContain('| 1, 8 | <i>2.400</i>')
+    expect(median.report).toContain('| 1, 8 | 2.40')
     expect(sheetText(median.tables[0], true).split('\n')[1]).toMatch(/^1\t8\t/)
-    expect(leveneReport(grouped, { ...byGroup, center: 'mean' }).report).toContain(
-      '| 1, 8 | <i>12.250',
-    )
+    expect(leveneReport(grouped, { ...byGroup, center: 'mean' }).report).toContain('| 1, 8 | 12.25')
     expect(() => leveneReport(grouped.slice(0, 5), byGroup)).toThrow('两个')
     expect(() =>
       leveneReport(
@@ -105,6 +104,7 @@ describe('手动提交与助手共用的统计报告', () => {
       variable1: 'x',
       variable2: 'y',
     })
+    expect(paired).toContain('纳入 8 条完整记录，因缺失排除 3 条')
     expect(paired).toContain('均值差按“x”减“y”计算')
     expect(paired.match(/\| 8 \| 7 \|/g)).toHaveLength(2)
     for (const kind of ['independent', 'welch'] as const) {
@@ -115,6 +115,7 @@ describe('手动提交与助手共用的统计报告', () => {
         groupVar: 'group',
       })
       expect(report).toContain('均值差按“2”减“10”计算')
+      expect(report).toContain('纳入 10 条完整记录，因缺失排除 2 条')
       expect(report).toContain('左尾')
       expect(report).toContain('(−∞,')
     }
@@ -138,8 +139,9 @@ describe('手动提交与助手共用的统计报告', () => {
 
   it('一元回归只使用成对有效样本并给出模型细节', () => {
     const result = oneLinearAnalysis(rows, { x: 'x', y: 'y' }).report
-    expect(result).toContain('8 条完整记录')
-    expect(result).toContain('| <i>.370</i> | <i>.969</i> |')
+    expect(result).toContain('8 条完整记录，因缺失排除 3 条')
+    expect(result).toContain('<i>F</i>(1, 6) | <i>t</i>(6)')
+    expect(result).toContain('| 0.370 | 0.969 |')
     expect(result).toContain('残差 (E) | 6')
     expect(() => oneLinearAnalysis(rows, { x: 'x', y: 'x' })).toThrow('相同')
     expect(() => oneLinearAnalysis(rows.slice(0, 2), { x: 'x', y: 'y' })).toThrow('三条')
@@ -155,14 +157,14 @@ describe('手动提交与助手共用的统计报告', () => {
     const values = [1.2, 1.9, 5, 4.3, 4.9].map((v, i) => ({ x: (i + 1) * 1e5, y: v }))
     const fitted = oneLinearAnalysis(values, { x: 'x', y: 'y' }).report
     expect(fitted).toContain('y = 0.52 + 0.0000098 × x')
-    expect(fitted).toContain('| <i>9.800e-6</i> |')
+    expect(fitted).toContain('| 9.800e-6 |')
     const perfect = oneLinearAnalysis(
       [1, 2, 3, 4, 5].map((v) => ({ x: 1e12 + v * 1e5, y: 6 - v })),
       { x: 'x', y: 'y' },
     ).report
     expect(perfect).toContain('y = 10000006 − 0.00001 × x')
     expect(perfect).toContain('模型完全拟合')
-    expect(perfect).toContain('| <i>-1.000e-5</i> | (无) | (无) | (无) |')
+    expect(perfect).toContain('| -0.00001 | (无) | (无) | (无) |')
     expect(perfect).not.toMatch(/\*\*\*|∞|NaN/)
   })
 
@@ -197,9 +199,9 @@ describe('中介分析 Worker', () => {
     vi.stubGlobal('Worker', TestWorker)
     try {
       const result = (await mediationAnalysis(rows, config, new AbortController().signal)).report
-      expect(input).toEqual({ ...config, N: 8, xData: x, mData: m, yData: y })
+      expect(input).toEqual({ ...config, total: rows.length, N: 8, xData: x, mData: m, yData: y })
       expect(result).toContain('样本量为 8')
-      expect(result).toContain('| <i>.362</i> |')
+      expect(result).toContain('| 0.362 |')
       expect(terminate).toHaveBeenCalledOnce()
     } finally {
       random.mockRestore()

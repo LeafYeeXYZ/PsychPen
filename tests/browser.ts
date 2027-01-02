@@ -525,8 +525,8 @@ async function checkNative(signal: AbortSignal) {
   check(
     result[0].rows.length === 3 &&
       result[1].rows.length === 7 &&
-      repeated.includes('Mauchly W') &&
-      repeated.includes('| grade8 | grade9 | <i>-1.404</i> | <i>.155</i>'),
+      repeated.includes('Mauchly <i>W</i>') &&
+      repeated.includes('| grade8 | grade9 | -1.40 | 0.15'),
     '正态性、评分或球形性结果异常',
   )
   await cancel((s) => repeatedAnalysis(growth, measurements, s))
@@ -548,10 +548,10 @@ async function checkNative(signal: AbortSignal) {
   template.innerHTML = renderMarkdown([mann, wilcoxon, kruskal, friedman].join('\n\n'))
   check(
     template.content.querySelectorAll('table').length === 8 &&
-      mann.includes('6580.000') &&
-      wilcoxon.includes('99.000') &&
-      kruskal.includes('27.742') &&
-      friedman.includes('66.764'),
+      mann.includes('| 6580 |') &&
+      wilcoxon.includes('| 99 |') &&
+      kruskal.includes('27.74') &&
+      friedman.includes('66.76'),
     '秩检验表格或统计量异常',
   )
   const { report: exact } = await rankReport(growth.slice(0, 24), waves, 'friedman', signal)
@@ -590,10 +590,10 @@ async function checkNative(signal: AbortSignal) {
     template.content.querySelectorAll('table').length === 16 &&
       between.chart.series.length === 3 &&
       within.chart.categories?.join() === mixed.variables.join() &&
-      within.report.includes('.701') &&
+      within.report.includes('| 0.70 | .497 |') &&
       ancova.includes('共同取值范围') &&
       manova.includes('Hotelling–Lawley') &&
-      mancova.includes('.952'),
+      mancova.includes('| Wilks | .95 |'),
     '一般线性模型报告、交互图或多元检验异常',
   )
   await cancel((s) => runFactorial(rows, { between: ['Dx', 'Sex'], value: 'Memory' }, s))
@@ -672,7 +672,7 @@ async function checkNative(signal: AbortSignal) {
     template.innerHTML = renderMarkdown(report)
     check(
       report.includes(model.kind === 'ordinal' ? '阈值' : '相对风险比') &&
-        (model.kind === 'ordinal' || report.includes('| <i>34.148</i> | 4 | <i><.001***</i> |')) &&
+        (model.kind === 'ordinal' || report.includes('| 34.15 | 4 | < .001 |')) &&
         template.content.querySelectorAll('table').length === 2,
       '有序或多项 Logistic 表格异常',
     )
@@ -762,7 +762,7 @@ async function checkReports(signal: AbortSignal) {
       if ('permutation' in params)
         check(
           entry.tables?.[0].id === 'permutation' &&
-            entry.report.includes(getLanguage() === 'en' ? 'Random seed = 73.' : '随机种子为 73。'),
+            entry.report.includes(getLanguage() === 'en' ? 'Random seed = 73.' : '随机种子为 73，'),
           '置换检验未保留随机种子 ' + label,
         )
       template.innerHTML = renderMarkdown(entry.report)
@@ -924,11 +924,11 @@ async function run(signal: AbortSignal) {
     signal.throwIfAborted()
     const result = await hlm(signal)
     const duration = Math.round(performance.now() - start)
-    check(schools.length === 7185 && result.report.includes('ICC = <i>.180'), 'HLM 数值偏差')
-    check((await omega(signal)).report.includes('<i>.818</i>'), 'Omega 数值偏差')
+    check(schools.length === 7185 && result.report.includes('ICC = .18'), 'HLM 数值偏差')
+    check((await omega(signal)).report.includes('| .81 | .82 |'), 'Omega 数值偏差')
     const { report: measurement } = await cfa(signal)
     check(
-      measurement.includes('981.912') &&
+      measurement.includes('981.91') &&
         measurement.includes('潜均值差') &&
         !measurement.includes('拟合失败'),
       '有序 CFA 等价性异常',
@@ -937,7 +937,7 @@ async function run(signal: AbortSignal) {
     check(
       paths.includes('有效 100 / 100 次') &&
         paths.includes('特定间接') &&
-        paths.includes('Boot SE'),
+        paths.includes('Boot <i>SE</i>'),
       'SEM 重抽样异常',
     )
     const exploration = await efa(signal)
@@ -946,12 +946,12 @@ async function run(signal: AbortSignal) {
       'EFA 数值偏差',
     )
     const growth = await lmm(signal)
-    check(growth.report.includes('1755.628') && growth.chart.series.length === 1, 'LMM 数值偏差')
+    check(growth.report.includes('1755.63') && growth.chart.series.length === 1, 'LMM 数值偏差')
     await cancel(lpa)
     const model = await lpa(signal)
     check(
       neuro.length === 242 &&
-        model.report.includes('-1872.178') &&
+        model.report.includes('-1872.18') &&
         model.report.includes('BIC 最小的是 3 类'),
       'LPA 数值偏差',
     )

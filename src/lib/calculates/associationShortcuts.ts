@@ -3,8 +3,8 @@ import { kendallW, phiCorrelation, pointBiserial } from 'psychpen/correlation'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { markS } from '../utils'
-import { coefficient, interval, probability, sampleSize, stat } from './analysisResult'
+import { inlineP, markBounded, markS } from '../utils'
+import { sampleSize, stat } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -37,25 +37,35 @@ export function pointBiserialReport(
   const { table, tables } = pub.createTables()
   const report = [
     tx('## 点二列相关', '## Point-biserial correlation'),
-    tx('r = {0}。{1}', 'r = {0}. {1}', coefficient(r), direction),
+    tx('<i>r</i> = {0}。{1}', '<i>r</i> = {0}. {1}', markBounded(r), direction),
     table(
       tx('各组均值', 'Group means'),
       [group, tx('编码', 'Code'), 'n', tx('均值', 'Mean')],
       labels.map((label, i) => [label, i, counts[i], pub.value(means[i])]),
     ),
     tx(
-      't({0}) = {1}，双侧 p = {2}。',
-      't({0}) = {1}, two-sided p = {2}. ',
+      '<i>t</i>({0}) = {1}，双侧 {2}。',
+      '<i>t</i>({0}) = {1}, two-sided {2}. ',
       df,
       markS(t),
-      probability(p),
+      inlineP(p, alpha),
     ) +
-      (ci
-        ? tx('{0}% Fisher 置信区间为 {1}。', '{0}% Fisher CI {1}.', level, interval(...ci))
-        : tx(
-            '至少需要四对完整观测才能估计置信区间。',
-            'A confidence interval requires four or more complete pairs.',
-          )),
+      (Math.abs(r) === 1
+        ? tx(
+            '完全相关时无法估计 Fisher 置信区间。',
+            'A Fisher CI cannot be estimated for a perfect correlation.',
+          )
+        : ci
+          ? tx(
+              '{0}% Fisher 置信区间为 {1}。',
+              '{0}% Fisher CI {1}.',
+              level,
+              pub.display(pub.boundedCI(...ci), true),
+            )
+          : tx(
+              '至少需要四对完整观测才能估计置信区间。',
+              'A confidence interval requires four or more complete pairs.',
+            )),
     sampleSize(valid.length, rows.length).trimEnd(),
   ].join('\n\n')
   return { report, tables }
@@ -86,18 +96,18 @@ export function phiReport(rows: DataRow[], { row, column }: { row: string; colum
   const { table, tables } = pub.createTables()
   const report = [
     tx('## φ 相关', '## Phi correlation'),
-    tx('φ = {0}。{1}', 'φ = {0}. {1}', coefficient(phi), direction),
+    tx('φ = {0}。{1}', 'φ = {0}. {1}', markBounded(phi), direction),
     table(
       tx('列联表', 'Contingency table'),
       [row + ' × ' + column, ...b.labels.map(coding)],
       a.labels.map((label, i) => [coding(label, i), ...observed[i]]),
     ),
     tx(
-      'Pearson χ²(1) = {0}，p = {1}。Fisher 双侧精确检验 p = {2}。',
-      'Pearson χ²(1) = {0}, p = {1}. Fisher’s two-sided exact p = {2}.',
+      'Pearson χ²(1) = {0}，{1}。Fisher 双侧精确检验 {2}。',
+      'Pearson χ²(1) = {0}, {1}. Fisher’s two-sided exact test {2}.',
       stat(chiSquare),
-      probability(p),
-      probability(fisherP),
+      inlineP(p),
+      inlineP(fisherP),
     ),
     expected.some((line) => line.some((v) => v < 5))
       ? tx(
@@ -121,18 +131,18 @@ export function kendallWReport(rows: DataRow[], { variables }: { variables: stri
   return [
     tx('## Kendall 和谐系数 W', '## Kendall’s coefficient of concordance W'),
     tx(
-      '{0} 名评分者对 {1} 个对象的排序一致性为 W = {2}。W 越接近 1，排序越一致。',
-      'For {0} raters and {1} targets, W = {2}. Values closer to 1 indicate greater agreement in rank order.',
+      '{0} 名评分者对 {1} 个对象的排序一致性为 <i>W</i> = {2}。W 越接近 1，排序越一致。',
+      'For {0} raters and {1} targets, <i>W</i> = {2}. Values closer to 1 indicate greater agreement in rank order.',
       raters,
       targets,
-      coefficient(w),
+      markBounded(w),
     ),
     tx(
-      '按评分者分别编秩，并列值取平均秩。经并列校正，近似 χ²({0}) = {1}，p = {2}。',
-      'Ranks are assigned within each rater using midranks for ties. The tie-corrected approximation gives χ²({0}) = {1}, p = {2}.',
+      '按评分者分别编秩，并列值取平均秩。经并列校正，近似 χ²({0}) = {1}，{2}。',
+      'Ranks are assigned within each rater using midranks for ties. The tie-corrected approximation gives χ²({0}) = {1}, {2}.',
       df,
       stat(statistic),
-      probability(p),
+      inlineP(p),
     ),
     tx('评分者为 {0}。', 'Raters included {0}.', variables.map(reportLabel).join(tx('、', ', '))),
     constantRaters

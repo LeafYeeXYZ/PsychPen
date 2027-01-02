@@ -57,8 +57,8 @@ it('双样本 KS 的单侧检验方向对应累积分布，按数值组名排序
   const { report } = twoSampleKSReport(rows, { ...grouped, alternative: 'greater' })
   expect(report).toContain('| A | 2 | 2 |')
   expect(report).toContain('取值倾向于较小')
-  expect(report).toContain('精确 p')
-  expect(report).toContain('.167')
+  expect(report).toContain('精确 <i>p</i> = .167')
+  expect(report).toContain('<i>D</i> = 1.00')
   expect(twoSampleKSReport(rows, { ...grouped, alternative: 'less' }).report).toContain(
     '取值倾向于较大',
   )
@@ -66,4 +66,12 @@ it('双样本 KS 的单侧检验方向对应累积分布，按数值组名排序
   expect(
     twoSampleKSReport(Array.from({ length: 50 }, () => rows).flat(), grouped).report,
   ).toContain('渐近 p 值')
+})
+
+it('极小 p 值在结论中只显示小于号', () => {
+  const rows = Array.from({ length: 40 }, (_, i) => ({ arm: Number(i < 20), score: i }))
+  for (const { report } of [twoSampleKSReport(rows, grouped), medianReport(rows, grouped)]) {
+    expect(report).toContain('<i>p</i> < .001')
+    expect(report).not.toContain('= <')
+  }
 })

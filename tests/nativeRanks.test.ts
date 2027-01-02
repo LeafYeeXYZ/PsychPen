@@ -13,15 +13,15 @@ describe('秩检验与 R stats 对照', () => {
       'mann',
       signal,
     )
-    expect(independent).toContain('| A | B | <i>9.000</i> | <i>.175</i>')
+    expect(independent).toContain('| A | B | 9 | .175')
     const { report: paired } = await rankReport(
       rankData,
       { variables: ['a', 'b'] },
       'wilcoxon',
       signal,
     )
-    expect(paired).toContain('21.000')
-    expect(paired).toContain('.031*')
+    expect(paired).toContain('| a | b | 21 |')
+    expect(paired).toContain('.031')
     expect(paired).toContain('| 6 | 6 | 精确 |')
     const { report: oneSide } = await rankReport(
       rankData,
@@ -29,7 +29,7 @@ describe('秩检验与 R stats 对照', () => {
       'wilcoxon',
       signal,
     )
-    expect(oneSide).toContain('.016*')
+    expect(oneSide).toContain('.016')
     await expect(
       rankReport(
         rankData.map((r) => ({ ...r, b: r.a })),
@@ -41,7 +41,7 @@ describe('秩检验与 R stats 对照', () => {
   })
   it('多组秩检验按完整样本计算，Holm 校正后的 p 与 R 一致', async () => {
     const { report: k } = await rankReport(rankData, { value: 'x', group: 'g3' }, 'kruskal', signal)
-    expect(k).toContain('H(2) = <i>.507</i>')
+    expect(k).toContain('<i>H</i>(2) = 0.51')
     const { report: f, tables } = await rankReport(
       [...rankData, { a: 0, b: 0 }],
       { variables: ['a', 'b', 'c'] },
@@ -49,8 +49,8 @@ describe('秩检验与 R stats 对照', () => {
       signal,
     )
     expect(f).toContain('因缺失排除 1 条')
-    expect(f).toContain('5.688')
-    expect(f).toContain('| <i>.031*</i> | <i>.094</i>')
+    expect(f).toContain('χ²(2) = 5.69')
+    expect(f).toContain('| .031 | .094')
     expect(sheetText(tables[0], true)).toContain('a\t12\t2.5\t1\t4\t' + 29 / 12)
     expect(sheetText(tables[1], true)).toContain('a\tb\t21\t0.03125\t0.09375\t1\t6\t6')
   })
@@ -62,9 +62,11 @@ describe('总体检验与多重校正', () => {
   it('Friedman 报告 Kendall’s W，不能检验的配对计入预设比较数', async () => {
     for (const correction of ['holm', 'bonferroni', 'BH'] as const) {
       const { report } = await rankReport(data, { variables, correction }, 'friedman', signal)
-      expect(report).toContain('Kendall’s W = <i>1.000</i>')
+      expect(report).toContain('对全部 3 对')
+      expect(report).toContain('仍计入校正')
+      expect(report).toContain('Kendall’s <i>W</i> = 1.00')
       expect(report).toContain('| a | b | — | — | — | — | 6 | 0 | — |')
-      expect(report).toContain(correction === 'BH' ? '| <i>.047*</i> |' : '| <i>.094</i> |')
+      expect(report).toContain(correction === 'BH' ? '| .047 |' : '| .094 |')
       expect(report).not.toMatch(/webR|NaN|Infinity/)
     }
   })
@@ -79,9 +81,9 @@ describe('总体检验与多重校正', () => {
       signal,
     )
     expect(report).toContain('因缺失排除 2 条')
-    expect(report).toContain('秩 ε² = <i>1.000</i>')
+    expect(report).toContain('秩 ε² = 1.00')
     expect(report).toContain('| 2 | 3 | — | — | — | — | 6 | — |')
-    expect(report).toContain('| 3 | 10 | <i>.000</i>')
+    expect(report).toContain('| 3 | 10 | 0')
   })
   it('拒绝无变异、列重复、有效配对不足及过多比较', async () => {
     const same = data.map(({ a }) => ({ a, b: a, c: a }))

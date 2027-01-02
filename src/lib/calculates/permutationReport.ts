@@ -8,6 +8,7 @@ import {
 
 import { tx } from '../locale'
 import * as pub from '../publication/table'
+import { proportionLabel } from '../utils'
 import { adjust, correlationCorrections, type Correction } from './adjust'
 import type { MissingMode } from './analysisOptions'
 import { reportLabel } from './reportLabel'
@@ -101,8 +102,8 @@ export function buildPermutation(input: PermutationInput, progress?: (message: s
       : tx('配对样本置换检验', 'Paired-samples permutation test')
   const sample = independent
     ? tx(
-        '按“{0}”分组比较“{1}”。',
-        'Compare “{1}” across groups in “{0}”.',
+        '按“{0}”分组，用完整记录比较“{1}”。',
+        'Compare “{1}” across groups in “{0}” using complete cases.',
         reportLabel(input.groupVar),
         reportLabel(input.dataVar),
       )
@@ -122,6 +123,7 @@ export function buildPermutation(input: PermutationInput, progress?: (message: s
   )
   const direction = options.alternative ?? 'two.sided'
   const statistic = correlation ? 'Pearson r' : tx('均值差 (A − B)', 'Mean difference (A − B)')
+  const level = proportionLabel(alpha)
   const hypothesis = correlation
     ? tx(
         '以两变量独立为原假设，采用{0}，α = {1}。',
@@ -131,7 +133,7 @@ export function buildPermutation(input: PermutationInput, progress?: (message: s
           less: tx('左尾检验', 'left-tailed test'),
           greater: tx('右尾检验', 'right-tailed test'),
         }[direction],
-        alpha,
+        level,
       )
     : tx(
         '备择假设为 {0} {1} {2}，α = {3}。',
@@ -139,11 +141,18 @@ export function buildPermutation(input: PermutationInput, progress?: (message: s
         statistic,
         { 'two.sided': '≠', less: '＜', greater: '＞' }[direction],
         input.expect,
-        alpha,
+        level,
       )
   const random = pairs.find(({ result }) => result?.method === 'random')?.result
   const notes: string[] = []
-  if (random) notes.push(tx('随机种子为 {0}。', 'Random seed = {0}.', random.seed))
+  if (random)
+    notes.push(
+      tx(
+        '随机种子为 {0}，随机置换的 <i>p</i> 值另计原排列。',
+        'Random seed = {0}. Random permutation <i>p</i> values include the original arrangement in addition to the draws.',
+        random.seed,
+      ),
+    )
   if (pairs.some(({ result }) => !result))
     notes.push(
       tx(
@@ -177,9 +186,9 @@ export function buildPermutation(input: PermutationInput, progress?: (message: s
       b,
       n,
       ...(independent ? [input.y.length] : []),
-      pub.value(result?.statistic),
-      pub.probability(result?.p ?? NaN),
-      ...(corrected ? [pub.probability(adjusted[i])] : []),
+      correlation && result ? pub.bounded(result.statistic) : pub.value(result?.statistic),
+      pub.probability(result?.p ?? NaN, undefined, alpha),
+      ...(corrected ? [pub.probability(adjusted[i], undefined, alpha)] : []),
       !result ? '—' : result.method === 'exact' ? tx('精确', 'Exact') : tx('随机', 'Random'),
       result?.permutations ?? '—',
     ]),

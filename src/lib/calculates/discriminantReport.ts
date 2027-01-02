@@ -2,7 +2,7 @@ import { discriminantAnalysis } from 'psychpen/discriminant'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { estimate, tableMarkdown, value, type ResultTable } from '../publication/table'
+import { bounded, estimate, tableMarkdown, value, type ResultTable } from '../publication/table'
 import { complete, derivedColumn, sampleNote, type MultivariateSample } from './multivariateData'
 import { reportLabel } from './reportLabel'
 
@@ -79,7 +79,7 @@ export function buildDiscriminant(
       rows: levels.map((level, i) => [
         level,
         fit.counts[i],
-        estimate(fit.priors[i]),
+        bounded(fit.priors[i]),
         ...fit.means[i].map((v) => estimate(v)),
       ]),
     },

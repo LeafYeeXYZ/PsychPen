@@ -3,22 +3,11 @@ import { factorial } from 'psychpen/anova'
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import {
-  createTables,
-  formatted,
-  estimate as coefficient,
-  probability,
-  value as stat,
-} from '../publication/table'
+import { createTables, formatted, bounded, probability, value as stat } from '../publication/table'
+import { inlineP, markBounded } from '../utils'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
-import {
-  sampleSize,
-  coefficient as displayCoefficient,
-  stat as displayStat,
-  probability as displayP,
-  type ReportChart,
-} from './analysisResult'
+import { sampleSize, stat as displayStat, type ReportChart } from './analysisResult'
 import { partialEtaInterval, partialEtaNote } from './effectIntervals'
 import { calculationBreaks, completeRows, encodeGroups } from './groups'
 import type { Adjustment } from './rankReports'
@@ -137,7 +126,7 @@ export async function factorialReport(
     within: boolean,
   ) {
     const corrected = within
-      ? [stat(eps), stat(d1 * eps), stat(d2 * eps), probability(adjusted)]
+      ? [bounded(eps), stat(d1 * eps), stat(d2 * eps), probability(adjusted)]
       : ['—', '—', '—', '—']
     return [
       label,
@@ -147,7 +136,7 @@ export async function factorialReport(
       stat(mse),
       stat(f),
       probability(p),
-      stat(eta),
+      bounded(eta),
       ...(mixed ? [] : [partialEtaInterval({ f, df1: d1, df2: d2 }, valid.length)]),
       ...(gg ? corrected : []),
     ]
@@ -201,29 +190,40 @@ export async function factorialReport(
       main.map((row, i) => describe([x, w, x + ' × ' + w][i], row, i > 0)),
     ),
   ]
-  if (main.some((v) => !Number.isFinite(v.f)))
+  if (
+    main.some((v) => !Number.isFinite(v.f)) ||
+    simple.some(
+      ({ test, pairs }) =>
+        !Number.isFinite(test.f) || pairs.some((pair) => !Number.isFinite(pair.t)),
+    )
+  )
     parts.push(
       tx(
-        '> 部分效应的误差项缺少变异，无法检验，相应统计量用“—”标记。',
-        '> A dash marks tests with zero error variance.',
+        '> 部分效应或比较的误差项缺少变异，无法检验，不计入多重校正。',
+        '> Effects or comparisons with zero error variance are excluded from testing and adjustment.',
       ),
     )
   if (sphericity) {
     const { w: test, p, gg: eps } = sphericity
     parts.push(
-      tx(
-        'Mauchly 球形性检验 W = {0}，p = {1}。Greenhouse–Geisser ε = {2}。若球形性不成立，请参考 GG 校正后的自由度和 p 值。',
-        'Mauchly’s W = {0}, p = {1}. Greenhouse–Geisser ε = {2}. Use the GG-adjusted degrees of freedom and p values if sphericity fails.',
-        displayStat(test),
-        displayP(p),
-        displayStat(eps),
-      ),
+      Number.isFinite(p)
+        ? tx(
+            'Mauchly 球形性检验 <i>W</i> = {0}，{1}。',
+            'Mauchly’s <i>W</i> = {0}, {1}.',
+            markBounded(test),
+            inlineP(p),
+          )
+        : tx(
+            '> 样本量不足或协方差矩阵奇异，无法可靠检验球形性。',
+            '> Small sample size or singular covariance prevents a reliable sphericity test.',
+          ),
     )
-    if (!Number.isFinite(p))
+    if (Number.isFinite(eps))
       parts.push(
         tx(
-          '> 样本量不足或协方差矩阵奇异，无法可靠检验球形性。',
-          '> Small sample size or singular covariance prevents a reliable sphericity test.',
+          'Greenhouse–Geisser ε = {0}。若球形性不成立，请参考 GG 校正后的自由度和 p 值。',
+          'Greenhouse–Geisser ε = {0}. Use the GG-adjusted degrees of freedom and p values if sphericity fails.',
+          markBounded(eps),
         ),
       )
   }
@@ -247,8 +247,8 @@ export async function factorialReport(
         fixed,
         names[i],
         names[j],
-        formatted(diff, displayCoefficient(reportValue(diff))),
-        coefficient(se),
+        formatted(diff, displayStat(reportValue(diff))),
+        stat(se),
         df,
         stat(t),
         probability(p),
@@ -272,8 +272,8 @@ export async function factorialReport(
           'Each simple effect uses the full model’s error mean square. ',
         )) +
       tx(
-        '对所有简单效应一起做 {0} 校正。{1}',
-        '{0} adjustment across all simple effects.{1}',
+        '对所有可检验的简单效应一起做 {0} 校正。{1}',
+        '{0} adjustment across all estimable simple effects.{1}',
         adjustmentLabels[correction],
         gg
           ? tx(
@@ -298,8 +298,8 @@ export async function factorialReport(
     ),
     '### ' + pairsTitle,
     tx(
-      '差值为第一项减第二项。每个固定水平内分别使用 {0} 校正。{1}',
-      'Differences are first minus second. {0} adjustment within each fixed level.{1}',
+      '差值为第一项减第二项。每个固定水平内的可检验组对分别作 {0} 校正。{1}',
+      'Differences are first minus second. {0} adjustment across estimable pairs within each fixed level.{1}',
       adjustmentLabels[correction],
       mixed ? tx('同组不同测量按行配对。', ' Measurements within groups are paired by row.') : '',
     ),

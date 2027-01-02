@@ -106,6 +106,7 @@ it('配对仅保留完整记录，常数差仍可置换', async () => {
   expect(entry.report).not.toContain('随机种子')
   const random = await run('PEER_SAMPLE_T_TEST', { permutation: 'random', permutations: 499 })
   expect(random.report).toContain('随机种子为 0')
+  expect(random.report).toContain('另计原排列')
   expect(random.tables?.[0].rows[0].slice(-2)).toEqual(['随机', 499])
 })
 

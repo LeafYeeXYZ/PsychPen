@@ -5,9 +5,10 @@ import type { Alternative } from 'psychpen/tests'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
+import { inlineP, markBounded } from '../utils'
 import { adjust } from './adjust'
 import { adjustments, adjustmentLabels, rankDirections } from './analysisOptions'
-import { probability, sampleSize, stat } from './analysisResult'
+import { sampleSize, stat } from './analysisResult'
 import {
   calculationBreaks,
   checkPairCount,
@@ -143,22 +144,23 @@ export async function rankReport(
   ]
   if (omnibus) {
     const effect = paired
-      ? `Kendall’s W = ${stat(test / (n * df))}`
-      : tx('秩 ε² = {0}', 'Rank ε² = {0}', stat(test / (n - 1)))
+      ? `Kendall’s <i>W</i> = ${markBounded(test / (n * df))}`
+      : tx('秩 ε² = {0}', 'Rank ε² = {0}', markBounded(test / (n - 1)))
     parts.push(
       tx(
-        '{0}({1}) = {2}，p = {3}，{4}。已校正并列秩。',
-        '{0}({1}) = {2}, p = {3}, {4}. Ranks are corrected for ties.',
-        paired ? 'χ²' : 'H',
+        '{0}({1}) = {2}，{3}，{4}。已校正并列秩。',
+        '{0}({1}) = {2}, {3}, {4}. Ranks are corrected for ties.',
+        paired ? 'χ²' : '<i>H</i>',
         df,
         stat(test),
-        probability(p),
+        inlineP(p),
         effect,
       ),
       tx(
-        '### 两两比较 · {0} 校正',
-        '### Pairwise comparisons · {0} adjustment',
+        '### 两两比较 · 对全部 {1} 对采用 {0} 校正',
+        '### Pairwise comparisons · {0} adjustment across all {1} pairs',
         adjustmentLabels[correction],
+        stats.length,
       ),
     )
   }
@@ -167,20 +169,28 @@ export async function rankReport(
       rankDirections()[direction] + tx('检验。', ' test.'),
       paired
         ? tx(
-            'V 是 A − B 的正秩和，计算时排除零差。',
-            'V sums the positive ranks of nonzero differences A − B.',
+            '<i>V</i> 是 A − B 的正秩和，计算时排除零差。',
+            '<i>V</i> sums the positive ranks of nonzero differences A − B.',
           )
-        : tx('U 按第一组 A 计算。', 'U refers to group A.'),
+        : tx('<i>U</i> 按第一组 A 计算。', '<i>U</i> refers to group A.'),
       tx(
-        '秩二列相关 r 为正表示 A 倾向于较大。',
-        'Positive rank-biserial r favors larger values in A.',
+        '秩二列相关 <i>r</i> 为正表示 A 倾向于较大。',
+        'Positive rank-biserial <i>r</i> favors larger values in A.',
       ),
       stats.some((row) => row.tied) ? tx('并列值取平均秩。', 'Ties use average ranks.') : '',
       stats.some((row) => !row.exact && Number.isFinite(row.p))
         ? tx('正态近似使用连续性校正。', 'Normal approximations include a continuity correction.')
         : '',
       stats.some((row) => !Number.isFinite(row.p))
-        ? tx('无有效差异的比较用“—”标记。', 'A dash marks comparisons with no valid differences.')
+        ? paired
+          ? tx(
+              '差值全为零的比较无法检验（—），仍计入校正。',
+              'Pairs with all differences zero cannot be tested (—) but count toward the adjustment.',
+            )
+          : tx(
+              '两组所有观测值相同的比较无法检验（—），仍计入校正。',
+              'Pairs with all observations identical cannot be tested (—) but count toward the adjustment.',
+            )
         : '',
     ]
       .filter(Boolean)
@@ -201,10 +211,10 @@ export async function rankReport(
       stats.map(({ i, j, statistic, p: raw, effect, zero, tied, exact }, index) => [
         labels[i],
         labels[j],
-        pub.value(statistic),
+        Number.isFinite(statistic) ? statistic : '—',
         pub.probability(raw),
         ...(omnibus ? [pub.probability(adjusted[index])] : []),
-        pub.value(effect),
+        pub.bounded(effect),
         ...(paired ? [zero] : []),
         tied,
         Number.isFinite(raw)

@@ -36,7 +36,7 @@ it.each(['zh', 'en'] as const)('无工作表时合并配对检验及效应量并
   expect(content).toHaveLength(2)
   const markdown = bookMarkdown(content, new Map())
   expect(markdown).toMatch(/2\.5/)
-  expect(markdown).toContain('<i>.500</i>')
+  expect(markdown).toContain('0.500')
   expect(markdown).not.toMatch(/NaN|undefined|N = 25/)
   if (lang === 'en') expect(markdown).not.toMatch(/\p{Script=Han}/u)
   const blocks = wordBlocks(content.map((section) => sectionData(section)))

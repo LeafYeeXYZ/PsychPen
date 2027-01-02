@@ -36,8 +36,8 @@ it('uses the signed departure from the null, retaining a two-sided effect interv
     expect: 7,
     alpha: 0.1,
   })
-  expect(one).toContain('d 90% CI')
-  expect(one).toContain('[<i>-.423</i>, <i>.749</i>]')
+  expect(one).toContain('<i>d</i> 90% CI')
+  expect(one).toContain('[-0.423, 0.749]')
   const { report: paired } = tTestReport([...rows, { x: 100 }], {
     ...options,
     kind: 'paired',
@@ -46,12 +46,12 @@ it('uses the signed departure from the null, retaining a two-sided effect interv
   })
   expect(paired).toContain('dz 的置信区间为双侧')
   expect(paired).toContain('配对差值的标准差')
-  expect(paired).toContain('[<i>-1.228</i>, <i>.251</i>]')
+  expect(paired).toContain('[-1.228, 0.251]')
   const groups = { ...options, dataVar: 'x', groupVar: 'pair', expect: -1 }
   const { report: independent } = tTestReport(rows, { ...groups, kind: 'independent' })
-  expect(independent).toContain('[<i>-4.226</i>, <i>-.365</i>]')
+  expect(independent).toContain('[-4.226, -0.365]')
   const { report: welch } = tTestReport(rows, { ...groups, kind: 'welch' })
-  expect(welch).not.toContain('d 95% CI')
+  expect(welch).not.toContain('<i>d</i> 95% CI')
   expect(welch).toContain('合并标准差')
   expect(welch).toContain('(−∞,')
 })
@@ -69,13 +69,13 @@ it.each([
 it('reports fixed-design η² and f without applying their intervals to repeated measures', () => {
   const opt = { value: 'x', group: 'group' }
   const test = reportTables(oneWayAnovaReport(rows, opt))[0]
-  expect(test.rows[0][6]).toBe('[<i>.163</i>, <i>.942</i>]')
-  expect(test.rows[0][8]).toBe('[<i>.441</i>, <i>4.041</i>]')
+  expect(test.rows[0][6]).toBe('[.16, .94]')
+  expect(test.rows[0][8]).toBe('[0.44, 4.04]')
   const zero = oneWayAnovaReport(
     rows.map((r, i) => ({ ...r, x: i % 2 })),
     opt,
   )
-  expect(reportTables(zero)[0].rows[0].slice(-3)).toEqual(['—', '<i>.000</i>', '—'])
+  expect(reportTables(zero)[0].rows[0].slice(-3)).toEqual(['—', '0.00', '—'])
   expect(peerAnovaReport(rows, { value: ['x', 'y'] })).not.toContain('η² 95% CI')
 })
 
@@ -85,15 +85,15 @@ it('uses the complete-case count for partial η² and leaves follow-up p adjustm
     { group: 'group', value: 'x', controls: ['z'], correction: 'holm' },
     signal,
   )
-  expect(reportTables(ancova)[0].rows[0].at(-1)).toBe('[<i>.000</i>, <i>.919</i>]')
+  expect(reportTables(ancova)[0].rows[0].at(-1)).toBe('[.00, .92]')
   const { report: manova } = await manovaReport(
     rows,
     { group: 'group', variables: ['x', 'y'], controls: ['z'] },
     signal,
   )
   const followUp = reportTables(manova)[1]
-  expect(followUp.header.slice(-2)).toEqual(['95% CI', 'Holm p'])
-  expect(followUp.rows[0].at(-2)).toBe('[<i>.000</i>, <i>.919</i>]')
+  expect(followUp.header.slice(-2)).toEqual(['95% CI', 'Holm <i>p</i>'])
+  expect(followUp.rows[0].at(-2)).toBe('[.00, .92]')
 })
 
 it('matches the two-factor and factorial intervals for the same between-subjects design', async () => {

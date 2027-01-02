@@ -3,7 +3,8 @@ import { countTotal, twoProportionTest, type TwoProportionOptions } from 'psychp
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { interval, probability, sampleSize, stat } from './analysisResult'
+import { formatStatistic, inlineP, markBounded } from '../utils'
+import { sampleSize, stat } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -53,22 +54,24 @@ export function proportionReport(
       reportLabel(event),
       a,
       b,
-      stat(result.difference),
+      markBounded(result.difference),
       level,
-      interval(...result.ci),
+      pub.display(pub.boundedCI(...result.ci), true),
     ),
     table(
       tx('分组事件比例', 'Event proportions by group'),
       [group, tx('事件次数', 'Events'), 'n', tx('比例', 'Proportion')],
-      labels.map((name, i) => [name, events[i], totals[i], pub.value(result.proportions[i])]),
+      labels.map((name, i) => [name, events[i], totals[i], pub.bounded(result.proportions[i])]),
     ),
     tx(
-      '备择假设为比例差 {0} 0。χ²(1) = {1}，z = {2}，p = {3}。',
-      'The alternative is a difference {0} 0. χ²(1) = {1}, z = {2}, p = {3}.',
+      '备择假设为比例差 {0} 0。{1}<i>z</i> = {2}，{3}。',
+      'The alternative is a difference {0} 0. {1}<i>z</i> = {2}, {3}.',
       direction,
-      stat(result.chiSquare),
+      alternative === 'two.sided'
+        ? tx('χ²(1) = {0}，', 'χ²(1) = {0}, ', stat(result.chiSquare))
+        : '',
       stat(result.z),
-      probability(result.p),
+      inlineP(result.p, alpha),
     ),
     (
       sampleSize(valid.length, rows.length) +
@@ -81,7 +84,7 @@ export function proportionReport(
       ? tx(
           '最小期望频数为 {0}，小于 5。可在交叉表查看 Fisher 双侧精确检验。',
           'The smallest expected count is {0}, below 5. See Crosstabs for Fisher’s two-sided exact test.',
-          stat(result.minExpected),
+          formatStatistic(result.minExpected, 2, false, [5]),
         )
       : '',
   ]

@@ -41,8 +41,8 @@ it('二阶潜均值差明确比较方向、标准化参照、释放的截距与�
   expect(tables[1].rows).toEqual([['North', 'C', '截距']])
   const means = tables[tables.length - 1].rows
   expect(means.map((r) => r[0])).toEqual(['North − South', 'North − South'])
-  expect(means[0][4]).toContain('-.500')
-  expect(means[1][4]).toContain('-.500')
+  expect(means[0][4]).toContain('-0.500')
+  expect(means[1][4]).toContain('-0.500')
 })
 
 it('纵向报告不提前显示潜均值推断，纳入人数按被试计数', async () => {
@@ -64,10 +64,10 @@ it('MIMIC 未指定 DIF 时仅报告因子回归和锚题，指定后检验直�
   const { kind, ...options } = spec
   const model = fitMimic(rows, options)
   const { report: base } = await report({ ...spec, dif: [] })
-  expect(base).not.toMatch(/Holm p|Δχ²/)
+  expect(base).not.toMatch(/Holm|Δχ²/)
   expect(base).toContain('x1, x2, x3')
   const { report: full } = await report({ kind, ...options })
-  const tables = reportTables(full)
+  const tables = reportTables(full.replaceAll(/<\/?i>/g, ''))
   expect(tables[0].header.at(-1)).toBe('Holm p')
   expect(tables[0].rows[0].slice(0, 2)).toEqual(['z', 'x3'])
   expect(tables[1].rows[0][1]).toEqual('1')

@@ -87,9 +87,9 @@ it('偏相关按每对变量及所有控制变量共同选样，使用逐对自�
     [0, '—'],
   ])
   expect(pairs.rows[0][2]).toMatchObject({ value: expect.closeTo(0.8386278693775348, 13) })
-  expect(pairs.rows[0][5]).toMatchObject({ value: expect.closeTo(2 * 0.1613721306224652, 13) })
+  expect(pairs.rows[0][6]).toMatchObject({ value: expect.closeTo(2 * 0.1613721306224652, 13) })
   expect(pairs.rows[1][3]).toBe('—')
-  expect(pairs.rows[1][4]).toMatchObject({ value: expect.closeTo(0.3554685020326541, 13) })
+  expect(pairs.rows[1][5]).toMatchObject({ value: expect.closeTo(0.3554685020326541, 13) })
 })
 
 const method = 'CORRELATION_DIFFERENCE'
@@ -102,6 +102,15 @@ it('原有两独立组设置仍可使用，同一样本比较检查变量数、�
   expect(() => resolve({ design: 'shared', z: 'z', group: 'w' })).toThrow()
   expect(() => resolve({ design: 'distinct', z: 'z' })).toThrow()
   expect(() => resolve({ design: 'distinct', z: 'z', w: 'x' })).toThrow()
+})
+
+it('独立组比较交代有效样本、缺失记录与相减方向', async () => {
+  const complete = Array.from({ length: 10 }, (_, i) => ({ x: i, y: Math.sin(i), w: i % 2 }))
+  const result = await run(method, { ...xy, group: 'w' }, [...complete, { x: 1, y: 3 }])
+  expect(result.report).toContain('纳入 10 条完整记录，因缺失排除 1 条')
+  expect(result.report).toContain('按 w 分组')
+  expect(result.report).toContain('第一组减第二组')
+  expect(result.tables?.[0].rows.map((row) => row[1])).toEqual([5, 5])
 })
 
 it('同一样本比较只纳入共同完整记录，逐对保留列序与未舍入估计值', async () => {

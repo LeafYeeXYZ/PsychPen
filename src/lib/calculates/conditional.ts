@@ -3,7 +3,8 @@ import { mean } from 'psychpen/descriptive'
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
 import * as pub from '../publication/table'
-import { stat, sampleSize } from './analysisResult'
+import { markBounded } from '../utils'
+import { coefficient, stat, sampleSize } from './analysisResult'
 import { completeRows, encodeGroups, numericColumns } from './groups'
 import { probePoints } from './probes'
 import type { ModerationOptions } from './regressionReports'
@@ -50,7 +51,9 @@ export async function conditionalAnalysis(
       tx('完整样本不足以估计两条回归方程', 'Too few complete cases to estimate both equations.'),
     )
   const columns = numericColumns(valid, numeric)
-  let values: number[], probes: { name: string; value: number }[], coding: string
+  let values: number[],
+    probes: { name: string; value: number }[],
+    coding: (markdown: boolean) => string
   if (categorical) {
     const { labels, codes } = encodeGroups(valid, w, 2)
     const base = reference === undefined ? 0 : labels.indexOf(reference)
@@ -60,22 +63,24 @@ export async function conditionalAnalysis(
       )
     values = codes.map((i) => Number(i !== base))
     probes = [base, 1 - base].map((i, j) => ({ name: labels[i], value: j }))
-    coding = tx(
-      'W 的编码为 0 = {0}，1 = {1}。指数为第 1 组减第 0 组的间接效应差。',
-      'W coding: 0 = {0}, 1 = {1}. The index is the indirect effect in group 1 minus that in group 0.',
-      reportLabel(labels[base]),
-      reportLabel(labels[1 - base]),
-    )
+    coding = (markdown) =>
+      tx(
+        'W 的编码为 0 = {0}，1 = {1}。指数为第 1 组减第 0 组的间接效应差。',
+        'W coding: 0 = {0}, 1 = {1}. The index is the indirect effect in group 1 minus that in group 0.',
+        markdown ? reportLabel(labels[base]) : labels[base],
+        markdown ? reportLabel(labels[1 - base]) : labels[1 - base],
+      )
   } else {
     const [data] = numericColumns(valid, [w]),
       avg = mean(data)
     values = data.map((v) => v - avg)
     probes = probePoints(data, points).map(({ name, value }) => ({ name, value: value - avg }))
-    coding = tx(
-      'W 按均值 {0} 中心化。指数为 W 每增加一个原始单位时，间接效应的变化量。',
-      'W is centered at {0}. The index is the change in the indirect effect per original unit of W.',
-      stat(avg),
-    )
+    coding = () =>
+      tx(
+        'W 按均值 {0} 中心化。指数为 W 每增加一个原始单位时，间接效应的变化量。',
+        'W is centered at {0}. The index is the change in the indirect effect per original unit of W.',
+        stat(avg),
+      )
   }
   columns.splice(3, 0, values)
   const {
@@ -93,7 +98,6 @@ export async function conditionalAnalysis(
     },
     signal,
   )
-  const other = controls
   const sample = tx(
     '完整记录。X = {0}，M = {1}，Y = {2}，W = {3}。{4}',
     'Complete cases. X = {0}, M = {1}, Y = {2}, W = {3}.{4}',
@@ -103,24 +107,16 @@ export async function conditionalAnalysis(
     w,
     controls.length ? tx('控制 {0}。', ' Adjusted for {0}.', controls.join(tx('、', ', '))) : '',
   )
-  const direction = categorical
-    ? tx(
-        'W 的编码为 0 = {0}，1 = {1}。指数为第 1 组减第 0 组的间接效应差。',
-        'W coding: 0 = {0}, 1 = {1}. The index is the indirect effect in group 1 minus that in group 0.',
-        probes[0].name,
-        probes[1].name,
-      )
-    : tx('W 按均值中心化。', 'W is mean-centered.')
   const context = { sample, n: valid.length }
   const model = tx(
     '{0}。X 与作为预测变量的 M 按均值中心化。{1}',
     '{0}. X and the predictor M are mean-centered. {1}',
     stageNames()[stage],
-    direction,
+    coding(false),
   )
   const boot = tx(
-    '按整行有放回抽样，固定原样本的探查点。随机种子 {0}，有效抽样 {1} / {2} 次{3}。报告非标准化效应和百分位法 95% Bootstrap 区间。',
-    'Rows sampled with replacement at the original probe values. Seed: {0}. Valid samples: {1} / {2}{3}. Effects are unstandardized with percentile bootstrap 95% CIs.',
+    '固定原样本探查点，按行重抽样。随机种子 {0}，有效抽样 {1} / {2} 次{3}。非标准化效应采用逐项 95% Bootstrap 百分位区间。',
+    'Rows were resampled at the original probe values (seed {0}). Valid samples: {1} / {2}{3}. Unstandardized effects have pointwise 95% percentile bootstrap CIs.',
     seed,
     used,
     B,
@@ -128,8 +124,8 @@ export async function conditionalAnalysis(
   )
   const tables: pub.ResultTable[] = []
   const equations = [
-    [tx('截距', 'Intercept'), 'X', ...(first ? ['W', 'X × W'] : []), ...other],
-    [tx('截距', 'Intercept'), 'X', 'M', ...(first ? [] : ['W', 'M × W']), ...other],
+    [tx('截距', 'Intercept'), 'X', ...(first ? ['W', 'X × W'] : []), ...controls],
+    [tx('截距', 'Intercept'), 'X', 'M', ...(first ? [] : ['W', 'M × W']), ...controls],
   ]
   const regressions = equations.map((names, i) => {
     const coefs = i ? outcome : a
@@ -146,16 +142,16 @@ export async function conditionalAnalysis(
         pub.estimate(se),
         pub.value(tValue),
         pub.probability(p),
-        j === 0 ? pub.value(coefs[0][4]) : '',
+        j === 0 ? pub.bounded(coefs[0][4]) : '',
       ]),
     }
     tables.push(t)
     return [
       tx(
-        '### {0} 方程 · R² = {1}，残差 df = {2}',
-        '### {0} equation · R² = {1}, residual df = {2}',
+        '### {0} 方程 · <i>R</i>² = {1}，残差 <i>df</i> = {2}',
+        '### {0} equation · <i>R</i>² = {1}, residual <i>df</i> = {2}',
         equation,
-        stat(coefs[0][4]),
+        markBounded(coefs[0][4]),
         coefs[0][5],
       ),
       pub.tableMarkdown(t),
@@ -165,20 +161,28 @@ export async function conditionalAnalysis(
   const indirect = effects.slice(2 + probes.length)
   const sign = effects[0][2] > 0 || effects[0][3] < 0
   const inference = tx(
-    '指数 = {0}。其区间{1}。',
-    'Index = {0}. Its interval {1}.',
-    first
-      ? tx('X × W 的系数乘以 M → Y 的系数', 'the X × W coefficient times the M → Y coefficient')
-      : tx('X → M 的系数乘以 M × W 的系数', 'the X → M coefficient times the M × W coefficient'),
-    sign
-      ? tx(
-          '不含 0，支持间接效应随 W 线性变化',
-          'excludes zero, supporting linear change in the indirect effect with W',
-        )
-      : tx(
-          '包含 0，线性调节效应不显著',
-          'includes zero, indicating nonsignificant linear moderation',
-        ),
+    '调节中介指数为 {0}，95% 置信区间{1}。',
+    'The index of moderated mediation was {0}. Its 95% CI {1}.',
+    coefficient(effects[0][0]),
+    categorical
+      ? sign
+        ? tx(
+            '不含 0，支持两组间接效应存在差异',
+            'excludes zero, supporting a difference between the groups’ indirect effects',
+          )
+        : tx(
+            '包含 0，尚无充分证据表明两组间接效应不同',
+            'includes zero, providing insufficient evidence of a difference between the groups’ indirect effects',
+          )
+      : sign
+        ? tx(
+            '不含 0，支持间接效应随 W 线性变化',
+            'excludes zero, supporting linear change in the indirect effect with W',
+          )
+        : tx(
+            '包含 0，尚无充分证据表明间接效应随 W 线性变化',
+            'includes zero, providing insufficient evidence of linear change in the indirect effect with W',
+          ),
   )
   tables.push(
     {
@@ -228,17 +232,17 @@ export async function conditionalAnalysis(
     tx(
       'X 与作为预测变量的 M 按全样本均值中心化。{0}{1}',
       'X and the predictor M are centered at their sample means. {0}{1}',
-      coding,
+      coding(true),
       controls.length
         ? tx('两条方程均纳入控制变量。', ' Both equations include the covariates.')
         : '',
     ),
+    inference,
     ...regressions,
     tx('### 条件间接效应', '### Conditional indirect effects'),
     boot,
     pub.tableMarkdown(tables[2]),
     pub.tableMarkdown(tables[3]),
-    inference,
   ].join('\n\n')
   return { report, tables }
 }

@@ -1,4 +1,3 @@
-import { tx } from './locale'
 // Significant digits suppress floating-point noise in previews without hiding tiny nonzero values.
 export function displayValue(value: unknown, missing = '') {
   if (typeof value === 'number' && !Number.isInteger(value))
@@ -46,62 +45,74 @@ export function formatCoefficient(value: number) {
   return String(Math.abs(simple - value) <= tolerance ? simple : value)
 }
 
-/**
- * Use scientific notation when a nonzero coefficient would round to zero.
- * 非零系数若会被舍入为零，则改用科学记数法。
- */
-export function markCoefficient(value: number, p?: number) {
-  if (value !== 0 && Math.abs(value) < 0.0005) return significant(value.toExponential(3), p)
-  return markS(value, p)
+export function proportionLabel(value: number) {
+  return String(value).replace(/^(-?)0\./, '$1.')
 }
 
-/**
- * Format a statistic with significance stars based on the unrounded p-value.
- * 格式化统计量，按未舍入的 p 值标注显著性星号。
- */
-export function markS(statistic: unknown, p?: unknown): string {
-  if (typeof statistic !== 'number' || Number.isNaN(statistic)) return tx('(无)', '—')
-  if (!Number.isFinite(statistic)) return statistic > 0 ? '+∞' : '−∞'
-  // Round before dropping the leading zero so 0.9999 becomes 1.000.
-  const rounded = statistic.toFixed(3)
-  return significant(+rounded === 0 ? '.000' : rounded.replace(/^(-?)0\./, '$1.'), p)
-}
-
-function significant(formattedStat: string, p: unknown) {
-  if (typeof p === 'number' && !Number.isNaN(p)) {
-    if (p < 0.001) {
-      return `<i>${formattedStat}***</i>`
+// A displayed estimate and its unrounded value must stay on the same side of a decision boundary.
+export function formatStatistic(
+  value: number,
+  digits = 2,
+  bounded = false,
+  thresholds: readonly number[] = [],
+) {
+  if (Number.isNaN(value)) return '—'
+  if (!Number.isFinite(value)) return value > 0 ? '+∞' : '−∞'
+  const nearUnit = Math.abs(Math.abs(value) - 1) < 1e-12
+  let text = value.toFixed(digits)
+  const crosses = (cut: number) => Math.sign(+text - cut) !== Math.sign(value - cut)
+  while (crosses(0) || (!nearUnit && (crosses(1) || crosses(-1))) || thresholds.some(crosses)) {
+    if (++digits > 8 || Math.abs(value) < 0.00001) {
+      text = value.toExponential(3)
+      if (thresholds.some(crosses) || crosses(1) || crosses(-1)) text = String(value)
+      break
     }
-    if (p < 0.01) {
-      return `<i>${formattedStat}**</i>`
-    }
-    if (p < 0.05) {
-      return `<i>${formattedStat}*</i>`
-    }
+    text = value.toFixed(digits)
   }
-  return `<i>${formattedStat}</i>`
+  return bounded ? text.replace(/^(-?)0\./, '$1.') : text
 }
 
-/**
- * Report very small p-values as upper bounds.
- * 用上界表示过小的 p 值。
- */
-export function markP(p: unknown): string {
-  if (typeof p !== 'number' || Number.isNaN(p)) return tx('(无)', '—')
-  if (p < 0.001) return significant('<.001', p)
-  const rounded = p.toFixed(3)
-  return +rounded >= 1 ? '<i>1</i>' : significant(rounded.slice(1), p)
+// A narrow interval or two values being compared can round to the same number.
+export function formatPair(a: number, b: number, digits = 3, bounded = false) {
+  for (; digits <= 8; digits++) {
+    const left = formatStatistic(a, digits, bounded)
+    const right = formatStatistic(b, digits, bounded)
+    if (a === b || Number(left) !== Number(right)) return [left, right]
+  }
+  return [a, b].map(bounded ? proportionLabel : String)
 }
 
-/**
- * Highlight p-values strictly below the Bonferroni threshold `sig`.
- * 突出显示严格小于 Bonferroni 校正阈值 `sig` 的 p 值。
- */
-export function markBonferroniP(p: unknown, sig: number, hideZero = true): string {
-  if (typeof p !== 'number' || !Number.isFinite(p)) return tx('(无)', '—')
-  const rounded = p.toFixed(4)
-  let formattedP = +rounded >= 1 ? '1' : rounded
-  if (p > 0 && p < 0.0001) formattedP = p.toExponential(3)
-  if (hideZero) formattedP = formattedP.replace(/^0\./, '.')
-  return p < sig ? `<span class="significant">${formattedP}</span>` : formattedP
+function significant(text: string, p?: number) {
+  if (p == null || !(p >= 0 && p < 0.05)) return text
+  return text + '<sup>' + (p < 0.001 ? '***' : p < 0.01 ? '**' : '*') + '</sup>'
+}
+
+export function markCoefficient(value: number, p?: number) {
+  return significant(formatStatistic(value, 3), p)
+}
+
+export function markS(value: number, p?: number) {
+  return significant(formatStatistic(value), p)
+}
+
+export function markBounded(value: number | undefined, p?: number, digits = 2) {
+  return value == null ? '—' : significant(formatStatistic(value, digits, true), p)
+}
+
+export function markP(p: number, alpha = 0.05) {
+  if (!(p >= 0 && p <= 1)) return '—'
+  if (p < 0.001 && alpha >= 0.001) return '< .001'
+  if (p === 0) return '< ' + proportionLabel(alpha)
+  if (p === 1) return '1'
+  return formatStatistic(p, 3, true, [alpha, 0.05, 0.01, 0.001])
+}
+
+export function inlineP(p: number, alpha?: number) {
+  const text = markP(p, alpha)
+  return '<i>p</i> ' + (text.startsWith('<') ? '' : '= ') + text
+}
+
+export function markBonferroniP(p: number, sig: number) {
+  const text = markP(p, sig)
+  return p < sig ? '<strong>' + text + '</strong>' : text
 }

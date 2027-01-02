@@ -3,6 +3,7 @@ import { summaryAnalysis, type SummaryInput, type SummaryResult } from 'psychpen
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale'
 import * as pub from '../publication/table'
+import { proportionLabel } from '../utils'
 import { anovaIntervals, standardizedCI, standardizedNotes } from './effectIntervals'
 
 export type SummaryOptions = SummaryInput & { pairedMode?: 'difference' | 'correlation' }
@@ -134,22 +135,24 @@ export function summaryReport(_rows: DataRow[], v: SummaryOptions, signal: Abort
   if (v.method === 'pairedT' && 'sdA' in v)
     notes.push(
       tx(
-        '差值标准差由 SD(A) = {0}、SD(B) = {1} 和 r = {2} 推算。',
-        'The SD of differences uses SD(A) = {0}, SD(B) = {1} and r = {2}.',
+        '差值标准差由 SD(A) = {0}、SD(B) = {1} 和 <i>r</i> = {2} 推算。',
+        'The SD of differences uses SD(A) = {0}, SD(B) = {1} and <i>r</i> = {2}.',
         v.sdA,
         v.sdB,
-        v.r,
+        proportionLabel(v.r),
       ),
     )
   const columns: [string, pub.Cell][] = [
     [v.method === 'pairedT' ? tx('配对数', 'Pairs') : 'N', r.n],
   ]
   if (v.method === 'proportion') columns.push([tx('事件次数', 'Events'), v.successes])
-  if (r.estimate !== undefined) columns.push([measure(v.method), pub.estimate(r.estimate)])
-  if (v.method === 'oneZ') columns.push([tx('总体标准差', 'Population SD'), pub.estimate(v.sigma)])
-  if (v.method === 'oneT' || v.method === 'mean') columns.push(['SD', pub.estimate(v.sd)])
+  const bounded = v.method === 'pearson' || v.method === 'proportion'
+  if (r.estimate !== undefined)
+    columns.push([measure(v.method), bounded ? pub.bounded(r.estimate) : pub.value(r.estimate)])
+  if (v.method === 'oneZ') columns.push([tx('总体标准差', 'Population SD'), pub.value(v.sigma)])
+  if (v.method === 'oneT' || v.method === 'mean') columns.push(['SD', pub.value(v.sd)])
   if (r.sdDiff !== undefined)
-    columns.push([tx('差值标准差', 'SD of differences'), pub.estimate(r.sdDiff)])
+    columns.push([tx('差值标准差', 'SD of differences'), pub.value(r.sdDiff)])
   if (r.se !== undefined) columns.push(['SE', pub.estimate(r.se)])
   for (const [label, df] of [
     ['df', r.df],
@@ -160,14 +163,18 @@ export function summaryReport(_rows: DataRow[], v: SummaryOptions, signal: Abort
   if (r.t !== undefined) columns.push(['t', pub.value(r.t)])
   if (r.z !== undefined) columns.push(['Z', pub.value(r.z)])
   if (r.f !== undefined) columns.push(['F', pub.value(r.f)])
-  if (r.p !== undefined) columns.push(['p', pub.probability(r.p)])
+  if (r.p !== undefined) columns.push(['p', pub.probability(r.p, undefined, r.alpha)])
   if (r.ci) {
     const [lo, hi] = r.ci
     if (lo === -Infinity)
-      columns.push([tx('{0}% 置信上限', '{0}% upper bound', confidence), pub.estimate(hi)])
+      columns.push([tx('{0}% 置信上限', '{0}% upper bound', confidence), pub.value(hi)])
     else if (hi === Infinity)
-      columns.push([tx('{0}% 置信下限', '{0}% lower bound', confidence), pub.estimate(lo)])
-    else columns.push([tx('{0}% 置信区间', '{0}% CI', confidence), pub.bounds(lo, hi)])
+      columns.push([tx('{0}% 置信下限', '{0}% lower bound', confidence), pub.value(lo)])
+    else
+      columns.push([
+        tx('{0}% 置信区间', '{0}% CI', confidence),
+        bounded ? pub.boundedCI(lo, hi) : pub.bounds(lo, hi, false),
+      ])
   }
   const tables: pub.ResultTable[] = [
     {
@@ -190,7 +197,12 @@ export function summaryReport(_rows: DataRow[], v: SummaryOptions, signal: Abort
       sample,
       confidence: ci ? confidence : undefined,
       headers: [label, ...(ci ? [tx('{0}% 双侧置信区间', '{0}% two-sided CI', confidence)] : [])],
-      rows: [[pub.estimate(estimate), ...(ci ? [pub.bounds(...ci)] : [])]],
+      rows: [
+        [
+          v.method === 'anova' ? pub.bounded(estimate) : pub.value(estimate),
+          ...(ci ? [v.method === 'anova' ? pub.boundedCI(...ci) : pub.bounds(...ci, false)] : []),
+        ],
+      ],
     })
     notes.push(...size.notes)
     if (!ci && v.method !== 'welchT')
@@ -214,8 +226,8 @@ export function summaryReport(_rows: DataRow[], v: SummaryOptions, signal: Abort
       rows: groups.map((g, i) => [
         'a' in v ? ['A', 'B'][i] : i + 1,
         g.n,
-        pub.estimate(g.mean),
-        pub.estimate('sigma' in g ? g.sigma : g.sd),
+        pub.value(g.mean),
+        pub.value('sigma' in g ? g.sigma : g.sd),
       ]),
     })
   }

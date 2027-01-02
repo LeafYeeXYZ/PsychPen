@@ -2,13 +2,15 @@ import { outliers } from 'psychpen/outliers'
 
 import { tx } from '../locale'
 import {
-  bounds,
+  compound,
   estimate,
+  formatted,
   probability,
   tableMarkdown,
   type Cell,
   type ResultTable,
 } from '../publication/table'
+import { formatStatistic, proportionLabel } from '../utils'
 import type { AnalysisOutput } from './analysisResult'
 import { detailCsv } from './detailCsv'
 import { outlierDefaults } from './outlierSettings'
@@ -17,6 +19,10 @@ import type { OutlierInput } from './runOutliers'
 import { rowNumberLabel } from './sourceRows'
 
 const preview = 30
+
+function score(x: number | undefined, thresholds: number[]) {
+  return x === undefined ? '—' : formatted(x, formatStatistic(x, 3, false, thresholds))
+}
 
 export function outlierReport({ columns, indices, options }: OutlierInput): AnalysisOutput {
   const { variables, methods, z, iqr, mad, alpha } = { ...outlierDefaults, ...options }
@@ -35,6 +41,22 @@ export function outlierReport({ columns, indices, options }: OutlierInput): Anal
   const sample = tx('各列分别使用有效值。', 'Each column uses its observed values.')
   const parts = [tx('## 异常值分析', '## Outlier analysis')]
   const tables: ResultTable[] = []
+  const fences = result.columns.map(({ iqr: range }, k) => {
+    if (!range) return { cell: '—', thresholds: [] }
+    const limits = [range.lower, range.upper]
+    const shown = range.flagged.slice(0, preview).map((i) => columns[k][i] ?? NaN)
+    const printed = limits.map((x) =>
+      formatStatistic(x, 3, false, [...shown, ...limits.filter((limit) => limit !== x)]),
+    )
+    return {
+      cell: compound(
+        limits,
+        [tx('下限', 'Lower'), tx('上限', 'Upper')],
+        '[' + printed.join(', ') + ']',
+      ),
+      thresholds: [...limits, ...printed.map(Number)],
+    }
+  })
   function add(table: ResultTable) {
     tables.push(table)
     parts.push('### ' + table.title, tableMarkdown(table))
@@ -52,6 +74,7 @@ export function outlierReport({ columns, indices, options }: OutlierInput): Anal
   )
 
   if (univariate) {
+    parts.push(sample)
     const notes = []
     if (result.columns.some((c) => (useZ && !c.z) || (useIqr && !c.iqr) || (useMad && !c.mad)))
       notes.push(
@@ -78,9 +101,7 @@ export function outlierReport({ columns, indices, options }: OutlierInput): Anal
         variables[k],
         c.n,
         ...(useZ ? [c.z?.flagged.length ?? '—'] : []),
-        ...(useIqr
-          ? [c.iqr ? bounds(c.iqr.lower, c.iqr.upper) : '—', c.iqr?.flagged.length ?? '—']
-          : []),
+        ...(useIqr ? [fences[k].cell, c.iqr?.flagged.length ?? '—'] : []),
         ...(useMad ? [c.mad?.flagged.length ?? '—'] : []),
       ]),
     })
@@ -93,6 +114,13 @@ export function outlierReport({ columns, indices, options }: OutlierInput): Anal
       'Mahalanobis distances use the sample covariance of complete cases.',
     )
     if (!univariate) parts.push(variables.map(reportLabel).join(tx('、', ', ')))
+    const shown = joint.flagged.slice(0, preview)
+    const cutoff = formatStatistic(
+      joint.critical,
+      3,
+      false,
+      shown.map((i) => joint.squared[i]),
+    )
     const note =
       joint.issue === 'insufficient'
         ? tx(
@@ -118,27 +146,25 @@ export function outlierReport({ columns, indices, options }: OutlierInput): Anal
         [
           joint.n,
           joint.df,
-          alpha,
-          estimate(joint.critical),
+          formatted(alpha, proportionLabel(alpha)),
+          formatted(joint.critical, cutoff),
           joint.issue ? '—' : joint.flagged.length,
         ],
       ],
     })
-    parts.push(note)
+    parts.push(jointSample, note)
     if (joint.flagged.length)
       add({
         id: 'mahalanobisRows',
         title: tx('马氏距离异常的记录', 'Rows flagged by Mahalanobis distance'),
         sample: jointSample,
         headers: [rowLabel, 'D', 'D²', 'p'],
-        rows: joint.flagged
-          .slice(0, preview)
-          .map((i) => [
-            rowNumber(i),
-            estimate(Math.sqrt(joint.squared[i])),
-            estimate(joint.squared[i]),
-            probability(joint.p[i]),
-          ]),
+        rows: shown.map((i) => [
+          rowNumber(i),
+          estimate(Math.sqrt(joint.squared[i])),
+          score(joint.squared[i], [joint.critical, Number(cutoff)]),
+          probability(joint.p[i], '—', alpha),
+        ]),
       })
   }
 
@@ -172,19 +198,19 @@ export function outlierReport({ columns, indices, options }: OutlierInput): Anal
           const label = reasons.join(' / ')
           const valid = x !== undefined && (c.z || c.iqr || c.mad)
           if (valid) assessed = true
-          const score = c.z?.scores[i]
+          const standard = c.z?.scores[i]
           const robust = c.mad?.scores[i]
           row.push(x)
-          if (useZ) row.push(x === undefined ? undefined : score)
+          if (useZ) row.push(x === undefined ? undefined : standard)
           if (useMad) row.push(x === undefined ? undefined : robust)
           row.push(valid ? label || 0 : undefined)
           if (label && count++ < preview)
             details.push([
               rowNumber(i),
               variables[k],
-              estimate(x ?? NaN),
-              ...(useZ ? [estimate(score ?? NaN)] : []),
-              ...(useMad ? [estimate(robust ?? NaN)] : []),
+              score(x, fences[k].thresholds),
+              ...(useZ ? [score(standard, [-z, z])] : []),
+              ...(useMad ? [score(robust, [-mad, mad])] : []),
               label,
             ])
         }

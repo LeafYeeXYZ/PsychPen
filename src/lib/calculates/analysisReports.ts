@@ -15,7 +15,7 @@ import {
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { markBonferroniP, markS } from '../utils'
+import { markBonferroniP, markS, proportionLabel } from '../utils'
 import {
   metricLabels,
   type DescriptionOptions,
@@ -23,6 +23,7 @@ import {
   type OneWayAnovaOptions,
   type PeerAnovaOptions,
 } from './analysisOptions'
+import { sampleSize } from './analysisResult'
 import { anovaIntervals } from './effectIntervals'
 import { checkPairCount, numericColumns, splitGroups } from './groups'
 import { oneWayContrastTables } from './oneWayContrasts'
@@ -73,9 +74,7 @@ function describeSample(sample: number[], options: DescriptionOptions) {
         ? (sorted ??= sample.toSorted((a, b) => a - b))
         : sample
     const value = values.length ? metrics[key](values) : undefined
-    return key === 'count' || key === 'unique'
-      ? (value ?? 0)
-      : pub.value(value, undefined, tx('(无)', '—'))
+    return key === 'count' || key === 'unique' ? (value ?? 0) : pub.value(value, tx('(无)', '—'))
   })
 }
 
@@ -111,7 +110,7 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
       throw new Error(tx('变量有重复', 'Select each variable once.'))
     labels = variables
     samples = labels.map((name) =>
-      rows.map((row) => row[name]).filter((v) => typeof v === 'number'),
+      rows.map((row) => row[name]).filter((v): v is number => Number.isFinite(v)),
     )
     summary = tx(
       '各变量分别使用自身的有效数值记录。',
@@ -133,8 +132,8 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
     labels = grouped.groups
     samples = grouped.data
     summary = tx(
-      '按“{0}”分组，对“{1}”进行描述统计。',
-      '“{1}” grouped by “{0}”.',
+      '按“{0}”分组，以组别和“{1}”均有效的记录为准。',
+      '“{1}” grouped by “{0}”. Both values must be present.',
       reportLabel(group),
       reportLabel(variable),
     )
@@ -155,6 +154,42 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
       ),
     )
   if (statistic.includes('mad')) notes.push(tx('绝对离差中位数未作缩放。', 'MAD is unscaled.'))
+  const counts = samples.map((sample) => sample.length)
+  if (!statistic.includes('count'))
+    notes.push(
+      tx(
+        '按表中行序，有效数分别为 {0}。',
+        'Valid counts in row order: {0}.',
+        counts.join(tx('、', ', ')),
+      ),
+    )
+  if (statistic.includes('ci'))
+    notes.push(
+      tx(
+        '均值的置信区间按 t 分布逐项计算，未作多重校正。',
+        'Mean intervals are pointwise and use the t distribution.',
+      ),
+    )
+  if (
+    counts.some((n) => n < 2) &&
+    statistic.some((key) => ['std', 'variance', 'ci', 'se', 'cv'].includes(key))
+  )
+    notes.push(
+      tx(
+        '有效数不足 2 时，无法估计样本标准差及依赖它的统计量。',
+        'Statistics based on the sample SD need at least two observations.',
+      ),
+    )
+  if (
+    (statistic.includes('skewness') || statistic.includes('excess')) &&
+    samples.some((sample) => sample.length && sample.every((x) => x === sample[0]))
+  )
+    notes.push(
+      tx(
+        '常数列的偏度和超额峰度无定义。',
+        'Skewness and excess kurtosis are undefined for constant values.',
+      ),
+    )
   const result: pub.ResultTable = {
     id: 'summary',
     title: tx('描述统计结果', 'Descriptive statistics'),
@@ -169,7 +204,7 @@ export function descriptionAnalysis(rows: DataRow[], options: DescriptionOptions
             group,
             variable,
           ),
-    counts: samples.map((s) => s.length),
+    counts,
     notes,
   }
   const report = `
@@ -209,10 +244,10 @@ export function oneWayInput(rows: DataRow[], options: OneWayAnovaOptions) {
         'Add observations to increase the within-group degrees of freedom.',
       ),
     )
-  return { groups, data, options }
+  return { groups, data, options, total: rows.length }
 }
 
-export function buildOneWayAnova({ groups, data, options }: ReturnType<typeof oneWayInput>) {
+export function buildOneWayAnova({ groups, data, options, total }: ReturnType<typeof oneWayInput>) {
   const { value, group, method } = options
   // Numeric codes preserve the sign of contrasts when the model sorts the groups.
   const codes = data.flatMap((sample, i) => sample.map(() => i))
@@ -227,6 +262,7 @@ export function buildOneWayAnova({ groups, data, options }: ReturnType<typeof on
       reportLabel(value),
     ),
     method,
+    total,
     groups,
     contrasts,
   )
@@ -255,8 +291,9 @@ export function peerAnovaFit(rows: DataRow[], { value, method }: PeerAnovaOption
   const names = value.map((name) => `“${reportLabel(name)}”`).join(tx('、', ', '))
   const { report, tables } = anovaReport(
     model,
-    tx('配对变量为{0}，采用完整记录', 'Paired measures: {0}. Complete cases only', names),
+    tx('配对变量为{0}', 'Paired measures: {0}', names),
     method,
+    rows.length,
   )
   return { model, report, tables }
 }
@@ -265,6 +302,7 @@ function anovaReport(
   m: OneWayAnova | PeerAnova,
   subject: string,
   method: OneWayAnovaOptions['method'],
+  total: number,
   groups?: string[],
   contrasts: pub.ResultTable[] = [],
 ) {
@@ -282,10 +320,21 @@ function anovaReport(
         'The error mean square is zero or missing. Check within-group variation.',
       ),
     )
+  const df2 = repeated ? m.dfError : m.dfW
   const details: [string, number, number, number][] = [
     [tx('总和 (T)', 'Total (T)'), m.dfT, m.SSt, m.MSt],
-    [tx('组间 (B)', 'Between groups (B)'), m.dfB, m.SSb, m.MSb],
-    [tx('组内 (W)', 'Within groups (W)'), m.dfW, m.SSw, m.MSw],
+    [
+      repeated ? tx('条件间', 'Between conditions') : tx('组间 (B)', 'Between groups (B)'),
+      m.dfB,
+      m.SSb,
+      m.MSb,
+    ],
+    [
+      repeated ? tx('条件内', 'Within conditions') : tx('组内 (W)', 'Within groups (W)'),
+      m.dfW,
+      m.SSw,
+      m.MSw,
+    ],
   ]
   if (repeated)
     details.push(
@@ -298,29 +347,38 @@ function anovaReport(
   const tukey = method?.includes('Tukey') ? m.tukey() : undefined
   const notes = [
     tx(
-      "均值差异按组 A 减组 B 计算。Cohen's d 及所选事后检验使用 {0}。",
-      'Mean difference = A − B. Cohen’s d and the selected post hoc tests use {0}.',
+      '均值差为 A 减 B。Cohen’s <i>d</i> 和事后检验使用{0}（<i>df</i> = {1}）。',
+      'Mean difference = A − B. Cohen’s <i>d</i> and post hoc tests use {0} (<i>df</i> = {1}).',
       repeated
         ? tx('误差均方 MS<sub>error</sub>', 'MS<sub>error</sub>')
         : tx('组内均方 MS<sub>within</sub>', 'MS<sub>within</sub>'),
+      df2,
     ),
   ]
   const headers = [
-    tx('组A', 'Group A'),
-    tx('组B', 'Group B'),
+    repeated ? tx('条件 A', 'Condition A') : tx('组 A', 'Group A'),
+    repeated ? tx('条件 B', 'Condition B') : tx('组 B', 'Group B'),
     tx('均值差异', 'Mean difference'),
     "Cohen's d",
   ]
   if (scheffe) {
-    headers.push('Scheffe F', 'Scheffe p')
+    headers.push('Scheffé F', 'Scheffé p')
+    notes.push(
+      tx(
+        'Scheffé 校正涵盖所有线性对比，<i>F</i> 的自由度为 ({0}, {1})。',
+        'Scheffé adjustment covers all linear contrasts, <i>F</i>({0}, {1}).',
+        m.dfB,
+        df2,
+      ),
+    )
   }
   if (bonferroni) {
     headers.push('Bonferroni t', 'Bonferroni p')
     notes.push(
       tx(
-        'Bonferroni 列报告原始双尾 p 值，校正后的显著性水平为 {0}（0.05 除以 {1} 次比较）。',
-        'Bonferroni columns show raw two-tailed p values. Adjusted α = {0} (0.05 over {1} comparisons).',
-        Number(bonferroni[0].sig.toPrecision(5)),
+        'Bonferroni 列报告 <i>t</i> 的绝对值和原始双侧 <i>p</i> 值，低于 α = .05 / {1} ≈ {0} 时加粗。',
+        'Bonferroni columns show absolute <i>t</i> and raw two-sided <i>p</i> values. Bold values fall below α = .05 / {1} ≈ {0}.',
+        proportionLabel(Number(bonferroni[0].sig.toPrecision(5))),
         bonferroni.length,
       ),
     )
@@ -336,6 +394,7 @@ function anovaReport(
       )
     }
     headers.push('Tukey q', 'Tukey p')
+    notes.push(tx('Tukey 校正涵盖所有两两比较。', 'Tukey adjustment covers all pairs.'))
     if (kramer) {
       notes.push(
         tx(
@@ -350,31 +409,26 @@ function anovaReport(
   // Effect sizes and post hoc tests share the same upper-triangle pair order.
   const differences = m.cohenD.map(({ groupA, groupB, diff, d }, i) => {
     const cells = [groupLabel(groupA), groupLabel(groupB), pub.value(diff), pub.value(d)]
-    if (scheffe) cells.push(pub.value(scheffe[i].f, scheffe[i].p), pub.probability(scheffe[i].p))
+    if (scheffe) cells.push(pub.value(scheffe[i].f), pub.probability(scheffe[i].p))
     if (bonferroni)
       cells.push(
         pub.value(bonferroni[i].t),
         pub.formatted(bonferroni[i].p, markBonferroniP(bonferroni[i].p, bonferroni[i].sig)),
       )
     if (tukey) {
-      cells.push(pub.value(tukey[i].q, tukey[i].p), pub.probability(tukey[i].p))
+      cells.push(pub.value(tukey[i].q), pub.probability(tukey[i].p))
       if (kramer) cells.push(pub.value(tukey[i].HSD))
     }
     return cells
   })
 
   const ci = repeated ? undefined : anovaIntervals(m.f, m.dfB, m.dfW, m.n)
-  const df2 = repeated ? m.dfError : m.dfW
   const results = table(
     title,
     [
       repeated ? tx('被试数', 'Participants') : tx('样本量', 'Sample size'),
       tx('水平数', 'Levels'),
-      tx(
-        '自由度 (组间/{0})',
-        'df (between/{0})',
-        repeated ? tx('误差', 'Error') : tx('组内', 'Within'),
-      ),
+      tx('自由度 (分子/分母)', 'df (numerator/denominator)'),
       'F',
       'p',
       'η²',
@@ -391,12 +445,12 @@ function anovaReport(
           [tx('分子', 'Numerator'), tx('分母', 'Denominator')],
           m.dfB + ' / ' + df2,
         ),
-        pub.value(m.f, m.p),
+        pub.value(m.f),
         pub.probability(m.p),
-        pub.value(m.r2),
-        repeated ? pub.value(m.r2adj) : ci?.eta2 ? pub.bounds(...ci.eta2) : '—',
+        pub.bounded(m.r2),
+        repeated ? pub.bounded(m.r2adj) : ci?.eta2 ? pub.boundedCI(...ci.eta2) : '—',
         pub.value(m.cohenF),
-        ...(repeated ? [] : [ci?.f ? pub.bounds(...ci.f) : '—']),
+        ...(repeated ? [] : [ci?.f ? pub.bounds(...ci.f, false) : '—']),
       ],
     ],
   )
@@ -404,10 +458,13 @@ function anovaReport(
     ? ''
     : ci.eta2 && ci.f
       ? tx(
-          'η² 和 f 的区间按固定效应模型计算。',
-          'Intervals for η² and f assume a fixed-effects model.',
+          'η² 和 <i>f</i> 的区间按固定效应模型计算。',
+          'Intervals for η² and <i>f</i> assume a fixed-effects model.',
         )
-      : tx('无法估计 η² 和 f 的置信区间。', 'Intervals for η² and f could not be estimated.')
+      : tx(
+          '无法估计 η² 和 <i>f</i> 的置信区间。',
+          'Intervals for η² and <i>f</i> could not be estimated.',
+        )
 
   tables.push(...contrasts)
   const summary = [
@@ -419,12 +476,16 @@ function anovaReport(
     .join('\n\n')
 
   const decomposition = tx('方差分解', 'Variance decomposition')
-  const byGroup = tx('分组描述统计', 'Descriptive statistics by group')
-  const comparisons = tx('组间差异', 'Group differences')
+  const byGroup = repeated
+    ? tx('条件描述统计', 'Descriptive statistics by condition')
+    : tx('分组描述统计', 'Descriptive statistics by group')
+  const comparisons = repeated
+    ? tx('条件间差异', 'Differences between conditions')
+    : tx('组间差异', 'Group differences')
   const report = `
 ## ${title}
 
-${tx('{0}。α = 0.05。', '{0}. α = 0.05.', subject)}
+${sampleSize(m.n, total) + tx('{0}。α = .05。', '{0}. α = .05.', subject)}
 
 ${summary}
 
@@ -432,7 +493,12 @@ ${summary}
 
 ${table(
   decomposition,
-  [tx('误差项', 'Source'), tx('自由度 (df)', 'df'), tx('平方和 (SS)', 'SS'), tx('均方 (MS)', 'MS')],
+  [
+    tx('变异来源', 'Source'),
+    tx('自由度 (df)', 'df'),
+    tx('平方和 (SS)', 'SS'),
+    tx('均方 (MS)', 'MS'),
+  ],
   details.map(([label, df, ss, ms]) => [label, df, pub.value(ss), pub.value(ms)]),
 )}
 
@@ -441,7 +507,7 @@ ${table(
 ${table(
   byGroup,
   [
-    tx('组别', 'Group'),
+    repeated ? tx('条件', 'Condition') : tx('组别', 'Group'),
     tx('计数', 'Count'),
     tx('均值', 'Mean'),
     tx('标准差', 'Standard deviation'),
@@ -451,10 +517,12 @@ ${table(
     groupLabel(name),
     m.values[i].length,
     pub.value(m.groupsMean[i]),
-    pub.value(std(m.values[i], true, m.groupsMean[i]), undefined, tx('(无)', '—')),
+    pub.value(std(m.values[i], true, m.groupsMean[i]), tx('(无)', '—')),
     pub.value(m.groupsSum[i]),
   ]),
 )}
+
+${m.values.some((v) => v.length < 2) ? tx('单条记录的组无法估计标准差。', 'A group with one observation has no sample SD.') : ''}
 
 ### ${comparisons}
 

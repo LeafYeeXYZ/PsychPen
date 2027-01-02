@@ -2,9 +2,10 @@ import { calculatePower, type PowerOptions } from 'psychpen/power'
 
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
+import { formatStatistic, proportionLabel } from '../utils'
 import { table } from './analysisResult'
 import { calculationBreaks } from './groups'
-import { reportLabel } from './reportLabel'
+import { reportHeader } from './reportLabel'
 
 export type { PowerOptions }
 export const powerKinds = (tr: Translate = tx) =>
@@ -68,17 +69,19 @@ export async function powerReport(_rows: DataRow[], v: PowerOptions, signal: Abo
       '{0} · {1}. α = {2}, {3}.{4}',
       powerKinds()[kind],
       powerModes()[mode],
-      alpha,
+      proportionLabel(alpha),
       ftest
         ? tx('F 右尾', 'right-tailed F')
         : twoSided
           ? tx('双尾', 'Two-tailed')
           : tx('单尾（效应与假设同向）', 'one-tailed (prespecified direction)'),
-      mode === 'power' ? '' : tx('目标检验力为 {0}。', ' Target power: {0}.', target),
+      mode === 'power' || target === undefined
+        ? ''
+        : tx('目标检验力为 {0}。', ' Target power: {0}.', proportionLabel(target)),
     ),
     table(
       [
-        reportLabel(effectNames()[kind]),
+        effectNames()[kind],
         ...(k > 1
           ? [
               tx('组数', 'Groups'),
@@ -87,8 +90,15 @@ export async function powerReport(_rows: DataRow[], v: PowerOptions, signal: Abo
             ]
           : [tx('有效 N', 'Valid N')]),
         tx('设计检验力', 'Design power'),
+      ].map(reportHeader),
+      [
+        [
+          formatStatistic(e, 3, kind === 'correlation'),
+          ...(k > 1 ? [k, n] : []),
+          n * k,
+          formatStatistic(p, 3, true, mode !== 'sensitivity' && target ? [target] : []),
+        ],
       ],
-      [[Number(e.toPrecision(6)), ...(k > 1 ? [k, n] : []), n * k, Number(p.toPrecision(6))]],
     ),
     mode === 'size'
       ? tx(

@@ -4,7 +4,13 @@ import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale'
 import * as pub from '../publication/table'
 import { adjust } from './adjust'
-import { correction, fitColumns, parameterTable } from './latentReport'
+import {
+  correction,
+  fitColumns,
+  justIdentified,
+  parameterTable,
+  undefinedHtmt,
+} from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
 
@@ -71,12 +77,12 @@ export async function cfaReport(
     const [delta, df, p] = diff
     differences.push([
       stepLabel(i),
-      pub.value(delta),
+      pub.estimate(delta),
       Number.isFinite(df) ? df : '—',
       pub.probability(p),
-      pub.value(current[4] - previous[4]),
-      pub.value(current[6] - previous[6]),
-      pub.value(current[9] - previous[9]),
+      pub.estimate(current[4] - previous[4]),
+      pub.estimate(current[6] - previous[6]),
+      pub.estimate(current[9] - previous[9]),
     ])
     previous = current
   }
@@ -119,7 +125,7 @@ export async function cfaReport(
           tx(
             '{0}。参照组为 {1}。',
             '{0}. Reference group is {1}.',
-            groupNames.map((name, i) => `${name} n = ${n[i]}`).join(tx('，', ', ')),
+            groupNames.map((name, i) => `${name} <i>n</i> = ${n[i]}`).join(tx('，', ', ')),
             groupNames[0],
           ),
         ]
@@ -150,21 +156,16 @@ export async function cfaReport(
       fits,
     ),
   ]
-  if (
-    fit[0] !== 2 ||
-    (result.single && result.single[0] !== 2) ||
-    result.steps.some((step) => step.fit[0] !== 2)
-  )
+  const models = [fit, ...result.steps.map((step) => step.fit)]
+  if (result.single) models.push(result.single)
+  if (models.some(([status]) => status !== 2))
     parts.push(
       tx(
-        '> 部分模型拟合异常，请检查负方差、因子相关和模型识别。',
-        '> Check negative variances, factor correlations and model identification for the flagged fits.',
+        '> 拟合异常的模型估计不可靠，请检查负方差、因子相关和模型识别。',
+        '> Estimates from flagged models are unreliable. Check negative variances, factor correlations and model identification.',
       ),
     )
-  if (fit[2] === 0)
-    parts.push(
-      tx('> 指定模型恰好识别（df = 0）。', '> The specified model is just identified (df = 0).'),
-    )
+  if (models.some((model) => model[2] === 0)) parts.push(justIdentified())
   if (release.length) {
     const parameterLabels = releaseLabels(tx)
     parts.push(
@@ -206,6 +207,13 @@ export async function cfaReport(
         differences,
       ),
     )
+  if (result.steps.some(({ diff }) => !Number.isFinite(diff[2])))
+    parts.push(
+      tx(
+        '破折号表示该层与上一层无法进行有效的 χ² 差异检验。',
+        'A dash in the Δχ² test indicates that a valid comparison with the preceding model was unavailable.',
+      ),
+    )
   parts.push(
     tx(
       '### {0}的因子载荷',
@@ -232,8 +240,8 @@ export async function cfaReport(
         se === 0 ? tx('固定', 'Fixed') : pub.estimate(se),
         pub.value(z),
         pub.probability(p),
-        pub.value(standard),
-        pub.value(standard ** 2),
+        pub.estimate(standard),
+        pub.bounded(standard ** 2, undefined, 3),
       ]),
     ),
   )
@@ -260,9 +268,9 @@ export async function cfaReport(
         quality.map(([g, f, cr, ave]) => [
           g,
           labels[f - 1],
-          pub.value(cr),
-          pub.value(ave),
-          pub.value(Math.sqrt(ave)),
+          pub.bounded(cr, undefined, 3),
+          pub.bounded(ave, undefined, 3),
+          pub.bounded(Math.sqrt(ave), undefined, 3),
         ]),
       ),
     )
@@ -273,7 +281,13 @@ export async function cfaReport(
           'Negative loadings. Check reverse scoring and factor direction.',
         ),
       )
-  }
+  } else
+    parts.push(
+      tx(
+        '模型未得到恰当解，省略 CR 和 AVE。',
+        'CR and AVE are omitted because the model did not yield a proper solution.',
+      ),
+    )
   if (result.htmt.length)
     parts.push(
       tx('### 区分效度 · HTMT', '### Discriminant validity · HTMT'),
@@ -295,9 +309,10 @@ export async function cfaReport(
       parameters(
         'HTMT',
         [tx('因子 A', 'Factor A'), tx('因子 B', 'Factor B'), 'HTMT'],
-        result.htmt.map(([g, a, b, r]) => [g, labels[a - 1], labels[b - 1], pub.value(r)]),
+        result.htmt.map(([g, a, b, r]) => [g, labels[a - 1], labels[b - 1], pub.estimate(r)]),
       ),
     )
+  if (result.htmt.some((row) => !Number.isFinite(row[3]))) parts.push(undefinedHtmt())
   if (result.unstable)
     parts.push(
       tx(
@@ -420,7 +435,12 @@ export async function cfaReport(
       parameters(
         tx('因子相关', 'Factor correlations'),
         [tx('因子 A', 'Factor A'), tx('因子 B', 'Factor B'), 'r'],
-        result.correlations.map(([g, a, b, r]) => [g, labels[a - 1], labels[b - 1], pub.value(r)]),
+        result.correlations.map(([g, a, b, r]) => [
+          g,
+          labels[a - 1],
+          labels[b - 1],
+          pub.bounded(r, undefined, 3),
+        ]),
       ),
     )
   return { report: parts.join('\n\n'), tables }

@@ -29,7 +29,7 @@ function checkDifference(tables: ReturnType<typeof reportTables>, chi: string, p
   const difference = tables.find((t) => t.header.includes('Δχ²'))
   if (!difference) throw new Error('未导出差异检验')
   expect(difference.rows[0][difference.header.indexOf('Δχ²')]).toContain(chi)
-  expect(difference.rows[0][difference.header.indexOf('p')]).toContain(p)
+  expect(difference.rows[0][difference.header.indexOf('<i>p</i>')]).toContain(p)
 }
 
 it.each(['zh', 'en'] as const)(
@@ -127,9 +127,9 @@ it('协方差输入显示派生参数、检验表达式和同自由度比较的�
   expect(columns).toEqual([])
   const text = entry.report
   const markdown = bookMarkdown(sections([entry]), new Map())
-  expect(markdown).toContain('样本协方差矩阵，N = 250')
+  expect(markdown).toContain('样本协方差矩阵，<i>N</i> = 250')
   expect(markdown).not.toMatch(/筛选后|rows after filtering/)
-  expect(text).toContain('样本协方差矩阵，N = 250')
+  expect(text).toContain('样本协方差矩阵，<i>N</i> = 250')
   expect(text).toContain('自由度相同')
   expect(text).toContain('Wald 联合检验')
   expect(text).toContain('a-b = 0')
@@ -184,6 +184,6 @@ it.each(['zh', 'en'] as const)('三个载荷共用标签时列出所有单项释
   expect(score?.rows).toHaveLength(3)
   const first = score?.rows.find((row) => row[0].includes('F → b'))
   expect(first?.[1]).toBe('eq')
-  expect(first?.[2]).toContain('9.349')
+  expect(first?.[2]).toContain('9.35')
   expect(first?.[4]).toContain('.002')
 })

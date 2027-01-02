@@ -1,6 +1,10 @@
 import { expect, it } from 'vite-plus/test'
 
-import { binomialReport, signReport } from '../src/lib/calculates/categoricalReports'
+import {
+  binomialReport,
+  frequencyReport,
+  signReport,
+} from '../src/lib/calculates/categoricalReports'
 import { sheetText } from '../src/lib/publication/book'
 
 it('精确二项检验接受汇总频数和未出现的事件，拒绝错误类别与无效频数', () => {
@@ -32,4 +36,37 @@ it('符号检验按完整配对比较，单列使用指定值，全相等时不�
   expect(noDifferences.report).not.toContain('精确 p')
   expect(noDifferences.tables).toEqual([])
   expect(() => signReport(data, { variables: ['pre', 'pre'] })).toThrow()
+})
+
+it('极小显著性水平下显示足以区分检验决策的精确概率', () => {
+  const { report } = binomialReport([{ group: 'pass', n: 12 }], {
+    variable: 'group',
+    event: 'pass',
+    count: 'n',
+    proportion: 0.5,
+    alpha: 0.0001,
+  })
+  expect(report).toContain('π ≠ .5')
+  expect(report).toContain('.0005')
+  expect(report).not.toContain('< .001')
+})
+
+it('避免将低于 5 的期望频数舍入为 5', () => {
+  const { report } = frequencyReport(
+    [
+      { group: 'A', n: 5 },
+      { group: 'B', n: 5 },
+    ],
+    {
+      variable: 'group',
+      count: 'n',
+      kind: 'custom',
+      expected: [
+        { category: 'A', weight: 4999 },
+        { category: 'B', weight: 5001 },
+      ],
+    },
+  )
+  expect(report).toContain('最小期望频数为 4.999')
+  expect(report).toContain('χ² 近似可能不可靠')
 })

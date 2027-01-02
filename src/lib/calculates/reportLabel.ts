@@ -7,3 +7,15 @@ export function reportLabel(value: string | number) {
     .replace(/\r\n?|\n/g, ' ')
     .replace(/[\\|`*[\]<>~$&_]/g, '\\$&')
 }
+
+// Match whole symbols in column headings. Keep units, acronyms and Greek letters upright.
+const headerSymbol =
+  /(?:(?<![\p{L}\p{N}_-])|(?<=Δ))(df|SD|SE|SS|MS|Mdn|dz|(?<=^|Δ)B|[bdfghknpqrtuzDFHMNPRTUVWZ])(?=[²₁₂ₓᶻ′]|[^\p{L}\p{N}_-]|$)/gu
+export function headerParts(label: string) {
+  return label.includes(' × ') ? [label] : label.split(headerSymbol)
+}
+export function reportHeader(label: string) {
+  return headerParts(label)
+    .map((part, i) => (i % 2 ? '<i>' + part + '</i>' : reportLabel(part)))
+    .join('')
+}

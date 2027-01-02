@@ -4,7 +4,7 @@ import { tx } from '../locale'
 import * as pub from '../publication/table'
 import type { AdvancedSemResult } from './advancedSemTask'
 import { sampleSize } from './analysisResult'
-import { fitColumns, type ModelTable } from './latentReport'
+import { fitColumns, justIdentified, type ModelTable } from './latentReport'
 
 export type Extension = NonNullable<AdvancedSemResult['extension']>
 export type Analysis<K extends Extension['kind']> = Extract<Extension, { kind: K }>
@@ -67,6 +67,7 @@ export function fitTable(
   return [
     tx('### 模型拟合', '### Model fit'),
     table(tx('模型拟合', 'Model fit'), metrics.headers, [metrics.values(fit)]),
+    fit.df === 0 ? justIdentified() : '',
     sampleNote(estimator, n, total),
     estimator === 'ML'
       ? ''

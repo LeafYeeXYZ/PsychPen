@@ -65,7 +65,7 @@ it.each(['zh', 'en'] as const)(
     const std = tables.find((t) => t.header.includes('Δβ'))
     expect(std?.rows).toHaveLength(2)
     expect(std?.rows[0].at(-1)).toMatch(/^\[/)
-    expect(tables.filter((t) => t.header.includes('Boot SE'))).toHaveLength(2)
+    expect(tables.filter((t) => t.header.includes('Boot <i>SE</i>'))).toHaveLength(2)
     const paths = tables.find((t) => t.header.includes(zh ? '标准化 β' : 'Standardized β'))
     expect(paths?.rows.some((r) => r[1] === 'Speed → Attention' && r.at(-1)?.startsWith('['))).toBe(
       true,

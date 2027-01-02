@@ -6,7 +6,15 @@ import {
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { estimate, probability, tableMarkdown, value, type ResultTable } from '../publication/table'
+import {
+  bounded,
+  estimate,
+  probability,
+  tableMarkdown,
+  value,
+  type ResultTable,
+} from '../publication/table'
+import { markBounded } from '../utils'
 import { coefficient, type ReportChart } from './analysisResult'
 import { complete, derivedColumn, sampleNote, type MultivariateSample } from './multivariateData'
 
@@ -83,6 +91,7 @@ export function buildPCA(
   const result = principalComponents(data, { matrix, components })
   const { n, rank, eigenvalues, explained, cumulative, loadings, scores, components: k } = result
   const sample = sampleNote(n, rows.length)
+  const loading = matrix === 'correlation' ? bounded : estimate
   const label =
     matrix === 'covariance'
       ? tx('协方差矩阵', 'Covariance matrix')
@@ -140,7 +149,7 @@ export function buildPCA(
       n,
       sample,
       headers: [variable, ...labels.slice(0, k)],
-      rows: variables.map((name, i) => [name, ...loadings[i].map((v) => estimate(v))]),
+      rows: variables.map((name, i) => [name, ...loadings[i].map((v) => loading(v))]),
       notes: [
         matrix === 'covariance'
           ? tx(
@@ -159,7 +168,7 @@ export function buildPCA(
       n,
       sample,
       headers: [variable, ...variables],
-      rows: variables.map((name, i) => [name, ...result.matrix[i].map((v) => estimate(v))]),
+      rows: variables.map((name, i) => [name, ...result.matrix[i].map((v) => loading(v))]),
     },
   ]
   return {
@@ -183,7 +192,7 @@ export function buildCCA(rows: DataRow[] | MultivariateSample, { x, y }: CCAOpti
     tx(
       '第一对典型变量的相关系数为 {0}。',
       'The first canonical correlation was {0}. ',
-      coefficient(correlations[0]),
+      markBounded(correlations[0]),
     ) + tx('N = {0}。{1}', 'N = {0}. {1}', n, sample)
   const pair = tx('典型变量对', 'Pair')
   const labels = correlations.map((_, i) => 'U' + (i + 1) + '–V' + (i + 1))
@@ -209,18 +218,18 @@ export function buildCCA(rows: DataRow[] | MultivariateSample, { x, y }: CCAOpti
       ],
       rows: tests.map(({ lambda, chiSquare, df, p }, i) => [
         labels[i],
-        estimate(correlations[i]),
-        estimate(lambda),
+        bounded(correlations[i]),
+        bounded(lambda),
         value(chiSquare),
         df,
         probability(p),
-        estimate(result.x.redundancy[i]),
-        estimate(result.y.redundancy[i]),
+        bounded(result.x.redundancy[i]),
+        bounded(result.y.redundancy[i]),
       ]),
       notes: [
         tx(
-          '每行检验该对及其后各对的典型相关是否均为零。',
-          'Each test jointly assesses whether the current and all remaining canonical correlations are zero.',
+          '每行用 Bartlett 近似检验该对及其后各对的典型相关是否均为零，p 值未经多重校正。',
+          'Each Bartlett approximation tests whether the current and all remaining canonical correlations are zero. The p values are unadjusted.',
         ),
         tx(
           '冗余指数表示另一组的典型变量平均能解释本组变量多大比例的方差。',
@@ -249,8 +258,8 @@ export function buildCCA(rows: DataRow[] | MultivariateSample, { x, y }: CCAOpti
             group,
             name,
             estimate(set.weights[j][i]),
-            estimate(set.structure[j][i]),
-            estimate(set.crossLoadings[j][i]),
+            bounded(set.structure[j][i]),
+            bounded(set.crossLoadings[j][i]),
           ]),
         ),
       ),

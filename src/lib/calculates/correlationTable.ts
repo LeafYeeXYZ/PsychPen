@@ -2,7 +2,7 @@ import { correlationTable, type CorrelationTableOptions } from 'psychpen/correla
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { tableMarkdown, value, type Cell, type ResultTable } from '../publication/table'
+import { bounded, tableMarkdown, value, type Cell, type ResultTable } from '../publication/table'
 import { tableColumns, type CorrelationTableValues } from './correlationTableOptions'
 
 export function tableInput(rows: DataRow[], options: CorrelationTableValues) {
@@ -56,12 +56,13 @@ export function buildCorrelationTable({ data, variables, stars, options }: Table
   const notes: string[] = []
   const matrix = rows.map((row, i) => {
     const cells = Array<Cell>(rows.length).fill('')
-    if (options.diagonal === 'reliability') cells[i] = value(row.diagonal, undefined, '')
+    if (options.diagonal === 'reliability')
+      cells[i] = row.diagonal === undefined ? '' : bounded(row.diagonal)
     else if (row.diagonal === 1) cells[i] = 1
     return cells
   })
   for (const { i, j, r, p, n } of pairs) {
-    matrix[j][i] = value(r, stars ? p : undefined)
+    matrix[j][i] = bounded(r, stars ? p : undefined)
     if (pairwise) matrix[i][j] = n
   }
   if (options.diagonal === 'reliability') {

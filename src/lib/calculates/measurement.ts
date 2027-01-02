@@ -25,10 +25,10 @@ export function itemReport(
     item.reversed ? tx('反向', 'Reverse') : tx('正向', 'Forward'),
     pub.value(item.mean),
     pub.value(item.sd),
-    pub.value(item.difficulty),
-    pub.value(item.discrimination),
-    pub.value(item.citc),
-    pub.value(item.alphaIfDeleted),
+    pub.bounded(item.difficulty),
+    pub.bounded(item.discrimination),
+    pub.bounded(item.citc),
+    pub.bounded(item.alphaIfDeleted),
   ])
   const frequencies = items.flatMap((col, i) => {
     const counts = new Map<number, number>()
@@ -36,7 +36,7 @@ export function itemReport(
     if (counts.size > 50) return []
     return Array.from(counts)
       .toSorted(([a], [b]) => a - b)
-      .map(([v, c]) => [variables[i], v, c, pub.value(c / n)])
+      .map(([v, c]) => [variables[i], v, c, pub.bounded(c / n)])
   })
   const { table, tables } = pub.createTables()
   const report = [
@@ -60,11 +60,12 @@ export function itemReport(
         tx('题均分', 'Mean item score'),
         'Cronbach’s α',
       ],
-      [[k, pub.value(totalMean), pub.value(totalSD), pub.value(itemMean), pub.value(alpha)]],
+      [[k, pub.value(totalMean), pub.value(totalSD), pub.value(itemMean), pub.bounded(alpha)]],
     ),
     tx(
-      '难度 P 为平均得分在量程中的相对位置，0/1 题对应通过率。区分度 D 为总分最高和最低约 27% 的题均差除以量程，分界同分者按比例加权。CITC 为本题与其余题目合计的相关。',
-      'Difficulty P locates the item mean within the scale range. For binary items, it is the pass rate. Discrimination D divides the difference in item means for the top and bottom 27% by the scale range, weighting boundary ties proportionally. CITC correlates each item with the sum of the others.',
+      '难度 <i>P</i> 为题均分在量程中的相对位置，0/1 题对应通过率。区分度 <i>D</i> 为高分组减低分组的题均差除以量程。按总分取两端各约 27%（每组折合 {0} 人），分界同分者按比例加权。CITC 为本题与其余题目总分的相关。',
+      'Difficulty <i>P</i> locates the item mean within its range and equals the pass rate for 0/1 items. Discrimination <i>D</i> is the difference in item means (upper − lower) divided by the score range. The tails each include about 27% of cases by total score (weighted <i>n</i> = {0}), with proportional weights for ties. CITC correlates each item with the sum of the others.',
+      result.tailSize,
     ),
     table(
       tx('题目', 'Item'),
@@ -80,6 +81,18 @@ export function itemReport(
       ],
       details,
     ),
+    result.details.some((item) => !Number.isFinite(item.citc))
+      ? tx(
+          '本题或其余题目总分无变异时，CITC 无定义。',
+          'CITC is undefined if the item or the remaining total is constant.',
+        )
+      : '',
+    result.details.some((item) => !Number.isFinite(item.alphaIfDeleted))
+      ? tx(
+          '删题后不足两题或剩余总分无变异时，无法估计 α。',
+          'After deletion, α requires at least two remaining items and variation in their total.',
+        )
+      : '',
     tx(
       '### 计分后得分分布（每题至多 50 个不同值）',
       '### Scored distributions (up to 50 distinct values per item)',
@@ -94,7 +107,9 @@ export function itemReport(
           '不同得分过多，已省略分布。',
           'Distribution omitted due to the number of distinct scores.',
         ),
-  ].join('\n\n')
+  ]
+    .filter(Boolean)
+    .join('\n\n')
   return { report, tables }
 }
 
@@ -142,15 +157,20 @@ export function kappaReport(
       ],
       [
         [
-          pub.value(observed),
-          pub.value(expected),
-          pub.value(value),
+          pub.bounded(observed),
+          pub.bounded(expected),
+          pub.bounded(value),
           pub.value(se),
-          ci ? pub.bounds(...ci) : '—',
+          ci ? pub.boundedCI(...ci) : '—',
         ],
       ],
     ),
-    tx('区间采用大样本 delta 法。', 'Intervals use the large-sample delta method.'),
+    ci
+      ? tx('区间采用大样本 delta 法。', 'The interval uses the large-sample delta method.')
+      : tx(
+          '标准误为零，无法估计 κ 的 delta 法区间。',
+          'The delta-method interval for κ is unavailable because the standard error is zero.',
+        ),
   ].join('\n\n')
   return { report, tables }
 }
@@ -184,9 +204,10 @@ export function iccReport(
     tx('## 组内相关系数 ICC', '## Intraclass correlation coefficients (ICC)'),
     sampleSize(n, rows.length) +
       tx(
-        '评分列为 {0}。使用完整配对的方差分析。',
-        'Rating columns: {0}. ANOVA uses complete sets of ratings.',
+        '每个对象有 {1} 次评分（{0}）。平均评分为这 {1} 次评分的均值。各项区间单独估计，<i>F</i> 检验针对 ICC = 0。',
+        'Each subject has {1} ratings ({0}). Average measures use the mean of these {1} ratings. Intervals are pointwise. The <i>F</i> tests assess ICC = 0.',
         variables.map(reportLabel).join(tx('、', ', ')),
+        variables.length,
       ),
     table(
       tx('组内相关系数 ICC', 'Intraclass correlation coefficients (ICC)'),
@@ -204,15 +225,23 @@ export function iccReport(
       results.map(({ icc, f, df1, df2, p, low, high }, i) => [
         `ICC(${1 + (i % 3)},${i < 3 ? '1' : 'k'})`,
         labels[i % 3],
-        i < 3 ? tx('单人', 'Single') : tx('平均', 'Average'),
-        pub.value(icc),
-        pub.bounds(low, high),
+        i < 3 ? tx('单次', 'Single') : tx('平均', 'Average'),
+        pub.bounded(icc),
+        pub.boundedCI(low, high),
         f === Infinity ? '∞' : pub.value(f),
         df1,
         df2,
         pub.probability(p),
       ]),
     ),
-  ].join('\n\n')
+    results.some(({ icc, low, high }) => ![icc, low, high].every(Number.isFinite))
+      ? tx(
+          '横线表示该设计下的方差分量无法给出有限的 ICC 或区间。',
+          'Dashes indicate that the variance components do not yield a finite ICC or interval for that design.',
+        )
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
   return { report, tables }
 }

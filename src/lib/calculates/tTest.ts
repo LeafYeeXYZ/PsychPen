@@ -9,6 +9,8 @@ import {
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
 import * as pub from '../publication/table'
+import { proportionLabel } from '../utils'
+import { sampleSize } from './analysisResult'
 import { standardizedCI, standardizedNotes } from './effectIntervals'
 import { numericColumns, twoGroups } from './groups'
 import { reportLabel } from './reportLabel'
@@ -78,7 +80,7 @@ function sample(rows: DataRow[], request: TRequest) {
       return {
         test,
         labels: [request.variable],
-        title: tx('单样本T检验', 'One-sample t test'),
+        title: tx('单样本 t 检验', 'One-sample t test'),
         subject: tx('变量“{0}”', '“{0}”', reportLabel(request.variable)),
       }
     }
@@ -89,7 +91,7 @@ function sample(rows: DataRow[], request: TRequest) {
       return {
         test,
         labels,
-        title: tx('配对样本T检验', 'Paired-samples t test'),
+        title: tx('配对样本 t 检验', 'Paired-samples t test'),
         subject: tx(
           '变量“{0}”与“{1}”',
           '“{0}” and “{1}”',
@@ -113,7 +115,7 @@ function sample(rows: DataRow[], request: TRequest) {
         title:
           kind === 'welch'
             ? tx('Welch 不等方差 t 检验', 'Welch’s t test')
-            : tx('独立样本T检验', 'Independent-samples t test'),
+            : tx('独立样本 t 检验', 'Independent-samples t test'),
         subject: tx(
           '变量“{0}”（按“{1}”分组）',
           '“{0}” grouped by “{1}”',
@@ -149,7 +151,9 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
     : 'dfA' in test
       ? standardizedCI(test.cohenD, test.dfA + 1, alpha, test.dfB + 1)
       : standardizedCI(test.cohenD, test.df + 1, alpha)
+  const n = 'dfA' in test ? test.dfA + test.dfB + 2 : test.df + 1
   const notes = standardizedNotes(request.kind, expect)
+  if (n < rows.length) notes.unshift(sampleSize(n, rows.length).trimEnd())
   if (!welch && !ci)
     notes.push(tx('无法估计 {0} 的区间。', 'The interval for {0} could not be estimated.', d))
   else if (ci && !test.twoside)
@@ -172,13 +176,13 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
     rows: [
       [
         pub.value(estimate),
-        welch ? pub.formatted(test.df, String(Number(test.df.toFixed(3)))) : test.df,
-        pub.value(test.t, test.p),
-        pub.probability(test.p),
+        welch ? pub.value(test.df) : test.df,
+        pub.value(test.t),
+        pub.probability(test.p, undefined, alpha),
         pub.openBounds(...test.ci),
         pub.value(test.cohenD),
         ...(welch ? [] : [ci ? pub.bounds(...ci) : '—']),
-        pub.value(test.r2),
+        pub.bounded(test.r2),
       ],
     ],
   }
@@ -200,7 +204,7 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
   const report = `
 ## ${title}
 
-${tx('{0}，{1}检验，α = {2}。{3}备择假设为{4} {5} {6}。', '{0}. {1}, α = {2}. {3}Alternative: {4} {5} {6}.', subject, directionNames()[alternative], alpha, order, measure, hypotheses[alternative], expect)}
+${tx('{0}，{1}检验，α = {2}。{3}备择假设为{4} {5} {6}。', '{0}. {1}, α = {2}. {3}Alternative: {4} {5} {6}.', subject, directionNames()[alternative], proportionLabel(alpha), order, measure, hypotheses[alternative], expect)}
 
 ${pub.tableMarkdown(results)}${notes.length ? '\n\n' + notes.join(' ') : ''}
 

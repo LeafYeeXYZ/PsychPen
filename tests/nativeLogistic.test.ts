@@ -19,6 +19,7 @@ describe('二元 Logistic', () => {
     expect(tables).toHaveLength(3)
     for (const t of tables) expect(report).toContain(tableMarkdown(t))
     const b = sheetText(tables[1], true).split('\n')[2].split('\t')
+    expect(tables[1].rows[0].slice(-2)).toEqual(['—', '—'])
     expect(b).toHaveLength(9)
     expect(b[1]).toBe('g|1 = B|2')
     expect(Number(b[2])).toBeCloseTo(Math.log(9), 12)
@@ -31,9 +32,10 @@ describe('二元 Logistic', () => {
     expect(first).toContain('纳入 80 条完整记录，因缺失排除 2 条')
     expect(first).toContain('事件为 1，对照为 0')
     expect(first).toContain('g = B')
-    expect(first).toContain('预测概率为 <i>.250')
+    expect(first).toContain('预测概率为 .25')
+    expect(first).not.toContain('数值预测变量')
     const { report: second } = await logisticReport(data, { ...options, reference: 'B' }, signal)
-    expect(second).toContain('预测概率为 <i>.750')
+    expect(second).toContain('预测概率为 .75')
     expect(second).toContain('g = A')
     const { report: reversed } = await logisticReport(
       data,
@@ -41,7 +43,7 @@ describe('二元 Logistic', () => {
       signal,
     )
     expect(reversed).toContain('事件为 0，对照为 1')
-    expect(reversed).toContain('预测概率为 <i>.250')
+    expect(reversed).toContain('预测概率为 .25')
     expect(reversed).toContain('95% CI')
     await expect(logisticReport(data, { ...options, reference: 'C' }, signal)).rejects.toThrow(
       '参照水平',

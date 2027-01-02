@@ -33,13 +33,15 @@ it('缺失分析保留完全缺失行，估计、模式编号和筛选前行号�
   const rows = unfiltered.filter((_, i) => i !== 4)
   const output = await runMissingData(rows, options, signal, unfiltered)
   const [test, columns, patterns, cases] = output.tables
+  expect(output.report).toContain('完整记录 4 条，含缺失值的记录 5 条')
+  expect(output.report).toContain('检验排除 1 条')
   expect(test.n).toBe(8)
   expect(test.rows[0][2]).toBe(2)
   expect(Number(sheetText(test, true).split('\n')[1].split('\t')[1])).toBeCloseTo(
     3.1434087155681136,
     10,
   )
-  expect(columns.rows[0]).toEqual([1, 'x', 6, 3, { kind: 'estimate', value: (3 / 9) * 100 }])
+  expect(columns.rows[0]).toEqual([1, 'x', 6, 3, { kind: 'stat', value: (3 / 9) * 100 }])
   expect(patterns.rows.map((row) => row[2])).toEqual([4, 2, 2, 1])
   expect(cases.rows.map((row) => row[0])).toEqual([6, 7, 8, 9, 10])
   expect(cases.rows.at(-1)?.slice(0, 3)).toEqual([10, 4, 2])

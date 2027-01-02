@@ -1,4 +1,5 @@
 import { corr } from 'psychpen/descriptive'
+import { p2t } from 'psychpen/distributions'
 import {
   LinearRegressionSequential,
   LinearRegressionStandard,
@@ -11,6 +12,7 @@ import { modelDetails } from '../publication/linear'
 import * as pub from '../publication/table'
 import { formatCoefficient } from '../utils'
 import type { MultiLinearOptions } from './analysisOptions'
+import { sampleSize } from './analysisResult'
 import { numericColumns } from './groups'
 import { robustDiagnostics, parametersTable, residualChart } from './regressionReports'
 import { reportLabel } from './reportLabel'
@@ -49,6 +51,7 @@ function sequenceTable(
     headers: [
       tx('模型', 'Model'),
       tx('参数', 'Parameter'),
+      tx('模型 df₁, df₂', 'Model df₁, df₂'),
       tx('模型 F', 'Model F'),
       tx('模型 p', 'Model p'),
       'R²',
@@ -60,18 +63,19 @@ function sequenceTable(
     rows: fit.models.map((m, i) => [
       i + 1,
       { kind: 'coefficients', values: [...m.coefficients] },
-      pub.value(m.F, m.p),
+      pub.compound([m.dfR, m.dfE], ['df1', 'df2'], m.dfR + ', ' + m.dfE),
+      pub.value(m.F),
       pub.probability(m.p),
-      pub.value(m.r2),
-      pub.value(m.r2adj),
-      pub.value(fit.r2Changes[i]),
-      pub.value(fit.fChanges[i], fit.pChanges[i]),
+      pub.bounded(m.r2),
+      pub.bounded(m.r2adj),
+      pub.bounded(fit.r2Changes[i]),
+      pub.value(fit.fChanges[i]),
       pub.probability(fit.pChanges[i]),
     ]),
     notes: [
       tx(
-        'b0 为截距，b1 起按 {0} 的顺序进入。每步与上一步比较，第一步与仅含截距的模型比较。',
-        'b0 is the intercept. Predictors enter in this order: {0}. Each step is compared with the previous model, starting with the intercept-only model.',
+        'b0 为截距，b1 起按 {0} 的顺序进入。每步与上一步比较，第一步与仅含截距的模型比较。增量检验的自由度为 1 和本步残差自由度，未作多重校正。',
+        'b0 is the intercept. Predictors enter in this order: {0}. Each step is compared with the previous model, starting with the intercept-only model. Change tests use 1 and the current residual degrees of freedom, without adjustment across steps.',
         names.join(tx('、', ', ')),
       ),
     ],
@@ -194,6 +198,25 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
       : '',
   )
   const n = outcome.length
+  const testNote = model.dfR
+    ? tx(
+        '模型检验的自由度为 {0} 和 {1}，系数检验使用残差自由度 {1}。',
+        'The model F test uses {0} and {1} degrees of freedom. Coefficient t tests use {1} residual degrees of freedom.',
+        model.dfR,
+        model.dfE,
+      )
+    : tx(
+        '仅含截距的模型无整体检验。截距检验的自由度为 {0}。',
+        'The intercept-only model has no omnibus test. The intercept test uses {0} degrees of freedom.',
+        model.dfE,
+      )
+  const selectionNote =
+    model instanceof LinearRegressionStepwise
+      ? tx(
+          '逐步筛选阈值为 .05。检验和区间未考虑变量筛选的影响。',
+          'The stepwise selection threshold is .05. Tests and intervals do not account for variable selection.',
+        )
+      : ''
   const parameters: pub.ResultTable = {
     id: 'model',
     title: tx('模型参数与检验', 'Model parameters and tests'),
@@ -215,26 +238,35 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
         '—',
         '—',
         hypothesis,
-        model.dfR ? pub.value(model.F, model.p) : '—',
+        model.dfR ? pub.value(model.F) : '—',
         model.dfR ? pub.probability(model.p) : '—',
-        pub.value(model.r2),
-        pub.value(model.r2adj),
+        pub.bounded(model.r2),
+        pub.bounded(model.r2adj),
       ],
       ...model.coefficients.map((value, i) => [
         'b' + i + ' (' + (i === 0 ? tx('截距', 'Intercept') : x[selected[i - 1]]) + ')',
         pub.estimate(value),
         model.SSe === 0 ? '—' : pub.estimate(model.standardErrors[i]),
         'b' + i + ' = 0',
-        pub.value(model.tValues[i], model.pValues[i]),
+        pub.value(model.tValues[i]),
         pub.probability(model.pValues[i]),
         '—',
         '—',
       ]),
     ],
     notes: [
-      tx('模型行报告 F，参数行报告 t。', 'F tests the model and t tests each coefficient.'),
+      testNote,
+      ...(selectionNote ? [selectionNote] : []),
       ...(warning ? [warning.replace(/^\s*> /, '')] : []),
     ],
+  }
+  if (!model.dfR) {
+    const half = p2t(0.05, model.dfE) * model.standardErrors[0]
+    const intercept = model.coefficients[0]
+    parameters.headers.push('95% CI')
+    parameters.rows[0].push('—')
+    parameters.rows[1].push(pub.bounds(intercept - half, intercept + half))
+    parameters.confidence = 95
   }
   const details = modelDetails(model, sample)
   const summary: pub.ResultTable = {
@@ -256,7 +288,7 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
           name + ' (' + label + ')',
           pub.value(fit.ivMeans[i]),
           pub.value(fit.ivStds[i]),
-          pub.value(corr(samples[i], outcome)),
+          pub.bounded(corr(samples[i], outcome)),
         ]
       }),
       [y + ' (y)', pub.value(fit.dvMean), pub.value(fit.dvStd), 1],
@@ -268,15 +300,19 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
     [
       '## ' + title,
       tx(
-        '{0} 条完整记录，α = 0.05。{1}。{2}{3}',
-        '{0} complete cases. α = 0.05. {1}. {2}{3}',
-        outcome.length,
+        '{0}{1}。{2}{3}',
+        '{0}{1}. {2}{3}',
+        sampleSize(outcome.length, rows.length),
         included,
         dropped,
         warning,
       ),
       ...(comparison
-        ? [tx('### 逐步比较', '### Model comparisons'), pub.tableMarkdown(comparison)]
+        ? [
+            tx('### 序列比较', '### Model comparisons'),
+            pub.tableMarkdown(comparison),
+            ...(comparison.notes ?? []).map(reportLabel),
+          ]
         : []),
       `y = ${equation}`,
       ...(centered
@@ -288,6 +324,8 @@ function fitReport(rows: DataRow[], { x, y, method }: MultiLinearOptions) {
           ]
         : []),
       '### ' + parameters.title,
+      testNote,
+      ...(selectionNote ? [selectionNote] : []),
       pub.tableMarkdown(parameters),
       '### ' + details.title,
       pub.tableMarkdown(details),

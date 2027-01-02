@@ -42,11 +42,13 @@ describe('统计方法与分析报告', () => {
   it('控制相关矩阵的多重比较族', () => {
     expect(
       pearsonAnalysis(data, { variable: ['x', 'y', 'z'], alpha: 0.05, correction: 'holm' }).report,
-    ).toContain('Holm p')
+    ).toContain('Holm <i>p</i>')
     expect(
       spearmanAnalysis(data, { variables: ['x', 'y', 'z'], correction: 'BH' }).report,
-    ).toContain('Benjamini–Hochberg p')
-    expect(compareCorrelations(data, { x: 'x', y: 'y', group: 'd' }).report).toContain('Fisher z')
+    ).toContain('Benjamini–Hochberg <i>p</i>')
+    expect(compareCorrelations(data, { x: 'x', y: 'y', group: 'd' }).report).toContain(
+      'Fisher <i>z</i>',
+    )
   })
   it('校正题总相关、反向题、删除后信度及同分边界', () => {
     const opts = { variables: ['a', 'b', 'c'], reverse: ['b'], lower: 1, upper: 5 }
@@ -57,17 +59,17 @@ describe('统计方法与分析报告', () => {
     expect(tables[2].rows[0][3]).toMatchObject({ value: 1 / 6 })
     expect(report).toContain('反向')
     expect(report).toContain('CITC')
-    expect(report).toContain('1.000')
+    expect(report).toContain('1.00')
     expect(items[0].b).toBe(5)
     expect(() => itemReport(items, { ...opts, upper: 4 })).toThrow('范围')
   })
   it('配对分类一致性和独立分类优势比', () => {
     const { report, tables } = kappaReport(pairs, { variables: ['a', 'b'], weight: 'none' })
-    expect(report).toContain('.718')
+    expect(report).toContain('.72')
     expect(tables).toHaveLength(2)
     expect(tables[0].id).toBe('contingency')
     expect(tables[1].rows[0][4]).toMatchObject({ kind: 'interval' })
-    expect(crossReport(pairs, { row: 'a', column: 'b' }).report).toContain('6.813')
+    expect(crossReport(pairs, { row: 'a', column: 'b' }).report).toContain('6.81')
     expect(kappaReport(pairs, { variables: ['a', 'b'], weight: 'quadratic' }).report).toContain(
       '二次加权',
     )
@@ -101,7 +103,7 @@ describe('统计方法与分析报告', () => {
       }
     })
     const { report: result } = await repeatedAnalysis(rows, { value: ['a', 'b', 'c', 'd'] }, signal)
-    for (const v of ['.034*', '.126', '.079', '.075', '20.747', '22.175', 'Holm'])
+    for (const v of ['.034', 'Mauchly <i>W</i> = .13', '.079', '.075', '20.75', '22.18', 'Holm'])
       expect(result).toContain(v)
     expect((await repeatedAnalysis(rows, { value: ['a', 'b'] }, signal)).report).not.toContain(
       'Mauchly',
@@ -109,8 +111,8 @@ describe('统计方法与分析报告', () => {
   }, 30000)
   it('Welch 和 Games–Howell 按组间不等方差计算', async () => {
     const { report: result } = await welchAnalysis(data, { value: 'y', group: 'g' }, signal)
-    expect(result).toContain('37.996')
-    expect(result).toContain('1.591')
+    expect(result).toContain('38.00')
+    expect(result).toContain('1.59')
     expect(result).toContain('Games–Howell')
     expect(result).not.toContain('—')
     expect((await welchAnalysis(pairs, { value: 'a', group: 'b' }, signal)).report).toContain(
@@ -142,26 +144,26 @@ describe('统计方法与分析报告', () => {
       { ...conf, value: 'y', correction: 'holm' },
       signal,
     )
-    expect(one).toContain('1.651')
-    expect(one).toContain('.984')
+    expect(one).toContain('1.65')
+    expect(one).toContain('.98')
     expect(one).toContain('共同取值范围')
     const { report: multi } = await manovaReport(data, { ...conf, variables: ['y', 'z'] }, signal)
-    expect(multi).toContain('.813')
+    expect(multi).toContain('.81')
     expect(multi).toContain('112')
   })
   it('偏相关自由度、正态性与 McNemar', async () => {
     const r = (await partialAnalysis(data, { variables: ['x', 'y'], controls: ['z'] }, signal))
       .report
-    expect(r).toContain('.346')
+    expect(r).toContain('.35')
     expect(r).toContain('df = 57')
-    expect((await shapiroReport(data, { variables: ['y'] }, signal)).report).toContain('.979')
+    expect((await shapiroReport(data, { variables: ['y'] }, signal)).report).toContain('.98')
     expect(mcnemarReport(pairs, { variables: ['a', 'b'] }, signal).report).toContain('.264')
   })
   it('二元 Logistic 自动编码参照组，拒绝分离', async () => {
     const v = { kind: 'binary' as const, y: 'd', x: ['x', 'y'], factor: 'g' }
     const { report: fit } = await logisticReport(data, v, signal)
-    expect(fit).toContain('-.160')
-    expect(fit).toContain('-.047')
+    expect(fit).toContain('-0.160')
+    expect(fit).toContain('-0.047')
     expect(
       (await logisticReport(data, { ...v, event: '0', reference: '2' }, signal)).report,
     ).toContain('事件为 0')

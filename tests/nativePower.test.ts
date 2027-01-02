@@ -23,7 +23,7 @@ describe('检验力与样本量', () => {
     await expect(job).rejects.toBe(controller.signal.reason)
     await expect(powerReport([], base, controller.signal)).rejects.toBe(controller.signal.reason)
     const report = await powerReport([], base, signal)
-    expect(report).toContain('| 0.5 | 2 | 64 | 128 | 0.80146 |')
+    expect(report).toContain('| 0.500 | 2 | 64 | 128 | .801 |')
     expect(report).toContain('144 人')
   })
 })

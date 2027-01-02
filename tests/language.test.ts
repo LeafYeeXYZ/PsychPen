@@ -75,7 +75,7 @@ it('检验力报告随语言切换并保留计算结果', async () => {
   const en = await powerReport([], options, signal)
   expect(en).not.toMatch(/\p{Script=Han}/u)
   expect(zh).toMatch(/\p{Script=Han}/u)
-  for (const n of ['| 0.3 | 85 | 0.804396', '95']) {
+  for (const n of ['| .300 | 85 | .804 |', '95']) {
     expect(en).toContain(n)
     expect(zh).toContain(n)
   }

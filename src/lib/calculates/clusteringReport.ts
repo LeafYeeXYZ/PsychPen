@@ -2,8 +2,8 @@ import { hierarchicalClustering, kMeans } from 'psychpen/clustering'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { estimate, tableMarkdown, type ResultTable } from '../publication/table'
-import { dateSeed } from '../utils'
+import { bounded, estimate, tableMarkdown, type ResultTable } from '../publication/table'
+import { dateSeed, markBounded } from '../utils'
 import { coefficient, type ReportChart } from './analysisResult'
 import { complete, derivedColumn, sampleNote, type MultivariateSample } from './multivariateData'
 
@@ -84,7 +84,7 @@ export function buildClustering(rows: DataRow[] | MultivariateSample, options: C
       rows: counts.map((count, i) => [
         i + 1,
         count,
-        estimate(silhouetteByCluster[i]),
+        bounded(silhouetteByCluster[i]),
         ...('withinSS' in result ? [estimate(result.withinSS[i])] : []),
       ]),
     },
@@ -109,10 +109,14 @@ export function buildClustering(rows: DataRow[] | MultivariateSample, options: C
       'Clustering on {0} yielded {1} clusters with a mean silhouette of {2}.',
       standardized ? tx('标准化值', 'standardized values') : tx('原始值', 'raw values'),
       clusters,
-      coefficient(silhouette),
+      markBounded(silhouette),
     ),
     tx('N = {0}。{1}', 'N = {0}. {1}', n, sample),
   ]
+  if (counts.includes(1))
+    parts.push(
+      tx('仅含一个个案的类，其轮廓系数记为零。', 'Singleton clusters have a silhouette of zero.'),
+    )
   let chart: ReportChart
   if ('comparison' in result) {
     const ss = tx('组内平方和合计', 'Total within-cluster SS')
@@ -135,8 +139,9 @@ export function buildClustering(rows: DataRow[] | MultivariateSample, options: C
       rows: result.comparison.map((item) => [
         item.clusters,
         estimate(item.totalWithinSS),
-        item.silhouette == null ? '—' : estimate(item.silhouette),
+        item.silhouette == null ? '—' : bounded(item.silhouette),
       ]),
+      notes: [tx('只有一类时，轮廓系数无定义。', 'The silhouette requires at least two clusters.')],
     })
     chart = {
       title: tx('肘部图', 'Elbow plot'),
@@ -172,7 +177,8 @@ export function buildClustering(rows: DataRow[] | MultivariateSample, options: C
       companion,
     }
   }
-  for (const table of tables) parts.push('### ' + table.title, tableMarkdown(table))
+  for (const table of tables)
+    parts.push('### ' + table.title, tableMarkdown(table), ...(table.notes ?? []))
   return {
     report: parts.join('\n\n'),
     tables,

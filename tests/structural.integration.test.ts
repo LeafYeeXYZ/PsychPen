@@ -42,15 +42,14 @@ describe('有调节的中介与显著区间', () => {
     expect(() => moderation(data, { ...base, y: 'm', points: '1,e' })).toThrow('W 取值')
   })
   it('两阶段指数与独立 R 回归乘积一致，固定种子完整复现', async () => {
-    const a = (await conditionalAnalysis(data, opts, signal)).report
-    expect(a).toContain('.419')
-    expect(a).toContain('-.201')
-    expect(a).toContain('200 / 200')
-    expect((await conditionalAnalysis(data, opts, signal)).report).toBe(a)
-    const b = (await conditionalAnalysis(data, { ...opts, stage: 'second', points: '4' }, signal))
-      .report
-    expect(b).toContain('-.243')
-    expect(b).not.toMatch(/NaN|undefined/)
+    const a = await conditionalAnalysis(data, opts, signal)
+    expect(a.tables[3].rows[0][1]).toMatchObject({ value: expect.closeTo(0.419, 3) })
+    expect(a.tables[2].rows[0][4]).toMatchObject({ value: expect.closeTo(-0.201, 3) })
+    expect(a.report).toContain('200 / 200')
+    expect((await conditionalAnalysis(data, opts, signal)).report).toBe(a.report)
+    const b = await conditionalAnalysis(data, { ...opts, stage: 'second', points: '4' }, signal)
+    expect(b.tables[3].rows[0][1]).toMatchObject({ value: expect.closeTo(-0.243, 3) })
+    expect(b.report).not.toMatch(/NaN|undefined/)
   }, 30000)
   it('二分类参照顺序决定指数方向，拒绝共线和重复列', async () => {
     const c = { ...opts, kind: 'categorical' as const, w: 'g', controls: [] }
@@ -128,8 +127,8 @@ describe('原生结构方程', () => {
       },
       signal,
     )
-    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[.356, .553]')
-    expect(report).toContain('50.199')
+    expect(report.replaceAll(/<\/?i>/g, '')).toContain('[0.356, 0.553]')
+    expect(report).toContain('50.20')
   })
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {
     const { report, tables } = await structuralReport(data, pathModel, signal)
@@ -153,7 +152,7 @@ describe('原生结构方程', () => {
       { ...latentModel, estimator: 'MLR', group: 'g' },
       signal,
     )
-    expect(report).toContain('0 n = 239，1 n = 240')
+    expect(report).toContain('0 <i>n</i> = 239，1 <i>n</i> = 240')
     expect(report).toContain('动机 → 习惯 → 投入')
     expect(report).toContain('差异 χ²(3)')
     expect(report).toContain('测量模型载荷')
@@ -193,7 +192,7 @@ describe('原生结构方程', () => {
   it('ML 模型按边号分解重抽样样本', async () => {
     const { report } = await structuralReport(data, { ...pathModel, B: 100 }, signal)
     expect(report).toContain('有效 100 / 100 次')
-    expect(report).toContain('Boot SE')
+    expect(report).toContain('Boot <i>SE</i>')
     expect(report).not.toMatch(/组内|全样本|组别|不恰当解/)
     expect(report).toContain(' | AIC | BIC |')
   })

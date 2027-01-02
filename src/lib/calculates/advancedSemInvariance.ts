@@ -8,7 +8,7 @@ import {
   sampleNote,
   type Analysis,
 } from './advancedSemTables'
-import type { ModelTable } from './latentReport'
+import { justIdentified, type ModelTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 
 type Longitudinal = Analysis<'longitudinal'>
@@ -103,8 +103,8 @@ function means(table: ModelTable, analysis: AnalysisResult) {
   return [
     tx('### 潜均值差', '### Latent mean differences'),
     tx(
-      '采用{0}模型，按左侧减右侧计算。标准化差值以 {1} 的潜变量标准差为单位。95% 区间为逐项区间。',
-      'Estimates use {0} and subtract the right side from the left. Standardized differences use the latent SD in {1}. The 95% intervals are pointwise.',
+      '采用{0}模型，按左侧减右侧计算。标准化差值以 {1} 的潜变量标准差为单位。<i>p</i> 值未校正，95% 区间为逐项区间。',
+      'Estimates use {0} and subtract the right side from the left. Standardized differences use the latent SD in {1}. The <i>p</i> values are unadjusted and the 95% intervals are pointwise.',
       partial ? tx('部分强等价', 'partial scalar invariance') : tx('强等价', 'scalar invariance'),
       reportLabel(reference),
     ),
@@ -164,7 +164,7 @@ function design(analysis: AnalysisResult) {
       'Second-order factor = {0}. Reference group = {1}. Group sizes are {2}.',
       reportLabel(general),
       reportLabel(referenceGroup),
-      groups.map((g) => reportLabel(g.name) + ' (n = ' + g.n + ')').join(tx('，', ', ')),
+      groups.map((g) => reportLabel(g.name) + ' (<i>n</i> = ' + g.n + ')').join(tx('，', ', ')),
     ),
     analysis.result.estimator === 'WLSMV'
       ? tx('有序题采用 Theta 参数化。', 'Ordinal items use Theta parameterization.')
@@ -204,6 +204,7 @@ export function invarianceReport(analysis: AnalysisResult, total: number) {
         ...metrics.values(step.fit),
       ]),
     ),
+    fits.some(({ fit }) => fit.df === 0) ? justIdentified() : '',
     sampleNote(estimator, n, total),
     estimator === 'ML'
       ? ''
@@ -225,12 +226,12 @@ export function invarianceReport(analysis: AnalysisResult, total: number) {
           const prior = fits[i].fit
           return [
             names[level],
-            pub.value(difference?.chi ?? NaN),
+            pub.estimate(difference?.chi ?? NaN),
             difference?.df ?? '—',
             pub.probability(difference?.p ?? NaN),
-            pub.value(fit.cfi - prior.cfi),
-            pub.value(fit.rmsea - prior.rmsea),
-            pub.value(fit.srmr - prior.srmr),
+            pub.estimate(fit.cfi - prior.cfi),
+            pub.estimate(fit.rmsea - prior.rmsea),
+            pub.estimate(fit.srmr - prior.srmr),
           ]
         }),
       ),

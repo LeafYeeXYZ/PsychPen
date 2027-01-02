@@ -4,7 +4,8 @@ import type { Alternative } from 'psychpen/tests'
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { probability, sampleSize, stat } from './analysisResult'
+import { inlineP, markBounded } from '../utils'
+import { sampleSize, stat } from './analysisResult'
 import { completeRows, splitGroups, uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -34,14 +35,14 @@ export function medianReport(
   const parts = [
     tx('## Mood 中位数检验', '## Mood’s median test'),
     tx(
-      '“{0}”的合并中位数为 {1}。比较“{2}”各组在中位数两侧的人数分布，χ²({3}) = {4}，p = {5}。',
-      'The pooled median of “{0}” was {1}. Comparing the upper and lower counts across “{2}” gave χ²({3}) = {4}, p = {5}.',
+      '“{0}”的合并中位数为 {1}。比较“{2}”各组在中位数两侧的人数分布，χ²({3}) = {4}，{5}。',
+      'The pooled median of “{0}” was {1}. Comparing the upper and lower counts across “{2}” gave χ²({3}) = {4}, {5}.',
       reportLabel(value),
       stat(median),
       reportLabel(group),
       df,
       stat(statistic),
-      probability(p),
+      inlineP(p),
     ),
     sampleSize(total, rows.length) +
       allocation[ties] +
@@ -102,12 +103,12 @@ export function cochranReport(
   const report = [
     tx('## Cochran Q 检验', '## Cochran’s Q test'),
     tx(
-      '比较同一批对象在各次测量中出现“{0}”的比例，Q({1}) = {2}，p = {3}。',
-      'Comparing the proportions of “{0}” across repeated measurements gave Q({1}) = {2}, p = {3}.',
+      '比较同一批对象在各次测量中出现“{0}”的比例，<i>Q</i>({1}) = {2}，{3}。',
+      'Comparing the proportions of “{0}” across repeated measurements gave <i>Q</i>({1}) = {2}, {3}.',
       reportLabel(event),
       df,
       stat(statistic),
-      probability(p),
+      inlineP(p),
     ),
     sampleSize(n, rows.length).trimEnd(),
     table(
@@ -159,13 +160,13 @@ export function twoSampleKSReport(
   const parts = [
     tx('## 双样本 KS 检验', '## Two-sample Kolmogorov–Smirnov test'),
     tx(
-      '比较“{0}”在“{1}”两组中的分布，D = {2}，{3} p = {4}。',
-      'Comparing the distributions of “{0}” across the two groups of “{1}” gave D = {2}, {3} p = {4}.',
+      '比较“{0}”在“{1}”两组中的分布，<i>D</i> = {2}，{3} {4}。',
+      'Comparing the distributions of “{0}” across the two groups of “{1}” gave <i>D</i> = {2}, {3} {4}.',
       reportLabel(value),
       reportLabel(group),
-      stat(statistic),
+      markBounded(statistic),
       exact ? tx('精确', 'exact') : tx('渐近', 'asymptotic'),
-      probability(p),
+      inlineP(p),
     ),
     table(
       tx('分组样本量', 'Group sizes'),

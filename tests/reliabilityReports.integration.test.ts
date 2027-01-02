@@ -38,12 +38,14 @@ describe('手动与助手共用的信度报告', () => {
     const corr = corrReliabilityReport(rows, { variables: ['x', 'y'] })
     const half = halfReliabilityReport(rows, halves)
     const homo = await homoReliabilityReport(rows, { variables }, signal)
-    expect(corr.report).toContain('| - | 8 | <i>.915</i> | <i>.836</i> |')
-    expect(half.report).toContain('| - | 8 | 2 | 2 | <i>.948</i> |')
-    expect(homo.report).toContain('| - | 3 | 8 | <i>.942</i> |')
+    expect(corr.report).toContain('| 全部 | 8 | .91 | .84 | [.59, .98] |')
+    expect(half.report).toContain('| 全部 | 8 | 2 | 2 | .95 |')
+    expect(homo.report).toContain('| 全部 | 3 | 8 | .94 |')
     expect(homo.report).not.toContain('omega')
     const raw = sheetText(corr.tables[0], true).split('\n')[1].split('\t').map(Number)
-    expect(raw[2]).not.toBe(0.915)
+    expect(raw[2]).toBeCloseTo(0.915, 3)
+    expect(raw[4]).toBeCloseTo(0.59, 2)
+    expect(raw[5]).toBeCloseTo(0.98, 2)
     expect(raw[3]).toBeCloseTo(raw[2] ** 2, 14)
     expect(runOmega).not.toHaveBeenCalled()
   })
@@ -53,13 +55,21 @@ describe('手动与助手共用的信度报告', () => {
     const corr = corrReliabilityReport(data, { variables: ['x', 'y'], group: 'group' })
     const half = halfReliabilityReport(data, { ...halves, group: 'group' })
     const homo = await homoReliabilityReport(data, { variables, group: 'group' }, signal)
+    expect(corr.report).toContain('因缺失排除 3 条')
     expect(corr.report).toContain(
-      '| 2 | 4 | <i>.838</i> | <i>.703</i> |\n| 10 | 4 | <i>.945</i> | <i>.893</i> |',
+      '| 2 | 4 | .84 | .70 | [-.63, .997] |\n| 10 | 4 | .94 | .89 | [-.18, .999] |',
     )
-    expect(half.report).toContain(
-      '| 2 | 4 | 2 | 2 | <i>.889</i> |\n| 10 | 4 | 2 | 2 | <i>.919</i> |',
-    )
-    expect(homo.report).toContain('| 2 | 3 | 4 | <i>.835</i> |\n| 10 | 3 | 4 | <i>.944</i> |')
+    expect(half.report).toContain('| 2 | 4 | 2 | 2 | .89 |\n| 10 | 4 | 2 | 2 | .92 |')
+    expect(homo.report).toContain('| 2 | 3 | 4 | .83 |\n| 10 | 3 | 4 | .94 |')
+  })
+
+  it('样本不足或完全相关时保留相关系数并说明缺失区间', () => {
+    for (const data of [rows.slice(0, 3), [1, 2, 3, 4].map((x) => ({ x, y: x }))]) {
+      const { report, tables } = corrReliabilityReport(data, { variables: ['x', 'y'] })
+      expect(report).toContain('不足 4 对或完全相关')
+      expect(tables[0].rows[0][2]).toHaveProperty('value')
+      expect(tables[0].rows[0].at(-1)).toBe('—')
+    }
   })
 
   it('拒绝空数据、单条有效记录、重复题目、混用分组变量和不等长的两半', async () => {
@@ -89,8 +99,8 @@ describe('按需运行 Omega', () => {
     expect(k).toBe(1)
     expect(groups).toHaveLength(2)
     expect(groups[0].flatMap((c) => [...c])).toEqual([8, 11, 13, 16, 5, 14, 10, 17, 6, 17, 8, 12])
-    expect(result.report).toContain('| 2 | 3 | 4 | <i>.835</i> | <i>.856</i> |')
-    expect(result.report).toContain('| 10 | 3 | 4 | <i>.944</i> | <i>.951</i> |')
+    expect(result.report).toContain('| 2 | 3 | 4 | .83 | .86 |')
+    expect(result.report).toContain('| 10 | 3 | 4 | .94 | .95 |')
   })
   it('两题保留 α，省略不可识别的 ω', async () => {
     const data = [1, 3, 4, 2, 5, 6].map((y, i) => ({ x: i + 1, y }))
@@ -99,7 +109,7 @@ describe('按需运行 Omega', () => {
       { variables: ['x', 'y'], calculateOmega: true },
       signal,
     )
-    expect(report).toContain('| - | 2 | 6 | <i>.906</i> |\n')
+    expect(report).toContain('| 全部 | 2 | 6 | .91 |\n')
     expect(report).toContain('总 ω 至少需要 3 道题')
     expect(report).not.toContain('| ω |')
     expect(tables[0].headers).toHaveLength(4)
@@ -112,7 +122,7 @@ describe('按需运行 Omega', () => {
       { ...omega, manualNFactors: 2 },
       signal,
     )
-    expect(report).toContain('| 二班\\| 甲 | 3 | 8 | <i>.942</i> |\n')
+    expect(report).toContain('| 二班\\| 甲 | 3 | 8 | .94 |\n')
     expect(report).toContain('自由度为负')
     expect(sheetText(tables[0], true)).toContain('二班| 甲\t3\t8\t')
     expect(report).not.toContain('| ω |')

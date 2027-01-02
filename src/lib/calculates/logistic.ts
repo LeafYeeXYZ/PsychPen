@@ -4,7 +4,8 @@ import { binaryLogit, categoricalLogit } from 'psychpen/logistic'
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
 import * as pub from '../publication/table'
-import { interval, stat, sampleSize } from './analysisResult'
+import { markBounded } from '../utils'
+import { sampleSize } from './analysisResult'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -83,9 +84,12 @@ export async function logisticReport(
     ? await binaryLogit(columns[0], predictors, x.length, calculationBreaks(signal))
     : await categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
   const outcomes = labels.map(reportLabel)
+  const frequencies = labels.map(() => 0)
+  for (const code of codes) frequencies[code]++
   const { tables, table } = pub.createTables()
   const [chi, df, aic, bic] = fit.likelihood
   if (!ordered) names.unshift(tx('截距', 'Intercept'))
+  let ratioOverflow = false
   const params = fit.test.map(([level, b, se, z, p], i) => {
     const cut = ordered && i >= names.length
     const name = cut
@@ -97,6 +101,12 @@ export async function logisticReport(
         )
       : names[i % names.length]
     const comparison = ordered ? tx('累积', 'Cumulative') : binary ? labels[target] : labels[level]
+    const slope = !cut && (ordered || i % names.length !== 0)
+    const ratio = Math.exp(b)
+    const lower = Math.exp(b - 1.95996398454 * se)
+    const upper = Math.exp(b + 1.95996398454 * se)
+    const finite = lower > 0 && Number.isFinite(upper)
+    if (slope && !finite) ratioOverflow = true
     return [
       comparison,
       name,
@@ -104,8 +114,8 @@ export async function logisticReport(
       pub.estimate(se),
       pub.value(z),
       pub.probability(p),
-      cut ? '—' : pub.estimate(Math.exp(b)),
-      cut ? '—' : pub.bounds(Math.exp(b - 1.95996398454 * se), Math.exp(b + 1.95996398454 * se)),
+      slope && ratio > 0 ? pub.estimate(ratio) : '—',
+      slope && finite ? pub.bounds(lower, upper) : '—',
     ]
   })
   const parts = [
@@ -126,7 +136,16 @@ export async function logisticReport(
               outcomes.join(tx('、', ', ')),
             )
           : tx('以 {0} 为参照类别。', 'Reference category: {0}. ', outcomes[0])) +
-      ref,
+      ref +
+      tx(
+        '各类样本量为 {0}。',
+        'Category counts: {0}.',
+        outcomes.map((name, i) => name + ' (' + frequencies[i] + ')').join(tx('、', ', ')),
+      ),
+    tx(
+      '似然比检验与不含预测变量的模型比较。',
+      'The likelihood-ratio test compares the fitted model with a model without predictors.',
+    ),
     table(
       tx('模型拟合', 'Model fit'),
       [tx('似然比 χ²', 'Likelihood-ratio χ²'), 'df', 'p', 'AIC', 'BIC'],
@@ -150,21 +169,40 @@ export async function logisticReport(
         'z',
         'p',
         kind === 'multinomial' ? tx('相对风险比', 'Relative risk ratio') : 'OR',
-        tx('指数化 95% CI', 'Exponentiated 95% CI'),
+        '95% Wald CI',
       ],
       params,
     ),
+    tx(
+      '仅对预测变量报告比值和逐项 Wald 区间。',
+      'Ratios and pointwise Wald intervals are reported for predictors only.',
+    ),
   ]
-  if (fit.prediction) {
-    const [p, l, h] = fit.prediction.prob
+  if (ratioOverflow)
     parts.push(
       tx(
-        '数值预测变量取样本均值、分类变量取参照水平时，事件预测概率为 {0}，95% CI {1}。',
-        'At the means of numeric predictors and reference levels of categorical predictors, the predicted event probability is {0}, 95% CI {1}.',
-        stat(p),
-        interval(l, h),
+        '超出数值范围的比值或区间以“—”表示。',
+        'Dashes mark ratios or intervals outside the numeric range.',
       ),
-      tx('### 样本内分类（阈值 0.5）', '### In-sample classification (cutoff 0.5)'),
+    )
+  if (fit.prediction) {
+    const [p, l, h] = fit.prediction.prob
+    const settings = [
+      x.length && tx('数值预测变量取样本均值', 'numeric predictors at their means'),
+      factor && tx('分类变量取参照水平', 'the categorical predictor at its reference level'),
+    ].filter(Boolean)
+    parts.push(
+      tx(
+        '{2}时，事件预测概率为 {0}，95% CI {1}。',
+        'With {2}, the predicted event probability is {0}, 95% CI {1}.',
+        markBounded(p),
+        pub.display(pub.boundedCI(l, h), true),
+        settings.join(tx('、', ' and ')),
+      ),
+      tx(
+        '### 样本内分类（预测概率 ≥ .50 判为事件）',
+        '### In-sample classification (event if predicted probability ≥ .50)',
+      ),
       table(
         tx('样本内分类', 'In-sample classification'),
         [

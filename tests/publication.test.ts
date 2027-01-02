@@ -13,6 +13,7 @@ import { reportFigure } from '../src/lib/publication/chart'
 import { sectionData, wordBlocks } from '../src/lib/publication/content'
 import { generateBook } from '../src/lib/publication/export'
 import {
+  boundedCI,
   bounds,
   display,
   estimate,
@@ -89,7 +90,7 @@ it('回归系数与增量 F 保留完整精度，Bootstrap 保留方向、有效
   expect(model.rows[0][1]).toMatchObject({ value: expect.closeTo(0.7264717469904922, 11) })
   const blocks = blockReport(rows, { y: 'Memory', blocks: [['Speed'], ['Attention', 'Visual']] })
     .tables[0]
-  expect(blocks.rows[1][9]).toMatchObject({ value: expect.closeTo(32.03891519985312, 5) })
+  expect(blocks.rows[1][10]).toMatchObject({ value: expect.closeTo(32.03891519985312, 5) })
   const mediation = buildMediationReport({
     x: 'Age',
     m: 'Attention',
@@ -131,11 +132,13 @@ it('粘贴电子表格可拆分区间和系数，文本不触发公式，合法�
   expect(lines[1]).toBe("'  @x 一\t-0.3333333333333333\t-0.4333333333333\t0.123456\t0.25\t0.35")
   expect(lines[2]).toMatch(/^'\+SUM/)
   expect(lines.every((s) => s.split('\t').length === 6)).toBe(true)
-  expect(sheetText(t).split('\n')[1].split('\t')[1]).toBe('-.333')
-  expect(display(probability(0.049999))).toBe('.050*')
-  expect(display(probability(0.001))).toBe('.001**')
-  expect(display(probability(0.0000001))).toBe('<.001***')
+  expect(sheetText(t).split('\n')[1].split('\t')[1]).toBe('-0.333')
+  expect(display(probability(0.049999))).toBe('.049999')
+  expect(display(probability(0.001))).toBe('.001')
+  expect(display(probability(0.0000001))).toBe('< .001')
   expect(display(estimate(-1e-11))).toBe('-1.000e-11')
+  expect(display(boundedCI(0.241, 0.243))).toBe('[.241, .243]')
+  expect(display(bounds(1.1e-18, 1.10001e-18))).toBe('[1.1e-18, 1.10001e-18]')
 })
 
 it('按加入顺序混排，附属图和系数图始终跟随完整的统计结果', async () => {
@@ -205,7 +208,7 @@ it('切换语言后报告沿用计算时的三位小数和原表格文字', () =
   const result = { ...entry, tables: [model], report: tableMarkdown(model) }
   try {
     setLanguage('en')
-    expect(result.report).toContain('<i>.333</i> (截距)')
+    expect(result.report).toContain('0.333 (截距)')
     expect(sections([result])[0]).toMatchObject({ markdown: result.report })
   } finally {
     setLanguage('zh')
@@ -216,8 +219,9 @@ it('预览、Markdown、制表符与 Word 共用显示精度、解释、显著�
   const md = bookMarkdown(content, new Map())
   expect(md).toContain(tableMarkdown(correlation.tables[0]))
   expect(md.match(/Pearson 相关检验/g)).toHaveLength(1)
-  expect(md).toContain('α = 0.05')
-  expect(md).toContain('***')
+  expect(md).toContain('α = .05')
+  expect(md).not.toContain('***')
+  expect(md).toContain('<i>p</i>')
   const exported = await generateBook(content, 'md', new AbortController().signal, vi.fn())
   expect(await exported.text()).toBe(md)
   const input = content.map((s) => sectionData(s))
@@ -234,8 +238,9 @@ it('预览、Markdown、制表符与 Word 共用显示精度、解释、显著�
   expect(xml).toContain('统计报告')
   expect(xml).toContain('<w:tblHeader/>')
   expect(xml).toContain('<w:tbl>')
-  expect(xml).toContain('α = 0.05')
+  expect(xml).toContain('α = .05')
   expect(xml).toContain('Holm')
+  expect(xml).toContain('<w:i/>')
   expect(xml).toContain('w:orient="landscape"')
   for (const table of correlation.tables) {
     const sheet = sheetText(table)

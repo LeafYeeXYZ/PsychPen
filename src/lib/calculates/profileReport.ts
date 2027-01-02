@@ -95,6 +95,14 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
   const { table, tables } = pub.createTables()
   const lines = [
     tx('## 潜在剖面分析（LPA）', '## Latent profile analysis (LPA)'),
+    input.selected && k !== bestK
+      ? tx(
+          'BIC 最小的是 {0} 类模型。按指定类别数展示 {1} 类解。',
+          'The {0}-class model had the lowest BIC. The requested {1}-class solution is shown.',
+          bestK,
+          k,
+        )
+      : tx('BIC 最小的是 {0} 类模型。', 'The {0}-class model had the lowest BIC.', bestK),
     sampleSize(n, rows) +
       tx(
         '连续高斯混合模型，类内各指标的协方差固定为 0，{0}。似然与拟合指标基于{1}。',
@@ -107,8 +115,8 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
           : tx('原始量尺', 'original units'),
       ),
     tx(
-      'EM 算法，随机种子 {0}，每个起点最多 500 次迭代。重复命中表示与该模型最佳对数似然相差不超过 0.0001 的起点数。',
-      'EM estimation, seed {0}, up to 500 iterations per start. Replications count starts within 0.0001 of the best log-likelihood for each model.',
+      'EM 算法，随机种子 {0}。重复命中表示与该模型最佳对数似然相差不超过 0.0001 的起点数。',
+      'EM estimation, seed {0}. Replications count starts within 0.0001 of the best log-likelihood for each model.',
       seed,
     ),
     tx('### 候选模型', '### Candidate models'),
@@ -133,7 +141,7 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
         pub.value(c.aic),
         pub.value(c.bic),
         pub.value(c.sabic),
-        pub.value(c.entropy),
+        pub.bounded(c.entropy, undefined, 3),
         Number.isFinite(c.minCount) ? c.minCount : '—',
         pub.compound(
           [c.converged, c.attempts],
@@ -143,26 +151,13 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
         c.repeated,
       ]),
     ),
-    input.selected
-      ? tx(
-          'BIC 最小的是 {0} 类模型。按指定类别数展示 {1} 类解，最佳起点迭代 {2} 次。',
-          'Minimum BIC: {0}-class model. Showing the requested {1}-class solution. Best start: {2} iterations.',
-          bestK,
-          k,
-          chosen.iterations,
-        )
-      : tx(
-          'BIC 最小的是 {0} 类模型，最佳起点迭代 {1} 次。',
-          'Selected the {0}-class model by minimum BIC. Best start: {1} iterations.',
-          bestK,
-          chosen.iterations,
-        ),
+    tx('单类模型的相对熵无定义。', 'Relative entropy requires at least two classes.'),
   ]
   if (candidates.some((c) => c.converged < c.attempts))
     lines.push(
       tx(
-        '> 部分起点未收敛或解退化，已排除。每类后验期望人数须达到 2，标准化后的各项类内方差须大于 0.000001。',
-        '> Nonconvergent or degenerate fits excluded. Each class needs an expected count ≥ 2 and standardized within-class variances > 0.000001.',
+        '> 部分起点未收敛或解退化，已排除。无有效起点的模型不报告拟合指标。每类后验期望人数须达到 2，标准化后的各项类内方差须大于 0.000001。',
+        '> Nonconvergent or degenerate fits were excluded. Models with no valid starts have no fit statistics. Each class needs an expected count ≥ 2 and standardized within-class variances > 0.000001.',
       ),
     )
   if (k > 1 && model.repeated < 2)
@@ -201,10 +196,10 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
       ],
       order.map((c, i) => [
         names[i],
-        pub.value(chosen.prior[c]),
+        pub.bounded(chosen.prior[c], undefined, 3),
         counts[i],
-        pub.value(counts[i] / n),
-        pub.value(average[i]),
+        pub.bounded(counts[i] / n, undefined, 3),
+        pub.bounded(average[i], undefined, 3),
       ]),
     ),
     tx(
@@ -225,8 +220,8 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
         order.map((c, i) => [
           key,
           names[i],
-          pub.estimate(raw[i][j]),
-          pub.estimate(scales[j].sd * Math.sqrt(chosen.variances[c * p + j])),
+          pub.value(raw[i][j]),
+          pub.value(scales[j].sd * Math.sqrt(chosen.variances[c * p + j])),
           pub.value(profiles[i][j]),
         ]),
       ),

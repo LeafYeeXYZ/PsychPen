@@ -40,7 +40,7 @@ it('中英文汇总报告不读取工作表，导出表格与报告对应', () =
       const parsed = reportTables(result.report)
       expect(parsed).toHaveLength(result.tables.length)
       for (const [i, t] of result.tables.entries()) {
-        expect(parsed[i].header).toEqual(t.headers)
+        expect(parsed[i].header.map((s) => s.replace(/<\/?i>/g, ''))).toEqual(t.headers)
         expect(parsed[i].rows).toHaveLength(t.rows.length)
         for (const row of t.rows) expect(row).toHaveLength(t.headers.length)
       }
@@ -57,8 +57,8 @@ it('配对 t 的两种输入给出相同区间，保留可复制的未舍入数�
     signal,
   )
   expect(derived.tables).toEqual(direct.tables)
-  expect(derived.report).toContain('r = 0.5')
-  expect(derived.report).toContain('2.500')
+  expect(derived.report).toContain('<i>r</i> = .5')
+  expect(derived.report).toContain('2.50')
   expect(derived.tables[1].headers[0]).toBe('Cohen’s dz')
   expect(derived.tables[1].rows[0][0]).toMatchObject({ value: 0.5 })
   expect(derived.tables[1].rows[0][1]).toMatchObject({ kind: 'interval' })
