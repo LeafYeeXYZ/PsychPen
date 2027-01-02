@@ -29,5 +29,5 @@ Paired tests and repeated-measures ANOVA use wide data with one row per particip
 ## Results and reproducibility
 
 - **Significance markers** `*`, `**` and `***` indicate p < .05, p < .01 and p < .001, respectively.
-- **Random seed** defaults to the local date (YYYYMMDD). Reproducing a random sample or simulation requires the original seed, row order and analysis settings.
+- In **Statistics**, the **random seed** defaults to the local date (YYYYMMDD). To reproduce results across environments, specify the same seed and keep the row order and analysis settings unchanged.
 - **Saved results** remain available when switching pages. Switching methods, changing data or filters, or refreshing clears the current result. Items added to a [statistical report](reports.md) are stored separately and can be exported together as Word or Markdown.
