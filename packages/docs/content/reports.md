@@ -17,7 +17,7 @@ Download full response screening, missing data and outlier details separately fr
 
 ## Copy tables
 
-Descriptive statistics, Pearson correlation, linear regression and other supported methods let you copy tables directly from **Statistics**. **As displayed** preserves the display format. **Full precision** omits significance stars and places the lower and upper interval bounds in separate columns.
+In **Statistics**, select **Copy table**. **As displayed** preserves the display format. **Full precision** omits significance stars and places the lower and upper interval bounds in separate columns.
 
 ## Local storage
 
