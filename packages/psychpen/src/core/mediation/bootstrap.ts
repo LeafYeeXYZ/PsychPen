@@ -10,6 +10,106 @@ function interval(values: Float64Array, alpha: number): [number, number] {
   return [quantile(values, alpha / 2, true), quantile(values, 1 - alpha / 2, true)]
 }
 
+// If n * max(abs(value)) <= 2^13, each centered product scaled by n is
+// at most 2^26 and the two-term determinants are exact in binary64.
+function integerTask([x, m, y]: Int32Array[]) {
+  const n = x.length
+  function evaluate(rows: Uint32Array) {
+    let sx = 0,
+      sm = 0,
+      sy = 0,
+      xx = 0,
+      mm = 0,
+      xm = 0,
+      xy = 0,
+      my = 0
+    for (let i = 0; i < n; i++) {
+      const j = rows[i],
+        a = x[j],
+        b = m[j],
+        c = y[j]
+      sx += a
+      sm += b
+      sy += c
+      xx += a * a
+      mm += b * b
+      xm += a * b
+      xy += a * c
+      my += b * c
+    }
+    xx = n * xx - sx * sx
+    mm = n * mm - sm * sm
+    xm = n * xm - sx * sm
+    xy = n * xy - sx * sy
+    my = n * my - sm * sy
+    const det = xx * mm - xm * xm
+    if (!(det > Number.EPSILON * n * xx * mm)) return
+    const a = xm / xx,
+      b = (my * xx - xy * xm) / det
+    return [a, b, xy / xx, (xy * mm - my * xm) / det, a * b || 0]
+  }
+  return { evaluate, width: 5 }
+}
+
+// A near-zero path can decide whether the percentile interval includes zero.
+// Recompute only those draws using a common power-of-two unit.
+function refine(xs: Float64Array, ms: Float64Array, ys: Float64Array, unit: number) {
+  function units(value: number) {
+    const scaled = value / unit
+    if (Number.isFinite(scaled)) return BigInt(scaled)
+    // Split the division when the spread of exponents would overflow a double.
+    const exponent = Math.floor(Math.log2(Math.abs(value))) - 53
+    return BigInt(value / 2 ** exponent) << BigInt(exponent - Math.log2(unit))
+  }
+  let x = 0n,
+    m = 0n,
+    y = 0n,
+    xx = 0n,
+    mm = 0n,
+    xm = 0n,
+    xy = 0n,
+    my = 0n
+  for (let i = 0; i < xs.length; i++) {
+    const a = units(xs[i]),
+      b = units(ms[i]),
+      c = units(ys[i])
+    x += a
+    m += b
+    y += c
+    xx += a * a
+    mm += b * b
+    xm += a * b
+    xy += a * c
+    my += b * c
+  }
+  const n = BigInt(xs.length)
+  xx = n * xx - x * x
+  mm = n * mm - m * m
+  xm = n * xm - x * m
+  xy = n * xy - x * y
+  my = n * my - m * y
+  const det = xx * mm - xm * xm
+  if (det <= 0n) return
+  const b = my * xx - xy * xm
+  return [
+    ratio(xm, xx),
+    ratio(b, det),
+    ratio(xy, xx),
+    ratio(xy * mm - my * xm, det),
+    ratio(xm * b, xx * det),
+  ]
+}
+
+function ratio(numerator: bigint, denominator: bigint): number {
+  if (!numerator) return 0
+  if (numerator < 0n) return -ratio(-numerator, denominator)
+  // Divide before converting the potentially very large integers to doubles.
+  const exponent = numerator.toString(2).length - denominator.toString(2).length
+  const scaled = (numerator << BigInt(64 - exponent)) / denominator
+  const half = Math.floor(exponent / 2)
+  return (Number(scaled) / 2 ** 64) * 2 ** half * 2 ** (exponent - half)
+}
+
 /**
  * Resample complete rows to estimate percentile intervals for the paths and indirect effect.
  *
@@ -46,8 +146,36 @@ export function mediationBootstrap(
   return runSync(simplePlan(x, m, y, times, alpha, random))
 }
 
-export function simpleTask([x, m, y]: number[][]) {
+export function simpleTask(columns: number[][]) {
+  const [x, m, y] = columns
   const n = x.length
+  let smallest = Infinity,
+    largest = 0
+  for (const values of columns) {
+    for (let i = 0; i < n; i++) {
+      const magnitude = Math.abs(values[i])
+      if (magnitude) smallest = Math.min(smallest, magnitude)
+      largest = Math.max(largest, magnitude)
+    }
+  }
+  // Common binary scaling preserves the slopes and allows exact half-point scores.
+  const scale = 2 ** Math.max(-1074, Math.ceil(Math.log2(largest) + Math.log2(n) - 13))
+  if (
+    scale <= smallest &&
+    (largest / scale) * n <= 8192 &&
+    columns.every((v) => v.every((a) => Number.isInteger(a / scale)))
+  )
+    return integerTask(columns.map((v) => Int32Array.from(v, (a) => a / scale)))
+  const unit = 2 ** Math.max(-1074, Math.floor(Math.log2(smallest)) - 53)
+  let low = y[0],
+    high = y[0]
+  for (const value of y) {
+    low = Math.min(low, value)
+    high = Math.max(high, value)
+  }
+  // Bound the centered norm of Y for every draw without an extra pass per sample.
+  const yNorm = (Math.sqrt(n) * (high - low)) / 2
+  const tolerance = (64 + Math.ceil(n / 128)) * Number.EPSILON
   const w = wasm(bootstrapKernel, 3 * n * 8, 'average', 'cross')
   function column(i: number) {
     return w ? new Float64Array(w.memory.buffer, w.base + i * n * 8, n) : new Float64Array(n)
@@ -82,11 +210,22 @@ export function simpleTask([x, m, y]: number[][]) {
     const determinant = xx * mm2 - mx * mx
     if (!(determinant > Number.EPSILON * n * xx * mm2)) return
     const aPath = mx / xx
-    const bPath = (my * xx - xy * mx) / determinant
+    const numerator = my * xx - xy * mx
+    const bPath = numerator / determinant
 
     const total = xy / xx,
       indirect = aPath * bPath
-    return [aPath, bPath, total, total - indirect, indirect]
+    const direct = total - indirect
+    const xNorm = Math.sqrt(xx),
+      mNorm = Math.sqrt(mm2)
+    if (
+      Math.abs(mx) <= tolerance * xNorm * mNorm ||
+      Math.abs(xy) <= tolerance * xNorm * yNorm ||
+      Math.abs(numerator) <= tolerance * xx * mNorm * yNorm ||
+      Math.abs(direct) * determinant <= tolerance * mm2 * xNorm * yNorm
+    )
+      return refine(xs, ms, ys, unit)
+    return [aPath, bPath, total, direct, indirect]
   }
   return { evaluate, width: 5 }
 }
