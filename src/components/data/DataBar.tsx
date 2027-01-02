@@ -1,6 +1,6 @@
-import { Download, Filter, Trash2 } from 'lucide-react'
+import { ChevronDown, Columns2, Download, Filter, Rows2, Trash2 } from 'lucide-react'
 import { exportFormats, type ExportFormat } from 'psychpen/sheet'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
@@ -8,11 +8,14 @@ import { useStates } from '../../hooks/useStates'
 import { downloadSheet } from '../../lib/sheet/load'
 import { Input } from '../controls/Inputs'
 import { notify } from '../controls/notify'
-import { Popover, ConfirmAction } from '../controls/Overlays'
+import { Popover } from '../controls/Overlays'
 import { Select } from '../controls/Select'
+import { usePopup } from '../controls/usePopup'
 import { Activity } from '../widgets/Activity'
 import { Expression } from '../widgets/Expression'
 import { SheetDialog } from '../widgets/SheetDialog'
+
+const CombineData = lazy(() => import('./CombineData'))
 
 export function DataSummary() {
   const tr = useText()
@@ -60,7 +63,19 @@ export function DataActions() {
   const setData = useData((s) => s.setData)
   const reportDirty = useData((s) => s.reportDirty)
   const { disabled, setDisabled } = useStates()
-  const [exportOpen, setExportOpen] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [dialog, setDialog] = useState<'save' | 'clear' | 'merge' | 'append'>()
+  const menu = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const { anchor, panel } = usePopup(open, () => {
+    if (document.getElementById(menu)?.contains(document.activeElement)) trigger.current?.focus()
+    setOpen(false)
+  })
+  function choose(action: typeof dialog) {
+    trigger.current?.focus()
+    setOpen(false)
+    setDialog(action)
+  }
   const [filename, setFilename] = useState('')
   const [format, setFormat] = useState<ExportFormat>('xlsx')
   const [task, setTask] = useState<'save' | 'clear'>()
@@ -74,7 +89,7 @@ export function DataActions() {
     setTask('save')
     try {
       await downloadSheet(dataRows, format, filename.trim() || 'psychpen', controller.signal)
-      setExportOpen(false)
+      setDialog(undefined)
       setFilename('')
       notify.success(tr('导出完成', 'Export complete'))
     } catch (error) {
@@ -103,22 +118,65 @@ export function DataActions() {
   }
   return (
     <>
-      <div className="data-actions">
+      <div className="data-actions" ref={anchor}>
         <button
           type="button"
           className="header-control"
-          disabled={disabled || !dataRows.length}
-          aria-label={tr('导出数据', 'Export data')}
-          title={tr('导出数据', 'Export data')}
-          onClick={() => setExportOpen(true)}
+          ref={trigger}
+          aria-expanded={open}
+          aria-controls={open ? menu : undefined}
+          disabled={disabled}
+          onClick={() => setOpen(!open)}
         >
-          <Download size={16} />
-          <span className="data-action-label">{tr('导出数据', 'Export')}</span>
+          {task === 'clear' ? (
+            <Activity variant="inline" label={tr('正在清除', 'Clearing')} />
+          ) : (
+            <>
+              {tr('数据操作', 'Data actions')} <ChevronDown size={16} aria-hidden />
+            </>
+          )}
         </button>
-        <ConfirmAction
+        {open && (
+          <div
+            ref={panel}
+            id={menu}
+            role="group"
+            aria-label={tr('数据操作', 'Data actions')}
+            popover="manual"
+            className="control-popup data-menu"
+          >
+            <button type="button" onClick={() => choose('merge')}>
+              <Columns2 size={16} aria-hidden />
+              {tr('按 ID 合并', 'Merge by ID')}
+            </button>
+            <button type="button" onClick={() => choose('append')}>
+              <Rows2 size={16} aria-hidden />
+              {tr('追加行', 'Append rows')}
+            </button>
+            <button type="button" onClick={() => choose('save')} disabled={!dataRows.length}>
+              <Download size={16} aria-hidden />
+              {tr('导出数据', 'Export data')}
+            </button>
+            <button type="button" className="data-clear" onClick={() => choose('clear')}>
+              <Trash2 size={16} aria-hidden />
+              {tr('清除数据', 'Clear data')}
+            </button>
+          </div>
+        )}
+      </div>
+      {(dialog === 'append' || dialog === 'merge') && (
+        <Suspense fallback={null}>
+          <CombineData kind={dialog} close={() => setDialog(undefined)} />
+        </Suspense>
+      )}
+      {dialog === 'clear' && (
+        <SheetDialog
+          compact
           title={tr('清除当前数据', 'Clear this dataset?')}
-          description={
-            reportDirty
+          close={() => setDialog(undefined)}
+        >
+          <p className="confirm-description">
+            {reportDirty
               ? tr(
                   '统计报告有未导出的更改。清除数据后，报告和数据修改将一并删除。',
                   'Clearing the data will delete the statistical report, including changes you haven’t exported.',
@@ -126,36 +184,31 @@ export function DataActions() {
               : tr(
                   '本机统计报告和未导出的数据修改也会被清除。',
                   'This also removes the local statistical report and any unexported data edits.',
-                )
-          }
-          confirmText={tr('清除', 'Clear')}
-          danger
-          confirm={() => void clear()}
-        >
-          <button
-            type="button"
-            className="header-control data-clear"
-            aria-label={tr('清除数据', 'Clear data')}
-            title={tr('清除数据', 'Clear data')}
-            disabled={disabled}
-          >
-            {task === 'clear' ? (
-              <Activity variant="inline" label={tr('正在清除', 'Clearing')} />
-            ) : (
-              <>
-                <Trash2 size={16} aria-hidden />
-                <span className="data-action-label">{tr('清除数据', 'Clear')}</span>
-              </>
-            )}
-          </button>
-        </ConfirmAction>
-      </div>
-
-      {exportOpen && (
+                )}
+          </p>
+          <div className="sheet-actions">
+            <button className="action-button" type="button" onClick={() => setDialog(undefined)}>
+              {tr('取消', 'Cancel')}
+            </button>
+            <button
+              className="action-button destructive"
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                setDialog(undefined)
+                void clear()
+              }}
+            >
+              {tr('清除', 'Clear')}
+            </button>
+          </div>
+        </SheetDialog>
+      )}
+      {dialog === 'save' && (
         <SheetDialog
           compact
           locked={disabled}
-          close={() => setExportOpen(false)}
+          close={() => setDialog(undefined)}
           title={
             <span className="drawer-title">
               <Download size={18} aria-hidden />
@@ -199,7 +252,7 @@ export function DataActions() {
                 className="action-button"
                 disabled={disabled && task !== 'save'}
                 onClick={() =>
-                  task === 'save' ? exporting.current?.abort() : setExportOpen(false)
+                  task === 'save' ? exporting.current?.abort() : setDialog(undefined)
                 }
               >
                 {task === 'save' ? tr('取消导出', 'Cancel export') : tr('取消', 'Cancel')}

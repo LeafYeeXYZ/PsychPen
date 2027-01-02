@@ -79,9 +79,23 @@ table.three-line-table {
   grid-area: actions;
   justify-self: end;
 }
-.data-clear:enabled {
-  color: light-dark(#b91c1c, #fca5a5);
-  border-color: currentColor;
+.data-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.625rem;
+  padding: 0.625rem 1rem;
+  min-width: 10rem;
+}
+.data-menu button:enabled:is(:hover, :focus-visible) {
+  background: var(--soft);
+}
+.data-menu button:disabled {
+  opacity: 0.5;
+}
+.data-menu .data-clear {
+  border-top: 1px solid var(--rule);
+  color: var(--danger);
 }
 .method-picker {
   grid-area: context;
@@ -453,20 +467,6 @@ table.three-line-table {
     grid-row: 1;
   }
 }
-@media (23.5rem <= width < 26.5rem) {
-  .site-header:has(.data-filter[data-filtered='true']) .data-actions svg {
-    display: none;
-  }
-}
-@media (43rem <= width < 48rem), (width < 23.5rem) {
-  .data-actions button {
-    width: 2.25rem;
-    padding: 0;
-  }
-  .data-action-label {
-    display: none;
-  }
-}
 @media (width < 43rem) {
   .method-picker {
     width: 100%;
@@ -478,9 +478,6 @@ table.three-line-table {
   }
   .method-list {
     max-height: calc(100dvh - 6.75rem);
-  }
-  .data-actions {
-    gap: 0.25rem;
   }
   .data-summary {
     min-width: 0;

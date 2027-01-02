@@ -31,6 +31,7 @@ interface DataState extends Snapshot {
   dataset: number
   revision: number
   setData: (source: Record<string, unknown>[] | ImportedSheet | null) => Promise<boolean>
+  applyCombination: (sheet: ImportedSheet, revision: number) => Promise<void>
   applyScale: (rule: ScaleRule | ScaleRule[], replace?: boolean) => Promise<void>
   applyRandom: (preview: RandomPreview) => Promise<void>
   convert: (shape: Shape) => Promise<void>
@@ -140,6 +141,22 @@ export const useData = create<DataState>()((set, get) => {
         { replace: true, base: null, isLargeData: large },
       )
       return true
+    },
+    async applyCombination({ rows, cols, fields, large }, revision) {
+      const { newStudy } = await loadRecipe()
+      const state = get()
+      if (!state.study || state.revision !== revision)
+        throw new Error(tx('数据已变更，请重新预览', 'The data changed. Refresh the preview.'))
+      // The old steps refer to the input rows. Keep calculated values and start a new recipe.
+      const { id, recipe } = state.study
+      const combined = newStudy(rows, cols, recipe.filter)
+      combined.recipe.seed = recipe.seed
+      return save(
+        rows,
+        cols,
+        { ...combined, id, revision: state.study.revision + 1, fields },
+        { base: null, isLargeData: large ?? state.isLargeData },
+      )
     },
     async applyScale(input, replace = false) {
       const [{ replaySteps, sourceRows }, { addScales, validateScoreNames }] = await Promise.all([

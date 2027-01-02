@@ -1,6 +1,6 @@
 import { ArrowUpRight, BookOpen, FolderOpen, LockKeyhole, Upload } from 'lucide-react'
 import { importFormats } from 'psychpen/sheet'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { version } from '../../../package.json'
 import { useData } from '../../hooks/useData'
@@ -12,11 +12,13 @@ import { loadRows } from '../../lib/sheet/load'
 import { Activity } from '../widgets/Activity'
 import { DatasetPicker } from './DatasetPicker'
 
+const CombineData = lazy(() => import('./CombineData'))
 const repo = 'https://github.com/LeafYeeXYZ/PsychPen'
 export function ImportData() {
   const tr = useText()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
+  const [batches, setBatches] = useState<File[]>()
   const temporary = useData((s) => s.temporary)
   const setData = useData((s) => s.setData)
   const disabled = useStates((s) => s.disabled)
@@ -31,6 +33,14 @@ export function ImportData() {
     },
     [],
   )
+  function importFiles(files: FileList | null) {
+    if (!files?.length || disabled || batches) return
+    if (files.length === 1) void load(files[0])
+    else {
+      setError('')
+      setBatches(Array.from(files))
+    }
+  }
   function datasetLabel(key: PublicDataset) {
     return tr(datasets[key].label, datasets[key].enLabel)
   }
@@ -87,8 +97,8 @@ export function ImportData() {
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
-        e.dataTransfer.dropEffect = disabled ? 'none' : 'copy'
-        setOver(!disabled)
+        e.dataTransfer.dropEffect = disabled || batches ? 'none' : 'copy'
+        setOver(!disabled && !batches)
       }}
       onDragLeave={(e) => {
         if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
@@ -98,11 +108,14 @@ export function ImportData() {
         e.preventDefault()
         setOver(false)
         if (disabled || !e.dataTransfer.types.includes('Files')) return
-        const files = e.dataTransfer.files
-        if (files.length === 1) void load(files[0])
-        else setError(tr('每次请选择一个文件', 'Choose one file at a time'))
+        importFiles(e.dataTransfer.files)
       }}
     >
+      {batches && (
+        <Suspense fallback={<Activity label={tr('正在读取文件', 'Reading files')} />}>
+          <CombineData kind="append" initial={batches} close={() => setBatches(undefined)} />
+        </Suspense>
+      )}
       <div className="landing-body">
         <h1>PsychPen</h1>
         <p className="tagline">
@@ -116,23 +129,23 @@ export function ImportData() {
             <input
               hidden
               type="file"
+              multiple
               ref={input}
               accept={importFormats.map((type) => '.' + type).join(',')}
               onChange={(e) => {
-                const file = e.target.files?.[0]
+                importFiles(e.target.files)
                 e.target.value = ''
-                if (file) void load(file)
               }}
             />
             <button
               className="paper-button primary"
-              disabled={disabled}
+              disabled={disabled || !!batches}
               onClick={() => input.current?.click()}
             >
               <FolderOpen size={18} />
               {tr('导入数据', 'Import data')}
             </button>
-            <DatasetPicker disabled={disabled} onSelect={(key) => void load(key)} />
+            <DatasetPicker disabled={disabled || !!batches} onSelect={(key) => void load(key)} />
             <a
               className="paper-button"
               href={tr('/docs/zh-CN/', '/docs/')}
@@ -162,7 +175,7 @@ export function ImportData() {
                 <Upload size={16} aria-hidden />
                 {over
                   ? tr('松开以导入文件', 'Drop to import')
-                  : tr('或将文件拖到这里', 'Or drop a file here')}
+                  : tr('或将一个或多个文件拖到这里', 'Or drag one or more files here')}
               </>
             )}
           </div>
