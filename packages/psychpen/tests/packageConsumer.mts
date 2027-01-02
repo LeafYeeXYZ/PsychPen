@@ -1,5 +1,12 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import {
+  correlationTable,
+  demographicDifferences,
+  dummyCode,
+  missingData,
+  outliers,
+  scaleScorer,
+  screenResponses,
   bootstrap,
   mean,
   type BootstrapResult,
@@ -369,3 +376,38 @@ export async function spreadsheets() {
   const model = cfa(survey.rows, { factors: measurement.factors, estimator: 'ML' })
   return [text.rows, book.rows, model.fit.converged]
 }
+
+const score = scaleScorer([
+  {
+    name: 'total',
+    items: ['a', 'b'],
+    reverse: ['b'],
+    lower: 1,
+    upper: 5,
+    aggregate: 'sum',
+    minimum: 2,
+    dimensions: [{ name: 'part', items: ['b'], aggregate: 'mean', minimum: 1 }],
+  },
+])({ a: 3, b: 2 })[0]
+export const questionnaire = [
+  score.score,
+  score.dimensions[0].score,
+  screenResponses([
+    [1, 2],
+    [1, 3],
+  ]).flagged,
+  missingData(
+    [
+      [1, 2],
+      [2, null],
+    ],
+    { mcar: false },
+  ).missing,
+  outliers([[1, 2, 3, 4, 30]]).flagged,
+  dummyCode(['a', 'b', 'c', null], 'b').columns.get('a'),
+  correlationTable([
+    [1, 2, 4],
+    [5, 4, 3],
+  ]).pairs[0].n,
+  demographicDifferences([['a', 'a', 'b', 'b']], [[2, 4, 6, 9]])[0].test?.kind,
+]
