@@ -160,7 +160,7 @@ body {
     min-inline-size: 3.5em;
     max-inline-size: clamp(5rem, 29vw, 12rem);
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     background: var(--paper);
   }
   .table-container[tabindex] tr > :first-child:not(:only-child) {

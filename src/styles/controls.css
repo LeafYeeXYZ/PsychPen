@@ -414,6 +414,14 @@
     flex-basis: 2.75rem;
   }
 }
+@container output (max-width: 22rem) {
+  .report-actions:has(.detail-download) {
+    gap: 0.2rem;
+  }
+  .report-actions:has(.detail-download) .action-button {
+    padding-inline: 0.25rem;
+  }
+}
 @media (max-width: 24rem) {
   .panel-options button {
     padding-inline: 0.6rem;

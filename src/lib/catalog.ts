@@ -10,6 +10,9 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   CROSS_TAB: '交叉表与 χ² 独立性检验',
   COCHRAN_Q: 'Cochran Q 检验',
   MCNEMAR: 'McNemar 配对检验',
+  SCREENING: '问卷有效性筛查',
+  MISSING_DATA: '缺失数据分析',
+  OUTLIERS: '异常值分析',
   SHAPIRO: 'Shapiro–Wilk 正态性检验',
   KOLMOGOROV_SMIRNOV_TEST: '单样本 KS 检验',
   KURTOSIS_SKEWNESS: '峰度和偏度检验',
@@ -294,6 +297,28 @@ export const catalog: Record<
     summary: '三次及以上配对测量',
     aliases: '多相关 非参数 重复测量',
     enSummary: 'Compare ranks across repeated measurements',
+  },
+  [labels.SCREENING]: {
+    title: 'Response screening',
+    group: '问卷研究',
+    summary: '标记作答模式、时长或注意力检测异常的记录',
+    aliases:
+      '问卷质量 无效问卷 连续相同 直线作答 个体内标准差 重复作答 longstring straightlining careless responses duplicates',
+    enSummary: 'Flag unusual responses, completion times and failed attention checks',
+  },
+  [labels.MISSING_DATA]: {
+    title: 'Missing data analysis',
+    group: '问卷研究',
+    summary: '按变量、被试和模式汇总缺失，检验完全随机缺失',
+    aliases: '缺失值 缺失率 缺失模式 Little MCAR missingness',
+    enSummary: 'Summarize missingness by variable, respondent and pattern and test for MCAR',
+  },
+  [labels.OUTLIERS]: {
+    title: 'Outlier analysis',
+    group: '问卷研究',
+    summary: '识别单变量和多变量异常值',
+    aliases: '离群值 极端值 Z 分数 四分位距 IQR MAD 马氏距离 Mahalanobis',
+    enSummary: 'Identify univariate and multivariate outliers',
   },
   [labels.SHAPIRO]: {
     title: 'Shapiro–Wilk test',

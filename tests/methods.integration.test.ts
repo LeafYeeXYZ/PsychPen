@@ -91,6 +91,9 @@ it('目录、稳定编号、操作说明和工具入口同步', () => {
 })
 
 const structured = new Set<string>([
+  labels.SCREENING,
+  labels.MISSING_DATA,
+  labels.OUTLIERS,
   labels.DESCRIPTION,
   labels.ONE_WAY_ANOVA,
   labels.PEARSON_CORRELATION_TEST,

@@ -17,6 +17,12 @@ export interface ResultTable {
   id: string
   title: string
   headers: string[]
+  /**
+   * Number of identifying columns to repeat when a wide table splits.
+   *
+   * 宽表分段时重复的标识列数。
+   */
+  repeat?: number
   rows: Cell[][]
   sample: string
   n?: number

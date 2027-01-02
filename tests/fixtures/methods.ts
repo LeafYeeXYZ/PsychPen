@@ -55,6 +55,14 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: { variable: 'Dx', kind: 'uniform' },
   },
+  [labels.OUTLIERS]: {
+    sample: 'NeuroCog',
+    parameters: { variables: ['Attention', 'Verbal', 'Visual'] },
+  },
+  [labels.MISSING_DATA]: {
+    sample: 'bfi',
+    parameters: { variables: ['A1', 'A2', 'A3', 'A4', 'A5'], mcar: true },
+  },
   [labels.BINOMIAL]: {
     sample: 'NeuroCog',
     parameters: { variable: 'Sex', event: 'Male', proportion: 0.6 },
@@ -295,6 +303,15 @@ export const methodCases = {
   [labels.ITEM_ANALYSIS]: {
     sample: 'small.msq',
     parameters: { variables: anxiety, lower: 0, upper: 3 },
+  },
+  [labels.SCREENING]: {
+    sample: 'small.msq',
+    parameters: {
+      variables: [...anxiety, ...calm],
+      minRun: 4,
+      maxSD: 0.25,
+      missingPercent: 20,
+    },
   },
   [labels.CORR_RELIABILITY]: {
     sample: 'VocabGrowth',

@@ -13,7 +13,7 @@ Add results from the [AI assistant](assistant.md) manually. Its interpretation s
 - **Word** keeps tables editable and embeds figures as PNG images.
 - **Markdown** embeds images as data URLs, which some platforms hide.
 
-Download individual factor scores and posterior probabilities from latent profile analysis separately from the current result.
+Download full response screening, missing data and outlier details separately from the current result, as well as individual factor scores and latent profile probabilities.
 
 ## Copy tables
 

@@ -13,6 +13,7 @@ import {
   numberLabel,
 } from '../plots/paper'
 import type { PublicationChart } from './linked'
+import { missingFigure } from './missingFigure'
 
 /**
  * Render saved and current reports from their original plot coordinates.
@@ -36,6 +37,7 @@ export function reportFigure(chart: PublicationChart) {
       0,
     )
   }
+  if (chart.missingMap) return missingFigure(chart, chart.missingMap)
   const { categories, series, x, y, title } = chart
   const p = new Paper(title)
   const roc = series[0]?.name === 'ROC' && !categories

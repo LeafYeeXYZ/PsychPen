@@ -11,6 +11,13 @@ export interface ReportChart {
   x: string
   y: string
   categories?: string[]
+  missingMap?: {
+    counts: number[]
+    rates: number[]
+    observed: string
+    missing: string
+    note: string
+  }
   series: {
     name: string
     data: number[] | [number, number][]

@@ -29,11 +29,32 @@ export const calculationCoverage = {
 export const methodCoverage: Record<Method, Coverage> = {
   DESCRIPTION: [['Describe', 'Extended'], 'describe', 'extendedDescriptives'],
   FREQUENCY: ['Frequency', 'frequencies', 'goodnessOfFit'],
+  OUTLIERS: [
+    {
+      reason:
+        'Constructed records give known tail probabilities, exact cutoff ties and singular covariance matrices.',
+    },
+    'outliers',
+  ],
+  MISSING_DATA: [
+    {
+      reason:
+        'Little’s test needs controlled patterns and a matched likelihood fit. Check against independent and R references with the same missing cells.',
+    },
+    'missingData',
+  ],
   BINOMIAL: ['Binomial', 'binomialTest'],
   TWO_PROPORTIONS: ['Proportions', 'twoProportionTest'],
   CROSS_TAB: ['Independence', 'chiSquare'],
   COCHRAN_Q: ['Cochran', 'cochranQ'],
   MCNEMAR: ['McNemar', 'mcnemar'],
+  SCREENING: [
+    {
+      reason:
+        'Known runs, repeated patterns and failed attention checks require constructed responses with prespecified keys and time limits.',
+    },
+    'screenResponses',
+  ],
   SHAPIRO: ['Shapiro', 'shapiroWilk'],
   KOLMOGOROV_SMIRNOV_TEST: ['Lilliefors', 'kolmogorovSmirnov'],
   KURTOSIS_SKEWNESS: ['Moments', 'skewnessTest', 'kurtosisTest'],

@@ -14,10 +14,11 @@ import { lazy, Suspense, use, useDeferredValue, useEffect, useState } from 'reac
 import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
-import { STATISTICS_SUB_PAGES_LABELS as methods, useNav, WorkspaceNav } from '../../hooks/useNav'
+import { useNav, WorkspaceNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
 import { downloadFile, downloadReport } from '../../lib/download'
+import type { Translate } from '../../lib/locale'
 import { menuName } from '../../lib/menu'
 import { sheetText } from '../../lib/publication/book'
 import { linkedPlot, coefficientChart } from '../../lib/publication/linked'
@@ -205,6 +206,35 @@ function PlotShortcut({ entry }: { entry: Entry }) {
   )
 }
 
+function detailDownload(method: Entry['method'] | undefined, tr: Translate) {
+  switch (method) {
+    case 'LATENT_PROFILE':
+      return [tr('下载后验概率', 'Download posterior probabilities')]
+    case 'EFA':
+      return [
+        tr('下载因子得分', 'Download factor scores'),
+        tr('PsychPen - 因子得分.csv', 'PsychPen-factor-scores.csv'),
+      ]
+    case 'SCREENING':
+      return [
+        tr('下载筛查明细', 'Download screening details'),
+        tr('PsychPen - 筛查明细.csv', 'PsychPen-screening.csv'),
+      ]
+    case 'MISSING_DATA':
+      return [
+        tr('下载缺失明细', 'Download missing data details'),
+        tr('PsychPen - 缺失明细.csv', 'PsychPen-missing-data.csv'),
+      ]
+    case 'OUTLIERS':
+      return [
+        tr('下载异常值明细', 'Download outlier details'),
+        tr('PsychPen - 异常值明细.csv', 'PsychPen-outliers.csv'),
+      ]
+    default:
+      return [tr('下载明细', 'Download details'), 'PsychPen.csv']
+  }
+}
+
 export function Report() {
   const tr = useText()
 
@@ -219,10 +249,8 @@ export function Report() {
     tables,
   } = useDeferredValue(useAnalysisState())
   const nav = use(WorkspaceNav)
-  const scores = nav.activeStatisticsViewSubPage === methods.EFA
-  const fileLabel = scores
-    ? tr('下载因子得分', 'Download factor scores')
-    : tr('下载后验概率', 'Download posterior probabilities')
+  const posterior = current?.method === 'LATENT_PROFILE'
+  const [fileLabel, fileName] = detailDownload(current?.method, tr)
   const busy = typeof notice === 'object'
   const { ref, expanded, toggle } = useResultView(
     busy,
@@ -282,18 +310,11 @@ export function Report() {
           {attachment && (
             <button
               type="button"
-              className="action-button"
-              aria-haspopup={scores ? undefined : 'dialog'}
+              className="action-button detail-download"
+              aria-haspopup={posterior ? 'dialog' : undefined}
               title={fileLabel}
               aria-label={fileLabel}
-              onClick={() =>
-                scores
-                  ? downloadFile(
-                      attachment,
-                      tr('PsychPen - 因子得分.csv', 'PsychPen-factor-scores.csv'),
-                    )
-                  : setAlign(true)
-              }
+              onClick={() => (posterior ? setAlign(true) : downloadFile(attachment, fileName))}
             >
               <FileSpreadsheet size={16} aria-hidden />
               <span>{fileLabel}</span>
@@ -305,7 +326,7 @@ export function Report() {
         </div>
       </div>
       <ReportNotice />
-      {attachment && !scores && align && (
+      {attachment && posterior && align && (
         <Suspense
           fallback={<Activity label={tr('正在准备后验表', 'Preparing posterior probabilities')} />}
         >

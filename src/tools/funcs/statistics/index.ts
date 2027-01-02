@@ -15,7 +15,10 @@ import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'
 import { clusterTools } from './cluster'
+import { missingDataTool } from './missingData'
+import { outliersTool } from './outliers'
 import { researchTools } from './research'
+import { screeningTool } from './screening'
 
 const alpha = z.number().gt(0).lt(1).describe('显著性水平，通常为 0.05')
 const tFields = {
@@ -46,6 +49,9 @@ function byColumn({ variables }: { variables: string[] }) {
 }
 
 export const analysisTools = [
+  screeningTool,
+  missingDataTool,
+  outliersTool,
   ...additionalTools,
   ...clusterTools,
   ...researchTools,

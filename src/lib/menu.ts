@@ -35,6 +35,7 @@ const pages = {
   正态分布动态演示: 'Normal distribution',
   T分布动态演示: 't distribution',
   统计量与P值相互转换: 'Statistics and p-values',
+  问卷研究: 'Questionnaire research',
   描述与频数: 'Descriptives',
   'Z 与方差检验': 'Z and variance tests',
   't 检验': 't-tests',

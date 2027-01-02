@@ -257,6 +257,30 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enShape: 'At least three measurements per person',
     guide: '按顺序选择同一批被试的至少三列测量，设置两两比较校正。',
   },
+  [labels.SCREENING]: {
+    ...catalog[labels.SCREENING],
+    shape: '按问卷顺序排列的数值题目，每人一行',
+    enShape: 'Numeric items in questionnaire order, one row per respondent',
+    guide: '按施测顺序选择原始题目，可另设时长和注意力检测题。标记仅供核查，保留所有记录。',
+    enGuide:
+      'Select the original items in order. Optionally specify duration and attention checks. Flags leave all records intact.',
+  },
+  [labels.MISSING_DATA]: {
+    ...catalog[labels.MISSING_DATA],
+    shape: '每人一行，Little 检验需数值变量',
+    enShape: 'One row per respondent, numeric variables for Little’s test',
+    guide: '选择要核查的变量。查看原始缺失分布时请先取消插值。',
+    enGuide:
+      'Select variables to check. Clear imputation first to inspect the original missing values.',
+  },
+  [labels.OUTLIERS]: {
+    ...catalog[labels.OUTLIERS],
+    shape: '一列或多列数值变量',
+    enShape: 'One or more numeric columns',
+    guide: '选择数值变量和判定标准。马氏距离按所选变量均有观测的记录计算。',
+    enGuide:
+      'Choose numeric variables and screening criteria. Mahalanobis distances use complete rows across the selected variables.',
+  },
   [labels.SHAPIRO]: {
     enGuide:
       'Select one or more numeric columns, or one with a group column. Use 3–5,000 valid values per test.',

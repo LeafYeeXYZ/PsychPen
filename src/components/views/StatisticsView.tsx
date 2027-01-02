@@ -38,6 +38,15 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   ),
   [STATISTICS_SUB_PAGES_LABELS.ANCOVA]: lazy(() => research().then((m) => ({ default: m.Ancova }))),
   [STATISTICS_SUB_PAGES_LABELS.MANOVA]: lazy(() => research().then((m) => ({ default: m.Manova }))),
+  [STATISTICS_SUB_PAGES_LABELS.SCREENING]: lazy(() =>
+    import('../statistics/Screening').then((m) => ({ default: m.Screening })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.MISSING_DATA]: lazy(() =>
+    import('../statistics/MissingData').then((m) => ({ default: m.MissingData })),
+  ),
+  [STATISTICS_SUB_PAGES_LABELS.OUTLIERS]: lazy(() =>
+    import('../statistics/Outliers').then((m) => ({ default: m.Outliers })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.SHAPIRO]: lazy(() =>
     research().then((m) => ({ default: m.Shapiro })),
   ),

@@ -26,7 +26,7 @@ function resultSection(entry: Entry | SavedCalculation): Section {
   const sharedN = 'method' in entry && tables.every((t) => t.n === tables[0].n)
   const repeats: number[] = []
   for (const t of tables) {
-    repeats.push(t.id === 'pairs' ? 2 : t.id === 'contrasts' ? 3 : 1)
+    repeats.push(t.repeat ?? (t.id === 'pairs' ? 2 : t.id === 'contrasts' ? 3 : 1))
     if (sharedN && t.n != null) notes.add(tx('N = {0}。{1}', 'N = {0}. {1}', t.n, t.sample))
     else if (t.sample) notes.add(t.sample)
     if (t.counts?.length && !t.headers.some((h) => h === '有效值数' || h === 'Valid n'))
