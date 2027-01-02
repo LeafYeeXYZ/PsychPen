@@ -8,6 +8,10 @@
 
 export {
   oneWayAnova,
+  oneWayContrasts,
+  type OneWayContrastOptions,
+  type OneWayContrastResult,
+  type OneWayContrastRow,
   welchAnova,
   repeatedMeasuresAnova,
   twoWayAnova,

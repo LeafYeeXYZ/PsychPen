@@ -19,6 +19,12 @@ export { factorial } from './core/anova/factorial.ts'
 export { manova as fitManova } from './core/anova/manova.ts'
 export { pairedDifference, sphericity } from './core/anova/repeated.ts'
 export { welchAnova } from './core/anova/welch.ts'
+export {
+  oneWayContrasts,
+  type OneWayContrastOptions,
+  type OneWayContrastResult,
+  type OneWayContrastRow,
+} from './core/anova/oneWayContrasts.ts'
 
 import { ancova as fitA } from './core/anova/ancova.ts'
 import { factorial } from './core/anova/factorial.ts'
