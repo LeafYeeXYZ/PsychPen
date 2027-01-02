@@ -28,6 +28,17 @@ export {
 
 export { bootstrap, type BootstrapOptions, type BootstrapResult } from './core/bootstrap.ts'
 export { uniqueVariables, encodeGroups, sortGroupLabels, type Observation } from './core/groups.ts'
+export {
+  aggregateTrials,
+  type TrialOutcome,
+  type TrialExclusion,
+  type TrialData,
+  type TrialMetric,
+  type TrialContrast,
+  type TrialOptions,
+  type TrialCell,
+  type TrialResult,
+} from './experiment.ts'
 export { kmeans1d } from './core/kmeans.ts'
 
 import { sum, mean, median, quantile, sortedCopy, skewness, kurtosis } from './core/base.ts'

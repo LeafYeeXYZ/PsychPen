@@ -69,6 +69,15 @@ export {
   type CorrelationTableResult,
 } from './correlation.ts'
 export {
+  aggregateTrials,
+  type TrialOutcome,
+  type TrialExclusion,
+  type TrialData,
+  type TrialMetric,
+  type TrialContrast,
+  type TrialOptions,
+  type TrialCell,
+  type TrialResult,
   samplingSimulation,
   type SamplingOptions,
   type SamplingPopulation,
