@@ -81,19 +81,19 @@ export function checkGroupCount(name: string, count: number, max?: number) {
  * 按数值排序时设为 `true`，按文本排序时设为 `false`。
  */
 export function sortGroupLabels(labels: Iterable<string>, numeric: boolean) {
-  return ordered(labels, numeric)
+  return ordered(Array.from(labels), numeric)
 }
 
 export function sortedLevels(labels: readonly Group[]) {
-  const levels = new Set(labels)
+  const levels = Array.from(new Set(labels))
   return ordered(
     levels,
-    labels.every((label) => typeof label === 'number'),
+    levels.every((label) => typeof label === 'number'),
   )
 }
 
-function ordered<T extends Group>(labels: Iterable<T>, numeric: boolean) {
-  return Array.from(labels).toSorted((a, b) =>
+function ordered<T extends Group>(labels: T[], numeric: boolean) {
+  return labels.toSorted((a, b) =>
     numeric
       ? Number(a) - Number(b)
       : (collator ??= new Intl.Collator('zh-CN', { numeric: true })).compare(String(a), String(b)),
