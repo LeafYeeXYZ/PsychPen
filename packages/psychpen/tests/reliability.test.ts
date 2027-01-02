@@ -1,4 +1,9 @@
-import { AlphaReliability, CorrReliability, HalfReliability } from 'psychpen/reliability'
+import {
+  AlphaReliability,
+  CorrReliability,
+  HalfReliability,
+  itemAnalysis,
+} from 'psychpen/reliability'
 import { expect, it } from 'vite-plus/test'
 
 it('按数值组序报告重测相关、决定系数及分半信度', () => {
@@ -33,4 +38,32 @@ it('数值退化时避免返回空结果、NaN 和无穷大', () => {
       ]),
   ).toThrow('总分')
   expect(() => new AlphaReliability([[], []], [])).toThrow('两个')
+})
+
+it('小数总分在高低分界并列时，区分度不随首行和计分单位变化', () => {
+  const columns = [
+    [1, 1.5, 2.1, 2.6, 4.2],
+    [1.2, 1.6, 2.2, 4.2, 2.6],
+  ]
+  for (const unit of [1, 2 ** -700, 2 ** 700]) {
+    for (let i = 0; i < 5; i++) {
+      const items = columns.map((col) =>
+        col
+          .slice(i)
+          .concat(col.slice(0, i))
+          .map((v) => v * unit),
+      )
+      for (const reverse of [[], [0, 1]]) {
+        const { details } = itemAnalysis(items, { lower: unit, upper: 5 * unit, reverse })
+        // The two tied cases contribute half each: (3.4 − 1) / 4 and (3.4 − 1.2) / 4.
+        expect(details[0].discrimination).toBeCloseTo(0.6, 14)
+        expect(details[1].discrimination).toBeCloseTo(0.55, 14)
+      }
+    }
+  }
+  const separate = itemAnalysis([columns[0], columns[1].with(4, 2.6 + 1e-11)], {
+    lower: 1,
+    upper: 5,
+  })
+  expect(separate.details[0].discrimination).toBeCloseTo(0.8, 14)
 })

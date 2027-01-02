@@ -202,20 +202,25 @@ export function itemAnalysis(
   const alpha = (k / (k - 1)) * (1 - sv / vt)
   const sorted = sortedCopy(total)
   const m = Math.max(1, Math.round(n * 0.27))
+  // Bound roundoff in shifted totals by both the score range and the centered item norm.
+  const magnitude = Math.min((span / unit / half) * k, Math.sqrt(sv) * Math.sqrt(2 * k * (n - 1)))
+  const tolerance = Number.EPSILON * (k + 1) * magnitude
   // Ties share the remaining tail weight equally, even when both tails have the same cutoff.
   function tailWeight(index: number, direction: number) {
     const cutoff = sorted[index]
     let first = index,
       last = index
-    while (sorted[first - 1] === cutoff) first--
-    while (sorted[last + 1] === cutoff) last++
+    while (cutoff - sorted[first - 1] <= tolerance) first--
+    while (sorted[last + 1] - cutoff <= tolerance) last++
     const beyond = direction < 0 ? first : n - 1 - last
     const fraction = (m - beyond) / (last - first + 1)
-    return (v: number) => (v === cutoff ? fraction : Number((v - cutoff) * direction > 0))
+    return (v: number) =>
+      Math.abs(v - cutoff) <= tolerance ? fraction : Number((v - cutoff) * direction > 0)
   }
   const low = tailWeight(m - 1, -1),
     high = tailWeight(n - m, 1)
-  const weights = total.map((v) => high(v) - low(v))
+  const weights = new Float64Array(n)
+  for (let i = 0; i < n; i++) weights[i] = high(total[i]) - low(total[i])
   const rest = new Float64Array(n)
   const details = working.map((col, i) => {
     let contrast = 0
