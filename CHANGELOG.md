@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.40.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.39.0...v3.40.0) - 2027-01-02
+
+### Changed
+
+- Binary logistic regression now uses the same default event in the library and the app. Text labels sort naturally, so G10 follows G2. To reproduce a previous fit, put the intended event second in `levels`.
+- Grouped mediation now resamples groups in sorted order and subtracts the later group from the earlier one. Reruns can change the sign of a contrast or its bootstrap interval.
+- Total ω requires at least three items and nonnegative model degrees of freedom. The app still reports α when it cannot estimate ω.
+
+### Added
+
+- Copy any statistical results table as displayed or at full precision. The app shows the default event and reference group for the complete cases used in the analysis.
+- Use `matchesMissingCode` from `psychpen/sheet` to apply the same missing-value rules as the app. A text ID such as `001` no longer matches the number `1`.
+
+### Fixed
+
+- Older tabs can no longer overwrite newer data or reports. Scoring revisions stop if they would assign saved results to different observations. Regenerate previously misassigned columns from the original data.
+- Exports retain columns left empty by filtering.
+- Constant paired differences and constant scale totals no longer produce spurious estimates. Tied item scores receive equal weight, and bootstrap intervals respect zero endpoints.
+- Standardization, latent profile analysis and Johnson–Neyman intervals are more stable under large offsets or changes of scale.
+- Improved statistics search, fixed a clipped mixed ANOVA control on narrow screens and corrected guide links.
+
 ## [3.39.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.38.0...v3.39.0) - 2027-01-02
 
 ### Added
