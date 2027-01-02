@@ -8,7 +8,7 @@ import { entryOf, type Completed } from '../lib/records/report'
 import { checkReverse } from '../lib/study/score'
 import { yieldToPaint } from '../lib/utils'
 import type { DataRow } from '../types'
-import { useAnalysisState } from './useAnalysisState'
+import { calculationOf, useAnalysisState } from './useAnalysisState'
 import { useData } from './useData'
 import { useNav, STATISTICS_SUB_PAGES_LABELS } from './useNav'
 
@@ -57,6 +57,7 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
       attachment: undefined,
       tables: undefined,
       entry: undefined,
+      calculation: undefined,
       notice,
     })
     const isCurrent = () => useAnalysisState.getState().notice === notice
@@ -82,7 +83,17 @@ export function useAnalysis<T extends object>(calculate: Calculate<T>) {
         nav.activeMainPage === '统计'
           ? analysisEntry({ ...output, method: nav.activeStatisticsViewSubPage, values })
           : undefined
-      useAnalysisState.setState({ ...output, entry, initialValues: values, notice: undefined })
+      const calculation =
+        nav.activeMainPage === '工具'
+          ? calculationOf(nav.activeToolsViewSubPage, output)
+          : undefined
+      useAnalysisState.setState({
+        ...output,
+        entry,
+        calculation,
+        initialValues: values,
+        notice: undefined,
+      })
     } catch (error) {
       if (isCurrent()) {
         const message = signal.aborted

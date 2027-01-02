@@ -43,7 +43,7 @@ interface Stored {
   filter_expression: string
   snapshot_version: number
   study: Study
-  report: Draft & { study: string; migrated?: boolean }
+  report: Draft & { study: string | null; migrated?: boolean }
   records: Entry[]
 }
 const keys: (keyof Stored)[] = [
@@ -83,7 +83,7 @@ export function reportStorageWarning() {
   )
 }
 
-export async function storeReport(study: string, draft: Draft) {
+export async function storeReport(study: string | null, draft: Draft) {
   await update<Stored['report']>('report', (stored) => {
     if (stored && stored.study !== study)
       throw new Error(tx('其他页面已替换数据', 'Data replaced in another tab'))
@@ -202,7 +202,10 @@ export async function restore(): Promise<Snapshot> {
     report: draft,
     records: entries,
   } = Object.fromEntries(keys.map((key, i) => [key, values[i]])) as Partial<Stored>
-  if (!data?.length) return empty
+  if (!data?.length) {
+    if (draft?.study !== null) return empty
+    return { ...empty, report: draft.report, reportDirty: draft.reportDirty }
+  }
   const cols = dataCols?.length
     ? dataCols
     : (await import('../calculates/pipeline')).prepareRows(data).cols

@@ -2,7 +2,7 @@
 
 ## Build a report
 
-Choose **Add to report** in **Statistics** or **Plots**. An analysis includes all its tables and figures in one item. Each standalone plot is a separate item. Use the report outline to reorder or remove items.
+Choose **Add to report** in **Statistics**, **Plots** or a supported [tool](tools.md). An analysis includes all its tables and figures in one item. Each standalone plot is a separate item. Use the report outline to reorder or remove items.
 
 **Each item keeps the values and figures from the original calculation.** After changing filters or variable settings, rerun the analysis and add the new result to keep both versions.
 
@@ -21,4 +21,4 @@ Descriptive statistics, Pearson correlation, linear regression and other support
 
 ## Local storage
 
-The browser stores the report with the dataset. Clearing or replacing the dataset also clears the report. PsychPen warns you about unexported changes. In a temporary session, export before refreshing or closing the page.
+The browser saves reports locally, even without a dataset. Importing, replacing or clearing data clears the current report. PsychPen warns you about unexported changes. In a temporary session, export before refreshing or closing the page.

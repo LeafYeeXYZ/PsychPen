@@ -83,14 +83,15 @@ export const useData = create<DataState>()((set, get) => {
   }
   function saveReport(report: ReportItem[], reportDirty = !!report.length) {
     const { study, temporary } = get()
-    if (!study || report.some((item) => item.study !== study.id))
+    const studyId = study?.id ?? null
+    if (report.some((item) => item.study !== studyId))
       throw new Error(
         tx('数据已更换，请重新生成结果', 'The dataset changed. Generate the result again.'),
       )
     const draft = { report, reportDirty }
     set({ ...draft, reportNotice: temporary ? reportStorageWarning() : undefined })
     if (!temporary)
-      void storeReport(study.id, draft).catch(() => {
+      void storeReport(studyId, draft).catch(() => {
         const state = get()
         if (state.report === report && state.reportDirty === reportDirty)
           set({ reportNotice: reportStorageWarning() })

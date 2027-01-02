@@ -127,8 +127,8 @@ export default function Builder({ close }: { close: () => void }) {
           <h2>{tr('报告还是空的', 'Your report is empty')}</h2>
           <p>
             {tr(
-              '在统计或绘图结果旁点击「加入报告」',
-              'Select “Add to report” beside a statistical result or plot.',
+              '在分析结果或图表旁点击「加入报告」',
+              'Select “Add to report” beside a result or plot.',
             )}
           </p>
         </div>
@@ -139,9 +139,9 @@ export default function Builder({ close }: { close: () => void }) {
               {report.map((item, index) => {
                 const title =
                   'method' in item ? menuName(methods[item.method], language) : item.title
-                const summary = ('method' in item ? recordColumns(item) : item.columns).join(
-                  tr('、', ', '),
-                )
+                const summary = (
+                  'method' in item ? recordColumns(item) : 'columns' in item ? item.columns : []
+                ).join(tr('、', ', '))
                 const sortable = !busy && report.length > 1
                 const up = tr('上移「{0}」', 'Move {0} up', title)
                 const down = tr('下移「{0}」', 'Move {0} down', title)

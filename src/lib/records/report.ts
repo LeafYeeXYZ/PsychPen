@@ -34,7 +34,12 @@ export type SavedPlot = {
   figure: Figure
 }
 
-export type ReportItem = Entry | SavedPlot
+export interface SavedCalculation extends Omit<AnalysisOutput, 'attachment'> {
+  id: string
+  study: string | null
+  title: string
+}
+export type ReportItem = Entry | SavedPlot | SavedCalculation
 
 export interface Completed extends AnalysisOutput {
   method: Method

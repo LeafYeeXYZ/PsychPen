@@ -209,7 +209,15 @@ export function Report() {
   const tr = useText()
 
   // Keep results visible until the next workspace is ready.
-  const { report, chart, attachment, notice, entry: current } = useDeferredValue(useAnalysisState())
+  const {
+    report,
+    chart,
+    attachment,
+    notice,
+    entry: current,
+    calculation,
+    tables,
+  } = useDeferredValue(useAnalysisState())
   const nav = use(WorkspaceNav)
   const scores = nav.activeStatisticsViewSubPage === methods.EFA
   const fileLabel = scores
@@ -221,6 +229,7 @@ export function Report() {
     Boolean(report || typeof notice === 'string'),
   )
   const statistics = nav.activeMainPage === '统计'
+  const item = statistics ? current : calculation
   const [align, setAlign] = useState(false)
   const [panel, setPanel] = useState<'report' | 'chart' | 'coefficients'>('report')
   const coefficients = coefficientChart(current?.tables)
@@ -233,75 +242,69 @@ export function Report() {
       data-expanded={expanded}
       aria-busy={busy}
     >
-      {(statistics || chart || report) && (
-        <div className="report-bar">
-          {!chart && !coefficients && (
-            <h2>
-              <FileText size={17} aria-hidden />
-              {statistics ? tr('统计结果', 'Results') : tr('计算结果', 'Result')}
-            </h2>
-          )}
-          {(chart || coefficients) && (
-            <div
-              className="panel-options"
-              role="group"
-              aria-label={tr('切换结果', 'Switch results')}
-            >
-              <button type="button" aria-pressed={!selected} onClick={() => setPanel('report')}>
-                <FileText size={15} aria-hidden />
-                {tr('统计结果', 'Results')}
-              </button>
-              {chart && (
-                <button
-                  type="button"
-                  aria-pressed={panel === 'chart'}
-                  onClick={() => setPanel('chart')}
-                >
-                  <ChartSpline size={15} aria-hidden />
-                  {chart.title}
-                </button>
-              )}
-              {coefficients && (
-                <button
-                  type="button"
-                  aria-pressed={panel === 'coefficients'}
-                  onClick={() => setPanel('coefficients')}
-                >
-                  <ChartNoAxesCombined size={15} aria-hidden />
-                  {coefficients.title}
-                </button>
-              )}
-            </div>
-          )}
-          <div className="report-actions">
-            {statistics && current && !busy && <PlotShortcut entry={current} />}
-            {attachment && (
+      <div className="report-bar">
+        {!chart && !coefficients && (
+          <h2>
+            <FileText size={17} aria-hidden />
+            {statistics ? tr('统计结果', 'Results') : tr('计算结果', 'Result')}
+          </h2>
+        )}
+        {(chart || coefficients) && (
+          <div className="panel-options" role="group" aria-label={tr('切换结果', 'Switch results')}>
+            <button type="button" aria-pressed={!selected} onClick={() => setPanel('report')}>
+              <FileText size={15} aria-hidden />
+              {tr('统计结果', 'Results')}
+            </button>
+            {chart && (
               <button
                 type="button"
-                className="action-button"
-                aria-haspopup={scores ? undefined : 'dialog'}
-                title={fileLabel}
-                aria-label={fileLabel}
-                onClick={() =>
-                  scores
-                    ? downloadFile(
-                        attachment,
-                        tr('PsychPen - 因子得分.csv', 'PsychPen-factor-scores.csv'),
-                      )
-                    : setAlign(true)
-                }
+                aria-pressed={panel === 'chart'}
+                onClick={() => setPanel('chart')}
               >
-                <FileSpreadsheet size={16} aria-hidden />
-                <span>{fileLabel}</span>
+                <ChartSpline size={15} aria-hidden />
+                {chart.title}
               </button>
             )}
-            {!!current?.tables?.length && !selected && <CopyTables tables={current.tables} />}
-            {statistics && <ReportButtons item={current} />}
-            {report && <ExpandResult expanded={expanded} toggle={toggle} />}
+            {coefficients && (
+              <button
+                type="button"
+                aria-pressed={panel === 'coefficients'}
+                onClick={() => setPanel('coefficients')}
+              >
+                <ChartNoAxesCombined size={15} aria-hidden />
+                {coefficients.title}
+              </button>
+            )}
           </div>
+        )}
+        <div className="report-actions">
+          {statistics && current && !busy && <PlotShortcut entry={current} />}
+          {attachment && (
+            <button
+              type="button"
+              className="action-button"
+              aria-haspopup={scores ? undefined : 'dialog'}
+              title={fileLabel}
+              aria-label={fileLabel}
+              onClick={() =>
+                scores
+                  ? downloadFile(
+                      attachment,
+                      tr('PsychPen - 因子得分.csv', 'PsychPen-factor-scores.csv'),
+                    )
+                  : setAlign(true)
+              }
+            >
+              <FileSpreadsheet size={16} aria-hidden />
+              <span>{fileLabel}</span>
+            </button>
+          )}
+          {!!tables?.length && !selected && <CopyTables tables={tables} />}
+          <ReportButtons item={item} />
+          {report && <ExpandResult expanded={expanded} toggle={toggle} />}
         </div>
-      )}
-      {statistics && <ReportNotice />}
+      </div>
+      <ReportNotice />
       {attachment && !scores && align && (
         <Suspense
           fallback={<Activity label={tr('正在准备后验表', 'Preparing posterior probabilities')} />}

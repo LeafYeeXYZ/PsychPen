@@ -3,7 +3,7 @@ import { STATISTICS_SUB_PAGES_LABELS as methods } from '../catalog'
 import { tx } from '../locale'
 import { menuName } from '../menu'
 import type { Figure } from '../plots/paper'
-import type { Entry, ReportItem } from '../records/report'
+import type { Entry, ReportItem, SavedCalculation } from '../records/report'
 import { coefficientChart, type PublicationChart } from './linked'
 import { display, type Cell, type ResultTable } from './table'
 
@@ -13,15 +13,17 @@ export type Section = { key: string; sourceId: string; caption: string; notes: s
   | { kind: 'plot'; figure: Figure }
 )
 
-function resultSection(entry: Entry): Section {
+function resultSection(entry: Entry | SavedCalculation): Section {
   const report = entry.report.trim()
   const heading = /^#{1,2} (.+)/.exec(report)
   const caption = heading
     ? heading[1].replace(/\\([\\|`*[\]<>~$&_])/g, '$1')
-    : menuName(methods[entry.method])
+    : 'method' in entry
+      ? menuName(methods[entry.method])
+      : entry.title
   const notes = new Set<string>()
   const tables = entry.tables ?? []
-  const sharedN = tables.every((t) => t.n === tables[0].n)
+  const sharedN = 'method' in entry && tables.every((t) => t.n === tables[0].n)
   const repeats: number[] = []
   for (const t of tables) {
     repeats.push(t.id === 'pairs' ? 2 : t.id === 'contrasts' ? 3 : 1)
