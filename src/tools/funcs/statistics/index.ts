@@ -16,6 +16,7 @@ import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'
 import { clusterTools } from './cluster'
 import { correlationTableTool } from './correlationTable'
+import { demographicsTool } from './demographics'
 import { missingDataTool } from './missingData'
 import { outliersTool } from './outliers'
 import { researchTools } from './research'
@@ -54,6 +55,7 @@ export const analysisTools = [
   missingDataTool,
   outliersTool,
   correlationTableTool,
+  demographicsTool,
   ...additionalTools,
   ...clusterTools,
   ...researchTools,

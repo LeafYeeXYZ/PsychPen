@@ -67,6 +67,11 @@ export const methodCoverage: Record<Method, Coverage> = {
   TWO_SAMPLE_T_TEST: ['Student', 'independentTTest'],
   PEER_SAMPLE_T_TEST: ['Paired', 'pairedTTest'],
   WELCH_T_TEST: ['Welch', 'welchTTest'],
+  // Public timings cover the component tests. Fixed batches check missingness and adjustment families.
+  DEMOGRAPHICS: [
+    ['Student', 'Welch', 'ANOVA', 'WelchANOVA', 'MannWhitney', 'Kruskal'],
+    'demographicDifferences',
+  ],
   // Prespecified weights, scores and control groups vary by design. Test contrasts against fixed references.
   ONE_WAY_ANOVA: ['ANOVA', 'oneWayAnova', 'oneWayContrasts'],
   WELCH_ANOVA: ['WelchANOVA', 'welchAnova'],

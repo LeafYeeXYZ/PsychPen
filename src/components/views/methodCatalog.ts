@@ -132,9 +132,14 @@ export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[
       return terms.every((term) => text.some((word) => word.includes(term)))
     }),
   )
-  const priority = (item: T) =>
-    terms.filter(
-      (term) => normalize(item).includes(term) || normalize(menuName(item, 'en')).includes(term),
-    ).length
+  const priority = (item: T) => {
+    const title = menuName(item, 'en')
+    const words = title.split(/\s+/).map(normalize)
+    // Prefer names like Phi over incidental substrings in “demographic”.
+    return terms.reduce((score, term) => {
+      if (words.includes(term) || normalize(item) === term) return score + 2
+      return score + Number(normalize(item).includes(term) || normalize(title).includes(term))
+    }, 0)
+  }
   return results.toSorted((a, b) => priority(b) - priority(a))
 }

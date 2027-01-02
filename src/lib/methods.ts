@@ -289,6 +289,14 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enGuide:
       'Select variables in table order, then choose a correlation method, missing data rule and diagonal. Use consistently keyed items for reliability.',
   },
+  [labels.DEMOGRAPHICS]: {
+    ...catalog[labels.DEMOGRAPHICS],
+    shape: '一个或多个分组变量和数值因变量',
+    enShape: 'One or more grouping variables and numeric outcomes',
+    guide: '选择分组变量和因变量。每个组合单独检验，可对多组结果做两两比较。',
+    enGuide:
+      'Select grouping variables and outcomes. Each combination is tested separately. Pairwise comparisons are available for more than two groups.',
+  },
   [labels.SHAPIRO]: {
     enGuide:
       'Select one or more numeric columns, or one with a group column. Use 3–5,000 valid values per test.',

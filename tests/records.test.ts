@@ -46,6 +46,7 @@ const examples: Record<MethodId, object> = {
   MISSING_DATA: { ...pair, mcar: false },
   OUTLIERS: pair,
   CORRELATION_TABLE: { ...pair, method: 'spearman', missing: 'pairwise', diagonal: 'blank' },
+  DEMOGRAPHICS: { groups: ['g', 't'], outcomes: ['x', 'y'], postHoc: true },
   SHAPIRO: pair,
   PARTIAL_CORRELATION: { ...pair, controls: ['w'] },
   CORRELATION_DIFFERENCE: { x: 'x', y: 'y', group: 'g' },

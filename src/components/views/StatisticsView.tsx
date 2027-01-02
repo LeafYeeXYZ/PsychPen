@@ -50,6 +50,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.CORRELATION_TABLE]: lazy(() =>
     import('../statistics/CorrelationTable').then((m) => ({ default: m.CorrelationTable })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.DEMOGRAPHICS]: lazy(() =>
+    import('../statistics/Demographics').then((m) => ({ default: m.Demographics })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.SHAPIRO]: lazy(() =>
     research().then((m) => ({ default: m.Shapiro })),
   ),

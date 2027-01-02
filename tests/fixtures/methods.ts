@@ -115,6 +115,16 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: between,
   },
+  [labels.DEMOGRAPHICS]: {
+    sample: 'NeuroCog',
+    parameters: {
+      groups: ['Sex', 'Dx'],
+      outcomes: ['Memory', 'Attention'],
+      method: 'welch',
+      postHoc: true,
+      correction: 'holm',
+    },
+  },
   [labels.ONE_WAY_ANOVA]: {
     sample: 'NeuroCog',
     parameters: { ...groups, method: ['Tukey'], contrast: 'dunnett', control: 'Control' },

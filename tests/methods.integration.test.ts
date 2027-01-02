@@ -95,6 +95,7 @@ const structured = new Set<string>([
   labels.MISSING_DATA,
   labels.OUTLIERS,
   labels.CORRELATION_TABLE,
+  labels.DEMOGRAPHICS,
   labels.DESCRIPTION,
   labels.ONE_WAY_ANOVA,
   labels.PEARSON_CORRELATION_TEST,
