@@ -2,9 +2,10 @@ import { useAnalysisState } from '../hooks/useAnalysisState'
 import { useData } from '../hooks/useData'
 import { useNav } from '../hooks/useNav'
 import { usePlotRequest } from '../hooks/usePlotRequest'
-import { downloadFile, downloadReport } from '../lib/download'
+import { downloadFile } from '../lib/download'
 import { tx } from '../lib/locale'
 import { menuName } from '../lib/menu'
+import { downloadReport } from '../lib/publication/export'
 import { datasets } from '../lib/sheet/datasets'
 import { loadRows, downloadSheet } from '../lib/sheet/load'
 import { Funcs } from './enum'
@@ -51,6 +52,8 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
     const { target, format } = exportResult.schema.parse(raw)
     const nav = useNav.getState()
     if (target === 'plot') {
+      if (format === 'md' || format === 'docx')
+        throw new Error(tx('图表支持 PNG 或 SVG。', 'Choose PNG or SVG for a plot.'))
       const current = usePlotRequest.getState().current
       if (!current || nav.activeMainPage !== '绘图')
         throw new Error(tx('请先生成图表', 'Create a plot first.'))
@@ -71,10 +74,8 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
         },
       }
     }
-    if (format)
-      throw new Error(
-        tx('只有图片可以指定导出格式。', 'Specify an image format only when saving a plot.'),
-      )
+    if (format && format !== 'md' && format !== 'docx')
+      throw new Error(tx('结果支持 Markdown 或 Word。', 'Choose Markdown or Word for a result.'))
     const current = useAnalysisState.getState()
     if (!current.report || (nav.activeMainPage !== '统计' && nav.activeMainPage !== '工具'))
       throw new Error(tx('请先生成统计结果', 'Run an analysis first.'))
@@ -83,15 +84,15 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
     )
     return {
       summary: tx(
-        '将当前「{0}」报告保存为 Markdown 文件。',
-        'Save the “{0}” report as Markdown.',
+        '将当前「{0}」结果保存为 {1} 文件。',
+        'Save the current “{0}” result as {1}.',
         name,
+        format === 'docx' ? 'Word' : 'Markdown',
       ),
       run() {
         if (useAnalysisState.getState() !== current)
           throw new Error(tx('报告已变更，请重试', 'The report changed. Try again.'))
-        downloadReport(name, current.report)
-        return Promise.resolve()
+        return downloadReport(name, current, format ?? 'md', signal)
       },
     }
   }

@@ -739,6 +739,16 @@ describe('助手与软件集成', () => {
     const download = await run(Funcs.EXPORT_RESULT, { target: 'report' })
     expect(download.display.kind).toBe('declined')
     expect(confirm.mock.calls[0][0].summary).toContain('效应量计算器')
+    expect(confirm.mock.calls[0][0].summary).toContain('Markdown')
+    await run(Funcs.EXPORT_RESULT, { target: 'report', format: 'docx' })
+    expect(confirm.mock.calls[1][0].summary).toContain('Word')
+    await expect(run(Funcs.EXPORT_RESULT, { target: 'report', format: 'svg' })).rejects.toThrow(
+      'Markdown',
+    )
+    await expect(run(Funcs.EXPORT_RESULT, { target: 'plot', format: 'docx' })).rejects.toThrow(
+      'PNG',
+    )
+    expect(confirm).toHaveBeenCalledTimes(2)
     expect(useData.getState().data).toBeNull()
   })
   it('有无数据的首轮请求共用前缀，同一工作区连续提问不重复附加摘要', async () => {

@@ -9,10 +9,3 @@ export function downloadFile(blob: Blob, filename: string) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 }
-
-export function downloadReport(method: string, report: string) {
-  downloadFile(
-    new Blob([report], { type: 'text/markdown;charset=utf-8' }),
-    'PsychPen - ' + method + '.md',
-  )
-}

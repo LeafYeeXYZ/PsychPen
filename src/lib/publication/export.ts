@@ -1,19 +1,21 @@
+import type { AnalysisOutput } from '../calculates/analysisResult'
 import { runWorker } from '../calculates/task'
 import { downloadFile } from '../download'
 import { tx, getLanguage } from '../locale'
-import { bookMarkdown, reportTitle, type Section } from './book'
+import type { Entry, SavedCalculation } from '../records/report'
+import { bookMarkdown, reportTitle, sections, type Section } from './book'
 import { sectionData, type Content } from './content'
 
 export async function generateBook(
   content: Section[],
   kind: 'docx' | 'md',
   signal: AbortSignal,
-  show: (s: string) => void,
+  show?: (s: string) => void,
 ) {
   signal.throwIfAborted()
   if (!content.length)
     throw new Error(tx('请先加入统计结果或图表', 'Add a result or figure first.'))
-  const sections: Content[] = []
+  const wordSections: Content[] = []
   const transfers: ArrayBuffer[] = []
   const images = new Map<string, string>()
   let budget = 32 * 1024 * 1024
@@ -22,7 +24,7 @@ export async function generateBook(
   for (const s of content) {
     let png: Uint8Array | undefined
     if (s.kind !== 'markdown') {
-      show(tx('正在绘制插图 {0} / {1}', 'Drawing figure {0} of {1}', ++index, count))
+      show?.(tx('正在绘制插图 {0} / {1}', 'Drawing figure {0} of {1}', ++index, count))
       const { printChart, markdownImage } = await import('./capture')
       signal.throwIfAborted()
       const image = await printChart(s.kind === 'plot' ? s.figure : s.chart, signal)
@@ -42,24 +44,48 @@ export async function generateBook(
       await new Promise((resolve) => setTimeout(resolve, 0))
       signal.throwIfAborted()
     }
-    if (kind === 'docx') sections.push(sectionData(s, png))
+    if (kind === 'docx') wordSections.push(sectionData(s, png))
   }
   if (kind === 'md')
     return new Blob([bookMarkdown(content, images)], {
       type: 'text/markdown;charset=utf-8',
     })
-  show(tx('正在生成 Word 文件', 'Creating Word document'))
+  show?.(tx('正在生成 Word 文件', 'Creating Word document'))
   return runWorker<Blob>(
     () =>
       new Worker(new URL('./word.worker.ts', import.meta.url), {
         type: 'module',
         name: 'psychpen-' + getLanguage(),
       }),
-    sections,
+    wordSections,
     signal,
     transfers,
   )
 }
-export function saveBook(file: Blob, ext: 'docx' | 'md') {
-  downloadFile(file, 'PsychPen - ' + reportTitle() + '.' + ext)
+export function saveBook(file: Blob, ext: 'docx' | 'md', title = reportTitle()) {
+  downloadFile(file, 'PsychPen - ' + title + '.' + ext)
+}
+
+export async function downloadReport(
+  title: string,
+  current: AnalysisOutput & { entry?: Entry; calculation?: SavedCalculation },
+  format: 'md' | 'docx',
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted()
+  const { report, tables, chart } = current
+  if (format === 'md')
+    return saveBook(new Blob([report], { type: 'text/markdown;charset=utf-8' }), format, title)
+  const item = current.entry ??
+    current.calculation ?? {
+      id: 'current',
+      study: null,
+      title,
+      report,
+      tables,
+      chart,
+    }
+  const file = await generateBook(sections([item]), format, signal)
+  signal.throwIfAborted()
+  saveBook(file, format, title)
 }

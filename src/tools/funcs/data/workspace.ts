@@ -21,9 +21,9 @@ export const getCurrentPlot = defineTool(
 export const exportResult = defineTool(
   Funcs.EXPORT_RESULT,
   '下载当前结果',
-  '确认后下载当前报告（report，Markdown）或图表（plot，默认 PNG 300 dpi）。仅图表可指定 format。',
+  '确认后下载当前结果（report，默认 md，可选 docx）或图表（plot，默认 png300，可选 png600、svg）。',
   z.strictObject({
     target: z.enum(['report', 'plot']),
-    format: z.enum(['png300', 'png600', 'svg']).optional(),
+    format: z.enum(['md', 'docx', 'png300', 'png600', 'svg']).optional(),
   }),
 )

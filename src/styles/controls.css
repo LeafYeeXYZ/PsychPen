@@ -193,7 +193,8 @@
   padding-inline: 0.375rem;
 }
 .form-actions .action-button.icon-only {
-  flex: 0 0 2.5rem;
+  flex: none;
+  width: 2.5rem;
 }
 .action-button:not(:disabled):hover,
 .panel-options button:hover {
@@ -416,7 +417,7 @@
     min-height: 2.75rem;
   }
   .form-actions .action-button.icon-only {
-    flex-basis: 2.75rem;
+    width: 2.75rem;
   }
 }
 @container output (max-width: 24rem) {

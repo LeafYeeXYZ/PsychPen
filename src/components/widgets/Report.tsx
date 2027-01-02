@@ -10,7 +10,18 @@ import {
   FileText,
   Table2,
 } from 'lucide-react'
-import { lazy, Suspense, use, useDeferredValue, useEffect, useState, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  use,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useData } from '../../hooks/useData'
@@ -19,15 +30,17 @@ import { useNav, WorkspaceNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
 import type { DerivedColumn } from '../../lib/calculates/analysisResult'
-import { downloadFile, downloadReport } from '../../lib/download'
+import { downloadFile } from '../../lib/download'
 import type { Translate } from '../../lib/locale'
 import { menuName } from '../../lib/menu'
 import { sheetText } from '../../lib/publication/book'
+import { downloadReport } from '../../lib/publication/export'
 import { linkedPlot, coefficientChart } from '../../lib/publication/linked'
 import type { ResultTable } from '../../lib/publication/table'
 import { isCurrent, type Entry } from '../../lib/records/report'
 import { notify } from '../controls/notify'
 import { Popover } from '../controls/Overlays'
+import { usePopup } from '../controls/usePopup'
 import { Activity, ResultHint } from './Activity'
 import { ExpandResult } from './ExpandResult'
 import { ReportButtons, ReportNotice } from './ReportButtons'
@@ -36,13 +49,92 @@ import { Result } from './Result'
 const Posterior = lazy(() => import('../study/Posterior').then((m) => ({ default: m.Posterior })))
 const ChartPanel = lazy(() => import('./ReportChart').then((m) => ({ default: m.ChartPanel })))
 
-export function ReportActions({ onCancel }: { onCancel?: () => void }) {
+function DownloadResult() {
   const tr = useText()
-
-  const report = useDeferredValue(useAnalysisState((s) => s.report))
   const nav = use(WorkspaceNav)
   const method =
     nav.activeMainPage === '工具' ? nav.activeToolsViewSubPage : nav.activeStatisticsViewSubPage
+  const current = useDeferredValue(useAnalysisState())
+  const label = tr('下载结果', 'Download results')
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const [task, setTask] = useState<AbortController>()
+  useEffect(() => () => task?.abort(), [task])
+  const { anchor, panel } = usePopup(open, () => {
+    if (document.getElementById(id)?.contains(document.activeElement)) trigger.current?.focus()
+    setOpen(false)
+  })
+  useLayoutEffect(() => {
+    if (open) panel.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [open, panel])
+  if (open && !current.report) setOpen(false)
+  async function download(format: 'md' | 'docx') {
+    trigger.current?.focus()
+    setOpen(false)
+    const controller = new AbortController()
+    setTask(controller)
+    const done =
+      format === 'docx' && notify.loading(tr('正在生成 Word 文件', 'Creating Word document'))
+    try {
+      await downloadReport(menuName(method), current, format, controller.signal)
+    } catch (error) {
+      if (!controller.signal.aborted)
+        notify.error(error instanceof Error ? error.message : tr('导出失败', 'Export failed'))
+    } finally {
+      if (done) done()
+      setTask(undefined)
+    }
+  }
+  return (
+    <div className="popover-host" ref={anchor}>
+      <button
+        ref={trigger}
+        type="button"
+        className="action-button icon-only"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        disabled={!current.report || !!task}
+        onClick={() => setOpen(!open)}
+      >
+        <Download size={16} aria-hidden />
+      </button>
+      {open && (
+        <div
+          ref={panel}
+          id={id}
+          popover="manual"
+          className="control-popup data-menu"
+          role="group"
+          aria-label={label}
+        >
+          {(['md', 'docx'] as const).map((format) => (
+            <button
+              key={format}
+              type="button"
+              onClick={() => void download(format)}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+                event.preventDefault()
+                panel.current?.querySelector<HTMLButtonElement>('button:not(:focus)')?.focus()
+              }}
+            >
+              {format === 'md'
+                ? tr('导出 Markdown', 'Export Markdown')
+                : tr('导出 Word', 'Export Word')}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ReportActions({ onCancel }: { onCancel?: () => void }) {
+  const tr = useText()
+  const report = useDeferredValue(useAnalysisState((s) => s.report))
   async function copy() {
     try {
       await navigator.clipboard.writeText(report)
@@ -50,8 +142,8 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
     } catch {
       notify.error(
         tr(
-          '无法访问剪贴板，请允许复制或下载 Markdown 文件',
-          'Allow clipboard access or download Markdown.',
+          '无法访问剪贴板，请允许复制或下载结果',
+          'Allow clipboard access or download the results.',
         ),
       )
     }
@@ -85,16 +177,7 @@ export function ReportActions({ onCancel }: { onCancel?: () => void }) {
         <Copy size={16} aria-hidden />
         {tr('复制结果', 'Copy results')}
       </button>
-      <button
-        type="button"
-        className="action-button icon-only"
-        aria-label={tr('下载 Markdown 结果', 'Download Markdown')}
-        title={tr('下载 Markdown 结果', 'Download Markdown')}
-        disabled={!report}
-        onClick={() => downloadReport(menuName(method), report)}
-      >
-        <Download size={16} aria-hidden />
-      </button>
+      <DownloadResult />
     </div>
   )
 }

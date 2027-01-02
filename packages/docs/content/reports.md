@@ -10,8 +10,10 @@ Add results from the [AI assistant](assistant.md) manually. Its interpretation s
 
 ## Export a report
 
+For one analysis or calculation, choose **Download results** next to **Copy results**. For several items, export from **Statistical report**.
+
 - **Word** keeps tables editable and embeds figures as PNG images.
-- **Markdown** embeds images as data URLs, which some platforms hide.
+- **Markdown** saves the text and tables of a single result. A report also embeds figures as data URLs, which some platforms hide.
 
 Download full response screening, missing data and outlier details separately from the current result, as well as individual factor scores and latent profile probabilities.
 
