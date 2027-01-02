@@ -1,18 +1,29 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { rankReport } from '../src/lib/calculates/rankReports'
+import { sheetText } from '../src/lib/publication/book'
 import { rankData } from './fixtures/rankData'
 
 const signal = new AbortController().signal
 describe('秩检验与 R stats 对照', () => {
   it('独立秩和、配对符号秩处理并列组和零差记录', async () => {
-    const independent = await rankReport(rankData, { value: 'x', group: 'g' }, 'mann', signal)
+    const { report: independent } = await rankReport(
+      rankData,
+      { value: 'x', group: 'g' },
+      'mann',
+      signal,
+    )
     expect(independent).toContain('| A | B | <i>9.000</i> | <i>.175</i>')
-    const paired = await rankReport(rankData, { variables: ['a', 'b'] }, 'wilcoxon', signal)
+    const { report: paired } = await rankReport(
+      rankData,
+      { variables: ['a', 'b'] },
+      'wilcoxon',
+      signal,
+    )
     expect(paired).toContain('21.000')
     expect(paired).toContain('.031*')
     expect(paired).toContain('| 6 | 6 | 精确 |')
-    const oneSide = await rankReport(
+    const { report: oneSide } = await rankReport(
       rankData,
       { variables: ['a', 'b'], alternative: 'greater' },
       'wilcoxon',
@@ -29,9 +40,9 @@ describe('秩检验与 R stats 对照', () => {
     ).rejects.toThrow('均为零')
   })
   it('多组秩检验按完整样本计算，Holm 校正后的 p 与 R 一致', async () => {
-    const k = await rankReport(rankData, { value: 'x', group: 'g3' }, 'kruskal', signal)
+    const { report: k } = await rankReport(rankData, { value: 'x', group: 'g3' }, 'kruskal', signal)
     expect(k).toContain('H(2) = <i>.507</i>')
-    const f = await rankReport(
+    const { report: f, tables } = await rankReport(
       [...rankData, { a: 0, b: 0 }],
       { variables: ['a', 'b', 'c'] },
       'friedman',
@@ -40,6 +51,8 @@ describe('秩检验与 R stats 对照', () => {
     expect(f).toContain('因缺失排除 1 条')
     expect(f).toContain('5.688')
     expect(f).toContain('| <i>.031*</i> | <i>.094</i>')
+    expect(sheetText(tables[0], true)).toContain('a\t12\t2.5\t1\t4\t' + 29 / 12)
+    expect(sheetText(tables[1], true)).toContain('a\tb\t21\t0.03125\t0.09375\t1\t6\t6')
   })
 })
 
@@ -48,7 +61,7 @@ describe('总体检验与多重校正', () => {
   const variables = ['a', 'b', 'c']
   it('Friedman 报告 Kendall’s W，不能检验的配对计入预设比较数', async () => {
     for (const correction of ['holm', 'bonferroni', 'BH'] as const) {
-      const report = await rankReport(data, { variables, correction }, 'friedman', signal)
+      const { report } = await rankReport(data, { variables, correction }, 'friedman', signal)
       expect(report).toContain('Kendall’s W = <i>1.000</i>')
       expect(report).toContain('| a | b | — | — | — | — | 6 | 0 | — |')
       expect(report).toContain(correction === 'BH' ? '| <i>.047*</i> |' : '| <i>.094</i> |')
@@ -59,7 +72,7 @@ describe('总体检验与多重校正', () => {
     const rows = [10, 2, 3].flatMap((g) =>
       Array.from({ length: 3 }, () => ({ x: g === 10 ? 2 : 1, g })),
     )
-    const report = await rankReport(
+    const { report } = await rankReport(
       [...rows, { g: 3 }, { x: 0 }],
       { value: 'x', group: 'g' },
       'kruskal',

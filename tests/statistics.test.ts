@@ -23,7 +23,7 @@ const x = [1, 3, 4, 7, 8, 11, 13, 16]
 const y = [2, 2, 5, 9, 5, 14, 10, 17]
 it('报告中明确标注配对方向与单侧区间', () => {
   const rows = x.map((a, i) => ({ a, b: y[i] }))
-  const report = tTestReport(rows, {
+  const { report } = tTestReport(rows, {
     kind: 'paired',
     variable1: 'a',
     variable2: 'b',

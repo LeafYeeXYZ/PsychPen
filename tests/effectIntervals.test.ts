@@ -29,10 +29,16 @@ const limits = (report: string) =>
 // Displayed limits were checked by inverting R pt or pf at both tail levels.
 it('uses the signed departure from the null, retaining a two-sided effect interval for one-sided t tests', () => {
   const options = { alpha: 0.05, alternative: 'less', expect: 1 } as const
-  const one = tTestReport(rows, { ...options, kind: 'one', variable: 'x', expect: 7, alpha: 0.1 })
+  const { report: one } = tTestReport(rows, {
+    ...options,
+    kind: 'one',
+    variable: 'x',
+    expect: 7,
+    alpha: 0.1,
+  })
   expect(one).toContain('d 90% CI')
   expect(one).toContain('[<i>-.423</i>, <i>.749</i>]')
-  const paired = tTestReport([...rows, { x: 100 }], {
+  const { report: paired } = tTestReport([...rows, { x: 100 }], {
     ...options,
     kind: 'paired',
     variable1: 'x',
@@ -42,9 +48,9 @@ it('uses the signed departure from the null, retaining a two-sided effect interv
   expect(paired).toContain('配对差值的标准差')
   expect(paired).toContain('[<i>-1.228</i>, <i>.251</i>]')
   const groups = { ...options, dataVar: 'x', groupVar: 'pair', expect: -1 }
-  const independent = tTestReport(rows, { ...groups, kind: 'independent' })
+  const { report: independent } = tTestReport(rows, { ...groups, kind: 'independent' })
   expect(independent).toContain('[<i>-4.226</i>, <i>-.365</i>]')
-  const welch = tTestReport(rows, { ...groups, kind: 'welch' })
+  const { report: welch } = tTestReport(rows, { ...groups, kind: 'welch' })
   expect(welch).not.toContain('d 95% CI')
   expect(welch).toContain('合并标准差')
   expect(welch).toContain('(−∞,')
@@ -74,13 +80,13 @@ it('reports fixed-design η² and f without applying their intervals to repeated
 })
 
 it('uses the complete-case count for partial η² and leaves follow-up p adjustments intact', async () => {
-  const ancova = await ancovaReport(
+  const { report: ancova } = await ancovaReport(
     [...rows, { x: 15, group: 1 }],
     { group: 'group', value: 'x', controls: ['z'], correction: 'holm' },
     signal,
   )
   expect(reportTables(ancova)[0].rows[0].at(-1)).toBe('[<i>.000</i>, <i>.919</i>]')
-  const manova = await manovaReport(
+  const { report: manova } = await manovaReport(
     rows,
     { group: 'group', variables: ['x', 'y'], controls: ['z'] },
     signal,

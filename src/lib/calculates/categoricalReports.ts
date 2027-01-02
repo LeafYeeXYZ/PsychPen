@@ -11,7 +11,8 @@ import type { Alternative } from 'psychpen/tests'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { interval, probability, sampleSize, stat, table } from './analysisResult'
+import * as pub from '../publication/table'
+import { interval, probability, sampleSize, stat } from './analysisResult'
 import {
   completeRows,
   encodeGroups,
@@ -51,6 +52,8 @@ function observations(rows: DataRow[], groups: string[], count?: string) {
 type ExactOptions = { alternative?: Alternative; alpha?: number }
 
 function exactTable(
+  table: ReturnType<typeof pub.createTables>['table'],
+  title: string,
   result: BinomialTestResult,
   nullValue: number,
   alternative: Alternative,
@@ -58,6 +61,7 @@ function exactTable(
 ) {
   const direction = { 'two.sided': '≠', less: '＜', greater: '＞' }[alternative]
   return table(
+    title,
     [
       'n',
       tx('观测比例', 'Observed proportion'),
@@ -68,10 +72,10 @@ function exactTable(
     [
       [
         result.n,
-        stat(result.proportion),
+        pub.value(result.proportion),
         'π ' + direction + ' ' + nullValue,
-        probability(result.p),
-        interval(...result.ci),
+        pub.probability(result.p),
+        pub.bounds(...result.ci),
       ],
     ],
   )
@@ -102,8 +106,10 @@ export function binomialReport(
     )
   const successes = counts.get(event) ?? 0
   const result = binomialTest(successes, n, proportion, alternative, alpha)
-  return [
-    tx('## 精确二项检验', '## Exact binomial test'),
+  const { table, tables } = pub.createTables()
+  const title = tx('精确二项检验', 'Exact binomial test')
+  const report = [
+    '## ' + title,
     tx(
       '“{0}”中，{1} 次观测有 {2} 次为“{3}”，占 {4}%。',
       'For “{0}”, {2} of {1} observations were “{3}” ({4}%).',
@@ -113,9 +119,10 @@ export function binomialReport(
       reportLabel(event),
       (result.proportion * 100).toFixed(2),
     ),
-    exactTable(result, proportion, alternative, alpha),
+    exactTable(table, title, result, proportion, alternative, alpha),
     description.trimEnd(),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export function signReport(
@@ -132,8 +139,10 @@ export function signReport(
   uniqueVariables(variables)
   const [x, y] = numericColumns(rows, variables)
   const { positive, negative, ties, test } = signTest(x, y ?? expect, alternative, alpha)
-  return [
-    tx('## 符号检验', '## Sign test'),
+  const { table, tables } = pub.createTables()
+  const title = tx('符号检验', 'Sign test')
+  const report = [
+    '## ' + title,
     tx(
       '“{0}”高于{1}的有 {2} 条，低于的有 {3} 条，相等的有 {4} 条。',
       '“{0}” was higher than {1} in {2} cases, lower in {3} and equal in {4}.',
@@ -145,7 +154,7 @@ export function signReport(
     ),
     ...(test
       ? [
-          exactTable(test, 0.5, alternative, alpha),
+          exactTable(table, title, test, 0.5, alternative, alpha),
           tx(
             '剔除相等值后，检验正差值比例是否为 0.5。',
             'The test compares the proportion of positive differences among nonzero differences with 0.5.',
@@ -159,6 +168,7 @@ export function signReport(
         ]),
     sampleSize(x.length, rows.length).trimEnd(),
   ].join('\n\n')
+  return { report, tables }
 }
 
 function sparseNote(expected: number[]) {
@@ -171,7 +181,10 @@ function sparseNote(expected: number[]) {
     stat(Math.min(...expected)),
   )
 }
-const percent = (fraction: number) => (fraction * 100).toFixed(2) + '%'
+function percent(fraction: number) {
+  const value = fraction * 100
+  return pub.compound([value], ['(%)'], value.toFixed(2) + '%')
+}
 
 export function frequencyReport(
   rows: DataRow[],
@@ -220,6 +233,7 @@ export function frequencyReport(
   )
   const observed = labels.map((key) => counts.get(key) ?? 0)
   const goodness = kind !== 'frequency'
+  const { table, tables } = pub.createTables()
   const parts = [
     `## ${reportLabel(variable)} · ${goodness ? tx('χ² 拟合优度检验', 'Chi-square goodness of fit') : tx('频数分布', 'Frequency distribution')}`,
     description,
@@ -227,11 +241,12 @@ export function frequencyReport(
   if (!goodness) {
     parts.push(
       table(
+        tx('频数分布', 'Frequency distribution'),
         [tx('类别', 'Category'), tx('频数', 'Frequency'), tx('百分比', 'Percent')],
-        labels.map((v, i) => [reportLabel(v), observed[i], percent(observed[i] / n)]),
+        labels.map((v, i) => [v, observed[i], percent(observed[i] / n)]),
       ),
     )
-    return parts.join('\n\n')
+    return { report: parts.join('\n\n'), tables }
   }
   const {
     expected: target,
@@ -252,6 +267,7 @@ export function frequencyReport(
           'The null hypothesis assigns equal probability to each category.',
         ),
     table(
+      tx('观测与期望频数', 'Observed and expected counts'),
       [
         tx('类别', 'Category'),
         tx('频数', 'Frequency'),
@@ -261,12 +277,12 @@ export function frequencyReport(
         tx('Pearson 残差', 'Pearson residual'),
       ],
       labels.map((v, i) => [
-        reportLabel(v),
+        v,
         observed[i],
         percent(observed[i] / n),
         percent(target[i] / n),
-        stat(target[i]),
-        stat(residuals[i]),
+        pub.value(target[i]),
+        pub.value(residuals[i]),
       ]),
     ),
     tx(
@@ -279,7 +295,7 @@ export function frequencyReport(
     ),
     sparseNote(target),
   )
-  return parts.filter(Boolean).join('\n\n')
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }
 
 export function crossReport(rows: DataRow[], { row, column, count }: CrossOptions) {
@@ -309,6 +325,13 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
     cramersV,
     association,
   } = chiSquare(observed)
+  const { table, tables } = pub.createTables()
+  const headers = [
+    tx('观测频数', 'Count'),
+    tx('行百分比 (%)', 'Row (%)'),
+    tx('列百分比 (%)', 'Column (%)'),
+    tx('期望频数', 'Expected count'),
+  ]
   const parts = [
     tx('## 交叉表与 χ² 独立性检验', '## Crosstab and chi-square test of independence'),
     tx(
@@ -317,24 +340,27 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
       description,
     ),
     table(
-      [
-        reportLabel(row) + ' × ' + reportLabel(column),
-        ...b.labels.map(reportLabel),
-        tx('合计', 'Total'),
-      ],
+      tx('交叉表', 'Crosstab'),
+      [row + ' × ' + column, ...b.labels, tx('合计', 'Total')],
       [
         ...observed.map((line, i) => [
-          reportLabel(a.labels[i]),
-          ...line.map((v, j) =>
-            tx(
-              '{0}<br>{1} / {2}<br>期望 {3}',
-              '{0}<br>{1} / {2}<br>Expected {3}',
-              v,
-              percent(v / byRow[i]),
-              percent(v / byColumn[j]),
-              stat(expected[i][j]),
-            ),
-          ),
+          a.labels[i],
+          ...line.map((v, j) => {
+            const rowPercent = (v / byRow[i]) * 100
+            const columnPercent = (v / byColumn[j]) * 100
+            return pub.compound(
+              [v, rowPercent, columnPercent, expected[i][j]],
+              headers,
+              tx(
+                '{0}<br>{1}% / {2}%<br>期望 {3}',
+                '{0}<br>{1}% / {2}%<br>Expected {3}',
+                v,
+                rowPercent.toFixed(2),
+                columnPercent.toFixed(2),
+                stat(expected[i][j]),
+              ),
+            )
+          }),
           byRow[i],
         ]),
         [tx('合计', 'Total'), ...byColumn, n],
@@ -377,5 +403,5 @@ export function crossReport(rows: DataRow[], { row, column, count }: CrossOption
       ),
     )
   }
-  return parts.filter(Boolean).join('\n\n')
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }

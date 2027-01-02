@@ -12,7 +12,7 @@ import { setLanguage } from '../src/lib/locale'
 import { statistics, STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/methods'
 import { drawPlot } from '../src/lib/plots/draw'
 import { plotSchema } from '../src/lib/plots/schema'
-import { sections, bookMarkdown } from '../src/lib/publication/book'
+import { sections, bookMarkdown, sheetText } from '../src/lib/publication/book'
 import { reportFigure } from '../src/lib/publication/chart'
 import { wordBlocks, sectionData } from '../src/lib/publication/content'
 import { coefficientChart, linkedPlot } from '../src/lib/publication/linked'
@@ -20,6 +20,7 @@ import { tableMarkdown } from '../src/lib/publication/table'
 import { validateForm } from '../src/lib/records/parameters'
 import { newStudy } from '../src/lib/records/recipe'
 import { entryOf } from '../src/lib/records/report'
+import { reportTables } from '../src/lib/reportMarkdown'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import { dataset } from './fixtures/datasets'
 import { methodCoverage } from './fixtures/methodCoverage'
@@ -93,32 +94,6 @@ it('目录、稳定编号、操作说明和工具入口同步', () => {
   }
 })
 
-const structured = new Set<string>([
-  labels.PCA,
-  labels.CLUSTERING,
-  labels.DISCRIMINANT,
-  labels.CCA,
-  labels.SIGNAL_DETECTION,
-  labels.SCREENING,
-  labels.MISSING_DATA,
-  labels.OUTLIERS,
-  labels.CORRELATION_TABLE,
-  labels.DEMOGRAPHICS,
-  labels.DESCRIPTION,
-  labels.ONE_WAY_ANOVA,
-  labels.PEARSON_CORRELATION_TEST,
-  labels.KENDALL,
-  labels.SPEARMAN,
-  labels.PARTIAL_CORRELATION,
-  labels.CORRELATION_DIFFERENCE,
-  labels.ONE_LINEAR_REGRESSION,
-  labels.MULTI_LINEAR_REGRESSION,
-  labels.BLOCK_REGRESSION,
-  labels.MODERATION,
-  labels.SIMPLE_MEDIATOR_TEST,
-  labels.MULTIPLE_MEDIATION,
-  labels.MODERATED_MEDIATION,
-])
 const withPlot = new Set([
   'PEARSON_CORRELATION_TEST',
   'SPEARMAN',
@@ -156,7 +131,7 @@ describe('逐项验证统计分析与报告', () => {
         expect(entry.report.trim()).not.toHaveLength(0)
         expect(entry.report).not.toMatch(/undefined|NaN/)
         expect(entry.report).not.toMatch(/TypeScript|webR|Worker|WebAssembly/i)
-        expect(!!entry.tables?.length).toBe(structured.has(label))
+        expect(entry.tables?.length ?? 0).toBe(reportTables(entry.report).length)
         const items = sections([entry])
         const body = items[0]
         if (body.kind !== 'markdown') throw new Error(label)
@@ -187,7 +162,14 @@ describe('逐项验证统计分析与报告', () => {
         let position = -1
         for (const t of entry.tables ?? []) {
           expect(body.markdown).toContain(tableMarkdown(t))
-          expect(t.sample).toBeTruthy()
+          expect(t.title.trim()).not.toBe('')
+          if (!/^table\d+$/.test(t.id)) expect(t.sample).toBeTruthy()
+          for (const exact of [true, false]) {
+            const [header, ...copiedRows] = sheetText(t, exact).split('\n')
+            expect(copiedRows).toHaveLength(t.rows.length)
+            const width = header.split('\t').length
+            expect(copiedRows.every((row) => row.split('\t').length === width)).toBe(true)
+          }
           expect(t.rows.every((r) => r.length === t.headers.length)).toBe(true)
           const offset = entry.report.indexOf(tableMarkdown(t), position + 1)
           expect(offset, t.title).toBeGreaterThan(position)

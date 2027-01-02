@@ -3,7 +3,8 @@ import { binaryLogit, categoricalLogit } from 'psychpen/logistic'
 
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
-import { coefficient, stat, table, interval, probability, sampleSize } from './analysisResult'
+import * as pub from '../publication/table'
+import { interval, stat, sampleSize } from './analysisResult'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -49,7 +50,7 @@ export async function logisticReport(
     throw new Error(
       tx('指定事件未出现在有效记录中', 'The chosen event is absent from the complete cases.'),
     )
-  const names = x.map(reportLabel)
+  const names = [...x]
   const columns = [
     binary ? codes.map((v) => Number(v === target)) : codes,
     ...(x.length ? numericColumns(valid, x) : []),
@@ -70,7 +71,7 @@ export async function logisticReport(
     )
     g.labels.forEach((v, j) => {
       if (j !== base) {
-        names.push(reportLabel(factor) + ' = ' + reportLabel(v))
+        names.push(factor + ' = ' + v)
         columns.push(g.codes.map((c) => Number(c === j)))
       }
     })
@@ -82,6 +83,7 @@ export async function logisticReport(
     ? await binaryLogit(columns[0], predictors, x.length, calculationBreaks(signal))
     : await categoricalLogit(codes, predictors, labels.length, ordered, calculationBreaks(signal))
   const outcomes = labels.map(reportLabel)
+  const { tables, table } = pub.createTables()
   const [chi, df, aic, bic] = fit.likelihood
   if (!ordered) names.unshift(tx('截距', 'Intercept'))
   const params = fit.test.map(([level, b, se, z, p], i) => {
@@ -90,24 +92,20 @@ export async function logisticReport(
       ? tx(
           '阈值 {0} / {1}',
           'Threshold {0} / {1}',
-          outcomes[i - names.length],
-          outcomes[i - names.length + 1],
+          labels[i - names.length],
+          labels[i - names.length + 1],
         )
       : names[i % names.length]
-    const comparison = ordered
-      ? tx('累积', 'Cumulative')
-      : binary
-        ? outcomes[target]
-        : outcomes[level]
+    const comparison = ordered ? tx('累积', 'Cumulative') : binary ? labels[target] : labels[level]
     return [
       comparison,
       name,
-      coefficient(b),
-      coefficient(se),
-      stat(z),
-      probability(p),
-      cut ? '—' : coefficient(Math.exp(b)),
-      cut ? '—' : interval(Math.exp(b - 1.95996398454 * se), Math.exp(b + 1.95996398454 * se)),
+      pub.estimate(b),
+      pub.estimate(se),
+      pub.value(z),
+      pub.probability(p),
+      cut ? '—' : pub.estimate(Math.exp(b)),
+      cut ? '—' : pub.bounds(Math.exp(b - 1.95996398454 * se), Math.exp(b + 1.95996398454 * se)),
     ]
   })
   const parts = [
@@ -130,10 +128,20 @@ export async function logisticReport(
           : tx('以 {0} 为参照类别。', 'Reference category: {0}. ', outcomes[0])) +
       ref,
     table(
+      tx('模型拟合', 'Model fit'),
       [tx('似然比 χ²', 'Likelihood-ratio χ²'), 'df', 'p', 'AIC', 'BIC'],
-      [[stat(chi), df, probability(c2p(Math.max(0, chi), df)), stat(aic), stat(bic)]],
+      [
+        [
+          pub.value(chi),
+          df,
+          pub.probability(c2p(Math.max(0, chi), df)),
+          pub.value(aic),
+          pub.value(bic),
+        ],
+      ],
     ),
     table(
+      tx('回归系数', 'Regression coefficients'),
       [
         tx('结果', 'Result'),
         tx('参数', 'Parameter'),
@@ -158,14 +166,15 @@ export async function logisticReport(
       ),
       tx('### 样本内分类（阈值 0.5）', '### In-sample classification (cutoff 0.5)'),
       table(
+        tx('样本内分类', 'In-sample classification'),
         [
           tx('实际类别', 'Observed class'),
           tx('预测对照', 'Predicted control'),
           tx('预测事件', 'Predicted event'),
         ],
-        fit.prediction.counts.map((c, i) => [outcomes[i ? target : 1 - target], ...c]),
+        fit.prediction.counts.map((c, i) => [labels[i ? target : 1 - target], ...c]),
       ),
     )
   }
-  return parts.join('\n\n')
+  return { report: parts.join('\n\n'), tables }
 }

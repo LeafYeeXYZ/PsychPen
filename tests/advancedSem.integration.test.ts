@@ -41,6 +41,9 @@ it.each(['zh', 'en'] as const)(
     const output = await tool.execute(raw, { rows, cols: dataCols, signal })
     const { columns } = tool.resolve(raw, dataCols)
     const entry = entryOf(output, columns, study, rows)
+    const titles = entry.tables?.map((table) => table.title)
+    expect(titles).toHaveLength(reportTables(entry.report).length)
+    expect(new Set(titles).size).toEqual(titles?.length)
     expect(entry.values).toEqual(output.values)
     const content = sections([entry])
     const markdown = bookMarkdown(content, new Map())
@@ -82,7 +85,7 @@ it.each(['zh', 'en'] as const)(
 
 it.each(['MLR', 'WLSMV'])('%s 报告区分校正差异、阈值和 ML 诊断的适用范围', async (estimator) => {
   const models = fixture.parameters.models.replaceAll('"ML"', JSON.stringify(estimator))
-  const text = await advancedSemReport(rows, { models }, signal)
+  const { report: text } = await advancedSemReport(rows, { models }, signal)
   expect(text).toContain(estimator + ' 校正')
   expect(text).toContain('仅适用于 ML')
   expect(text).not.toMatch(/\| MI \||#### 相等约束|NaN|undefined/)
@@ -149,7 +152,7 @@ it('Heywood 解指出方差异常变量，省略修正指数', async () => {
     ],
   })
   const models = JSON.stringify([{ name: 'M', estimator: 'ML', factors: { F: variables } }])
-  const text = await advancedSemReport([], { models, moments }, signal)
+  const { report: text } = await advancedSemReport([], { models, moments }, signal)
   expect(text).toContain('Heywood 情况。x')
   expect(text).not.toContain('#### 修正指数')
 })
@@ -174,7 +177,7 @@ it.each(['zh', 'en'] as const)('三个载荷共用标签时列出所有单项释
       terms: items.slice(1).map((rhs) => ({ lhs: 'F', op: '=~', rhs, label: 'eq' })),
     },
   ])
-  const text = await advancedSemReport([], { models, moments }, signal)
+  const { report: text } = await advancedSemReport([], { models, moments }, signal)
   const score = reportTables(text).find((t) =>
     t.header.includes(language === 'zh' ? '释放参数' : 'Released parameter'),
   )

@@ -3,9 +3,10 @@ import { mean } from 'psychpen/descriptive'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import { createTables, bounds as interval, probability, value as stat } from '../publication/table'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
-import { stat, interval, probability, sampleSize, table } from './analysisResult'
+import { stat as displayStat, sampleSize } from './analysisResult'
 import { partialEtaInterval, partialEtaNote } from './effectIntervals'
 import { calculationBreaks, completeRows, encodeGroups, numericColumns } from './groups'
 import { reportLabel } from './reportLabel'
@@ -26,7 +27,6 @@ export async function ancovaReport(
   if (!controls.length) throw new Error(tx('至少选择一个协变量', 'Select at least one covariate.'))
   const valid = completeRows(rows, [value, ...controls], [group])
   const { labels, codes } = encodeGroups(valid, group, 60)
-  const names = labels.map(reportLabel)
   const [outcome, ...covariates] = numericColumns(valid, [value, ...controls])
   const fit = await fitAncova(codes, labels.length, covariates, outcome, pause)
   const p = fit.slope?.p ?? NaN
@@ -39,7 +39,8 @@ export async function ancovaReport(
     correction,
   )
   signal.throwIfAborted()
-  return [
+  const { tables, table } = createTables()
+  const report = [
     tx('## 协方差分析 ANCOVA', '## Analysis of covariance (ANCOVA)'),
     sampleSize(valid.length, rows.length) +
       tx(
@@ -48,10 +49,11 @@ export async function ancovaReport(
         reportLabel(value),
         reportLabel(group),
         controls
-          .map((v, i) => reportLabel(v) + ' = ' + stat(mean(covariates[i])))
+          .map((v, i) => reportLabel(v) + ' = ' + displayStat(mean(covariates[i])))
           .join(tx('、', ', ')),
       ),
     table(
+      tx('协方差分析', 'Analysis of covariance'),
       [tx('检验', 'Test'), 'df₁', 'df₂', 'F', 'p', tx('偏 η²', 'Partial η²'), '95% CI'],
       [fit.main, fit.slope].map((test, i) => [
         i
@@ -79,6 +81,7 @@ export async function ancovaReport(
         : tx('组间斜率差异不显著。', 'Slope differences across groups are nonsignificant.'),
     tx('### 共同斜率模型', '### Common-slope model'),
     table(
+      tx('调整后均值', 'Adjusted means'),
       [
         tx('组别', 'Group'),
         'n',
@@ -88,7 +91,7 @@ export async function ancovaReport(
         '95% CI',
       ],
       fit.means.map(({ n, raw, value: estimate, se, low, high }, i) => [
-        names[i],
+        labels[i],
         n,
         stat(raw),
         stat(estimate),
@@ -102,6 +105,7 @@ export async function ancovaReport(
       adjustmentLabels[correction],
     ),
     table(
+      tx('组间比较', 'Group comparisons'),
       [
         tx('组 A', 'Group A'),
         tx('组 B', 'Group B'),
@@ -112,8 +116,8 @@ export async function ancovaReport(
         tx('校正 p', 'Adjusted p'),
       ],
       fit.pairs.map(({ i, j, difference, se, low, high, p: q }, index) => [
-        names[i],
-        names[j],
+        labels[i],
+        labels[j],
         stat(difference),
         stat(se),
         interval(low, high),
@@ -128,6 +132,7 @@ export async function ancovaReport(
             '### Interaction model · Endpoints and midpoint of the common range',
           ),
           table(
+            tx('条件比较', 'Conditional comparisons'),
             [
               tx('协变量', 'Covariates'),
               tx('组 A', 'Group A'),
@@ -139,8 +144,8 @@ export async function ancovaReport(
             ],
             fit.simple.map(({ point, i, j, difference, low, high, p: q }, index) => [
               stat(point),
-              names[i],
-              names[j],
+              labels[i],
+              labels[j],
               stat(difference),
               interval(low, high),
               probability(q),
@@ -157,6 +162,7 @@ export async function ancovaReport(
           ]
         : []),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export async function manovaReport(
@@ -183,7 +189,10 @@ export async function manovaReport(
     'holm',
   )
   signal.throwIfAborted()
-  return [
+  const { tables, table } = createTables()
+  const testTitle = tx('组别联合检验', 'Joint group test')
+  const followUpTitle = tx('单变量后续检验', 'Follow-up univariate tests')
+  const report = [
     controls.length
       ? tx('## 多元协方差分析 MANCOVA', '## Multivariate analysis of covariance (MANCOVA)')
       : tx('## 多元方差分析 MANOVA', '## Multivariate analysis of variance (MANOVA)'),
@@ -202,14 +211,8 @@ export async function manovaReport(
           )
         : ''),
     table(
-      [
-        tx('组别联合检验', 'Joint group test'),
-        tx('统计量', 'Statistic'),
-        tx('近似 F', 'Approx. F'),
-        'df₁',
-        'df₂',
-        'p',
-      ],
+      testTitle,
+      [testTitle, tx('统计量', 'Statistic'), tx('近似 F', 'Approx. F'), 'df₁', 'df₂', 'p'],
       mult.map(({ value: v, f, df1: d1, df2: d2, p }, i) => [
         ['Pillai', 'Wilks', 'Hotelling–Lawley', 'Roy'][i],
         stat(v),
@@ -227,8 +230,9 @@ export async function manovaReport(
           ),
         ]
       : []),
-    tx('### 单变量后续检验', '### Follow-up univariate tests'),
+    '### ' + followUpTitle,
     table(
+      followUpTitle,
       [
         tx('因变量', 'Outcome'),
         'df₁',
@@ -240,7 +244,7 @@ export async function manovaReport(
         'Holm p',
       ],
       uni.map(({ df1: d1, df2: d2, f, p, eta }, i) => [
-        reportLabel(variables[i]),
+        variables[i],
         d1,
         d2,
         stat(f),
@@ -252,4 +256,5 @@ export async function manovaReport(
     ),
     partialEtaNote(),
   ].join('\n\n')
+  return { report, tables }
 }

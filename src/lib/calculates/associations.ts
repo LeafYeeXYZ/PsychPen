@@ -6,7 +6,7 @@ import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
 import { comparisonColumns, type ComparisonOptions } from './analysisOptions'
-import { stat, probability, table, sampleSize } from './analysisResult'
+import { stat, probability, sampleSize } from './analysisResult'
 import {
   calculationBreaks,
   splitGroups,
@@ -89,23 +89,28 @@ export function compareCorrelations(
     return [a, b]
   }
   const { groups: result, z, p, difference } = compare(groupData(0), groupData(1))
-  return [
-    tx('## 两独立组的相关系数比较', '## Comparing correlations in independent groups'),
-    tx(
-      '比较 {0} 与 {1} 的 Pearson 相关。按第一组减第二组进行 Fisher z 检验。',
-      'Pearson correlation between {0} and {1}. Fisher’s z compares the first group minus the second.',
-      reportLabel(x),
-      reportLabel(y),
-    ),
-    table(
-      [tx('组别', 'Group'), 'n', 'r', 'Fisher z'],
-      result.map(({ n, r, z: transform }, i) => [
-        reportLabel(labels[i]),
-        n,
-        stat(r),
-        stat(transform),
-      ]),
-    ),
+  const sample = tx(
+    '比较 {0} 与 {1} 的 Pearson 相关。按第一组减第二组进行 Fisher z 检验。',
+    'Pearson correlation between {0} and {1}. Fisher’s z compares the first group minus the second.',
+    reportLabel(x),
+    reportLabel(y),
+  )
+  const correlations: pub.ResultTable = {
+    id: 'correlations',
+    title: tx('两独立组的相关系数比较', 'Comparing correlations in independent groups'),
+    sample,
+    headers: [tx('组别', 'Group'), 'n', 'r', 'Fisher z'],
+    rows: result.map(({ n, r, z: transform }, i) => [
+      labels[i],
+      n,
+      pub.value(r),
+      pub.value(transform),
+    ]),
+  }
+  const report = [
+    '## ' + correlations.title,
+    sample,
+    pub.tableMarkdown(correlations),
     tx(
       'Δr = {0}，z = {1}，双侧 p = {2}。',
       'Δr = {0}, z = {1}, two-tailed p = {2}.',
@@ -114,6 +119,7 @@ export function compareCorrelations(
       probability(p),
     ),
   ].join('\n\n')
+  return { report, tables: [correlations] }
 }
 
 export async function shapiroReport(
@@ -127,20 +133,21 @@ export async function shapiroReport(
       tx('按组时请选择一个数值变量', 'For grouped data, select one numeric variable.'),
     )
   const groups = group ? splitGroups(rows, variables[0], group) : undefined
-  const names = (groups?.groups ?? variables).map(reportLabel)
+  const names = groups?.groups ?? variables
   const test = createShapiroWilk()
   const pause = calculationBreaks(signal)
   const results = []
   for (const [i, name] of names.entries()) {
     const sample = groups ? groups.data[i] : numericColumns(rows, [variables[i]])[0]
     const { w, p } = test(sample)
-    results.push([name, sample.length, stat(w), probability(p)])
+    results.push([name, sample.length, pub.value(w), pub.probability(p)])
     await pause()
   }
   signal.throwIfAborted()
-  return [
-    tx('## Shapiro–Wilk 正态性检验', '## Shapiro–Wilk normality test'),
-    group
+  const result: pub.ResultTable = {
+    id: 'shapiro',
+    title: tx('Shapiro–Wilk 正态性检验', 'Shapiro–Wilk normality test'),
+    sample: group
       ? tx(
           '按 {0} 比较 {1}。',
           'Compare {1} across levels of {0}.',
@@ -148,8 +155,13 @@ export async function shapiroReport(
           reportLabel(variables[0]),
         )
       : tx('按列分别去除缺失记录。', 'Missing values are excluded separately for each column.'),
-    table([group ? tx('组别', 'Group') : tx('变量', 'Variable'), 'n', 'W', 'p'], results),
-  ].join('\n\n')
+    headers: [group ? tx('组别', 'Group') : tx('变量', 'Variable'), 'n', 'W', 'p'],
+    rows: results,
+  }
+  return {
+    report: ['## ' + result.title, result.sample, pub.tableMarkdown(result)].join('\n\n'),
+    tables: [result],
+  }
 }
 
 export function pairedCategories(rows: DataRow[], variables: string[], max: number) {
@@ -176,35 +188,34 @@ export function pairedCategories(rows: DataRow[], variables: string[], max: numb
   const index = new Map(labels.map((s, i) => [s, i]))
   const counts = labels.map(() => labels.map(() => 0))
   for (const r of valid) counts[index.get(String(r[a])) ?? 0][index.get(String(r[b])) ?? 0]++
-  const names = labels.map(reportLabel)
-  return {
-    counts,
-    n: valid.length,
-    numeric,
-    summary: table(
-      [variables.map(reportLabel).join(' × '), ...names],
-      counts.map((row, i) => [names[i], ...row]),
-    ),
+  const contingency: pub.ResultTable = {
+    id: 'contingency',
+    title: tx('列联表', 'Contingency table'),
+    sample: sampleSize(valid.length, rows.length).trimEnd(),
+    headers: [variables.join(' × '), ...labels],
+    rows: counts.map((row, i) => [labels[i], ...row]),
   }
+  return { counts, n: valid.length, numeric, contingency }
 }
+
 export function mcnemarReport(
   rows: DataRow[],
   { variables }: { variables: string[] },
   signal: AbortSignal,
 ) {
   signal.throwIfAborted()
-  const { counts, n, summary } = pairedCategories(rows, variables, 2)
+  const { counts, n, contingency } = pairedCategories(rows, variables, 2)
   const b = counts[0][1],
     c = counts[1][0]
   const test = mcnemar(b, c)
-  return [
+  const report = [
     tx('## McNemar 配对检验', '## McNemar’s test for paired data'),
     tx(
       '{0}行与列使用相同的类别顺序。',
       '{0}Rows and columns use the same category order.',
       sampleSize(n, rows.length),
     ),
-    summary,
+    pub.tableMarkdown(contingency),
     test
       ? tx(
           '不一致对共 {0} 对。连续性校正 χ²(1) = {1}，p = {2}。双侧精确二项检验 p = {3}。',
@@ -216,4 +227,5 @@ export function mcnemarReport(
         )
       : tx('没有不一致对，无法估计差异检验。', 'No discordant pairs to test.'),
   ].join('\n\n')
+  return { report, tables: [contingency] }
 }

@@ -4,9 +4,10 @@ import type { Alternative } from 'psychpen/tests'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import { adjust } from './adjust'
 import { adjustments, adjustmentLabels, rankDirections } from './analysisOptions'
-import { probability, sampleSize, stat, table } from './analysisResult'
+import { probability, sampleSize, stat } from './analysisResult'
 import {
   calculationBreaks,
   checkPairCount,
@@ -96,7 +97,7 @@ export async function rankReport(
         correction,
       )
     : []
-  const names = labels.map(reportLabel)
+  const { table, tables } = pub.createTables()
   const title = {
     mann: tx('Mann–Whitney U 检验', 'Mann–Whitney U test'),
     wilcoxon: tx('Wilcoxon 符号秩检验', 'Wilcoxon signed-rank test'),
@@ -118,6 +119,7 @@ export async function rankReport(
             reportLabel(group ?? ''),
           )),
     table(
+      tx('描述统计', 'Descriptive statistics'),
       [
         tx('组别或测量', 'Group or measure'),
         'n',
@@ -129,12 +131,12 @@ export async function rankReport(
       samples.map((s, i) => {
         const sorted = sortedCopy(s)
         return [
-          names[i],
+          labels[i],
           s.length,
-          stat(median(sorted, true)),
-          stat(quantile(sorted, 0.25, true)),
-          stat(quantile(sorted, 0.75, true)),
-          stat(meanRanks[i]),
+          pub.value(median(sorted, true)),
+          pub.value(quantile(sorted, 0.25, true)),
+          pub.value(quantile(sorted, 0.75, true)),
+          pub.value(meanRanks[i]),
         ]
       }),
     ),
@@ -184,6 +186,7 @@ export async function rankReport(
       .filter(Boolean)
       .join(tx('', ' ')),
     table(
+      omnibus ? tx('两两比较', 'Pairwise comparisons') : title,
       [
         'A',
         'B',
@@ -196,12 +199,12 @@ export async function rankReport(
         tx('方法', 'Method'),
       ],
       stats.map(({ i, j, statistic, p: raw, effect, zero, tied, exact }, index) => [
-        names[i],
-        names[j],
-        stat(statistic),
-        probability(raw),
-        ...(omnibus ? [probability(adjusted[index])] : []),
-        stat(effect),
+        labels[i],
+        labels[j],
+        pub.value(statistic),
+        pub.probability(raw),
+        ...(omnibus ? [pub.probability(adjusted[index])] : []),
+        pub.value(effect),
         ...(paired ? [zero] : []),
         tied,
         Number.isFinite(raw)
@@ -212,5 +215,5 @@ export async function rankReport(
       ]),
     ),
   )
-  return parts.join('\n\n')
+  return { report: parts.join('\n\n'), tables }
 }

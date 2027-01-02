@@ -1,9 +1,10 @@
 import type { SemFit } from 'psychpen/sem'
 
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import type { AdvancedSemResult } from './advancedSemTask'
-import { coefficient, interval, probability, sampleSize, stat, table } from './analysisResult'
-import { fitColumns } from './latentReport'
+import { sampleSize } from './analysisResult'
+import { fitColumns, type ModelTable } from './latentReport'
 
 export type Extension = NonNullable<AdvancedSemResult['extension']>
 export type Analysis<K extends Extension['kind']> = Extract<Extension, { kind: K }>
@@ -15,11 +16,11 @@ export type Estimate = Pick<
 
 export function cells(v: Estimate) {
   return [
-    coefficient(v.estimate),
-    coefficient(v.se),
-    stat(v.z),
-    probability(v.p),
-    interval(v.lower, v.upper),
+    pub.estimate(v.estimate),
+    pub.estimate(v.se),
+    pub.value(v.z),
+    pub.probability(v.p),
+    pub.bounds(v.lower, v.upper),
   ]
 }
 
@@ -58,13 +59,14 @@ export function sampleNote(estimator: SemFit['estimator'], n: number, total: num
 }
 
 export function fitTable(
+  table: ModelTable,
   { estimator, fit, n }: Pick<SemFit, 'estimator' | 'fit' | 'n'>,
   total: number,
 ) {
   const metrics = fitMetrics(estimator)
   return [
     tx('### 模型拟合', '### Model fit'),
-    table(metrics.headers, [metrics.values(fit)]),
+    table(tx('模型拟合', 'Model fit'), metrics.headers, [metrics.values(fit)]),
     sampleNote(estimator, n, total),
     estimator === 'ML'
       ? ''

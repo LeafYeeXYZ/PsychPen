@@ -9,8 +9,8 @@ import {
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { markP, markS } from '../utils'
-import { sampleSize, table } from './analysisResult'
+import * as pub from '../publication/table'
+import { sampleSize } from './analysisResult'
 import { numericColumns, splitGroups, uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -26,39 +26,60 @@ export function independentSamples(rows: DataRow[], value: string, group: string
 }
 
 function testTable(
+  title: string,
+  sample: string,
   { alternative = 'two.sided', alpha = 0.05 }: Options,
   parameter: string,
   nullValue: number,
   measure: string,
   estimate: number,
   result: { ci: [number, number]; p: number },
-  columns: [string, number | string][],
-) {
-  const [lo, hi] = result.ci
-  const interval =
-    (lo === -Infinity ? '(−∞' : '[' + markS(lo)) +
-    ', ' +
-    (hi === Infinity ? '+∞)' : markS(hi) + ']')
+  columns: [string, pub.Cell][],
+): pub.ResultTable {
   const direction = { 'two.sided': '≠', less: '＜', greater: '＞' }[alternative]
   const confidence = Number(((1 - alpha) * 100).toPrecision(12))
-  return table(
-    [
+  return {
+    id: 'test',
+    title,
+    sample,
+    confidence,
+    headers: [
       measure,
       tx('备择假设', 'Alternative'),
       ...columns.map(([key]) => key),
       'p',
       tx('{0}% 置信区间', '{0}% CI', confidence),
     ],
-    [
+    rows: [
       [
-        markS(estimate),
+        pub.value(estimate),
         [parameter, direction, nullValue].join(' '),
         ...columns.map(([, v]) => v),
-        markP(result.p),
-        interval,
+        pub.probability(result.p),
+        pub.openBounds(...result.ci),
       ],
     ],
+  }
+}
+
+function groupedReport(
+  test: pub.ResultTable,
+  subject: string,
+  headers: string[],
+  rows: pub.Cell[][],
+) {
+  const groups: pub.ResultTable = {
+    id: 'groups',
+    title: tx('描述统计', 'Descriptive statistics'),
+    sample: test.sample,
+    headers,
+    rows,
+  }
+  const tables = [test, groups]
+  const report = ['## ' + test.title, subject, ...tables.map(pub.tableMarkdown), test.sample].join(
+    '\n\n',
   )
+  return { report, tables }
 }
 
 function groupSubject(value: string, group: string) {
@@ -77,20 +98,32 @@ export function oneSampleZReport(
   const { variable, sigma, expect = 0, alternative, alpha } = options
   const [values] = numericColumns(rows, [variable])
   const result = oneSampleZTest(values, sigma, { mu: expect, alternative, alpha })
-  return [
-    tx('## 单样本 Z 检验', '## One-sample Z test'),
+  const test = testTable(
+    tx('单样本 Z 检验', 'One-sample Z test'),
+    sampleSize(values.length, rows.length).trimEnd(),
+    options,
+    'μ',
+    expect,
+    tx('样本均值', 'Sample mean'),
+    result.estimate,
+    result,
+    [
+      ['SE', pub.value(result.se)],
+      ['Z', pub.value(result.z)],
+    ],
+  )
+  const report = [
+    '## ' + test.title,
     tx(
       '“{0}”的已知总体标准差为 {1}。',
       'The known population SD of “{0}” is {1}.',
       reportLabel(variable),
       sigma,
     ),
-    testTable(options, 'μ', expect, tx('样本均值', 'Sample mean'), result.estimate, result, [
-      ['SE', markS(result.se)],
-      ['Z', markS(result.z)],
-    ]),
-    sampleSize(values.length, rows.length).trimEnd(),
+    pub.tableMarkdown(test),
+    test.sample,
   ].join('\n\n')
+  return { report, tables: [test] }
 }
 
 export function independentZReport(
@@ -104,36 +137,35 @@ export function independentZReport(
   } = independentSamples(rows, value, group)
   const [a, b] = groups.map(reportLabel)
   const result = independentZTest(x, y, sigma1, sigma2, { mu: expect, alternative, alpha })
-  return [
-    tx('## 独立样本 Z 检验', '## Independent-samples Z test'),
+  const test = testTable(
+    tx('独立样本 Z 检验', 'Independent-samples Z test'),
+    sampleSize(x.length + y.length, rows.length).trimEnd(),
+    options,
+    'μ₁ − μ₂',
+    expect,
+    tx('均值差', 'Mean difference'),
+    result.estimate,
+    result,
+    [
+      ['SE', pub.value(result.se)],
+      ['Z', pub.value(result.z)],
+    ],
+  )
+  return groupedReport(
+    test,
     groupSubject(value, group) +
       tx('均值差按“{0}”减“{1}”计算。', 'Mean difference = “{0}” − “{1}”.', a, b),
-    testTable(
-      options,
-      'μ₁ − μ₂',
-      expect,
-      tx('均值差', 'Mean difference'),
-      result.estimate,
-      result,
-      [
-        ['SE', markS(result.se)],
-        ['Z', markS(result.z)],
-      ],
-    ),
-    table(
-      [
-        tx('组别', 'Group'),
-        'n',
-        tx('样本均值', 'Sample mean'),
-        tx('已知总体标准差', 'Known population SD'),
-      ],
-      [
-        [a, x.length, markS(mean(x)), sigma1],
-        [b, y.length, markS(mean(y)), sigma2],
-      ],
-    ),
-    sampleSize(x.length + y.length, rows.length).trimEnd(),
-  ].join('\n\n')
+    [
+      tx('组别', 'Group'),
+      'n',
+      tx('样本均值', 'Sample mean'),
+      tx('已知总体标准差', 'Known population SD'),
+    ],
+    [
+      [groups[0], x.length, pub.value(mean(x)), sigma1],
+      [groups[1], y.length, pub.value(mean(y)), sigma2],
+    ],
+  )
 }
 
 export function varianceReport(
@@ -143,15 +175,26 @@ export function varianceReport(
   const { variable, expect, alternative, alpha } = options
   const [values] = numericColumns(rows, [variable])
   const result = varianceTest(values, expect, { alternative, alpha })
-  return [
-    tx('## 单总体方差 χ² 检验', '## One-sample variance χ² test'),
-    tx('变量“{0}”。', 'Variable “{0}”. ', reportLabel(variable)) +
-      sampleSize(values.length, rows.length).trimEnd(),
-    testTable(options, 'σ²', expect, tx('样本方差', 'Sample variance'), result.variance, result, [
-      ['χ²', markS(result.chiSquare)],
+  const test = testTable(
+    tx('单总体方差 χ² 检验', 'One-sample variance χ² test'),
+    sampleSize(values.length, rows.length).trimEnd(),
+    options,
+    'σ²',
+    expect,
+    tx('样本方差', 'Sample variance'),
+    result.variance,
+    result,
+    [
+      ['χ²', pub.value(result.chiSquare)],
       ['df', result.df],
-    ]),
+    ],
+  )
+  const report = [
+    '## ' + test.title,
+    tx('变量“{0}”。', 'Variable “{0}”. ', reportLabel(variable)) + test.sample,
+    pub.tableMarkdown(test),
   ].join('\n\n')
+  return { report, tables: [test] }
 }
 
 export function varianceRatioReport(rows: DataRow[], options: Grouped) {
@@ -162,8 +205,23 @@ export function varianceRatioReport(rows: DataRow[], options: Grouped) {
   } = independentSamples(rows, value, group)
   const [a, b] = groups.map(reportLabel)
   const result = varianceRatioTest(x, y, { ratio: expect, alternative, alpha })
-  return [
-    tx('## 方差比 F 检验', '## Variance ratio F test'),
+  const test = testTable(
+    tx('方差比 F 检验', 'Variance ratio F test'),
+    sampleSize(x.length + y.length, rows.length).trimEnd(),
+    options,
+    'σ₁² / σ₂²',
+    expect,
+    tx('方差比', 'Variance ratio'),
+    result.ratio,
+    result,
+    [
+      ['F', pub.value(result.f)],
+      ['df₁', result.df1],
+      ['df₂', result.df2],
+    ],
+  )
+  return groupedReport(
+    test,
     groupSubject(value, group) +
       tx(
         '方差比按“{0}”的方差除以“{1}”的方差计算。',
@@ -171,18 +229,10 @@ export function varianceRatioReport(rows: DataRow[], options: Grouped) {
         a,
         b,
       ),
-    testTable(options, 'σ₁² / σ₂²', expect, tx('方差比', 'Variance ratio'), result.ratio, result, [
-      ['F', markS(result.f)],
-      ['df₁', result.df1],
-      ['df₂', result.df2],
-    ]),
-    table(
-      [tx('组别', 'Group'), 'n', tx('样本方差', 'Sample variance')],
-      [
-        [a, x.length, markS(result.variance1)],
-        [b, y.length, markS(result.variance2)],
-      ],
-    ),
-    sampleSize(x.length + y.length, rows.length).trimEnd(),
-  ].join('\n\n')
+    [tx('组别', 'Group'), 'n', tx('样本方差', 'Sample variance')],
+    [
+      [groups[0], x.length, pub.value(result.variance1)],
+      [groups[1], y.length, pub.value(result.variance2)],
+    ],
+  )
 }

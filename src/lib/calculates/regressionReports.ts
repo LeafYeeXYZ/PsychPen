@@ -476,6 +476,7 @@ export function moderation(
     ),
     pub.tableMarkdown(tables[3]),
   ].join('\n\n')
+  if (region) tables.splice(3, 0, region.table)
   return { report, tables, chart, fit, slopes, region }
 }
 

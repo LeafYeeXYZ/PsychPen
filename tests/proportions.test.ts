@@ -10,10 +10,13 @@ const rows = [
   { pass: 0, arm: 2, n: 7 },
 ]
 it('按数值组顺序计算比例差，汇总与逐行数据一致', () => {
-  const weighted = proportionReport([...rows, { pass: 1, arm: 10 }], { ...settings, count: 'n' })
+  const { report: weighted } = proportionReport([...rows, { pass: 1, arm: 10 }], {
+    ...settings,
+    count: 'n',
+  })
   expect(weighted).toContain('“2”减“10”')
   expect(weighted).toContain('因缺失排除 1 条')
-  const raw = proportionReport(
+  const { report: raw } = proportionReport(
     rows.flatMap((r) => Array(r.n).fill(r)),
     settings,
   )
@@ -21,12 +24,12 @@ it('按数值组顺序计算比例差，汇总与逐行数据一致', () => {
     expect(raw).toContain(text)
     expect(weighted).toContain(text)
   }
-  expect(proportionReport(rows, { ...settings, event: '0', count: 'n', correct: false })).toContain(
-    '.013',
-  )
+  expect(
+    proportionReport(rows, { ...settings, event: '0', count: 'n', correct: false }).report,
+  ).toContain('.013')
 })
 it('标出小期望数并拒绝无效事件和频数', () => {
-  expect(proportionReport(rows, settings)).toContain('Fisher')
+  expect(proportionReport(rows, settings).report).toContain('Fisher')
   expect(() => proportionReport(rows, { ...settings, event: 'yes' })).toThrow()
   expect(() => proportionReport([...rows, { pass: 2, arm: 10 }], settings)).toThrow()
   expect(() =>

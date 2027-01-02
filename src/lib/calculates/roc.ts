@@ -2,7 +2,8 @@ import { roc } from 'psychpen/logistic'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { interval, sampleSize, stat, table, type ReportChart } from './analysisResult'
+import * as pub from '../publication/table'
+import { sampleSize, type ReportChart } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -47,8 +48,18 @@ export function rocReport(
     tn,
     fn,
   }: typeof best) {
-    return [threshold, stat(sensitivity), stat(specificity), stat(youden), tp, fp, tn, fn]
+    return [
+      threshold,
+      pub.value(sensitivity),
+      pub.value(specificity),
+      pub.value(youden),
+      tp,
+      fp,
+      tn,
+      fn,
+    ]
   }
+  const { table, tables } = pub.createTables()
   const report = [
     tx('## ROC 曲线分析', '## ROC analysis'),
     sampleSize(valid.length, rows.length) +
@@ -61,6 +72,7 @@ export function rocReport(
         direction === 'high' ? '≥' : '≤',
       ),
     table(
+      'AUC',
       [
         tx('阳性', 'Positive'),
         tx('阴性', 'Negative'),
@@ -68,9 +80,10 @@ export function rocReport(
         'DeLong SE',
         tx('近似 95% CI', 'Approx. 95% CI'),
       ],
-      [[pos, neg, stat(auc), stat(se), ci ? interval(...ci) : '—']],
+      [[pos, neg, pub.value(auc), pub.value(se), ci ? pub.bounds(...ci) : '—']],
     ),
     table(
+      tx('阈值与分类结果', 'Cutoffs and classification'),
       [
         tx('方法', 'Method'),
         tx('阈值', 'Cutoff'),
@@ -107,5 +120,5 @@ export function rocReport(
       },
     ],
   }
-  return { report, chart }
+  return { report, chart, tables }
 }

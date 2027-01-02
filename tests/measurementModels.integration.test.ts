@@ -87,6 +87,7 @@ async function checkExport(
       Object.fromEntries(columns.map((v) => [v, rows[0][v]])),
     ])
   const entry = entryOf(output, columns, study, rows)
+  expect(entry.tables).toHaveLength(reportTables(entry.report).length)
   expect(entry.inputRows).toBe(values.moments ? 512 : rows.length)
   expect(entry.values).toEqual(values)
   const content = sections([entry])
@@ -181,7 +182,7 @@ it.each(['zh', 'en'] as const)(
     expect(semSettings(measurement).analysis).toBe('measurement')
     const fits = await Promise.all(
       [custom, measurement].map(async (options) => {
-        const report = await advancedSemReport(hs.rows, options, signal)
+        const { report } = await advancedSemReport(hs.rows, options, signal)
         const table = reportTables(report).find(({ header }) => header.includes('χ²'))
         if (!table) throw new Error('缺少拟合结果')
         return table.rows[0][table.header.indexOf('χ²')]
@@ -263,7 +264,7 @@ it.each(['zh', 'en'] as const)('测量模型使用同一组设置执行及导出
 
 it('有序指标的组合信度明确潜在反应口径，不输出原始分数信度', async () => {
   const mood = await dataset('small.msq')
-  const text = await advancedSemReport(
+  const { report: text } = await advancedSemReport(
     mood.data,
     settings({
       kind: 'cfa',
@@ -280,7 +281,7 @@ it('有序指标的组合信度明确潜在反应口径，不输出原始分数�
 
 it('解不恰当时不报告信效度', async () => {
   const { rows } = hs
-  const text = await advancedSemReport(
+  const { report: text } = await advancedSemReport(
     rows,
     settings({ kind: 'bifactor', estimator: 'ML', factors }),
     signal,

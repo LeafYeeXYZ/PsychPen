@@ -46,13 +46,15 @@ describe('统计方法与分析报告', () => {
     expect(
       spearmanAnalysis(data, { variables: ['x', 'y', 'z'], correction: 'BH' }).report,
     ).toContain('Benjamini–Hochberg p')
-    expect(compareCorrelations(data, { x: 'x', y: 'y', group: 'd' })).toContain('Fisher z')
+    expect(compareCorrelations(data, { x: 'x', y: 'y', group: 'd' }).report).toContain('Fisher z')
   })
   it('校正题总相关、反向题、删除后信度及同分边界', () => {
     const opts = { variables: ['a', 'b', 'c'], reverse: ['b'], lower: 1, upper: 5 }
     const items = [1, 2, 3, 3, 4, 5].map((a, i) => ({ a, b: 6 - a, c: i < 4 ? 1 : 3 }))
-    const report = itemReport(items, opts)
-    expect(itemReport(items.toReversed(), opts)).toBe(report)
+    const { report, tables } = itemReport(items, opts)
+    expect(itemReport(items.toReversed(), opts).report).toBe(report)
+    expect(tables).toHaveLength(3)
+    expect(tables[2].rows[0][3]).toMatchObject({ value: 1 / 6 })
     expect(report).toContain('反向')
     expect(report).toContain('CITC')
     expect(report).toContain('1.000')
@@ -60,10 +62,15 @@ describe('统计方法与分析报告', () => {
     expect(() => itemReport(items, { ...opts, upper: 4 })).toThrow('范围')
   })
   it('配对分类一致性和独立分类优势比', () => {
-    const report = kappaReport(pairs, { variables: ['a', 'b'], weight: 'none' })
+    const { report, tables } = kappaReport(pairs, { variables: ['a', 'b'], weight: 'none' })
     expect(report).toContain('.718')
-    expect(crossReport(pairs, { row: 'a', column: 'b' })).toContain('6.813')
-    expect(kappaReport(pairs, { variables: ['a', 'b'], weight: 'quadratic' })).toContain('二次加权')
+    expect(tables).toHaveLength(2)
+    expect(tables[0].id).toBe('contingency')
+    expect(tables[1].rows[0][4]).toMatchObject({ kind: 'interval' })
+    expect(crossReport(pairs, { row: 'a', column: 'b' }).report).toContain('6.813')
+    expect(kappaReport(pairs, { variables: ['a', 'b'], weight: 'quadratic' }).report).toContain(
+      '二次加权',
+    )
     expect(() =>
       kappaReport([{ a: 'x', b: 'y' }], { variables: ['a', 'b'], weight: 'linear' }),
     ).toThrow('数值')
@@ -73,6 +80,8 @@ describe('统计方法与分析报告', () => {
     const opts = { score: 's', y: 'y' }
     const result = rocReport(obs, { ...opts, direction: 'high', cutoff: 2 })
     expect(result.report).toContain('.875')
+    expect(result.tables[0].rows[0][2]).toMatchObject({ value: 0.875 })
+    expect(result.tables[1].rows[1].slice(1, 4)).toMatchObject([2, { value: 1 }, { value: 0.5 }])
     expect(result.chart.series[0].data).toEqual([
       [0, 0],
       [0, 0.5],
@@ -91,26 +100,28 @@ describe('统计方法与分析报告', () => {
         d: 52 + 2 * s - b - c,
       }
     })
-    const result = await repeatedAnalysis(rows, { value: ['a', 'b', 'c', 'd'] }, signal)
+    const { report: result } = await repeatedAnalysis(rows, { value: ['a', 'b', 'c', 'd'] }, signal)
     for (const v of ['.034*', '.126', '.079', '.075', '20.747', '22.175', 'Holm'])
       expect(result).toContain(v)
-    expect(await repeatedAnalysis(rows, { value: ['a', 'b'] }, signal)).not.toContain('Mauchly')
+    expect((await repeatedAnalysis(rows, { value: ['a', 'b'] }, signal)).report).not.toContain(
+      'Mauchly',
+    )
   }, 30000)
   it('Welch 和 Games–Howell 按组间不等方差计算', async () => {
-    const result = await welchAnalysis(data, { value: 'y', group: 'g' }, signal)
+    const { report: result } = await welchAnalysis(data, { value: 'y', group: 'g' }, signal)
     expect(result).toContain('37.996')
     expect(result).toContain('1.591')
     expect(result).toContain('Games–Howell')
     expect(result).not.toContain('—')
-    await expect(welchAnalysis(pairs, { value: 'a', group: 'b' }, signal)).resolves.toContain(
+    expect((await welchAnalysis(pairs, { value: 'a', group: 'b' }, signal)).report).toContain(
       'Welch',
     )
   })
   it('极小自由度的两组比较等价于 Welch t 检验，三组标明可计算范围', async () => {
     const rows = [0, 100, 1, 2, 3, 4].map((y, i) => ({ y, g: Math.floor(i / 2) }))
     const opts = { value: 'y', group: 'g' }
-    expect(await welchAnalysis(rows.slice(0, 4), opts, signal)).not.toContain('—')
-    expect(await welchAnalysis(rows, opts, signal)).toContain('自由度小于 2')
+    expect((await welchAnalysis(rows.slice(0, 4), opts, signal)).report).not.toContain('—')
+    expect((await welchAnalysis(rows, opts, signal)).report).toContain('自由度小于 2')
   })
   it('测量列等于逐人均值时，改变列顺序也应识别协方差矩阵奇异', async () => {
     const singular = data.map(({ x, y }) => ({ x, y, z: 2 * x - y }))
@@ -119,16 +130,22 @@ describe('统计方法与分析报告', () => {
       ['z', 'x', 'y'],
       ['y', 'z', 'x'],
     ]) {
-      expect(await repeatedAnalysis(singular, { value }, signal)).toContain('协方差矩阵奇异')
+      expect((await repeatedAnalysis(singular, { value }, signal)).report).toContain(
+        '协方差矩阵奇异',
+      )
     }
   })
   it('ANCOVA 使用共同斜率模型的残差项，MANCOVA 先控制协变量', async () => {
     const conf = { group: 'g', controls: ['x'] }
-    const one = await ancovaReport(data, { ...conf, value: 'y', correction: 'holm' }, signal)
+    const { report: one } = await ancovaReport(
+      data,
+      { ...conf, value: 'y', correction: 'holm' },
+      signal,
+    )
     expect(one).toContain('1.651')
     expect(one).toContain('.984')
     expect(one).toContain('共同取值范围')
-    const multi = await manovaReport(data, { ...conf, variables: ['y', 'z'] }, signal)
+    const { report: multi } = await manovaReport(data, { ...conf, variables: ['y', 'z'] }, signal)
     expect(multi).toContain('.813')
     expect(multi).toContain('112')
   })
@@ -137,17 +154,17 @@ describe('统计方法与分析报告', () => {
       .report
     expect(r).toContain('.346')
     expect(r).toContain('df = 57')
-    expect(await shapiroReport(data, { variables: ['y'] }, signal)).toContain('.979')
-    expect(mcnemarReport(pairs, { variables: ['a', 'b'] }, signal)).toContain('.264')
+    expect((await shapiroReport(data, { variables: ['y'] }, signal)).report).toContain('.979')
+    expect(mcnemarReport(pairs, { variables: ['a', 'b'] }, signal).report).toContain('.264')
   })
   it('二元 Logistic 自动编码参照组，拒绝分离', async () => {
     const v = { kind: 'binary' as const, y: 'd', x: ['x', 'y'], factor: 'g' }
-    const fit = await logisticReport(data, v, signal)
+    const { report: fit } = await logisticReport(data, v, signal)
     expect(fit).toContain('-.160')
     expect(fit).toContain('-.047')
-    expect(await logisticReport(data, { ...v, event: '0', reference: '2' }, signal)).toContain(
-      '事件为 0',
-    )
+    expect(
+      (await logisticReport(data, { ...v, event: '0', reference: '2' }, signal)).report,
+    ).toContain('事件为 0')
     await expect(
       logisticReport(
         data.map((r) => ({ ...r, d: Number(r.x > 1) })),
@@ -197,13 +214,17 @@ describe('统计方法与分析报告', () => {
   })
 })
 it('组内相关六种模型不需要加载 psych', () => {
-  const icc = iccReport(data, { variables: ['x', 'y', 'z'] }, signal)
+  const { report: icc } = iccReport(data, { variables: ['x', 'y', 'z'] }, signal)
   expect(icc).toContain('ICC(3,k)')
   expect(icc).not.toContain('NaN')
 })
 it('有序和多项 Logistic 无需加载 webR', async () => {
   for (const kind of ['ordinal', 'multinomial'] as const) {
-    const out = await logisticReport(data, { kind, y: 'category', x: ['x', 'y'] }, signal)
+    const { report: out } = await logisticReport(
+      data,
+      { kind, y: 'category', x: ['x', 'y'] },
+      signal,
+    )
     expect(out).toContain('似然比')
     expect(out).not.toContain('NaN')
   }

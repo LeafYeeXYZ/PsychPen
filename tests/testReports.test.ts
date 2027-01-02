@@ -1,3 +1,4 @@
+import { WelchTTest } from 'psychpen/tests'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { buildMediationReport, type MediationInput } from '../src/lib/calculates/mediationReport'
@@ -10,6 +11,7 @@ import {
   oneLinearAnalysis,
 } from '../src/lib/calculates/testReports'
 import { tTestReport } from '../src/lib/calculates/tTest'
+import { sheetText } from '../src/lib/publication/book'
 import { reportHTML } from '../src/lib/reportMarkdown'
 import type { DataRow } from '../src/types'
 
@@ -35,11 +37,11 @@ describe('手动提交与助手共用的统计报告', () => {
   it.each([ksReport, kurtosisReport, leveneReport])(
     '%s 按列独立删除缺失值，按组忽略无效记录',
     (report) => {
-      const columns = report(rows, { type: 'paired', variables: ['y', 'x'] })
+      const { report: columns } = report(rows, { type: 'paired', variables: ['y', 'x'] })
       expect(columns).toContain('| y | 10 |')
       expect(columns).toContain('| x | 9 |')
       expect(columns.indexOf('| y |')).toBeLessThan(columns.indexOf('| x |'))
-      const result = report(grouped, byGroup)
+      const { report: result } = report(grouped, byGroup)
       expect(result).toContain('| 2 | 5 |')
       expect(result).toContain('| 10 | 5 |')
       expect(result.indexOf('| 2 |')).toBeLessThan(result.indexOf('| 10 |'))
@@ -52,10 +54,12 @@ describe('手动提交与助手共用的统计报告', () => {
   )
 
   it('Levene 依据所选中心计算离差并拒绝不可估计的检验', () => {
-    expect(leveneReport(grouped, { ...byGroup, center: 'median' })).toContain(
-      '| 1, 8 | <i>2.400</i>',
+    const median = leveneReport(grouped, { ...byGroup, center: 'median' })
+    expect(median.report).toContain('| 1, 8 | <i>2.400</i>')
+    expect(sheetText(median.tables[0], true).split('\n')[1]).toMatch(/^1\t8\t/)
+    expect(leveneReport(grouped, { ...byGroup, center: 'mean' }).report).toContain(
+      '| 1, 8 | <i>12.250',
     )
-    expect(leveneReport(grouped, { ...byGroup, center: 'mean' })).toContain('| 1, 8 | <i>12.250')
     expect(() => leveneReport(grouped.slice(0, 5), byGroup)).toThrow('两个')
     expect(() =>
       leveneReport(
@@ -93,17 +97,43 @@ describe('手动提交与助手共用的统计报告', () => {
 
   it('四种 t 检验区分有效记录和配对记录并沿用分组顺序', () => {
     const options = { alpha: 0.05, alternative: 'less', expect: 0 } as const
-    const one = tTestReport(rows, { ...options, kind: 'one', variable: 'x' })
+    const { report: one } = tTestReport(rows, { ...options, kind: 'one', variable: 'x' })
     expect(one).toContain('| 9 | 8 |')
-    const paired = tTestReport(rows, { ...options, kind: 'paired', variable1: 'x', variable2: 'y' })
+    const { report: paired } = tTestReport(rows, {
+      ...options,
+      kind: 'paired',
+      variable1: 'x',
+      variable2: 'y',
+    })
     expect(paired).toContain('均值差按“x”减“y”计算')
     expect(paired.match(/\| 8 \| 7 \|/g)).toHaveLength(2)
     for (const kind of ['independent', 'welch'] as const) {
-      const report = tTestReport(grouped, { ...options, kind, dataVar: 'score', groupVar: 'group' })
+      const { report } = tTestReport(grouped, {
+        ...options,
+        kind,
+        dataVar: 'score',
+        groupVar: 'group',
+      })
       expect(report).toContain('均值差按“2”减“10”计算')
       expect(report).toContain('左尾')
       expect(report).toContain('(−∞,')
     }
+  })
+
+  it('Welch 检验复制原始自由度、显著性和单侧区间端点', () => {
+    const { tables } = tTestReport(grouped, {
+      kind: 'welch',
+      alpha: 0.05,
+      alternative: 'less',
+      expect: 0,
+      dataVar: 'score',
+      groupVar: 'group',
+    })
+    const test = new WelchTTest([1, 2, 3, 4, 5], [10, 12, 18, 19, 21], 'less', 0, 0.05)
+    const saved = JSON.parse(JSON.stringify(tables[0]))
+    expect(sheetText(saved, true).split('\n')[1].split('\t')).toEqual(
+      [test.meanDiff, test.df, test.t, test.p, '−∞', test.ci[1], test.cohenD, test.r2].map(String),
+    )
   })
 
   it('一元回归只使用成对有效样本并给出模型细节', () => {
@@ -139,7 +169,8 @@ describe('手动提交与助手共用的统计报告', () => {
   it('表头内的 Markdown 标记和换行不会改变报告结构', () => {
     const name = '前|测\n<i>得分</i> *A*'
     const values = x.map((value) => ({ [name]: value }))
-    const result = ksReport(values, { type: 'paired', variables: [name] })
+    const { report: result, tables } = ksReport(values, { type: 'paired', variables: [name] })
+    expect(sheetText(tables[0], true)).toContain('前|测 <i>得分</i> *A*\t8\t')
     const html = reportHTML(result)
     expect(html).toContain('>前|测 &lt;i&gt;得分&lt;/i&gt; *A*</td>')
     expect(html.match(/<\/td>/g)).toHaveLength(6)

@@ -2,7 +2,8 @@ import { intraclass, kappa, itemAnalysis } from 'psychpen/reliability'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { interval, probability, sampleSize, stat, table } from './analysisResult'
+import * as pub from '../publication/table'
+import { sampleSize } from './analysisResult'
 import { pairedCategories } from './associations'
 import { numericColumns, uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
@@ -20,14 +21,14 @@ export function itemReport(
   })
   const { n, k, alpha, scores: items, totalMean, totalSD, itemMean } = result
   const details = result.details.map((item, i) => [
-    reportLabel(variables[i]),
+    variables[i],
     item.reversed ? tx('反向', 'Reverse') : tx('正向', 'Forward'),
-    stat(item.mean),
-    stat(item.sd),
-    stat(item.difficulty),
-    stat(item.discrimination),
-    stat(item.citc),
-    stat(item.alphaIfDeleted),
+    pub.value(item.mean),
+    pub.value(item.sd),
+    pub.value(item.difficulty),
+    pub.value(item.discrimination),
+    pub.value(item.citc),
+    pub.value(item.alphaIfDeleted),
   ])
   const frequencies = items.flatMap((col, i) => {
     const counts = new Map<number, number>()
@@ -35,9 +36,10 @@ export function itemReport(
     if (counts.size > 50) return []
     return Array.from(counts)
       .toSorted(([a], [b]) => a - b)
-      .map(([v, c]) => [reportLabel(variables[i]), v, c, stat(c / n)])
+      .map(([v, c]) => [variables[i], v, c, pub.value(c / n)])
   })
-  return [
+  const { table, tables } = pub.createTables()
+  const report = [
     tx('## 量表项目分析', '## Scale item analysis'),
     sampleSize(n, rows.length) +
       tx(
@@ -50,6 +52,7 @@ export function itemReport(
           : '',
       ),
     table(
+      tx('量表项目分析', 'Scale item analysis'),
       [
         tx('题数', 'Items'),
         tx('总分均值', 'Mean total score'),
@@ -57,13 +60,14 @@ export function itemReport(
         tx('题均分', 'Mean item score'),
         'Cronbach’s α',
       ],
-      [[k, stat(totalMean), stat(totalSD), stat(itemMean), stat(alpha)]],
+      [[k, pub.value(totalMean), pub.value(totalSD), pub.value(itemMean), pub.value(alpha)]],
     ),
     tx(
       '难度 P 为平均得分在量程中的相对位置，0/1 题对应通过率。区分度 D 为总分最高和最低约 27% 的题均差除以量程，分界同分者按比例加权。CITC 为本题与其余题目合计的相关。',
       'Difficulty P locates the item mean within the scale range. For binary items, it is the pass rate. Discrimination D divides the difference in item means for the top and bottom 27% by the scale range, weighting boundary ties proportionally. CITC correlates each item with the sum of the others.',
     ),
     table(
+      tx('题目', 'Item'),
       [
         tx('题目', 'Item'),
         tx('方向', 'Direction'),
@@ -82,6 +86,7 @@ export function itemReport(
     ),
     frequencies.length
       ? table(
+          tx('计分后得分分布', 'Scored distributions'),
           [tx('题目', 'Item'), tx('得分', 'Score'), tx('人数', 'Count'), tx('比例', 'Proportion')],
           frequencies,
         )
@@ -90,13 +95,14 @@ export function itemReport(
           'Distribution omitted due to the number of distinct scores.',
         ),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export function kappaReport(
   rows: DataRow[],
   { variables, weight }: { variables: string[]; weight: 'none' | 'linear' | 'quadratic' },
 ) {
-  const { counts, n, numeric, summary } = pairedCategories(rows, variables, 60)
+  const { counts, n, numeric, contingency } = pairedCategories(rows, variables, 60)
   if (weight !== 'none' && !numeric)
     throw new Error(
       tx(
@@ -110,7 +116,8 @@ export function kappaReport(
     linear: tx('线性加权', 'Linear weights'),
     quadratic: tx('二次加权', 'Quadratic weights'),
   }[weight]
-  return [
+  const { table, tables } = pub.createTables([contingency])
+  const report = [
     '## Cohen’s Kappa',
     tx(
       '{0}。{1}',
@@ -123,8 +130,9 @@ export function kappaReport(
             'Distances use the ascending order of observed numeric levels.',
           ),
     ),
-    summary,
+    pub.tableMarkdown(contingency),
     table(
+      'Cohen’s Kappa',
       [
         tx('观察一致度', 'Observed agreement'),
         tx('随机期望一致度', 'Chance agreement'),
@@ -132,10 +140,19 @@ export function kappaReport(
         'SE',
         tx('近似 95% CI', 'Approx. 95% CI'),
       ],
-      [[stat(observed), stat(expected), stat(value), stat(se), ci ? interval(...ci) : '—']],
+      [
+        [
+          pub.value(observed),
+          pub.value(expected),
+          pub.value(value),
+          pub.value(se),
+          ci ? pub.bounds(...ci) : '—',
+        ],
+      ],
     ),
     tx('区间采用大样本 delta 法。', 'Intervals use the large-sample delta method.'),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export function iccReport(
@@ -162,7 +179,8 @@ export function iccReport(
         'ICC estimation failed. Check variation in ratings and residuals.',
       ),
     )
-  return [
+  const { table, tables } = pub.createTables()
+  const report = [
     tx('## 组内相关系数 ICC', '## Intraclass correlation coefficients (ICC)'),
     sampleSize(n, rows.length) +
       tx(
@@ -171,6 +189,7 @@ export function iccReport(
         variables.map(reportLabel).join(tx('、', ', ')),
       ),
     table(
+      tx('组内相关系数 ICC', 'Intraclass correlation coefficients (ICC)'),
       [
         tx('类型', 'Type'),
         tx('设计', 'Design'),
@@ -186,13 +205,14 @@ export function iccReport(
         `ICC(${1 + (i % 3)},${i < 3 ? '1' : 'k'})`,
         labels[i % 3],
         i < 3 ? tx('单人', 'Single') : tx('平均', 'Average'),
-        stat(icc),
-        interval(low, high),
-        f === Infinity ? '∞' : stat(f),
+        pub.value(icc),
+        pub.bounds(low, high),
+        f === Infinity ? '∞' : pub.value(f),
         df1,
         df2,
-        probability(p),
+        pub.probability(p),
       ]),
     ),
   ].join('\n\n')
+  return { report, tables }
 }

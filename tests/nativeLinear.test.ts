@@ -122,10 +122,10 @@ const model = { group: 'g', value: 'y', controls: ['x'], correction: 'holm' as c
 
 describe('协方差和多元模型报告', () => {
   it('报告显示调整后的组间比较结果', async () => {
-    expect(await ancovaReport(rows, model, signal)).toContain('.224')
+    expect((await ancovaReport(rows, model, signal)).report).toContain('.224')
   })
   it('多个协变量剔除缺失行，省略单协变量的重叠区间', async () => {
-    const report = await ancovaReport(
+    const { report } = await ancovaReport(
       [...rows, { ...rows[0], w: NaN }],
       { ...model, controls: ['x', 'w'] },
       signal,
@@ -134,14 +134,14 @@ describe('协方差和多元模型报告', () => {
     expect(report).not.toContain('重叠区间')
   })
   it('单组内协变量恒定时保留共同斜率，无重叠区间时省略条件差值', async () => {
-    const singular = await ancovaReport(
+    const { report: singular } = await ancovaReport(
       rows.map((r) => ({ ...r, x: r.g ? r.x : 1 })),
       model,
       signal,
     )
     expect(singular).toContain('斜率齐性尚未验证')
     expect(singular).toContain('调整后均值')
-    const disjoint = await ancovaReport(
+    const { report: disjoint } = await ancovaReport(
       rows.map((r) => ({ ...r, x: r.x + 10 * r.g })),
       model,
       signal,
@@ -173,7 +173,7 @@ describe('协方差和多元模型报告', () => {
     ).rejects.toThrow('残差自由度')
   })
   it('多变量报告标记 MANCOVA 和 Holm 后续检验', async () => {
-    const report = await manovaReport(
+    const { report } = await manovaReport(
       rows,
       { group: 'g', variables: ['y', 'z', 'v'], controls: ['x', 'w'] },
       signal,
@@ -182,7 +182,7 @@ describe('协方差和多元模型报告', () => {
     expect(report).toContain('.619')
   })
   it('分母自由度不为正时报告无法计算近似 F', async () => {
-    const limited = await manovaReport(
+    const { report: limited } = await manovaReport(
       rows.slice(0, 5),
       { group: 'g', variables: ['y', 'z'] },
       signal,

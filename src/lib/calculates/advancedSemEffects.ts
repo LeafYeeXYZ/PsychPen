@@ -1,6 +1,6 @@
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import { cells, correction, estimateHeaders, fitTable, type Analysis } from './advancedSemTables'
-import { coefficient, interval, probability, stat, table } from './analysisResult'
 import { reportLabel } from './reportLabel'
 
 export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
@@ -8,6 +8,7 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
   const predictor = tx('预测变量', 'Predictor')
   const factorHeader = tx('因子', 'Factor')
   const columns = [...estimateHeaders(), tx('标准化 β', 'Standardized β'), 'SE (β)', '95% CI (β)']
+  const { table, tables } = pub.createTables()
   const parts = [
     tx('## 多指标多原因模型 (MIMIC)', '## Multiple indicators and multiple causes (MIMIC)'),
   ]
@@ -25,15 +26,16 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
           )
         : '',
       table(
+        tx('一致性差异项目功能', 'Uniform DIF'),
         [predictor, tx('题目', 'Item'), ...columns, 'Holm p'],
         dif.map((d) => [
-          reportLabel(d.cause),
-          reportLabel(d.item),
+          d.cause,
+          d.item,
           ...cells(d),
-          coefficient(d.standardized),
-          coefficient(d.standardizedSE),
-          interval(...d.standardizedCI),
-          probability(d.holm),
+          pub.estimate(d.standardized),
+          pub.estimate(d.standardizedSE),
+          pub.bounds(...d.standardizedCI),
+          pub.probability(d.holm),
         ]),
       ),
       tx(
@@ -49,8 +51,9 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
           correction(estimator),
         ),
         table(
+          tx('联合差异检验', 'Joint difference test'),
           ['Δχ²', 'Δdf', 'p'],
-          [[stat(difference.chi), difference.df, probability(difference.p)]],
+          [[pub.value(difference.chi), difference.df, pub.probability(difference.p)]],
         ),
       )
     else parts.push(tx('无法计算联合差异检验。', 'The joint difference test is unavailable.'))
@@ -58,14 +61,15 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
   parts.push(
     tx('### 预测变量与潜变量的关系', '### Predictors of latent factors'),
     table(
+      tx('预测变量与潜变量的关系', 'Predictors of latent factors'),
       [predictor, factorHeader, ...columns],
       effects.map((v) => [
-        reportLabel(v.cause),
-        reportLabel(v.factor),
+        v.cause,
+        v.factor,
         ...cells(v),
-        coefficient(v.standardized),
-        coefficient(v.standardizedSE),
-        interval(...v.standardizedCI),
+        pub.estimate(v.standardized),
+        pub.estimate(v.standardizedSE),
+        pub.bounds(...v.standardizedCI),
       ]),
     ),
     tx(
@@ -73,39 +77,38 @@ export function mimicReport({ result }: Analysis<'mimic'>, total: number) {
       'Direct effects on anchor items are fixed to zero. Interpretation of the latent regressions depends on this assumption.',
     ),
     table(
+      tx('锚题', 'Anchor items'),
       [predictor, factorHeader, tx('锚题', 'Anchor items')],
-      anchors.map(({ cause, factor, items }) => [
-        reportLabel(cause),
-        reportLabel(factor),
-        items.map(reportLabel).join(tx('、', ', ')),
-      ]),
+      anchors.map(({ cause, factor, items }) => [cause, factor, items.join(tx('、', ', '))]),
     ),
-    ...fitTable(result, total),
+    ...fitTable(table, result, total),
   )
-  return parts.filter(Boolean).join('\n\n')
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }
 
 export function interactionReport({ options, result }: Analysis<'interaction'>, total: number) {
   const { predictor, moderator, mediator, outcome, stage } = options
   const { model, interaction, index, probes, products } = result
-  const from = reportLabel(mediator && stage === 'second' ? mediator : predictor)
+  const from = mediator && stage === 'second' ? mediator : predictor
   const to = reportLabel(mediator && stage !== 'second' ? mediator : outcome)
   const w = reportLabel(moderator)
+  const { table, tables } = pub.createTables()
   const parts = [
     tx('## 潜变量交互', '## Latent interaction'),
     tx(
       '交互系数表示 {0} 每增加一个单位，{1} → {2} 的斜率改变多少。',
       'The interaction coefficient gives the change in the {1} → {2} slope per unit increase in {0}.',
       w,
-      from,
+      reportLabel(from),
       to,
     ),
     table(
+      tx('路径系数', 'Path coefficients'),
       [tx('路径', 'Path'), ...estimateHeaders()],
       [
         interaction,
         ...model.parameters.filter((p) => p.op === '~' && p.label !== 'interaction'),
-      ].map((p) => [reportLabel(p.rhs) + ' → ' + reportLabel(p.lhs), ...cells(p)]),
+      ].map((p) => [p.rhs + ' → ' + p.lhs, ...cells(p)]),
     ),
     tx('### 简单斜率', '### Simple slopes'),
     tx(
@@ -114,8 +117,9 @@ export function interactionReport({ options, result }: Analysis<'interaction'>, 
       w,
     ),
     table(
-      [w, ...estimateHeaders()],
-      probes.map((probe) => [coefficient(probe.value), ...cells(probe.slope)]),
+      tx('简单斜率', 'Simple slopes'),
+      [moderator, ...estimateHeaders()],
+      probes.map((probe) => [pub.estimate(probe.value), ...cells(probe.slope)]),
     ),
   ]
   if (mediator && index) {
@@ -123,9 +127,10 @@ export function interactionReport({ options, result }: Analysis<'interaction'>, 
       tx('### 条件间接效应', '### Conditional indirect effects'),
       [predictor, mediator, outcome].map(reportLabel).join(' → '),
       table(
-        [w, ...estimateHeaders()],
+        tx('条件间接效应', 'Conditional indirect effects'),
+        [moderator, ...estimateHeaders()],
         probes.flatMap((probe) =>
-          probe.indirect ? [[coefficient(probe.value), ...cells(probe.indirect)]] : [],
+          probe.indirect ? [[pub.estimate(probe.value), ...cells(probe.indirect)]] : [],
         ),
       ),
       tx(
@@ -133,20 +138,25 @@ export function interactionReport({ options, result }: Analysis<'interaction'>, 
         'The index of moderated mediation gives the change in the indirect effect per unit increase in {0}.',
         w,
       ),
-      table([tx('调节变量', 'Moderator'), ...estimateHeaders()], [[w, ...cells(index)]]),
+      table(
+        tx('有调节的中介指数', 'Index of moderated mediation'),
+        [tx('调节变量', 'Moderator'), ...estimateHeaders()],
+        [[moderator, ...cells(index)]],
+      ),
     )
   }
   parts.push(
-    ...fitTable(model, total),
+    ...fitTable(table, model, total),
     tx('### 配对乘积指标', '### Matched product indicators'),
     tx(
       '配对题目各自中心化后相乘，再将乘积中心化。标准误将这些乘积指标视作观测变量。',
       'Each pair of centered items is multiplied and the product is centered again. Standard errors treat the resulting products as observed variables.',
     ),
     table(
-      [from, w, tx('乘积指标', 'Product indicator')],
-      products.map(({ first, second, product }) => [first, second, product].map(reportLabel)),
+      tx('配对乘积指标', 'Matched product indicators'),
+      [from, moderator, tx('乘积指标', 'Product indicator')],
+      products.map(({ first, second, product }) => [first, second, product]),
     ),
   )
-  return parts.filter(Boolean).join('\n\n')
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }

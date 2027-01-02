@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { conditionalAnalysis } from '../src/lib/calculates/conditional'
 import { moderation } from '../src/lib/calculates/regressionReports'
 import { structuralReport } from '../src/lib/calculates/structural'
+import { sheetText } from '../src/lib/publication/book'
 import { dataset } from './fixtures/datasets'
 
 vi.mock(import('../src/lib/calculates/runBootstrap'), () => import('./fixtures/bootstrap'))
@@ -115,7 +116,7 @@ const survey = Array.from({ length: 480 }, (_, i) => {
 describe('原生结构方程', () => {
   it('MLR 的 90% RMSEA 区间与 lavaan 的 scaled 区间一致', async () => {
     const { data: observations } = await dataset('NeuroCog')
-    const report = await structuralReport(
+    const { report } = await structuralReport(
       observations,
       {
         ...pathModel,
@@ -131,13 +132,15 @@ describe('原生结构方程', () => {
     expect(report).toContain('50.199')
   })
   it('观测变量中介效应、总效应与独立 R lm 一致', async () => {
-    const report = await structuralReport(data, pathModel, signal)
+    const { report, tables } = await structuralReport(data, pathModel, signal)
+    const paths = sheetText(tables[1], true).split('\n')
+    expect(Number(paths[1].split('\t')[1])).toBeCloseTo(0.4658103871205907, 7)
     expect(report).toContain('恰好识别')
     expect(report).toContain('.466')
     expect(report).toMatch(/特定间接 · x → m → y [^\n]+?\.227/)
     expect(report).toMatch(/总效应 · x → y [^\n]+?\.076/)
     expect(report).not.toMatch(/NaN|undefined/)
-    const single = await structuralReport(
+    const { report: single } = await structuralReport(
       data,
       { ...pathModel, equations: [{ predictors: ['x'], outcome: 'y' }] },
       signal,
@@ -145,7 +148,7 @@ describe('原生结构方程', () => {
     expect(single).not.toContain('间接效应和总效应')
   })
   it('潜变量模型、组序、载荷相等时路径差异与 FIML', async () => {
-    const report = await structuralReport(
+    const { report } = await structuralReport(
       survey.slice(1),
       { ...latentModel, estimator: 'MLR', group: 'g' },
       signal,
@@ -158,11 +161,13 @@ describe('原生结构方程', () => {
     expect(report).not.toMatch(/NaN|undefined/)
     const missing = survey.map((r, i) => (i % 10 === 0 ? { ...r, a1: undefined } : r))
     expect(
-      await structuralReport(
-        missing,
-        { ...latentModel, missing: 'fiml', covariances: [['a2', 'a3']] },
-        signal,
-      ),
+      (
+        await structuralReport(
+          missing,
+          { ...latentModel, missing: 'fiml', covariances: [['a2', 'a3']] },
+          signal,
+        )
+      ).report,
     ).toContain('纳入 480 条')
   })
   it('有序潜变量单组 WLSMV 和无序变量的限制', async () => {
@@ -174,7 +179,11 @@ describe('原生结构方程', () => {
         ]),
       ),
     )
-    const report = await structuralReport(ordered, { ...latentModel, estimator: 'WLSMV' }, signal)
+    const { report } = await structuralReport(
+      ordered,
+      { ...latentModel, estimator: 'WLSMV' },
+      signal,
+    )
     expect(report).toContain('校正 χ²')
     expect(report).not.toMatch(/组别|全样本|AIC|BIC|排除 0 条/)
     await expect(
@@ -182,7 +191,7 @@ describe('原生结构方程', () => {
     ).rejects.toThrow('整行删除')
   })
   it('ML 模型按边号分解重抽样样本', async () => {
-    const report = await structuralReport(data, { ...pathModel, B: 100 }, signal)
+    const { report } = await structuralReport(data, { ...pathModel, B: 100 }, signal)
     expect(report).toContain('有效 100 / 100 次')
     expect(report).toContain('Boot SE')
     expect(report).not.toMatch(/组内|全样本|组别|不恰当解/)

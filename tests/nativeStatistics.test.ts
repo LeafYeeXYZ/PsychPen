@@ -8,7 +8,7 @@ const signal = new AbortController().signal
 
 it('McNemar 报告排除不完整记录，并标明没有不一致对', () => {
   const rows = [{ a: '甲', b: '甲' }, { a: '乙', b: '乙' }, { a: '丙' }]
-  const report = mcnemarReport(rows, { variables: ['a', 'b'] }, signal)
+  const { report } = mcnemarReport(rows, { variables: ['a', 'b'] }, signal)
   expect(report).toContain('没有不一致对')
   expect(report).toContain('因缺失排除 1 条')
 })
@@ -111,7 +111,7 @@ describe('Welch 与 Games–Howell', () => {
   it('按数值组序相减，丢弃缺失组和非有限观测', async () => {
     const data = samples.flatMap((values, i) => values.map((y) => ({ y, g: [2, 10, 11][i] })))
     const opts = { value: 'y', group: 'g' }
-    const report = await welchAnalysis(
+    const { report } = await welchAnalysis(
       [{ y: 1 }, { y: NaN, g: 20 }, ...data.toReversed()],
       opts,
       signal,

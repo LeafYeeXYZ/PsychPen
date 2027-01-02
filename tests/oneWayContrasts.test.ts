@@ -1,3 +1,4 @@
+import { OneWayAnova } from 'psychpen/anova'
 import { expect, it } from 'vite-plus/test'
 
 import { runOneWay } from '../src/lib/calculates/runOneWay'
@@ -22,6 +23,22 @@ const levels = ['11', '2', '12', '10']
 const signal = new AbortController().signal
 const method = methods.ONE_WAY_ANOVA
 
+it('单因素各表复制原始数值与原始组名，Bonferroni 显著性标记只用于展示', async () => {
+  const data = [1, 2, 4, 11, 13, 15, 21, 22, 23]
+  const groups = data.map((_, i) => Math.floor(i / 3))
+  const model = new OneWayAnova(data, groups)
+  const input = data.map((y, i) => ({ g: ['A|1', 'B', 'C'][groups[i]], y }))
+  const result = await runOneWay(input, { ...base, method: ['Bonferroni'] }, signal)
+  const [summary, decomposition, descriptives, pairs] = result.tables ?? []
+  const firstRow = (table: typeof summary) => sheetText(table, true).split('\n')[1].split('\t')
+  expect(firstRow(summary).slice(2, 6).map(Number)).toEqual([2, 6, model.f, model.p])
+  expect(Number(firstRow(decomposition)[2])).toBe(model.SSt)
+  expect(firstRow(descriptives).slice(0, 3)).toEqual(['A|1', '3', String(model.groupsMean[0])])
+  expect(result.report).toContain('A\\|1')
+  expect(result.report).toContain('<span class="significant">')
+  expect(Number(firstRow(pairs)[5])).toBe(model.bonferroni()[0].p)
+})
+
 it('计划比较按组名匹配系数，助手设置回放和导出保留未舍入结果', async () => {
   const tool = analysisTools.find((t) => t.method === method)
   if (!tool) throw new Error(method)
@@ -31,7 +48,7 @@ it('计划比较按组名匹配系数，助手设置回放和导出保留未舍�
   expect(values).toEqual(settings)
   expect(columns).toEqual(['y', 'g'])
   const entry = entryOf(result, columns, newStudy(rows, cols), rows)
-  const [test, weights] = entry.tables ?? []
+  const [, test, weights] = entry.tables ?? []
   expect(test.n).toBe(12)
   expect(test.rows[0][1]).toMatchObject({ value: 5 })
   expect(test.rows[0][3]).toBe(8)
@@ -66,7 +83,7 @@ it('正交对比和多项式趋势的组序、阶数与区间标记一致', asyn
       },
       signal,
     )
-    expect(orthogonal.tables?.[0].rows.map((row) => row[1])).toMatchObject([
+    expect(orthogonal.tables?.[1].rows.map((row) => row[1])).toMatchObject([
       { value: 2 },
       { value: -2 },
     ])
@@ -81,16 +98,16 @@ it('正交对比和多项式趋势的组序、阶数与区间标记一致', asyn
       },
       signal,
     )
-    expect(trend.tables?.[0].rows.map((row) => row[0])).toEqual(['Linear', 'Quadratic', 'Cubic'])
-    expect(trend.tables?.[1].rows.map((row) => row[1])).toEqual([1, 2, 3, 4])
+    expect(trend.tables?.[1].rows.map((row) => row[0])).toEqual(['Linear', 'Quadratic', 'Cubic'])
+    expect(trend.tables?.[2].rows.map((row) => row[1])).toEqual([1, 2, 3, 4])
     expect(trend.report).not.toMatch(/\p{Script=Han}|NaN|undefined/u)
     const limited = await runOneWay(
       rows,
       { ...base, contrast: 'polynomial', levels, degree: 2 },
       signal,
     )
-    expect(limited.tables?.[0].rows).toHaveLength(2)
-    expect(limited.tables?.[1].rows.map((row) => row[1])).toEqual([2, 4, 1, 3])
+    expect(limited.tables?.[1].rows).toHaveLength(2)
+    expect(limited.tables?.[2].rows.map((row) => row[1])).toEqual([2, 4, 1, 3])
   } finally {
     setLanguage('zh', false)
   }
@@ -104,7 +121,7 @@ it('Dunnett 按组名选择对照，差值及同时区间方向一致，允许�
   )
   expect(result.report).toContain('Tukey')
   expect(result.report).toContain('同时置信区间')
-  const test = result.tables?.[0]
+  const test = result.tables?.[1]
   expect(test?.rows.map((row) => row[0])).toEqual(['2 − 10', '11 − 10', '12 − 10'])
   expect(test?.rows.map((row) => row[1])).toMatchObject([{ value: -2 }, { value: 2 }, { value: 4 }])
   expect(test?.rows[0][5]).toEqual(test?.rows[1][5])

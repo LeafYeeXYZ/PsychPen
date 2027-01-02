@@ -1,4 +1,5 @@
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import {
   cells,
   correction,
@@ -7,7 +8,7 @@ import {
   sampleNote,
   type Analysis,
 } from './advancedSemTables'
-import { coefficient, probability, stat, table } from './analysisResult'
+import type { ModelTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 
 type Longitudinal = Analysis<'longitudinal'>
@@ -45,7 +46,7 @@ function modelFits(analysis: AnalysisResult) {
   }))
 }
 
-function released(analysis: AnalysisResult) {
+function released(table: ModelTable, analysis: AnalysisResult) {
   const { release } = analysis.options
   if (!release?.length) return []
   const names = {
@@ -57,14 +58,15 @@ function released(analysis: AnalysisResult) {
   return [
     tx('### 释放的相等约束', '### Released equality constraints'),
     table(
+      tx('释放的相等约束', 'Released equality constraints'),
       [
         ...(analysis.kind === 'longitudinal' ? [] : [tx('组别', 'Group')]),
         tx('指标', 'Indicator'),
         tx('参数', 'Parameter'),
       ],
       release.map((r) => [
-        ...('group' in r ? [reportLabel(r.group)] : []),
-        reportLabel(r.item),
+        ...('group' in r ? [r.group] : []),
+        r.item,
         r.parameter === 'threshold'
           ? r.threshold === undefined
             ? tx('全部阈值', 'All thresholds')
@@ -79,7 +81,7 @@ function contrastCells(v: Contrast | Contrast['standardized']) {
   return cells('ci' in v ? { ...v, lower: v.ci[0], upper: v.ci[1] } : v)
 }
 
-function means(analysis: AnalysisResult) {
+function means(table: ModelTable, analysis: AnalysisResult) {
   const contrasts = analysis.result.pairwiseMeans
   if (!contrasts.length) {
     const scalar =
@@ -107,6 +109,7 @@ function means(analysis: AnalysisResult) {
       reportLabel(reference),
     ),
     table(
+      tx('潜均值差', 'Latent mean differences'),
       [
         tx('比较', 'Contrast'),
         tx('因子', 'Factor'),
@@ -116,11 +119,7 @@ function means(analysis: AnalysisResult) {
       ],
       contrasts.flatMap((v) => {
         const name = 'wave' in v ? v.wave : v.group
-        const pair = [
-          reportLabel(name) + ' − ' + reportLabel(v.against),
-          reportLabel(v.factor),
-          coefficient(v.referenceSD),
-        ]
+        const pair = [name + ' − ' + v.against, v.factor, pub.estimate(v.referenceSD)]
         return [
           [...pair, tx('原始', 'Raw'), ...contrastCells(v)],
           [...pair, tx('标准化', 'Standardized'), ...contrastCells(v.standardized)],
@@ -187,6 +186,7 @@ function design(analysis: AnalysisResult) {
 }
 
 export function invarianceReport(analysis: AnalysisResult, total: number) {
+  const { table, tables } = pub.createTables()
   const { estimator, n } = analysis.result
   const fits = modelFits(analysis)
   const metrics = fitMetrics(estimator)
@@ -196,6 +196,7 @@ export function invarianceReport(analysis: AnalysisResult, total: number) {
     ...design(analysis),
     tx('### 模型拟合', '### Model fit'),
     table(
+      tx('模型拟合', 'Model fit'),
       [levelHeader, tx('状态', 'Status'), ...metrics.headers],
       fits.map((step) => [
         names[step.level],
@@ -207,7 +208,7 @@ export function invarianceReport(analysis: AnalysisResult, total: number) {
     estimator === 'ML'
       ? ''
       : tx('报告校正 χ² 和缩放拟合指标。', 'The report shows adjusted χ² and scaled fit indices.'),
-    ...released(analysis),
+    ...released(table, analysis),
   ]
   if (fits.length > 1) {
     parts.push(
@@ -218,17 +219,18 @@ export function invarianceReport(analysis: AnalysisResult, total: number) {
         correction(estimator),
       ),
       table(
+        tx('相邻层级的差异检验', 'Tests between successive levels'),
         [levelHeader, 'Δχ²', 'Δdf', 'p', 'ΔCFI', 'ΔRMSEA', 'ΔSRMR'],
         fits.slice(1).map(({ level, fit, difference }, i) => {
           const prior = fits[i].fit
           return [
             names[level],
-            stat(difference?.chi ?? NaN),
+            pub.value(difference?.chi ?? NaN),
             difference?.df ?? '—',
-            probability(difference?.p ?? NaN),
-            stat(fit.cfi - prior.cfi),
-            stat(fit.rmsea - prior.rmsea),
-            stat(fit.srmr - prior.srmr),
+            pub.probability(difference?.p ?? NaN),
+            pub.value(fit.cfi - prior.cfi),
+            pub.value(fit.rmsea - prior.rmsea),
+            pub.value(fit.srmr - prior.srmr),
           ]
         }),
       ),
@@ -241,6 +243,6 @@ export function invarianceReport(analysis: AnalysisResult, total: number) {
         ),
       )
   }
-  parts.push(...means(analysis))
-  return parts.filter(Boolean).join('\n\n')
+  parts.push(...means(table, analysis))
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }

@@ -13,13 +13,13 @@ describe('Shapiro–Wilk', () => {
       y: i ? 3 * i : undefined,
       g: i < 3 ? 10 : 2,
     }))
-    const groups = await shapiroReport(
+    const { report: groups } = await shapiroReport(
       [...data, { y: 7, g: 2 }],
       { variables: ['x'], group: 'g' },
       signal,
     )
     expect(groups).toMatch(/\| 2 \| 3 \|[\s\S]*\| 10 \| 3 \|/)
-    const columns = await shapiroReport(data, { variables: ['x', 'y'] }, signal)
+    const { report: columns } = await shapiroReport(data, { variables: ['x', 'y'] }, signal)
     expect(columns).toMatch(/\| x \| 6 \|[\s\S]*\| y \| 5 \|/)
   })
 })
@@ -30,13 +30,13 @@ describe('评分与重复测量', () => {
     c = [4, 5, 2, 1, 3]
   const data = a.map((value, i) => ({ a: value, b: b[i], c: c[i] }))
   it('ICC 报告列出因评分缺失排除的记录数', () => {
-    const report = iccReport([...data, { a: 3, b: 1 }], { variables: ['a', 'b', 'c'] }, signal)
+    const { report } = iccReport([...data, { a: 3, b: 1 }], { variables: ['a', 'b', 'c'] }, signal)
     expect(report).toContain('因缺失排除 1 条')
     expect(report).not.toContain('webR')
   })
 
   it('奇异时仍给出 GG 校正', async () => {
-    const report = await repeatedAnalysis(
+    const { report } = await repeatedAnalysis(
       data.map((r) => ({ ...r, b: r.a })),
       { value: ['a', 'b', 'c'] },
       signal,

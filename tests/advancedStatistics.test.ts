@@ -6,6 +6,7 @@ import {
   spearmanAnalysis,
 } from '../src/lib/calculates/categoricalReports'
 import { blockReport, moderation } from '../src/lib/calculates/regressionReports'
+import { sheetText } from '../src/lib/publication/book'
 
 const rows = Array.from({ length: 36 }, (_, i) => {
   const x = i % 7,
@@ -78,10 +79,28 @@ describe('等级相关与分类数据报告', () => {
     { a: '乙', b: 2, w: 3 },
   ]
   it('列联表报告显示加权频数、关联方向及百分比', () => {
-    const report = crossReport(counts, { row: 'a', column: 'b', count: 'w' })
+    const { report, tables } = crossReport(counts, { row: 'a', column: 'b', count: 'w' })
     expect(report).toContain('10.971')
     expect(report).toContain('-.676')
     expect(report).toContain('90.00%')
+    const [header, first, , total] = sheetText(tables[0], true)
+      .split('\n')
+      .map((line) => line.split('\t'))
+    expect(header).toHaveLength(10)
+    expect(first).toEqual([
+      '甲',
+      '1',
+      '10',
+      String((1 / 12) * 100),
+      '5',
+      '9',
+      '90',
+      '75',
+      '5',
+      '10',
+    ])
+    expect(total).toEqual(['合计', '12', '', '', '', '12', '', '', '', '24'])
+    expect(sheetText(tables[0])).toContain('1 10.00% / 8.33% 期望 5.000')
   })
   it('自定义比例保留零观测类别，拒绝漏填类别或无效权重', () => {
     const expected = [
@@ -90,7 +109,8 @@ describe('等级相关与分类数据报告', () => {
       { category: '丙', weight: 1 },
     ]
     const options = { kind: 'custom' as const, variable: 'a', count: 'w', expected }
-    const report = frequencyReport(counts, options)
+    const { report, tables } = frequencyReport(counts, options)
+    expect(sheetText(tables[0], true)).toContain('甲\t10\t' + (10 / 24) * 100 + '\t25\t6\t')
     expect(report).toContain('| 丙 | 0 | 0.00% | 25.00% |')
     expect(report).toContain('χ²(2)')
     expect(() => frequencyReport(counts, { ...options, expected: expected.slice(1) })).toThrow(

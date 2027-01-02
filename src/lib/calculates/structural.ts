@@ -2,21 +2,23 @@ import { type SemResult, type StructuralOptions, prepareSem } from 'psychpen/sem
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import { adjust } from './adjust'
-import { coefficient, interval, stat, probability, table } from './analysisResult'
-import { fitColumns, parameterTable } from './latentReport'
+import { probability, stat } from './analysisResult'
+import { fitColumns, parameterTable, type ModelTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
 
 const inference = ([b, se, z, p, l, h]: number[]) => [
-  coefficient(b),
-  coefficient(se),
-  stat(z),
-  probability(p),
-  interval(l, h),
+  pub.estimate(b),
+  pub.estimate(se),
+  pub.value(z),
+  pub.probability(p),
+  pub.bounds(l, h),
 ]
 const headers = ['B', 'SE', 'z', 'p', '95% CI']
 function pathComparisons(
+  table: ModelTable,
   result: SemResult,
   estimator: StructuralOptions['estimator'],
   paths: string[],
@@ -64,15 +66,17 @@ function pathComparisons(
         'Each Wald test uses the free path model. Differences subtract the right coefficient from the left in original units. P values and intervals are unadjusted.',
       ),
       table(
+        tx('路径相等约束检验', 'Path equality tests'),
         [tx('约束', 'Constraint'), 'Wald χ²', 'df', 'p'],
         result.pathTests.map((test, k) => [
           k + 1,
-          stat(test.chiSquare),
+          pub.value(test.chiSquare),
           test.df,
-          probability(test.p),
+          pub.probability(test.p),
         ]),
       ),
       table(
+        tx('路径差', 'Path contrasts'),
         [tx('约束', 'Constraint'), tx('路径差', 'Path difference'), 'ΔB', 'SE', 'z', 'p', '95% CI'],
         result.pathTests.flatMap(({ differences }, k) =>
           differences.map(([g, i, h, j, ...r]) => [
@@ -94,15 +98,16 @@ function pathComparisons(
       tx(
         '自由路径模型中各组减去 {0} 的非标准化系数差，按联合协方差进行 Wald 检验。Holm 校正覆盖下表全部比较，区间为逐项 95% CI。',
         'Wald tests compare each group with {0} using the joint covariance of the freely estimated unstandardized paths. Holm adjustment covers this table. Each 95% CI is unadjusted.',
-        labels[0],
+        reportLabel(labels[0]),
       ),
-      parameterTable(labels)(
+      parameterTable(table, labels)(
+        tx('组间路径差异', 'Path differences between groups'),
         [tx('路径', 'Path'), 'ΔB', 'SE', 'z', 'p', '95% CI', 'Holm p'],
         result.diff.map(([g, i, ...r], index) => [
           g,
           paths[i - 1],
           ...inference(r),
-          probability(adjusted[index]),
+          pub.probability(adjusted[index]),
         ]),
       ),
     )
@@ -111,9 +116,9 @@ function pathComparisons(
 }
 
 function standardized(rows: number[][], uncertainty: number[][], terms: string[]) {
-  return rows.map(([g, i, ...r], index): [number, ...string[]] => {
+  return rows.map(([g, i, ...r], index): [number, ...pub.Cell[]] => {
     const [se, low, high] = uncertainty[index]
-    return [g, terms[i - 1], coefficient(r[6]), coefficient(se), interval(low, high)]
+    return [g, terms[i - 1], pub.estimate(r[6]), pub.estimate(se), pub.bounds(low, high)]
   })
 }
 
@@ -123,26 +128,31 @@ export async function structuralReport(
   signal: AbortSignal,
 ) {
   const { estimator, missing, group, orderedOutcomes = [], B = 0, seed = 2026 } = options
-  const { input, names, edges, effects, ordinal, latent, groupLabels } = prepareSem(rows, options)
+  const {
+    input,
+    names,
+    edges,
+    effects,
+    ordinal,
+    latent,
+    groupLabels: labels,
+  } = prepareSem(rows, options)
   const result = await runLatent(input, signal)
   const n = result.n,
-    count = n.reduce((s, v) => s + v, 0),
-    labels = groupLabels.map(reportLabel)
-  const vars = names.map(reportLabel)
-  const paths = edges.map((e) => reportLabel(e.from) + ' → ' + reportLabel(e.to))
+    count = n.reduce((s, v) => s + v, 0)
+  const { table, tables } = pub.createTables()
+  const paths = edges.map((e) => e.from + ' → ' + e.to)
   const effectNames = {
     indirect: tx('特定间接', 'Specific indirect'),
     totalIndirect: tx('合计间接', 'Total indirect'),
     total: tx('总效应', 'Total effect'),
   }
-  const products = effects.map(
-    (e) => effectNames[e.kind] + ' · ' + e.nodes.map(reportLabel).join(' → '),
-  )
+  const products = effects.map((e) => effectNames[e.kind] + ' · ' + e.nodes.join(' → '))
   const route = (g: number, i: number) =>
-    (group ? labels[g - 1] + ' · ' : '') + effects[i - 1].nodes.map(reportLabel).join(' → ')
+    (group ? labels[g - 1] + ' · ' : '') + effects[i - 1].nodes.join(' → ')
   const contrastName = result.contrasts.map(([g, i, h, j]) => route(g, i) + ' − ' + route(h, j))
   const constrained = !!input.equalPaths?.length
-  const parameters = parameterTable(labels)
+  const parameters = parameterTable(table, labels)
   const metrics = fitColumns(ordinal)
   const residualPairs = options.covariances?.length ?? 0
   const residuals = residualPairs
@@ -172,7 +182,11 @@ export async function structuralReport(
       group ? tx('按 {0} 分组。', ' Grouped by {0}.', reportLabel(group)) : '',
     ),
     group
-      ? tx('{0}。', '{0}.', labels.map((label, i) => label + ' n = ' + n[i]).join(tx('，', ', ')))
+      ? tx(
+          '{0}。',
+          '{0}.',
+          labels.map((label, i) => reportLabel(label) + ' n = ' + n[i]).join(tx('，', ', ')),
+        )
       : '',
     (input.covariances.length > residualPairs
       ? tx('外生变量允许相关。', 'Exogenous variables may correlate. ')
@@ -210,12 +224,13 @@ export async function structuralReport(
         )
       : '',
     tx('### 拟合指标', '### Model fit'),
-    table(metrics.headers, [metrics.values(result.fit)]),
+    table(tx('拟合指标', 'Model fit'), metrics.headers, [metrics.values(result.fit)]),
     result.fit[1] === 0
       ? tx('> 模型恰好识别（df = 0）。', '> The model is just identified (df = 0).')
       : '',
     tx('### 直接路径', '### Direct paths'),
     parameters(
+      tx('直接路径', 'Direct paths'),
       [tx('路径', 'Path'), ...headers],
       result.paths.map(([g, i, ...r]) => [g, paths[i - 1], ...inference(r)]),
     ),
@@ -228,6 +243,7 @@ export async function structuralReport(
         'Intervals use the delta method and joint covariance of unstandardized coefficients.',
       ),
       parameters(
+        tx('间接效应和总效应', 'Indirect and total effects'),
         [tx('效应与路径', 'Effect and path'), ...headers],
         result.effects.map(([g, i, ...r]) => [g, products[i - 1], ...inference(r)]),
       ),
@@ -240,6 +256,7 @@ export async function structuralReport(
         'Each contrast subtracts the right effect from the left. Delta-method intervals account for their covariance.',
       ),
       table(
+        tx('特定间接效应差', 'Specific indirect contrasts'),
         [tx('路径差', 'Path difference'), 'ΔB', 'SE', 'z', 'p', '95% CI'],
         result.contrasts.map((r, i) => [contrastName[i], ...inference(r.slice(4))]),
       ),
@@ -252,6 +269,7 @@ export async function structuralReport(
       group ? tx('组内', 'within-group ') : '',
     ),
     parameters(
+      tx('标准化路径与效应', 'Standardized paths and effects'),
       [tx('效应与路径', 'Effect and path'), tx('标准化 β', 'Standardized β'), 'SE', '95% CI'],
       [
         ...standardized(result.paths, result.standardizedPaths, paths),
@@ -262,12 +280,13 @@ export async function structuralReport(
   if (contrastName.length)
     parts.push(
       table(
+        tx('标准化间接效应差', 'Standardized indirect contrasts'),
         [tx('标准化间接效应差', 'Standardized indirect contrast'), 'Δβ', 'SE', '95% CI'],
         result.contrasts.map((r, i) => [
           contrastName[i],
-          coefficient(r[10]),
-          coefficient(r[11]),
-          interval(r[12], r[13]),
+          pub.estimate(r[10]),
+          pub.estimate(r[11]),
+          pub.bounds(r[12], r[13]),
         ]),
       ),
     )
@@ -289,12 +308,13 @@ export async function structuralReport(
       ),
       result.boot.rows.length
         ? parameters(
+            tx('Bootstrap 百分位区间', 'Percentile bootstrap intervals'),
             [tx('效应与路径', 'Effect and path'), 'Boot SE', '95% CI'],
             result.boot.rows.map(([g, i, se, l, h]) => [
               g,
               allNames[i - 1],
-              coefficient(se),
-              interval(l, h),
+              pub.estimate(se),
+              pub.bounds(l, h),
             ]),
           )
         : tx(
@@ -305,17 +325,18 @@ export async function structuralReport(
     if (result.boot.contrasts.length)
       parts.push(
         table(
+          tx('Bootstrap 间接效应差', 'Bootstrap indirect contrasts'),
           [tx('特定间接效应差', 'Specific indirect contrast'), 'Boot SE', '95% CI'],
           result.boot.contrasts.map(([se, l, h], i) => [
             contrastName[i],
-            coefficient(se),
-            interval(l, h),
+            pub.estimate(se),
+            pub.bounds(l, h),
           ]),
         ),
       )
   }
   if (group || constrained)
-    parts.push(...pathComparisons(result, estimator, paths, labels, constrained))
+    parts.push(...pathComparisons(table, result, estimator, paths, labels, constrained))
   for (const key of ['loadings', 'covariances'] as const) {
     if (!result[key].length) continue
     parts.push(
@@ -323,6 +344,9 @@ export async function structuralReport(
         ? tx('### 测量模型载荷', '### Measurement model loadings')
         : tx('### 协方差与残差协方差', '### Covariances and residual covariances'),
       parameters(
+        key === 'loadings'
+          ? tx('测量模型载荷', 'Measurement model loadings')
+          : tx('协方差与残差协方差', 'Covariances and residual covariances'),
         [
           tx('变量 A', 'Variable A'),
           tx('变量 B', 'Variable B'),
@@ -334,13 +358,13 @@ export async function structuralReport(
         ],
         result[key].map(([g, a, b, est, se, z, q, s]) => [
           g,
-          vars[a - 1],
-          vars[b - 1],
-          coefficient(est),
-          se === 0 ? tx('固定', 'Fixed') : coefficient(se),
-          stat(z),
-          probability(q),
-          stat(s),
+          names[a - 1],
+          names[b - 1],
+          pub.estimate(est),
+          se === 0 ? tx('固定', 'Fixed') : pub.estimate(se),
+          pub.value(z),
+          pub.probability(q),
+          pub.value(s),
         ]),
       ),
     )
@@ -348,9 +372,10 @@ export async function structuralReport(
   parts.push(
     tx('### 解释量', '### Explained variance'),
     parameters(
+      tx('解释量', 'Explained variance'),
       [tx('变量', 'Variable'), 'R²'],
-      result.r2.map(([g, i, v]) => [g, vars[i - 1], stat(v)]),
+      result.r2.map(([g, i, v]) => [g, names[i - 1], pub.value(v)]),
     ),
   )
-  return parts.filter(Boolean).join('\n\n')
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }

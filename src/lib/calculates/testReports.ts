@@ -5,7 +5,7 @@ import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import { modelDetails } from '../publication/linear'
 import * as pub from '../publication/table'
-import { formatCoefficient, markP, markS } from '../utils'
+import { formatCoefficient } from '../utils'
 import { numericColumns, splitGroups } from './groups'
 import type { MediationInput } from './mediationReport'
 import { reportLabel } from './reportLabel'
@@ -31,7 +31,7 @@ function samples(rows: DataRow[], { type, variable, group, variables }: SampleOp
     if (new Set(variables).size !== variables.length)
       throw new Error(tx('待检验变量有重复', 'Choose distinct test variables.'))
     return {
-      labels: variables.map(reportLabel),
+      labels: variables,
       data: variables.map((name) => numericColumns(rows, [name])[0]),
       labelTitle: tx('变量', 'Variable'),
       scope: '',
@@ -48,7 +48,7 @@ function samples(rows: DataRow[], { type, variable, group, variables }: SampleOp
     )
   const { groups, data } = splitGroups(rows, variable, group)
   return {
-    labels: groups.map(reportLabel),
+    labels: groups,
     data,
     labelTitle: tx('组别', 'Group'),
     scope: tx('按“{0}”分组，', 'Grouped by “{0}”. ', reportLabel(group)),
@@ -56,48 +56,90 @@ function samples(rows: DataRow[], { type, variable, group, variables }: SampleOp
   }
 }
 
+function testReport(test: pub.ResultTable) {
+  return {
+    report: `
+## ${test.title}
+
+${test.sample}
+
+${pub.tableMarkdown(test)}
+`,
+    tables: [test],
+  }
+}
+
 export function ksReport(rows: DataRow[], values: SampleOptions) {
   const { data, labels, labelTitle, subject, scope } = samples(rows, values)
-  const table = data.map((sample, i) => {
-    const m = new OneSampleKSTest(sample)
-    return tx(
-      '| {0} | {1} | {2} | {3} | {4} | {5}正态性假设 |',
-      '| {0} | {1} | {2} | {3} | {4} | {5} |',
-      labels[i],
-      m.count,
-      markS(m.d),
-      markS(m.decide),
-      markP(m.p),
-      m.rejected ? tx('拒绝', 'Reject normality') : tx('未拒绝', 'Do not reject normality'),
-    )
+  return testReport({
+    id: 'ks',
+    title: tx('单样本 Kolmogorov–Smirnov 检验', 'One-sample Kolmogorov–Smirnov test'),
+    sample: tx(
+      '{0}{1}的均值和标准差由样本估计。Lilliefors 校正，α = 0.05。',
+      '{0}Mean and SD estimated from the sample for {1}. Lilliefors correction, α = 0.05.',
+      scope,
+      subject,
+    ),
+    headers: [
+      labelTitle,
+      tx('样本量', 'Sample size'),
+      'D',
+      tx('D 临界值', 'Critical D'),
+      tx('近似 p', 'Approx. p'),
+      tx('结论', 'Decision'),
+    ],
+    rows: data.map((sample, i) => {
+      const m = new OneSampleKSTest(sample)
+      return [
+        labels[i],
+        m.count,
+        pub.value(m.d),
+        pub.value(m.decide),
+        pub.probability(m.p),
+        m.rejected
+          ? tx('拒绝正态性假设', 'Reject normality')
+          : tx('未拒绝正态性假设', 'Do not reject normality'),
+      ]
+    }),
   })
-  return `
-## ${tx('单样本 Kolmogorov–Smirnov 检验', 'One-sample Kolmogorov–Smirnov test')}
-
-${tx('{0}{1}的均值和标准差由样本估计。Lilliefors 校正，α = 0.05。', '{0}Mean and SD estimated from the sample for {1}. Lilliefors correction, α = 0.05.', scope, subject)}
-
-| ${labelTitle} | ${tx('样本量', 'Sample size')} | D | ${tx('D 临界值', 'Critical D')} | ${tx('近似 p', 'Approx. p')} | ${tx('结论', 'Decision')} |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-${table.join('\n')}
-`
 }
 
 export function kurtosisReport(rows: DataRow[], values: SampleOptions) {
   const { data, labels, labelTitle, subject, scope } = samples(rows, values)
-  const table = data.map((sample, i) => {
-    const k = new KurtosisTest(sample)
-    const s = new SkewnessTest(sample)
-    return `| ${labels[i]} | ${sample.length} | ${markS(k.kurtosis)} | ${markS(k.z, k.p)} | ${markP(k.p)} | ${markS(s.skewness)} | ${markS(s.z, s.p)} | ${markP(s.p)} |`
+  return testReport({
+    id: 'moments',
+    title: tx('峰度和偏度检验', 'Kurtosis and skewness tests'),
+    sample: tx(
+      '{0}检验{1}的超额峰度和偏度是否为零。p 值采用大样本正态近似。',
+      '{0}Tests of zero excess kurtosis and skewness for {1}. P values use the large-sample normal approximation.',
+      scope,
+      subject,
+    ),
+    headers: [
+      labelTitle,
+      tx('样本量', 'Sample size'),
+      tx('超额峰度', 'Excess kurtosis'),
+      'z',
+      'p',
+      tx('偏度', 'Skewness'),
+      'z',
+      'p',
+    ],
+    rows: data.map((sample, i) => {
+      const k = new KurtosisTest(sample)
+      const s = new SkewnessTest(sample)
+      return [
+        labels[i],
+        sample.length,
+        pub.value(k.kurtosis),
+        pub.value(k.z, k.p),
+        pub.probability(k.p),
+        pub.value(s.skewness),
+        pub.value(s.z, s.p),
+        pub.probability(s.p),
+      ]
+    }),
   })
-  return `
-## ${tx('峰度和偏度检验', 'Kurtosis and skewness tests')}
-
-${tx('{0}检验{1}的超额峰度和偏度是否为零。p 值采用大样本正态近似。', '{0}Tests of zero excess kurtosis and skewness for {1}. P values use the large-sample normal approximation.', scope, subject)}
-
-| ${labelTitle} | ${tx('样本量', 'Sample size')} | ${tx('超额峰度', 'Excess kurtosis')} | z | p | ${tx('偏度', 'Skewness')} | z | p |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-${table.join('\n')}
-`
 }
 
 export function leveneReport(rows: DataRow[], values: SampleOptions) {
@@ -106,23 +148,58 @@ export function leveneReport(rows: DataRow[], values: SampleOptions) {
   // Index codes preserve the sample order used in the report.
   const groups = data.flatMap((sample, i) => sample.map(() => i))
   const m = new LeveneTest(data.flat(), groups, center)
-  return `
-## ${tx('Levene 方差齐性检验', 'Levene’s test for equal variances')}
+  const test: pub.ResultTable = {
+    id: 'levene',
+    title: tx('Levene 方差齐性检验', 'Levene’s test for equal variances'),
+    sample: tx('{0}比较{1}的方差。', '{0}Compare variances for {1}.', scope, subject),
+    headers: [tx('自由度', 'Degrees of freedom'), 'F (w)', 'p'],
+    rows: [
+      [
+        pub.compound(
+          [m.dfB, m.dfW],
+          [tx('组间', 'Between'), tx('组内', 'Within')],
+          `${m.dfB}, ${m.dfW}`,
+        ),
+        pub.value(m.w, m.p),
+        pub.probability(m.p),
+      ],
+    ],
+  }
+  const descriptives: pub.ResultTable = {
+    id: 'summary',
+    title: tx('描述统计', 'Descriptive statistics'),
+    sample: test.sample,
+    headers: [
+      labelTitle,
+      tx('样本量', 'Sample size'),
+      tx('原始均值', 'Original mean'),
+      tx('原始中位数', 'Original median'),
+      tx('中心化均值', 'Mean deviation'),
+      tx('中心化中位数', 'Median deviation'),
+    ],
+    rows: labels.map((label, i) => [
+      label,
+      m.groupsCount[i],
+      pub.value(m.groupsMeanR[i]),
+      pub.value(m.groupsMedianR[i]),
+      pub.value(m.groupsMeanC[i]),
+      pub.value(m.groupsMedianC[i]),
+    ]),
+  }
+  const report = `
+## ${test.title}
 
-${tx('{0}比较{1}的方差。', '{0}Compare variances for {1}.', scope, subject)}
+${test.sample}
 
-| ${tx('自由度', 'Degrees of freedom')} | F (w) | p |
-| :---: | :---: | :---: |
-| ${m.dfB}, ${m.dfW} | ${markS(m.w, m.p)} | ${markP(m.p)} |
+${pub.tableMarkdown(test)}
 
-### ${tx('描述统计', 'Descriptive statistics')}
+### ${descriptives.title}
 
 ${tx('中心化数值为各观测值与本组{0}之差的绝对值。', 'Centered values are absolute deviations from the group {0}.', center === 'mean' ? tx('均值', 'mean') : tx('中位数', 'median'))}
 
-| ${labelTitle} | ${tx('样本量', 'Sample size')} | ${tx('原始均值', 'Original mean')} | ${tx('原始中位数', 'Original median')} | ${tx('中心化均值', 'Mean deviation')} | ${tx('中心化中位数', 'Median deviation')} |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-${labels.map((label, i) => `| ${label} | ${m.groupsCount[i]} | ${markS(m.groupsMeanR[i])} | ${markS(m.groupsMedianR[i])} | ${markS(m.groupsMeanC[i])} | ${markS(m.groupsMedianC[i])} |`).join('\n')}
+${pub.tableMarkdown(descriptives)}
 `
+  return { report, tables: [test, descriptives] }
 }
 
 function isConstant(column: number[]) {

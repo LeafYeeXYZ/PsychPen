@@ -2,7 +2,8 @@ import { countTotal, twoProportionTest, type TwoProportionOptions } from 'psychp
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { interval, probability, sampleSize, stat, table } from './analysisResult'
+import * as pub from '../publication/table'
+import { interval, probability, sampleSize, stat } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -42,7 +43,8 @@ export function proportionReport(
   const [a, b] = labels.map(reportLabel)
   const direction = { 'two.sided': '≠', less: '＜', greater: '＞' }[alternative]
   const level = Number((100 * (1 - alpha)).toPrecision(12))
-  return [
+  const { table, tables } = pub.createTables()
+  const report = [
     tx('## 两独立样本比例检验', '## Two independent proportions'),
     tx(
       '“{0}”取“{1}”的比例差（“{2}”减“{3}”）为 {4}，{5}% CI {6}。',
@@ -56,8 +58,9 @@ export function proportionReport(
       interval(...result.ci),
     ),
     table(
-      [reportLabel(group), tx('事件次数', 'Events'), 'n', tx('比例', 'Proportion')],
-      [a, b].map((name, i) => [name, events[i], totals[i], stat(result.proportions[i])]),
+      tx('分组事件比例', 'Event proportions by group'),
+      [group, tx('事件次数', 'Events'), 'n', tx('比例', 'Proportion')],
+      labels.map((name, i) => [name, events[i], totals[i], pub.value(result.proportions[i])]),
     ),
     tx(
       '备择假设为比例差 {0} 0。χ²(1) = {1}，z = {2}，p = {3}。',
@@ -84,4 +87,5 @@ export function proportionReport(
   ]
     .filter(Boolean)
     .join('\n\n')
+  return { report, tables }
 }

@@ -276,6 +276,7 @@ describe('助手与软件集成', () => {
     const worker = await import('../src/lib/calculates/runProfiles')
     const run = vi.spyOn(worker, 'profileReport').mockResolvedValue({
       report: '剖面概况',
+      tables: [],
       chart: { title: '剖面图', x: '指标', y: '均值', series: [] },
       attachment,
     })

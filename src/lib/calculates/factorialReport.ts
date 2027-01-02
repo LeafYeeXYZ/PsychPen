@@ -3,14 +3,20 @@ import { factorial } from 'psychpen/anova'
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
+import {
+  createTables,
+  formatted,
+  estimate as coefficient,
+  probability,
+  value as stat,
+} from '../publication/table'
 import { adjust } from './adjust'
 import { adjustmentLabels } from './analysisOptions'
 import {
-  coefficient,
-  probability,
   sampleSize,
-  stat,
-  table,
+  coefficient as displayCoefficient,
+  stat as displayStat,
+  probability as displayP,
   type ReportChart,
 } from './analysisResult'
 import { partialEtaInterval, partialEtaNote } from './effectIntervals'
@@ -26,7 +32,7 @@ export type FactorialOptions = {
 }
 export type MixedOptions = { group: string; variables: string[]; correction: Adjustment }
 
-// Reports and interaction plots share 16 significant digits. Tests use unrounded values.
+// Keep displayed means and differences consistent with the plot. Copy the original numbers.
 const reportValue = (value: number) => Number(value.toPrecision(16))
 
 export async function factorialReport(
@@ -98,10 +104,10 @@ export async function factorialReport(
     sphericity,
   } = await factorial(cells, mixed, pause, numericValue(valid[0][variables[0]]))
   const means = rawMeans.map((row) => row.map(reportValue))
-  const namesA = a.labels.map(reportLabel),
-    namesB = b.labels.map(reportLabel)
-  const x = reportLabel(factorA),
-    w = reportLabel(factorB)
+  const namesA = a.labels,
+    namesB = b.labels
+  const x = factorA,
+    w = factorB
   const gg = mixed && m > 2
   const header = [
     tx('效应', 'Effect'),
@@ -146,6 +152,9 @@ export async function factorialReport(
       ...(gg ? corrected : []),
     ]
   }
+  const { tables, table } = createTables()
+  const summariesTitle = tx('各组合的描述统计', 'Descriptive statistics by cell')
+  const mainTitle = tx('主效应与交互效应', 'Main effects and interactions')
   const parts = [
     tx(
       '## {0}方差分析',
@@ -157,29 +166,37 @@ export async function factorialReport(
         ? tx(
             '组间因素为“{0}”，组内因素按所选列顺序排列，每行代表一名被试。',
             'Between-subjects factor: “{0}”. Columns follow the selected within-subjects order. Each row is one participant.',
-            x,
+            reportLabel(x),
           )
         : tx(
             '因变量为“{0}”，两个因素分别为“{1}”和“{2}”。',
             'Outcome: “{0}”. Factors: “{1}” and “{2}”.',
             reportLabel(options.value),
-            x,
-            w,
+            reportLabel(x),
+            reportLabel(w),
           )),
-    tx('### 各组合的描述统计', '### Descriptive statistics by cell'),
+    '### ' + summariesTitle,
     table(
+      summariesTitle,
       [x, w, 'n', tx('均值', 'Mean'), tx('标准差', 'Standard deviation')],
       namesA.flatMap((av, i) =>
-        namesB.map((bv, j) => [av, bv, counts[i][j], stat(means[i][j]), stat(deviations[i][j])]),
+        namesB.map((bv, j) => [
+          av,
+          bv,
+          counts[i][j],
+          formatted(rawMeans[i][j], displayStat(means[i][j])),
+          stat(deviations[i][j]),
+        ]),
       ),
     ),
-    tx('### 主效应与交互效应', '### Main effects and interactions'),
+    '### ' + mainTitle,
     tx(
       '使用 III 型平方和。组样本量不等时，主效应按另一因素各水平等权的边际均值检验。',
       'Type III sums of squares. For unequal cell sizes, main effects use marginal means weighted equally across levels of the other factor.',
     ),
     ...(mixed ? [] : [partialEtaNote()]),
     table(
+      mainTitle,
       header,
       main.map((row, i) => describe([x, w, x + ' × ' + w][i], row, i > 0)),
     ),
@@ -197,9 +214,9 @@ export async function factorialReport(
       tx(
         'Mauchly 球形性检验 W = {0}，p = {1}。Greenhouse–Geisser ε = {2}。若球形性不成立，请参考 GG 校正后的自由度和 p 值。',
         'Mauchly’s W = {0}, p = {1}. Greenhouse–Geisser ε = {2}. Use the GG-adjusted degrees of freedom and p values if sphericity fails.',
-        stat(test),
-        probability(p),
-        stat(eps),
+        displayStat(test),
+        displayP(p),
+        displayStat(eps),
       ),
     )
     if (!Number.isFinite(p))
@@ -230,7 +247,7 @@ export async function factorialReport(
         fixed,
         names[i],
         names[j],
-        coefficient(reportValue(diff)),
+        formatted(diff, displayCoefficient(reportValue(diff))),
         coefficient(se),
         df,
         stat(t),
@@ -241,8 +258,10 @@ export async function factorialReport(
     }
   }
   signal.throwIfAborted()
+  const simpleTitle = tx('简单效应', 'Simple effects')
+  const pairsTitle = tx('简单效应的两两比较', 'Pairwise comparisons of simple effects')
   parts.push(
-    tx('### 简单效应', '### Simple effects'),
+    '### ' + simpleTitle,
     (mixed
       ? tx(
           '各组内分别做重复测量分析，各测量点分别比较组别。',
@@ -264,6 +283,7 @@ export async function factorialReport(
           : '',
       ),
     table(
+      simpleTitle,
       [...header, tx('校正 p', 'Adjusted p')],
       simple.map(({ test }, i) => [
         ...describe(
@@ -276,7 +296,7 @@ export async function factorialReport(
         probability(adjusted[i]),
       ]),
     ),
-    tx('### 简单效应的两两比较', '### Pairwise comparisons of simple effects'),
+    '### ' + pairsTitle,
     tx(
       '差值为第一项减第二项。每个固定水平内分别使用 {0} 校正。{1}',
       'Differences are first minus second. {0} adjustment within each fixed level.{1}',
@@ -284,6 +304,7 @@ export async function factorialReport(
       mixed ? tx('同组不同测量按行配对。', ' Measurements within groups are paired by row.') : '',
     ),
     table(
+      pairsTitle,
       [
         tx('固定水平', 'Fixed level'),
         tx('第一项', 'First'),
@@ -305,5 +326,5 @@ export async function factorialReport(
     categories: b.labels,
     series: a.labels.map((name, i) => ({ name: factorA + ' = ' + name, data: means[i] })),
   }
-  return { report: parts.join('\n\n'), chart }
+  return { report: parts.join('\n\n'), chart, tables }
 }

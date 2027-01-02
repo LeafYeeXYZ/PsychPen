@@ -1,17 +1,18 @@
 import { factorialAnova, factorialRepeatedMeasuresAnova } from 'psychpen/anova'
 
 import { tx } from '../locale'
+import { createTables, bounds as interval, probability, value as stat } from '../publication/table'
 import { correlationCorrections } from './adjust'
-import { interval, probability, sampleSize, stat, table, type ReportChart } from './analysisResult'
+import { sampleSize, type ReportChart } from './analysisResult'
 import { partialEtaInterval, partialEtaNote } from './effectIntervals'
 import { reportLabel } from './reportLabel'
 import type { FactorialJob, MultiOptions } from './runFactorial'
 
 type Fit = Awaited<ReturnType<typeof factorialAnova>>
 type Effect = Fit['main'][number]
-const label = (row: (string | number)[]) => row.map(reportLabel).join(' × ')
+const label = (row: (string | number)[]) => row.join(' × ')
 const at = (names: string[], levels: (string | number)[]) =>
-  names.map((v, i) => reportLabel(v) + ' = ' + reportLabel(levels[i])).join(', ')
+  names.map((v, i) => v + ' = ' + levels[i]).join(', ')
 const term = (effect: Effect) => label(effect.names)
 
 const row = (e: Effect, n?: number) => [
@@ -90,7 +91,12 @@ function chartFor(fit: Fit, opt: MultiOptions, axes: string[]): ReportChart {
   }
 }
 
-function sphericity(parts: string[], effects: { name: string; effect: Effect }[]) {
+function sphericity(
+  parts: string[],
+  table: ReturnType<typeof createTables>['table'],
+  scope: string,
+  effects: { name: string; effect: Effect }[],
+) {
   const rows = effects.flatMap(({ name, effect }) =>
     effect.sphericity ? [{ name, effect, s: effect.sphericity }] : [],
   )
@@ -99,6 +105,7 @@ function sphericity(parts: string[], effects: { name: string; effect: Effect }[]
   parts.push(
     '### ' + tx('球形性检验与校正', 'Sphericity tests and corrections'),
     table(
+      tx('{0} · 球形性检验', '{0} · Sphericity tests', scope),
       [title, 'Mauchly W', 'χ²', 'df', 'p', 'GG ε', 'HF ε', 'LB ε'],
       rows.map(({ name, s }) => [
         name,
@@ -116,6 +123,7 @@ function sphericity(parts: string[], effects: { name: string; effect: Effect }[]
       'If sphericity fails, use Greenhouse–Geisser (GG). HF denotes Huynh–Feldt and LB the lower bound.',
     ),
     table(
+      tx('{0} · 球形性校正', '{0} · Sphericity corrections', scope),
       [title, tx('校正', 'Correction'), 'df₁', 'df₂', 'F', 'p'],
       rows.flatMap(({ name, effect }) =>
         effect.corrections.map((c) => [
@@ -173,19 +181,29 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
   ]
   const summary = [sampleSize(fit.n, total)]
   if (opt.value) summary.push(tx('因变量为“{0}”。', 'Outcome: {0}.', reportLabel(opt.value)))
-  if (between.length) summary.push(tx('组间因素为 {0}。', 'Between subjects: {0}.', label(between)))
+  if (between.length)
+    summary.push(tx('组间因素为 {0}。', 'Between subjects: {0}.', label(between.map(reportLabel))))
   if (within.length)
-    summary.push(tx('组内因素为 {0}。', 'Within subjects: {0}.', label(within.map((v) => v.name))))
+    summary.push(
+      tx(
+        '组内因素为 {0}。',
+        'Within subjects: {0}.',
+        label(within.map((v) => reportLabel(v.name))),
+      ),
+    )
+  const { tables, table } = createTables()
+  const mainTitle = tx('主效应与交互效应', 'Main effects and interactions')
   const parts = [
     '## ' + title,
     summary.join(' '),
-    '### ' + tx('主效应与交互效应', 'Main effects and interactions'),
+    '### ' + mainTitle,
     tx(
       '采用 III 型平方和，未固定的其他因素各水平等权。表中自由度和 p 值未经校正。',
       'Type III sums of squares, with equal weights across remaining levels. Degrees of freedom and p values are unadjusted.',
     ),
     ...(fixedN ? [partialEtaNote()] : []),
     table(
+      mainTitle,
       header,
       main.map((e) => [term(e), ...row(e, fixedN)]),
     ),
@@ -196,23 +214,29 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
     )
   sphericity(
     parts,
+    table,
+    mainTitle,
     main.map((effect) => ({ name: term(effect), effect })),
   )
   const condition = tx('条件', 'Condition')
+  const summariesTitle = tx('各组合的描述统计', 'Cell summaries')
   parts.push(
-    '### ' + tx('各组合的描述统计', 'Cell summaries'),
+    '### ' + summariesTitle,
     table(
-      [...fit.factors.map((f) => reportLabel(f.name)), 'n', tx('均值', 'Mean'), 'SD'],
-      cells.map((c) => [...c.levels.map(reportLabel), c.n, stat(c.mean), stat(c.sd)]),
+      summariesTitle,
+      [...fit.factors.map((f) => f.name), 'n', tx('均值', 'Mean'), 'SD'],
+      cells.map((c) => [...c.levels.map(String), c.n, stat(c.mean), stat(c.sd)]),
     ),
   )
   if (levene.length) {
+    const leveneTitle = tx('Levene 方差齐性检验', 'Levene’s test for equal variances')
     parts.push(
-      '### ' + tx('Levene 方差齐性检验', 'Levene’s test for equal variances'),
+      '### ' + leveneTitle,
       table(
+        leveneTitle,
         [condition, 'df₁', 'df₂', 'F', 'p'],
         levene.map((v) => [
-          label(v.levels) || reportLabel(opt.value ?? ''),
+          label(v.levels) || (opt.value ?? ''),
           v.df1,
           v.df2,
           stat(v.f),
@@ -228,12 +252,14 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
         ),
       )
   }
+  const meansTitle = tx('估计边际均值', 'Estimated marginal means')
   parts.push(
-    '### ' + tx('估计边际均值', 'Estimated marginal means'),
+    '### ' + meansTitle,
     table(
-      [...marginal.names.map(reportLabel), tx('均值', 'Mean'), 'SE', 'df', '95% CI'],
+      meansTitle,
+      [...marginal.names, tx('均值', 'Mean'), 'SE', 'df', '95% CI'],
       marginal.means.map((m) => [
-        ...m.levels.map(reportLabel),
+        ...m.levels.map(String),
         stat(m.mean),
         stat(m.se),
         m.df,
@@ -246,6 +272,7 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
     const name = (v: Fit['simple'][number]) =>
       [label(test), at(by, v.levels)].filter(Boolean).join(' · ')
     const method = correlationCorrections()[correction]
+    const testTitle = tx('指定效应', 'Selected tests')
     parts.push(
       '### ' + tx('指定效应与两两比较', 'Selected tests and pairwise comparisons'),
       tx(
@@ -254,12 +281,15 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
         method,
       ),
       table(
+        testTitle,
         [...header, adjusted],
         simple.map((v) => [name(v), ...row(v.effect, fixedN), probability(v.adjusted)]),
       ),
     )
     sphericity(
       parts,
+      table,
+      testTitle,
       simple.map((v) => ({ name: name(v), effect: v.effect })),
     )
     parts.push(
@@ -268,6 +298,7 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
         'Differences are first minus second. The 95% intervals are pointwise.',
       ),
       table(
+        tx('两两比较', 'Pairwise comparisons'),
         [
           condition,
           tx('第一项', 'First'),
@@ -297,5 +328,5 @@ export async function buildFactorial({ groups, samples, opt, total }: FactorialJ
       ),
     )
   }
-  return { report: parts.join('\n\n'), chart: chartFor(fit, opt, plot) }
+  return { report: parts.join('\n\n'), chart: chartFor(fit, opt, plot), tables }
 }

@@ -15,7 +15,7 @@ import {
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import { markBonferroniP, markP, markS } from '../utils'
+import { markBonferroniP, markS } from '../utils'
 import {
   metricLabels,
   type DescriptionOptions,
@@ -23,7 +23,6 @@ import {
   type OneWayAnovaOptions,
   type PeerAnovaOptions,
 } from './analysisOptions'
-import { interval, table } from './analysisResult'
 import { anovaIntervals } from './effectIntervals'
 import { checkPairCount, numericColumns, splitGroups } from './groups'
 import { oneWayContrastTables } from './oneWayContrasts'
@@ -218,8 +217,8 @@ export function buildOneWayAnova({ groups, data, options }: ReturnType<typeof on
   // Numeric codes preserve the sign of contrasts when the model sorts the groups.
   const codes = data.flatMap((sample, i) => sample.map(() => i))
   const model = new OneWayAnova(data.flat(), codes)
-  const tables = oneWayContrastTables(model, groups, options)
-  const report = anovaReport(
+  const contrasts = oneWayContrastTables(model, groups, options)
+  return anovaReport(
     model,
     tx(
       '按“{0}”分组，比较“{1}”的组间差异',
@@ -229,9 +228,8 @@ export function buildOneWayAnova({ groups, data, options }: ReturnType<typeof on
     ),
     method,
     groups,
-    tables,
+    contrasts,
   )
-  return { report, tables }
 }
 
 export function peerAnovaReport(rows: DataRow[], options: PeerAnovaOptions) {
@@ -255,12 +253,12 @@ export function peerAnovaFit(rows: DataRow[], { value, method }: PeerAnovaOption
     )
   const model = new PeerAnova(samples, value)
   const names = value.map((name) => `“${reportLabel(name)}”`).join(tx('、', ', '))
-  const report = anovaReport(
+  const { report, tables } = anovaReport(
     model,
     tx('配对变量为{0}，采用完整记录', 'Paired measures: {0}. Complete cases only', names),
     method,
   )
-  return { model, report }
+  return { model, report, tables }
 }
 
 function anovaReport(
@@ -270,7 +268,8 @@ function anovaReport(
   groups?: string[],
   contrasts: pub.ResultTable[] = [],
 ) {
-  const groupLabel = (key: string | number) => reportLabel(groups ? groups[Number(key)] : key)
+  const { tables, table } = pub.createTables()
+  const groupLabel = (key: string | number) => (groups ? groups[Number(key)] : String(key))
   const repeated = m instanceof PeerAnova
   const title = repeated
     ? tx('重复测量方差分析', 'Repeated measures ANOVA')
@@ -283,7 +282,7 @@ function anovaReport(
         'The error mean square is zero or missing. Check within-group variation.',
       ),
     )
-  const details = [
+  const details: [string, number, number, number][] = [
     [tx('总和 (T)', 'Total (T)'), m.dfT, m.SSt, m.MSt],
     [tx('组间 (B)', 'Between groups (B)'), m.dfB, m.SSb, m.MSb],
     [tx('组内 (W)', 'Within groups (W)'), m.dfW, m.SSw, m.MSw],
@@ -350,19 +349,24 @@ function anovaReport(
   }
   // Effect sizes and post hoc tests share the same upper-triangle pair order.
   const differences = m.cohenD.map(({ groupA, groupB, diff, d }, i) => {
-    const cells = [groupLabel(groupA), groupLabel(groupB), markS(diff), markS(d)]
-    if (scheffe) cells.push(markS(scheffe[i].f, scheffe[i].p), markP(scheffe[i].p))
+    const cells = [groupLabel(groupA), groupLabel(groupB), pub.value(diff), pub.value(d)]
+    if (scheffe) cells.push(pub.value(scheffe[i].f, scheffe[i].p), pub.probability(scheffe[i].p))
     if (bonferroni)
-      cells.push(markS(bonferroni[i].t), markBonferroniP(bonferroni[i].p, bonferroni[i].sig))
+      cells.push(
+        pub.value(bonferroni[i].t),
+        pub.formatted(bonferroni[i].p, markBonferroniP(bonferroni[i].p, bonferroni[i].sig)),
+      )
     if (tukey) {
-      cells.push(markS(tukey[i].q, tukey[i].p), markP(tukey[i].p))
-      if (kramer) cells.push(markS(tukey[i].HSD))
+      cells.push(pub.value(tukey[i].q, tukey[i].p), pub.probability(tukey[i].p))
+      if (kramer) cells.push(pub.value(tukey[i].HSD))
     }
-    return `| ${cells.join(' | ')} |`
+    return cells
   })
 
   const ci = repeated ? undefined : anovaIntervals(m.f, m.dfB, m.dfW, m.n)
+  const df2 = repeated ? m.dfError : m.dfW
   const results = table(
+    title,
     [
       repeated ? tx('被试数', 'Participants') : tx('样本量', 'Sample size'),
       tx('水平数', 'Levels'),
@@ -374,7 +378,7 @@ function anovaReport(
       'F',
       'p',
       'η²',
-      repeated ? 'η²<sub>p</sub>' : tx('η² 95% CI', '95% CI for η²'),
+      repeated ? 'η²ₚ' : tx('η² 95% CI', '95% CI for η²'),
       "Cohen's f",
       ...(repeated ? [] : [tx('f 95% CI', '95% CI for f')]),
     ],
@@ -382,13 +386,17 @@ function anovaReport(
       [
         m.n,
         m.k,
-        m.dfB + ' / ' + (repeated ? m.dfError : m.dfW),
-        markS(m.f, m.p),
-        markP(m.p),
-        markS(m.r2),
-        repeated ? markS(m.r2adj) : ci?.eta2 ? interval(...ci.eta2) : '—',
-        markS(m.cohenF),
-        ...(repeated ? [] : [ci?.f ? interval(...ci.f) : '—']),
+        pub.compound(
+          [m.dfB, df2],
+          [tx('分子', 'Numerator'), tx('分母', 'Denominator')],
+          m.dfB + ' / ' + df2,
+        ),
+        pub.value(m.f, m.p),
+        pub.probability(m.p),
+        pub.value(m.r2),
+        repeated ? pub.value(m.r2adj) : ci?.eta2 ? pub.bounds(...ci.eta2) : '—',
+        pub.value(m.cohenF),
+        ...(repeated ? [] : [ci?.f ? pub.bounds(...ci.f) : '—']),
       ],
     ],
   )
@@ -401,6 +409,7 @@ function anovaReport(
         )
       : tx('无法估计 η² 和 f 的置信区间。', 'Intervals for η² and f could not be estimated.')
 
+  tables.push(...contrasts)
   const summary = [
     results,
     note,
@@ -409,31 +418,49 @@ function anovaReport(
     .filter(Boolean)
     .join('\n\n')
 
-  return `
+  const decomposition = tx('方差分解', 'Variance decomposition')
+  const byGroup = tx('分组描述统计', 'Descriptive statistics by group')
+  const comparisons = tx('组间差异', 'Group differences')
+  const report = `
 ## ${title}
 
 ${tx('{0}。α = 0.05。', '{0}. α = 0.05.', subject)}
 
 ${summary}
 
-### ${tx('方差分解', 'Variance decomposition')}
+### ${decomposition}
 
-| ${tx('误差项', 'Source')} | ${tx('自由度 (df)', 'df')} | ${tx('平方和 (SS)', 'SS')} | ${tx('均方 (MS)', 'MS')} |
-| :---: | :---: | :---: | :---: |
-${details.map(([label, df, ss, ms]) => `| ${label} | ${df} | ${markS(ss)} | ${markS(ms)} |`).join('\n')}
+${table(
+  decomposition,
+  [tx('误差项', 'Source'), tx('自由度 (df)', 'df'), tx('平方和 (SS)', 'SS'), tx('均方 (MS)', 'MS')],
+  details.map(([label, df, ss, ms]) => [label, df, pub.value(ss), pub.value(ms)]),
+)}
 
-### ${tx('分组描述统计', 'Descriptive statistics by group')}
+### ${byGroup}
 
-| ${tx('组别', 'Group')} | ${tx('计数', 'Count')} | ${tx('均值', 'Mean')} | ${tx('标准差', 'Standard deviation')} | ${tx('总和', 'Sum')} |
-| :---: | :---: | :---: | :---: | :---: |
-${m.groups.map((name, i) => `| ${groupLabel(name)} | ${m.values[i].length} | ${markS(m.groupsMean[i])} | ${markS(std(m.values[i], true, m.groupsMean[i]))} | ${markS(m.groupsSum[i])} |`).join('\n')}
+${table(
+  byGroup,
+  [
+    tx('组别', 'Group'),
+    tx('计数', 'Count'),
+    tx('均值', 'Mean'),
+    tx('标准差', 'Standard deviation'),
+    tx('总和', 'Sum'),
+  ],
+  m.groups.map((name, i) => [
+    groupLabel(name),
+    m.values[i].length,
+    pub.value(m.groupsMean[i]),
+    pub.value(std(m.values[i], true, m.groupsMean[i]), undefined, tx('(无)', '—')),
+    pub.value(m.groupsSum[i]),
+  ]),
+)}
 
-### ${tx('组间差异', 'Group differences')}
+### ${comparisons}
 
 ${notes.join(' ')}
 
-| ${headers.join(' | ')} |
-| ${headers.map(() => ':---:').join(' | ')} |
-${differences.join('\n')}
+${table(comparisons, headers, differences)}
 `
+  return { report, tables }
 }

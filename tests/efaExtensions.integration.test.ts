@@ -7,7 +7,7 @@ import { efaSchema } from '../src/lib/calculates/efaSettings'
 import { calculate } from '../src/lib/calculates/pipeline'
 import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { setLanguage } from '../src/lib/locale'
-import { bookMarkdown, sections } from '../src/lib/publication/book'
+import { bookMarkdown, sections, sheetText } from '../src/lib/publication/book'
 import { sectionData } from '../src/lib/publication/content'
 import { createWord } from '../src/lib/publication/word'
 import { parameters } from '../src/lib/records/parameters'
@@ -78,6 +78,20 @@ it.each(['zh', 'en'] as const)(
       if (language === 'en') expect(text).not.toMatch(/\p{Script=Han}/u)
     }
     const tables = reportTables(markdown)
+    const structured = entry.tables ?? []
+    expect(structured.map((t) => t.headers)).toEqual(tables.map((t) => t.header))
+    const pattern = structured.find((t) => t.headers.includes('MSA'))
+    if (!pattern) throw new Error('Missing pattern matrix')
+    expect(sheetText(pattern)).not.toMatch(/<\/?[ib]>/)
+    const loading = pattern.rows
+      .flat()
+      .find((cell) => typeof cell === 'object' && cell.kind === 'formatted')
+    if (typeof loading !== 'object' || loading.kind !== 'formatted')
+      throw new Error('Missing highlighted loading')
+    expect(sheetText(pattern, true)).toContain(String(loading.value))
+    const intervals = structured.find((t) => t.headers.includes(required[2]))
+    if (!intervals) throw new Error('Missing bootstrap intervals')
+    expect(sheetText(intervals, true).split('\n')[0].split('\t')).toHaveLength(6)
     expect(tables.find((t) => t.header.includes('MAP'))?.rows).toHaveLength(variables.length)
     expect(tables.find((t) => t.header.includes('VSS 2'))?.rows).toHaveLength(2)
     expect(tables.find((t) => t.header.includes('Tucker'))?.rows).toHaveLength(2)

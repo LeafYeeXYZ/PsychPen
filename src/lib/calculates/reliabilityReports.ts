@@ -4,7 +4,7 @@ import { AlphaReliability, CorrReliability, HalfReliability } from 'psychpen/rel
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
-import { markS } from '../utils'
+import * as pub from '../publication/table'
 import { sortGroupLabels } from './groups'
 import { reportLabel } from './reportLabel'
 import { runOmega } from './runFactors'
@@ -64,7 +64,7 @@ function samples(rows: DataRow[], variables: string[], group?: string) {
           ? tx('每个分组至少需要两条完整记录', 'Each group needs at least two complete cases.')
           : tx('至少需要两条完整记录', 'At least two complete cases are required.'),
       )
-    return { label: reportLabel(label), items, n: items[0].length }
+    return { label, items, n: items[0].length }
   })
 }
 
@@ -87,19 +87,30 @@ export function corrReliabilityReport(
         'Test–retest or alternate-form reliability requires two variables.',
       ),
     )
-  const table = samples(rows, variables, group).map(({ label, items: [a, b], n }) => {
+  const values = samples(rows, variables, group).map(({ label, items: [a, b], n }) => {
     const model = new CorrReliability(a, b)
-    return `| ${label} | ${n} | ${markS(model.r[0])} | ${markS(model.r2[0])} |`
+    return [label, n, pub.value(model.r[0]), pub.value(model.r2[0])]
   })
-  return `
-## ${tx('重测信度与复本信度', 'Test–retest and alternate-form reliability')}
+  const title = tx('重测信度与复本信度', 'Test–retest and alternate-form reliability')
+  const { tables, table } = pub.createTables()
+  const result = table(
+    title,
+    [
+      tx('分组', 'Group'),
+      tx('样本量', 'Sample size'),
+      tx('相关系数(rₓₓ)', 'Correlation (rₓₓ)'),
+      tx('测定系数(rₓₓ²)', 'Coefficient of determination (rₓₓ²)'),
+    ],
+    values,
+  )
+  const report = `
+## ${title}
 
 ${tx('{0} 的 Pearson 相关。{1}', 'Pearson correlation for {0}.{1}', names(variables), grouping(group))}
 
-| ${tx('分组', 'Group')} | ${tx('样本量', 'Sample size')} | ${tx('相关系数(r<sub>xx</sub>)', 'Correlation (r<sub>xx</sub>)')} | ${tx('测定系数(r<sub>xx</sub><sup>2</sup>)', 'Coefficient of determination (r<sub>xx</sub><sup>2</sup>)')} |
-| :---: | :---: | :---: | :---: |
-${table.join('\n')}
+${result}
 `
+  return { report, tables }
 }
 
 export function halfReliabilityReport(
@@ -113,19 +124,31 @@ export function halfReliabilityReport(
     throw new Error(
       tx('分半信度要求前后两半题数相等', 'Both halves must contain the same number of items.'),
     )
-  const table = samples(rows, [...variablesA, ...variablesB], group).map(({ label, items, n }) => {
+  const values = samples(rows, [...variablesA, ...variablesB], group).map(({ label, items, n }) => {
     const model = new HalfReliability(items.slice(0, k), items.slice(k))
-    return `| ${label} | ${n} | ${k} | ${variablesB.length} | ${markS(model.r[0])} |`
+    return [label, n, k, variablesB.length, pub.value(model.r[0])]
   })
-  return `
-## ${tx('分半信度', 'Split-half reliability')}
+  const title = tx('分半信度', 'Split-half reliability')
+  const { tables, table } = pub.createTables()
+  const result = table(
+    title,
+    [
+      tx('分组', 'Group'),
+      tx('样本量', 'Sample size'),
+      tx('前半部分题目数', 'First-half items'),
+      tx('后半部分题目数', 'Second-half items'),
+      tx('修正后相关系数(rₓₓ)', 'Corrected rₓₓ'),
+    ],
+    values,
+  )
+  const report = `
+## ${title}
 
 ${tx('前半题目为{0}，后半题目为{1}。采用 Spearman–Brown 修正。{2}', 'First half: {0}. Second half: {1}. Spearman–Brown correction applied.{2}', names(variablesA), names(variablesB), grouping(group))}
 
-| ${tx('分组', 'Group')} | ${tx('样本量', 'Sample size')} | ${tx('前半部分题目数', 'First-half items')} | ${tx('后半部分题目数', 'Second-half items')} | ${tx('修正后相关系数(r<sub>xx</sub>)', 'Corrected r<sub>xx</sub>')} |
-| :---: | :---: | :---: | :---: | :---: |
-${table.join('\n')}
+${result}
 `
+  return { report, tables }
 }
 
 const reference = `
@@ -177,7 +200,7 @@ export async function homoReliabilityReport(
           tx(
             '{0}计算 ω 时自动反向{1}，α 仍使用原计分。',
             '{0}Items reverse-scored for ω: {1}. α uses the original scores.',
-            group ? tx('{0} 组', 'Group {0}: ', groups[i].label) : '',
+            group ? tx('{0} 组', 'Group {0}: ', reportLabel(groups[i].label)) : '',
             names(reversed),
           ),
         )
@@ -191,17 +214,32 @@ export async function homoReliabilityReport(
             'Total ω is unavailable because the model has negative degrees of freedom. Reduce the number of factors or add items.',
           ),
     )
-  const table = groups.map(
-    ({ label, n }, i) =>
-      `| ${label} | ${variables.length} | ${n} | ${markS(alpha[i])} |${estimateOmega ? ` ${markS(omega[i])} |` : ''}`,
+  const values = groups.map(({ label, n }, i) => [
+    label,
+    variables.length,
+    n,
+    pub.value(alpha[i]),
+    ...(estimateOmega ? [pub.value(omega[i])] : []),
+  ])
+  const title = tx('同质性信度', 'Internal consistency')
+  const { tables, table } = pub.createTables()
+  const result = table(
+    title,
+    [
+      tx('分组', 'Group'),
+      tx('量表题目数', 'Items'),
+      tx('样本量', 'Sample size'),
+      'Cronbach’s α',
+      ...(estimateOmega ? ['ω'] : []),
+    ],
+    values,
   )
-  return `
-## ${tx('同质性信度', 'Internal consistency')}
+  const report = `
+## ${title}
 
 ${tx('量表题目为{0}。{1}{2}', 'Items: {0}.{1}{2}', names(variables), grouping(group), estimateOmega ? tx('用最小残差法提取 {0} 个因子，计算标准化总 Omega 系数。', ' Standardized total omega uses minimum residual extraction. Factors: {0}.', factors) : '')}
 
-| ${tx('分组', 'Group')} | ${tx('量表题目数', 'Items')} | ${tx('样本量', 'Sample size')} | Cronbach’s α |${estimateOmega ? ' ω |' : ''}
-| :---: | :---: | :---: | :---: |${estimateOmega ? ' :---: |' : ''}
-${table.join('\n')}
+${result}
 ${notes.map((note) => '\n> ' + note + '\n').join('')}${estimateOmega ? reference : ''}`
+  return { report, tables }
 }

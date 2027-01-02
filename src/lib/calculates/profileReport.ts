@@ -2,10 +2,10 @@ import { estimateProfiles, profileFitsMemory, type ProfileInput } from 'psychpen
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import { posteriorHeader } from '../study/posteriorHeader'
-import { coefficient, sampleSize, stat, table, type ReportChart } from './analysisResult'
+import { sampleSize, type ReportChart } from './analysisResult'
 import { uniqueVariables } from './groups'
-import { reportLabel } from './reportLabel'
 
 export interface ProfileOptions {
   variables: string[]
@@ -92,6 +92,7 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
     k = chosen.k
   const model = candidates[k - 1]
   const names = order.map((_, i) => tx('类别 {0}', 'Class {0}', i + 1))
+  const { table, tables } = pub.createTables()
   const lines = [
     tx('## 潜在剖面分析（LPA）', '## Latent profile analysis (LPA)'),
     sampleSize(n, rows) +
@@ -112,6 +113,7 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
     ),
     tx('### 候选模型', '### Candidate models'),
     table(
+      tx('候选模型', 'Candidate models'),
       [
         tx('类别数', 'Classes'),
         tx('参数', 'Parameter'),
@@ -127,13 +129,17 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
       candidates.map((c) => [
         c.k,
         c.parameters,
-        stat(c.ll),
-        stat(c.aic),
-        stat(c.bic),
-        stat(c.sabic),
-        stat(c.entropy),
+        pub.value(c.ll),
+        pub.value(c.aic),
+        pub.value(c.bic),
+        pub.value(c.sabic),
+        pub.value(c.entropy),
         Number.isFinite(c.minCount) ? c.minCount : '—',
-        `${c.converged} / ${c.attempts}`,
+        pub.compound(
+          [c.converged, c.attempts],
+          [tx('收敛数', 'Converged'), tx('尝试数', 'Attempted')],
+          `${c.converged} / ${c.attempts}`,
+        ),
         c.repeated,
       ]),
     ),
@@ -185,6 +191,7 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
   lines.push(
     tx('### 分类与不确定性', '### Classification and uncertainty'),
     table(
+      tx('分类与不确定性', 'Classification and uncertainty'),
       [
         tx('类别', 'Class'),
         tx('估计比例', 'Estimated proportion'),
@@ -194,10 +201,10 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
       ],
       order.map((c, i) => [
         names[i],
-        stat(chosen.prior[c]),
+        pub.value(chosen.prior[c]),
         counts[i],
-        stat(counts[i] / n),
-        stat(average[i]),
+        pub.value(counts[i] / n),
+        pub.value(average[i]),
       ]),
     ),
     tx(
@@ -206,6 +213,7 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
     ),
     tx('### 各类的指标分布', '### Indicator distributions by class'),
     table(
+      tx('各类的指标分布', 'Indicator distributions by class'),
       [
         tx('指标', 'Indicator'),
         tx('类别', 'Class'),
@@ -215,11 +223,11 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
       ],
       variables.flatMap((key, j) =>
         order.map((c, i) => [
-          reportLabel(key),
+          key,
           names[i],
-          coefficient(raw[i][j]),
-          coefficient(scales[j].sd * Math.sqrt(chosen.variances[c * p + j])),
-          stat(profiles[i][j]),
+          pub.estimate(raw[i][j]),
+          pub.estimate(scales[j].sd * Math.sqrt(chosen.variances[c * p + j])),
+          pub.value(profiles[i][j]),
         ]),
       ),
     ),
@@ -247,5 +255,5 @@ export function profileResult(input: ProfileJob, result: ReturnType<typeof estim
     chunks.push(new Blob([batch.join('\r\n'), '\r\n']))
   }
   const attachment = new Blob(chunks, { type: 'text/csv;charset=utf-8' })
-  return { report: lines.join('\n\n'), chart, attachment }
+  return { report: lines.join('\n\n'), tables, chart, attachment }
 }

@@ -2,8 +2,9 @@ import { kendallW, phiCorrelation, pointBiserial } from 'psychpen/correlation'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import { markS } from '../utils'
-import { coefficient, interval, probability, sampleSize, stat, table } from './analysisResult'
+import { coefficient, interval, probability, sampleSize, stat } from './analysisResult'
 import { completeRows, encodeGroups } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -33,12 +34,14 @@ export function pointBiserialReport(
           reportLabel(labels[r > 0 ? 1 : 0]),
           reportLabel(value),
         )
-  return [
+  const { table, tables } = pub.createTables()
+  const report = [
     tx('## 点二列相关', '## Point-biserial correlation'),
     tx('r = {0}。{1}', 'r = {0}. {1}', coefficient(r), direction),
     table(
-      [reportLabel(group), tx('编码', 'Code'), 'n', tx('均值', 'Mean')],
-      labels.map((label, i) => [reportLabel(label), i, counts[i], stat(means[i])]),
+      tx('各组均值', 'Group means'),
+      [group, tx('编码', 'Code'), 'n', tx('均值', 'Mean')],
+      labels.map((label, i) => [label, i, counts[i], pub.value(means[i])]),
     ),
     tx(
       't({0}) = {1}，双侧 p = {2}。',
@@ -55,9 +58,10 @@ export function pointBiserialReport(
           )),
     sampleSize(valid.length, rows.length).trimEnd(),
   ].join('\n\n')
+  return { report, tables }
 }
 
-const coding = (label: string, i: number) => i + ' = ' + reportLabel(label)
+const coding = (label: string, i: number) => i + ' = ' + label
 
 export function phiReport(rows: DataRow[], { row, column }: { row: string; column: string }) {
   const valid = completeRows(rows, [], [row, column])
@@ -79,11 +83,13 @@ export function phiReport(rows: DataRow[], { row, column }: { row: string; colum
             '两个变量编码相同的观测数少于独立假设下的期望数。',
             'Matching codes occur less often than expected under independence.',
           )
-  return [
+  const { table, tables } = pub.createTables()
+  const report = [
     tx('## φ 相关', '## Phi correlation'),
     tx('φ = {0}。{1}', 'φ = {0}. {1}', coefficient(phi), direction),
     table(
-      [reportLabel(row) + ' × ' + reportLabel(column), ...b.labels.map(coding)],
+      tx('列联表', 'Contingency table'),
+      [row + ' × ' + column, ...b.labels.map(coding)],
       a.labels.map((label, i) => [coding(label, i), ...observed[i]]),
     ),
     tx(
@@ -103,6 +109,7 @@ export function phiReport(rows: DataRow[], { row, column }: { row: string; colum
   ]
     .filter(Boolean)
     .join('\n\n')
+  return { report, tables }
 }
 
 export function kendallWReport(rows: DataRow[], { variables }: { variables: string[] }) {

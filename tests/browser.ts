@@ -486,13 +486,13 @@ async function checkNative(signal: AbortSignal) {
   const rows = (await fixtureSheet(signal, 'NeuroCog')).rows
   const growth = (await fixtureSheet(signal, 'VocabGrowth')).rows
   const adhd = (await fixtureSheet(signal, 'ADHD_df')).rows
-  const mc = mcnemarReport(adhd, { variables: ['distract', 'forget'] }, signal)
+  const { report: mc } = mcnemarReport(adhd, { variables: ['distract', 'forget'] }, signal)
   const partial = await partialAnalysis(
     rows,
     { variables: ['Attention', 'Verbal', 'Visual'], controls: ['Age'] },
     signal,
   )
-  const welch = await welchAnalysis(rows, { value: 'Memory', group: 'Dx' }, signal)
+  const { report: welch } = await welchAnalysis(rows, { value: 'Memory', group: 'Dx' }, signal)
   const power = await powerReport(
     [],
     { kind: 'correlation', mode: 'size', alpha: 0.05, target: 0.8, effect: 0.3 },
@@ -503,10 +503,10 @@ async function checkNative(signal: AbortSignal) {
   const tables = template.content.querySelectorAll('table')
   check(tables.length === 6 && tables[5].rows[0].cells[0].textContent === '|ρ|', '原生报告表格异常')
   await cancel((s) => welchAnalysis(rows, { value: 'Memory', group: 'Dx' }, s))
-  const sw = await shapiroReport(rows, { variables: ['Age', 'Memory'] }, signal)
-  const icc = iccReport(growth, { variables: ['grade8', 'grade9'] }, signal)
+  const { report: sw } = await shapiroReport(rows, { variables: ['Age', 'Memory'] }, signal)
+  const { report: icc } = iccReport(growth, { variables: ['grade8', 'grade9'] }, signal)
   const measurements = { value: ['grade8', 'grade9', 'grade10'] }
-  const repeated = await repeatedAnalysis(growth, measurements, signal)
+  const { report: repeated } = await repeatedAnalysis(growth, measurements, signal)
   template.innerHTML = renderMarkdown([sw, icc, repeated].join('\n\n'))
   const result = template.content.querySelectorAll('table')
   check(
@@ -517,11 +517,21 @@ async function checkNative(signal: AbortSignal) {
     '正态性、评分或球形性结果异常',
   )
   await cancel((s) => repeatedAnalysis(growth, measurements, s))
-  const mann = await rankReport(rows, { value: 'Memory', group: 'Sex' }, 'mann', signal)
-  const wilcoxon = await rankReport(growth, { variables: ['grade8', 'grade9'] }, 'wilcoxon', signal)
-  const kruskal = await rankReport(rows, { value: 'Memory', group: 'Dx' }, 'kruskal', signal)
+  const { report: mann } = await rankReport(rows, { value: 'Memory', group: 'Sex' }, 'mann', signal)
+  const { report: wilcoxon } = await rankReport(
+    growth,
+    { variables: ['grade8', 'grade9'] },
+    'wilcoxon',
+    signal,
+  )
+  const { report: kruskal } = await rankReport(
+    rows,
+    { value: 'Memory', group: 'Dx' },
+    'kruskal',
+    signal,
+  )
   const waves = { variables: measurements.value }
-  const friedman = await rankReport(growth, waves, 'friedman', signal)
+  const { report: friedman } = await rankReport(growth, waves, 'friedman', signal)
   template.innerHTML = renderMarkdown([mann, wilcoxon, kruskal, friedman].join('\n\n'))
   check(
     template.content.querySelectorAll('table').length === 8 &&
@@ -531,7 +541,7 @@ async function checkNative(signal: AbortSignal) {
       friedman.includes('66.764'),
     '秩检验表格或统计量异常',
   )
-  const exact = await rankReport(growth.slice(0, 24), waves, 'friedman', signal)
+  const { report: exact } = await rankReport(growth.slice(0, 24), waves, 'friedman', signal)
   check((exact.match(/精确 \|/g) ?? []).length === 3, '小样本未使用精确分布')
   await cancel((s) => rankReport(growth, waves, 'friedman', s))
   const twoWay = { factorA: 'Dx', factorB: 'Sex', value: 'Memory', correction: 'holm' as const }
@@ -553,9 +563,13 @@ async function checkNative(signal: AbortSignal) {
   }
   const between = await factorialReport(rows, twoWay, signal)
   const within = await factorialReport(rows, mixed, signal)
-  const ancova = await ancovaReport(rows, covariate, signal)
-  const manova = await manovaReport(rows, { group: 'Sex', variables: ['Memory', 'Visual'] }, signal)
-  const mancova = await manovaReport(rows, mult, signal)
+  const { report: ancova } = await ancovaReport(rows, covariate, signal)
+  const { report: manova } = await manovaReport(
+    rows,
+    { group: 'Sex', variables: ['Memory', 'Visual'] },
+    signal,
+  )
+  const { report: mancova } = await manovaReport(rows, mult, signal)
   template.innerHTML = renderMarkdown(
     [between.report, within.report, ancova, manova, mancova].join('\n\n'),
   )
@@ -624,7 +638,7 @@ async function checkNative(signal: AbortSignal) {
     event: 'Female',
   }
   await cancel((s) => logisticReport(rows, binary, s))
-  const prediction = await logisticReport(rows, binary, signal)
+  const { report: prediction } = await logisticReport(rows, binary, signal)
   template.innerHTML = renderMarkdown(prediction)
   check(
     prediction.includes('事件为 Female') &&
@@ -641,7 +655,7 @@ async function checkNative(signal: AbortSignal) {
     [item, mood],
   ] as const) {
     await cancel((s) => logisticReport(input, model, s))
-    const report = await logisticReport(input, model, signal)
+    const { report } = await logisticReport(input, model, signal)
     template.innerHTML = renderMarkdown(report)
     check(
       report.includes(model.kind === 'ordinal' ? '阈值' : '相对风险比') &&
@@ -897,16 +911,16 @@ async function run(signal: AbortSignal) {
     signal.throwIfAborted()
     const result = await hlm(signal)
     const duration = Math.round(performance.now() - start)
-    check(schools.length === 7185 && result.includes('ICC = <i>.180'), 'HLM 数值偏差')
-    check((await omega(signal)).includes('<i>.818</i>'), 'Omega 数值偏差')
-    const measurement = await cfa(signal)
+    check(schools.length === 7185 && result.report.includes('ICC = <i>.180'), 'HLM 数值偏差')
+    check((await omega(signal)).report.includes('<i>.818</i>'), 'Omega 数值偏差')
+    const { report: measurement } = await cfa(signal)
     check(
       measurement.includes('981.912') &&
         measurement.includes('潜均值差') &&
         !measurement.includes('拟合失败'),
       '有序 CFA 等价性异常',
     )
-    const paths = await sem(signal)
+    const { report: paths } = await sem(signal)
     check(
       paths.includes('有效 100 / 100 次') &&
         paths.includes('特定间接') &&

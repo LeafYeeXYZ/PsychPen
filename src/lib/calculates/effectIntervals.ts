@@ -1,7 +1,7 @@
 import { effectSize } from 'psychpen/effects'
 
 import { tx } from '../locale'
-import { interval } from './analysisResult'
+import { bounds } from '../publication/table'
 
 // Use the model's signed standardized difference. Recomputing it from rounded means loses small differences at large offsets.
 export function standardizedCI(d: number, n: number, alpha: number, nB?: number) {
@@ -51,7 +51,7 @@ export function partialEtaInterval(
   const ci = effectSize({ kind: 'anova', fStatistic, df1, df2, n }).find(
     (e) => e.measure === 'partialEta2',
   )?.ci
-  return ci ? interval(...ci) : '—'
+  return ci ? bounds(...ci) : '—'
 }
 
 export const partialEtaNote = () =>

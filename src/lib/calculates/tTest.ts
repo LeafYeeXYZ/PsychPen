@@ -8,8 +8,7 @@ import {
 
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale.ts'
-import { markP, markS } from '../utils'
-import { interval as effectInterval, table } from './analysisResult'
+import * as pub from '../publication/table'
 import { standardizedCI, standardizedNotes } from './effectIntervals'
 import { numericColumns, twoGroups } from './groups'
 import { reportLabel } from './reportLabel'
@@ -126,12 +125,6 @@ function sample(rows: DataRow[], request: TRequest) {
   }
 }
 
-function interval([lo, hi]: [number, number]) {
-  if (lo === Number.NEGATIVE_INFINITY) return `(−∞, ${markS(hi)}]`
-  if (hi === Number.POSITIVE_INFINITY) return `[${markS(lo)}, +∞)`
-  return `[${markS(lo)}, ${markS(hi)}]`
-}
-
 export function tTestReport(rows: DataRow[], request: TRequest) {
   const { alternative, alpha, expect } = request
   const { test, labels: names, title, subject } = sample(rows, request)
@@ -161,8 +154,12 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
     notes.push(tx('无法估计 {0} 的区间。', 'The interval for {0} could not be estimated.', d))
   else if (ci && !test.twoside)
     notes.push(tx('{0} 的置信区间为双侧。', 'The interval for {0} is two-sided.', d))
-  const results = table(
-    [
+  const results: pub.ResultTable = {
+    id: 'test',
+    title,
+    sample: subject,
+    confidence,
+    headers: [
       simple ? tx('样本均值', 'Sample mean') : tx('均值差异', 'Mean difference'),
       tx('自由度', 'Degrees of freedom'),
       't',
@@ -172,30 +169,44 @@ export function tTestReport(rows: DataRow[], request: TRequest) {
       ...(welch ? [] : [tx('{0} {1}% CI', '{1}% CI for {0}', d, confidence)]),
       'R²',
     ],
-    [
+    rows: [
       [
-        markS(estimate),
-        Number(test.df.toFixed(3)),
-        markS(test.t, test.p),
-        markP(test.p),
-        interval(test.ci),
-        markS(test.cohenD),
-        ...(welch ? [] : [ci ? effectInterval(...ci) : '—']),
-        markS(test.r2),
+        pub.value(estimate),
+        welch ? pub.formatted(test.df, String(Number(test.df.toFixed(3)))) : test.df,
+        pub.value(test.t, test.p),
+        pub.probability(test.p),
+        pub.openBounds(...test.ci),
+        pub.value(test.cohenD),
+        ...(welch ? [] : [ci ? pub.bounds(...ci) : '—']),
+        pub.value(test.r2),
       ],
     ],
-  )
-  return `
+  }
+  const descriptives: pub.ResultTable = {
+    id: 'summary',
+    title: tx('描述统计', 'Descriptive statistics'),
+    sample: subject,
+    headers: [
+      request.kind === 'one' || request.kind === 'paired'
+        ? tx('变量', 'Variable')
+        : tx('组别', 'Group'),
+      tx('均值', 'Mean'),
+      tx('标准差', 'Standard deviation'),
+      tx('样本量', 'Sample size'),
+      tx('自由度', 'Degrees of freedom'),
+    ],
+    rows: summary.map(([avg, sd, df], i) => [names[i], pub.value(avg), pub.value(sd), df + 1, df]),
+  }
+  const report = `
 ## ${title}
 
 ${tx('{0}，{1}检验，α = {2}。{3}备择假设为{4} {5} {6}。', '{0}. {1}, α = {2}. {3}Alternative: {4} {5} {6}.', subject, directionNames()[alternative], alpha, order, measure, hypotheses[alternative], expect)}
 
-${results}${notes.length ? '\n\n' + notes.join(' ') : ''}
+${pub.tableMarkdown(results)}${notes.length ? '\n\n' + notes.join(' ') : ''}
 
-### ${tx('描述统计', 'Descriptive statistics')}
+### ${descriptives.title}
 
-| ${request.kind === 'one' || request.kind === 'paired' ? tx('变量', 'Variable') : tx('组别', 'Group')} | ${tx('均值', 'Mean')} | ${tx('标准差', 'Standard deviation')} | ${tx('样本量', 'Sample size')} | ${tx('自由度', 'Degrees of freedom')} |
-| :---: | :---: | :---: | :---: | :---: |
-${summary.map(([avg, sd, df], i) => `| ${labels[i]} | ${markS(avg)} | ${markS(sd)} | ${df + 1} | ${df} |`).join('\n')}
+${pub.tableMarkdown(descriptives)}
 `
+  return { report, tables: [results, descriptives] }
 }

@@ -2,8 +2,8 @@ import { type CfaPreparationOptions, prepareCfa } from 'psychpen/sem'
 
 import type { DataRow } from '../../types'
 import { tx, type Translate } from '../locale'
+import * as pub from '../publication/table'
 import { adjust } from './adjust'
-import { coefficient, interval, probability, stat, table } from './analysisResult'
 import { correction, fitColumns, parameterTable } from './latentReport'
 import { reportLabel } from './reportLabel'
 import { runLatent } from './runLatent'
@@ -29,8 +29,8 @@ export async function cfaReport(
   const { n } = result
   const used = n.reduce((a, b) => a + b, 0)
   const groupNames = groupLabels.map(reportLabel)
-  const names = labels.map(reportLabel)
-  const parameters = parameterTable(groupNames)
+  const { table, tables } = pub.createTables()
+  const parameters = parameterTable(table, groupLabels)
   const metrics = fitColumns(ordinal)
   function fitRow(label: string, [status, ...values]: number[]) {
     return [
@@ -62,7 +62,7 @@ export async function cfaReport(
   const partialScalar = release.some((r) => r.parameter !== 'residual')
   const fit = result.fit
   const fits = [fitRow(group ? levelsText[0] : tx('指定模型', 'Specified model'), fit)]
-  const differences: (number | string)[][] = []
+  const differences: pub.Cell[][] = []
   if (result.single)
     fits.push(fitRow(tx('单因子竞争模型', 'One-factor alternative'), result.single))
   let previous = fit
@@ -71,12 +71,12 @@ export async function cfaReport(
     const [delta, df, p] = diff
     differences.push([
       stepLabel(i),
-      stat(delta),
+      pub.value(delta),
       Number.isFinite(df) ? df : '—',
-      probability(p),
-      stat(current[4] - previous[4]),
-      stat(current[6] - previous[6]),
-      stat(current[9] - previous[9]),
+      pub.probability(p),
+      pub.value(current[4] - previous[4]),
+      pub.value(current[6] - previous[6]),
+      pub.value(current[9] - previous[9]),
     ])
     previous = current
   }
@@ -144,7 +144,11 @@ export async function cfaReport(
         ]
       : []),
     tx('### 拟合指标', '### Model fit'),
-    table([tx('模型', 'Model'), tx('状态', 'Status'), ...metrics.headers], fits),
+    table(
+      tx('拟合指标', 'Model fit'),
+      [tx('模型', 'Model'), tx('状态', 'Status'), ...metrics.headers],
+      fits,
+    ),
   ]
   if (
     fit[0] !== 2 ||
@@ -166,10 +170,11 @@ export async function cfaReport(
     parts.push(
       tx('### 释放的跨组相等约束', '### Released equality constraints across groups'),
       table(
+        tx('释放的约束', 'Released constraints'),
         [tx('组别', 'Group'), tx('题目', 'Item'), tx('参数', 'Parameter')],
         release.map(({ group: label, item, parameter, threshold }) => [
-          reportLabel(label),
-          reportLabel(item),
+          label,
+          item,
           parameter === 'threshold'
             ? threshold === undefined
               ? tx('全部阈值', 'All thresholds')
@@ -188,6 +193,7 @@ export async function cfaReport(
         correction(estimator),
       ),
       table(
+        tx('测量等价性', 'Measurement invariance'),
         [
           tx('约束层级', 'Constraints'),
           tx('差异 χ²', 'Δχ²'),
@@ -207,6 +213,7 @@ export async function cfaReport(
       group ? tx('形态等价模型', 'Configural model') : tx('指定模型', 'Specified model'),
     ),
     parameters(
+      tx('因子载荷', 'Factor loadings'),
       [
         tx('因子', 'Factor'),
         tx('题目', 'Item'),
@@ -219,14 +226,14 @@ export async function cfaReport(
       ],
       result.loadings.map(([g, f, item, b, se, z, p, standard]) => [
         g,
-        names[f - 1],
-        reportLabel(items[item - 1]),
-        coefficient(b),
-        se === 0 ? tx('固定', 'Fixed') : coefficient(se),
-        stat(z),
-        probability(p),
-        stat(standard),
-        stat(standard ** 2),
+        labels[f - 1],
+        items[item - 1],
+        pub.estimate(b),
+        se === 0 ? tx('固定', 'Fixed') : pub.estimate(se),
+        pub.value(z),
+        pub.probability(p),
+        pub.value(standard),
+        pub.value(standard ** 2),
       ]),
     ),
   )
@@ -248,13 +255,14 @@ export async function cfaReport(
           : '',
       ),
       parameters(
+        tx('组合信度与平均方差提取量', 'Composite reliability and AVE'),
         [tx('因子', 'Factor'), tx('组合信度 CR', 'Composite reliability (CR)'), 'AVE', '√AVE'],
         quality.map(([g, f, cr, ave]) => [
           g,
-          names[f - 1],
-          stat(cr),
-          stat(ave),
-          stat(Math.sqrt(ave)),
+          labels[f - 1],
+          pub.value(cr),
+          pub.value(ave),
+          pub.value(Math.sqrt(ave)),
         ]),
       ),
     )
@@ -285,8 +293,9 @@ export async function cfaReport(
             : '',
       ),
       parameters(
+        'HTMT',
         [tx('因子 A', 'Factor A'), tx('因子 B', 'Factor B'), 'HTMT'],
-        result.htmt.map(([g, a, b, r]) => [g, names[a - 1], names[b - 1], stat(r)]),
+        result.htmt.map(([g, a, b, r]) => [g, labels[a - 1], labels[b - 1], pub.value(r)]),
       ),
     )
   if (result.unstable)
@@ -298,7 +307,7 @@ export async function cfaReport(
     )
   const pairs = result.pairwiseMeans
   if (pairs.length) {
-    const planned = (groupNames.length * (groupNames.length - 1) * names.length) / 2
+    const planned = (groupNames.length * (groupNames.length - 1) * labels.length) / 2
     const unavailable = planned - pairs.length
     const adjusted = adjust(
       pairs.map((r) => r[6]).concat(Array<number>(unavailable).fill(NaN)),
@@ -314,8 +323,8 @@ export async function cfaReport(
       )
     const pairLabel = (g: number, against: number) =>
       groupNames.length === 2
-        ? groupNames[g - 1]
-        : `${groupNames[g - 1]} − ${groupNames[against - 1]}`
+        ? groupLabels[g - 1]
+        : `${groupLabels[g - 1]} − ${groupLabels[against - 1]}`
     const pairHeader =
       groupNames.length === 2 ? tx('组别', 'Group') : tx('组别差', 'Group contrast')
     parts.push(
@@ -341,6 +350,7 @@ export async function cfaReport(
         'Holm adjustment covers mean differences across all factors and group pairs. Each 95% CI is unadjusted.',
       ),
       table(
+        tx('潜均值比较', 'Latent mean comparisons'),
         [
           pairHeader,
           tx('因子', 'Factor'),
@@ -353,13 +363,13 @@ export async function cfaReport(
         ],
         pairs.map(([g, against, f, b, se, z, p, l, h], index) => [
           pairLabel(g, against),
-          names[f - 1],
-          coefficient(b),
-          coefficient(se),
-          stat(z),
-          probability(p),
-          probability(adjusted[index]),
-          interval(l, h),
+          labels[f - 1],
+          pub.estimate(b),
+          pub.estimate(se),
+          pub.value(z),
+          pub.probability(p),
+          pub.probability(adjusted[index]),
+          pub.bounds(l, h),
         ]),
       ),
       tx('### 潜均值差的效应量', '### Effect sizes for latent mean differences'),
@@ -378,6 +388,7 @@ export async function cfaReport(
     if (!ordinal)
       parts.push(
         table(
+          tx('潜均值差的效应量', 'Latent mean effect sizes'),
           [
             pairHeader,
             tx('因子', 'Factor'),
@@ -388,11 +399,11 @@ export async function cfaReport(
           ],
           pairs.map(([g, against, f, , , , , , , sd, effect, se, , , low, high]) => [
             pairLabel(g, against),
-            names[f - 1],
-            coefficient(sd),
-            coefficient(effect),
-            coefficient(se),
-            interval(low, high),
+            labels[f - 1],
+            pub.estimate(sd),
+            pub.estimate(effect),
+            pub.estimate(se),
+            pub.bounds(low, high),
           ]),
         ),
       )
@@ -407,9 +418,10 @@ export async function cfaReport(
     parts.push(
       tx('### 因子相关', '### Factor correlations'),
       parameters(
+        tx('因子相关', 'Factor correlations'),
         [tx('因子 A', 'Factor A'), tx('因子 B', 'Factor B'), 'r'],
-        result.correlations.map(([g, a, b, r]) => [g, names[a - 1], names[b - 1], stat(r)]),
+        result.correlations.map(([g, a, b, r]) => [g, labels[a - 1], labels[b - 1], pub.value(r)]),
       ),
     )
-  return parts.join('\n\n')
+  return { report: parts.join('\n\n'), tables }
 }

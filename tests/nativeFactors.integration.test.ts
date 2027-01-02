@@ -22,7 +22,7 @@ describe('原生因子分析与 Omega', () => {
       { variables: ['a', 'b', 'c', 'd'], calculateOmega: true, manualNFactors: 1 },
       signal,
     )
-    expect(result).toMatch(/150 \| <i>\.\d+<\/i> \| <i>\.(79|80|81)\d<\/i>/)
+    expect(result.report).toMatch(/150 \| <i>\.\d+<\/i> \| <i>\.(79|80|81)\d<\/i>/)
   })
   const variables = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']
   let state = 21

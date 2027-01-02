@@ -1,14 +1,14 @@
-import { pairedDifference, sphericity } from 'psychpen/anova'
-import { welchAnova } from 'psychpen/anova'
+import { pairedDifference, sphericity, welchAnova } from 'psychpen/anova'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import { createTables, bounds as interval, probability, value as stat } from '../publication/table'
+import type { Cell } from '../publication/table'
 import { adjust } from './adjust'
 import type { PeerAnovaOptions } from './analysisOptions'
 import { peerAnovaFit } from './analysisReports'
-import { stat, table, interval, probability, sampleSize } from './analysisResult'
+import { stat as displayStat, probability as displayP, sampleSize } from './analysisResult'
 import { calculationBreaks, checkPairCount, splitGroups, uniqueVariables } from './groups'
-import { reportLabel } from './reportLabel'
 
 export async function repeatedAnalysis(
   rows: DataRow[],
@@ -17,11 +17,11 @@ export async function repeatedAnalysis(
 ) {
   signal.throwIfAborted()
   const pause = calculationBreaks(signal)
-  const { model, report: summary } = peerAnovaFit(rows, values)
-  if (model.k === 2) return summary
-  const labels = values.value.map(reportLabel)
+  const { model, report: summary, tables: initial } = peerAnovaFit(rows, values)
+  if (model.k === 2) return { report: summary, tables: initial }
+  const labels = values.value
   const distances = labels.map(() => new Float64Array(model.k))
-  const pairs: string[][] = []
+  const pairs: Cell[][] = []
   const ps: number[] = []
   for (let i = 0; i < model.k - 1; i++) {
     for (let j = i + 1; j < model.k; j++) {
@@ -42,10 +42,11 @@ export async function repeatedAnalysis(
   signal.throwIfAborted()
   adjust(ps, 'holm', 'valid').forEach((p, i) => pairs[i].push(probability(p)))
   const { w, p, corrections } = sphericity(distances, model.n, model.f)
+  const { tables, table } = createTables(initial)
   const corrected = [
     tx('## 球形性与校正', '## Sphericity and corrections'),
     Number.isFinite(p)
-      ? tx('Mauchly W = {0}，p = {1}。', 'Mauchly’s W = {0}, p = {1}.', stat(w), probability(p))
+      ? tx('Mauchly W = {0}，p = {1}。', 'Mauchly’s W = {0}, p = {1}.', displayStat(w), displayP(p))
       : tx(
           '样本量不足或协方差矩阵奇异，无法可靠检验球形性。',
           'Small sample size or singular covariance prevents a reliable sphericity test.',
@@ -55,6 +56,7 @@ export async function repeatedAnalysis(
       'GG and HF adjustments change the degrees of freedom and retain the original F.',
     ),
     table(
+      tx('球形性校正', 'Sphericity corrections'),
       [
         tx('方法', 'Method'),
         'ε',
@@ -73,16 +75,18 @@ export async function repeatedAnalysis(
       ]),
     ),
   ].join('\n\n')
-  return [
+  const pairedTitle = tx('配对比较 · Holm 校正', 'Paired comparisons · Holm adjustment')
+  const report = [
     summary,
     corrected,
-    tx('## 配对比较 · Holm 校正', '## Paired comparisons · Holm adjustment'),
+    '## ' + pairedTitle,
     tx(
       '按各对差值的标准差估计标准误，df = {0}。差值无变异时不检验。',
       'SEs use the SD of each pair’s differences, df = {0}. Constant differences are omitted from testing.',
       model.n - 1,
     ),
     table(
+      pairedTitle,
       [
         tx('条件 A', 'Condition A'),
         tx('条件 B', 'Condition B'),
@@ -95,6 +99,7 @@ export async function repeatedAnalysis(
       pairs,
     ),
   ].join('\n\n')
+  return { report, tables }
 }
 export async function welchAnalysis(
   rows: DataRow[],
@@ -103,12 +108,11 @@ export async function welchAnalysis(
 ) {
   signal.throwIfAborted()
   uniqueVariables([value, group])
-  const { groups: labels, data } = splitGroups(rows, value, group)
-  checkPairCount(labels.length)
-  const groups = labels.map(reportLabel)
+  const { groups, data } = splitGroups(rows, value, group)
+  checkPairCount(groups.length)
   const pause = calculationBreaks(signal)
   const fit = welchAnova(data)
-  const pairs: string[][] = []
+  const pairs: Cell[][] = []
   let omitted = false
   for (let i = 0; i < groups.length - 1; i++) {
     for (let j = i + 1; j < groups.length; j++) {
@@ -127,22 +131,25 @@ export async function welchAnalysis(
     }
   }
   const count = data.reduce((total, values) => total + values.length, 0)
-  return [
+  const { tables, table } = createTables()
+  const pairsTitle = tx('Games–Howell 两两比较', 'Games–Howell pairwise comparisons')
+  const report = [
     tx('## Welch 单因素方差分析', '## Welch’s one-way ANOVA'),
     sampleSize(count, rows.length),
     tx(
       'F({0}, {1}) = {2}，p = {3}。不假设各组方差相等。',
       'F({0}, {1}) = {2}, p = {3}. Group variances are estimated separately.',
       fit.df1,
-      stat(fit.df2),
-      stat(fit.f),
-      probability(fit.p),
+      displayStat(fit.df2),
+      displayStat(fit.f),
+      displayP(fit.p),
     ),
     table(
+      tx('分组描述统计', 'Descriptive statistics by group'),
       [tx('组别', 'Group'), 'n', tx('均值', 'Mean'), tx('标准差', 'Standard deviation')],
       fit.groups.map(({ n, mean, sd }, i) => [groups[i], n, stat(mean), stat(sd)]),
     ),
-    tx('### Games–Howell 两两比较', '### Games–Howell pairwise comparisons'),
+    '### ' + pairsTitle,
     tx(
       '差值按 A 减 B 计算。p 值和区间使用学生化极差分布校正。{0}',
       'Differences are A minus B. P values and intervals use the studentized range distribution.{0}',
@@ -154,6 +161,7 @@ export async function welchAnalysis(
         : '',
     ),
     table(
+      pairsTitle,
       [
         tx('组 A', 'Group A'),
         tx('组 B', 'Group B'),
@@ -166,4 +174,5 @@ export async function welchAnalysis(
       pairs,
     ),
   ].join('\n\n')
+  return { report, tables }
 }

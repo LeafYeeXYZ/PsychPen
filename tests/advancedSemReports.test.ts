@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vite-plus/test'
 import { advancedSemReport } from '../src/lib/calculates/advancedSemReport'
 import { coefficient, interval } from '../src/lib/calculates/analysisResult'
 import { setLanguage } from '../src/lib/locale'
+import { sheetText } from '../src/lib/publication/book'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { dataset } from './fixtures/datasets'
 import { extendedSemCases, extendedSemRows } from './fixtures/methods'
@@ -16,7 +17,7 @@ const report = (model: object) =>
   advancedSemReport(rows, { models: JSON.stringify([model]) }, new AbortController().signal)
 
 it('约束公式和估计值与拟合后的派生量分开，约束模型不报告修正指数', async () => {
-  const text = await report(extendedSemCases.nonlinear)
+  const { report: text } = await report(extendedSemCases.nonlinear)
   const tables = reportTables(text)
   const constrained = tables.find((v) => v.header[0] === '约束')
   const total = tables.flatMap((t) => t.rows).find((r) => r[0] === 'total = a*b+c')
@@ -28,7 +29,7 @@ it('约束公式和估计值与拟合后的派生量分开，约束模型不报�
 })
 
 it('二阶潜均值差明确比较方向、标准化参照、释放的截距与两个层级', async () => {
-  const text = await report({
+  const { report: text } = await report({
     ...extendedSemCases.secondOrderInvariance,
     referenceGroup: 'South',
     release: [{ item: 'C', group: 'North', parameter: 'intercept' }],
@@ -46,7 +47,7 @@ it('二阶潜均值差明确比较方向、标准化参照、释放的截距与�
 
 it('纵向报告不提前显示潜均值推断，纳入人数按被试计数', async () => {
   setLanguage('en')
-  const text = await report({
+  const { report: text } = await report({
     ...extendedSemCases.longitudinal,
     invariance: 'metric',
     release: [{ item: 'x6', parameter: 'loading' }],
@@ -62,10 +63,10 @@ it('MIMIC 未指定 DIF 时仅报告因子回归和锚题，指定后检验直�
   const spec = extendedSemCases.mimic
   const { kind, ...options } = spec
   const model = fitMimic(rows, options)
-  const base = await report({ ...spec, dif: [] })
+  const { report: base } = await report({ ...spec, dif: [] })
   expect(base).not.toMatch(/Holm p|Δχ²/)
   expect(base).toContain('x1, x2, x3')
-  const full = await report({ kind, ...options })
+  const { report: full } = await report({ kind, ...options })
   const tables = reportTables(full)
   expect(tables[0].header.at(-1)).toBe('Holm p')
   expect(tables[0].rows[0].slice(0, 2)).toEqual(['z', 'x3'])
@@ -87,11 +88,16 @@ it('MIMIC 未指定 DIF 时仅报告因子回归和锚题，指定后检验直�
 it('交互报告按指定顺序呈现简单斜率与条件间接效应，列出调节中介指数', async () => {
   const { kind, ...options } = extendedSemCases.interaction
   const values = [1, -1]
-  const text = await report({ kind, ...options, values })
+  const { report: text, tables: structured } = await report({ kind, ...options, values })
   const { probes, index } = fitLatentInteraction(rows, { ...options, values })
   const tables = reportTables(text)
+  expect(structured).toHaveLength(tables.length)
+  const slopes = sheetText(structured[1], true).split('\n')
   expect(tables[0].rows[0][0]).toBe('A × B → m')
   for (const [i, { value, slope, indirect }] of probes.entries()) {
+    expect(slopes[i + 1].split('\t')).toEqual(
+      [value, slope.estimate, slope.se, slope.z, slope.p, slope.lower, slope.upper].map(String),
+    )
     expect(tables[1].rows[i].slice(0, 2)).toEqual([coefficient(value), coefficient(slope.estimate)])
     expect(tables[2].rows[i][1]).toEqual(coefficient(indirect?.estimate ?? NaN))
     expect(tables[2].rows[i][5]).toEqual(interval(indirect?.lower ?? NaN, indirect?.upper ?? NaN))
@@ -110,7 +116,7 @@ it('有序题报告注明潜在反应、释放的阈值与校正差异检验，�
     waves: { Pre: { F: before }, Post: { F: after } },
   }
   const signal = new AbortController().signal
-  const ordinal = await advancedSemReport(
+  const { report: ordinal } = await advancedSemReport(
     data,
     {
       models: JSON.stringify([
@@ -132,10 +138,14 @@ it('有序题报告注明潜在反应、释放的阈值与校正差异检验，�
       ]),
     ),
   )
-  const joint = await advancedSemReport(binary, { models: JSON.stringify([model]) }, signal)
+  const { report: joint } = await advancedSemReport(
+    binary,
+    { models: JSON.stringify([model]) },
+    signal,
+  )
   expect(reportTables(joint)[0].rows.map((r) => r[0])).toEqual(['形态等价', '强等价', '严格等价'])
   expect(joint).toContain('含二分类题')
-  const dif = await advancedSemReport(
+  const { report: dif } = await advancedSemReport(
     data,
     {
       models: JSON.stringify([

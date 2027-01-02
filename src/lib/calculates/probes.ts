@@ -2,7 +2,7 @@ import { mean, std } from 'psychpen/descriptive'
 import { type LinearRegressionStandard, regionsOfSignificance } from 'psychpen/regression'
 
 import { tx } from '../locale'
-import { table } from './analysisResult'
+import { createTables, formatted } from '../publication/table'
 
 const display = (x: number) => String(Number(x.toPrecision(7)))
 const limits = (data: number[]) => [
@@ -49,6 +49,7 @@ export function johnsonNeyman(model: LinearRegressionStandard, data: number[], i
   const result = regionsOfSignificance(model, data, index)
   if (!result) return
   const { low, high, borders, sections } = result
+  const { table, tables } = createTables()
   const report = [
     tx('### Johnson–Neyman 显著区间', '### Johnson–Neyman regions of significance'),
     tx(
@@ -68,14 +69,15 @@ export function johnsonNeyman(model: LinearRegressionStandard, data: number[], i
         )
       : tx('没有孤立的临界点。', 'No isolated critical points.'),
     table(
+      tx('Johnson–Neyman 显著区间', 'Johnson–Neyman regions of significance'),
       [
         tx('W 下界', 'Lower W'),
         tx('W 上界', 'Upper W'),
         tx('区间内 X 的简单斜率', 'Simple slope of X in the interval'),
       ],
       sections.map((s) => [
-        display(s.start),
-        display(s.end),
+        formatted(s.start, display(s.start)),
+        formatted(s.end, display(s.end)),
         s.significant
           ? s.slope > 0
             ? tx('显著为正', 'Significantly positive')
@@ -88,5 +90,5 @@ export function johnsonNeyman(model: LinearRegressionStandard, data: number[], i
       'Intervals are limited to the observed range of the moderator.',
     ),
   ].join('\n\n')
-  return { borders, sections, report }
+  return { borders, sections, report, table: tables[0] }
 }

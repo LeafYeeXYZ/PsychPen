@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { cfaReport } from '../src/lib/calculates/cfaReport'
+import { sheetText } from '../src/lib/publication/book'
 
 vi.mock('../src/lib/calculates/runLatent', () => import('./fixtures/latent'))
 const signal = new AbortController().signal
@@ -38,11 +39,14 @@ describe('原生验证性因素分析', () => {
         ),
       }
     })
-    const result = await cfaReport(
+    const { report: result, tables } = await cfaReport(
       fixture,
       { factors, group: 'g', estimator: 'ML', missing: 'listwise', invariance: 'scalar' },
       signal,
     )
+    const quality = tables.find((t) => t.headers.includes('AVE'))
+    if (!quality) throw new Error('缺少信效度表')
+    expect(Number(sheetText(quality, true).split('\n')[1].split('\t')[2])).toBeCloseTo(16 / 19, 6)
     const plain = result.replaceAll(/<\/?i>/g, '')
     expect(plain).toContain('| 0 | A | .842 | .640 | .800 |')
     expect(plain).toContain('| 0 | A | B | .500 |')
@@ -57,7 +61,7 @@ describe('原生验证性因素分析', () => {
       group: 'g',
     }
     // Group 1 comes first and is larger, exposing labels assigned by order of appearance.
-    const report = await cfaReport(sample.slice(1), options, signal)
+    const { report } = await cfaReport(sample.slice(1), options, signal)
     expect(report).toContain('0 n = 239，1 n = 240')
     for (const [label, df] of [
       ['形态等价', 16],
@@ -73,13 +77,17 @@ describe('原生验证性因素分析', () => {
     expect(report).not.toMatch(/NaN|undefined|拟合失败/)
     for (const key of ['潜均值差', '组合信度 CR', 'HTMT', '√AVE']) expect(report).toContain(key)
     const missing = sample.map((row, i) => (i % 10 ? row : { ...row, a2: undefined }))
-    const fiml = await cfaReport(missing, { factors, estimator: 'MLR', missing: 'fiml' }, signal)
+    const { report: fiml } = await cfaReport(
+      missing,
+      { factors, estimator: 'MLR', missing: 'fiml' },
+      signal,
+    )
     expect(fiml).toContain('使用 480 条记录')
     expect(fiml).toContain('HTMT')
     expect(fiml).toContain(' | AIC | BIC |')
     expect(fiml).not.toMatch(/组别|全样本|排除 0 条/)
     expect(fiml).not.toContain('潜均值差')
-    const one = await cfaReport(
+    const { report: one } = await cfaReport(
       sample,
       { factors: factors.slice(0, 1), estimator: 'ML', missing: 'listwise' },
       signal,
@@ -99,9 +107,9 @@ describe('原生验证性因素分析', () => {
       ),
       g: r.g,
     }))
-    const single = await cfaReport(ordered, { ...opts, group: undefined }, signal)
+    const { report: single } = await cfaReport(ordered, { ...opts, group: undefined }, signal)
     expect(single).toContain('总方差固定为 1（Delta 参数化）')
-    const report = await cfaReport(ordered, opts, signal)
+    const { report } = await cfaReport(ordered, opts, signal)
     expect(report).toContain('theta 参数化')
     expect(report).not.toContain('Delta 参数化')
     expect(report).toContain('0 n = 239，1 n = 240')
@@ -121,7 +129,7 @@ describe('原生验证性因素分析', () => {
     const three = ordered.map((r) =>
       Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.min(v, 2)])),
     )
-    const threeReport = await cfaReport(three, opts, signal)
+    const { report: threeReport } = await cfaReport(three, opts, signal)
     expect(threeReport).toContain('所有题均为三分类')
     expect(threeReport).not.toContain('| 阈值等价 |')
     const binary = ordered.map((r) =>

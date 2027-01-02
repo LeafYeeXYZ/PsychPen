@@ -3,16 +3,9 @@ import { possibleFactors, type exploratory } from 'psychpen/factors'
 import type { DataRow } from '../../types'
 import { numericValue } from '../checkers'
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import { extractionLabels, rotationLabels } from './analysisOptions'
-import {
-  coefficient,
-  interval,
-  probability,
-  sampleSize,
-  stat,
-  table,
-  type ReportChart,
-} from './analysisResult'
+import { probability, sampleSize, stat, type ReportChart } from './analysisResult'
 import { efaSettings, type EfaOptions } from './efaSettings'
 import { uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
@@ -20,6 +13,7 @@ import { runExploratory } from './runFactors'
 export { possibleFactors }
 
 type Result = ReturnType<typeof exploratory>
+type Table = ReturnType<typeof pub.createTables>['table']
 
 function scoreFile(indices: number[], labels: string[], values: number[][]) {
   const chunks: BlobPart[] = ['\ufeff', ['row', ...labels].join(','), '\r\n']
@@ -108,7 +102,7 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
     scores,
     parallel,
   } = result
-  const names = variables.map(reportLabel)
+  const { table, tables } = pub.createTables()
   const labels = Array.from({ length: k }, (_, i) => 'F' + (i + 1))
   const oblique = k > 1 && rotation !== 'varimax' && rotation !== 'none'
   const parts = [
@@ -163,33 +157,37 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         ]
       : []),
     table(
+      tx('因子数与拟合比较', 'Factor retention and fit'),
       [tx('因子数', 'Factors'), 'χ²', 'df', 'p', 'RMSEA', 'CFI', 'TLI', 'RMSR'],
       fit.map(([count, x, d, pv, ...metrics]) => [
         count,
-        stat(x),
+        pub.value(x),
         Number.isFinite(d) ? d : '—',
-        probability(pv),
-        ...metrics.map(stat),
+        pub.probability(pv),
+        ...metrics.map((v) => pub.value(v)),
       ]),
     ),
     tx(
       'RMSR 采用 psych::fa 的相关矩阵输入口径。按不重复题对计算的残差均方根等于表中 RMSR × √2。',
       'RMSR follows psych::fa with a correlation matrix as input. Multiply it by √2 for the root mean square residual over distinct item pairs.',
     ),
-    ...retentionReport(result, !!ordinal),
+    ...retentionReport(result, !!ordinal, table),
     tx('### 模式矩阵与共同度', '### Pattern matrix and communalities'),
     tx(
       'MSA 为逐题取样适切性，h² 为共同度，u² 为独特性。粗体标出绝对值 ≥ .40 的载荷。',
       'MSA measures sampling adequacy for each item. h² is communality and u² is uniqueness. Bold loadings have absolute values ≥ .40.',
     ),
     table(
+      tx('模式矩阵与共同度', 'Pattern matrix and communalities'),
       [tx('题目', 'Item'), 'MSA', 'h²', 'u²', ...labels],
       items.map(([msa, h, u, ...loadings], i) => [
-        names[i],
-        stat(msa),
-        stat(h),
-        stat(u),
-        ...loadings.map((v) => (Math.abs(v) >= 0.4 ? `<b>${stat(v)}</b>` : stat(v))),
+        variables[i],
+        pub.value(msa),
+        pub.value(h),
+        pub.value(u),
+        ...loadings.map((v) =>
+          Math.abs(v) >= 0.4 ? pub.formatted(v, `<b>${stat(v)}</b>`) : pub.value(v),
+        ),
       ]),
     ),
   ]
@@ -208,11 +206,12 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
         'Numbers are target values for the loadings. A dash indicates a free loading.',
       ),
       table(
+        tx('旋转目标', 'Rotation targets'),
         [tx('题目', 'Item'), ...labels],
-        settings.target.map((row, i) => [names[i], ...row.map((v) => (v === null ? '—' : v))]),
+        settings.target.map((row, i) => [variables[i], ...row.map((v) => (v === null ? '—' : v))]),
       ),
     )
-  parts.push(...diagnosticReport(result, names, labels, crossLoading))
+  parts.push(...diagnosticReport(result, variables, labels, crossLoading, table))
   if (scores) {
     parts.push(
       tx('### 因子得分权重', '### Factor score weights'),
@@ -232,8 +231,9 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
           )
         : '',
       table(
+        tx('因子得分权重', 'Factor score weights'),
         [tx('题目', 'Item'), ...labels],
-        scores.weights.map((row, i) => [names[i], ...row.map(coefficient)]),
+        scores.weights.map((row, i) => [variables[i], ...row.map((v) => pub.estimate(v))]),
       ),
       tx(
         '得分 CSV 的行号从筛选后的第 1 行算起，跳过缺失记录。逐人得分需在当前结果中单独下载。',
@@ -245,16 +245,18 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
     parts.push(
       tx('### 结构矩阵', '### Structure matrix'),
       table(
+        tx('结构矩阵', 'Structure matrix'),
         [tx('题目', 'Item'), ...labels],
-        structure.map((v, i) => [names[i], ...v.map(stat)]),
+        structure.map((v, i) => [variables[i], ...v.map((x) => pub.value(x))]),
       ),
     )
   if (k > 1)
     parts.push(
       tx('### 因子相关', '### Factor correlations'),
       table(
+        tx('因子相关', 'Factor correlations'),
         [tx('因子', 'Factor'), ...labels],
-        phi.map((v, i) => [labels[i], ...v.map(stat)]),
+        phi.map((v, i) => [labels[i], ...v.map((x) => pub.value(x))]),
       ),
     )
   if (ordinalItems) {
@@ -263,24 +265,26 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       tx(
         '有序题为 {0}。连续题之间用 Pearson 相关，有序题之间用多分相关，连续题与有序题之间用多列相关。',
         'Ordinal items are {0}. Pairs of continuous items use Pearson correlations, pairs of ordinal items use polychoric correlations, and mixed pairs use polyserial correlations.',
-        ordinalItems.map((i) => names[i]).join(', '),
+        ordinalItems.map((i) => reportLabel(variables[i])).join(', '),
       ),
       table(
-        [tx('题目', 'Item'), ...names],
-        result.correlationMatrix.map((row, i) => [names[i], ...row.map(stat)]),
+        tx('混合相关矩阵', 'Mixed correlation matrix'),
+        [tx('题目', 'Item'), ...variables],
+        result.correlationMatrix.map((row, i) => [variables[i], ...row.map((v) => pub.value(v))]),
       ),
     )
   }
   parts.push(
     tx('### 解释方差', '### Variance explained'),
     table(
+      tx('解释方差', 'Variance explained'),
       [
         tx('因子', 'Factor'),
         tx('方差贡献', 'Variance'),
         tx('比例', 'Proportion'),
         tx('累计比例', 'Cumulative proportion'),
       ],
-      variance.map((v, i) => [labels[i], ...v.map(stat)]),
+      variance.map((v, i) => [labels[i], ...v.map((x) => pub.value(x))]),
     ),
     ...(oblique
       ? [
@@ -312,13 +316,14 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
       'Retain consecutive minimum-residual common factors whose eigenvalues exceed the simulated 95th percentile, starting with the first.',
     ),
     table(
+      tx('碎石图与平行分析', 'Scree plot and parallel analysis'),
       [
         tx('序号', 'Index'),
         tx('原相关矩阵', 'Observed matrix'),
         tx('公因子', 'Common factor'),
         tx('模拟 P95', 'Simulated P95'),
       ],
-      spectrum.map((v, i) => [i + 1, ...v.map(stat)]),
+      spectrum.map((v, i) => [i + 1, ...v.map((x) => pub.value(x))]),
     ),
   )
   const chart: ReportChart = {
@@ -336,10 +341,10 @@ export async function efaReport(rows: DataRow[], options: EfaOptions, signal: Ab
     })),
   }
   const attachment = scores && scoreFile(indices, labels, scores.values)
-  return { report: parts.filter(Boolean).join('\n\n'), chart, attachment }
+  return { report: parts.filter(Boolean).join('\n\n'), tables, chart, attachment }
 }
 
-function retentionReport({ retention, spectrum }: Result, ordinal: boolean) {
+function retentionReport({ retention, spectrum }: Result, ordinal: boolean, table: Table) {
   const { map, ekc, vss } = retention ?? {}
   const parts: string[] = []
   if (map)
@@ -351,8 +356,9 @@ function retentionReport({ retention, spectrum }: Result, ordinal: boolean) {
         map.suggested,
       ),
       table(
+        'MAP',
         [tx('剔除成分数', 'Components removed'), 'MAP'],
-        map.values.map((value, i) => [i, coefficient(value)]),
+        map.values.map((value, i) => [i, pub.estimate(value)]),
       ),
     )
   if (ekc)
@@ -367,8 +373,9 @@ function retentionReport({ retention, spectrum }: Result, ordinal: boolean) {
         ? tx('含有序题时，EKC 阈值为近似值。', 'EKC thresholds are approximate for ordinal items.')
         : '',
       table(
+        'EKC',
         [tx('序号', 'Index'), tx('特征值', 'Eigenvalue'), tx('EKC 阈值', 'EKC threshold')],
-        ekc.reference.map((v, i) => [i + 1, stat(spectrum[i][0]), stat(v)]),
+        ekc.reference.map((v, i) => [i + 1, pub.value(spectrum[i][0]), pub.value(v)]),
       ),
     )
   if (vss)
@@ -388,8 +395,9 @@ function retentionReport({ retention, spectrum }: Result, ordinal: boolean) {
           )
         : '',
       table(
+        'VSS',
         [tx('因子数', 'Factors'), 'VSS 1', 'VSS 2'],
-        vss.values.map((row, i) => [i + 1, ...row.map(stat)]),
+        vss.values.map((row, i) => [i + 1, ...row.map((v) => pub.value(v))]),
       ),
     )
   return parts
@@ -400,6 +408,7 @@ function diagnosticReport(
   names: string[],
   labels: string[],
   cutoff: number,
+  table: Table,
 ) {
   const item = tx('题目', 'Item')
   const parts: string[] = []
@@ -413,6 +422,7 @@ function diagnosticReport(
         cutoff,
       ),
       table(
+        tx('题目复杂度与交叉载荷', 'Item complexity and cross-loadings'),
         [
           item,
           tx('复杂度', 'Complexity'),
@@ -425,12 +435,12 @@ function diagnosticReport(
         ],
         diagnostics.map((d, i) => [
           names[i],
-          stat(d.complexity),
+          pub.value(d.complexity),
           labels[d.primary - 1],
-          stat(d.primaryLoading),
+          pub.value(d.primaryLoading),
           d.secondary === null ? '—' : labels[d.secondary - 1],
-          d.secondaryLoading === null ? '—' : stat(d.secondaryLoading),
-          d.gap === null ? '—' : stat(d.gap),
+          d.secondaryLoading === null ? '—' : pub.value(d.secondaryLoading),
+          d.gap === null ? '—' : pub.value(d.gap),
           d.crossLoading ? tx('是', 'Yes') : tx('否', 'No'),
         ]),
       ),
@@ -443,12 +453,13 @@ function diagnosticReport(
         'Factors are paired by loading similarity. A direction of −1 reverses the fitted factor before comparison. Coefficients closer to 1 indicate more similar patterns.',
       ),
       table(
+        tx('Tucker 因子一致性', 'Tucker factor congruence'),
         [tx('参考因子', 'Reference'), tx('本次因子', 'Fitted'), tx('方向', 'Direction'), 'Tucker'],
         congruence.order.map((j, i) => [
           labels[i],
           labels[j],
           congruence.signs[i],
-          stat(congruence.coefficients[i]),
+          pub.value(congruence.coefficients[i]),
         ]),
       ),
       tx(
@@ -456,8 +467,9 @@ function diagnosticReport(
         'Before matching, signed coefficients compare reference factors in rows with fitted factors in columns.',
       ),
       table(
+        tx('配对前的一致性', 'Congruence before matching'),
         [tx('参考因子', 'Reference'), ...labels],
-        congruence.matrix.map((row, i) => [labels[i], ...row.map(stat)]),
+        congruence.matrix.map((row, i) => [labels[i], ...row.map((v) => pub.value(v))]),
       ),
     )
   if (bootstrap) {
@@ -499,8 +511,9 @@ function diagnosticReport(
     if (valid > 0)
       parts.push(
         table(
+          tx('Tucker 均值', 'Mean Tucker'),
           [tx('因子', 'Factor'), tx('Tucker 均值', 'Mean Tucker')],
-          similarities.map((v, i) => [labels[i], stat(v)]),
+          similarities.map((v, i) => [labels[i], pub.value(v)]),
         ),
       )
     const intervals = Number.isFinite(lower[0][0])
@@ -527,11 +540,14 @@ function diagnosticReport(
     if (valid > 0)
       parts.push(
         table(
+          intervals
+            ? tx('主因子一致率与载荷区间', 'Primary agreement and loading intervals')
+            : tx('主因子一致率', 'Primary agreement'),
           [item, tx('主因子一致率', 'Primary agreement'), ...(intervals ? labels : [])],
           lower.map((row, i) => [
             names[i],
-            stat(primary[i]),
-            ...(intervals ? row.map((v, j) => interval(v, upper[i][j])) : []),
+            pub.value(primary[i]),
+            ...(intervals ? row.map((v, j) => pub.bounds(v, upper[i][j])) : []),
           ]),
         ),
       )

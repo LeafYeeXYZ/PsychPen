@@ -1,14 +1,7 @@
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import {
-  coefficient,
-  interval,
-  probability,
-  sampleSize,
-  stat,
-  table,
-  type ReportChart,
-} from './analysisResult'
+import * as pub from '../publication/table'
+import { coefficient, sampleSize, stat, type ReportChart } from './analysisResult'
 import {
   longitudinalDesign,
   multilevelDesign,
@@ -59,6 +52,7 @@ async function mixedReport(
   const heading = long
     ? tx('线性混合效应模型（LMM）', 'Linear mixed model (LMM)')
     : tx('多层线性模型（HLM）', 'Multilevel linear model (HLM)')
+  const { table, tables } = pub.createTables()
   const messages = [
     `## ${heading}`,
     tx(
@@ -78,7 +72,11 @@ async function mixedReport(
       'Estimator: {0}. Random intercept{1}. {2}. {3}{4}',
       method,
       random
-        ? tx('与随机斜率（{0}）允许相关', ' correlated with the random slope for {0}', random.name)
+        ? tx(
+            '与随机斜率（{0}）允许相关',
+            ' correlated with the random slope for {0}',
+            reportLabel(random.name),
+          )
         : '',
       ar1
         ? tx(
@@ -103,31 +101,33 @@ async function mixedReport(
         )
       : 'ICC = ' + stat(icc),
     table(
+      tx('方差成分', 'Variance components'),
       [tx('成分', 'Component'), tx('估计值', 'Estimate')],
       [
-        [tx('随机截距方差', 'Random intercept variance'), coefficient(b)],
+        [tx('随机截距方差', 'Random intercept variance'), pub.estimate(b)],
         ...(random
           ? [
-              [tx('随机斜率方差', 'Random slope variance'), coefficient(slope)],
-              [tx('截距与斜率协方差', 'Intercept–slope covariance'), coefficient(covariance)],
-              [tx('截距与斜率相关', 'Intercept–slope correlation'), stat(corr)],
+              [tx('随机斜率方差', 'Random slope variance'), pub.estimate(slope)],
+              [tx('截距与斜率协方差', 'Intercept–slope covariance'), pub.estimate(covariance)],
+              [tx('截距与斜率相关', 'Intercept–slope correlation'), pub.value(corr)],
             ]
           : []),
-        [tx('残差方差', 'Residual variance'), coefficient(e)],
-        ...(ar1 ? [[tx('AR(1) 系数', 'AR(1) coefficient'), stat(phi)]] : []),
+        [tx('残差方差', 'Residual variance'), pub.estimate(e)],
+        ...(ar1 ? [[tx('AR(1) 系数', 'AR(1) coefficient'), pub.value(phi)]] : []),
       ],
     ),
     tx('### 固定效应', '### Fixed effects'),
     table(
+      tx('固定效应', 'Fixed effects'),
       [tx('参数', 'Parameter'), 'B', 'SE', 'df', 't', 'p', '95% CI'],
       result.fixed.map(([v, se, df, t, p, lo, hi], i) => [
         i ? terms[i - 1].name : tx('截距', 'Intercept'),
-        coefficient(v),
-        coefficient(se),
+        pub.estimate(v),
+        pub.estimate(se),
         df,
-        stat(t),
-        probability(p),
-        interval(lo, hi),
+        pub.value(t),
+        pub.probability(p),
+        pub.bounds(lo, hi),
       ]),
     ),
     tx(
@@ -145,6 +145,7 @@ async function mixedReport(
     messages.push(
       tx('### 固定效应联合检验', '### Joint tests of fixed effects'),
       table(
+        tx('固定效应联合检验', 'Joint tests of fixed effects'),
         [
           tx('效应', 'Effect'),
           tx('分子 df', 'Numerator df'),
@@ -156,8 +157,8 @@ async function mixedReport(
           labels[i],
           n,
           Number.isFinite(d) ? d : '—',
-          stat(f),
-          probability(p),
+          pub.value(f),
+          pub.probability(p),
         ]),
       ),
       tx(
@@ -219,7 +220,7 @@ async function mixedReport(
     ),
   )
   if (warnings.length) messages.push(tx('> {0}。', '> {0}.', warnings.join(tx('。', '. '))))
-  if (!long || !trajectory) return { report: messages.join('\n\n'), chart: undefined }
+  if (!long || !trajectory) return { report: messages.join('\n\n'), tables, chart: undefined }
   const means = result.means
   const { grid } = trajectory
   const fitted = levels.map((name, i) => ({
@@ -233,12 +234,13 @@ async function mixedReport(
       'Random effects are zero and covariates are at their sample means. Predictions share a grid of up to 40 observed time points across groups, including unobserved combinations.',
     ),
     table(
-      [tx('组别', 'Group'), reportLabel(opt.time), tx('预测均值', 'Predicted mean'), 'SE'],
+      tx('预测轨迹', 'Predicted trajectory'),
+      [tx('组别', 'Group'), opt.time, tx('预测均值', 'Predicted mean'), 'SE'],
       means.map(([m, se], i) => [
-        reportLabel(levels[Math.floor(i / grid.length)]),
+        levels[Math.floor(i / grid.length)],
         grid[i % grid.length],
-        coefficient(m),
-        coefficient(se),
+        pub.estimate(m),
+        pub.estimate(se),
       ]),
     ),
   )
@@ -248,7 +250,7 @@ async function mixedReport(
     y,
     series: fitted,
   }
-  return { report: messages.join('\n\n'), chart }
+  return { report: messages.join('\n\n'), tables, chart }
 }
 
 export async function multilevelReport(
@@ -256,7 +258,7 @@ export async function multilevelReport(
   opt: MultilevelOptions,
   signal: AbortSignal,
 ) {
-  return (await mixedReport(rows, opt, signal)).report
+  return mixedReport(rows, opt, signal)
 }
 
 export async function longitudinalReport(
@@ -264,7 +266,7 @@ export async function longitudinalReport(
   opt: LongitudinalOptions,
   signal: AbortSignal,
 ) {
-  const { report, chart } = await mixedReport(rows, opt, signal)
+  const { report, tables, chart } = await mixedReport(rows, opt, signal)
   if (!chart) throw new Error(tx('缺少追踪预测结果', 'Missing predicted trajectory.'))
-  return { report, chart }
+  return { report, tables, chart }
 }

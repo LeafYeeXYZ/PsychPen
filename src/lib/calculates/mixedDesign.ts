@@ -121,8 +121,8 @@ function design(rows: DataRow[], id: string, numeric: string[], stable: string[]
   checkDesignSize(data.length, numeric.length + levels.length - 1, counts.length)
   const indicators: Term[] = group
     ? levels.slice(1).map((label) => ({
-        name: `${reportLabel(group)}［${reportLabel(label)}］`,
-        block: reportLabel(group),
+        name: `${group}［${label}］`,
+        block: group,
         values: Float64Array.from(data, (row) => Number(String(row[group]) === label)),
       }))
     : []
@@ -188,7 +188,6 @@ export function multilevelDesign(rows: DataRow[], opt: MultilevelOptions) {
   )
   const first = within.map((key): Term => {
     const raw = column(data, key)
-    const label = reportLabel(key)
     const sums = counts.map(() => 0)
     raw.forEach((v, i) => {
       sums[ids[i]] += v
@@ -207,7 +206,7 @@ export function multilevelDesign(rows: DataRow[], opt: MultilevelOptions) {
           key,
         ),
       )
-    const name = label + (mode === 'decompose' ? tx('（组内）', ' (within group)') : '')
+    const name = key + (mode === 'decompose' ? tx('（组内）', ' (within group)') : '')
     const effect = {
       name,
       block: name,
@@ -215,7 +214,7 @@ export function multilevelDesign(rows: DataRow[], opt: MultilevelOptions) {
     }
     terms.push(effect)
     if (mode === 'decompose') {
-      const contextual = tx('{0}（组均值）', '{0} (group mean)', label)
+      const contextual = tx('{0}（组均值）', '{0} (group mean)', key)
       const centered = center(means)
       if (
         !centered.some(
@@ -234,9 +233,8 @@ export function multilevelDesign(rows: DataRow[], opt: MultilevelOptions) {
     return effect
   })
   const second = between.map((key): Term => {
-    const name = reportLabel(key)
     const raw = column(data, key)
-    return { name, block: name, values: mode === 'raw' ? raw : center(raw) }
+    return { name: key, block: key, values: mode === 'raw' ? raw : center(raw) }
   })
   terms.push(...second, ...indicators)
   if (interaction && moderator) {
@@ -335,12 +333,11 @@ export function longitudinalDesign(rows: DataRow[], opt: LongitudinalOptions) {
         ),
       )
   }
-  const label = reportLabel(time)
-  const linear = { name: label, block: label, values: visit.map((t) => t - times[0]) }
+  const linear = { name: time, block: time, values: visit.map((t) => t - times[0]) }
   const effects: Term[] = categorical
     ? times.slice(1).map((t) => ({
-        name: `${label}［${t}］`,
-        block: label,
+        name: `${time}［${t}］`,
+        block: time,
         values: visit.map((v) => Number(v === t)),
       }))
     : [linear]
@@ -350,8 +347,8 @@ export function longitudinalDesign(rows: DataRow[], opt: LongitudinalOptions) {
   if (cross) for (const t of effects) for (const g of indicators) terms.push(product(t, g))
   for (const key of controls)
     terms.push({
-      name: reportLabel(key),
-      block: reportLabel(key),
+      name: key,
+      block: key,
       values: center(column(data, key)),
     })
   const grid =

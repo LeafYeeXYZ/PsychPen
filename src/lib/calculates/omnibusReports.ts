@@ -3,7 +3,8 @@ import type { Alternative } from 'psychpen/tests'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
-import { probability, sampleSize, stat, table } from './analysisResult'
+import * as pub from '../publication/table'
+import { probability, sampleSize, stat } from './analysisResult'
 import { completeRows, splitGroups, uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -29,6 +30,7 @@ export function medianReport(
     ),
     omit: tx('等于中位数的观测不参与检验。', 'Ties at the median are excluded from the test.'),
   }
+  const { table, tables } = pub.createTables()
   const parts = [
     tx('## Mood 中位数检验', '## Mood’s median test'),
     tx(
@@ -45,6 +47,7 @@ export function medianReport(
       allocation[ties] +
       (total !== n ? tx('检验样本量为 {0}。', ' The test used {0} observations.', n) : ''),
     table(
+      tx('中位数两侧的频数', 'Counts by median category'),
       [
         tx('组别', 'Group'),
         tx('有效数', 'Valid n'),
@@ -52,7 +55,7 @@ export function medianReport(
         ties === 'below' ? tx('≤ 中位数', '≤ median') : tx('低于中位数', 'Below median'),
         ties === 'above' ? tx('≥ 中位数', '≥ median') : tx('高于中位数', 'Above median'),
       ],
-      groups.map((name, i) => [reportLabel(name), data[i].length, equal[i], below[i], above[i]]),
+      groups.map((name, i) => [name, data[i].length, equal[i], below[i], above[i]]),
     ),
   ]
   if (expected.some((row) => row.some((count) => count < 5)))
@@ -62,7 +65,7 @@ export function medianReport(
         'Some expected counts are below 5. The χ² approximation may be inaccurate.',
       ),
     )
-  return parts.join('\n\n')
+  return { report: parts.join('\n\n'), tables }
 }
 
 export function cochranReport(
@@ -95,7 +98,8 @@ export function cochranReport(
       ),
     )
   const { n, statistic, df, p, totals } = cochranQ(samples)
-  return [
+  const { table, tables } = pub.createTables()
+  const report = [
     tx('## Cochran Q 检验', '## Cochran’s Q test'),
     tx(
       '比较同一批对象在各次测量中出现“{0}”的比例，Q({1}) = {2}，p = {3}。',
@@ -107,14 +111,15 @@ export function cochranReport(
     ),
     sampleSize(n, rows.length).trimEnd(),
     table(
+      tx('事件比例', 'Event rates'),
       [tx('测量', 'Measurement'), tx('事件次数', 'Event count'), tx('事件比例', 'Event rate')],
-      variables.map((name, i) => [
-        reportLabel(name),
-        totals[i],
-        ((100 * totals[i]) / n).toFixed(2) + '%',
-      ]),
+      variables.map((name, i) => {
+        const percent = (100 * totals[i]) / n
+        return [name, totals[i], pub.compound([percent], ['(%)'], percent.toFixed(2) + '%')]
+      }),
     ),
   ].join('\n\n')
+  return { report, tables }
 }
 
 export function ksGroups(rows: DataRow[], value: string, group: string) {
@@ -150,6 +155,7 @@ export function twoSampleKSReport(
       'One-sided test for a lower cumulative probability in A than in B, corresponding to higher values in A.',
     ),
   }
+  const { table, tables } = pub.createTables()
   const parts = [
     tx('## 双样本 KS 检验', '## Two-sample Kolmogorov–Smirnov test'),
     tx(
@@ -162,10 +168,11 @@ export function twoSampleKSReport(
       probability(p),
     ),
     table(
+      tx('分组样本量', 'Group sizes'),
       [tx('顺序', 'Order'), tx('组别', 'Group'), 'n'],
       [
-        ['A', reportLabel(groups[0]), x.length],
-        ['B', reportLabel(groups[1]), y.length],
+        ['A', groups[0], x.length],
+        ['B', groups[1], y.length],
       ],
     ),
     sampleSize(x.length + y.length, rows.length) + direction[alternative],
@@ -177,5 +184,5 @@ export function twoSampleKSReport(
         'Ties can affect the accuracy of the asymptotic p-value for continuous distributions.',
       ),
     )
-  return parts.join('\n\n')
+  return { report: parts.join('\n\n'), tables }
 }

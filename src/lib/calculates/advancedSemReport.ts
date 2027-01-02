@@ -2,12 +2,14 @@ import type { SemComparison, SemFit, SemModel, SemTerm } from 'psychpen/sem'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
+import * as pub from '../publication/table'
 import type { AdvancedSemSettings } from './advancedSem'
 import { interactionReport, mimicReport } from './advancedSemEffects'
 import { invarianceReport } from './advancedSemInvariance'
 import { cells, correction, estimateHeaders, fitMetrics, sampleNote } from './advancedSemTables'
 import type { AdvancedSemResult } from './advancedSemTask'
-import { coefficient, probability, stat, table } from './analysisResult'
+import { coefficient } from './analysisResult'
+import type { ModelTable } from './latentReport'
 import { measurementName, measurementReport } from './measurementReport'
 import { reportLabel } from './reportLabel'
 import { runAdvancedSem } from './runLatent'
@@ -40,12 +42,13 @@ function comparisonLabel({ reason, method }: Comparison) {
   }
 }
 
-function differences(comparisons: Comparison[], estimator: SemFit['estimator']) {
+function differences(table: ModelTable, comparisons: Comparison[], estimator: SemFit['estimator']) {
   const ordinal = estimator === 'WLSMV'
   const method = comparisons.find((c) => c.method)?.method
   return [
     tx('### 模型比较', '### Model comparisons'),
     table(
+      tx('模型比较', 'Model comparisons'),
       [
         tx('模型差值', 'Model difference'),
         tx('确认嵌套', 'Nesting confirmed'),
@@ -60,17 +63,17 @@ function differences(comparisons: Comparison[], estimator: SemFit['estimator']) 
         ...(ordinal ? [] : ['ΔAIC', 'ΔBIC']),
       ],
       comparisons.map((c) => [
-        reportLabel(c.second) + ' − ' + reportLabel(c.first),
+        c.second + ' − ' + c.first,
         c.nested ? tx('是', 'Yes') : tx('否', 'No'),
         comparisonLabel(c),
-        stat(c.chi ?? NaN),
+        pub.value(c.chi ?? NaN),
         c.df ?? '—',
-        probability(c.p ?? NaN),
-        stat(c.deltaCfi),
-        stat(c.deltaTli),
-        stat(c.deltaRmsea),
-        stat(c.deltaSrmr),
-        ...(ordinal ? [] : [stat(c.deltaAic ?? NaN), stat(c.deltaBic ?? NaN)]),
+        pub.probability(c.p ?? NaN),
+        pub.value(c.deltaCfi),
+        pub.value(c.deltaTli),
+        pub.value(c.deltaRmsea),
+        pub.value(c.deltaSrmr),
+        ...(ordinal ? [] : [pub.value(c.deltaAic ?? NaN), pub.value(c.deltaBic ?? NaN)]),
       ]),
     ),
     tx(
@@ -94,23 +97,21 @@ function differences(comparisons: Comparison[], estimator: SemFit['estimator']) 
 }
 
 function term({ lhs, op, rhs = '' }: Pick<SemTerm, 'lhs' | 'op' | 'rhs'>) {
-  const a = reportLabel(lhs),
-    b = reportLabel(rhs)
   switch (op) {
     case '=~':
-      return tx('载荷 {0} → {1}', 'Loading {0} → {1}', a, b)
+      return tx('载荷 {0} → {1}', 'Loading {0} → {1}', lhs, rhs)
     case '~':
-      return tx('回归 {0} → {1}', 'Regression {0} → {1}', b, a)
+      return tx('回归 {0} → {1}', 'Regression {0} → {1}', rhs, lhs)
     case '~~':
-      return lhs === rhs ? tx('方差 {0}', 'Variance {0}', a) : a + ' ↔ ' + b
+      return lhs === rhs ? tx('方差 {0}', 'Variance {0}', lhs) : lhs + ' ↔ ' + rhs
     case '~1':
-      return tx('均值或截距 {0}', 'Mean or intercept {0}', a)
+      return tx('均值或截距 {0}', 'Mean or intercept {0}', lhs)
     case '|':
-      return tx('阈值 {0} · {1}', 'Threshold {0} · {1}', a, b)
+      return tx('阈值 {0} · {1}', 'Threshold {0} · {1}', lhs, rhs)
   }
 }
 
-function estimates(model: Fit, spec?: SemModel) {
+function estimates(table: ModelTable, model: Fit, spec?: SemModel) {
   const headers = estimateHeaders()
   const parts = [
     tx('#### 参数估计', '#### Parameter estimates'),
@@ -124,11 +125,12 @@ function estimates(model: Fit, spec?: SemModel) {
           'Variances of indicators and outcomes refer to residuals.',
         ),
     table(
+      tx('参数估计', 'Parameter estimates'),
       [tx('参数', 'Parameter'), ...(spec ? [tx('标签', 'Label')] : []), ...headers],
       model.parameters.map((v) => [
         term(v),
-        ...(spec ? [v.label ? reportLabel(v.label) : '—'] : []),
-        ...(v.fixed ? [coefficient(v.estimate), tx('固定', 'Fixed'), '—', '—', '—'] : cells(v)),
+        ...(spec ? [v.label || '—'] : []),
+        ...(v.fixed ? [pub.estimate(v.estimate), tx('固定', 'Fixed'), '—', '—', '—'] : cells(v)),
       ]),
     ),
   ]
@@ -140,10 +142,11 @@ function estimates(model: Fit, spec?: SemModel) {
         'The fitted estimates satisfy these equalities. Defined parameters are calculated afterward and do not affect fit.',
       ),
       table(
+        tx('拟合时的参数约束', 'Constraints imposed during fitting'),
         [tx('约束', 'Constraint'), tx('估计值', 'Estimate')],
         model.constraints.map(({ label, expression, estimate }) => [
-          reportLabel(label + ' = ' + expression),
-          coefficient(estimate),
+          label + ' = ' + expression,
+          pub.estimate(estimate),
         ]),
       ),
     )
@@ -155,10 +158,11 @@ function estimates(model: Fit, spec?: SemModel) {
         'Standard errors and confidence intervals use the delta method.',
       ),
       table(
+        tx('派生参数', 'Defined parameters'),
         [tx('参数', 'Parameter'), ...headers],
         model.defined.map((v) => {
           const formula = spec?.defined?.[v.name]
-          return [reportLabel(formula ? v.name + ' = ' + formula : v.name), ...cells(v)]
+          return [formula ? v.name + ' = ' + formula : v.name, ...cells(v)]
         }),
       ),
     )
@@ -167,13 +171,14 @@ function estimates(model: Fit, spec?: SemModel) {
     parts.push(
       tx('#### Wald 联合检验', '#### Joint Wald test'),
       table(
+        tx('Wald 联合检验', 'Joint Wald test'),
         [tx('原假设', 'Null hypothesis'), 'χ²', 'df', 'p'],
         [
           [
-            spec.wald.map((v) => reportLabel(v) + ' = 0').join(tx('，', ', ')),
-            stat(chi),
+            spec.wald.map((v) => v + ' = 0').join(tx('，', ', ')),
+            pub.value(chi),
             df,
-            probability(p),
+            pub.probability(p),
           ],
         ],
       ),
@@ -182,7 +187,7 @@ function estimates(model: Fit, spec?: SemModel) {
   return parts
 }
 
-function diagnostics(model: Fit) {
+function diagnostics(table: ModelTable, model: Fit) {
   const { scores, modifications, implied, residuals, standardizedResiduals, omitted } =
     model.diagnostics
   const parts: string[] = []
@@ -201,8 +206,9 @@ function diagnostics(model: Fit) {
         'Each row frees one parameter while retaining all other constraints. When only two parameters share a label, either release gives the same test, so only the second parameter is listed.',
       ),
       table(
+        tx('相等约束的 Score 检验', 'Score tests for equality constraints'),
         [tx('释放参数', 'Released parameter'), tx('标签', 'Label'), 'χ²', 'df', 'p'],
-        scores.map((s) => [term(s), reportLabel(s.label), stat(s.chi), s.df, probability(s.p)]),
+        scores.map((s) => [term(s), s.label, pub.value(s.chi), s.df, pub.probability(s.p)]),
       ),
     )
   if (modifications?.length)
@@ -213,37 +219,39 @@ function diagnostics(model: Fit) {
         'MI approximates the drop in χ² when one fixed parameter is freed. EPC estimates the change in that parameter. Standardized EPCs for residual covariances use residual standard deviations.',
       ),
       table(
+        tx('修正指数', 'Modification indices'),
         [tx('固定参数', 'Fixed parameter'), 'MI', 'p', 'EPC', tx('标准化 EPC', 'Standardized EPC')],
         modifications.map((m) => [
           term(m),
-          stat(m.mi),
-          probability(m.p),
-          coefficient(m.epc),
-          coefficient(m.standardizedEpc),
+          pub.value(m.mi),
+          pub.probability(m.p),
+          pub.estimate(m.epc),
+          pub.estimate(m.standardizedEpc),
         ]),
       ),
     )
-  const names = model.variables.map(reportLabel)
-  const matrix = (values: number[][]) =>
+  const names = model.variables
+  const matrix = (title: string, values: number[][]) =>
     table(
+      title,
       [tx('变量', 'Variable'), ...names],
-      values.map((row, i) => [names[i], ...row.map(stat)]),
+      values.map((row, i) => [names[i], ...row.map((v) => pub.value(v))]),
     )
   parts.push(
     tx('#### 模型隐含协方差矩阵', '#### Model-implied covariance matrix'),
-    matrix(implied),
+    matrix(tx('模型隐含协方差矩阵', 'Model-implied covariance matrix'), implied),
     tx('#### 残差矩阵', '#### Residual matrix'),
     tx(
       '残差为样本协方差减去模型隐含协方差。正值表示模型低估了该项。',
       'Residuals equal sample covariances minus model-implied covariances. Positive values indicate underestimation.',
     ),
-    matrix(residuals),
+    matrix(tx('残差矩阵', 'Residual matrix'), residuals),
     tx('#### 标准化残差矩阵', '#### Standardized residual matrix'),
     tx(
       '每个残差除以两个变量的样本标准差之积。',
       'Each residual is divided by the product of the two sample standard deviations.',
     ),
-    matrix(standardizedResiduals),
+    matrix(tx('标准化残差矩阵', 'Standardized residual matrix'), standardizedResiduals),
   )
   return parts
 }
@@ -269,15 +277,17 @@ export async function advancedSemReport(
         return invarianceReport(extension, rows.length)
     }
   }
+  const { table, tables } = pub.createTables()
   const { estimator, n } = models[0]
   const ordinal = estimator === 'WLSMV'
   const metrics = fitMetrics(estimator)
   const modelName = (name: string) =>
-    measurement && name === measurement.kind ? measurementName(measurement.kind) : reportLabel(name)
+    measurement && name === measurement.kind ? measurementName(measurement.kind) : name
   const parts = [
     tx('## 自定义模型与诊断 (SEM)', '## Custom models and diagnostics (SEM)'),
     tx('### 模型拟合', '### Model fit'),
     table(
+      tx('模型拟合', 'Model fit'),
       [tx('模型', 'Model'), tx('状态', 'Status'), ...metrics.headers],
       models.map(({ name, fit, diagnostics: d, converged }) => [
         modelName(name),
@@ -318,12 +328,15 @@ export async function advancedSemReport(
           '残差计算使用分母为 N 的样本协方差。',
           'Sample covariances for residuals use N as the divisor.',
         ),
-    ...(comparisons.length ? differences(comparisons, estimator) : []),
+    ...(comparisons.length ? differences(table, comparisons, estimator) : []),
   ]
   for (const [i, model] of models.entries()) {
     const { heywood, identified, proper } = model.diagnostics
+    const name = modelName(model.name)
+    const modelTable: ModelTable = (title, headers, data) =>
+      table(models.length > 1 ? name + ' · ' + title : title, headers, data)
     parts.push(
-      '### ' + modelName(model.name),
+      '### ' + reportLabel(name),
       model.maxGradient === undefined
         ? tx(
             '模型局部可识别，解恰当。',
@@ -356,7 +369,7 @@ export async function advancedSemReport(
             'The maximum absolute gradient refers to independent free parameters. Modification indices and equality score tests are unavailable with expression constraints.',
           )
         : '',
-      ...(measurement ? measurementReport(measurement.kind, measurement.validity) : []),
+      ...(measurement ? measurementReport(modelTable, measurement.kind, measurement.validity) : []),
       measurement?.validity &&
         specs[i].terms?.some(
           (t) => t.op === '~~' && t.lhs !== t.rhs && model.variables.includes(t.lhs),
@@ -379,9 +392,9 @@ export async function advancedSemReport(
             'The regression and measurement block were estimated jointly. The outcome is excluded from the rotation criterion.',
           )
         : '',
-      ...estimates(model, specs[i]),
-      ...diagnostics(model),
+      ...estimates(modelTable, model, specs[i]),
+      ...diagnostics(modelTable, model),
     )
   }
-  return parts.filter(Boolean).join('\n\n')
+  return { report: parts.filter(Boolean).join('\n\n'), tables }
 }

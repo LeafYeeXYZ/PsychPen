@@ -1,8 +1,8 @@
 import type { MeasurementOptions, MeasurementValidity } from 'psychpen/sem'
 
 import { tx } from '../locale'
-import { coefficient, interval, table } from './analysisResult'
-import { reportLabel } from './reportLabel'
+import * as pub from '../publication/table'
+import type { ModelTable } from './latentReport'
 
 export function measurementName(kind: MeasurementOptions['kind']) {
   switch (kind) {
@@ -46,10 +46,14 @@ function scaling(kind: MeasurementOptions['kind']) {
   }
 }
 
-const ciCell = (ci?: [number, number]) => (ci ? interval(...ci) : '—')
-const value = (estimate?: number) => coefficient(estimate ?? NaN)
+const ciCell = (ci?: [number, number]) => (ci ? pub.bounds(...ci) : '—')
+const value = (estimate?: number) => pub.estimate(estimate ?? NaN)
 
-export function measurementReport(kind: MeasurementOptions['kind'], result?: MeasurementValidity) {
+export function measurementReport(
+  table: ModelTable,
+  kind: MeasurementOptions['kind'],
+  result?: MeasurementValidity,
+) {
   const parts = [scaling(kind)]
   if (!result) {
     parts.push(
@@ -72,6 +76,7 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
   parts.push(
     tx('#### 组合信度与效度', '#### Composite reliability and validity'),
     table(
+      tx('组合信度与效度', 'Composite reliability and validity'),
       [
         tx('量表', 'Scale'),
         'CR',
@@ -80,8 +85,8 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
         ...(ave ? ['AVE', ...(intervals ? ['AVE 95% CI'] : [])] : []),
       ],
       composites.map((c) => [
-        reportLabel(c.name),
-        coefficient(c.cr),
+        c.name,
+        pub.estimate(c.cr),
         ...(intervals ? [ciCell(c.crCI)] : []),
         ...(raw ? [value(c.rawCr)] : []),
         ...(ave ? [value(c.ave), ...(intervals ? [ciCell(c.aveCI)] : [])] : []),
@@ -114,6 +119,7 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
   if (htmt.length)
     parts.push(
       table(
+        'HTMT',
         [
           tx('因子 1', 'Factor 1'),
           tx('因子 2', 'Factor 2'),
@@ -121,9 +127,9 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
           ...(intervals ? ['95% CI'] : []),
         ],
         htmt.map((pair) => [
-          reportLabel(pair.first),
-          reportLabel(pair.second),
-          coefficient(pair.estimate),
+          pair.first,
+          pair.second,
+          pub.estimate(pair.estimate),
           ...(intervals ? [ciCell(pair.ci)] : []),
         ]),
       ),
@@ -164,6 +170,7 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
     parts.push(
       tx('#### 双因子方差分解', '#### Bifactor variance decomposition'),
       table(
+        tx('双因子方差分解', 'Bifactor variance decomposition'),
         [
           tx('总分', 'Total'),
           'ωH',
@@ -173,7 +180,7 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
         ],
         [
           [
-            reportLabel(general.name),
+            general.name,
             value(general.omegaH),
             ...(raw ? [value(general.rawOmegaH)] : []),
             value(general.ecv),
@@ -182,12 +189,9 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
         ],
       ),
       table(
+        tx('分量表 ωHS', 'Subscale ωHS'),
         [tx('分量表', 'Subscale'), 'ωHS', ...(raw ? [tx('原始 ωHS', 'Raw ωHS')] : [])],
-        factors.map((f) => [
-          reportLabel(f.name),
-          value(f.omegaHS),
-          ...(raw ? [value(f.rawOmegaHS)] : []),
-        ]),
+        factors.map((f) => [f.name, value(f.omegaHS), ...(raw ? [value(f.rawOmegaHS)] : [])]),
       ),
       tx(
         'CR 同时计入一般和特定因子。ωH 表示一般因子解释的总分方差比例，ωHS 表示特定因子独自解释的分量表方差比例，计分方式与 CR 相同。',
@@ -207,8 +211,9 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
     if (general.items?.length)
       parts.push(
         table(
+          'I-ECV',
           [tx('题目', 'Item'), 'I-ECV'],
-          general.items.map((row) => [reportLabel(row.item), value(row.iecv)]),
+          general.items.map((row) => [row.item, value(row.iecv)]),
         ),
       )
   }
@@ -216,12 +221,13 @@ export function measurementReport(kind: MeasurementOptions['kind'], result?: Mea
   parts.push(
     tx('#### 因子测量质量', '#### Factor measurement quality'),
     table(
+      tx('因子测量质量', 'Factor measurement quality'),
       [
         tx('因子', 'Factor'),
         ...(h ? [tx('构念可复制性 H', 'Construct replicability H')] : []),
         tx('得分确定性 FD', 'Score determinacy FD'),
       ],
-      constructs.map((c) => [reportLabel(c.name), ...(h ? [value(c.h)] : []), value(c.fd)]),
+      constructs.map((c) => [c.name, ...(h ? [value(c.h)] : []), value(c.fd)]),
     ),
     tx(
       'FD 为因子与基于全部指标的回归得分之间的模型相关。',

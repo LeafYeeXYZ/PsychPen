@@ -30,7 +30,10 @@ it.each(['zh', 'en'] as const)('部分强等价的参照组、约束和效应量
   const { columns } = validateForm(method, options, dataCols)
   expect(columns).toEqual([...options.factors.flatMap(({ items }) => items), 'school'])
   const result = await tool.execute(raw, { rows, cols: dataCols, signal })
-  expect(result.report).toBe(await cfaReport(rows, options, signal))
+  const { report, tables } = await cfaReport(rows, options, signal)
+  expect(result.report).toBe(report)
+  expect(result.tables).toEqual(tables)
+  expect(tables).toHaveLength(reportTables(report).length)
   const entry = entryOf(result, columns, study, rows)
   expect(entry.values).toEqual(options)
   const content = sections([entry])
@@ -64,7 +67,7 @@ it('三组模型比较所有组别对，释放残差不影响强等价的标注'
       return { school, x1: factor + bit(1), x2: factor + bit(2), x3: factor + bit(3) }
     }),
   )
-  const report = await cfaReport(
+  const { report } = await cfaReport(
     sample,
     {
       ...options,
@@ -110,7 +113,7 @@ it('有序题明确阈值序号、校正检验和参照组尺度', async () => {
       items.map((item) => [item, [2, 3, 4].filter((cut) => Number(row[item]) > cut).length]),
     ),
   }))
-  const report = await cfaReport(
+  const { report } = await cfaReport(
     ordered,
     {
       ...options,

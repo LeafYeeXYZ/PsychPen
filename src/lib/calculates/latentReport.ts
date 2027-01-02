@@ -1,7 +1,9 @@
 import type { Estimator } from 'psychpen/sem'
 
 import { tx } from '../locale'
-import { interval, probability, stat, table } from './analysisResult'
+import * as pub from '../publication/table'
+
+export type ModelTable = ReturnType<typeof pub.createTables>['table']
 
 export function correction(estimator: Estimator) {
   switch (estimator) {
@@ -29,16 +31,16 @@ export function fitColumns(ordinal: boolean) {
   if (!ordinal) headers.push('AIC', 'BIC')
   function values([chi, df, p, cfi, tli, rmsea, low, high, srmr, aic, bic]: number[]) {
     const cells = [
-      stat(chi),
+      pub.value(chi),
       Number.isFinite(df) ? df : '—',
-      probability(p),
-      stat(cfi),
-      stat(tli),
-      stat(rmsea),
-      interval(low, high),
-      stat(srmr),
+      pub.probability(p),
+      pub.value(cfi),
+      pub.value(tli),
+      pub.value(rmsea),
+      pub.bounds(low, high),
+      pub.value(srmr),
     ]
-    if (!ordinal) cells.push(stat(aic), stat(bic))
+    if (!ordinal) cells.push(pub.value(aic), pub.value(bic))
     return cells
   }
   return { headers, values }
@@ -48,10 +50,11 @@ export function fitColumns(ordinal: boolean) {
  * Map one-based group numbers to labels for multigroup models only.
  * 仅在多组模型中将从 1 开始的组号转换为组名。
  */
-export function parameterTable(groups: string[]) {
-  return (headers: string[], rows: [number, ...(number | string)[]][]) => {
+export function parameterTable(table: ModelTable, groups: string[]) {
+  return (title: string, headers: string[], rows: [number, ...pub.Cell[]][]) => {
     const grouped = groups.length > 1
     return table(
+      title,
       grouped ? [tx('组别', 'Group'), ...headers] : headers,
       rows.map(([g, ...cells]) => (grouped ? [groups[g - 1], ...cells] : cells)),
     )
