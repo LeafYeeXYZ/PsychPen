@@ -78,6 +78,11 @@
       "types": "./dist/descriptive.d.ts",
       "default": "./dist/descriptive.js"
     },
+    "./discriminant": {
+      "psychpen-source": "./src/discriminant.ts",
+      "types": "./dist/discriminant.d.ts",
+      "default": "./dist/discriminant.js"
+    },
     "./distributions": {
       "psychpen-source": "./src/distributions.ts",
       "types": "./dist/distributions.d.ts",

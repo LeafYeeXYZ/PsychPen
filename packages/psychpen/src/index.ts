@@ -36,6 +36,12 @@ export {
   type HierarchicalOptions,
 } from './clustering.ts'
 export {
+  discriminantAnalysis,
+  type DiscriminantOptions,
+  type DiscriminantResult,
+  type DiscriminantPredictions,
+} from './discriminant.ts'
+export {
   demographicDifferences,
   type DemographicOptions,
   type DemographicPair,
