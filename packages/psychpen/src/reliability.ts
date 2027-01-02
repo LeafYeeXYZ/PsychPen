@@ -16,7 +16,8 @@ export {
 export { CorrReliability, HalfReliability, AlphaReliability } from './core/reliability/index.ts'
 export { intraclass } from './core/reliability/icc.ts'
 
-import { sortedCopy } from './core/base.ts'
+import { sortedCopy, sum } from './core/base.ts'
+import { isNegligibleSS } from './core/center.ts'
 import { p2z } from './core/distribution/z.ts'
 import { meanOffset } from './core/moments.ts'
 import { scaleSummary } from './core/reliability/totals.ts'
@@ -180,7 +181,8 @@ export function itemAnalysis(
             'Some values fall outside the scoring range. Check missing codes and score bounds.',
           ),
         )
-      if (flipped) flipped.push(half === 1 ? lower + (upper - v) : lower + upper - v)
+      // The reversal intercept cancels in every centered score. Adding it here can erase variation.
+      if (flipped) flipped.push(-v)
     }
     return flipped ?? col
   })
@@ -188,7 +190,7 @@ export function itemAnalysis(
     columns: working,
     unit,
     total,
-    totalMean,
+    totalMean: signedMean,
     vt,
     means,
     offsets,
@@ -200,6 +202,9 @@ export function itemAnalysis(
       tx('总分没有变异，请检查计分方向', 'Total scores are constant. Check scoring directions.'),
     )
   const alpha = (k / (k - 1)) * (1 - sv / vt)
+  const restore = (v: number) => (half === 1 ? lower + (upper + v) : lower + upper + v)
+  for (const i of reverse) means[i] = restore(means[i])
+  const totalMean = reverse.length ? sum(means) : signedMean
   const sorted = sortedCopy(total)
   const m = Math.max(1, Math.round(n * 0.27))
   // Bound roundoff in shifted totals by both the score range and the centered item norm.
@@ -238,7 +243,8 @@ export function itemAnalysis(
       squares += d * d
       cross += d * (col[j] - col[0] - offsets[i])
     }
-    const vr = squares / (n - 1)
+    const variance = squares / (n - 1)
+    const vr = isNegligibleSS(variance, sv - vs[i]) ? 0 : variance
     const deleted = k > 2 && vr > 0 ? ((k - 1) / (k - 2)) * (1 - (sv - vs[i]) / vr) : NaN
     return {
       reversed: reverse.includes(i),
@@ -250,6 +256,10 @@ export function itemAnalysis(
       alphaIfDeleted: deleted,
     }
   })
+  for (const i of reverse) {
+    const col = items[i]
+    for (let j = 0; j < n; j++) col[j] = restore(col[j])
+  }
   return {
     n,
     k,

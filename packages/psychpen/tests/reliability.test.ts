@@ -2,6 +2,7 @@ import {
   AlphaReliability,
   CorrReliability,
   HalfReliability,
+  cronbachAlpha,
   itemAnalysis,
 } from 'psychpen/reliability'
 import { expect, it } from 'vite-plus/test'
@@ -66,4 +67,31 @@ it('小数总分在高低分界并列时，区分度不随首行和计分单位�
     upper: 5,
   })
   expect(separate.details[0].discrimination).toBeCloseTo(0.8, 14)
+})
+
+it('反向计分或删题后，总分恒定时不以浮点残差计算信度', () => {
+  const scores = [1.2, 2.3, 3.5, 4, 4.6]
+  const keyed = scores.map((v) => 6 - v)
+  const opts = { lower: 1, upper: 5, reverse: [1] }
+  expect(() => itemAnalysis([scores, scores], opts)).toThrow('总分')
+  expect(() => cronbachAlpha([scores, keyed])).toThrow('总分')
+  const narrow = scores.map((v) => 1 + v * 1e-12)
+  expect(() => itemAnalysis([narrow, narrow], opts)).toThrow('总分')
+  const { details } = itemAnalysis([scores, keyed, [3, 1, 4, 1, 5]], { lower: 1, upper: 5 })
+  expect(details[2].alphaIfDeleted).toBeNaN()
+  expect(details[2].citc).toBeNaN()
+})
+
+it('保留真实负信度和小量尺上的微小总分差异', () => {
+  for (const unit of [1, 2 ** -700, 2 ** 700]) {
+    const x = [1, 2, 3, 4, 5].map((v) => v * unit)
+    for (const delta of [0.5, 2 ** -35]) {
+      const y = x.map((v) => (1 - delta) * v)
+      const result = itemAnalysis([x, y], { lower: 0, upper: 5 * unit, reverse: [1] })
+      const expected = 2 * (1 - (1 + (1 - delta) ** 2) / delta ** 2)
+      expect(result.alpha / expected).toBeCloseTo(1, 14)
+      expect(result.alpha).toBe(cronbachAlpha(result.scores))
+      expect(result.totalSD / (unit * delta)).toBeCloseTo(Math.sqrt(2.5), 14)
+    }
+  }
 })

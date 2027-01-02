@@ -1,5 +1,6 @@
 import { invalidValue } from '../../validation.ts'
 import { sum } from '../base.ts'
+import { isNegligibleSS } from '../center.ts'
 import { centeredSquares, columnStats, MIN_NORMAL } from '../moments.ts'
 
 // Pairwise sums shorten the chain of rounding errors on long columns.
@@ -50,16 +51,19 @@ function summarize(items: number[][], unit = 1) {
   const vs = stats.map((stat) => stat.squares / (n - 1))
   const origin = sum(items.map((col) => col[0]))
   const summary = columnStats(total)
+  const vt = summary.squares / (n - 1)
+  const sv = sum(vs)
   return {
     columns: items,
     unit,
     total,
     totalMean: origin + summary.mean,
-    vt: summary.squares / (n - 1),
+    // Opposing items can leave only rounding error in otherwise constant totals.
+    vt: isNegligibleSS(vt, sv) ? 0 : vt,
     offsets,
     means,
     vs,
-    sv: sum(vs),
+    sv,
   }
 }
 
