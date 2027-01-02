@@ -1,3 +1,5 @@
+import { matchesMissingCode } from 'psychpen/sheet'
+
 import type { Variable } from '../../types'
 import { tx } from '../locale'
 
@@ -63,7 +65,7 @@ export function missingRule(value: unknown, col: Pick<Variable, 'missingValues' 
   const { missingValues, missingRange } = col
   return (
     value == null ||
-    !!missingValues?.some((code) => value == code) ||
+    !!missingValues?.some((code) => matchesMissingCode(value, code)) ||
     !!(
       missingRange &&
       typeof value === 'number' &&

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { setMessageLanguage } from 'psychpen/locale'
 import {
+  matchesMissingCode,
   prepareRows,
   readCsv,
   readDta,
@@ -27,6 +28,22 @@ function subview(data: Uint8Array) {
 }
 
 describe('表格读写', () => {
+  it('缺失码保留带前导零的整数文本，普通数值仍可匹配文本', () => {
+    for (const [v, s] of [
+      [1, '001'],
+      [-2, '-002'],
+      [3, '+03'],
+      [0, '00'],
+    ] as const) {
+      expect(matchesMissingCode(v, s)).toBe(false)
+      expect(matchesMissingCode(s, v)).toBe(false)
+      expect(matchesMissingCode(s, s)).toBe(true)
+    }
+    expect(matchesMissingCode(0, '')).toBe(false)
+    expect(matchesMissingCode('-99', -99)).toBe(true)
+    expect(matchesMissingCode(-99, '-99.0')).toBe(true)
+    expect(matchesMissingCode(0.3, '0.30')).toBe(true)
+  })
   it('直接读取和按格式读取默认转换数值，可按需保留原文', async () => {
     const csv = bytes(' id ,score,code,time,blank\n001,3.5,-002,1700000000000,  ')
     const expected = {

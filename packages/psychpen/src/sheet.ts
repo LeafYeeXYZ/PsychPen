@@ -7,6 +7,7 @@
  */
 
 export { prepareRows } from './core/sheet/prepare.ts'
+export { matchesMissingCode } from './core/missingCode.ts'
 export { randomizeRows, type RandomPlan, type RandomAllocation } from './core/randomize.ts'
 export { readSheet, writeSheet } from './core/sheet/dispatch.ts'
 export { readCsv, writeCsv } from './core/sheet/csv.ts'

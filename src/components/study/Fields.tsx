@@ -1,4 +1,5 @@
 import { BookOpenCheck, ArrowRight, Check } from 'lucide-react'
+import { matchesMissingCode } from 'psychpen/sheet'
 import { useState } from 'react'
 
 import { useData } from '../../hooks/useData'
@@ -19,11 +20,12 @@ function build() {
       const saved = byName.get(c.name)
       const info = { ...saved, name: c.name, role: saved?.role ?? suggestRole(c.name) }
       const useCodes =
-        !!info.codes?.length && info.codes.every((code) => c.missingValues?.some((v) => v == code))
+        !!info.codes?.length &&
+        info.codes.every((code) => c.missingValues?.some((v) => matchesMissingCode(v, code)))
       return {
         info,
         codes: (c.missingValues ?? [])
-          .filter((v) => !useCodes || !info.codes?.some((x) => x == v))
+          .filter((v) => !useCodes || !info.codes?.some((x) => matchesMissingCode(v, x)))
           .join(tx('，', ', ')),
         range: !!c.missingRange,
         useCodes,

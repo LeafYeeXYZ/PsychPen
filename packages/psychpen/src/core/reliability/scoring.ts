@@ -2,6 +2,7 @@ import { tx } from '../../locale.ts'
 import { choice } from '../../validation.ts'
 import { mean, sum } from '../base.ts'
 import { uniqueVariables, type Observation } from '../groups.ts'
+import { matchesMissingCode } from '../missingCode.ts'
 
 /**
  * Scoring settings for a scale or one of its dimensions.
@@ -220,8 +221,8 @@ function prepareScale(rule: ScaleScoringRule, names: Set<string>) {
         const raw = Object.hasOwn(row, key) ? row[key] : undefined
         if (
           raw == null ||
-          missing.some((v) => v == raw) ||
-          extra?.some((v) => v == raw) ||
+          missing.some((v) => matchesMissingCode(raw, v)) ||
+          extra?.some((v) => matchesMissingCode(raw, v)) ||
           (range && typeof raw === 'number' && raw >= range[0] && raw <= range[1])
         ) {
           gaps.push(key)

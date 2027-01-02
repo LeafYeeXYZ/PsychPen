@@ -1,4 +1,5 @@
 import { tx } from '../../locale.ts'
+import { paddedInteger } from '../missingCode.ts'
 import { jsonValue, columnNames } from './rows.ts'
 import type { Sheet, SheetRow, ReadOptions } from './types.ts'
 
@@ -8,7 +9,7 @@ function cell(value: unknown): SheetRow[string] {
   if (typeof value === 'string') {
     const text = value.trim()
     if (!text) return undefined
-    if (/^[-+]?0\d+$/.test(text)) return value
+    if (paddedInteger.test(text)) return value
   }
   if (typeof value === 'object')
     return value instanceof Date ? value.toISOString() : JSON.stringify(value, jsonValue)

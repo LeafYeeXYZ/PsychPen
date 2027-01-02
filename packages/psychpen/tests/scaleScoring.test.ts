@@ -61,6 +61,18 @@ describe('scaleScorer', () => {
     expect(evaluate({ a: null, b: 5 })[0].gaps).toEqual(['a', 'c'])
   })
 
+  it('preserves leading zeros in shared and item-specific missing codes', () => {
+    const evaluate = scaleScorer([
+      {
+        ...scale,
+        missing: ['001', -99],
+        itemMissing: [{ name: 'b', missingValues: ['002'] }],
+      },
+    ])
+    expect(evaluate({ a: 1, b: 2, c: '-99.0' })[0]).toMatchObject({ score: 2.5, gaps: ['c'] })
+    expect(evaluate({ a: '001', b: '002', c: 1 })[0].gaps).toEqual(['a', 'b'])
+  })
+
   it('preserves small residuals and finite means across the numeric range', () => {
     const evaluate = scaleScorer([{ ...scale, lower: -1e20, upper: 1e20, aggregate: 'sum' }])
     expect(evaluate({ a: 1e20, b: -1, c: -1e20 })[0].score).toBe(1)

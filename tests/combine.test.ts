@@ -48,6 +48,21 @@ it('左连接保留顺序、前导零和未匹配行，两端重复、漏配和�
   expect([current, incoming]).toEqual(original)
 })
 
+it('带前导零的缺失码只排除相同文本，筛选与 ID 合并保持一致', async () => {
+  const current = await csv('a.csv', 'id,x\n001,5\n1,1\n2,2')
+  const incoming = await csv('b.csv', 'id,y\n1,100\n2,200')
+  current.cols[0].missingValues = ['001']
+  expect(calculate(current.cols, current.rows).dataRows.map((r) => r.id)).toEqual([undefined, 1, 2])
+  const { sheet } = combine({ kind: 'merge', current, incoming, left: 'id', right: 'id' })
+  expect(sheet.rows.map((r) => r.y)).toEqual([undefined, 100, 200])
+  current.cols[0].missingValues = [1]
+  expect(calculate(current.cols, current.rows).dataRows.map((r) => r.id)).toEqual([
+    '001',
+    undefined,
+    2,
+  ])
+})
+
 it('拒绝缺失或重复的新表 ID、完全未匹配和没有新增列的合并', async () => {
   const current = await csv('a.csv', 'id,x\n1,3\n2,4')
   const attempt = async (text: string) =>
