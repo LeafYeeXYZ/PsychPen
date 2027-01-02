@@ -1,5 +1,10 @@
 // Compiled in an isolated installation with no Node, DOM or app types.
 import {
+  principalComponents,
+  canonicalCorrelation,
+  kMeans,
+  hierarchicalClustering,
+  discriminantAnalysis,
   samplingSimulation,
   type SamplingOptions,
   type SamplingResult,
@@ -485,4 +490,18 @@ export const questionnaire = [
     [5, 4, 3],
   ]).pairs[0].n,
   demographicDifferences([['a', 'a', 'b', 'b']], [[2, 4, 6, 9]])[0].test?.kind,
+]
+
+const indicators = [
+  [0, 1, 2, 1, 2, 0, 9, 10, 11, 10, 11, 9],
+  [1, 0, 1, 2, 2, 0, 10, 9, 10, 11, 11, 9],
+]
+const classes = indicators[0].map((v) => (v < 5 ? 'a' : 'b'))
+export const multivariate = [
+  principalComponents(indicators).rank,
+  canonicalCorrelation([indicators[0]], [indicators[1]]).correlations.length,
+  kMeans(indicators, { clusters: 2 }).counts,
+  hierarchicalClustering(indicators, { clusters: 2 }).counts,
+  discriminantAnalysis(indicators, classes, { folds: 3 }).validation.accuracy,
+  discriminantAnalysis(indicators, classes, { method: 'qda', folds: 3 }).validation.accuracy,
 ]

@@ -87,10 +87,10 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { teaching, questionnaire, comparisons, spreadsheets, extended, scale, customFit, competing, interval, detection, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { multivariate, teaching, questionnaire, comparisons, spreadsheets, extended, scale, customFit, competing, interval, detection, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({teaching,questionnaire,comparisons,sheets:await spreadsheets(),extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,detection,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({multivariate,teaching,questionnaire,comparisons,sheets:await spreadsheets(),extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,detection,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
@@ -99,6 +99,7 @@ try {
   expected.forEach((target, i) =>
     assert(Number.isFinite(output.teaching[i]) && Math.abs(output.teaching[i] - target) < 1e-12),
   )
+  assert.deepEqual(output.multivariate, [2, 1, [6, 6], [6, 6], 1, 1])
   assert.deepEqual(output.questionnaire, [355, 7, 4, 1, 1, [4], [1, 0, 0, null], 3, 'welchT'])
   assert.deepEqual(output.comparisons, [2.5, 0.5, 3, 'williams', 4, 4, 4, 5, 5, 5])
   assert.deepEqual(output.sheets, [
