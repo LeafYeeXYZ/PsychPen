@@ -18,7 +18,7 @@ X, M and Y must be distinct numeric columns with at least four complete observat
 
 ## Multiple mediation
 
-Use one or more mediators. Even a single mediator allows covariates and group comparisons. Numeric covariates enter every equation. Categorical covariates require [dummy coding](../variables.md#compute-a-variable).
+Use one or more mediators. Even a single mediator allows covariates and group comparisons. Numeric covariates enter every equation. Categorical covariates require [dummy coding](../variables.md#dummy-coding).
 
 - **Parallel mediation** is the default. X predicts each mediator separately, and the mediators jointly predict Y. Their residuals may correlate.
 - **Serial mediation** fits all forward paths in the specified order for up to eight mediators. With M₁ followed by M₂, the three indirect paths run through M₁ alone, M₂ alone and M₁ → M₂.

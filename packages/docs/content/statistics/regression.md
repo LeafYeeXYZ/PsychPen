@@ -40,7 +40,7 @@ Kendall’s τ-b compares counts of concordant and discordant pairs and adjusts 
 
 ### Partial correlations
 
-Partial correlations are Pearson correlations of residuals from regressing each variable on the same controls. Use at least two variables of interest and one numeric control. Categorical controls require [dummy coding](../variables.md#compute-a-variable). Perfectly collinear controls or constant residuals prevent estimation.
+Partial correlations are Pearson correlations of residuals from regressing each variable on the same controls. Use at least two variables of interest and one numeric control. Categorical controls require [dummy coding](../variables.md#dummy-coding). Perfectly collinear controls or constant residuals prevent estimation.
 
 With n complete observations and k controls, the test has n − k − 2 degrees of freedom. Two-sided p-values use Holm adjustment by default. Alternatives are Bonferroni, BH or no adjustment. Each pair has an approximate 95% Fisher z confidence interval unless the test has one degree of freedom or the correlation is perfect.
 
