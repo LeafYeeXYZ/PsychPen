@@ -8,9 +8,9 @@ Pearson、Spearman 和 Kendall τ-b 的双侧 p 值默认不校正，可选 Holm
 
 ### Pearson 相关检验
 
-Pearson r 衡量线性关联。双侧检验的原假设为总体相关系数等于零，至少需要三条完整记录，至少四条且 |r| < 1 时提供 Fisher z 置信区间。[散点图](../plots.md#散点图)可显示曲线关系或影响较大的观测。
+Pearson r 衡量线性关联，检验至少需要三条完整记录。默认双侧检验的原假设为总体相关系数等于零，至少四条且 |r| < 1 时提供 Fisher z 置信区间。[置换检验](tests.md#置换检验)打乱其中一列以检验独立性。[散点图](../plots.md#散点图)可显示曲线关系或影响较大的观测。
 
-[API · `pearson`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.pearson/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/)
+[API · `pearson`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.pearson/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/) · [API · `correlationPermutationTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.correlationPermutationTest/)
 
 ### 点二列相关
 

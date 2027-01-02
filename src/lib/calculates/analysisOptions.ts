@@ -158,7 +158,7 @@ export function comparisonColumns({
     tx('请核对比较方式和所选变量', 'Check the variables for the selected comparison.'),
   )
 }
-export type PearsonOptions = {
+export type PearsonOptions = import('./runPermutation').PermutationSettings & {
   missing?: MissingMode
   variable: string[]
   alpha: number

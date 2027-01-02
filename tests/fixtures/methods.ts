@@ -10,6 +10,20 @@ const calm = ['calm', 'relaxed', 'at.ease']
 const path = { x: 'Speed', m: 'Attention', y: 'Visual' }
 const bootstrap = { B: 1000, seed: 2026 }
 
+export const permutationCases = {
+  TWO_SAMPLE_T_TEST: { ...tTest, dataVar: 'x', groupVar: 'g', permutation: 'exact' },
+  PEER_SAMPLE_T_TEST: { ...tTest, variable1: 'x', variable2: 'y', permutation: 'auto', seed: 0 },
+  PEARSON_CORRELATION_TEST: {
+    variables: ['x', 'y', 'z'],
+    alpha: 0.05,
+    permutation: 'random',
+    permutations: 999,
+    seed: 73,
+    correction: 'holm',
+    missing: 'pairwise',
+  },
+} as const
+
 export const calculationCases = {
   SUMMARY: { method: 'pairedT', n: 25, meanDiff: 2, sdDiff: 4 },
   EFFECTS: { kind: 'paired', n: 25, difference: 2, sd: 4 },

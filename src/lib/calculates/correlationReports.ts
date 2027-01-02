@@ -15,11 +15,12 @@ export type CorrelationOptions = {
   missing?: MissingMode
   correction?: Correction
 }
-export type MatrixOptions = CorrelationOptions & {
-  method: 'pearson' | 'spearman' | 'kendall' | 'partial'
-  controls?: string[]
-  alpha?: number
-}
+export type MatrixOptions = CorrelationOptions &
+  import('./runPermutation').PermutationSettings & {
+    method: 'pearson' | 'spearman' | 'kendall' | 'partial'
+    controls?: string[]
+    alpha?: number
+  }
 type Pair = ReturnType<typeof correlationPairs> extends Iterable<infer P> ? P : never
 
 export function matrixInput(rows: DataRow[], options: MatrixOptions) {

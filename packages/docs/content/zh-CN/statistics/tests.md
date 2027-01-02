@@ -60,6 +60,12 @@
 
 [标准化均值差](../tools.md#效应量计算器)扣除假设值后计算，区间始终为双侧。Welch 检验用合并标准差计算 d，不提供 d 的置信区间。
 
+### 置换检验
+
+在独立样本 t 检验、配对样本 t 检验或 [Pearson 相关检验](regression.md#pearson-相关检验)中选择置换检验。扣除假设均值差后，独立样本要求组别标签可交换，配对样本要求每对内的两次测量可交换。双侧检验比较偏离假设值的绝对大小。
+
+自动模式在排列数不超过 100 万时精确枚举，超过时默认随机置换 9,999 次。[随机置换的 p 值](https://doi.org/10.1007/s11749-017-0571-1)计入原始排列，默认次数下最小为 .0001。
+
 ### 单样本 t 检验
 
 检验一个数值变量的总体均值是否等于指定值。至少需要两个有效观测值，样本方差须大于 0。置信区间针对总体均值。
@@ -70,7 +76,7 @@
 
 在两组总体方差相等的假设下，采用合并方差估计均值差的标准误。数据包含一个数值列和一个分组列，每组至少两个有效观测值。均值差按第一组减第二组计算。
 
-[API · `independentTTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/tests.independentTTest/)
+[API · `independentTTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/tests.independentTTest/) · [API · `independentPermutationTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.independentPermutationTest/)
 
 ### 配对样本 t 检验
 
@@ -78,7 +84,7 @@
 
 差值按第一列减第二列计算。依次选择后测和前测时，正值表示得分提高。
 
-[API · `pairedTTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/tests.pairedTTest/)
+[API · `pairedTTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/tests.pairedTTest/) · [API · `pairedPermutationTest`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.pairedPermutationTest/)
 
 ### 不等方差 t 检验 (Welch)
 

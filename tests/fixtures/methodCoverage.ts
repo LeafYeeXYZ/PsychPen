@@ -71,8 +71,10 @@ export const methodCoverage: Record<Method, Coverage> = {
   VARIANCE_TEST: ['Variance', 'varianceTest'],
   VARIANCE_RATIO: ['VarianceRatio', 'varianceRatioTest'],
   ONE_SAMPLE_T_TEST: ['OneSample', 'oneSampleTTest'],
-  TWO_SAMPLE_T_TEST: ['Student', 'independentTTest'],
-  PEER_SAMPLE_T_TEST: ['Paired', 'pairedTTest'],
+  // Permutation variants use small constructed samples with known exact tails.
+  // Random draws require matched arrangements, unlike the parametric timing cases.
+  TWO_SAMPLE_T_TEST: ['Student', 'independentTTest', 'independentPermutationTest'],
+  PEER_SAMPLE_T_TEST: ['Paired', 'pairedTTest', 'pairedPermutationTest'],
   WELCH_T_TEST: ['Welch', 'welchTTest'],
   // Public timings cover the component tests. Fixed batches check missingness and adjustment families.
   DEMOGRAPHICS: [
@@ -99,7 +101,12 @@ export const methodCoverage: Record<Method, Coverage> = {
   // Deletion patterns and within-sample comparisons use constructed samples
   // with known overlap and missingness. Public timings cover complete cases.
   CORRELATION_TABLE: [['Describe', 'Pearson', 'Spearman', 'Alpha'], 'correlationTable'],
-  PEARSON_CORRELATION_TEST: ['Pearson', 'pearson', 'correlationPairs'],
+  PEARSON_CORRELATION_TEST: [
+    'Pearson',
+    'pearson',
+    'correlationPairs',
+    'correlationPermutationTest',
+  ],
   POINT_BISERIAL: ['PointBiserial', 'pointBiserial'],
   PHI: ['Phi', 'phiCorrelation'],
   SPEARMAN: ['Spearman', 'spearman', 'correlationPairs'],

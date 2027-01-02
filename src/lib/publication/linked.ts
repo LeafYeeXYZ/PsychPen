@@ -66,6 +66,8 @@ export function linkedPlot({ method, values }: Pick<Entry, 'method' | 'values'>)
     case 'PEARSON_CORRELATION_TEST':
     case 'SPEARMAN': {
       const pearson = method === 'PEARSON_CORRELATION_TEST'
+      // Heatmaps would label the same coefficients with parametric p values.
+      if (pearson && v.permutation && v.permutation !== 'none') return
       const variables = pearson ? v.variable : v.variables
       if (!Array.isArray(variables) || variables.length > 20) return
       return {

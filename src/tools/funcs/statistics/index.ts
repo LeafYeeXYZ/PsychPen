@@ -1,4 +1,4 @@
-import { alternatives } from 'psychpen/tests'
+import { alternatives, permutationDefaults } from 'psychpen/tests'
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
@@ -9,7 +9,8 @@ import {
   regressionKeys,
   validateContrasts,
 } from '../../../lib/calculates/analysisOptions'
-import { seedSchema } from '../../../lib/calculates/seedSchema'
+import type { PermutationSettings } from '../../../lib/calculates/runPermutation'
+import { seedSchema, seedValueSchema } from '../../../lib/calculates/seedSchema'
 import { tx } from '../../../lib/locale'
 import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
@@ -31,7 +32,35 @@ const tFields = {
   alpha,
 }
 const grouped = { dataVar: column, groupVar: column }
-const groupTest = z.strictObject({ ...grouped, ...tFields })
+const groupOrder = 'groupVar 须有两个有效水平。数值按升序、文本按中文自然顺序排列，第一组减第二组。'
+const permutationFields = {
+  permutation: z
+    .enum(['none', 'auto', 'exact', 'random'])
+    .optional()
+    .describe('默认 none。置换检验选 auto（可行时精确枚举）、exact（仅枚举）或 random（随机置换）'),
+  permutations: z
+    .int()
+    .min(1)
+    .max(permutationDefaults.limit)
+    .optional()
+    .describe('随机置换次数，默认 9999'),
+  seed: seedValueSchema.optional().describe('随机置换种子，默认本地日期 YYYYMMDD'),
+}
+function permutationSettings({ permutation, permutations, seed }: PermutationSettings) {
+  if (permutation === 'auto' || permutation === 'random')
+    return {
+      permutations: permutations ?? permutationDefaults.permutations,
+      seed: seedSchema.parse(seed),
+    }
+  if (permutations !== undefined || seed !== undefined)
+    throw new Error(
+      tx(
+        '仅自动或随机置换可设置次数和种子。',
+        'Set draws and seed only for automatic or random permutation.',
+      ),
+    )
+  return {}
+}
 const center = z.enum(['mean', 'median']).describe('默认 mean')
 const method = z.array(z.enum(postHocKeys)).optional().describe('事后检验，可多选')
 const tests = () => import('../../../lib/calculates/testReports')
@@ -108,22 +137,35 @@ export const analysisTools = [
     Funcs.PEER_SAMPLE_T_TEST,
     methods.PEER_SAMPLE_T_TEST,
     '差值为 variable1 减 variable2。',
-    z.strictObject({ variable1: column, variable2: column, ...tFields }),
-    (values) => ({ values, numeric: [values.variable1, values.variable2] }),
-    async (values, { rows }) => (await tTests()).tTestReport(rows, { ...values, kind: 'paired' }),
+    z.strictObject({ variable1: column, variable2: column, ...tFields, ...permutationFields }),
+    (input) => ({
+      values: { ...input, ...permutationSettings(input) },
+      numeric: [input.variable1, input.variable2],
+    }),
+    async (values, { rows, signal }) =>
+      (await tTests()).tTestAnalysis(rows, { ...values, kind: 'paired' }, signal),
   ),
-  ...([Funcs.TWO_SAMPLE_T_TEST, Funcs.WELCH_T_TEST] as const).map((name) => {
-    const welch = name === Funcs.WELCH_T_TEST
-    return analysis(
-      name,
-      welch ? methods.WELCH_T_TEST : methods.TWO_SAMPLE_T_TEST,
-      'groupVar 须有两个有效水平。数值按升序、文本按中文自然顺序排列，第一组减第二组。',
-      groupTest,
-      (values) => ({ values, numeric: [values.dataVar], group: values.groupVar }),
-      async (values, { rows }) =>
-        (await tTests()).tTestReport(rows, { ...values, kind: welch ? 'welch' : 'independent' }),
-    )
-  }),
+  analysis(
+    Funcs.TWO_SAMPLE_T_TEST,
+    methods.TWO_SAMPLE_T_TEST,
+    groupOrder,
+    z.strictObject({ ...grouped, ...tFields, ...permutationFields }),
+    (input) => ({
+      values: { ...input, ...permutationSettings(input) },
+      numeric: [input.dataVar],
+      group: input.groupVar,
+    }),
+    async (values, { rows, signal }) =>
+      (await tTests()).tTestAnalysis(rows, { ...values, kind: 'independent' }, signal),
+  ),
+  analysis(
+    Funcs.WELCH_T_TEST,
+    methods.WELCH_T_TEST,
+    groupOrder,
+    z.strictObject({ ...grouped, ...tFields }),
+    (values) => ({ values, numeric: [values.dataVar], group: values.groupVar }),
+    async (values, { rows }) => (await tTests()).tTestReport(rows, { ...values, kind: 'welch' }),
+  ),
   analysis(
     Funcs.ONE_WAY_ANOVA,
     methods.ONE_WAY_ANOVA,
@@ -230,16 +272,28 @@ export const analysisTools = [
       alpha,
       correction: z.enum(['none', 'holm', 'bonferroni', 'BH']).default('none'),
       missing: z.enum(['listwise', 'pairwise']).default('listwise'),
+      ...permutationFields,
+      alternative: z.enum(alternatives).optional().describe('仅置换检验可选单尾，默认 two.sided'),
     }),
-    (input) => ({
-      values: {
-        variable: input.variables,
-        alpha: input.alpha,
-        correction: input.correction,
-        missing: input.missing,
-      },
-      numeric: input.variables,
-    }),
+    ({ variables, alternative, ...input }) => {
+      const enabled = input.permutation && input.permutation !== 'none'
+      if (!enabled && alternative && alternative !== 'two.sided')
+        throw new Error(
+          tx(
+            '仅置换检验支持单尾相关检验。',
+            'For a one-sided correlation test, select permutation.',
+          ),
+        )
+      return {
+        values: {
+          variable: variables,
+          ...input,
+          ...permutationSettings(input),
+          ...(enabled && { alternative: alternative ?? 'two.sided' }),
+        },
+        numeric: variables,
+      }
+    },
     async (values, { rows, signal }) => (await reports()).pearsonAnalysis(rows, values, signal),
   ),
   analysis(

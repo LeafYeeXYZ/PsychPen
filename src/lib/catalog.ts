@@ -177,16 +177,16 @@ export const catalog: Record<
   [labels.TWO_SAMPLE_T_TEST]: {
     title: 'Independent-samples t-test',
     group: 't 检验',
-    summary: '比较两个独立组的均值',
-    aliases: 'independent t test',
-    enSummary: 'Compare means in two independent groups',
+    summary: '比较两个独立组的均值，可选置换检验',
+    aliases: 'independent t test 独立样本置换检验 permutation',
+    enSummary: 'Compare independent means with a t-test or permutation test',
   },
   [labels.PEER_SAMPLE_T_TEST]: {
     title: 'Paired-samples t-test',
     group: 't 检验',
-    summary: '比较同一批被试的两次测量',
-    aliases: 'paired t test 前后测',
-    enSummary: 'Compare two measurements on the same people',
+    summary: '比较同一批被试的两次测量，可选置换检验',
+    aliases: 'paired t test 前后测 配对样本置换检验 permutation',
+    enSummary: 'Compare paired measurements with a t-test or permutation test',
   },
   [labels.WELCH_T_TEST]: {
     title: 'Welch’s t-test',
@@ -377,9 +377,10 @@ export const catalog: Record<
   [labels.PEARSON_CORRELATION_TEST]: {
     title: 'Pearson correlation',
     group: '相关分析',
-    summary: '数值变量间的线性关联',
-    aliases: '皮尔逊 零阶 积差 相关矩阵 整行删除 成对删除 listwise pairwise',
-    enSummary: 'Linear association between numeric variables',
+    summary: '检验数值变量间的线性关联，可选置换检验',
+    aliases:
+      '皮尔逊 零阶 积差 相关矩阵 整行删除 成对删除 listwise pairwise 相关置换检验 相关系数置换检验 permutation',
+    enSummary: 'Test linear association, optionally by permutation',
   },
   [labels.POINT_BISERIAL]: {
     title: 'Point-biserial correlation',

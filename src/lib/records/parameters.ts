@@ -23,7 +23,8 @@ export function parameters(method: Method, form: object) {
       ...(v.alpha !== undefined && { alpha: v.alpha }),
     }
   } else if (method === methods.PEARSON_CORRELATION_TEST) {
-    raw = { variables: v.variable, alpha: v.alpha, correction: v.correction, missing: v.missing }
+    const { variable, ...options } = v
+    raw = { ...options, variables: variable }
   } else if (method === methods.ONE_LINEAR_REGRESSION) {
     raw = { independent_var: v.x, dependent_var: v.y }
   } else if (candidates.length > 1) {

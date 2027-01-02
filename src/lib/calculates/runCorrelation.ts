@@ -9,12 +9,23 @@ import {
 } from './correlationReports'
 import { tableInput } from './correlationTable'
 import type { CorrelationTableValues } from './correlationTableOptions'
+import { permutationOptions, runPermutation } from './runPermutation'
 import { runWorker } from './task'
 
 type MatrixReport = ReturnType<typeof buildMatrix>
 
 function runMatrix(input: Parameters<typeof buildMatrix>[0], signal?: AbortSignal) {
   signal?.throwIfAborted()
+  if (!('stars' in input) && input.options.method === 'pearson') {
+    const options = permutationOptions(input.options)
+    if (options) {
+      const { variables: labels, missing, correction, alpha = 0.05 } = input.options
+      return runPermutation(
+        { kind: 'correlation', data: input.data, labels, options, missing, correction, alpha },
+        signal,
+      )
+    }
+  }
   const k = input.data.length
   const items = 'itemCount' in input ? input.itemCount : 0
   // Pairwise deletion may require new ranks or control regressions for every pair.

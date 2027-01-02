@@ -8,9 +8,9 @@ Pearson, Spearman and Kendall’s τ-b use unadjusted two-sided p-values by defa
 
 ### Pearson correlation
 
-Pearson’s r measures linear association. The two-sided test of zero population correlation requires at least three complete rows. Fisher z confidence intervals require at least four rows and |r| < 1. A [scatter plot](../plots.md#scatter) can reveal curvature or influential observations.
+Pearson’s r measures linear association and requires at least three complete rows for testing. The default two-sided test assumes zero population correlation under the null. It provides Fisher z intervals with at least four rows and |r| < 1. The [permutation test](tests.md#permutation-tests) shuffles one column to test independence. A [scatter plot](../plots.md#scatter) can reveal curvature or influential observations.
 
-[API · `pearson`](https://psychpen.leaf.place/docs/api/functions/correlation.pearson/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/)
+[API · `pearson`](https://psychpen.leaf.place/docs/api/functions/correlation.pearson/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/) · [API · `correlationPermutationTest`](https://psychpen.leaf.place/docs/api/functions/psychpen.correlationPermutationTest/)
 
 ### Point-biserial correlation
 

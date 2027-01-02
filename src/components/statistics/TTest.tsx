@@ -2,21 +2,24 @@ import { useAnalysis } from '../../hooks/useAnalysis'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { twoGroups } from '../../lib/calculates/groups'
-import { tTestReport, type TOptions } from '../../lib/calculates/tTest'
+import type { PermutationSettings } from '../../lib/calculates/runPermutation'
+import { tTestAnalysis, type TOptions } from '../../lib/calculates/tTest'
 import { Form, Field, useWatch } from '../controls/Form'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
 import { TestInputs } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
+import { PermutationFields, permutationInitial } from './PermutationFields'
 
 type Kind = 'one' | 'paired' | 'independent' | 'welch'
-type Values = TOptions & {
-  variable: string
-  variable1: string
-  variable2: string
-  dataVar: string
-  groupVar: string
-}
+type Values = TOptions &
+  PermutationSettings & {
+    variable: string
+    variable1: string
+    variable2: string
+    dataVar: string
+    groupVar: string
+  }
 
 function GroupOrder() {
   const tr = useText()
@@ -47,15 +50,15 @@ function GroupOrder() {
 export function TTest({ kind }: { kind: Kind }) {
   const tr = useText()
 
-  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Values>((rows, values) =>
-    tTestReport(rows, { ...values, kind }),
+  const { disabled, onFinish, initialValues, cancel } = useAnalysis<Values>(
+    (rows, values, signal) => tTestAnalysis(rows, { ...values, kind }, signal),
   )
   return (
     <div className="component-main">
       <FormPanel>
         <Form<Values>
           onFinish={onFinish}
-          initialValues={{ expect: 0, alternative: 'two.sided', alpha: 0.05, ...initialValues }}
+          initialValues={{ expect: 0, alpha: 0.05, ...permutationInitial(), ...initialValues }}
           disabled={disabled}
         >
           {kind === 'one' ? (
@@ -122,6 +125,7 @@ export function TTest({ kind }: { kind: Kind }) {
               <GroupOrder />
             </>
           )}
+          {(kind === 'independent' || kind === 'paired') && <PermutationFields />}
           <TestInputs />
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

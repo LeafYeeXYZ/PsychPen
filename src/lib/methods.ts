@@ -116,21 +116,21 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.TWO_SAMPLE_T_TEST]: {
     enGuide:
-      'Choose a numeric outcome and two groups with at least two values each. Check the subtraction order, hypothesized difference, alternative and alpha.',
+      'Choose two groups with at least two values each. Check the subtraction order and null difference. Use permutation when group labels are exchangeable under the null.',
     ...catalog[labels.TWO_SAMPLE_T_TEST],
     shape: '两独立组，一列数值与一列组别',
     enShape: 'One numeric outcome and a two-level group',
     guide:
-      '选择数值列和分组列。筛选后须有两个有效组别，每组至少两条有效记录。按页面提示核对均值相减顺序，设置检验值、方向和显著性水平。',
+      '选择数值列和分组列，每组至少两条有效记录。核对均值相减顺序和检验值。原假设下组别可交换时可选置换检验。',
   },
   [labels.PEER_SAMPLE_T_TEST]: {
     enGuide:
-      'Select A and B for the same people. Specify the hypothesized difference A − B, alternative and alpha. Use at least two complete pairs.',
+      'Select A and B for the same people, with at least two complete pairs. Check the null difference A − B. Permutation keeps each pair together.',
     ...catalog[labels.PEER_SAMPLE_T_TEST],
     shape: '两次测量并列，每人一行',
     enShape: 'Two measurements per person',
     guide:
-      '选择同一批被试的两列数值 A 和 B，检验差值 A − B。输入检验值，核对方向和显著性水平。至少需要两对完整记录。',
+      '选择同一批被试的两列数值 A 和 B，至少需要两对完整记录。核对差值 A − B 的检验值。置换检验保留配对关系。',
   },
   [labels.WELCH_T_TEST]: {
     enGuide:
@@ -342,12 +342,12 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.PEARSON_CORRELATION_TEST]: {
     enGuide:
-      'Select two or more numeric columns. Choose listwise or pairwise deletion. Each test needs three valid pairs and each interval needs four.',
+      'Select two or more numeric columns and listwise or pairwise deletion. Each test needs three valid pairs. The standard test gives intervals from four pairs. Permutation tests independence.',
     ...catalog[labels.PEARSON_CORRELATION_TEST],
     shape: '同一批对象的多列数值',
     enShape: 'Two or more numeric columns for the same participants',
     guide:
-      '选择至少两个数值列，设置显著性水平和缺失值处理方式。每对检验至少需要三条有效记录，置信区间至少需要四条。',
+      '选择至少两个数值列，按整行或成对删除缺失值。每对检验至少需要三条有效记录。常规检验的置信区间至少需要四条。置换检验以两变量独立为原假设。',
   },
   [labels.POINT_BISERIAL]: {
     ...catalog[labels.POINT_BISERIAL],

@@ -52,7 +52,7 @@ import { printChart } from '../src/lib/publication/capture'
 import { reportFigure } from '../src/lib/publication/chart'
 import { generateBook } from '../src/lib/publication/export'
 import { newStudy } from '../src/lib/records/recipe'
-import { entryOf, type Entry } from '../src/lib/records/report'
+import { entryOf, methodId, type Entry } from '../src/lib/records/report'
 import { reportTables } from '../src/lib/reportMarkdown'
 import { encodeSheet, loadRows } from '../src/lib/sheet/load'
 import { analysisTools } from '../src/tools/funcs/statistics'
@@ -64,6 +64,7 @@ import {
   partialCfaCase,
   measurementCases,
   methodCases,
+  permutationCases,
   samples,
 } from './fixtures/methods'
 
@@ -689,15 +690,27 @@ async function checkReports(signal: AbortSignal) {
     const { dataCols, dataRows } = calculate(cols, data)
     const study = newStudy(data, dataCols)
     const entries: Entry[] = []
-    for (const label of Object.values(labels)) {
-      const method = methodCases[label]
-      if (method.sample !== sample) continue
+    const cases = Object.values(labels)
+      .filter((label) => methodCases[label].sample === sample)
+      .flatMap((label) => {
+        const params = methodCases[label].parameters
+        const standard = { label, key: label, params }
+        if (!Object.hasOwn(permutationCases, methodId(label))) return [standard]
+        return [
+          standard,
+          {
+            label,
+            key: label + ' · permutation',
+            params: { ...params, permutation: 'random', permutations: 99, seed: 73 },
+          },
+        ]
+      })
+    for (const { label, key, params } of cases) {
       signal.throwIfAborted()
       const tool = analysisTools.find(
-        (t) => t.method === label && t.schema.safeParse(method.parameters).success,
+        (t) => t.method === label && t.schema.safeParse(params).success,
       )
       if (!tool) throw Error('缺少分析工具 ' + label)
-      const params = method.parameters
       const { columns } = tool.resolve(params, dataCols)
       const result = await tool.execute(params, {
         rows: dataRows,
@@ -705,6 +718,12 @@ async function checkReports(signal: AbortSignal) {
         signal,
       })
       const entry = entryOf(result, columns, study, dataRows)
+      if ('permutation' in params)
+        check(
+          entry.tables?.[0].id === 'permutation' &&
+            entry.report.includes(getLanguage() === 'en' ? 'Random seed = 73.' : '随机种子为 73。'),
+          '置换检验未保留随机种子 ' + label,
+        )
       template.innerHTML = renderMarkdown(entry.report)
       check(
         template.content.textContent.trim() && clean(template.content.textContent),
@@ -729,7 +748,7 @@ async function checkReports(signal: AbortSignal) {
       check(!activeWorkers(), '报告任务未释放 ' + label)
       entries.push(entry)
       tables += rendered.length
-      tableCounts.set(label, rendered.length)
+      tableCounts.set(key, rendered.length)
     }
     const content = sections(entries)
     const output = (kind: 'md' | 'docx') => generateBook(content, kind, signal, () => {})
@@ -752,7 +771,10 @@ async function checkReports(signal: AbortSignal) {
     }
     check(!activeWorkers(), '导出任务未释放')
   }
-  check(tableCounts.size === Object.keys(methodCases).length, '统计报告检查不完整')
+  check(
+    tableCounts.size === Object.keys(methodCases).length + Object.keys(permutationCases).length,
+    '统计报告检查不完整',
+  )
   note(
     `${getLanguage()} · ${tableCounts.size} 份统计报告，渲染 ${tables} 张表，Markdown 与 Word 导出通过`,
   )

@@ -5,8 +5,9 @@ import { pearsonAnalysis } from '../../lib/calculates/analysisReports'
 import { Form, Field } from '../controls/Form'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
-import { CorrelationFields, SignificanceInput } from '../widgets/TestInputs'
+import { CorrelationFields } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
+import { PermutationFields, permutationInitial } from './PermutationFields'
 
 export function PearsonCorrelationTest() {
   const tr = useText()
@@ -21,6 +22,7 @@ export function PearsonCorrelationTest() {
             alpha: 0.05,
             correction: 'none',
             missing: 'listwise',
+            ...permutationInitial(),
             ...initialValues,
           }}
           disabled={disabled}
@@ -43,9 +45,7 @@ export function PearsonCorrelationTest() {
               kind="numeric"
             />
           </Field>
-          <Field label={tr('显著性水平（α）', 'Significance level (α)')}>
-            <SignificanceInput />
-          </Field>
+          <PermutationFields correlation />
           <CorrelationFields />
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>

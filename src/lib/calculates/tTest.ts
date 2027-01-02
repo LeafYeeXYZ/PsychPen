@@ -13,6 +13,7 @@ import { interval as effectInterval, table } from './analysisResult'
 import { standardizedCI, standardizedNotes } from './effectIntervals'
 import { numericColumns, twoGroups } from './groups'
 import { reportLabel } from './reportLabel'
+import { permutationOptions, runPermutation, type PermutationSettings } from './runPermutation'
 
 export type TOptions = { alternative: Alternative; alpha: number; expect: number }
 type TRequest = TOptions &
@@ -27,6 +28,47 @@ const directionNames = (tr: Translate = tx) => ({
   greater: tr('右尾', 'Right tail'),
 })
 const hypotheses = { 'two.sided': '≠', less: '＜', greater: '＞' }
+
+function pairedSample(rows: DataRow[], variable1: string, variable2: string) {
+  if (variable1 === variable2)
+    throw new Error(tx('请选择不同的配对变量', 'Select two different paired variables.'))
+  const labels = [variable1, variable2]
+  const [x, y] = numericColumns(rows, labels)
+  return { labels, x, y }
+}
+
+export function tTestAnalysis(
+  rows: DataRow[],
+  request: TRequest & PermutationSettings,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted()
+  const options = permutationOptions(request)
+  if (!options) return tTestReport(rows, request)
+  const { kind, expect, alpha } = request
+  if (kind === 'paired') {
+    const paired = pairedSample(rows, request.variable1, request.variable2)
+    return runPermutation({ kind, ...paired, options, alpha, expect }, signal)
+  }
+  if (kind !== 'independent')
+    throw new Error(tx('此检验不支持置换。', 'Permutation is unavailable for this test.'))
+  const { dataVar, groupVar } = request
+  const { group1label, group2label, group1data, group2data } = twoGroups(rows, dataVar, groupVar)
+  return runPermutation(
+    {
+      kind,
+      x: group1data,
+      y: group2data,
+      labels: [group1label, group2label],
+      dataVar,
+      groupVar,
+      options,
+      alpha,
+      expect,
+    },
+    signal,
+  )
+}
 
 function sample(rows: DataRow[], request: TRequest) {
   const { expect, alternative, alpha } = request
@@ -43,11 +85,8 @@ function sample(rows: DataRow[], request: TRequest) {
     }
     case 'paired': {
       const { variable1, variable2 } = request
-      if (variable1 === variable2)
-        throw new Error(tx('请选择不同的配对变量', 'Select two different paired variables.'))
-      const labels = [variable1, variable2]
-      const [a, b] = numericColumns(rows, labels)
-      const test = new PeerSampleTTest(a, b, alternative, expect, alpha)
+      const { labels, x, y } = pairedSample(rows, variable1, variable2)
+      const test = new PeerSampleTTest(x, y, alternative, expect, alpha)
       return {
         test,
         labels,

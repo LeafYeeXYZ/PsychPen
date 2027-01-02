@@ -60,6 +60,12 @@ Tests are two-sided by default. For a one-sided test, the left and right tails c
 
 The [standardized difference](../tools.md#effect-size-calculator) subtracts the null value before dividing by the SD. Its interval is always two-sided. Welch’s test gives only a point estimate of d using the pooled SD.
 
+### Permutation tests
+
+Choose a permutation test in the independent or paired t-test or [Pearson correlation](regression.md#pearson-correlation). After accounting for the null difference, independent samples require exchangeable group labels and paired samples require exchangeability within each pair. Two-sided tests compare absolute departures from the null.
+
+Automatic mode enumerates up to 1,000,000 arrangements. Above that it draws 9,999 random permutations by default. The [random permutation p-value](https://doi.org/10.1007/s11749-017-0571-1) includes the observed arrangement, so the smallest possible value at the default is .0001.
+
 ### One-sample t-test
 
 Test a population mean against a specified value. The numeric column must contain at least two observations with positive sample variance. The confidence interval estimates the population mean.
@@ -70,7 +76,7 @@ Test a population mean against a specified value. The numeric column must contai
 
 Assuming equal population variances, the test pools the sample variances to estimate the standard error of the mean difference. Supply a numeric outcome and a grouping column with at least two observations per group. The difference is the first mean minus the second.
 
-[API · `independentTTest`](https://psychpen.leaf.place/docs/api/functions/tests.independentTTest/)
+[API · `independentTTest`](https://psychpen.leaf.place/docs/api/functions/tests.independentTTest/) · [API · `independentPermutationTest`](https://psychpen.leaf.place/docs/api/functions/psychpen.independentPermutationTest/)
 
 ### Paired-samples t-test
 
@@ -78,7 +84,7 @@ Test the mean paired difference against a specified value. Use one row per perso
 
 Differences are the first column minus the second. With posttest first and pretest second, a positive difference indicates an increase.
 
-[API · `pairedTTest`](https://psychpen.leaf.place/docs/api/functions/tests.pairedTTest/)
+[API · `pairedTTest`](https://psychpen.leaf.place/docs/api/functions/tests.pairedTTest/) · [API · `pairedPermutationTest`](https://psychpen.leaf.place/docs/api/functions/psychpen.pairedPermutationTest/)
 
 ### Welch’s t-test
 
