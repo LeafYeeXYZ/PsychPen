@@ -36,6 +36,8 @@ export const Funcs = {
   EXPORT_RESULT: 'export_result',
   OPEN_PUBLIC_DATASET: 'open_public_dataset',
   CREATE_PLOT: 'create_plot',
+  SUMMARY: 'summary_analysis',
+  EFFECTS: 'effect_size',
   POWER: 'power_analysis',
   CONVERT_STATISTIC: 'convert_statistic',
   SHOW_DISTRIBUTION: 'show_distribution',

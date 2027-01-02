@@ -1,7 +1,12 @@
 import type OpenAI from 'openai'
 
 import { analysisEntry } from '../hooks/useAnalysis'
-import { showAnalysis, useAnalysisState, type Analysis } from '../hooks/useAnalysisState'
+import {
+  showAnalysis,
+  showCalculation,
+  useAnalysisState,
+  type Analysis,
+} from '../hooks/useAnalysisState'
 import { useData } from '../hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
@@ -27,7 +32,7 @@ import { variableInfo, variablePage } from './funcs/variable/info'
 import { currentPlot } from './plots/current'
 import { executePlot } from './plots/execute'
 import { toolLabel } from './tools'
-import { powerTool } from './utilities'
+import { effectsTool, powerTool, summaryTool } from './utilities'
 import { captureWorkspace } from './workspace'
 
 export interface Preview {
@@ -112,31 +117,26 @@ export async function executeTool(
         ),
       )
     }
-    case Funcs.POWER: {
-      const values = powerTool.schema.parse(raw)
-      const report = await (await import('../lib/calculates/power')).powerReport([], values, signal)
+    case Funcs.POWER:
+    case Funcs.SUMMARY:
+    case Funcs.EFFECTS: {
+      const before = captureWorkspace()
+      const { page, values, output } = await calculate(fn, raw, signal)
       signal.throwIfAborted()
-      useNav.setState({
-        activeMainPage: '工具',
-        activeToolsViewSubPage: TOOLS_VIEW_SUB_PAGES_LABELS.POWER,
-      })
-      useAnalysisState.setState((s) => ({
-        report,
-        initialValues: values,
-        notice: undefined,
-        chart: undefined,
-        attachment: undefined,
-        tables: undefined,
-        entry: undefined,
-        version: s.version + 1,
-      }))
-      return workspace(report, 'utility')
+      if (before.changed())
+        return { content: output.report, display: { label, kind: 'utility', detached: true } }
+      showCalculation(page, values, output)
+      return workspace(output.report, 'utility')
     }
     case Funcs.CONVERT_STATISTIC:
     case Funcs.SHOW_DISTRIBUTION:
       return workspace(executeUtility(fn, raw), 'utility')
   }
-  if (!data && fn !== Funcs.OPEN_PUBLIC_DATASET)
+  const toolReport =
+    (fn === Funcs.GET_USER_STAT_RESULT || fn === Funcs.EXPORT_RESULT) &&
+    useNav.getState().activeMainPage === '工具' &&
+    useAnalysisState.getState().report
+  if (!data && fn !== Funcs.OPEN_PUBLIC_DATASET && !toolReport)
     throw new Error(
       tx('请先导入数据或打开公开数据集', 'Import a file or open a public dataset first.'),
     )
@@ -165,6 +165,7 @@ export async function executeTool(
     }
     case Funcs.GET_USER_STAT_RESULT: {
       get_user_stat_result.schema.parse(raw)
+      if (toolReport) return workspace(toolReport, 'utility')
       const { report, chart, tables, initialValues, entry } = useAnalysisState.getState()
       const nav = useNav.getState()
       if (!report || nav.activeMainPage !== '统计')
@@ -301,4 +302,35 @@ export async function executeTool(
   } finally {
     setDisabled(false)
   }
+}
+
+async function calculate(
+  fn: typeof Funcs.POWER | typeof Funcs.SUMMARY | typeof Funcs.EFFECTS,
+  raw: unknown,
+  signal: AbortSignal,
+) {
+  if (fn === Funcs.SUMMARY) {
+    const { input, alpha } = summaryTool.schema.parse(raw)
+    const values = { ...input, alpha }
+    const { summaryReport } = await import('../lib/calculates/summary')
+    return {
+      page: TOOLS_VIEW_SUB_PAGES_LABELS.SUMMARY,
+      values,
+      output: summaryReport([], values, signal),
+    }
+  }
+  if (fn === Funcs.EFFECTS) {
+    const { input, alpha } = effectsTool.schema.parse(raw)
+    const values = { ...input, alpha }
+    const { effectsReport } = await import('../lib/calculates/effects')
+    return {
+      page: TOOLS_VIEW_SUB_PAGES_LABELS.EFFECTS,
+      values,
+      output: effectsReport([], values, signal),
+    }
+  }
+  const values = powerTool.schema.parse(raw)
+  const { powerReport } = await import('../lib/calculates/power')
+  const report = await powerReport([], values, signal)
+  return { page: TOOLS_VIEW_SUB_PAGES_LABELS.POWER, values, output: { report } }
 }

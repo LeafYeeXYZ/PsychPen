@@ -1,6 +1,8 @@
+import { alternatives } from 'psychpen/tests'
 import { z } from 'zod'
 
 import { distributions } from '../lib/calculates/distributionOptions'
+import { tx } from '../lib/locale'
 import { defineTool } from './defineTool'
 import { Funcs } from './enum'
 
@@ -52,4 +54,111 @@ export const powerTool = defineTool(
     loss: z.number().min(0).lt(100).optional(),
   }),
 )
-export const utilityTools = [convertStatistic, showDistribution, powerTool]
+
+const alpha = z.number().gt(0).lt(1).default(0.05)
+const n = z.int().min(2)
+const sd = z.number().nonnegative()
+const r = z.number().min(-1).max(1)
+const sample = z.strictObject({ n, mean: z.number(), sd })
+const known = z.strictObject({
+  n: z.int().positive(),
+  mean: z.number(),
+  sigma: z.number().positive(),
+})
+const test = { mu: z.number().default(0), alternative: z.enum(alternatives).default('two.sided') }
+const pairedSpread = z.union(
+  [z.strictObject({ sdDiff: sd }), z.strictObject({ sdA: sd, sdB: sd, r })],
+  {
+    error: () =>
+      tx(
+        '请提供差值标准差，或两次测量的标准差和相关系数。',
+        'Provide the SD of differences or both SDs and their correlation.',
+      ),
+  },
+)
+const summary = z
+  .discriminatedUnion('method', [
+    z.strictObject({ method: z.literal('oneT'), ...sample.shape, ...test }),
+    z.strictObject({ method: z.enum(['independentT', 'welchT']), a: sample, b: sample, ...test }),
+    z.strictObject({
+      method: z.literal('pairedT'),
+      n,
+      meanDiff: z.number(),
+      spread: pairedSpread,
+      ...test,
+    }),
+    z.strictObject({ method: z.literal('oneZ'), ...known.shape, ...test }),
+    z.strictObject({ method: z.literal('independentZ'), a: known, b: known, ...test }),
+    z.strictObject({ method: z.enum(['anova', 'welchAnova']), groups: z.array(sample).min(2) }),
+    z.strictObject({ method: z.literal('pearson'), n: z.int().min(3), r }),
+    z.strictObject({ method: z.literal('mean'), ...sample.shape }),
+    z.strictObject({
+      method: z.literal('difference'),
+      a: sample,
+      b: sample,
+      pooled: z.boolean().default(false),
+    }),
+    z.strictObject({ method: z.enum(['variance', 'sd']), n, sd }),
+    z.strictObject({
+      method: z.literal('proportion'),
+      n: z.int().positive(),
+      successes: z.int().nonnegative(),
+    }),
+  ])
+  .meta({ type: 'object' })
+  .transform((input) => {
+    if (input.method !== 'pairedT') return input
+    const { spread, ...pair } = input
+    return { ...pair, ...spread }
+  })
+
+export const summaryTool = defineTool(
+  Funcs.SUMMARY,
+  '汇总数据分析',
+  '直接用汇总值做检验或求区间，无需导入数据。sd 是样本标准差，sigma 是已知总体标准差，差值为 A − B。配对的 spread 只填 sdDiff，或同时给 sdA、sdB 和配对相关 r。independentT 合并方差，difference 默认 Welch 区间。proportion 给成功数和总人数。',
+  z.strictObject({ input: summary, alpha }),
+)
+
+const effect = z
+  .discriminatedUnion('kind', [
+    z.strictObject({ kind: z.enum(['one', 'paired']), n, difference: z.number(), sd }),
+    z.strictObject({
+      kind: z.literal('independent'),
+      nA: n,
+      nB: n,
+      difference: z.number(),
+      sdA: sd,
+      sdB: sd,
+    }),
+    z.strictObject({
+      kind: z.enum(['anova', 'regression']),
+      fStatistic: z.number().nonnegative(),
+      df1: z.int().positive(),
+      df2: z.int().positive(),
+      n,
+    }),
+    z.strictObject({ kind: z.literal('correlation'), r, n: z.int().min(3) }),
+    z.strictObject({
+      kind: z.literal('convert'),
+      from: z.enum(['d', 'r', 'eta2', 'f', 'f2']),
+      value: z.number(),
+      nA: n.optional(),
+      nB: n.optional(),
+    }),
+  ])
+  .meta({ type: 'object' })
+
+export const effectsTool = defineTool(
+  Funcs.EFFECTS,
+  '效应量计算器',
+  '从汇总值计算效应量和区间。one 填均值减参照值与样本 SD，paired 填差值均值和差值 SD，independent 填 A − B 和各组 SD，B 为对照。anova 和 regression 填 F、自由度及总人数。convert 只换算点估计，d 与点二列 r 互转须给 nA、nB。',
+  z.strictObject({ input: effect, alpha }),
+)
+
+export const utilityTools = [
+  convertStatistic,
+  showDistribution,
+  powerTool,
+  summaryTool,
+  effectsTool,
+]

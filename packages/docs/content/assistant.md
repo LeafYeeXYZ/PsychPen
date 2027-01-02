@@ -1,6 +1,6 @@
 # AI assistant
 
-The assistant prepares data, runs analyses and creates plots using PsychPen. It can cite calculation reports when interpreting results. Without a dataset, it can use [Tools](tools.md) to plan sample sizes, convert p-values or simulate sampling.
+The assistant prepares data, runs analyses and creates plots using PsychPen. It can cite calculation reports when interpreting results and use [Tools](tools.md) without a dataset.
 
 ## Set up the assistant
 

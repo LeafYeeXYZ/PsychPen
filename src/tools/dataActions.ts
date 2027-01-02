@@ -76,18 +76,21 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
         tx('只有图片可以指定导出格式。', 'Specify an image format only when saving a plot.'),
       )
     const current = useAnalysisState.getState()
-    if (!current.report || nav.activeMainPage !== '统计')
+    if (!current.report || (nav.activeMainPage !== '统计' && nav.activeMainPage !== '工具'))
       throw new Error(tx('请先生成统计结果', 'Run an analysis first.'))
+    const name = menuName(
+      nav.activeMainPage === '工具' ? nav.activeToolsViewSubPage : nav.activeStatisticsViewSubPage,
+    )
     return {
       summary: tx(
         '将当前「{0}」报告保存为 Markdown 文件。',
         'Save the “{0}” report as Markdown.',
-        menuName(nav.activeStatisticsViewSubPage),
+        name,
       ),
       run() {
         if (useAnalysisState.getState() !== current)
           throw new Error(tx('报告已变更，请重试', 'The report changed. Try again.'))
-        downloadReport(nav.activeStatisticsViewSubPage, current.report)
+        downloadReport(name, current.report)
         return Promise.resolve()
       },
     }

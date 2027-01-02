@@ -244,8 +244,8 @@ export function Chat({
                   'Prepare variables, draw plots, analyze data or interpret results. Data changes and exports require confirmation.',
                 )
               : tr(
-                  '可以直接换算 P 值、演示分布或提问。要分析数据，请先导入文件或打开公开数据集',
-                  'Calculate p values, explore distributions or ask a question. Import a file or open a public dataset to analyze data.',
+                  '可以直接分析汇总数据、计算效应量和检验力、换算 P 值或演示分布。也可导入文件或打开公开数据集',
+                  'Analyze summaries, calculate effect sizes, power or p values, or explore distributions. You can also import a file or open a public dataset.',
                 )}
           </p>
           <ul

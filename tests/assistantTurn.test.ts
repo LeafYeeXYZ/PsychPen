@@ -290,7 +290,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(92)
+    expect(funcsTools).toHaveLength(94)
     expect(funcsTools.at(-1)).toMatchObject({ name: Funcs.OPEN_PUBLIC_DATASET })
     for (const tool of funcsTools) {
       expect(tool.type).toBe('function')
@@ -504,6 +504,8 @@ describe('助手与软件集成', () => {
   it('工具清单始终完整，无数据时执行层拒绝所有需要数据的工具', async () => {
     await useData.getState().setData(null)
     const standalone = new Set<string>([
+      Funcs.SUMMARY,
+      Funcs.EFFECTS,
       Funcs.POWER,
       Funcs.CONVERT_STATISTIC,
       Funcs.SHOW_DISTRIBUTION,
@@ -518,6 +520,45 @@ describe('助手与软件集成', () => {
         await expect(executeTool(call(name), signal, confirm)).rejects.toThrow('请先导入数据')
     }
     expect(confirm).not.toHaveBeenCalled()
+    expect(useData.getState().data).toBeNull()
+  })
+  it('无需原始数据即可计算配对检验和效应量，读回并确认导出当前工具报告', async () => {
+    await useData.getState().setData(null)
+    const confirm = vi.fn<Confirm>().mockResolvedValue(false)
+    const signal = new AbortController().signal
+    const run = (name: string, args = {}) => executeTool(call(name, args), signal, confirm)
+    const pair = { method: 'pairedT', n: 20, meanDiff: 2 }
+    const spread = { sdA: 4, sdB: 3, r: 0.5 }
+    const first = await run(Funcs.SUMMARY, { input: { ...pair, spread }, alpha: 0.01 })
+    expect(useNav.getState()).toMatchObject({
+      activeMainPage: '工具',
+      activeToolsViewSubPage: '汇总数据分析',
+    })
+    expect(first.display.kind).toBe('utility')
+    expect(first.content).toContain('99%')
+    const result = useAnalysisState.getState()
+    expect(result).toMatchObject({
+      report: first.content,
+      initialValues: { ...pair, ...spread, alpha: 0.01, alternative: 'two.sided', mu: 0 },
+    })
+    expect(result.tables?.length).toBeGreaterThan(0)
+    await expect(
+      run(Funcs.SUMMARY, { input: { ...pair, spread: { sdA: 4, sdB: 3 } } }),
+    ).rejects.toThrow('差值标准差')
+    expect(useAnalysisState.getState()).toBe(result)
+    const effect = { kind: 'paired', n: 20, difference: 2, sd: Math.sqrt(13) }
+    const second = await run(Funcs.EFFECTS, { input: effect })
+    expect(second.content).toContain('95%')
+    expect(useAnalysisState.getState()).toMatchObject({
+      report: second.content,
+      initialValues: { ...effect, alpha: 0.05 },
+      tables: [{ id: 'effects' }],
+    })
+    expect((await run(Funcs.GET_USER_STAT_RESULT)).content).toBe(second.content)
+    expect(confirm).not.toHaveBeenCalled()
+    const download = await run(Funcs.EXPORT_RESULT, { target: 'report' })
+    expect(download.display.kind).toBe('declined')
+    expect(confirm.mock.calls[0][0].summary).toContain('效应量计算器')
     expect(useData.getState().data).toBeNull()
   })
   it('有无数据的首轮请求共用前缀，同一工作区连续提问不重复附加摘要', async () => {
