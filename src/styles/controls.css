@@ -187,6 +187,11 @@
   min-height: 2.5rem;
   padding-inline: 0.5rem;
 }
+.form-actions:lang(en) .action-button:not(.icon-only) {
+  flex-basis: auto;
+  white-space: normal;
+  padding-inline: 0.375rem;
+}
 .form-actions .action-button.icon-only {
   flex: 0 0 2.5rem;
 }
@@ -302,7 +307,7 @@
   margin-inline-end: 0.4rem;
 }
 @container output (max-width: 42rem) {
-  .report-actions .action-button:not(.report-toggle) span {
+  .report-actions .action-button:not(.report-toggle, .add-to-report) span {
     display: none;
   }
 }
@@ -415,7 +420,18 @@
   }
 }
 @container output (max-width: 24rem) {
+  .report-bar .add-to-report:lang(en) span {
+    display: none;
+  }
+  .report-bar .add-to-report:lang(en) svg {
+    display: block;
+  }
   .report-bar .panel-options:lang(en):has(button:nth-child(3)) svg {
+    display: none;
+  }
+}
+@container workspace (width < 23rem) {
+  .form-actions:lang(en) .action-button:not(.icon-only) > svg {
     display: none;
   }
 }

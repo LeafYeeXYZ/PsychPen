@@ -12,7 +12,10 @@
   border-bottom: 1px solid var(--rule);
 }
 .probability-switch .radio-control {
-  max-width: 26rem;
+  max-width: 28rem;
+}
+.probability-tool:lang(en) .radio-control label {
+  flex: 1 1 auto;
 }
 .probability {
   overflow: auto;

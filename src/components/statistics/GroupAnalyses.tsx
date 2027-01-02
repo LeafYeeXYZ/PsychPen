@@ -200,10 +200,7 @@ export function TargetEvent({
       label={label ?? tr('目标事件', 'Target event')}
       rules={[{ required: true, message: tr('请填写目标类别', 'Enter the target category') }]}
     >
-      <Input
-        list={id}
-        placeholder={tr('选择或输入类别原值', 'Select or enter the raw category value')}
-      />
+      <Input list={id} placeholder={tr('选择或输入类别原值', 'Select or type raw value')} />
       <datalist id={id}>
         {levels.size <= 2 &&
           Array.from(levels, (value) => (
@@ -411,7 +408,7 @@ export function MixedAnova() {
         name="variables"
         label={tr('组内测量', 'Within-subject measures')}
         multiple
-        placeholder={tr('按时间顺序选择至少两列', 'Select 2+ columns in time order')}
+        placeholder={tr('按时间顺序选择至少两列', '2+ columns in time order')}
       />
       <Correction />
     </AnalysisForm>

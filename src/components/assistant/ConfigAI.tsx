@@ -118,7 +118,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
           id="ai-key"
           value={form.apiKey}
           autoComplete="off"
-          placeholder={tr('输入服务商提供的密钥', 'Enter your provider’s key')}
+          placeholder={tr('输入服务商提供的密钥', 'Enter API key')}
           onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
         />
         <Checkbox
@@ -148,7 +148,7 @@ export function ConfigAI({ onSaved }: { onSaved: () => void }) {
             </button>
           )}
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 max-[22rem]:grid-cols-1">
           <Input
             id="ai-model"
             value={form.model}

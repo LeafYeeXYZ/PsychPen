@@ -239,8 +239,12 @@
 .review-grid tr:hover > td {
   background: var(--soft);
 }
-.field-review .review-grid :is(input[type='text']:not(.combo *), .study-select) {
+.field-review .review-grid input[type='text']:not(.combo *),
+.field-review .review-grid .study-select {
   min-width: 7rem;
+}
+.field-review .review-grid .study-select:lang(en) {
+  min-width: 9rem;
 }
 .field-review .review-grid td:first-child {
   min-width: min(10rem, 37vw);

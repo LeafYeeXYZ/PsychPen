@@ -10,7 +10,7 @@ import { reportHeader } from './reportLabel'
 export type { PowerOptions }
 export const powerKinds = (tr: Translate = tx) =>
   ({
-    independent: tr('两独立样本 t 检验（等组）', 'Independent t-test (equal groups)'),
+    independent: tr('两独立样本 t 检验（等组）', 'Independent t-test (equal n)'),
     paired: tr('配对样本 t 检验', 'Paired t-test'),
     one: tr('单样本 t 检验', 'One-sample t-test'),
     correlation: tr('Pearson 相关', 'Pearson correlation'),

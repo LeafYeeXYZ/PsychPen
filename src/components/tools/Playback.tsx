@@ -243,7 +243,7 @@ export function Playback({
             true,
             count,
           )}
-        {field('demo-speed', tr('每半秒次数', 'Draws / 0.5 s'), speed, 1, 100, (v) =>
+        {field('demo-speed', tr('每半秒次数', 'Draws/0.5 s'), speed, 1, 100, (v) =>
           onChange({ speed: v }),
         )}
         {field('demo-seed', tr('随机种子', 'Seed'), seed, 0, 2147483647, (v) =>

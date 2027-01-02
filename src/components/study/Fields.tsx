@@ -170,7 +170,7 @@ export function Fields() {
                 n + (k === 'lower' ? tr('下界', 'Lower bound') : tr('上界', 'Upper bound'))
               }
               value={f[k] ?? ''}
-              placeholder={k === 'lower' ? tr('下界', 'Lower bound') : tr('上界', 'Upper bound')}
+              placeholder={k === 'lower' ? tr('下界', 'Min') : tr('上界', 'Max')}
               onChange={(e) => patch(d, {}, { [k]: readNumber(e.target.value) })}
             />
           )

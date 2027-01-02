@@ -12,9 +12,6 @@
   --bar: 4.25rem;
   scroll-padding-top: calc(var(--bar) + 1.25rem);
 }
-:root:lang(en) {
-  --font-sans: system-ui, -apple-system, sans-serif;
-}
 * {
   box-sizing: border-box;
 }
@@ -495,7 +492,7 @@ footer {
     border: 0;
   }
 }
-@media (width < 40rem) {
+@media (width < 41rem) {
   .brand span,
   kbd {
     display: none;

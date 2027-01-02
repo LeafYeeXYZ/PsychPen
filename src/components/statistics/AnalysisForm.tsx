@@ -259,8 +259,8 @@ export function BlockList({
                   aria-label={tr('{0} {1} 的变量', 'Variables for {0} {1}', noun, i + 1)}
                   placeholder={
                     factors
-                      ? tr('选择所属题目', 'Choose items for this factor')
-                      : tr('选择本步加入的变量', 'Add predictors for this step')
+                      ? tr('选择所属题目', 'Select factor items')
+                      : tr('选择本步加入的变量', 'Predictors for this step')
                   }
                 />
               </Field>

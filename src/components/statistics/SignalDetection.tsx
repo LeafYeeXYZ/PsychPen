@@ -17,7 +17,7 @@ export function SignalDetection() {
         multiple
         optional
         label={tr('分组变量', 'Group by')}
-        placeholder={tr('可按被试、条件分组', 'Optional participant or condition columns')}
+        placeholder={tr('可按被试、条件分组', 'Participant or condition')}
       />
       <Counts />
       <Choice

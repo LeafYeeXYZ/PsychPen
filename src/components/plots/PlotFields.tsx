@@ -100,14 +100,14 @@ function Range() {
           <NumberInput
             className="w-full!"
             aria-label={tr('Y 轴最小值', 'Y-axis minimum')}
-            placeholder={tr('最小值 · 自动', 'Minimum · auto')}
+            placeholder={tr('最小值 · 自动', 'Min · auto')}
           />
         </Field>
         <Field compact name="maxY">
           <NumberInput
             className="w-full!"
             aria-label={tr('Y 轴最大值', 'Y-axis maximum')}
-            placeholder={tr('最大值 · 自动', 'Maximum · auto')}
+            placeholder={tr('最大值 · 自动', 'Max · auto')}
           />
         </Field>
       </div>
@@ -129,7 +129,7 @@ function Tags({ name = 'labels', label, hint }: { name?: string; label: string; 
       <Select
         aria-label={label}
         mode="tags"
-        placeholder={tr('可选，每项按回车确认', 'Optional, press Enter for each')}
+        placeholder={tr('可选，每项按回车确认', 'Press Enter per item')}
       />
     </Field>
   )

@@ -149,7 +149,7 @@ export function Clustering() {
           kind="numeric"
           mode="multiple"
           allowClear
-          placeholder={tr('选择至少两个数值变量', 'Select at least two numeric variables')}
+          placeholder={tr('选择至少两个数值变量', 'Select 2+ numeric columns')}
         />
       </Field>
       <Field name="scale" label={tr('变量量尺', 'Scale')}>

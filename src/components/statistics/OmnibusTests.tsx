@@ -69,7 +69,7 @@ function RepeatedEvent() {
         emptyText={
           levels.size > 2
             ? tr('请核对二分类编码', 'Check binary coding')
-            : tr('请先选择有完整记录的测量列', 'Select measurements with complete cases')
+            : tr('请先选择有完整记录的测量列', 'Select measurements first')
         }
       />
     </Field>
@@ -139,7 +139,7 @@ export function TwoSampleKS() {
         name="alternative"
         label={tr('检验方向', 'Alternative')}
         options={{
-          'two.sided': tr('双侧（分布不同）', 'Two-sided (different distributions)'),
+          'two.sided': tr('双侧（分布不同）', 'Two-sided (CDFs differ)'),
           greater: tr('A 组累积概率更高（取值偏小）', 'Higher CDF in A (lower values)'),
           less: tr('A 组累积概率更低（取值偏大）', 'Lower CDF in A (higher values)'),
         }}

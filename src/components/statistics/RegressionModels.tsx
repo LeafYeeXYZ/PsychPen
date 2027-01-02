@@ -57,7 +57,7 @@ export function ModeratorFields() {
           clearOnUnmount
         >
           <Input
-            placeholder={tr('用逗号分隔，如 1, 3, 5', 'Separate with commas, e.g. 1, 3, 5')}
+            placeholder={tr('用逗号分隔，如 1, 3, 5', 'Use commas, e.g. 1, 3, 5')}
             allowClear
           />
         </Field>

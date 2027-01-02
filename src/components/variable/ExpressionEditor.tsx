@@ -188,7 +188,7 @@ function ExpressionEditor({ compute }: { compute: boolean }) {
               id="variable-picker"
               className="w-full"
               disabled={disabled}
-              placeholder={tr('搜索变量，插入到光标处', 'Search and insert at the cursor')}
+              placeholder={tr('搜索变量，插入到光标处', 'Find variable to insert')}
               value={null}
               searchable
               onChange={insert}

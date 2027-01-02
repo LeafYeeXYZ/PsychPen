@@ -16,7 +16,7 @@ function RetainedComponents() {
         min={1}
         max={count || 256}
         className="w-full!"
-        placeholder={tr('默认保留所有非零成分', 'All nonzero components by default')}
+        placeholder={tr('默认保留所有非零成分', 'All nonzero by default')}
       />
     </Field>
   )
@@ -24,7 +24,7 @@ function RetainedComponents() {
 
 export function PCA() {
   const tr = useText()
-  const prompt = tr('选择至少两个数值变量', 'Select at least two numeric variables')
+  const prompt = tr('选择至少两个数值变量', 'Select 2+ numeric columns')
   return (
     <AnalysisForm calculate={pcaReport} defaults={{ matrix: 'correlation' }}>
       <Field
@@ -55,7 +55,7 @@ export function PCA() {
 
 export function CCA() {
   const tr = useText()
-  const prompt = tr('选择一个或多个数值变量', 'Select one or more numeric variables')
+  const prompt = tr('选择一个或多个数值变量', 'Select numeric variables')
   return (
     <AnalysisForm calculate={ccaReport}>
       <VariableField

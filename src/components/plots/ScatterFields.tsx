@@ -39,7 +39,7 @@ function AxisFields({ kind }: { kind: PlotKind }) {
       {axes.map((axis) => {
         const axisName = tr('{0} 轴', '{0}-axis', axis.toUpperCase())
         const title = tr('{0}变量', '{0} variable', axisName)
-        const prompt = tr('请选择{0}变量', 'Select {0}', axisName)
+        const prompt = tr('请选择{0} 轴变量', 'Select {0}', axis.toUpperCase())
         return (
           <Field key={axis} label={tr('{0}及其标签', '{0} and label', title)}>
             <div className="field-row">
@@ -64,7 +64,7 @@ function AxisFields({ kind }: { kind: PlotKind }) {
                 <Input
                   aria-label={tr('{0}标签', '{0} label', axisName)}
                   className="w-max"
-                  placeholder={tr('标签默认为变量名', 'Variable name')}
+                  placeholder={tr('标签默认为变量名', 'Name')}
                 />
               </Field>
             </div>

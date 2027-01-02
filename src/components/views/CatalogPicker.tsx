@@ -207,13 +207,10 @@ export function CatalogPicker<T extends CatalogMethod>({
               }
               placeholder={
                 title === '统计'
-                  ? tr('搜索方法，如「中介」或 EFA', 'Search methods, e.g. mediation or EFA')
+                  ? tr('搜索方法，如「中介」或 EFA', 'Search, e.g. mediation')
                   : title === '变量'
-                    ? tr(
-                        '搜索操作，如「计分」或「反应时」',
-                        'Search operations, e.g. scoring or reaction time',
-                      )
-                    : tr('搜索图表，如「散点」或「热图」', 'Search plots, e.g. scatter or heatmap')
+                    ? tr('搜索操作，如「计分」或「反应时」', 'Search, e.g. scoring')
+                    : tr('搜索图表，如「散点」或「热图」', 'Search, e.g. scatter')
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}

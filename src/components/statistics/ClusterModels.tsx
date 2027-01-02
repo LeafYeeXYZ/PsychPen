@@ -19,7 +19,7 @@ function Method() {
       label={tr('估计方法', 'Estimator')}
       name="method"
       options={{
-        REML: tr('限制极大似然（REML）', 'Restricted maximum likelihood (REML)'),
+        REML: tr('限制极大似然（REML）', 'Restricted ML (REML)'),
         ML: tr('极大似然（ML）', 'Maximum likelihood (ML)'),
       }}
     />
@@ -227,7 +227,7 @@ export function Longitudinal() {
       <VariableField
         name="time"
         label={tr('测量时间', 'Time')}
-        placeholder={tr('选择数值时间列，如周次', 'Numeric time, e.g. week number')}
+        placeholder={tr('选择数值时间列，如周次', 'Numeric time, e.g. week')}
       />
       <Choice
         name="timeMode"
@@ -311,7 +311,7 @@ export function Profiles() {
         label={tr('剖面指标', 'Profile indicators')}
         multiple
         limit={30}
-        placeholder={tr('选择 2 至 30 个连续指标', 'Select 2–30 continuous indicators')}
+        placeholder={tr('选择 2 至 30 个连续指标', '2–30 continuous indicators')}
       />
       <Choice
         name="scale"

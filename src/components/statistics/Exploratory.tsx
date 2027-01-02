@@ -77,7 +77,7 @@ function FactorCounts() {
           options={options}
           allowClear
           placeholder={tr('由平行分析建议', 'Use parallel analysis')}
-          emptyText={tr('请先选择至少三个题目', 'Select at least three items first')}
+          emptyText={tr('请先选择至少三个题目', 'Select 3+ items first')}
         />
       </Field>
       <Field name="compare" label={tr('同时比较其他因子数', 'Compare other factor counts')}>
@@ -86,7 +86,7 @@ function FactorCounts() {
           mode="multiple"
           allowClear
           placeholder={tr('可选', 'Optional')}
-          emptyText={tr('请先选择至少三个题目', 'Select at least three items first')}
+          emptyText={tr('请先选择至少三个题目', 'Select 3+ items first')}
         />
       </Field>
       <Field name="retention" label={tr('其他因子数建议', 'Additional retention criteria')}>
@@ -258,7 +258,7 @@ export function EFA() {
         label={tr('题目变量', 'Items')}
         name="variables"
         multiple
-        placeholder={tr('选择同一量表的题目', 'Select items from the same scale')}
+        placeholder={tr('选择同一量表的题目', 'Items from one scale')}
       />
       <ItemTypes />
       <FactorCounts />

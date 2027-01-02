@@ -42,7 +42,7 @@ export function SampleFields({
               >
                 <VariableSelect
                   aria-label={tr('X 轴分组变量', 'X-axis grouping variable')}
-                  placeholder={tr('请选择分组变量', 'Select group')}
+                  placeholder={tr('请选择分组变量', 'Group')}
                   kind="group"
                 />
               </Field>
@@ -50,7 +50,7 @@ export function SampleFields({
                 <Input
                   aria-label={tr('X 轴标签', 'X-axis label')}
                   className="w-max"
-                  placeholder={tr('标签默认为变量名', 'Variable name')}
+                  placeholder={tr('标签默认为变量名', 'Name')}
                 />
               </Field>
             </div>
@@ -66,7 +66,7 @@ export function SampleFields({
               >
                 <VariableSelect
                   aria-label={tr('Y 轴数据变量', 'Y-axis variables')}
-                  placeholder={tr('请选择数据变量', 'Select variable')}
+                  placeholder={tr('请选择数据变量', 'Variable')}
                   kind="numeric"
                 />
               </Field>
@@ -74,7 +74,7 @@ export function SampleFields({
                 <Input
                   aria-label={tr('Y 轴标签', 'Y-axis label')}
                   className="w-max"
-                  placeholder={tr('标签默认为变量名', 'Variable name')}
+                  placeholder={tr('标签默认为变量名', 'Name')}
                 />
               </Field>
             </div>

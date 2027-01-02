@@ -258,7 +258,7 @@ export function ExtendedSemBuilder() {
           options={[
             {
               value: 'longitudinal',
-              label: tr('纵向测量等价性', 'Longitudinal measurement invariance'),
+              label: tr('纵向测量等价性', 'Longitudinal invariance'),
             },
             {
               value: 'secondOrderInvariance',

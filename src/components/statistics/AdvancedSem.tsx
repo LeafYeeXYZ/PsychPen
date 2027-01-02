@@ -108,12 +108,7 @@ function ModelEditor() {
           'For comparisons, keep the observed variables, estimator and mean structure identical. Fit one model with kind at a time.',
         )}
       >
-        <TextArea
-          rows={13}
-          spellCheck={false}
-          style={{ fontFamily: 'monospace' }}
-          placeholder={example(['x', 'y', 'z'], false)}
-        />
+        <TextArea rows={13} spellCheck={false} placeholder={example(['x', 'y', 'z'], false)} />
       </Field>
       <details className="mb-4">
         <summary className="cursor-pointer font-semibold">
@@ -181,7 +176,6 @@ function ModelEditor() {
           <TextArea
             rows={5}
             spellCheck={false}
-            style={{ fontFamily: 'monospace' }}
             placeholder={
               '{"variables":["x","y","z"],"covariance":[[1,0.5,0.4],[0.5,1,0.5],[0.4,0.5,1]],"n":200}'
             }

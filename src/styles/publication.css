@@ -251,4 +251,7 @@
   .book-bar button svg {
     display: none;
   }
+  .book-bar:lang(en) .action-button {
+    padding-inline: 0.25rem;
+  }
 }

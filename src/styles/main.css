@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import './fonts.css';
 @import './workspace.css';
 @import './assistant.css';
 @import './controls.css';
@@ -145,7 +144,7 @@
     z-index: 2;
   }
   .site-header:lang(en) {
-    grid-template-columns: 1fr minmax(0, 39rem) 1fr;
+    grid-template-columns: 1fr minmax(0, 41rem) 1fr;
   }
   .site-header[data-view='landing'] {
     grid-template-columns: minmax(0, 1fr);
@@ -221,10 +220,10 @@
     z-index: 2;
     outline-color: var(--accent);
   }
-  @container nav (width < 38rem) {
+  @container nav (width < 41rem) {
     .nav-bar-group:lang(en) > * {
       --compact-display: none;
-      --compact-width: var(--slot);
+      --compact-width: clamp(1.5rem, (100cqi - 9rem) / 7, 2.75rem);
       --compact-padding: 0;
     }
   }
@@ -295,6 +294,9 @@
     width: min(35rem, 100%);
     padding-block: 1.5rem 2.5rem;
   }
+  .landing-body:lang(en) {
+    width: min(38rem, 100%);
+  }
   .landing h1 {
     font-family: var(--font-mono);
     display: flex;
@@ -321,7 +323,7 @@
     text-wrap: balance;
   }
   .drop-zone {
-    width: min(35rem, 100%);
+    width: 100%;
     margin-top: clamp(1.25rem, 3.8dvh, 2.25rem);
     padding: clamp(1rem, 3dvh, 1.625rem) clamp(0.75rem, 3vw, 1.5rem);
     border: 2px dashed color-mix(in srgb, var(--line) 50%, var(--surface));
@@ -588,6 +590,9 @@
       min-height: 3rem;
       padding-inline: 0.75rem;
     }
+    .landing-actions:where(:lang(en)) > .paper-button {
+      padding-inline: 0.375rem;
+    }
     .landing-footer {
       gap: 1rem;
       font-size: 0.75rem;
@@ -607,6 +612,9 @@
     .landing-actions {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .landing-actions:where(:lang(en)) {
+      grid-template-columns: 1fr minmax(max-content, 1fr);
     }
     .landing-actions > .paper-button {
       padding-inline: 0.25rem;

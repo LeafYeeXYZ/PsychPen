@@ -116,6 +116,11 @@ table.three-line-table {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.method-trigger:lang(en) span {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.2;
+}
 .method-trigger kbd {
   display: none;
 }
@@ -347,6 +352,11 @@ table.three-line-table {
   height: 100%;
   display: grid;
   grid-template-columns: clamp(22rem, 31%, 26rem) minmax(0, 1fr);
+}
+@container workspace (width > 50rem) {
+  .component-main:lang(en) {
+    grid-template-columns: clamp(24rem, 31%, 26rem) minmax(0, 1fr);
+  }
 }
 .component-form,
 .component-result,

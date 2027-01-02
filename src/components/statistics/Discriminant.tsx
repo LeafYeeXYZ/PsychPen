@@ -12,7 +12,7 @@ import { AnalysisForm, Choice, Seed, VariableField } from './AnalysisForm'
 export function Discriminant() {
   const tr = useText()
   const columns = useData((s) => s.dataCols)
-  const prompt = tr('选择一个或多个连续预测变量', 'Select one or more continuous predictors')
+  const prompt = tr('选择一个或多个连续预测变量', 'Select predictors')
   return (
     <AnalysisForm<DiscriminantOptions>
       calculate={(rows, options, signal) => discriminantReport(rows, options, signal, columns)}
@@ -64,7 +64,7 @@ export function Discriminant() {
             integer
             min={2}
             max={20}
-            placeholder={tr('自动（最多 5 折）', 'Auto (up to 5)')}
+            placeholder={tr('自动（最多 5 折）', 'Auto (≤5)')}
           />
         </Field>
         <Seed />

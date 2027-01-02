@@ -75,7 +75,7 @@ function Transformations() {
         <Select
           mode="multiple"
           className="w-full"
-          placeholder={tr('留空则清除本页设置', 'Leave blank to clear these transformations')}
+          placeholder={tr('留空则清除本页设置', 'Leave blank to clear')}
           options={options}
         />
       </Field>

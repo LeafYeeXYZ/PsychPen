@@ -233,7 +233,7 @@ function Estimation() {
       >
         <Select
           options={[
-            { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust maximum likelihood') },
+            { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust ML') },
             { value: 'ML', label: tr('ML · 极大似然', 'ML · Maximum likelihood') },
             {
               value: 'WLSMV',

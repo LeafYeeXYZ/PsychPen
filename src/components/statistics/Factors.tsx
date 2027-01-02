@@ -205,7 +205,7 @@ function CfaSettings() {
             if (value === 'WLSMV') form.setFieldValue('missing', 'listwise')
           }}
           options={[
-            { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust maximum likelihood') },
+            { value: 'MLR', label: tr('MLR · 稳健极大似然', 'MLR · Robust ML') },
             { value: 'ML', label: tr('ML · 极大似然', 'ML · Maximum likelihood') },
             { value: 'WLSMV', label: tr('WLSMV · 有序题', 'WLSMV · Ordinal items') },
           ]}
@@ -228,7 +228,7 @@ function CfaSettings() {
         label={tr('多组测量等价性', 'Multigroup invariance')}
         optional
         kind="group"
-        placeholder={tr('选择分组变量（可选）', 'Select a grouping variable (optional)')}
+        placeholder={tr('选择分组变量（可选）', 'Grouping column (optional)')}
       />
       {group && (
         <Choice

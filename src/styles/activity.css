@@ -87,7 +87,6 @@
 }
 #start {
   height: 100dvh;
-  font-family: system-ui, sans-serif;
 }
 @media (prefers-reduced-motion: reduce) {
   .activity progress {

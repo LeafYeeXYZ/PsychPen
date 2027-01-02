@@ -87,7 +87,11 @@ export function TestInputs() {
   )
 }
 
-export function TestDirection({ directionClassName }: { directionClassName?: string }) {
+export function TestDirection({
+  directionClassName = '[&:lang(en)]:min-w-36!',
+}: {
+  directionClassName?: string
+}) {
   const tr = useText()
   return (
     <Field label={tr('检验方向和显著性水平', 'Alternative and significance level')}>

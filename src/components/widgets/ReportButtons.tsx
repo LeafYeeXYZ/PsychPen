@@ -15,17 +15,20 @@ export function ReportButtons({ item }: { item?: ReportItem }) {
   const report = useData((s) => s.report)
   const added = item && report.some((entry) => entry.id === item.id)
   const Icon = added ? Check : ListPlus
+  const addLabel = added ? tr('已加入', 'Added') : tr('加入报告', 'Add to report')
   return (
     <>
       {item && (
         <button
           type="button"
           className="action-button add-to-report"
+          aria-label={addLabel}
+          title={addLabel}
           disabled={added}
           onClick={() => useData.getState().setReport([...report, item])}
         >
           <Icon size={16} aria-hidden />
-          {added ? tr('已加入', 'Added') : tr('加入报告', 'Add to report')}
+          <span>{addLabel}</span>
         </button>
       )}
       <button

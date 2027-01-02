@@ -93,7 +93,7 @@ function Measures() {
                   <Select
                     mode="tags"
                     allowClear
-                    placeholder={tr('输入水平名，按回车添加', 'Enter a level and press Enter')}
+                    placeholder={tr('输入水平名，按回车添加', 'Type level, press Enter')}
                   />
                 </Field>
               </div>

@@ -84,8 +84,7 @@ export function figureSVG(figure: Figure) {
 
 type Face = { family: string; file: string; ranges: string }
 let index: Map<number, Face> | undefined
-// The landing page includes Maple Mono. Opening the workspace adds the CJK
-// subsets. Use the same local CSS rules for rendering and SVG embedding.
+// Use the same local CSS rules for rendering and SVG embedding.
 function* fontRules() {
   for (const sheet of document.styleSheets) {
     if (sheet.href && new URL(sheet.href).origin !== location.origin) continue
