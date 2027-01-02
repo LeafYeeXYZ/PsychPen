@@ -15,6 +15,7 @@ export {
 
 import { mean, std } from './core/base.ts'
 import { p2t, t2p } from './core/distribution/index.ts'
+import { squareUnit } from './core/moments.ts'
 import {
   LinearRegressionSequential,
   LinearRegressionStandard,
@@ -157,10 +158,15 @@ export function regionsOfSignificance(
   const x = model.coefficients[index + 1],
     interaction = model.coefficients[j + 1] * scale
   const critical = p2t(0.05, model.dfE) ** 2
-  const a = interaction ** 2 - critical * cov[j][j] * scale ** 2
-  const b = 2 * (x * interaction - critical * cov[index][j] * scale)
-  const c = x ** 2 - critical * cov[index][index]
-  if (!(model.SSe > 0) || !(scale > 0) || ![a, b, c].every(Number.isFinite)) return undefined
+  const terms = [
+    interaction ** 2 - critical * cov[j][j] * scale ** 2,
+    2 * (x * interaction - critical * cov[index][j] * scale),
+    x ** 2 - critical * cov[index][index],
+  ]
+  if (!(model.SSe > 0) || !(scale > 0) || !terms.every(Number.isFinite)) return undefined
+  // The discriminant scales with the fourth power of the outcome unit.
+  const unit = squareUnit([terms])
+  const [a, b, c] = terms.map((v) => v / unit)
   const roots: number[] = []
   if (a === 0) {
     if (b !== 0) roots.push(-c / b)

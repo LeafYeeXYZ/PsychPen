@@ -16,6 +16,7 @@ const rows = Array.from({ length: 36 }, (_, i) => {
 const x = rows.map((r) => r.x)
 const y = rows.map((r) => r.y)
 const controls = [rows.map((r) => r.z)]
+const contrast = (bit: number) => Array.from({ length: 64 }, (_, i) => (i & bit ? 1 : -1))
 
 describe('分块回归和调节（参考 R lm 嵌套比较与重定中心结果）', () => {
   it('同一步纳入两列时同时改变分子自由度与增量概率', () => {
@@ -53,6 +54,18 @@ describe('分块回归和调节（参考 R lm 嵌套比较与重定中心结果�
       expect(low).toBeLessThan(b)
       expect(high).toBeGreaterThan(b)
     })
+  })
+  it.each([1, 1e-90, 1e80])('因变量乘以 %d，Johnson–Neyman 区间不变', (unit) => {
+    const predictor = contrast(1)
+    const w = contrast(2)
+    const outcome = contrast(4).map((e, i) => unit * (predictor[i] * w[i] + 0.5 * e))
+    const { regions, slopes } = moderation(predictor, w, outcome, { points: [-1, 0, 1] })
+    // On this orthogonal design t(W)² = 240 W² / (1 + W²), with 60 residual df.
+    const critical = 2.00029782201426
+    const bound = critical / Math.sqrt(240 - critical ** 2)
+    expect(regions?.borders).toEqual([expect.closeTo(-bound, 13), expect.closeTo(bound, 13)])
+    expect(regions?.sections.map((v) => v.significant)).toEqual([true, false, true])
+    expect(slopes[1].p).toBeCloseTo(1, 14)
   })
   it('三分类调节可换参照组，简单斜率和联合检验不变', () => {
     const g = rows.map((r) => r.g)
