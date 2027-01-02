@@ -87,10 +87,10 @@ try {
       '--input-type=module',
       '-e',
       `
-    import { teaching, questionnaire, comparisons, spreadsheets, extended, scale, customFit, competing, interval, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
+    import { teaching, questionnaire, comparisons, spreadsheets, extended, scale, customFit, competing, interval, detection, foundations, exactTests, factorialModels, regression, sampleSize, figureStatistics } from './packageConsumer.mjs'
     for(const name of ${JSON.stringify(imports)}) await import(name)
     const results=regression([1,2,3,4,5],[1,3,2,5,4])
-    console.log(JSON.stringify({teaching,questionnaire,comparisons,sheets:await spreadsheets(),extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
+    console.log(JSON.stringify({teaching,questionnaire,comparisons,sheets:await spreadsheets(),extended, scale, custom: [customFit.defined[0].estimate, competing.comparisons[0].df],interval,detection,foundations,exactTests,results,sampleSize,anova:await factorialModels(),figures:figureStatistics([1,2,3,4,5],[1,3,2,5,4])}))
   `,
     ]),
   )
@@ -99,7 +99,7 @@ try {
   expected.forEach((target, i) =>
     assert(Number.isFinite(output.teaching[i]) && Math.abs(output.teaching[i] - target) < 1e-12),
   )
-  assert.deepEqual(output.questionnaire, [7, 4, 1, 1, [4], [1, 0, 0, null], 3, 'welchT'])
+  assert.deepEqual(output.questionnaire, [355, 7, 4, 1, 1, [4], [1, 0, 0, null], 3, 'welchT'])
   assert.deepEqual(output.comparisons, [2.5, 0.5, 3, 'williams', 4, 4, 4, 5, 5, 5])
   assert.deepEqual(output.sheets, [
     [{ id: '001', score: -2.5 }],
@@ -121,6 +121,8 @@ try {
   assert.deepEqual(output.custom, [1, 1])
   assert.equal(output.interval.ci[0], 16)
   assert(Math.abs(output.interval.ci[1] - 73.59714551109094) < 1e-12)
+  assert.equal(output.detection.hitRate, 0.7)
+  assert(Math.abs(output.detection.dPrime - 2.169254139659513) < 1e-12)
   assert.deepEqual(output.foundations, [3, -1, 0, 0.3, -1, 2, 1, 1, 4, 2.5, 2, 1, 1])
   for (const p of output.exactTests) assert(Math.abs(p - 0.125) < 1e-12)
   assert.deepEqual(output.anova, [

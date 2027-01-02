@@ -16,10 +16,18 @@ import {
   missingData,
   outliers,
   scaleScorer,
+  aggregateTrials,
+  type TrialResult,
   screenResponses,
   bootstrap,
   mean,
   type BootstrapResult,
+  independentPermutationTest,
+  pairedPermutationTest,
+  type PermutationOptions,
+  type PermutationResult,
+  signalDetection,
+  type SignalDetectionResult,
   twoProportionTest,
   kendall,
   extendedDescriptives,
@@ -100,6 +108,7 @@ import {
   writeSheet,
   type Sheet,
 } from 'psychpen/sheet'
+import { correlationPermutationTest, permutationDefaults } from 'psychpen/tests'
 import { openZip, createZip } from 'psychpen/zip'
 
 const distribution: ProbabilityDistribution = { kind: 'binomial', trials: 2, prob: 0.5 }
@@ -134,6 +143,12 @@ export const interval: BootstrapResult = bootstrap(
   bootstrapOptions,
 )
 
+export const detection: SignalDetectionResult = signalDetection({
+  hits: 7,
+  misses: 3,
+  falseAlarms: 0,
+  correctRejections: 10,
+})
 export const foundations = [
   pointBiserial([1, 2, 3], [0, 1, 1]).n,
   phiCorrelation([0, 1], [1, 0]).phi,
@@ -159,7 +174,15 @@ export const foundations = [
   twoSampleKS([1, 2], [3, 4]).statistic,
   extendedDescriptives([1, 2, 3]).iqr,
 ]
-export const exactTests = [binomialTest(0, 4).p, signTest([3, 4, 5, 6], 2).test?.p]
+const exact: PermutationOptions = { method: 'exact', seed: permutationDefaults.seed }
+const independent: PermutationResult = independentPermutationTest([8, 6, 8], [0, 5, 4, 8, 0], exact)
+export const exactTests = [
+  binomialTest(0, 4).p,
+  signTest([3, 4, 5, 6], 2).test?.p,
+  independent.p,
+  pairedPermutationTest([3, 4, 5, 6], [2, 2, 2, 2], exact).p,
+  correlationPermutationTest([1, 2, 3, 5], [0, 5, 6, 8], exact).p,
+]
 
 const pairedEffect: EffectSizeOptions = { kind: 'paired', difference: 2, sd: 4, n: 25 }
 const sample = [
@@ -435,7 +458,13 @@ const score = scaleScorer([
     dimensions: [{ name: 'part', items: ['b'], aggregate: 'mean', minimum: 1 }],
   },
 ])({ a: 3, b: 2 })[0]
+const trials: TrialResult = aggregateTrials({
+  subject: [1, 1, 1],
+  rt: [310, 330, 400],
+  outcome: ['correct', 'error', 'correct'],
+})
 export const questionnaire = [
+  trials.wide[0].cells[0]?.mean,
   score.score,
   score.dimensions[0].score,
   screenResponses([
