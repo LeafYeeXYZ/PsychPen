@@ -11,6 +11,7 @@
 | 检查正态性、方差齐性，比较均值、方差或分布                     | [假设检验](statistics/tests.md)                  |
 | 比较多个组或时点，检验交互作用，控制协变量或联合分析多个因变量 | [方差分析](statistics/anova.md)                  |
 | 估计相关，预测连续或分类结果，评估分类能力                     | [相关与回归分析](statistics/regression.md)       |
+| 降维、聚类、预测组别或分析两组变量间的关系                     | [多元统计](statistics/multivariate.md)           |
 | 分析班级内的学生或同一被试的多次测量                           | [多层与追踪分析](statistics/mixed.md)            |
 | 估计间接效应或检验效应随条件的变化                             | [中介与调节分析](statistics/mediation.md)        |
 | 评估题目质量、量表信度或评分者一致性                           | [信度与一致性分析](statistics/reliability.md)    |

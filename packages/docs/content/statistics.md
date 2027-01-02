@@ -11,6 +11,7 @@ Choose a category in **Statistics** or press `/` to search by method, abbreviati
 | Check normality or equal variances, compare means, variances or distributions                             | [Hypothesis tests](statistics/tests.md)                              |
 | Compare groups or occasions, test interactions, adjust for covariates or analyze several outcomes jointly | [Analysis of variance](statistics/anova.md)                          |
 | Estimate associations, predict continuous or categorical outcomes or assess discrimination                | [Correlation and regression](statistics/regression.md)               |
+| Reduce dimensions, cluster cases, predict group membership or relate two sets of variables                | [Multivariate analysis](statistics/multivariate.md)                  |
 | Analyze students within classes or repeated observations within participants                              | [Multilevel and longitudinal models](statistics/mixed.md)            |
 | Estimate indirect effects or test whether effects vary across conditions                                  | [Mediation and moderation](statistics/mediation.md)                  |
 | Assess item quality, scale reliability or agreement between raters                                        | [Reliability and agreement](statistics/reliability.md)               |

@@ -62,6 +62,7 @@ function navigation(lang) {
         ['statistics/tests', t('假设检验', 'Hypothesis tests')],
         ['statistics/anova', t('方差分析', 'Analysis of variance (ANOVA)')],
         ['statistics/regression', t('相关与回归分析', 'Correlation and regression')],
+        ['statistics/multivariate', t('多元统计', 'Multivariate analysis')],
         ['statistics/mixed', t('多层与追踪分析', 'Multilevel and longitudinal models')],
         ['statistics/mediation', t('中介与调节分析', 'Mediation and moderation')],
         ['statistics/reliability', t('信度与一致性分析', 'Reliability and agreement')],
