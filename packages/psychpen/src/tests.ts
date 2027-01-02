@@ -7,6 +7,14 @@
  */
 
 export {
+  independentPermutationTest,
+  pairedPermutationTest,
+  correlationPermutationTest,
+  permutationDefaults,
+  type PermutationOptions,
+  type PermutationResult,
+} from './permutation.ts'
+export {
   summaryAnalysis,
   type SummaryInput,
   type SummaryResult,
