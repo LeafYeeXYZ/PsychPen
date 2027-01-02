@@ -15,7 +15,7 @@ const scales = { nominal: '称名', ordinal: '等级', scale: '标度' }
 
 export type SheetJob =
   | { file: File; type: ImportFormat }
-  | { rows: Sheet['rows']; type: ExportFormat; filename: string }
+  | { rows: Sheet<true>['rows']; type: ExportFormat; filename: string; header?: string[] }
 
 function worker() {
   return new Worker(new URL('./sheet.worker.ts', import.meta.url), {
@@ -75,8 +75,9 @@ export async function encodeSheet(
   type: ExportFormat,
   filename: string,
   signal: AbortSignal,
+  columns?: Sheet['cols'],
 ) {
-  const job: SheetJob = { rows, type, filename }
+  const job: SheetJob = { rows, type, filename, header: columns?.map((col) => col.name) }
   return runWorker<Uint8Array<ArrayBuffer>>(worker, job, signal)
 }
 export async function downloadSheet(
@@ -84,8 +85,9 @@ export async function downloadSheet(
   type: ExportFormat,
   filename: string,
   signal: AbortSignal,
+  columns?: Sheet['cols'],
 ) {
-  const bytes = await encodeSheet(rows, type, filename, signal)
+  const bytes = await encodeSheet(rows, type, filename, signal, columns)
   signal.throwIfAborted()
   downloadFile(new Blob([bytes], { type: 'application/octet-stream' }), filename + '.' + type)
 }

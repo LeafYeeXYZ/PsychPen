@@ -113,7 +113,7 @@ export function prepareAction(fn: string, raw: unknown, signal: AbortSignal): Ac
       async run() {
         if (useData.getState().dataRows !== dataRows)
           throw new Error(tx('数据已变更，请重试', 'The data changed. Try again.'))
-        await downloadSheet(dataRows, file_type, name, signal)
+        await downloadSheet(dataRows, file_type, name, signal, dataCols)
       },
     }
   }

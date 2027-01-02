@@ -60,6 +60,7 @@ export function DataSummary() {
 export function DataActions() {
   const tr = useText()
   const dataRows = useData((s) => s.dataRows)
+  const dataCols = useData((s) => s.dataCols)
   const setData = useData((s) => s.setData)
   const reportDirty = useData((s) => s.reportDirty)
   const { disabled, setDisabled } = useStates()
@@ -88,7 +89,13 @@ export function DataActions() {
     setDisabled(true)
     setTask('save')
     try {
-      await downloadSheet(dataRows, format, filename.trim() || 'psychpen', controller.signal)
+      await downloadSheet(
+        dataRows,
+        format,
+        filename.trim() || 'psychpen',
+        controller.signal,
+        dataCols,
+      )
       setDialog(undefined)
       setFilename('')
       notify.success(tr('导出完成', 'Export complete'))
