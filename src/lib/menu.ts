@@ -38,6 +38,7 @@ const pages = {
   统计量与P值相互转换: 'Distributions and p-values',
   中心极限定理: 'Central limit theorem',
   置信区间覆盖率: 'Confidence interval coverage',
+  假设检验与检验力: 'Hypothesis testing and power',
   问卷研究: 'Questionnaire research',
   描述与频数: 'Descriptives',
   'Z 与方差检验': 'Z and variance tests',

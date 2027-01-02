@@ -47,6 +47,7 @@ export const Funcs = {
   CONVERT_STATISTIC: 'convert_statistic',
   DISTRIBUTION_PROBABILITY: 'distribution_probability',
   SAMPLING_SIMULATION: 'sampling_simulation',
+  HYPOTHESIS: 'hypothesis_demo',
   SHOW_DISTRIBUTION: 'show_distribution',
   DESCRIPTION: 'descriptive_statistics',
   FREQUENCY: 'frequency_goodness_of_fit',

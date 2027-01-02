@@ -59,6 +59,14 @@ export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, () => stri
       ),
   ],
   [
+    TOOLS_VIEW_SUB_PAGES_LABELS.HYPOTHESIS,
+    () =>
+      tx(
+        '选择 t 检验设计，调整效应量、样本量、显著性水平和尾部方向，对照拒绝域与观测 p 值。',
+        'Choose a t-test design, effect size, sample size, significance level and tails. Compare the rejection region with the observed p-value.',
+      ),
+  ],
+  [
     TOOLS_VIEW_SUB_PAGES_LABELS.NORMAL_DISTRIBUTION,
     () =>
       tx(

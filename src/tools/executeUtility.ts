@@ -4,12 +4,19 @@ import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { setConversion, showDemo, useUtility } from '../hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../lib/calculates/distributionDemo'
+import { showHypothesis } from '../lib/calculates/hypothesis'
 import { eventText } from '../lib/calculates/probability'
 import { showSimulation } from '../lib/calculates/simulation'
 import { tx } from '../lib/locale'
 import { menuName } from '../lib/menu'
 import { Funcs } from './enum'
-import { convertStatistic, showDistribution, exploreDistribution, samplingTool } from './utilities'
+import {
+  convertStatistic,
+  showDistribution,
+  exploreDistribution,
+  samplingTool,
+  hypothesisTool,
+} from './utilities'
 
 function open(page: TOOLS_VIEW_SUB_PAGES_LABELS) {
   useNav.setState({ activeMainPage: '工具', activeToolsViewSubPage: page })
@@ -109,7 +116,8 @@ export function executeUtility(
     | typeof Funcs.CONVERT_STATISTIC
     | typeof Funcs.SHOW_DISTRIBUTION
     | typeof Funcs.DISTRIBUTION_PROBABILITY
-    | typeof Funcs.SAMPLING_SIMULATION,
+    | typeof Funcs.SAMPLING_SIMULATION
+    | typeof Funcs.HYPOTHESIS,
   raw: unknown,
 ): string {
   switch (fn) {
@@ -119,6 +127,8 @@ export function executeUtility(
       return demonstrate(raw)
     case Funcs.SAMPLING_SIMULATION:
       return showSimulation(samplingTool.schema.parse(raw))
+    case Funcs.HYPOTHESIS:
+      return showHypothesis(hypothesisTool.schema.parse(raw))
     case Funcs.DISTRIBUTION_PROBABILITY: {
       const explorer = exploreDistribution.schema.parse(raw)
       const { distribution, query } = explorer

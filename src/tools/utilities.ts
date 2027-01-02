@@ -89,6 +89,22 @@ export const samplingTool = defineTool(
   }),
 )
 
+export const hypothesisTool = defineTool(
+  Funcs.HYPOTHESIS,
+  '假设检验与检验力',
+  '无需数据。按单样本、配对或等组独立样本 t 检验演示，number 是样本量、配对数或每组人数，effect 为 d，one 按右尾计算，observed 为有符号的 t 值。可选零假设或备择假设下抽样，samples 为追加次数，speed 为每半秒次数，running 控制播放，reset 重放。',
+  z.strictObject({
+    kind: z.enum(['one', 'paired', 'independent']).optional(),
+    number: z.int().min(2).max(1000000).optional(),
+    effect: z.number().min(0).max(100).optional(),
+    alpha: z.number().min(0.000001).max(0.999999).optional(),
+    alternative: z.enum(['one', 'two']).optional(),
+    observed: z.number().optional(),
+    source: z.enum(['null', 'alternative']).optional(),
+    ...playback,
+  }),
+)
+
 export const showDistribution = defineTool(
   Funcs.SHOW_DISTRIBUTION,
   '正态分布与 t 分布动态演示',
@@ -226,6 +242,7 @@ export const utilityTools = [
   convertStatistic,
   exploreDistribution,
   samplingTool,
+  hypothesisTool,
   showDistribution,
   powerTool,
   summaryTool,

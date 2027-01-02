@@ -25,6 +25,9 @@ const pages = {
   [TOOLS_VIEW_SUB_PAGES_LABELS.CONFIDENCE]: lazy(() =>
     import('../tools/Sampling').then((m) => ({ default: m.Confidence })),
   ),
+  [TOOLS_VIEW_SUB_PAGES_LABELS.HYPOTHESIS]: lazy(() =>
+    import('../tools/Hypothesis').then((m) => ({ default: m.Hypothesis })),
+  ),
   [TOOLS_VIEW_SUB_PAGES_LABELS.STATISTIC_TO_PVALUE]: lazy(() =>
     import('../tools/StatisticToPvalue.tsx').then((m) => ({ default: m.StatisticToPvalue })),
   ),

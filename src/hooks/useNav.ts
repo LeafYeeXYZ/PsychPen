@@ -81,6 +81,7 @@ export const TOOLS_VIEW_SUB_PAGES_LABELS = {
   T_DISTRIBUTION: 'T分布动态演示',
   CENTRAL_LIMIT: '中心极限定理',
   CONFIDENCE: '置信区间覆盖率',
+  HYPOTHESIS: '假设检验与检验力',
 } as const
 export type TOOLS_VIEW_SUB_PAGES_LABELS =
   (typeof TOOLS_VIEW_SUB_PAGES_LABELS)[keyof typeof TOOLS_VIEW_SUB_PAGES_LABELS]

@@ -1,5 +1,10 @@
+import { ChartSpline } from 'lucide-react'
+import { power } from 'psychpen/power'
+
 import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useText } from '../../hooks/useLanguage'
+import { useNav } from '../../hooks/useNav'
+import { showHypothesis } from '../../lib/calculates/hypothesis'
 import {
   powerReport,
   powerModes,
@@ -7,8 +12,9 @@ import {
   effectNames,
   type PowerOptions,
 } from '../../lib/calculates/power'
-import { Field, useWatch } from '../controls/Form'
+import { Field, useFormDisabled, useFormStore, useWatch } from '../controls/Form'
 import { NumberInput } from '../controls/Inputs'
+import { notify } from '../controls/notify'
 import { AnalysisForm, Choice, IntegerField } from '../statistics/AnalysisForm'
 
 function Decimal({
@@ -36,13 +42,67 @@ function Decimal({
           type: 'number',
           min,
           max,
-          message: tr('请填写有效数值', 'Enter a valid number.'),
+          message: tr('请输入 {0} 至 {1} 的数值', 'Enter a number from {0} to {1}.', min, max),
+        },
+        {
+          check: (value, read) => {
+            const alpha = read('alpha')
+            if (
+              name === 'target' &&
+              typeof alpha === 'number' &&
+              typeof value === 'number' &&
+              value <= alpha
+            )
+              return tr('目标检验力须大于 α', 'Target power must exceed α.')
+          },
         },
       ]}
       clearOnUnmount
     >
       <NumberInput className="w-full!" min={min} max={max} step={step} />
     </Field>
+  )
+}
+
+function Preview() {
+  const tr = useText()
+  const store = useFormStore()
+  const disabled = useFormDisabled()
+  async function open() {
+    const values: Partial<PowerOptions> | undefined = store.validate()
+    if (!values) {
+      queueMicrotask(() =>
+        document.querySelector<HTMLElement>('.workspace-form [aria-invalid="true"]')?.focus(),
+      )
+      return
+    }
+    const { kind, mode, alpha, alternative = 'two' } = values
+    if (
+      !(kind === 'independent' || kind === 'one' || kind === 'paired') ||
+      !mode ||
+      alpha === undefined
+    )
+      return
+    const before = store.snapshot()
+    const nav = useNav.getState()
+    try {
+      const { n, effect } = await power({ ...values, kind, mode, alpha })
+      if (store.snapshot() === before && useNav.getState() === nav)
+        showHypothesis({ kind, number: n, effect, alpha, alternative })
+    } catch (error) {
+      if (error instanceof Error) notify.error(error.message)
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="action-button mb-3"
+      disabled={disabled}
+      onClick={() => void open()}
+    >
+      <ChartSpline size={16} aria-hidden />
+      {tr('演示当前设计', 'Simulate this design')}
+    </button>
   )
 }
 function Fields() {
@@ -128,6 +188,7 @@ function Fields() {
           step={1}
         />
       )}
+      {(kind === 'independent' || kind === 'one' || kind === 'paired') && <Preview />}
     </>
   )
 }

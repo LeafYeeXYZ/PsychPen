@@ -131,6 +131,7 @@ export async function executeTool(
     }
     case Funcs.DISTRIBUTION_PROBABILITY:
     case Funcs.SAMPLING_SIMULATION:
+    case Funcs.HYPOTHESIS:
     case Funcs.CONVERT_STATISTIC:
     case Funcs.SHOW_DISTRIBUTION:
       return workspace(executeUtility(fn, raw), 'utility')
