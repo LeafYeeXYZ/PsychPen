@@ -1,6 +1,27 @@
 import { tx } from '../../locale.ts'
 import { inferT, sampleStats, type Alternative } from './inference.ts'
 
+// If every pair admits the same change within input and subtraction roundoff,
+// subtracting a nonzero null value can turn pure rounding noise into a large t.
+function changesVary(a: number[], b: number[], changes: number[]) {
+  let lower = -Infinity,
+    upper = Infinity
+  const u = Number.EPSILON / 2
+  for (let i = 0; i < changes.length; i++) {
+    const x = a[i],
+      y = b[i],
+      d = changes[i]
+    const radius =
+      Number.isSafeInteger(x) && Number.isSafeInteger(y) && Number.isSafeInteger(d)
+        ? 0
+        : u * Math.abs(x) + u * Math.abs(y) + u * Math.abs(d)
+    lower = Math.max(lower, d - radius)
+    upper = Math.min(upper, d + radius)
+    if (lower > upper) return true
+  }
+  return false
+}
+
 /**
  * Paired t-test on differences `a[i] − b[i]`.
  *
@@ -72,7 +93,7 @@ export class PeerSampleTTest {
     this.meanDiff = change.mean
     this.stdA = x.sd
     this.stdB = y.sd
-    this.stdDiff = change.sd
+    this.stdDiff = changesVary(a, b, diff) ? change.sd : 0
     this.sem = this.stdDiff / Math.sqrt(n)
     const result = inferT(
       this.meanDiff,

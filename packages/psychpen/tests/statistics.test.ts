@@ -156,6 +156,28 @@ describe('假设方向与边界样本', () => {
       expect(greater.ci[0]).toBeCloseTo(-less.ci[1], 10)
     }
   })
+  it('配对差值仅有舍入误差时，改变检验值、方向和单位都不能产生显著性', () => {
+    const pre = [4, ...Array.from({ length: 24 }, (_, i) => 1 + (i % 3))]
+    for (const unit of [1, 10, 2 ** -700, 2 ** 700]) {
+      const a = pre.map((v) => (v + 0.1) * unit)
+      const b = pre.map((v) => v * unit)
+      expect(() => new PeerSampleTTest(a, b, 'two.sided', 0.1 * unit)).toThrow()
+      expect(() => new PeerSampleTTest(b, a, 'less', -0.1 * unit)).toThrow()
+      expect(() => new PeerSampleTTest(a, b, 'greater', 0)).toThrow()
+    }
+  })
+  it('配对差值有可辨变异时保留极小量尺、整数平移和不同精度的观测', () => {
+    const base = 2 ** 52
+    const tiny = 2 ** -700
+    for (const result of [
+      new PeerSampleTTest([base, base + 1, base + 2], [base, base, base]),
+      new PeerSampleTTest([0, tiny, 2 * tiny], [0, 0, 0]),
+      new PeerSampleTTest([1e20, tiny, 2 * tiny], [1e20, 0, 0]),
+    ]) {
+      expect(result.t).toBeCloseTo(Math.sqrt(3), 13)
+      expect(result.cohenD).toBeCloseTo(1, 13)
+    }
+  })
   it.each([
     [x, 0.147163522342, 0.877225247739],
     [[1, 1, 1, 1, 1, 2, 3, 6], 0.33864882011084, 0.00740110030426],
