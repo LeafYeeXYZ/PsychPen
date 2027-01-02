@@ -199,8 +199,8 @@ export class Paper {
   line(a: Point, b: Point, width = 1.8, dash = '', stroke = ink) {
     this.path(pathOf([a, b]), width, stroke, 'none', dash)
   }
-  dot(pos: Point, index: number, r = 6) {
-    this.path(symbol(pos, r, index), 2, ink, index % 2 ? '#fff' : ink)
+  dot(pos: Point, index: number, r = 6, color = ink) {
+    this.path(symbol(pos, r, index), 2, color, index % 2 ? '#fff' : color)
   }
   dots(points: Point[], index: number, r: number, open = false, opacity = 0.7) {
     this.dotSeries(points.length, (i) => points[i], index, r, open, opacity)
@@ -217,13 +217,14 @@ export class Paper {
     open = false,
     opacity = 0.7,
     dense = count > 20_000,
+    color = ink,
   ) {
     r = coord(r)
     const seen = dense ? new Set<number>() : undefined
     const unit = Math.max(1, r * 0.6)
     let parts: string[] = []
     const emit = () => {
-      this.path(parts.join(''), open ? 1.4 : 0, ink, open ? 'none' : ink, '', opacity)
+      this.path(parts.join(''), open ? 1.4 : 0, color, open ? 'none' : color, '', opacity)
       parts = []
     }
     for (let i = 0; i < count; i++) {
@@ -271,7 +272,7 @@ export class Paper {
         if (kind === 'bar') this.rect(x + 13, y - 8, 35, 16, color ?? fills[index % fills.length])
         else {
           if (kind !== 'point') this.line([x, y], [x + 60, y], 2.5, dashes[index % dashes.length])
-          if (kind !== 'curve') this.dot([x + 30, y], index)
+          if (kind !== 'curve') this.dot([x + 30, y], index, 6, color)
         }
         labels.forEach((t, i) => this.text(x + 73, y + 7 + i * 26, t, 20, 'start'))
         x += w
@@ -409,16 +410,17 @@ type Axes = {
   ys: Scale
   categories?: string[]
   height?: number
+  square?: boolean
   topSpace?: number
   hideX?: boolean
 }
 export function axes(
   p: Paper,
-  { x, y, xs, ys, categories = [], height, topSpace = 0, hideX = false }: Axes,
+  { x, y, xs, ys, categories = [], height, square, topSpace = 0, hideX = false }: Axes,
 ) {
   const size = p.width < 630 ? 17 : 20
-  const h = height ?? Math.max(325, Math.min(535, p.width * 0.425))
-  const vertical = !!y && lengthOf(y, 21) <= h + 35
+  const defaultHeight = height ?? Math.max(325, Math.min(535, p.width * 0.425))
+  const vertical = !!y && lengthOf(y, 21) <= defaultHeight + 35
   const left =
     Math.max(...ys.ticks.map((t) => lengthOf(t.label, size)), 0) + 37 + (vertical ? 41 : 0)
   const right =
@@ -426,8 +428,9 @@ export function axes(
   const headings = y && !vertical ? lines(y, p.width - 68, 20) : []
   headings.forEach((label, i) => p.text(p.width / 2, p.top + 19 + i * 27, label, 20))
   const top = p.top + 24 + topSpace + headings.length * 27
-  const bottom = top + h
   const w = right - left
+  const h = square ? w : defaultHeight
+  const bottom = top + h
   if (w < 155)
     throw new Error(
       tx('请增加图宽或缩短坐标标签。', 'Increase the width or shorten the axis labels.'),

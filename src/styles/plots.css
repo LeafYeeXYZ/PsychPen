@@ -127,6 +127,12 @@
 .save-figure .action-button {
   margin-inline-start: -1px;
 }
+.report-figure [data-biplot] {
+  container-type: size;
+}
+.report-figure [data-biplot] .paper-figure > svg {
+  max-height: max(20rem, 100cqh);
+}
 .report-figure .save-figure {
   margin-block-start: 0.65rem;
 }

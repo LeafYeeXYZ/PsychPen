@@ -11,6 +11,15 @@ export interface ReportChart {
   x: string
   y: string
   categories?: string[]
+  companion?: ReportChart
+  vectors?: { name: string; x: number; y: number }[]
+  vectorLabel?: string
+  dendrogram?: {
+    merges: { left: number; right: number; height: number }[]
+    order: number[]
+    cases: number[]
+    clusters: number
+  }
   missingMap?: {
     counts: number[]
     rates: number[]
@@ -22,6 +31,7 @@ export interface ReportChart {
     name: string
     data: number[] | [number, number][]
     scatter?: boolean
+    cases?: number[]
     panel?: string
     intervals?: [number, number][]
   }[]

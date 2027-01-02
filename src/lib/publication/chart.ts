@@ -14,12 +14,13 @@ import {
 } from '../plots/paper'
 import type { PublicationChart } from './linked'
 import { missingFigure } from './missingFigure'
+import { biplot, clusterScatter, dendrogram, type CaseMark } from './multivariateFigure'
 
 /**
  * Render saved and current reports from their original plot coordinates.
  * 按原始绘图坐标渲染已保存的报告和当前报告。
  */
-export function reportFigure(chart: PublicationChart) {
+export function reportFigure(chart: PublicationChart, marks?: CaseMark[]) {
   if ('coefficients' in chart) {
     const paper = new Paper(chart.title, { digits: 3 })
     paper.notes.push(
@@ -38,6 +39,9 @@ export function reportFigure(chart: PublicationChart) {
     )
   }
   if (chart.missingMap) return missingFigure(chart, chart.missingMap)
+  if (chart.dendrogram) return dendrogram(chart, chart.dendrogram)
+  if (chart.vectors) return biplot(chart, chart.vectors)
+  if (chart.series[0]?.cases) return clusterScatter(chart, marks)
   const { categories, series, x, y, title } = chart
   const p = new Paper(title)
   const roc = series[0]?.name === 'ROC' && !categories

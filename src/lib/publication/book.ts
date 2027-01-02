@@ -82,10 +82,14 @@ export function sections(items: ReportItem[]): Section[] {
       continue
     }
     result.push(resultSection(item))
-    for (const chart of [item.chart, coefficientChart(item.tables)]) {
+    for (const [suffix, chart] of [
+      ['/chart', item.chart],
+      ['/companion', item.chart?.companion],
+      ['/coefficients', coefficientChart(item.tables)],
+    ] as const) {
       if (!chart) continue
       result.push({
-        key: sourceId + ('series' in chart ? '/chart' : '/coefficients'),
+        key: sourceId + suffix,
         sourceId,
         kind: 'chart',
         chart,
