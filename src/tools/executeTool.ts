@@ -132,10 +132,12 @@ export async function executeTool(
     case Funcs.SHOW_DISTRIBUTION:
       return workspace(executeUtility(fn, raw), 'utility')
   }
-  const toolReport =
+  const readingTool =
     (fn === Funcs.GET_USER_STAT_RESULT || fn === Funcs.EXPORT_RESULT) &&
-    useNav.getState().activeMainPage === '工具' &&
-    useAnalysisState.getState().report
+    useNav.getState().activeMainPage === '工具'
+  const toolReport = readingTool && useAnalysisState.getState().report
+  if (readingTool && !data && !toolReport)
+    throw new Error(tx('当前页面没有统计结果', 'No report on this page.'))
   if (!data && fn !== Funcs.OPEN_PUBLIC_DATASET && !toolReport)
     throw new Error(
       tx('请先导入数据或打开公开数据集', 'Import a file or open a public dataset first.'),

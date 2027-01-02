@@ -5,7 +5,11 @@ import { systemPrompt } from '../src/agent/prompt'
 import { reportLinks } from '../src/agent/sources'
 import { runTurn } from '../src/agent/turn'
 import { analysisEntry } from '../src/hooks/useAnalysis'
-import { showAnalysis, useAnalysisState } from '../src/hooks/useAnalysisState'
+import {
+  invalidateCalculation,
+  showAnalysis,
+  useAnalysisState,
+} from '../src/hooks/useAnalysisState'
 import { useData } from '../src/hooks/useData'
 import { useNav, STATISTICS_SUB_PAGES_LABELS } from '../src/hooks/useNav'
 import { usePlotRequest } from '../src/hooks/usePlotRequest'
@@ -175,6 +179,31 @@ describe('助手与软件集成', () => {
     useNav.getState().setMainPage('绘图')
     useNav.setState({ activeMainPage: '统计', activeStatisticsViewSubPage: '单样本T检验' })
     expect(useAnalysisState.getState().report).toBe('')
+  })
+  it('修改计算参数后，助手不能读回或导出旧结果，已经加入报告的快照保持不变', async () => {
+    const signal = new AbortController().signal
+    const input = { method: 'oneT', n: 25, mean: 2, sd: 4 }
+    const result = await executeTool(call(Funcs.SUMMARY, { input }), signal, vi.fn())
+    const { calculation } = useAnalysisState.getState()
+    if (!calculation) throw new Error('没有计算结果')
+    useData.getState().setReport([calculation])
+    const download = call(Funcs.EXPORT_RESULT, { target: 'report' })
+    await expect(
+      executeTool(download, signal, () => {
+        invalidateCalculation('汇总数据分析')
+        return Promise.resolve(true)
+      }),
+    ).rejects.toThrow('报告已变更')
+    expect(useAnalysisState.getState()).toMatchObject({
+      report: '',
+      tables: undefined,
+      calculation: undefined,
+    })
+    await expect(executeTool(call(Funcs.GET_USER_STAT_RESULT), signal, vi.fn())).rejects.toThrow(
+      '当前页面没有统计结果',
+    )
+    expect(useData.getState().report).toMatchObject([{ report: result.content }])
+    useData.getState().setReport([])
   })
   it('最近使用仅保留当前数据的五种不同方法，重复计算不自动加入报告', async () => {
     const m = STATISTICS_SUB_PAGES_LABELS

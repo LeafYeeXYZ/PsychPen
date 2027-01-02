@@ -40,6 +40,13 @@ function setCurrentResult(result?: AnalysisState) {
   })
 }
 
+export function invalidateCalculation(page: TOOLS_VIEW_SUB_PAGES_LABELS) {
+  const nav = useNav.getState()
+  if (nav.activeMainPage !== '工具' || nav.activeToolsViewSubPage !== page) return
+  const { calculation, notice } = useAnalysisState.getState()
+  if (calculation || typeof notice === 'string') setCurrentResult()
+}
+
 // Keep the completed result off the active workspace while plots or tools are open.
 let suspended: AnalysisState | undefined
 const unsubscribeNav = useNav.subscribe((next, prev) => {

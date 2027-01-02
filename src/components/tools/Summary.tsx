@@ -8,16 +8,29 @@ import { Checkbox } from '../controls/Inputs'
 import { AnalysisForm, Choice } from '../statistics/AnalysisForm'
 import { FieldAction } from '../widgets/FieldAction'
 import { SignificanceInput, TestDirection } from '../widgets/TestInputs'
-import { Numeric } from './Numeric'
+import { independentSD, Numeric, positiveSD } from './Numeric'
 
 function Sample({ group, known }: { group?: number | 'a' | 'b'; known?: boolean }) {
   const tr = useText()
+  const method = useWatch<SummaryOptions['method']>('method')
   const field = (key: string) => (group === undefined ? key : [group, key])
+  const check =
+    known || group === undefined || method === 'welchAnova'
+      ? positiveSD
+      : group === 'b'
+        ? independentSD(['a', 'sd'])
+        : undefined
   return (
     <div className="grid grid-cols-3 gap-2">
       <Numeric name={field('n')} label="n" integer min={known ? 1 : 2} />
       <Numeric name={field('mean')} label={tr('均值', 'Mean')} />
-      <Numeric name={field(known ? 'sigma' : 'sd')} label={known ? 'σ' : 'SD'} min={0} />
+      <Numeric
+        key={method}
+        name={field(known ? 'sigma' : 'sd')}
+        label={known ? 'σ' : 'SD'}
+        min={0}
+        check={check}
+      />
     </div>
   )
 }
@@ -68,17 +81,33 @@ function Paired() {
         label={tr('差值标准差的来源', 'Source of the SD of differences')}
         options={{
           difference: tr('直接输入', 'Enter directly'),
-          correlation: tr('由两次测量的标准差和相关系数推算', 'Calculate from both SDs and r'),
+          correlation: tr('由两次测量的 SD 和 r 推算', 'From both SDs and r'),
         }}
       />
       {pairedMode === 'correlation' ? (
         <div className="grid grid-cols-3 gap-2">
-          <Numeric name="sdA" label="SD (A)" min={0} />
-          <Numeric name="sdB" label="SD (B)" min={0} />
-          <Numeric name="r" label="Pearson r" min={-1} max={1} />
+          <Numeric name="sdA" label="SD (A)" min={0} check={positiveSD} />
+          <Numeric name="sdB" label="SD (B)" min={0} check={positiveSD} />
+          <Numeric
+            name="r"
+            label="Pearson r"
+            min={-1}
+            max={1}
+            check={(r, read) => {
+              if (read('n') === 2 && r !== 1 && r !== -1)
+                return tr('仅两对时，r 须为 ±1', 'With two pairs, r must equal ±1.')
+              if (r === 1 && read('sdA') !== undefined && read('sdA') === read('sdB'))
+                return tr('差值标准差须大于 0', 'SD of differences must be positive.')
+            }}
+          />
         </div>
       ) : (
-        <Numeric name="sdDiff" label={tr('差值标准差', 'SD of differences')} min={0} />
+        <Numeric
+          name="sdDiff"
+          label={tr('差值标准差', 'SD of differences')}
+          min={0}
+          check={positiveSD}
+        />
       )}
     </>
   )
@@ -136,9 +165,19 @@ function Fields() {
           {method === 'pearson' ? (
             <Numeric name="r" label="Pearson r" min={-1} max={1} />
           ) : method === 'proportion' ? (
-            <Numeric name="successes" label={tr('事件次数', 'Events')} min={0} integer />
+            <Numeric
+              name="successes"
+              label={tr('事件次数', 'Events')}
+              min={0}
+              integer
+              check={(events, read) => {
+                const n = read('n')
+                if (typeof n === 'number' && n >= 1 && typeof events === 'number' && events > n)
+                  return tr('事件次数不能超过样本量', 'Events cannot exceed sample size.')
+              }}
+            />
           ) : (
-            <Numeric name="sd" label={tr('样本标准差', 'Sample SD')} min={0} />
+            <Numeric name="sd" label={tr('样本标准差', 'Sample SD')} min={0} check={positiveSD} />
           )}
         </div>
       )}
@@ -152,7 +191,7 @@ function Fields() {
                 : tr('假设均值差 A − B', 'Null mean difference A − B')
             }
           />
-          <TestDirection />
+          <TestDirection directionClassName="min-w-34! [&:lang(en)]:min-w-39!" />
         </>
       ) : (
         method !== 'welchAnova' && (

@@ -13,7 +13,7 @@ import {
 import { Field, useWatch } from '../controls/Form'
 import { AnalysisForm, Choice } from '../statistics/AnalysisForm'
 import { SignificanceInput } from '../widgets/TestInputs'
-import { Numeric } from './Numeric'
+import { independentSD, Numeric, positiveSD } from './Numeric'
 
 function Groups({ convert = false }: { convert?: boolean }) {
   const tr = useText()
@@ -24,7 +24,7 @@ function Groups({ convert = false }: { convert?: boolean }) {
       {!convert && (
         <>
           <Numeric name="sdA" label="SD (A)" min={0} />
-          <Numeric name="sdB" label="SD (B)" min={0} />
+          <Numeric name="sdB" label="SD (B)" min={0} check={independentSD('sdA')} />
         </>
       )}
     </div>
@@ -40,10 +40,18 @@ function Conversion() {
     <>
       <Choice name="from" label={tr('已知效应量', 'Known effect size')} options={options} />
       <Numeric
+        key={from}
         name="value"
         label={tr('数值', 'Value')}
         min={from === 'r' ? -1 : from === 'd' ? undefined : 0}
         max={from === 'r' || from === 'eta2' ? 1 : undefined}
+        check={(value) => {
+          if (typeof value !== 'number') return
+          if (from === 'r' && Math.abs(value) >= 1)
+            return tr('换算 d 须满足 −1 < r < 1', 'Converting to d requires −1 < r < 1.')
+          if (from === 'eta2' && (value < 0 || value >= 1))
+            return tr('η² 须满足 0 ≤ η² < 1', 'Enter η² in [0, 1).')
+        }}
       />
       {independent && <Groups convert />}
       <p className="field-note">
@@ -95,6 +103,7 @@ function Fields() {
               name="sd"
               label={paired ? tr('差值标准差', 'SD of differences') : tr('样本标准差', 'Sample SD')}
               min={0}
+              check={positiveSD}
             />
           </div>
         </>
@@ -109,7 +118,23 @@ function Fields() {
         <>
           <div className="grid grid-cols-2 gap-x-2">
             <Numeric name="fStatistic" label={tr('F 值', 'F statistic')} min={0} />
-            <Numeric name="n" label={tr('总样本量', 'Total N')} min={3} integer />
+            <Numeric
+              name="n"
+              label={tr('总样本量', 'Total N')}
+              min={3}
+              integer
+              check={(n, read) => {
+                const df1 = Number(read('df1'))
+                const df2 = Number(read('df2'))
+                if (![df1, df2].every((df) => Number.isSafeInteger(df) && df > 0)) return
+                if (typeof n === 'number' && n < df1 + df2 + 1)
+                  return tr(
+                    '总样本量至少为 {0}，请核对自由度',
+                    'Check the degrees of freedom. N must be at least {0}.',
+                    df1 + df2 + 1,
+                  )
+              }}
+            />
             <Numeric name="df1" label={tr('分子自由度', 'Numerator df')} min={1} integer />
             <Numeric name="df2" label={tr('分母自由度', 'Denominator df')} min={1} integer />
           </div>
@@ -137,8 +162,7 @@ function PowerLink() {
   const tr = useText()
   const table = useAnalysisState((s) => s.tables?.[0])
   const values = useAnalysisState((s) => s.initialValues)
-  const draft = useWatch<Record<string, unknown>>([])
-  if (!table || Object.entries(values).some(([key, value]) => value !== draft?.[key])) return null
+  if (!table) return null
   function link(label: string, destination?: 'anova' | 'regression') {
     const input = powerFromEffects(values, table, destination)
     if (!input) return null

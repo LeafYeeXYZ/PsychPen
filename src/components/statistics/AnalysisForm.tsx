@@ -1,8 +1,10 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { use, type ReactNode } from 'react'
 
 import { useAnalysis, type Calculate } from '../../hooks/useAnalysis'
+import { invalidateCalculation } from '../../hooks/useAnalysisState'
 import { useText } from '../../hooks/useLanguage'
+import { WorkspaceNav } from '../../hooks/useNav'
 import { adjustmentLabels } from '../../lib/calculates/analysisOptions'
 import { Form, Field, FieldList, useWatch } from '../controls/Form'
 import { Input, NumberInput } from '../controls/Inputs'
@@ -24,12 +26,18 @@ export function AnalysisForm<T extends object>({
   note?: string
 }) {
   const { disabled, initialValues, onFinish, cancel } = useAnalysis<T>(calculate)
+  const nav = use(WorkspaceNav)
   return (
     <div className="component-main">
       <FormPanel>
         <Form<T>
           disabled={disabled}
           initialValues={{ ...defaults, ...initialValues }}
+          onValuesChange={
+            nav.activeMainPage === '工具'
+              ? () => invalidateCalculation(nav.activeToolsViewSubPage)
+              : undefined
+          }
           onFinish={onFinish}
         >
           {children}

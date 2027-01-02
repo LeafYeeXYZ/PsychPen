@@ -87,13 +87,14 @@ export function TestInputs() {
   )
 }
 
-export function TestDirection() {
+export function TestDirection({ directionClassName }: { directionClassName?: string }) {
   const tr = useText()
   return (
     <Field label={tr('检验方向和显著性水平', 'Alternative and significance level')}>
       <div className="field-row">
         <Field
           compact
+          className={directionClassName}
           name="alternative"
           rules={[{ required: true, message: tr('请选择检验方向', 'Choose the test direction') }]}
         >
