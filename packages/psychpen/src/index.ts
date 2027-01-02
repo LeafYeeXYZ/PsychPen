@@ -25,6 +25,13 @@ export {
   manova,
 } from './anova.ts'
 export {
+  demographicDifferences,
+  type DemographicOptions,
+  type DemographicPair,
+  type DemographicResult,
+  type DemographicTest,
+} from './demographics.ts'
+export {
   twoProportionTest,
   type TwoProportionOptions,
   type TwoProportionResult,

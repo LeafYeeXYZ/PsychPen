@@ -63,6 +63,11 @@
       "types": "./dist/correlation.d.ts",
       "default": "./dist/correlation.js"
     },
+    "./demographics": {
+      "psychpen-source": "./src/demographics.ts",
+      "types": "./dist/demographics.d.ts",
+      "default": "./dist/demographics.js"
+    },
     "./descriptive": {
       "psychpen-source": "./src/descriptive.ts",
       "types": "./dist/descriptive.d.ts",
