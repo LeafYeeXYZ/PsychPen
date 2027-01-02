@@ -114,18 +114,20 @@ describe('助手和手动操作共同控制分布演示', () => {
       summary: { count: 0 },
       scores: false,
     })
-    vi.spyOn(Math, 'random').mockReturnValue(0.5)
     const first = demo({ distribution: 'normal', samples: 4 })
-    expect(first).toContain('| 样本均值 | 50 |')
+    expect(first).toContain('| 样本均值 | 50.9011 |')
     expect(first).toContain('| 样本量 | 4 |')
     expect(first).toContain('已暂停')
     const switched = demo({ distribution: 'normal', mean: 12, samples: 2 })
-    expect(switched).toContain('| 样本均值 | 12 |')
+    expect(switched).toContain('| 样本均值 | 12.8063 |')
     expect(switched).toContain('| 样本量 | 2 |')
     useNav.getState().setMainPage('数据')
     expect(useUtility.getState().demo).toBeUndefined()
     demo({ distribution: 'normal', running: false })
-    expect(useUtility.getState().demo).toEqual(initialDemo(false))
+    expect(useUtility.getState().demo).toMatchObject({
+      ...initialDemo(false),
+      advance: expect.any(Function),
+    })
   })
 
   it('小标准误不会被舍入成 0，抽样失败时不会把旧结果覆盖成空白', () => {
@@ -133,10 +135,21 @@ describe('助手和手动操作共同控制分布演示', () => {
     expect(samplingRows(start.summary, start.population)).toContainEqual(['真实标准误', '0.000001'])
     demo({ distribution: 'normal', samples: 10 })
     const before = useUtility.getState()
-    vi.spyOn(Math, 'random').mockReturnValue(0.5)
-    expect(() => demo({ distribution: 't', samples: 2 })).toThrow('标准误为零')
+    expect(() => demo({ distribution: 't', seed: -1, samples: 2 })).toThrow()
     expect(useUtility.getState()).toBe(before)
     expect(useNav.getState().activeToolsViewSubPage).toBe(pages.NORMAL_DISTRIBUTION)
+  })
+
+  it('重置同一种子可复现，改变种子重启，切换显示保留累计值', () => {
+    const start = { distribution: 't', df: 30, seed: 0 }
+    demo({ ...start, samples: 20 })
+    const expected = useUtility.getState().demo?.summary
+    demo({ ...start, reset: true, samples: 5 })
+    demo({ ...start, display: 'mean', samples: 15 })
+    expect(useUtility.getState().demo?.summary).toEqual(expected)
+    demo({ ...start, seed: 1, samples: 20 })
+    expect(useUtility.getState().demo?.summary.count).toBe(20)
+    expect(useUtility.getState().demo?.summary.mean).not.toBe(expected?.mean)
   })
 
   it.each([

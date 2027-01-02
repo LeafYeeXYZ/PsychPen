@@ -19,20 +19,26 @@ export const convertStatistic = defineTool(
   }),
 )
 
+const location = z.number().min(-100000).max(100000)
+const scale = z.number().min(0.0001).max(100000)
+const playback = {
+  seed: z.int().min(0).max(2147483647).optional(),
+  samples: z.int().min(1).max(1000).optional(),
+  speed: z.int().min(1).max(100).optional(),
+  running: z.boolean().optional(),
+  reset: z.boolean().optional(),
+}
 export const showDistribution = defineTool(
   Funcs.SHOW_DISTRIBUTION,
   '正态分布与 t 分布动态演示',
-  '新演示默认播放。默认均值 0、标准差 2，仅 t 演示可设 df（默认 30）及 display（t 值或样本均值）。samples 立即追加抽样并暂停，running 控制播放，speed 为每半秒抽样次数。reset 或改变总体参数会清空旧样本。',
+  '新演示默认播放。默认均值 0、标准差 2，仅 t 演示可设 df（默认 30）及 display（t 值或样本均值）。samples 立即追加抽样并暂停，running 控制播放，speed 为每半秒抽样次数。reset 或改变种子、总体参数会清空旧样本。',
   z.strictObject({
     distribution: z.enum(['normal', 't']),
-    mean: z.number().optional(),
-    std: z.number().min(0.0001).optional(),
+    mean: location.optional(),
+    std: scale.optional(),
     df: z.number().int().min(1).max(10000).optional(),
     display: z.enum(['t', 'mean']).optional(),
-    samples: z.number().int().min(1).max(1000).optional(),
-    speed: z.number().int().min(1).max(100).optional(),
-    running: z.boolean().optional(),
-    reset: z.boolean().optional(),
+    ...playback,
   }),
 )
 

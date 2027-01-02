@@ -80,5 +80,7 @@ const names = new Map(Object.entries(pages))
 for (const [key, item] of Object.entries(catalog)) names.set(key, item.title)
 
 export function menuName(label: string, language = getLanguage()) {
-  return language === 'en' ? (names.get(label) ?? label) : label
+  if (language === 'en') return names.get(label) ?? label
+  if (label === 'T分布动态演示') return 't 分布动态演示'
+  return label
 }

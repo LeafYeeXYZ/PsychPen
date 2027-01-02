@@ -333,7 +333,6 @@ table.three-line-table {
 }
 .component-form,
 .component-result,
-.distribution,
 .conversion-panel {
   min-height: 0;
   min-width: 0;
@@ -397,14 +396,13 @@ table.three-line-table {
 .distribution {
   display: flex;
   flex-direction: column;
-  height: 100%;
   gap: 1rem;
 }
 .distribution-content {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  min-height: 19rem;
-  flex: 1;
+  min-height: clamp(20rem, 50dvh, 40rem);
+  column-gap: 1rem;
 }
 .distribution-chart {
   display: grid;
@@ -433,7 +431,6 @@ table.three-line-table {
     overflow: visible;
   }
   .component-result,
-  .distribution,
   .conversion-panel {
     padding: 1rem;
   }
@@ -444,9 +441,6 @@ table.three-line-table {
     height: auto;
     align-items: stretch;
   }
-  .distribution {
-    height: auto;
-  }
   .distribution-content {
     grid-template-columns: 100%;
     gap: 1rem;
@@ -455,7 +449,8 @@ table.three-line-table {
     margin: auto;
   }
   .distribution-chart {
-    height: 18rem;
+    min-height: 17rem;
+    grid-row: 1;
   }
 }
 @media (23.5rem <= width < 26.5rem) {
@@ -613,26 +608,17 @@ table.three-line-table {
 .sampling-note {
   font-size: 0.875rem;
 }
-.distribution-controls label[for],
-.sampling-actions > div {
+.distribution-controls label[for] {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
 }
+.distribution-controls .radio-control {
+  max-width: 19rem;
+}
 .distribution-controls .text-control {
-  width: 5.4rem;
-}
-.sampling-actions {
-  border-top: 1px solid var(--rule);
-  padding-top: 1rem;
-  gap: 1rem 2rem;
-}
-.sampling-actions > div {
-  flex-wrap: wrap;
-}
-.sampling-actions .action-button {
-  padding-inline: 0.6rem;
+  width: 6.25rem;
 }
 .sampling-summary {
   align-self: center;
@@ -648,20 +634,38 @@ table.three-line-table {
   text-align: right;
   min-width: 6.75rem;
 }
-.sampling-summary p,
 .sampling-note {
   color: var(--muted);
   line-height: 1.85;
   text-align: center;
 }
-.sampling-summary strong {
-  color: var(--accent);
-  font-size: 1rem;
-}
 .distribution-chart {
   position: relative;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+}
+@media screen {
+  .distribution-chart .paper-figure {
+    @variant dark {
+      &,
+      & > svg {
+        background: var(--surface);
+      }
+      rect {
+        fill: var(--surface);
+      }
+      text {
+        fill: var(--line);
+      }
+      path[fill='none'] {
+        stroke: var(--line);
+      }
+      path:not([fill='none']) {
+        fill: var(--accent);
+        stroke: var(--surface);
+      }
+    }
+  }
 }
 .distribution-chart p {
   position: absolute;
@@ -680,15 +684,11 @@ table.three-line-table {
     flex: 1 1 auto;
     justify-content: space-between;
   }
-  .sampling-actions > div {
-    gap: 0.35rem;
+  .distribution-controls .radio-control {
+    max-width: none;
   }
-  .sampling-actions > div > span {
-    width: 100%;
-    text-align: center;
-  }
-  .sampling-actions label[for] {
-    flex: 0 1 auto;
+  .sampling-summary table.three-line-table tbody td {
+    padding-inline: 0.5rem;
   }
 }
 

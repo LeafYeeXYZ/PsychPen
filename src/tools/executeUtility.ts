@@ -1,5 +1,5 @@
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
-import { setConversion, useUtility } from '../hooks/useUtility'
+import { setConversion, showDemo, useUtility } from '../hooks/useUtility'
 import { conversionField, conversionResult, distributions } from '../lib/calculates/conversion'
 import { initialDemo, samplingRows, updateDemo } from '../lib/calculates/distributionDemo'
 import { tx } from '../lib/locale'
@@ -78,7 +78,7 @@ function demonstrate(raw: unknown) {
       changes.running ?? (changes.samples || changes.reset ? false : samePage ? undefined : true),
   })
   open(page)
-  useUtility.setState({ demo })
+  showDemo({ demo })
   const label = student
     ? demo.scores
       ? tx('t 值', 't statistic')
@@ -89,13 +89,14 @@ function demonstrate(raw: unknown) {
     ([key, value]) => `| ${key} | ${value} |`,
   )
   return tx(
-    '{0}（{1}），{2}，每半秒 {3} 次。\n\n| 统计量 | 数值 |\n| --- | ---: |\n{4}',
-    '{0} ({1}), {2}, {3} draws per half second\n\n| Statistic | Value |\n| --- | ---: |\n{4}',
+    '{0}（{1}），{2}，每半秒 {3} 次，种子 {5}。\n\n| 统计量 | 数值 |\n| --- | ---: |\n{4}',
+    '{0} ({1}), {2}, {3} draws per half second, seed {5}\n\n| Statistic | Value |\n| --- | ---: |\n{4}',
     menuName(page),
     label,
     status,
     demo.speed,
     rows.join('\n'),
+    demo.seed,
   )
 }
 

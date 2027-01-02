@@ -46,7 +46,7 @@ export const nav_to_tools_view_desc: Map<TOOLS_VIEW_SUB_PAGES_LABELS, () => stri
     TOOLS_VIEW_SUB_PAGES_LABELS.NORMAL_DISTRIBUTION,
     () =>
       tx(
-        '设置总体均值和标准差，点击「手动抽样」下的次数，或设定每半秒的抽样次数后点击「开始」。可随时「暂停」查看直方图。修改总体参数或点击「清空数据」会清除本次抽样记录。',
+        '设置总体均值和标准差，单次或连续抽样。修改总体参数或种子会清空样本。',
         'Set the mean and SD. Draw a batch or set a speed and start sampling. Pause to review the histogram. Changing parameters resets the sample.',
       ),
   ],

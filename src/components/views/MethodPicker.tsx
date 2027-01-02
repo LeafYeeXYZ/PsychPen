@@ -90,7 +90,7 @@ function Picker<T extends string>({
   }
 
   return (
-    <div className="method-picker">
+    <div className="method-picker" data-wide={title === '工具' && lang === 'en'}>
       <button
         type="button"
         role="combobox"

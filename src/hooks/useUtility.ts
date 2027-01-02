@@ -7,6 +7,7 @@ import { useNav } from './useNav'
 interface UtilityState {
   inputs: Partial<Record<string, ConversionInput>>
   target?: { field: string }
+  revision?: number
   demo?: Demo
 }
 
@@ -28,4 +29,9 @@ export function setConversion(field: string, input: ConversionInput, reveal = fa
     inputs: { ...state.inputs, [field]: input },
     target: reveal ? { field } : undefined,
   }))
+}
+
+// A new request replaces any incomplete local inputs, even on the same page.
+export function showDemo(next: Pick<UtilityState, 'demo'>) {
+  useUtility.setState((state) => ({ ...next, revision: (state.revision ?? 0) + 1 }))
 }
