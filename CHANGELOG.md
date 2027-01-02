@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.39.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.38.0...v3.39.0) - 2027-01-02
+
+### Added
+
+- Run principal component analysis from a correlation or covariance matrix. Review explained variance and loadings alongside a scree plot and biplot.
+- Compare K-means solutions with an elbow plot and silhouette widths, or adjust the cluster count on a hierarchical dendrogram. Select a point or enter a row number to check its cluster.
+- Compare training and cross-validation accuracy for linear and quadratic discriminant analysis. Saved classifications and probabilities come from models fitted without the case being predicted.
+- Analyze associations between two sets of variables with canonical correlations, sequential tests, loadings and redundancy indices.
+- Save scores, cluster assignments and predictions as new variables. Excluded rows stay blank. Changing the filter later leaves saved values unchanged.
+
+### Changed
+
+- Statistics opens on descriptive statistics. The menu puts common research analyses first. Find the combined descriptive and correlation table under Descriptives & correlations, demographic comparisons under Group comparisons & t-tests, and response checks under Screening & assumptions.
+
 ## [3.38.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.37.0...v3.38.0) - 2027-01-02
 
 ### Added
