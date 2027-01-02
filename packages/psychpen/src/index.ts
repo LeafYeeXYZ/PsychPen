@@ -120,6 +120,13 @@ export {
   type LittleMcarResult,
 } from './missingData.ts'
 export { linearMixedModel, type MixedOptions } from './mixed.ts'
+export {
+  outliers,
+  type OutlierMethod,
+  type OutlierOptions,
+  type OutlierScores,
+  type OutlierResult,
+} from './outliers.ts'
 export { power, type PowerOptions } from './power.ts'
 export { latentProfiles, type ProfileOptions } from './profiles.ts'
 export {

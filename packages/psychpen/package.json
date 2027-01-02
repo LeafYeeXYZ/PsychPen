@@ -108,6 +108,11 @@
       "types": "./dist/mixed.d.ts",
       "default": "./dist/mixed.js"
     },
+    "./outliers": {
+      "psychpen-source": "./src/outliers.ts",
+      "types": "./dist/outliers.d.ts",
+      "default": "./dist/outliers.js"
+    },
     "./power": {
       "psychpen-source": "./src/power.ts",
       "types": "./dist/power.d.ts",
