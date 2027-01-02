@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.38.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.37.0...v3.38.0) - 2027-01-02
+
+### Added
+
+- Merge tables by ID or append rows from multiple files. Preview unmatched IDs, duplicate keys and column conflicts before applying changes. The combined table becomes the new source for restoring data. Saved reports and existing scores stay unchanged.
+- Summarize trials by participant, condition and block. Review exclusions, compute condition differences and use long or wide summaries for analysis. Reaction time exclusions do not change accuracy, error or omission rates.
+- Estimate sensitivity, response criterion and likelihood ratio from individual trials or counts. Choose how to handle extreme rates while retaining the observed hit, miss, false alarm and correct rejection rates.
+- Run exact or seeded permutation tests for independent and paired means and Pearson correlations. Existing analyses keep their original tests unless a permutation method is selected.
+
+### Changed
+
+- Data actions now share one menu. Variable operations are grouped and searchable in both languages. Batch changes show the affected columns and settings before confirmation.
+- The assistant can preview trial summaries and prepare data operations. Applying a summary or combining files requires confirmation in the workspace.
+
 ## [3.37.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.36.0...v3.37.0) - 2027-01-02
 
 ### Added
