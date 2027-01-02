@@ -86,6 +86,7 @@ export const Funcs = {
   CLEAR_SUB_VAR: 'clear_sub_var',
   DUMMY_CODE: 'dummy_code',
   RANDOMIZE_ROWS: 'randomize_rows',
+  PREVIEW_EXPERIMENT: 'preview_experiment',
   APPLY_FILTER: 'apply_filter',
   DEFINE_MISSING_VALUE: 'define_missing_value',
   CLEAR_MISSING_VALUE: 'clear_missing_value',

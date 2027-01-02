@@ -8,6 +8,7 @@ import {
   type Analysis,
 } from '../hooks/useAnalysisState'
 import { useData } from '../hooks/useData'
+import { requestExperiment } from '../hooks/useExperimentRequest'
 import { TOOLS_VIEW_SUB_PAGES_LABELS, useNav } from '../hooks/useNav'
 import { useStates } from '../hooks/useStates'
 import { tx } from '../lib/locale'
@@ -19,7 +20,7 @@ import { Funcs } from './enum'
 import { executeUtility } from './executeUtility'
 import { get_user_stat_result } from './funcs/data/get_user_stat_result'
 import { getCurrentPlot } from './funcs/data/workspace'
-import { nav_to_data_view } from './funcs/nav/nav_to_data_view'
+import { combineInstructions, nav_to_data_view } from './funcs/nav/nav_to_data_view'
 import { nav_to_plots_view, nav_to_plots_view_desc } from './funcs/nav/nav_to_plots_view'
 import {
   nav_to_statistics_view,
@@ -28,6 +29,7 @@ import {
 import { nav_to_tools_view, nav_to_tools_view_desc } from './funcs/nav/nav_to_tools_view'
 import { nav_to_variable_view, nav_to_variable_view_desc } from './funcs/nav/nav_to_variable_view'
 import { analysisTools } from './funcs/statistics'
+import { experimentTool } from './funcs/variable/experiment'
 import { variableInfo, variablePage } from './funcs/variable/info'
 import { currentPlot } from './plots/current'
 import { executePlot } from './plots/execute'
@@ -45,7 +47,7 @@ export interface Preview {
 export type Confirm = (preview: Preview, signal: AbortSignal) => Promise<boolean>
 export interface ToolDisplay {
   label: string
-  kind: 'report' | 'utility' | 'workspace' | 'action' | 'declined' | 'error' | 'skipped'
+  kind: 'report' | 'utility' | 'workspace' | 'manual' | 'action' | 'declined' | 'error' | 'skipped'
   preview?: Preview
   analysis?: Analysis
   reportNumber?: number
@@ -90,14 +92,18 @@ export async function executeTool(
     isLargeData,
     filterExpression,
   } = useData.getState()
-  const workspace = (content: string, kind: 'workspace' | 'utility' = 'workspace'): ToolResult => ({
+  const workspace = (
+    content: string,
+    kind: 'workspace' | 'utility' | 'manual' = 'workspace',
+  ): ToolResult => ({
     content,
     display: { label, kind, page: useNav.getState().currentPageInfo() },
   })
   switch (fn) {
-    case Funcs.NAV_TO_DATA_VIEW:
-      nav_to_data_view.schema.parse(raw)
+    case Funcs.NAV_TO_DATA_VIEW: {
+      const { action } = nav_to_data_view.schema.parse(raw)
       useNav.getState().setMainPage('数据')
+      if (action) return workspace(combineInstructions(action, Boolean(data)), 'manual')
       return workspace(
         data
           ? tx('已打开数据页', 'Opened Data')
@@ -106,6 +112,7 @@ export async function executeTool(
               'Opened Data. Choose a file or a public dataset.',
             ),
       )
+    }
     case Funcs.NAV_TO_TOOLS_VIEW: {
       const { page } = nav_to_tools_view.schema.parse(raw)
       useNav.setState({ activeMainPage: '工具', activeToolsViewSubPage: page })
@@ -185,6 +192,10 @@ export async function executeTool(
         chart,
       }
       return { content: report, display: { label, kind: 'report', revision, analysis } }
+    }
+    case Funcs.PREVIEW_EXPERIMENT: {
+      const { layout, ...settings } = experimentTool.schema.parse(raw)
+      return workspace(await requestExperiment(settings, layout, signal), 'manual')
     }
     case Funcs.NAV_TO_VARIABLE_VIEW: {
       const { page } = nav_to_variable_view.schema.parse(raw)

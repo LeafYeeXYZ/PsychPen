@@ -164,17 +164,23 @@ export async function runTurn({
         )
       checkToolBatch(history, response)
       history = [...history, response]
-      let skip = false
+      let skip: 'failed' | 'manual' | undefined
       let stop = false
       for (const call of calls) {
         const label = toolLabel(call.name) ?? tx('未知工具', 'Unknown tool')
         let result: ToolResult
         if (skip || signal.aborted) {
           result = {
-            content: tx(
-              '未执行，前面的操作已取消或失败。',
-              'Skipped after a previous cancellation or error.',
-            ),
+            content:
+              skip === 'manual'
+                ? tx(
+                    '未执行，请先在页面核对数据。',
+                    'Skipped. Review the data in the workspace first.',
+                  )
+                : tx(
+                    '未执行，前面的操作已取消或失败。',
+                    'Skipped after a previous cancellation or error.',
+                  ),
             display: { label, kind: 'skipped' },
           }
         } else {
@@ -185,14 +191,16 @@ export async function runTurn({
             checkRevision(revision)
             result = await executeTool(call, signal, confirm)
             if (result.display.kind === 'action') revision = useData.getState().revision
-            if (result.display.kind === 'declined' || result.display.detached) skip = stop = true
+            if (result.display.kind === 'manual') skip = 'manual'
+            if (result.display.kind === 'declined' || result.display.detached) skip = 'failed'
+            if (skip) stop = true
           } catch (error) {
             const reason = signal.aborted ? tx('已停止', 'Stopped') : failure(error)
             result = {
               content: tx('执行失败。{0}', 'Failed. {0}', reason),
               display: { label, kind: 'error' },
             }
-            skip = true
+            skip = 'failed'
             const key = call.name + ' ' + reason
             stop = before.changed() || errors.has(key)
             errors.add(key)

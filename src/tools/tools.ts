@@ -12,6 +12,7 @@ import { nav_to_variable_view } from './funcs/nav/nav_to_variable_view'
 import { analysisTools } from './funcs/statistics'
 import { clear_sub_var, create_sub_var } from './funcs/variable/create_sub_var'
 import { dummy_code } from './funcs/variable/dummy'
+import { experimentTool } from './funcs/variable/experiment'
 import { apply_filter, create_new_var } from './funcs/variable/expressions'
 import { variableInfo } from './funcs/variable/info'
 import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate'
@@ -49,6 +50,7 @@ const funcs = [
   nav_to_plots_view,
   nav_to_statistics_view,
   variableInfo,
+  experimentTool,
   ...variableChanges,
   ...analysisTools,
   plotTool,
@@ -73,6 +75,7 @@ const actions = new Map(
     打开绘图页面: 'Open Plots',
     打开统计页面: 'Open Statistics',
     查看变量摘要: 'View variable summary',
+    预览实验汇总: 'Preview trial summaries',
     查看绘图参数: 'View plot settings',
     概率分布图: 'Distribution plot',
     抽样与覆盖率演示: 'Sampling and coverage',

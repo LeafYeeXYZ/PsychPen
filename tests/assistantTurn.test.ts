@@ -11,8 +11,10 @@ import {
   useAnalysisState,
 } from '../src/hooks/useAnalysisState'
 import { useData } from '../src/hooks/useData'
+import { useExperimentRequest } from '../src/hooks/useExperimentRequest'
 import { useNav, STATISTICS_SUB_PAGES_LABELS } from '../src/hooks/useNav'
 import { usePlotRequest } from '../src/hooks/usePlotRequest'
+import { setLanguage } from '../src/lib/locale'
 import { Funcs } from '../src/tools/enum'
 import { executeTool, type Confirm } from '../src/tools/executeTool'
 import { analysisTools } from '../src/tools/funcs/statistics'
@@ -123,6 +125,7 @@ function runner(confirm: Confirm = () => Promise.resolve(true)) {
 
 const filter = call(Funcs.APPLY_FILTER, { filter_expression: ':::x::: > 1' })
 const description = call(Funcs.DESCRIPTION, { variables: ['x'], statistic: ['count', 'mean'] })
+const pendingExperiment = () => useExperimentRequest.getState().request
 const rows = [
   { x: 1, y: 8, text: '私有原始记录' },
   { x: 2, y: 2 },
@@ -136,6 +139,7 @@ beforeEach(async () => {
   await useData.getState().setData(rows)
 })
 afterEach(() => {
+  setLanguage('zh')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -319,7 +323,7 @@ describe('助手与软件集成', () => {
     expect([...new Set(analysisTools.map((tool) => tool.method))].toSorted()).toEqual(
       Object.values(STATISTICS_SUB_PAGES_LABELS).toSorted(),
     )
-    expect(funcsTools).toHaveLength(105)
+    expect(funcsTools).toHaveLength(107)
     expect(funcsTools.at(-1)).toMatchObject({ name: Funcs.OPEN_PUBLIC_DATASET })
     for (const tool of funcsTools) {
       expect(tool.type).toBe('function')
@@ -328,6 +332,114 @@ describe('助手与软件集成', () => {
       if (strict)
         expect(parameters?.required ?? []).toEqual(Object.keys(parameters?.properties ?? {}))
     }
+  })
+  it.each(['zh', 'en'] as const)(
+    '引导用户自行选取合并和追加文件，保留当前表和空表状态（%s）',
+    async (lang) => {
+      setLanguage(lang)
+      const confirm = vi.fn<Confirm>()
+      const signal = new AbortController().signal
+      const navigate = (action: string) =>
+        executeTool(call(Funcs.NAV_TO_DATA_VIEW, { action }), signal, confirm)
+      useNav.getState().setMainPage('统计')
+      const before = useData.getState()
+      const merge = await navigate('merge')
+      expect(merge.display.kind).toBe('manual')
+      expect(merge.content).toContain(lang === 'zh' ? '按 ID 合并' : 'Merge by ID')
+      expect(useNav.getState().activeMainPage).toBe('数据')
+      expect((await navigate('append')).content).toContain(lang === 'zh' ? '追加行' : 'Append rows')
+      expect(useData.getState()).toBe(before)
+      await before.setData(null)
+      expect((await navigate('append')).content).toContain(
+        lang === 'zh' ? '多个文件' : 'multiple files',
+      )
+      expect((await navigate('merge')).content).toContain(lang === 'zh' ? '主表' : 'main table')
+      await expect(navigate('overwrite')).rejects.toThrow()
+      expect(useData.getState().data).toBeNull()
+      expect(confirm).not.toHaveBeenCalled()
+    },
+  )
+  it('仅把试次预览送入变量页，不发送逐行记录，也不对原表继续执行分析', async () => {
+    await useData.getState().setData([
+      { who: 'private-subject', condition: 'A', rt: 100, response: 1 },
+      { who: 'private-subject', condition: 'A', rt: 350, response: 1 },
+      { who: 'private-subject', condition: 'B', rt: 450, response: 1 },
+      { who: 'private-subject', condition: 'B', rt: 700, response: 0 },
+    ])
+    const before = useData.getState()
+    const settings = {
+      subject: 'who',
+      conditions: ['condition'],
+      rt: 'rt',
+      minRT: 150,
+      outcome: { column: 'response', correct: '1', error: '0' },
+      contrasts: [{ left: ['B'], right: ['A'], metric: 'mean' }],
+      layout: 'wide',
+    }
+    const confirm = vi.fn<Confirm>()
+    const { request, submit, history, checkPrefix } = runner(confirm)
+    request.mockResolvedValueOnce(stream(call(Funcs.PREVIEW_EXPERIMENT, settings), description))
+    await submit()
+    expect(request).toHaveBeenCalledOnce()
+    expect(confirm).not.toHaveBeenCalled()
+    const replies = history().filter((m) => m.role === 'tool')
+    expect(replies.map((m) => m.display?.kind)).toEqual(['manual', 'skipped'])
+    expect(replies[0].content).toContain('核对预览')
+    expect(JSON.stringify(replies)).not.toContain('private-subject')
+    expect(useNav.getState().activeVariableViewSubPage).toBe('实验数据处理')
+    expect(pendingExperiment()).toMatchObject({
+      layout: 'wide',
+      preview: { revision: before.revision, counts: { tooFast: 1, valid: 2, error: 1 } },
+    })
+    expect(pendingExperiment()?.preview.result.wide[0].differences).toEqual([100])
+    expect(useData.getState()).toBe(before)
+    useNav.getState().setMainPage('数据')
+    expect(pendingExperiment()).toBeUndefined()
+    request.mockResolvedValueOnce(stream())
+    await submit()
+    checkPrefix()
+    setLanguage('en')
+    const repeat = (layout: string) =>
+      executeTool(
+        call(Funcs.PREVIEW_EXPERIMENT, { ...settings, layout }),
+        new AbortController().signal,
+        confirm,
+      )
+    await expect(repeat('long')).rejects.toThrow('wide')
+    expect(pendingExperiment()).toBeUndefined()
+    expect((await repeat('wide')).content).not.toMatch(/\p{Script=Han}/u)
+    await before.setFilterExpression(':::rt::: > 200')
+    expect(pendingExperiment()).toBeUndefined()
+    const stale = repeat('wide')
+    useNav.getState().setMainPage('数据')
+    await expect(stale).rejects.toThrow('workspace changed')
+    expect(pendingExperiment()).toBeUndefined()
+  })
+  it('没有正式试次时仍可核查原因，取消或参数无效不会覆盖预览', async () => {
+    const before = useData.getState()
+    const confirm = vi.fn<Confirm>()
+    const preview = (rt: string, signal = new AbortController().signal) =>
+      executeTool(
+        call(Funcs.PREVIEW_EXPERIMENT, {
+          subject: 'x',
+          rt,
+          layout: 'long',
+          practice: { column: 'text', value: '私有原始记录' },
+          conditions: ['condition'],
+        }),
+        signal,
+        confirm,
+      )
+    await before.setData(rows.map((row) => ({ ...row, condition: row.x === 1 ? 'A' : undefined })))
+    const original = useData.getState()
+    expect((await preview('y')).content).toContain('没有可汇总的试次')
+    const active = pendingExperiment()
+    expect(active?.preview.counts).toMatchObject({ practice: 1, missingGroup: 3 })
+    await expect(preview('x')).rejects.toThrow()
+    await expect(preview('y', AbortSignal.abort())).rejects.toThrow()
+    expect(pendingExperiment()).toBe(active)
+    expect(useData.getState()).toBe(original)
+    expect(confirm).not.toHaveBeenCalled()
   })
   it('同一轮等待确认，依次新增、筛选、计算、读回工作区；下一轮获得最新摘要', async () => {
     const waiting = Promise.withResolvers<boolean>()

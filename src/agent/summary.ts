@@ -18,6 +18,7 @@ const constraint =
 const status = {
   report: '已取得报告',
   workspace: '已完成',
+  manual: '须用户在页面操作，未修改数据',
   utility: '已完成',
   action: '已确认并执行',
   declined: '用户已拒绝，未执行',
