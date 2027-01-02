@@ -13,14 +13,9 @@ import { executeTool } from '../src/tools/executeTool'
 import { call } from './fixtures/responses'
 
 const storage = vi.hoisted(() => new Map<string, unknown>())
-vi.mock('idb-keyval', () => ({
-  getMany: (keys: string[]) =>
-    Promise.resolve(structuredClone(keys.map((key) => storage.get(key)))),
-  setMany: (pairs: [string, unknown][]) =>
-    Promise.resolve(pairs.forEach(([key, value]) => storage.set(key, structuredClone(value)))),
-  update: (key: string, change: (old: unknown) => unknown) =>
-    Promise.resolve(storage.set(key, structuredClone(change(storage.get(key))))),
-}))
+vi.mock('../src/lib/records/database', async () =>
+  (await import('./fixtures/database')).memoryDatabase(storage),
+)
 vi.mock('../src/hooks/useStates', () => ({
   useStates: { getState: () => ({ disabled: false, setDisabled: vi.fn() }) },
 }))

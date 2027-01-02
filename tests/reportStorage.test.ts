@@ -4,17 +4,12 @@ import { showCalculation, useAnalysisState } from '../src/hooks/useAnalysisState
 import { useData } from '../src/hooks/useData'
 import { TOOLS_VIEW_SUB_PAGES_LABELS as tools } from '../src/hooks/useNav'
 import type { Entry, SavedPlot } from '../src/lib/records/report'
-import { restore } from '../src/lib/records/storage'
+import { empty, restore } from '../src/lib/records/storage'
 
 const storage = vi.hoisted(() => new Map<string, unknown>())
-vi.mock('idb-keyval', () => ({
-  getMany: (keys: string[]) => Promise.resolve(structuredClone(keys.map((k) => storage.get(k)))),
-  update: (key: string, change: (old: unknown) => unknown) =>
-    Promise.resolve(storage.set(key, structuredClone(change(storage.get(key))))),
-  setMany: (pairs: [string, unknown][]) =>
-    Promise.resolve(pairs.forEach(([k, v]) => storage.set(k, structuredClone(v)))),
-  delMany: (keys: string[]) => Promise.resolve(keys.forEach((k) => storage.delete(k))),
-}))
+vi.mock('../src/lib/records/database', async () =>
+  (await import('./fixtures/database')).memoryDatabase(storage),
+)
 
 const state = useData.getState
 const rows = [{ x: 1 }, { x: 2 }, { x: 3 }]
@@ -49,7 +44,8 @@ function plot(): SavedPlot {
 }
 
 beforeEach(async () => {
-  await state().setData(null)
+  storage.clear()
+  useData.setState(empty)
   await state().setData(rows)
 })
 
@@ -152,4 +148,32 @@ it('不再截掉较早的结果，保存失败时仍可导出完整报告并提�
   await vi.waitFor(() => expect(state().reportNotice).toContain('导出'))
   expect(state().report).toEqual(next)
   expect(storage.get('report')).toEqual({ study: 'other', report: [] })
+})
+
+it('旧草稿不能覆盖另一页面保存的报告，刷新前仍可导出本页草稿', async () => {
+  const stale = state()
+  const current = [analysis(2)]
+  state().setReport(current)
+  expect((await restore()).report).toEqual(current)
+  useData.setState(stale)
+  const old = [analysis(1)]
+  state().setReport(old)
+  await vi.waitFor(() => expect(state().reportNotice).toContain('导出'))
+  expect(state().report).toEqual(old)
+  await expect(state().setData(null)).rejects.toThrow('其他页面')
+  expect((await restore()).report).toEqual(current)
+})
+
+it('快速连续保存时，保留本页最新版本，清除数据后旧页面不能恢复报告', async () => {
+  const old = [analysis(1)]
+  state().setReport(old)
+  state().setReport([...old, analysis(2)])
+  state().markExported()
+  expect(await restore()).toMatchObject({ report: [...old, analysis(2)], reportDirty: false })
+  const stale = state()
+  await state().setData(null)
+  useData.setState(stale)
+  state().setReport(old)
+  await vi.waitFor(() => expect(state().reportNotice).toContain('导出'))
+  expect(storage.size).toBe(0)
 })

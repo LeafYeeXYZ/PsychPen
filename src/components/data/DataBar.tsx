@@ -109,8 +109,12 @@ export function DataActions() {
     try {
       await setData(null)
       notify.success(tr('数据已清除', 'Data cleared'))
-    } catch {
-      notify.error(tr('清除失败，请重试', 'Could not clear data. Try again'))
+    } catch (error) {
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : tr('清除失败，请重试', 'Could not clear data. Try again'),
+      )
     } finally {
       setTask(undefined)
       setDisabled(false)

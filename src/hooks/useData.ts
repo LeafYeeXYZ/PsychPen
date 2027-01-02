@@ -22,7 +22,7 @@ import type { Field } from '../lib/study/fields'
 import type { RandomPreview } from '../lib/study/randomPreview'
 import type { ScaleRule } from '../lib/study/score'
 import type { Shape } from '../lib/study/waves'
-import { dateSeed } from '../lib/utils'
+import { dateSeed, shortId } from '../lib/utils'
 import type { DataRow, Variable } from '../types'
 
 const loadPipeline = () => import('../lib/calculates/pipeline')
@@ -90,19 +90,20 @@ export const useData = create<DataState>()((set, get) => {
     }
   }
   function saveReport(report: ReportItem[], reportDirty = !!report.length) {
-    const { study, temporary } = get()
+    const previous = get()
+    const { study, temporary } = previous
     const studyId = study?.id ?? null
     if (report.some((item) => item.study !== studyId))
       throw new Error(
         tx('数据已更换，请重新生成结果', 'The dataset changed. Generate the result again.'),
       )
-    const draft = { report, reportDirty }
+    const draft = { report, reportDirty, reportVersion: shortId() }
     set({ ...draft, reportNotice: temporary ? reportStorageWarning() : undefined })
     if (!temporary)
-      void storeReport(studyId, draft).catch(() => {
+      void storeReport(previous, draft).catch(() => {
         const state = get()
-        if (state.report === report && state.reportDirty === reportDirty)
-          set({ reportNotice: reportStorageWarning() })
+        if (state.reportVersion === draft.reportVersion)
+          set({ reportNotice: reportStorageWarning(), reportVersion: previous.reportVersion })
       })
   }
   return {
@@ -112,7 +113,7 @@ export const useData = create<DataState>()((set, get) => {
     async setData(raw) {
       if (raw === null) {
         const { temporary } = get()
-        if (!temporary) await clearSnapshot()
+        if (!temporary) await clearSnapshot(get())
         set((state) => ({
           ...empty,
           temporary,
@@ -293,7 +294,7 @@ export const useData = create<DataState>()((set, get) => {
       const study = revise({ ...recipe, filter: expression, seed })
       if (!unfiltered) return save(data, dataCols, study)
       const dataRows = applyFilter(dataCols, unfiltered, expression, seed)
-      if (!temporary) await storeFilter(study)
+      if (!temporary) await storeFilter(get(), study)
       set((state) => ({
         study,
         dataRows,

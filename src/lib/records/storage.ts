@@ -1,18 +1,19 @@
-import { delMany, getMany, set, setMany, update } from 'idb-keyval'
-
 import type { DataRow, Variable } from '../../types'
 import { STATISTICS_SUB_PAGES_LABELS } from '../catalog'
 import { tx } from '../locale'
+import { change, read } from './database'
 import type { Study } from './recipe'
 import type { Entry, ReportItem } from './report'
 
 interface Draft {
+  reportVersion?: string
   report: ReportItem[]
   reportDirty: boolean
 }
 export const emptyReport: Draft & { reportNotice?: string } = {
   report: [],
   reportDirty: false,
+  reportVersion: undefined,
   reportNotice: undefined,
 }
 
@@ -72,8 +73,41 @@ export const empty: Snapshot = {
   ...emptyReport,
 }
 
-export function clearSnapshot() {
-  return delMany(keys)
+function stored(names: (keyof Stored)[], values: unknown[]) {
+  return Object.fromEntries(names.map((key, i) => [key, values[i]])) as Partial<Stored>
+}
+
+function conflict() {
+  return new Error(
+    tx(
+      '本机数据已在其他页面更新，请刷新后重试',
+      'Data changed in another tab. Refresh and try again',
+    ),
+  )
+}
+
+type Previous = Pick<Snapshot, 'study' | 'reportVersion'>
+
+function commit(previous: Previous, writes: Partial<Stored>) {
+  const checkDraft = 'report' in writes
+  const names: (keyof Stored)[] = checkDraft ? ['study', 'report'] : ['study']
+  return change(names, (values) => {
+    const { study: saved, report } = stored(names, values)
+    if (saved?.id !== previous.study?.id || saved?.revision !== previous.study?.revision)
+      throw conflict()
+    if (checkDraft) {
+      if (
+        report?.reportVersion !== previous.reportVersion ||
+        (report && report.study !== (saved?.id ?? null))
+      )
+        throw conflict()
+    }
+    return writes
+  })
+}
+
+export function clearSnapshot(previous: Previous) {
+  return commit(previous, Object.fromEntries(keys.map((key) => [key, undefined])))
 }
 
 export function reportStorageWarning() {
@@ -83,15 +117,12 @@ export function reportStorageWarning() {
   )
 }
 
-export async function storeReport(study: string | null, draft: Draft) {
-  await update<Stored['report']>('report', (stored) => {
-    if (stored && stored.study !== study)
-      throw new Error(tx('其他页面已替换数据', 'Data replaced in another tab'))
-    return { study, ...draft }
-  })
+export function storeReport(previous: Previous, draft: Draft) {
+  return commit(previous, { report: { study: previous.study?.id ?? null, ...draft } })
 }
 
-async function restoreReport(study: string, draft?: Stored['report'], entries?: Entry[]) {
+async function restoreReport(current: Study, draft?: Stored['report'], entries?: Entry[]) {
+  const study = current.id
   if (!draft && Array.isArray(entries) && entries.length) {
     // The old archive was newest first. Replace it atomically so clearing a draft stays final.
     const report = entries
@@ -128,10 +159,7 @@ async function restoreReport(study: string, draft?: Stored['report'], entries?: 
       migrated: !!report.length,
     }
     try {
-      await setMany([
-        ['report', draft],
-        ['records', []],
-      ])
+      await commit({ study: current }, { report: draft, records: [] })
     } catch {
       return {
         report,
@@ -141,10 +169,11 @@ async function restoreReport(study: string, draft?: Stored['report'], entries?: 
     }
   }
   if (draft?.study !== study) return emptyReport
-  const { report, reportDirty, migrated } = draft
+  const { report, reportDirty, migrated, reportVersion } = draft
   return {
     report,
     reportDirty,
+    reportVersion,
     reportNotice: migrated
       ? tx(
           '已将旧版分析记录按时间顺序转为统计报告草稿。',
@@ -154,17 +183,8 @@ async function restoreReport(study: string, draft?: Stored['report'], entries?: 
   }
 }
 
-export function storeFilter(study: Study) {
-  return update<Study>('study', (stored) => {
-    if (!stored || stored.id !== study.id || stored.revision !== study.revision - 1)
-      throw new Error(
-        tx(
-          '本机数据已在其他页面更新，请刷新后重试',
-          'Data changed in another tab. Refresh and try again',
-        ),
-      )
-    return study
-  })
+export function storeFilter(previous: Previous, study: Study) {
+  return commit(previous, { study })
 }
 
 type Contents = Pick<Snapshot, 'base' | 'dataCols' | 'isLargeData'> & {
@@ -184,12 +204,11 @@ export function storeSnapshot(next: Contents, previous: Snapshot, replace: boole
   }
   if (replace || previous.base !== next.base) writes.source_rows = next.base
   if (replace) writes.report = { study: next.study.id, ...emptyReport }
-  return setMany(Object.entries(writes))
+  return commit(previous, writes)
 }
 
 export async function restore(): Promise<Snapshot> {
   // A single transaction keeps rows, columns and filters from the same save.
-  const values = await getMany<unknown>(keys)
   const {
     data,
     source_rows: base,
@@ -201,10 +220,15 @@ export async function restore(): Promise<Snapshot> {
     study: saved,
     report: draft,
     records: entries,
-  } = Object.fromEntries(keys.map((key, i) => [key, values[i]])) as Partial<Stored>
+  } = stored(keys, await read(keys))
   if (!data?.length) {
     if (draft?.study !== null) return empty
-    return { ...empty, report: draft.report, reportDirty: draft.reportDirty }
+    return {
+      ...empty,
+      report: draft.report,
+      reportDirty: draft.reportDirty,
+      reportVersion: draft.reportVersion,
+    }
   }
   const cols = dataCols?.length
     ? dataCols
@@ -214,7 +238,10 @@ export async function restore(): Promise<Snapshot> {
   let temporary = false
   if (!saved)
     try {
-      await set('study', study)
+      await change(['study', 'data'], ([existing, rows]) => {
+        if (existing || !rows) throw conflict()
+        return { study }
+      })
     } catch {
       temporary = true
     }
@@ -226,7 +253,7 @@ export async function restore(): Promise<Snapshot> {
     isLargeData: isLargeData ?? false,
     filterExpression: expression,
     base: base ?? null,
-    ...(await restoreReport(study.id, draft, entries)),
+    ...(await restoreReport(study, draft, entries)),
   }
   if (version === 1 && dataCols?.length && dataRows !== undefined)
     return { ...result, dataCols, dataRows: dataRows ?? data }

@@ -12,20 +12,14 @@ import {
   recordColumns,
   type MethodId,
 } from '../src/lib/records/report'
+import { empty, restore } from '../src/lib/records/storage'
 import { analysisTools } from '../src/tools/funcs/statistics'
 import type { Variable } from '../src/types'
 
 const storage = vi.hoisted(() => new Map<string, unknown>())
-vi.mock('idb-keyval', () => ({
-  getMany: (keys: string[]) => Promise.resolve(structuredClone(keys.map((k) => storage.get(k)))),
-  set: (k: string, v: unknown) => Promise.resolve(storage.set(k, structuredClone(v))),
-  update: (key: string, change: (old: unknown) => unknown) => {
-    return Promise.resolve(storage.set(key, structuredClone(change(storage.get(key)))))
-  },
-  setMany: (pairs: [string, unknown][]) =>
-    Promise.resolve(pairs.forEach(([k, v]) => storage.set(k, structuredClone(v)))),
-  delMany: (keys: string[]) => Promise.resolve(keys.forEach((k) => storage.delete(k))),
-}))
+vi.mock('../src/lib/records/database', async () =>
+  (await import('./fixtures/database')).memoryDatabase(storage),
+)
 
 const pair = { variables: ['x', 'y'] }
 const grouped = { value: 'y', group: 'g' }
@@ -230,7 +224,8 @@ describe('助手和表单使用相同的分析参数', () => {
 
 describe('数据快照与分析结果', () => {
   beforeEach(async () => {
-    await state().setData(null)
+    storage.clear()
+    useData.setState(empty)
     await state().setData(rows)
   })
   it('按操作当天填入随机表达式的种子，跨日回放使用保存值', async () => {
@@ -324,6 +319,41 @@ describe('数据快照与分析结果', () => {
     await expect(state().setFilterExpression(':::x::: > 2')).rejects.toThrow('其他页面')
     expect(state()).toBe(initialState)
     expect(storage.get('study')).toMatchObject({ id: 'other' })
+  })
+  it('旧页面不能用变量设置、清除或导入覆盖另一页面的新表', async () => {
+    const stale = state()
+    await state().setData([{ y: 88 }, { y: 90 }, { y: 92 }])
+    const fresh = state()
+    useData.setState(stale)
+    await expect(state().updateData(stale.dataCols)).rejects.toThrow('其他页面')
+    await expect(state().setData(null)).rejects.toThrow('其他页面')
+    await expect(state().setData([{ z: 0 }])).rejects.toThrow('其他页面')
+    expect(state().data).toBe(stale.data)
+    expect(await restore()).toMatchObject({ data: fresh.data, study: fresh.study })
+  })
+  it('同一数据的旧修订不能覆盖新筛选，刷新后可以继续编辑', async () => {
+    const stale = state()
+    await state().setFilterExpression(':::x::: > 2')
+    useData.setState(stale)
+    await expect(state().addNewVar('分数', ':::x::: * 2')).rejects.toThrow('其他页面')
+    const fresh = await restore()
+    expect(fresh.dataRows).toHaveLength(2)
+    useData.setState(fresh)
+    await state().addNewVar('分数', ':::x::: * 2')
+    expect((await restore()).dataRows.map((r) => r.分数)).toEqual([6, 8])
+  })
+  it('已清除的表不会被旧页面写回，打开空白页后也不能覆盖新导入的数据', async () => {
+    const stale = state()
+    await state().setData(null)
+    const blank = state()
+    useData.setState(stale)
+    await expect(state().updateData(stale.dataCols)).rejects.toThrow('其他页面')
+    expect(storage.size).toBe(0)
+    useData.setState(blank)
+    await state().setData(rows)
+    useData.setState(blank)
+    await expect(state().setData([{ y: 1 }])).rejects.toThrow('其他页面')
+    expect((await restore()).data).toEqual(rows)
   })
   it('结果保留分析时的样本量，不包含原始行或附件，筛选后与当前数据区分', async () => {
     const { study, dataRows } = state()

@@ -11,14 +11,9 @@ import { variablePage } from '../src/tools/funcs/variable/info'
 import { prepareVariableAction } from '../src/tools/variableActions'
 
 const storage = vi.hoisted(() => new Map<string, unknown>())
-vi.mock('idb-keyval', () => ({
-  getMany: (keys: string[]) =>
-    Promise.resolve(structuredClone(keys.map((key) => storage.get(key)))),
-  setMany: (pairs: [string, unknown][]) =>
-    Promise.resolve(pairs.forEach(([key, value]) => storage.set(key, structuredClone(value)))),
-  update: (key: string, change: (old: unknown) => unknown) =>
-    Promise.resolve(storage.set(key, structuredClone(change(storage.get(key))))),
-}))
+vi.mock('../src/lib/records/database', async () =>
+  (await import('./fixtures/database')).memoryDatabase(storage),
+)
 
 const state = useData.getState
 const source = [1, 2, 3, undefined, 99, 2].map((g, i) => ({ id: i + 1, g }))
