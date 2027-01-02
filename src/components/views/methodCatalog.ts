@@ -10,7 +10,7 @@ export type CatalogMethod = plots | stats | variable
 
 export const methodDetails: Record<
   CatalogMethod,
-  { summary: string; enSummary: string; aliases: string }
+  { summary: string; enSummary: string; aliases: string; phrases?: string[] }
 > = {
   [variable.VARIABLE_TABLE]: {
     summary: '查看类型、有效值数与分布',
@@ -185,7 +185,7 @@ export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[
   const key = normalize(query)
   const ranked = Object.entries(groups).flatMap(([name, items]) =>
     items.flatMap((item) => {
-      const { summary, enSummary, aliases } = methodDetails[item]
+      const { summary, enSummary, aliases, phrases } = methodDetails[item]
       const title = menuName(item, 'en')
       const names = [item, title].map(normalize)
       const words = title.split(/\s+/).map(normalize)
@@ -195,7 +195,7 @@ export function searchMethods<T extends CatalogMethod>(groups: Record<string, T[
         ? 3
         : words.includes(key)
           ? 2
-          : synonyms.includes(key)
+          : synonyms.includes(key) || phrases?.some((phrase) => normalize(phrase) === key)
             ? 1
             : 0
       const text = [

@@ -174,6 +174,7 @@ describe('方法选择器', () => {
 
 it('按论文术语和完整缩写定位基础分析', () => {
   for (const [term, method] of [
+    ['paired t test', stat.PEER_SAMPLE_T_TEST],
     ['配对t检验', stat.PEER_SAMPLE_T_TEST],
     ['配对 t 检验', stat.PEER_SAMPLE_T_TEST],
     ['多元回归', stat.MULTI_LINEAR_REGRESSION],
@@ -181,6 +182,8 @@ it('按论文术语和完整缩写定位基础分析', () => {
     ['信度检验', stat.HOMO_RELIABILITY],
     ['测量等值性', stat.CFA],
     ['区分效度', stat.CFA],
+    ['discriminant validity', stat.CFA],
+    ['convergent validity', stat.CFA],
     ['CR', stat.CFA],
   ] as const)
     expect(searchMethods(stats, term)[0], term).toBe(method)
