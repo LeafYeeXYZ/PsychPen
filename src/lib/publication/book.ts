@@ -128,6 +128,7 @@ function safeCell(s: string) {
 function raw(cell: Cell) {
   if (typeof cell !== 'object') return [String(cell)]
   if (cell.kind === 'interval') return [String(cell.lower), String(cell.upper)]
+  if (cell.kind === 'compound') return cell.values.map((v) => String(v ?? ''))
   if (cell.kind === 'coefficients') return cell.values.map(String)
   return [String(cell.value)]
 }
@@ -141,6 +142,10 @@ export function sheetText(t: ResultTable, exact = false) {
         if (cell.kind === 'interval') {
           widths[j] = 2
           names[j] = [tx('下限', 'Lower'), tx('上限', 'Upper')].map((s) => t.headers[j] + ' ' + s)
+        }
+        if (cell.kind === 'compound' && cell.values.length >= widths[j]) {
+          widths[j] = cell.values.length
+          names[j] = cell.headers.map((name) => t.headers[j] + ' ' + name)
         }
         if (cell.kind === 'coefficients' && cell.values.length >= widths[j]) {
           widths[j] = cell.values.length
