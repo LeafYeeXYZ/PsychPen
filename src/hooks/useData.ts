@@ -190,7 +190,7 @@ export const useData = create<DataState>()((set, get) => {
       if (replace) {
         if (!changed)
           throw new Error(tx('请确认要修订的计分列', 'Select the score column to update'))
-        const result = replaySteps(base ?? sourceRows(data, recipe), next.recipe)
+        const result = replaySteps(base ?? sourceRows(data, recipe), next.recipe, recipe)
         return save(result.data, result.columns, { ...next, inverse: result.inverse })
       }
       const result = addScales(data, dataCols, rules)

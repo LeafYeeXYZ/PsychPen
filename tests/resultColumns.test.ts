@@ -9,6 +9,7 @@ import { STATISTICS_SUB_PAGES_LABELS as labels } from '../src/lib/catalog'
 import { replaySteps } from '../src/lib/records/recipe'
 import { entryOf, isCurrent } from '../src/lib/records/report'
 import { alignResults } from '../src/lib/study/resultColumns'
+import type { ScaleRule } from '../src/lib/study/score'
 import type { DataRow } from '../src/types'
 
 const state = useData.getState
@@ -91,6 +92,82 @@ it('无法对应旧快照中的原始行号时拒绝保存，避免错行', () =
   expect(() => alignResults({ data: source, dataRows, dataCols }, 'id', columns)).toThrow(
     '原始记录',
   )
+})
+
+it('修订计分时核对保存结果的被试和源行，不能将旧得分贴到同样长的新样本', async () => {
+  const rows = [5, 4, 5, 1, 2, 1].map((q, i) => ({
+    id: i + 1,
+    q1: q,
+    q2: q,
+    x1: i,
+    x2: i * 2,
+    y: i * i,
+  }))
+  const rule: ScaleRule = {
+    name: 'S',
+    items: ['q1', 'q2'],
+    reverse: [],
+    lower: 1,
+    upper: 5,
+    aggregate: 'mean',
+    minimum: 2,
+    missing: [],
+  }
+  await state().setData(rows)
+  await state().applyScale(rule)
+  const filter = ':::S::: > 3'
+  await state().setFilterExpression(filter, 2026)
+  await state().convert({
+    kind: 'long',
+    id: 'id',
+    time: 'wave',
+    waves: [1, 2],
+    series: [{ name: 'x', columns: ['x1', 'x2'] }],
+    filter,
+    seed: 2026,
+  })
+  const { study, dataRows } = state()
+  if (!study) throw new Error('Missing study')
+  const values = { variables, matrix: 'correlation' as const }
+  const result = buildPCA(dataRows, values)
+  const entry = entryOf({ ...result, method: labels.PCA, values }, variables, study, dataRows)
+  await state().saveResults(entry, result.derived)
+  await state().setFilterExpression(':::wave::: == 2')
+  const before = state()
+  await expect(state().applyScale({ ...rule, reverse: rule.items }, true)).rejects.toThrow(
+    '原始记录',
+  )
+  expect(state()).toBe(before)
+  await state().applyScale({ ...rule, minimum: 1 }, true)
+  expect(state().dataRows.map((r) => [r.id, r.wave, r.PC1])).toEqual(
+    before.dataRows.map((r) => [r.id, r.wave, r.PC1]),
+  )
+})
+
+it('重放时即使被试数相同，也必须匹配每个时点的源行', () => {
+  const rows = [
+    { id: 1, wave: 1, x: 1 },
+    { id: 1, wave: 1, x: 2 },
+    { id: 1, wave: 2, x: 3 },
+  ]
+  const shape = {
+    kind: 'wide',
+    id: 'id',
+    time: 'wave',
+    filter: '',
+    seed: 2026,
+    policy: 'first',
+  } as const
+  const step = { kind: 'analysis' as const, columns: [{ name: 'PC1', values: [1] }], result: 'id' }
+  const original = {
+    source: { names: ['id', 'wave', 'x'], rows: rows.length },
+    filter: '',
+    seed: 2026,
+    steps: [shape, step],
+  }
+  expect(() =>
+    replaySteps(rows, { ...original, steps: [{ ...shape, policy: 'last' }, step] }, original),
+  ).toThrow('原始记录')
 })
 
 it('层次聚类在复制大样本或创建后台任务之前按完整个案数拦截', async () => {

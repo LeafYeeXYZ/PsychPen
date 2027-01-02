@@ -204,7 +204,7 @@ function toWide(rows: Observation[], cols: Variable[], step: WideStep) {
     waves,
     series,
   }
-  return { data, columns, inverse }
+  return { data, columns, inverse, rowKeys: [id, ...markers] }
 }
 
 export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
@@ -303,7 +303,7 @@ export function toLong(rows: Observation[], cols: Variable[], step: LongStep) {
   }
   if (!data.length) throw new Error(tx('没有可还原的记录', 'No records to restore.'))
   if (markers) data.sort((a, b) => Number(a[source]) - Number(b[source]))
-  return { data, columns, inverse: undefined }
+  return { data, columns, inverse: undefined, rowKeys: [id, time, source] }
 }
 export function reshape(data: DataRow[], cols: Variable[], step: Shape) {
   const before = observations(data, cols, step.filter, step.seed)

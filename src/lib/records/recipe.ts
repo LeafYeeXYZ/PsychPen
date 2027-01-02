@@ -92,11 +92,12 @@ export function sourceRows(data: DataRow[], recipe: Recipe) {
     ),
   )
 }
-export function replaySteps(source: DataRow[], recipe: Recipe) {
+function* replay(source: DataRow[], recipe: Recipe) {
   let inverse: LongStep | undefined
   let data = source
   let columns: Variable[] = recipe.source.names.map((name) => ({ name }))
-  for (const step of recipe.steps) {
+  const lastResult = recipe.steps.findLastIndex((step) => step.kind === 'analysis')
+  for (const [index, step] of recipe.steps.entries()) {
     if (step.kind === 'settings') {
       const names = new Set(columns.map((c) => c.name))
       const applied = new Map(step.columns.map((c) => [c.name, c]))
@@ -118,11 +119,16 @@ export function replaySteps(source: DataRow[], recipe: Recipe) {
       data = next.data
       columns = next.columns
       inverse = next.inverse
+      if (index < lastResult) yield { data, keys: next.rowKeys }
     } else if (step.kind === 'experiment') {
       const next = replayExperiment(data, columns, step)
       data = next.data
       columns = next.columns
       inverse = undefined
+      if (index < lastResult) {
+        const conditions = step.layout === 'long' ? (step.conditions ?? []) : []
+        yield { data, keys: [step.subject, ...conditions] }
+      }
     } else if (step.kind === 'score') {
       const next = addScale(data, columns, step.rule)
       data = next.data
@@ -155,4 +161,33 @@ export function replaySteps(source: DataRow[], recipe: Recipe) {
     }
   }
   return { data, columns, inverse }
+}
+
+export function replaySteps(source: DataRow[], recipe: Recipe, previous?: Recipe) {
+  // A score edit can select different rows without changing the count. Compare both recipes at
+  // each reshape before reusing saved values, including snapshots that predate this check.
+  const prior = previous && replay(source, previous)
+  const revised = replay(source, recipe)
+  let next = revised.next()
+  while (!next.done) {
+    if (prior) {
+      const before = prior.next()
+      const { data, keys } = next.value
+      if (
+        before.done ||
+        before.value.data.length !== data.length ||
+        before.value.keys.length !== keys.length ||
+        keys.some((key, i) => key !== before.value.keys[i]) ||
+        data.some((row, i) => keys.some((key) => row[key] !== before.value.data[i][key]))
+      )
+        throw new Error(
+          tx(
+            '修订会使已保存的分析结果与原始记录错配，数据未更改。',
+            'This revision would assign saved results to the wrong rows. No data changed.',
+          ),
+        )
+    }
+    next = revised.next()
+  }
+  return next.value
 }
