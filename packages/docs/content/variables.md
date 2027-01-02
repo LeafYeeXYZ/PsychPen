@@ -102,6 +102,19 @@ For example, in the public dataset `HS1939`, `:::x1::: >= mean(:::x1:::)` keeps 
 
 When sampling with `Math.random()`, the random seed defaults to the local date in YYYYMMDD format. The same source table, processing steps and seed reproduce the sample.
 
+## Sampling & assignment
+
+Each row retained by the filter is a separate unit. Strata and optional IDs use recorded values before imputation. Rows with missing strata are excluded. If you select an ID, it must be present and unique across eligible rows.
+
+- **Sampling** allocates up to one million draws in proportion to eligible stratum sizes. The new column counts draws per row, including zero. Filtering by draw count keeps each selected row only once. To preserve repeated draws in order, export the sample from the preview.
+- **Assignment** creates 2–100 nonempty groups numbered from 1. Equal allocation keeps group sizes within one row of each other overall and in each stratum. Specify positive ratios or positive group sizes that sum to the eligible count. For unequal allocations, each group's final total is apportioned by stratum size, rounding up or down.
+
+Proportional allocations use the largest remainder method for stratum sample sizes and overall group sizes, with random tie-breaking. Confirming adds a column, leaves excluded rows blank and preserves the filter.
+
+Changing the filter leaves saved values intact. Reusing a plan applies the current filter. Revising an earlier scale reruns subsequent allocations. Reproduction requires the same eligible rows, row order, strata, plan and seed.
+
+[API · `randomizeRows`](https://psychpen.leaf.place/docs/api/functions/psychpen.randomizeRows/)
+
 ## Compute a variable
 
 The [expression](#expression-syntax) writes numeric or text results to **all rows** under a unique column name. A missing value in any referenced column gives a missing result. Later changes to source settings leave the saved values unchanged.

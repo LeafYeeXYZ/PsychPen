@@ -1,6 +1,6 @@
 # Tools
 
-All tools work without an imported dataset.
+All tools work without an imported dataset. Recalculate after editing inputs for summary data, effect sizes or power. Results already added to a report stay unchanged.
 
 ## Summary data analysis
 
@@ -46,25 +46,17 @@ The t-tests and Pearson correlation support two-tailed (default) and one-tailed 
 
 [API · `power`](https://psychpen.leaf.place/docs/api/functions/power.power/)
 
-## Normal distribution
+## Distribution plot
 
-Draw 1, 10, 100 or 1,000 observations at a time from a normal population with a specified mean and standard deviation. The histogram and sample statistics update as observations accumulate. Changing the population parameters clears the sample.
+Binomial and Poisson distributions require integer cutoffs. Left and right tails include the cutoff. Inside includes both endpoints and outside excludes them. Probabilities include tails beyond the plot.
 
-In one draw of 1,000 observations with μ = 0 and σ = 2, the sample mean was 0.0184 and the sample standard deviation was 1.9528.
+For a target probability p, the left tail uses the p quantile and the right tail uses the 1 − p quantile. When solving for two endpoints, the two tails share the outside probability equally. The cutoffs need not be symmetric. A discrete quantile is the smallest integer whose cumulative probability reaches the specified level. The actual probability can differ from the target.
 
-[API · `randomNormal`](https://psychpen.leaf.place/docs/api/functions/distributions.randomNormal/)
-
-## t distribution
-
-Each draw takes n = df + 1 observations from a normal population and computes t = (x̄ − μ) / (s / √n). Switch between t statistics and sample means to compare the two sampling distributions for the same draws. Changing the population parameters or degrees of freedom clears the samples.
-
-For σ = 2 and df = 30, each sample has 31 observations. Compare the standard deviation of the sample means and the mean estimated standard error with the theoretical standard error of 2 / √31 ≈ 0.3592.
+[API · `distributionProbability`](https://psychpen.leaf.place/docs/api/functions/psychpen.distributionProbability/) · [API · `distributionDensity`](https://psychpen.leaf.place/docs/api/functions/psychpen.distributionDensity/)
 
 ## Statistics and p-values
 
-Convert a statistic to a probability or find the critical value for a given probability. Two-tailed calculations split the probability equally between the tails. For example, with df = 30, a two-tailed p-value of .05 gives t critical values of ±2.042272. For F, df₁ and df₂ are the numerator and denominator degrees of freedom, respectively.
-
-The web app uses the signed t statistic for the upper tail. The library function `t2p(t, df, false)` uses its absolute value. For a negative t, subtract the returned probability from 1 to obtain the upper tail.
+The conversion table doubles the smaller tail probability for two-tailed p-values. For F, df₁ and df₂ are the numerator and denominator degrees of freedom. The app uses signed t for the upper tail. The library function `t2p(t, df, false)` uses its absolute value.
 
 | Distribution    | Tails             | Statistic → probability                                                     | Probability → critical value                                                |
 | --------------- | ----------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -72,3 +64,41 @@ The web app uses the signed t statistic for the upper tail. The library function
 | t               | Upper, two-tailed | [API · `t2p`](https://psychpen.leaf.place/docs/api/functions/psychpen.t2p/) | [API · `p2t`](https://psychpen.leaf.place/docs/api/functions/psychpen.p2t/) |
 | F               | Upper, two-tailed | [API · `f2p`](https://psychpen.leaf.place/docs/api/functions/psychpen.f2p/) | [API · `p2f`](https://psychpen.leaf.place/docs/api/functions/psychpen.p2f/) |
 | χ²              | Upper             | [API · `c2p`](https://psychpen.leaf.place/docs/api/functions/psychpen.c2p/) | [API · `p2c`](https://psychpen.leaf.place/docs/api/functions/psychpen.p2c/) |
+
+## Simulations
+
+Reset with the same settings and seed to replay the sequence. Pausing or changing speed retains the samples. Changing the population, sampling design or seed clears them. Leaving the simulation clears its samples.
+
+In the central limit theorem and confidence interval coverage simulations, sample size counts observations per sample. Repetitions set the target number of samples. Lowering the target below the current count clears the samples.
+
+### Normal distribution
+
+Each draw adds one observation. The histogram and sample statistics use all observations drawn so far.
+
+[API · `normalSimulation`](https://psychpen.leaf.place/docs/api/functions/psychpen.normalSimulation/)
+
+### t distribution
+
+Each draw takes df + 1 observations from a normal population. The t statistics and sample means use the same samples.
+
+[API · `normalSimulation`](https://psychpen.leaf.place/docs/api/functions/psychpen.normalSimulation/)
+
+### Central limit theorem
+
+For a binomial population, the trial count applies to each observation. The simulated SE is the sample SD of all sample means, available after two draws.
+
+[API · `samplingSimulation`](https://psychpen.leaf.place/docs/api/functions/psychpen.samplingSimulation/)
+
+### Confidence interval coverage
+
+A normal mean uses a two-sided t interval. A proportion uses a [Wilson interval](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm) without continuity correction. An endpoint equal to the true value counts as coverage. The plot shows the latest 24 intervals, while observed coverage uses all draws. With discrete counts, long-run coverage can differ from the chosen confidence level.
+
+[API · `samplingSimulation`](https://psychpen.leaf.place/docs/api/functions/psychpen.samplingSimulation/)
+
+### Hypothesis testing and power
+
+The one-sample, paired and equal-group independent t-tests use the same models as [Power and sample size](#power-and-sample-size). Use a nonnegative d. One-tailed tests use the upper tail in the prespecified positive direction. The curves coincide at d = 0. Transferring the design back to the power calculator requires d ≥ 0.000001.
+
+Compare the simulated rejection rate with α under the null and with power under the alternative. Switching the sampling distribution clears the counts. Editing the observed t pauses sampling and updates the test decision without changing the simulated rejection rate.
+
+[API · `tTestPower`](https://psychpen.leaf.place/docs/api/functions/psychpen.tTestPower/) · [API · `tTestObservation`](https://psychpen.leaf.place/docs/api/functions/psychpen.tTestObservation/)

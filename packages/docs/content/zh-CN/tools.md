@@ -1,6 +1,6 @@
 # 工具
 
-以下工具均可在未导入数据时使用。
+以下工具均可在未导入数据时使用。修改汇总数据、效应量或检验力工具的输入后，须重新计算。已加入报告的结果保持不变。
 
 ## 汇总数据分析
 
@@ -46,31 +46,17 @@ t 检验和 Pearson 相关默认双尾，可改为单尾。t 和 F 检验采用�
 
 [API · `power`](https://psychpen.leaf.place/docs/zh-CN/api/functions/power.power/)
 
-## 正态分布动态演示
+## 概率分布图
 
-从指定均值和标准差的正态总体中抽样，直方图和样本统计量随观测数累积更新。每次可抽取 1、10、100 或 1,000 个观测。改变总体参数会清空已有样本。
+二项和泊松分布的临界值须为整数。左尾和右尾均含临界值，区间内含两个端点，区间外不含。图外的尾部也计入概率。
 
-![从均值为 0、标准差为 2 的正态总体中抽取 1,000 个观测](../../../../readme/tool-3.png)
+目标概率为 p 时，左尾取 p 分位数，右尾取 1 − p 分位数。反求区间时，两尾均分区间外概率，端点不一定对称。离散分位数取累积概率达到指定水平的最小整数，实际概率可能与目标不同。
 
-[API · `randomNormal`](https://psychpen.leaf.place/docs/zh-CN/api/functions/distributions.randomNormal/)
-
-## t 分布动态演示
-
-每次从正态总体抽取 n = df + 1 个观测，计算 t = (x̄ − μ) / (s / √n)。「t 值」和「样本均值」展示同一批样本的两种抽样分布。改变总体参数或自由度会清空已有样本。
-
-当 σ = 2、df = 30 时，每次抽取 31 个观测。可将样本均值的标准差、估计标准误的均值与理论标准误 2 / √31 ≈ 0.3592 对照。
-
-|                    t 值                    |                       样本均值                       |
-| :----------------------------------------: | :--------------------------------------------------: |
-| ![t 值分布](../../../../readme/tool-4.png) | ![相同样本的均值分布](../../../../readme/tool-1.png) |
+[API · `distributionProbability`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.distributionProbability/) · [API · `distributionDensity`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.distributionDensity/)
 
 ## 统计量与 p 值换算
 
-可由统计量求概率，也可由概率反推临界值。双尾计算将概率等分到两侧。例如，df = 30 时，双尾 p = .05 对应的 t 临界值为 ±2.042272。F 分布的 df₁、df₂ 分别为分子和分母自由度。
-
-网页版按输入的 t 值计算右尾概率。统计库的 `t2p(t, df, false)` 使用 t 的绝对值，t 为负时需用 1 减去返回值才能得到右尾概率。
-
-![统计量与概率换算](../../../../readme/tool-2.png)
+换算表中的双尾 p 值取较小尾概率的两倍。F 分布的 df₁ 和 df₂ 分别为分子和分母自由度。网页版按带符号的 t 值求右尾概率，统计库的 `t2p(t, df, false)` 则取 t 的绝对值。
 
 | 分布     | 尾部       | 统计量 → 概率                                                                     | 概率 → 临界值                                                                     |
 | -------- | ---------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -78,3 +64,41 @@ t 检验和 Pearson 相关默认双尾，可改为单尾。t 和 F 检验采用�
 | t        | 右尾、双尾 | [API · `t2p`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.t2p/) | [API · `p2t`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.p2t/) |
 | F        | 右尾、双尾 | [API · `f2p`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.f2p/) | [API · `p2f`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.p2f/) |
 | χ²       | 右尾       | [API · `c2p`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.c2p/) | [API · `p2c`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.p2c/) |
+
+## 动态演示
+
+重置后，使用相同参数和种子可复现同一抽样序列。暂停或调速保留样本，更改总体、抽样设计或种子会清空样本。离开演示页会清空本次抽样。
+
+中心极限定理和置信区间覆盖率演示中，样本量指每次抽取的观测数，重复次数指累计抽样目标。将目标调低至已抽次数以下会清空样本。
+
+### 正态分布动态演示
+
+每次抽取一个观测值。直方图和样本统计量汇总所有已抽取的观测。
+
+[API · `normalSimulation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.normalSimulation/)
+
+### t 分布动态演示
+
+每次从正态总体抽取 df + 1 个观测。「t 值」和「样本均值」使用同一批样本。
+
+[API · `normalSimulation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.normalSimulation/)
+
+### 中心极限定理
+
+二项总体的试验次数针对单个观测。模拟标准误取历次样本均值的样本标准差，从第二次抽样起显示。
+
+[API · `samplingSimulation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.samplingSimulation/)
+
+### 置信区间覆盖率
+
+正态总体均值用双侧 t 区间，比例用不做连续性校正的 [Wilson 区间](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm)。真值恰好落在端点时计为覆盖。图中只显示最近 24 个区间，实际覆盖率按全部抽样计算。由于成功次数是离散的，比例区间的长期覆盖率可能偏离设定的置信水平。
+
+[API · `samplingSimulation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.samplingSimulation/)
+
+### 假设检验与检验力
+
+与[检验力与样本量](#检验力与样本量)共用单样本、配对和等组独立样本 t 检验模型。d 取非负值，单尾按事先指定的正方向取右尾。d 为 0 时两条分布重合，转回检验力工具要求 d ≥ 0.000001。
+
+零假设下的模拟拒绝率与 α 对照，备择假设下与检验力对照。切换抽样来源会清空计数。手动修改观测 t 值会暂停抽样并更新检验结论，模拟拒绝率保持不变。
+
+[API · `tTestPower`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.tTestPower/) · [API · `tTestObservation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.tTestObservation/)
