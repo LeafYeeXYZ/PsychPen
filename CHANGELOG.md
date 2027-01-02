@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.37.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.36.0...v3.37.0) - 2027-01-02
+
+### Added
+
+- Explore normal, t, chi-square, F, binomial and Poisson distributions. Drag cutoffs to measure tail or interval probabilities, or enter a probability to find quantiles. Discrete distributions show the probability actually attained.
+- Compare a population, a sample and the sampling distribution of the mean. Track confidence interval coverage for a mean or a proportion across repeated samples.
+- Visualize rejection regions, p-values and power for one-sample, paired and equal-group independent t-tests. Transfer a design between the simulation and the power calculator.
+- Sample rows with or without replacement, or assign them to groups by size or ratio. Stratify either operation, preview the allocation and keep the original rows. Export repeated draws in order.
+
+### Changed
+
+- All five simulations support single steps, batch draws, playback speed and full screen. Reset with the same seed and settings to replay a sequence. Earlier normal and t simulations used unseeded draws.
+- Normal and t simulations now limit population means to ±100,000 and standard deviations to 0.0001–100,000. Rescale larger inputs before replaying a simulation.
+
+### Fixed
+
+- Editing inputs clears outdated summary, effect size and power results. Results already saved in a report remain unchanged.
+- Playback controls stay visible on narrow screens. Normal and t histograms now follow the screen theme without changing print colors.
+
 ## [3.36.0](https://github.com/LeafYeeXYZ/PsychPen/compare/v3.35.0...v3.36.0) - 2027-01-02
 
 ### Added
