@@ -335,9 +335,9 @@
   }
   .report-bar .panel-options {
     max-width: 100%;
+    align-items: stretch;
   }
   .report-bar .panel-options button {
-    min-width: 0;
     white-space: normal;
     padding-inline: 0.45rem;
   }
@@ -412,6 +412,11 @@
   }
   .form-actions .action-button.icon-only {
     flex-basis: 2.75rem;
+  }
+}
+@container output (max-width: 24rem) {
+  .report-bar .panel-options:lang(en):has(button:nth-child(3)) svg {
+    display: none;
   }
 }
 @container output (max-width: 22rem) {

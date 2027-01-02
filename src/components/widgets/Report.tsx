@@ -1,4 +1,5 @@
 import {
+  Columns3,
   Download,
   Calculator,
   Copy,
@@ -9,7 +10,7 @@ import {
   FileText,
   Table2,
 } from 'lucide-react'
-import { lazy, Suspense, use, useDeferredValue, useEffect, useState } from 'react'
+import { lazy, Suspense, use, useDeferredValue, useEffect, useState, type ReactNode } from 'react'
 
 import { useAnalysisState } from '../../hooks/useAnalysisState'
 import { useData } from '../../hooks/useData'
@@ -17,6 +18,7 @@ import { useText } from '../../hooks/useLanguage'
 import { useNav, WorkspaceNav } from '../../hooks/useNav'
 import { requestPlot } from '../../hooks/usePlotRequest'
 import { useResultView } from '../../hooks/useResultView'
+import type { DerivedColumn } from '../../lib/calculates/analysisResult'
 import { downloadFile, downloadReport } from '../../lib/download'
 import type { Translate } from '../../lib/locale'
 import { menuName } from '../../lib/menu'
@@ -235,7 +237,43 @@ function detailDownload(method: Entry['method'] | undefined, tr: Translate) {
   }
 }
 
-export function Report() {
+function SaveVariables({ entry, columns }: { entry: Entry; columns: DerivedColumn[] }) {
+  const tr = useText()
+  const [saving, setSaving] = useState(false)
+  const label = tr('保存为新变量', 'Save as variables')
+  async function save() {
+    setSaving(true)
+    try {
+      const names = await useData.getState().saveResults(entry, columns)
+      notify.success(
+        names.length > 4
+          ? tr('已保存 {0} 个新变量', 'Saved {0} new variables', names.length)
+          : tr('已保存新变量 {0}', 'Saved variables {0}', names.join(tr('、', ', '))),
+      )
+    } catch (error) {
+      notify.error(
+        error instanceof Error ? error.message : tr('保存失败', 'Could not save variables'),
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="action-button"
+      title={label}
+      aria-label={label}
+      disabled={saving}
+      onClick={() => void save()}
+    >
+      <Columns3 size={16} aria-hidden />
+      <span>{label}</span>
+    </button>
+  )
+}
+
+export function Report({ chartControls }: { chartControls?: ReactNode } = {}) {
   const tr = useText()
 
   // Keep results visible until the next workspace is ready.
@@ -244,6 +282,7 @@ export function Report() {
     chart,
     attachment,
     notice,
+    derived,
     entry: current,
     calculation,
     tables,
@@ -259,10 +298,10 @@ export function Report() {
   const statistics = nav.activeMainPage === '统计'
   const item = statistics ? current : calculation
   const [align, setAlign] = useState(false)
-  const [panel, setPanel] = useState<'report' | 'chart' | 'coefficients'>('report')
-  const coefficients = coefficientChart(current?.tables)
-  const selected = panel === 'chart' ? chart : panel === 'coefficients' ? coefficients : undefined
-  if (!selected && panel !== 'report') setPanel('report')
+  const [panel, setPanel] = useState<'report' | 'chart' | 'secondary'>('report')
+  const secondary = chart?.companion ?? coefficientChart(current?.tables)
+  const selected = panel === 'chart' ? chart : panel === 'secondary' ? secondary : undefined
+  if (!(busy && chartControls) && !selected && panel !== 'report') setPanel('report')
   return (
     <div
       className="component-result analysis-output"
@@ -271,13 +310,13 @@ export function Report() {
       aria-busy={busy}
     >
       <div className="report-bar">
-        {!chart && !coefficients && (
+        {!chart && !secondary && (
           <h2>
             <FileText size={17} aria-hidden />
             {statistics ? tr('统计结果', 'Results') : tr('计算结果', 'Result')}
           </h2>
         )}
-        {(chart || coefficients) && (
+        {(chart || secondary) && (
           <div className="panel-options" role="group" aria-label={tr('切换结果', 'Switch results')}>
             <button type="button" aria-pressed={!selected} onClick={() => setPanel('report')}>
               <FileText size={15} aria-hidden />
@@ -293,20 +332,21 @@ export function Report() {
                 {chart.title}
               </button>
             )}
-            {coefficients && (
+            {secondary && (
               <button
                 type="button"
-                aria-pressed={panel === 'coefficients'}
-                onClick={() => setPanel('coefficients')}
+                aria-pressed={panel === 'secondary'}
+                onClick={() => setPanel('secondary')}
               >
                 <ChartNoAxesCombined size={15} aria-hidden />
-                {coefficients.title}
+                {secondary.title}
               </button>
             )}
           </div>
         )}
         <div className="report-actions">
           {statistics && current && !busy && <PlotShortcut entry={current} />}
+          {statistics && current && derived && <SaveVariables entry={current} columns={derived} />}
           {attachment && (
             <button
               type="button"
@@ -336,7 +376,9 @@ export function Report() {
       <div className="report-body" data-output={Boolean(report || chart)}>
         {selected ? (
           <Suspense fallback={<Activity label={tr('正在加载图表', 'Loading chart')} />}>
-            <ChartPanel chart={selected} />
+            <ChartPanel chart={selected}>
+              {selected === chart && chart?.dendrogram && chartControls}
+            </ChartPanel>
           </Suspense>
         ) : report ? (
           <div className="min-h-0 w-full flex-1">

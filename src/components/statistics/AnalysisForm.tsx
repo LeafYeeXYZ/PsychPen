@@ -1,12 +1,13 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
-import { use, type ReactNode } from 'react'
+import { use, type ReactNode, type ComponentType } from 'react'
 
 import { useAnalysis, type Calculate } from '../../hooks/useAnalysis'
 import { invalidateCalculation } from '../../hooks/useAnalysisState'
 import { useText } from '../../hooks/useLanguage'
 import { WorkspaceNav } from '../../hooks/useNav'
 import { adjustmentLabels } from '../../lib/calculates/analysisOptions'
-import { Form, Field, FieldList, useWatch } from '../controls/Form'
+import { Form, Field, FieldList, useForm, useWatch } from '../controls/Form'
+import type { FormStore } from '../controls/formStore'
 import { Input, NumberInput } from '../controls/Inputs'
 import { Select } from '../controls/Select'
 import { FieldAction } from '../widgets/FieldAction'
@@ -18,21 +19,24 @@ export function AnalysisForm<T extends object>({
   calculate,
   defaults,
   children,
+  chartControls: ChartControls,
   note,
 }: {
   calculate: Calculate<T>
   defaults?: Partial<T>
   children: ReactNode
+  chartControls?: ComponentType<{ form: FormStore<T>; submit: (values: T) => void }>
   note?: string
 }) {
   const { disabled, initialValues, onFinish, cancel } = useAnalysis<T>(calculate)
+  const form = useForm<T>({ ...defaults, ...initialValues })
   const nav = use(WorkspaceNav)
   return (
     <div className="component-main">
       <FormPanel>
         <Form<T>
           disabled={disabled}
-          initialValues={{ ...defaults, ...initialValues }}
+          form={form}
           onValuesChange={
             nav.activeMainPage === '工具'
               ? () => invalidateCalculation(nav.activeToolsViewSubPage)
@@ -45,7 +49,7 @@ export function AnalysisForm<T extends object>({
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>
-      <Report />
+      <Report chartControls={ChartControls && <ChartControls form={form} submit={onFinish} />} />
     </div>
   )
 }
