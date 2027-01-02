@@ -1,13 +1,11 @@
-import { Check, ListChecks } from 'lucide-react'
+import { ListChecks } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useText, useLanguage } from '../../hooks/useLanguage'
-import { useProcessing } from '../../hooks/useProcessing'
 import { variableOptions, type VariableChange } from '../../lib/calculates/variableActions'
 import { tx } from '../../lib/locale'
 import { fieldText } from '../../lib/study/labels'
 import { ALL_VARS_IDENTIFIER, type Variable } from '../../types'
-import { Activity } from '../widgets/Activity'
 
 function setting(
   col: Variable,
@@ -130,26 +128,6 @@ export function VariableGuide({
         )}
         {children}
       </section>
-    </div>
-  )
-}
-
-export function VariableAction({ disabled, children }: { disabled: boolean; children: ReactNode }) {
-  const tr = useText()
-
-  const busy = useProcessing()
-  return (
-    <div className="form-actions">
-      <button type="submit" disabled={disabled} className="action-button primary">
-        {busy ? (
-          <Activity variant="inline" label={tr('正在处理数据', 'Processing data')} />
-        ) : (
-          <>
-            <Check size={16} aria-hidden />
-            {children}
-          </>
-        )}
-      </button>
     </div>
   )
 }

@@ -4,8 +4,8 @@ import {
   ALLOWED_INTERPOLATION_METHODS,
   type Variable,
 } from '../../types'
-import { tx } from '../locale'
-import { getLanguage } from '../locale'
+import { getLanguage, tx } from '../locale'
+import { fieldText } from '../study/labels'
 import { derivedNames } from './derivedNames'
 
 export type VariableChange =
@@ -53,6 +53,23 @@ export function variableOptions(cols: Variable[], kind: Selection, tr = tx) {
     })
   }
   return options
+}
+
+export function targetOptions(
+  cols: Variable[],
+  kind: VariableChange['kind'],
+  names: string[],
+  reference?: string,
+) {
+  const options = variableOptions(cols, kind)
+  const all = allowsAll(cols, kind)
+  const every = all && names.includes(ALL_VARS_IDENTIFIER)
+  return options.map((option) => ({
+    ...option,
+    disabled:
+      option.value === reference ||
+      (all && names.length > 0 && (option.value === ALL_VARS_IDENTIFIER) !== every),
+  }))
 }
 
 function validateSubVariables(
@@ -199,5 +216,75 @@ export function prepareVariableChange(cols: Variable[], change: VariableChange) 
       }
     }
   })
-  return { columns, all, count: targets.size }
+  return { columns, all, count: targets.size, summary: describeChange(change, all, targets.size) }
+}
+
+function describeChange(change: VariableChange, all: boolean, count: number) {
+  const target = all
+    ? change.kind === 'missing'
+      ? tx('全部 {0} 个源变量', 'all {0} source variables', count)
+      : tx('全部 {0} 个可插值的数值型源变量', 'all {0} eligible numeric source variables', count)
+    : change.names.map((name) => tx('「{0}」', '“{0}”', name)).join(tx('、', ', '))
+  switch (change.kind) {
+    case 'missing':
+      return change.values?.length
+        ? tx(
+            '将{0}的缺失值定义替换为 {1}。',
+            'Replace the missing codes for {0} with {1}.',
+            target,
+            change.values.map((value) => JSON.stringify(value)).join(tx('、', ', ')),
+          )
+        : tx(
+            '清除{0}的自定义缺失值，恢复原始取值。',
+            'Clear custom missing codes for {0} and restore the original values.',
+            target,
+          )
+    case 'interpolation': {
+      const reference = change.reference
+        ? tx('，以「{0}」为参考（参考变量不变）', ' using “{0}” as the reference', change.reference)
+        : ''
+      return change.method
+        ? tx(
+            '对{0}应用{1}{2}。',
+            'Apply {1} to {0}{2}.',
+            target,
+            fieldText(change.method),
+            reference,
+          )
+        : tx(
+            '清除{0}的插值设置，保留缺失值定义。',
+            'Clear imputation for {0}. Keep the missing codes.',
+            target,
+          )
+    }
+    case 'subVariables': {
+      if (!change.subVars)
+        return tx(
+          '清除{0}的标准化、中心化和离散化设置，保留源变量。',
+          'Remove standardization, centering and binning for {0}. Keep the source variables.',
+          target,
+        )
+      const { standard, center, discrete } = change.subVars
+      const types = [
+        standard && tx('标准化', 'standardization'),
+        center && tx('中心化', 'centering'),
+        discrete &&
+          tx(
+            '{0}离散化（{1} 组）',
+            '{0} binning ({1} groups)',
+            fieldText(discrete.method),
+            discrete.groups,
+          ),
+      ]
+      return tx(
+        '为{0}生成{1}子变量。{2}',
+        'Create derived variables for {0} using {1}.{2}',
+        target,
+        types.filter(Boolean).join(tx('、', ', ')),
+        discrete
+          ? tx('已有的离散化设置将被替换。', ' This replaces existing binning settings.')
+          : '',
+      )
+    }
+  }
 }

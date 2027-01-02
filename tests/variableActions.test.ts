@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { useData } from '../src/hooks/useData'
-import { prepareVariableChange, variableOptions } from '../src/lib/calculates/variableActions'
+import {
+  prepareVariableChange,
+  variableOptions,
+  targetOptions,
+} from '../src/lib/calculates/variableActions'
 import { Funcs } from '../src/tools/enum'
 import { prepareVariableAction } from '../src/tools/variableActions'
 import { ALL_VARS_IDENTIFIER } from '../src/types'
@@ -22,6 +26,20 @@ describe('变量表单和助手操作共用数据处理逻辑', () => {
   beforeEach(async () => {
     useData.setState({ temporary: true })
     await useData.getState().setData(rows)
+  })
+
+  it('表单互斥选择全部和单列，参考变量不参与插值，确认文案与助手相同', () => {
+    const cols = useData.getState().dataCols
+    const enabled = (names: string[], ref?: string) =>
+      targetOptions(cols, 'interpolation', names, ref)
+        .filter((c) => !c.disabled)
+        .map((c) => c.value)
+    expect(enabled(all, 'x')).toEqual(all)
+    expect(enabled(['y'], 'x')).toEqual(['y'])
+    expect(enabled([], 'x')).toEqual([...all, 'y'])
+    const change = prepareVariableChange(cols, { kind: 'missing', names: ['y'], values: [] })
+    expect(change.summary).toBe(prepare(Funcs.CLEAR_MISSING_VALUE, y).summary)
+    expect(change.summary).toContain('清除')
   })
 
   it('准备操作只生成确认信息，执行后使用原始值重算，全选插值排除参考列和非数值列', async () => {

@@ -79,7 +79,7 @@ export function VariableTable() {
             value: (col) => col.valid,
           },
           {
-            headerName: tr('缺失值数(未插值)', 'Missing (original)'),
+            headerName: tr('仍缺失', 'Still missing'),
             field: 'missing',
             width: 185,
             value: (col) => col.missing,

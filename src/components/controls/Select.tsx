@@ -171,7 +171,10 @@ function Combo<T extends Item>({
       else field?.update([...selected, item])
       setQuery('')
       setCursor(0)
-      if (maxCount !== undefined && selected.length + 1 >= maxCount && !selected.includes(item))
+      if (
+        tags ||
+        (maxCount !== undefined && selected.length + 1 >= maxCount && !selected.includes(item))
+      )
         close()
       input.current?.focus()
     } else {

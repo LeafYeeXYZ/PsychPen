@@ -17,13 +17,13 @@ const pages = {
     import('../variable/VariableTable.tsx').then((m) => ({ default: m.VariableTable })),
   ),
   [VARIABLE_SUB_PAGES_LABELS.MISSING_VALUE]: lazy(() =>
-    import('../variable/MissingValue.tsx').then((m) => ({ default: m.MissingValue })),
+    import('../variable/ColumnSettings').then((m) => ({ default: m.MissingValue })),
   ),
   [VARIABLE_SUB_PAGES_LABELS.INTERPOLATE]: lazy(() =>
-    import('../variable/Interpolate.tsx').then((m) => ({ default: m.Interpolate })),
+    import('../variable/ColumnSettings').then((m) => ({ default: m.Interpolate })),
   ),
   [VARIABLE_SUB_PAGES_LABELS.SUB_VARIABLES]: lazy(() =>
-    import('../variable/SubVariables.tsx').then((m) => ({ default: m.SubVariables })),
+    import('../variable/ColumnSettings').then((m) => ({ default: m.SubVariables })),
   ),
   [VARIABLE_SUB_PAGES_LABELS.DUMMY]: lazy(() =>
     import('../variable/DummyCoding').then((m) => ({ default: m.DummyCoding })),
