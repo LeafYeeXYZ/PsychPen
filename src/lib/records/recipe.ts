@@ -1,7 +1,10 @@
+import { randomizeRows } from 'psychpen/sheet'
+
 import type { DataRow, Variable } from '../../types'
 import { calculate, computeColumn } from '../calculates/pipeline'
 import { tx } from '../locale'
 import type { Field } from '../study/fields'
+import { addRandomColumn, randomFrame, type RandomStep } from '../study/randomization'
 import { addScale, reverseFormula, type ScaleRule } from '../study/score'
 import { reshape, type Shape, type LongStep } from '../study/waves'
 import { shortId } from '../utils'
@@ -12,6 +15,7 @@ type ColumnSetting = Pick<
 >
 type Step =
   | Shape
+  | RandomStep
   | { kind: 'score'; rule: ScaleRule }
   | { kind: 'settings'; columns: ColumnSetting[] }
   | { kind: 'compute'; name: string; expression: string; seed: number }
@@ -71,7 +75,8 @@ export function configure(recipe: Recipe, cols: Variable[]): Recipe {
 }
 
 export function sourceRows(data: DataRow[], recipe: Recipe) {
-  if (!recipe.steps.some((s) => s.kind === 'score' || s.kind === 'compute')) return data
+  if (!recipe.steps.some((s) => s.kind === 'score' || s.kind === 'compute' || s.kind === 'random'))
+    return data
   return data.map((row) =>
     Object.fromEntries(
       recipe.source.names.map((name) => [name, Object.hasOwn(row, name) ? row[name] : undefined]),
@@ -106,6 +111,13 @@ export function replaySteps(source: DataRow[], recipe: Recipe) {
       inverse = next.inverse
     } else if (step.kind === 'score') {
       const next = addScale(data, columns, step.rule)
+      data = next.data
+      columns = next.columns
+    } else if (step.kind === 'random') {
+      const current = calculate(columns, data, step.filter, step.filterSeed)
+      const { strata } = randomFrame(data, current, step)
+      const { values } = randomizeRows(strata, step.plan, step.seed)
+      const next = addRandomColumn(data, columns, step.name, values)
       data = next.data
       columns = next.columns
     } else {

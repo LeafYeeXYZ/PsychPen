@@ -23,6 +23,7 @@ export const VARIABLE_SUB_PAGES_LABELS = {
   SUB_VARIABLES: '中心化/标准化/离散化',
   DUMMY: '虚拟编码',
   DATA_FILTER: '数据筛选',
+  RANDOM: '随机抽样与分组',
   COMPUTE_VAR: '生成新变量',
 } as const
 export type VARIABLE_SUB_PAGES_LABELS =

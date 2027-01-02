@@ -31,6 +31,9 @@ const pages = {
   [VARIABLE_SUB_PAGES_LABELS.DATA_FILTER]: lazy(() =>
     import('../variable/ExpressionEditor.tsx').then((m) => ({ default: m.DataFilter })),
   ),
+  [VARIABLE_SUB_PAGES_LABELS.RANDOM]: lazy(() =>
+    import('../variable/Randomization').then((m) => ({ default: m.Randomization })),
+  ),
   [VARIABLE_SUB_PAGES_LABELS.COMPUTE_VAR]: lazy(() =>
     import('../variable/ExpressionEditor.tsx').then((m) => ({ default: m.ComputeVar })),
   ),
@@ -39,8 +42,14 @@ export function VariableView() {
   const active = use(WorkspaceNav).activeVariableViewSubPage
   const Current = pages[active]
   const revision = useData((s) => s.revision)
-  const { FIELDS, SCALE, WAVES } = VARIABLE_SUB_PAGES_LABELS
+  const { FIELDS, SCALE, WAVES, RANDOM } = VARIABLE_SUB_PAGES_LABELS
   return (
-    <Current key={active === FIELDS || active === SCALE || active === WAVES ? revision : active} />
+    <Current
+      key={
+        active === FIELDS || active === SCALE || active === WAVES || active === RANDOM
+          ? revision
+          : active
+      }
+    />
   )
 }

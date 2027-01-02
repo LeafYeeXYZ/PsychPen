@@ -28,6 +28,7 @@ const pages = {
   '中心化/标准化/离散化': 'Transform variables',
   虚拟编码: 'Dummy coding',
   数据筛选: 'Filter rows',
+  随机抽样与分组: 'Sampling & assignment',
   生成新变量: 'Compute a variable',
   汇总数据分析: 'Summary data analysis',
   效应量计算器: 'Effect size calculator',

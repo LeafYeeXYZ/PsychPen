@@ -5,6 +5,7 @@ import { prepareVariableChange, type VariableChange } from '../lib/calculates/va
 import { getLanguage, tx } from '../lib/locale'
 import { fieldText } from '../lib/study/labels'
 import { batchScorer, captureRule, describeRule, validateScoreNames } from '../lib/study/score'
+import { dateSeed } from '../lib/utils'
 import type { Variable } from '../types'
 import { Funcs } from './enum'
 import { clear_sub_var, create_sub_var } from './funcs/variable/create_sub_var'
@@ -12,6 +13,7 @@ import { dummy_code } from './funcs/variable/dummy'
 import { apply_filter, create_new_var } from './funcs/variable/expressions'
 import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate'
 import { clear_missing_value, define_missing_value } from './funcs/variable/missing_value'
+import { randomize } from './funcs/variable/randomize'
 import { scoreScales } from './funcs/variable/scales'
 
 function parseChange(fn: string, raw: unknown): VariableChange {
@@ -116,6 +118,13 @@ function describeChange(change: VariableChange, all: boolean, count: number) {
       )
     }
   }
+}
+
+export async function prepareRandomAction(raw: unknown, signal: AbortSignal) {
+  const { seed = dateSeed(), ...settings } = randomize.schema.parse(raw)
+  const { previewRandom, randomSummary } = await import('../lib/study/randomPreview')
+  const preview = await previewRandom({ ...settings, seed }, signal)
+  return { summary: randomSummary(preview), run: () => useData.getState().applyRandom(preview) }
 }
 
 export function prepareVariableAction(

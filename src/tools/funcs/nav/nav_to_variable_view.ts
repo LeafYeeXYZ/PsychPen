@@ -83,6 +83,14 @@ export const nav_to_variable_view_desc: Map<VARIABLE_SUB_PAGES_LABELS, () => str
       ),
   ],
   [
+    VARIABLE_SUB_PAGES_LABELS.RANDOM,
+    () =>
+      tx(
+        '在当前筛选范围内抽样或分组。可指定分层变量或唯一 ID。预览后确认新增抽取次数或组号列，保留原表和筛选。',
+        'Sample or assign filtered rows, optionally by stratum or with a unique ID. Review and confirm the new draw count or group column. The original rows and filter stay in place.',
+      ),
+  ],
+  [
     VARIABLE_SUB_PAGES_LABELS.COMPUTE_VAR,
     () =>
       tx(

@@ -16,6 +16,7 @@ import {
   type Snapshot,
 } from '../lib/records/storage'
 import type { Field } from '../lib/study/fields'
+import type { RandomPreview } from '../lib/study/randomPreview'
 import type { ScaleRule } from '../lib/study/score'
 import type { Shape } from '../lib/study/waves'
 import { dateSeed } from '../lib/utils'
@@ -31,6 +32,7 @@ interface DataState extends Snapshot {
   revision: number
   setData: (source: Record<string, unknown>[] | ImportedSheet | null) => Promise<boolean>
   applyScale: (rule: ScaleRule | ScaleRule[], replace?: boolean) => Promise<void>
+  applyRandom: (preview: RandomPreview) => Promise<void>
   convert: (shape: Shape) => Promise<void>
   restoreSource: () => Promise<void>
   updateData: (cols: Variable[], fields?: Field[]) => Promise<void>
@@ -170,6 +172,23 @@ export const useData = create<DataState>()((set, get) => {
       }
       const result = addScales(data, dataCols, rules)
       return save(result.data, result.columns, next)
+    },
+    async applyRandom({ step, revision, allocation }) {
+      const { addRandomColumn } = await import('../lib/study/randomization')
+      const state = current()
+      const { data, dataCols, recipe, revise } = state
+      if (
+        revision !== state.revision ||
+        step.filter !== recipe.filter ||
+        step.filterSeed !== recipe.seed
+      )
+        throw new Error(tx('数据已变更，请重新预览', 'The data changed. Refresh the preview.'))
+      const result = addRandomColumn(data, dataCols, step.name, allocation.values)
+      return save(
+        result.data,
+        result.columns,
+        revise({ ...recipe, steps: [...recipe.steps, step] }),
+      )
     },
     async convert(shape) {
       const [{ reshape }, { sourceRows }] = await Promise.all([

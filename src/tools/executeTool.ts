@@ -33,6 +33,7 @@ import { currentPlot } from './plots/current'
 import { executePlot } from './plots/execute'
 import { toolLabel } from './tools'
 import { effectsTool, powerTool, summaryTool } from './utilities'
+import { prepareRandomAction } from './variableActions'
 import { captureWorkspace } from './workspace'
 
 export interface Preview {
@@ -266,7 +267,12 @@ export async function executeTool(
     }
   }
 
-  const { run, ...details } = prepareAction(fn, raw, signal)
+  const { run, ...details } =
+    fn === Funcs.RANDOMIZE_ROWS
+      ? await prepareRandomAction(raw, signal)
+      : prepareAction(fn, raw, signal)
+  signal.throwIfAborted()
+  checkRevision(revision)
   const preview = { label, ...details }
   const agreed = await confirm(preview, signal)
   signal.throwIfAborted()

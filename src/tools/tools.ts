@@ -16,6 +16,7 @@ import { apply_filter, create_new_var } from './funcs/variable/expressions'
 import { variableInfo } from './funcs/variable/info'
 import { clear_interpolate, define_interpolate } from './funcs/variable/interpolate'
 import { clear_missing_value, define_missing_value } from './funcs/variable/missing_value'
+import { randomize } from './funcs/variable/randomize'
 import { scoreScales } from './funcs/variable/scales'
 import { plotTool } from './plots'
 import { utilityTools } from './utilities'
@@ -26,6 +27,7 @@ const variableChanges = [
   create_sub_var,
   clear_sub_var,
   dummy_code,
+  randomize,
   apply_filter,
   define_missing_value,
   clear_missing_value,

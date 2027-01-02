@@ -1,0 +1,27 @@
+.random-preview .study-counts > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+@container (max-width: 30rem) {
+  .random-preview .study-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0.6rem;
+  }
+  .random-preview .study-counts > div:nth-child(odd) {
+    border: 0;
+    padding-left: 0;
+  }
+  .random-preview .study-counts > div {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    padding-inline: 0.7rem;
+  }
+  .random-preview .review-grid :is(td, th) {
+    padding-inline: 0.4rem;
+  }
+  .random-preview .review-grid tr > th:first-child {
+    min-width: 3rem;
+  }
+}
