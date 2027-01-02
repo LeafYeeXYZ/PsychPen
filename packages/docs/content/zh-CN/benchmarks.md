@@ -215,3 +215,5 @@ npm install --prefix "$work" webr@0.6.1
 export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 NODE_PATH="$work/node_modules" node packages/psychpen/benchmarks/run.mjs "$work" --full
 ```
+
+另有 [6 组多元分析计时](../../../psychpen/benchmarks/results/multivariate-benchmarks.csv)，使用 [96 行构造数据](../../../psychpen/benchmarks/multivariate.mjs)，单独汇总。PsychPen 单次调用的中位耗时为 0.014 至 0.393 毫秒。[R 与 webR](../../../psychpen/benchmarks/multivariate.R) 和 PsychPen 使用相同的 10 组 K-means++ 起点和判别分析的 5 折划分。安装 `mpmath==1.3.0` 后，在上面的 `--full` 后加 `--only Multivariate` 即可单独复测。

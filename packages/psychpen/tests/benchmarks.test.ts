@@ -38,6 +38,7 @@ it('逐项复算公开数据的 PsychPen 结果并与独立参考值比较', { t
       timeout: 85000,
     },
   )
+  expect(replay).toContain('6 constructed multivariate cases, 37 results within limits')
   expect(replay).toContain(groups.length + ' public cases, ' + total + ' results within limits')
 })
 

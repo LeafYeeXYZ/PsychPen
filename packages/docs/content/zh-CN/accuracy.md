@@ -763,6 +763,10 @@ python3 packages/psychpen/benchmarks/precision/big5.py "$work"
 
 以下验证独立于公开基准汇总。复算参考值需要[基准依赖](#复核方法)及 R 包 psych、GPArotation、lavaan、semTools、jsonlite、carData、car、afex 和 emmeans。在仓库根目录运行 `pnpm run ci:accuracy` 可核验参考值，`pnpm run test:lib` 可对照已保存的参考值检查统计库。
 
+### 多元统计
+
+PsychPen 和 R 的 [37 项结果](../../../psychpen/benchmarks/results/multivariate-accuracy.csv)均满足误差限。与 [100 位和 150 位精度的独立计算](../../../psychpen/benchmarks/precision/multivariate.py)相比，最大缩放误差分别为 5.94 × 10⁻¹⁶ 和 1.21 × 10⁻¹⁵。复核覆盖主成分载荷与得分、典型相关与冗余指数、K-means 与 Ward 聚类的归类和轮廓系数，以及线性和二次判别的训练与折外预测。
+
 ### 量表开发复核
 
 [四个构造测量模型](../../../psychpen/tests/precision/measurement.py)的 222 项 ML 参数估计和标准误均符合 10⁻¹² 的误差上限，最大误差为 1.81 × 10⁻¹⁴。PsychPen 与 R（lavaan）的最大绝对差为 7.78 × 10⁻⁸。协方差矩阵分别由已知参数的二阶、双因子、方法因子和多特质多方法模型生成。

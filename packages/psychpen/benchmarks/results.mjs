@@ -15,10 +15,6 @@ function csv(dir, file, columns, callback) {
     const cells = line.split(',')
     assert.equal(cells.length, header.split(',').length, line)
     const [method, sample, n, key, ...raw] = cells
-    assert(labels.has(method), method)
-    assert(Object.hasOwn(counts, sample), sample)
-    const size = { FIML: totalBfi, Factorial: completeHS }[method] ?? counts[sample]
-    assert.equal(Number(n), size, line)
     const values = raw.map((x) => {
       assert(x !== '' && Number.isFinite(Number(x)), line)
       return Number(x)
@@ -27,11 +23,12 @@ function csv(dir, file, columns, callback) {
   }
 }
 
-export function results(dir) {
+export function results(dir, constructed) {
+  const prefix = constructed ? 'multivariate' : 'package'
   const rows = new Map()
   csv(
     dir,
-    'package-benchmarks.csv',
+    prefix + '-benchmarks.csv',
     'method,dataset,n,engine,batch,firstMs,medianMs,round1,round2,round3,round4,round5,round6,round7',
     (method, sample, n, engine, [batch, first, median, ...rounds]) => {
       if (!rows.has(method))
@@ -50,7 +47,7 @@ export function results(dir) {
   )
   csv(
     dir,
-    'package-accuracy.csv',
+    prefix + '-accuracy.csv',
     accuracyHeader,
     (method, sample, n, field, [psychpen, r, dr]) => {
       const row = rows.get(method)
@@ -62,12 +59,19 @@ export function results(dir) {
       row.maxR = Math.max(row.maxR, dr)
     },
   )
-  assert.deepEqual(new Set(rows.keys()), new Set(labels.keys()))
+  assert.deepEqual(
+    new Set(rows.keys()),
+    new Set(constructed ? Object.keys(constructed) : labels.keys()),
+  )
   assert.deepEqual(
     new Set([...rows.values()].map((row) => row.sample)),
-    new Set(Object.keys(counts)),
+    new Set(constructed ? ['Constructed'] : Object.keys(counts)),
   )
   for (const [method, row] of rows) {
+    const size = constructed
+      ? constructed[method].n
+      : ({ FIML: totalBfi, Factorial: completeHS }[method] ?? counts[row.sample])
+    assert.equal(row.n, size, method)
     assert.equal(Object.keys(row.time).length, 3, method)
     assert(row.values.size > 0, method)
     for (const [field, { psychpen, r }] of row.values)

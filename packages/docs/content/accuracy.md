@@ -763,6 +763,10 @@ python3 packages/psychpen/benchmarks/precision/big5.py "$work"
 
 The public benchmark totals exclude these checks. Reproduction requires the [benchmark dependencies](#reproduction) and the R packages psych, GPArotation, lavaan, semTools, jsonlite, carData, car, afex and emmeans. From the repository root, `pnpm run ci:accuracy` verifies references and `pnpm run test:lib` checks the library against saved values.
 
+### Multivariate analysis
+
+Both PsychPen and R met the error limits for [all 37 results](../../psychpen/benchmarks/results/multivariate-accuracy.csv). Maximum scaled errors against [independent calculations at 100 and 150 digits](../../psychpen/benchmarks/precision/multivariate.py) were 5.94 × 10⁻¹⁶ and 1.21 × 10⁻¹⁵, respectively. Checks covered PCA loadings and scores, canonical correlations and redundancy, assignments and silhouettes for K-means and Ward clustering, and training and out-of-fold predictions for LDA and QDA.
+
 ### Scale development checks
 
 All 222 ML parameter estimates and standard errors passed the 10⁻¹² limit on [four constructed measurement models](../../psychpen/tests/precision/measurement.py). The largest error was 1.81 × 10⁻¹⁴. The largest absolute difference between PsychPen and R (lavaan) was 7.78 × 10⁻⁸. Each covariance matrix comes from a known second-order, bifactor, method factor or multitrait–multimethod model.

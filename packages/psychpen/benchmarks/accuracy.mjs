@@ -17,6 +17,10 @@ function run(file, ...args) {
 }
 
 run('run.mjs', '--check')
+run('run.mjs', '--check', '--only', 'Multivariate')
+run('../tests/precision/ordination.py')
+run('../tests/clusteringReference.ts')
+run('../tests/precision/discriminant.py')
 run('precision/run.mjs', '--check')
 run('expanded/run.mjs', '--check')
 run('precision/factorial.py')

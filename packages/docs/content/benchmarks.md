@@ -215,3 +215,5 @@ npm install --prefix "$work" webr@0.6.1
 export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 NODE_PATH="$work/node_modules" node packages/psychpen/benchmarks/run.mjs "$work" --full
 ```
+
+In [six separate multivariate tests](../../psychpen/benchmarks/results/multivariate-benchmarks.csv) on [96 constructed rows](../../psychpen/benchmarks/multivariate.mjs), PsychPen’s median time per call ranged from 0.014 to 0.393 ms. [R and webR](../../psychpen/benchmarks/multivariate.R) used the same ten K-means++ starts and five discriminant analysis folds as PsychPen. To repeat just these tests, install `mpmath==1.3.0` and append `--only Multivariate` to the `--full` command above.

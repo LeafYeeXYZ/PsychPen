@@ -219,7 +219,7 @@ export function boundFor(method, field, ref, sampleSize) {
     (method === 'WelchANOVA' && field === 'df2') ||
     method === 'GamesHowell'
   if (
-    /^(unique|outliers|first|second|third|suggested|n[123]?|count\d*|row\d+|column\d+|tied|zero|groups|extreme|tailSize|tp|fp|tn|fn|positive|negative|parameters|bestK)$/.test(
+    /^(unique|outliers|errors|first|second|third|suggested|n[123]?|count\d*|row\d+|column\d+|tied|zero|groups|extreme|tailSize|tp|fp|tn|fn|positive|negative|parameters|bestK)$/.test(
       name,
     ) ||
     (/^df([12ABERT]|Error|Subj)?$/.test(name) && !fractional)

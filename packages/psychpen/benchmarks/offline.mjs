@@ -9,6 +9,7 @@ import { big5Data } from './big5Data.mjs'
 import { cases } from './cases.mjs'
 import { counts } from './data.mjs'
 import { additional } from './expanded/fields.mjs'
+import { multivariate } from './multivariate.mjs'
 import { offlineData } from './offlineData.mjs'
 import { boundFor, error } from './precision.mjs'
 import { addBig5Timings, results } from './results.mjs'
@@ -28,22 +29,34 @@ function add(method, fields) {
     computed.set(key, x)
   }
 }
-for (const [id, { fn, fields, n, sample }] of Object.entries(models)) {
-  const row = saved.get(id)
-  assert.equal(sample, row.sample, id)
-  assert.equal(n ?? counts[sample], row.n, id)
-  assert.deepEqual(fields, [...row.values.keys()], id)
-  const values = await fn()
-  assert.equal(values.length, fields.length, id)
-  add(id, Object.fromEntries(fields.map((field, i) => [field, values[i]])))
+async function replay(suite, rows) {
+  for (const [id, { fn, fields, n, sample }] of Object.entries(suite)) {
+    const row = rows.get(id)
+    assert.equal(sample, row.sample, id)
+    assert.equal(n ?? counts[sample], row.n, id)
+    assert.deepEqual(fields, [...row.values.keys()], id)
+    const values = await fn()
+    assert.equal(values.length, fields.length, id)
+    add(id, Object.fromEntries(fields.map((field, i) => [field, values[i]])))
+  }
 }
+await replay(models, saved)
 for (const [id, fields] of Object.entries(await additional(library, data))) add(id, fields)
 addBig5Timings(saved)
 const big = (await big5Data()).map((col) => Float64Array.from(col))
 for (const [id, fit] of Object.entries(big5Models(big))) add(id + 'Big5', big5Fields(fit()))
 
 const total = computed.size
-for (const file of ['package-precision', 'package-expanded', 'big5-precision']) {
+const { tests } = multivariate(library)
+const constructed = results(folder, tests)
+await replay(tests, constructed)
+const extra = computed.size - total
+for (const file of [
+  'package-precision',
+  'package-expanded',
+  'big5-precision',
+  'multivariate-precision',
+]) {
   const [header, ...rows] = readFileSync(folder + '/' + file + '.csv', 'utf8')
     .trim()
     .split(/\r?\n/)
@@ -55,7 +68,7 @@ for (const file of ['package-precision', 'package-expanded', 'big5-precision']) 
     const x = computed.get(key)
     assert(computed.delete(key), 'Missing or duplicated result: ' + key)
     const ref = fields[column]
-    const bound = boundFor(id, field, ref, saved.get(id).n)
+    const bound = boundFor(id, field, ref, (saved.get(id) ?? constructed.get(id)).n)
     const message = key + ': ' + x + ' vs ' + ref
     assert(error(x, ref) <= bound, message)
     if (/(^|\.)p$|P$/.test(field) && +ref < 1e-8) {
@@ -67,3 +80,4 @@ for (const file of ['package-precision', 'package-expanded', 'big5-precision']) 
 assert.deepEqual([...computed.keys()], [])
 checkSem(library, data)
 console.log(saved.size, 'public cases,', total, 'results within limits')
+console.log(constructed.size, 'constructed multivariate cases,', extra, 'results within limits')

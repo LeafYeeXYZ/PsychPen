@@ -9,6 +9,7 @@ import { cases } from './cases.mjs'
 import { cfaFile, publicCfa } from './cfa.mjs'
 import { counts, prepare } from './data.mjs'
 import { agrees, checkFit, labels, tolerance } from './methods.mjs'
+import { multivariate } from './multivariate.mjs'
 import { offlineData } from './offlineData.mjs'
 import { accuracyHeader, results as readResults } from './results.mjs'
 import { withWebR } from './webr.mjs'
@@ -18,13 +19,19 @@ const args = process.argv.slice(2)
 const check = args[0] === '--check'
 const destination = !check && args[0] && !args[0].startsWith('--') ? args.shift() : undefined
 const full = args[0] === '--full'
-if (full) args.shift()
+if (full || check) args.shift()
 const reuse = !check && !full
+// Keep the constructed suite out of the public dataset totals and files.
+const supplemental = args.length === 2 && args[0] === '--only' && args[1] === 'Multivariate'
+if (supplemental) args.length = 0
+const prefix = supplemental ? 'multivariate' : 'package'
 const only = args[0] === '--only' ? new Set(args.slice(1)) : null
-if (args.length && !(check && args.length === 1) && !only?.size)
-  throw new Error('Usage: run.mjs --check | [output] [--full] [--only ID ...]')
+if (args.length && (check || !only?.size))
+  throw new Error(
+    'Usage: run.mjs --check [--only Multivariate] | [output] [--full] [--only ID ...]',
+  )
 const big5 = ['WLSMV', 'LPA'].filter(
-  (method) => !check && (!only || only.has('BIG5') || only.has(method + 'Big5')),
+  (method) => !supplemental && !check && (!only || only.has('BIG5') || only.has(method + 'Big5')),
 )
 only?.delete('BIG5')
 for (const method of big5) only?.delete(method + 'Big5')
@@ -34,7 +41,9 @@ const selection = only
   : ''
 const resultsDir = resolve(import.meta.dirname, 'results')
 const output = destination ? resolve(destination) : resultsDir
-const rSource = read(new URL('./run.R', import.meta.url))
+const rSource =
+  read(new URL('./run.R', import.meta.url)) +
+  (supplemental ? '\n' + read(new URL('./multivariate.R', import.meta.url)) : '')
 const folder = mkdtempSync(join(tmpdir(), 'psychpen-bench-'))
 
 async function measure(fn) {
@@ -121,7 +130,7 @@ function merged(file, lines, ids) {
 }
 
 function report(tests, engines, cfaResults, ids) {
-  const published = full ? null : readResults(resultsDir)
+  const published = full ? null : readResults(resultsDir, supplemental ? tests : undefined)
   const times = [
     'method,dataset,n,engine,batch,firstMs,medianMs,round1,round2,round3,round4,round5,round6,round7',
   ]
@@ -183,18 +192,32 @@ function report(tests, engines, cfaResults, ids) {
     console.log(...base, ...ratios, max.toExponential(3))
   }
   assert.deepEqual(failures, [])
+  if (supplemental && !reuse) {
+    const values = Object.fromEntries(
+      ids.map((id) => [id, [tests[id].fields, engines.psychpen[id].values, engines.R[id].values]]),
+    )
+    execFileSync('python3', ['-B', join(import.meta.dirname, 'precision/multivariate.py')], {
+      cwd: folder,
+      input: JSON.stringify(values),
+      stdio: ['pipe', 'inherit', 'inherit'],
+    })
+    const file = 'multivariate-precision.csv'
+    const csv = read(join(folder, file))
+    if (check) assert.equal(csv, read(join(resultsDir, file)), file)
+    else writeFileSync(join(output, file), csv)
+  }
   if (!check) {
-    const timingCsv = merged('package-benchmarks.csv', times, ids)
+    const timingCsv = merged(prefix + '-benchmarks.csv', times, ids)
     if (full) {
-      const accuracyCsv = merged('package-accuracy.csv', accuracy, ids)
-      writeFileSync(join(output, 'package-accuracy.csv'), accuracyCsv)
+      const accuracyCsv = merged(prefix + '-accuracy.csv', accuracy, ids)
+      writeFileSync(join(output, prefix + '-accuracy.csv'), accuracyCsv)
     }
-    writeFileSync(join(output, 'package-benchmarks.csv'), timingCsv)
+    writeFileSync(join(output, prefix + '-benchmarks.csv'), timingCsv)
     if (cfaResults) writeFileSync(join(output, cfaFile), cfaResults)
   }
 }
 
-async function runPackage() {
+async function prepareTests() {
   console.log(
     cpus()[0].model,
     process.platform,
@@ -203,20 +226,28 @@ async function runPackage() {
     'psychpen',
     JSON.parse(read(new URL('../package.json', import.meta.url))).version,
   )
+  const library = await import('psychpen')
+  if (supplemental) return multivariate(library, folder)
   const { data, files } = reuse ? { data: await offlineData() } : await prepare(folder)
   if (check) assert.deepEqual(await offlineData(), data, 'Offline inputs differ from data.R')
-  const library = await import('psychpen')
   const all = cases(library, data)
   const ids = Object.keys(all)
   assert.deepEqual(new Set(ids), new Set(labels.keys()))
   const tests = only ? Object.fromEntries(Object.entries(all).filter(([id]) => only.has(id))) : all
+  return { tests, files, ids, library }
+}
+
+async function runSelected() {
+  const { tests, files, ids = Object.keys(tests), library } = await prepareTests()
   const psychpen = {}
   for (const [name, { fn }] of Object.entries(tests)) psychpen[name] = await measure(fn)
   const engines = { psychpen }
   if (!reuse) engines.R = nativeBench()
   if (full) engines.webR = await wasmBench(files)
   const cfaResults =
-    !reuse && (!only || ['CFA', 'CFAml', 'WLSMV', 'FIML'].some((id) => only.has(id)))
+    !supplemental &&
+    !reuse &&
+    (!only || ['CFA', 'CFAml', 'WLSMV', 'FIML'].some((id) => only.has(id)))
       ? publicCfa(folder, library.cfa, check)
       : null
   console.log(check ? 'Method dataset N max_diff_R' : 'Method dataset N vs_R vs_webR max_diff_R')
@@ -228,7 +259,7 @@ try {
     console.log(
       'Timing PsychPen only. Using saved R and webR timings. Use --full to refresh all engines.',
     )
-  if (!only || only.size) await runPackage()
+  if (!only || only.size) await runSelected()
   if (big5.length)
     execFileSync(
       process.execPath,
