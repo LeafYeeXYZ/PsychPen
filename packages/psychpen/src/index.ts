@@ -65,6 +65,12 @@ export {
   type CorrelationTableResult,
 } from './correlation.ts'
 export {
+  samplingSimulation,
+  type SamplingOptions,
+  type SamplingPopulation,
+  type SamplingBins,
+  type SamplingInterval,
+  type SamplingResult,
   bootstrap,
   type BootstrapOptions,
   type BootstrapResult,
@@ -98,6 +104,9 @@ export {
   type Observation,
 } from './descriptive.ts'
 export {
+  normalSimulation,
+  type NormalPopulation,
+  type NormalSummary,
   distributionProbability,
   distributionDensity,
   type ProbabilityDistribution,

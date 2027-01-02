@@ -175,3 +175,12 @@ export {
   likertSummary,
   type ErrorSize,
 } from './core/plotDistributions.ts'
+
+export {
+  samplingSimulation,
+  type SamplingOptions,
+  type SamplingPopulation,
+  type SamplingBins,
+  type SamplingInterval,
+  type SamplingResult,
+} from './core/simulation.ts'

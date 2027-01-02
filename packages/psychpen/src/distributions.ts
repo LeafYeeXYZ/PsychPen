@@ -7,6 +7,11 @@
  */
 
 export { c2p, p2c, f2p, p2f, t2p, p2t, p2z, z2p, randomNormal } from './core/distribution/index.ts'
+export {
+  normalSimulation,
+  type NormalPopulation,
+  type NormalSummary,
+} from './core/normalSimulation.ts'
 export { studentizedRange } from './core/distribution/range.ts'
 export {
   distributionProbability,
