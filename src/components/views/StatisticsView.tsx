@@ -47,6 +47,9 @@ const pages: Record<STATISTICS_SUB_PAGES_LABELS, ComponentType> = {
   [STATISTICS_SUB_PAGES_LABELS.OUTLIERS]: lazy(() =>
     import('../statistics/Outliers').then((m) => ({ default: m.Outliers })),
   ),
+  [STATISTICS_SUB_PAGES_LABELS.CORRELATION_TABLE]: lazy(() =>
+    import('../statistics/CorrelationTable').then((m) => ({ default: m.CorrelationTable })),
+  ),
   [STATISTICS_SUB_PAGES_LABELS.SHAPIRO]: lazy(() =>
     research().then((m) => ({ default: m.Shapiro })),
   ),

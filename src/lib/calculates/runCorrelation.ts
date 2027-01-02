@@ -7,19 +7,23 @@ import {
   type CorrelationOptions,
   type MatrixOptions,
 } from './correlationReports'
+import { tableInput } from './correlationTable'
+import type { CorrelationTableValues } from './correlationTableOptions'
 import { runWorker } from './task'
 
 type MatrixReport = ReturnType<typeof buildMatrix>
 
-function runMatrix(rows: DataRow[], options: MatrixOptions, signal?: AbortSignal) {
+function runMatrix(input: Parameters<typeof buildMatrix>[0], signal?: AbortSignal) {
   signal?.throwIfAborted()
-  const input = matrixInput(rows, options)
-  const k = options.variables.length
+  const k = input.data.length
+  const items = 'itemCount' in input ? input.itemCount : 0
   // Pairwise deletion may require new ranks or control regressions for every pair.
   if (
     signal &&
     typeof Worker !== 'undefined' &&
-    (options.missing === 'pairwise' || k > 20 || rows.length * k * k > 200_000)
+    (input.options.missing === 'pairwise' ||
+      k > 20 ||
+      input.data[0].length * (k * k + items) > 200_000)
   ) {
     return runWorker<MatrixReport>(
       () =>
@@ -34,6 +38,15 @@ function runMatrix(rows: DataRow[], options: MatrixOptions, signal?: AbortSignal
   return buildMatrix(input)
 }
 
+export function correlationTableReport(
+  rows: DataRow[],
+  options: CorrelationTableValues,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted()
+  return runMatrix(tableInput(rows, options), signal)
+}
+
 function matrixMethod<T>(prepare: (options: T) => MatrixOptions) {
   function calculate(rows: DataRow[], options: T): MatrixReport
   function calculate(
@@ -42,7 +55,8 @@ function matrixMethod<T>(prepare: (options: T) => MatrixOptions) {
     signal: AbortSignal,
   ): MatrixReport | Promise<MatrixReport>
   function calculate(rows: DataRow[], options: T, signal?: AbortSignal) {
-    return runMatrix(rows, prepare(options), signal)
+    signal?.throwIfAborted()
+    return runMatrix(matrixInput(rows, prepare(options)), signal)
   }
   return calculate
 }
@@ -66,7 +80,11 @@ export async function partialAnalysis(
   { correction = 'holm', ...input }: CorrelationOptions & { controls: string[] },
   signal: AbortSignal,
 ) {
-  const result = await runMatrix(rows, { ...input, correction, method: 'partial' }, signal)
+  signal.throwIfAborted()
+  const result = await runMatrix(
+    matrixInput(rows, { ...input, correction, method: 'partial' }),
+    signal,
+  )
   signal.throwIfAborted()
   return result
 }

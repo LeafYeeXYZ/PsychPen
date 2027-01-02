@@ -208,6 +208,15 @@ export const methodCases = {
     sample: 'NeuroCog',
     parameters: { dataVar: 'Memory', groupVar: 'Sex', center: 'median' },
   },
+  [labels.CORRELATION_TABLE]: {
+    sample: 'NeuroCog',
+    parameters: {
+      variables: ['Attention', 'Verbal', 'Visual'],
+      method: 'spearman',
+      missing: 'pairwise',
+      diagonal: 'blank',
+    },
+  },
   [labels.PEARSON_CORRELATION_TEST]: {
     sample: 'NeuroCog',
     parameters: {

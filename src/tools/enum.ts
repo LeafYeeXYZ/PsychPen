@@ -11,6 +11,7 @@ export const Funcs = {
   SCREENING: 'screening',
   MISSING_DATA: 'missing_data',
   OUTLIERS: 'outliers',
+  CORRELATION_TABLE: 'correlation_table',
   SHAPIRO: 'shapiro',
   PARTIAL_CORRELATION: 'partial_correlation',
   CORRELATION_DIFFERENCE: 'correlation_difference',

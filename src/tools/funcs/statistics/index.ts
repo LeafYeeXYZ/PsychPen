@@ -15,6 +15,7 @@ import { Funcs } from '../../enum'
 import { additionalTools } from './advanced'
 import { analysis, column } from './analysis'
 import { clusterTools } from './cluster'
+import { correlationTableTool } from './correlationTable'
 import { missingDataTool } from './missingData'
 import { outliersTool } from './outliers'
 import { researchTools } from './research'
@@ -52,6 +53,7 @@ export const analysisTools = [
   screeningTool,
   missingDataTool,
   outliersTool,
+  correlationTableTool,
   ...additionalTools,
   ...clusterTools,
   ...researchTools,

@@ -6,6 +6,7 @@ import * as pub from '../publication/table'
 import { adjust, correlationCorrections, type Correction } from './adjust'
 import type { MissingMode } from './analysisOptions'
 import { sampleSize } from './analysisResult'
+import { buildCorrelationTable, type TableInput } from './correlationTable'
 import { checkPairCount, uniqueVariables } from './groups'
 import { reportLabel } from './reportLabel'
 
@@ -236,6 +237,7 @@ function reportMatrix(
   return { report, tables }
 }
 
-export function buildMatrix(input: MatrixInput) {
+export function buildMatrix(input: MatrixInput | TableInput) {
+  if ('stars' in input) return buildCorrelationTable(input)
   return reportMatrix(pairs(input), input.data[0].length, input.options)
 }

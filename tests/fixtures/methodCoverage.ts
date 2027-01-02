@@ -86,6 +86,7 @@ export const methodCoverage: Record<Method, Coverage> = {
   FRIEDMAN: ['Friedman', 'friedman'],
   // Deletion patterns and within-sample comparisons use constructed samples
   // with known overlap and missingness. Public timings cover complete cases.
+  CORRELATION_TABLE: [['Describe', 'Pearson', 'Spearman', 'Alpha'], 'correlationTable'],
   PEARSON_CORRELATION_TEST: ['Pearson', 'pearson', 'correlationPairs'],
   POINT_BISERIAL: ['PointBiserial', 'pointBiserial'],
   PHI: ['Phi', 'phiCorrelation'],

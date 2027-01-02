@@ -13,6 +13,7 @@ export const STATISTICS_SUB_PAGES_LABELS = {
   SCREENING: '问卷有效性筛查',
   MISSING_DATA: '缺失数据分析',
   OUTLIERS: '异常值分析',
+  CORRELATION_TABLE: '描述统计与相关合并表',
   SHAPIRO: 'Shapiro–Wilk 正态性检验',
   KOLMOGOROV_SMIRNOV_TEST: '单样本 KS 检验',
   KURTOSIS_SKEWNESS: '峰度和偏度检验',
@@ -319,6 +320,14 @@ export const catalog: Record<
     summary: '识别单变量和多变量异常值',
     aliases: '离群值 极端值 Z 分数 四分位距 IQR MAD 马氏距离 Mahalanobis',
     enSummary: 'Identify univariate and multivariate outliers',
+  },
+  [labels.CORRELATION_TABLE]: {
+    title: 'Descriptive statistics and correlations',
+    group: '问卷研究',
+    summary: '在相关矩阵中列出均值、标准差和可选的信度',
+    aliases:
+      '相关表 三线表 描述性统计 相关矩阵 信度 均值 Pearson Spearman correlation table reliability',
+    enSummary: 'Combine means, SDs and optional reliability estimates with a correlation matrix',
   },
   [labels.SHAPIRO]: {
     title: 'Shapiro–Wilk test',

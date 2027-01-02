@@ -281,6 +281,14 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
     enGuide:
       'Choose numeric variables and screening criteria. Mahalanobis distances use complete rows across the selected variables.',
   },
+  [labels.CORRELATION_TABLE]: {
+    ...catalog[labels.CORRELATION_TABLE],
+    shape: '两列或更多数值变量，可另选信度题目',
+    enShape: 'Two or more numeric columns, optionally with scale items',
+    guide: '按表格顺序选择变量，指定相关系数、缺失处理和对角线内容。计算信度时请使用同向题目。',
+    enGuide:
+      'Select variables in table order, then choose a correlation method, missing data rule and diagonal. Use consistently keyed items for reliability.',
+  },
   [labels.SHAPIRO]: {
     enGuide:
       'Select one or more numeric columns, or one with a group column. Use 3–5,000 valid values per test.',

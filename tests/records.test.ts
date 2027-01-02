@@ -45,6 +45,7 @@ const examples: Record<MethodId, object> = {
   SCREENING: { variables: ['x', 'y', 'm'], minRun: 3, maxSD: 0.1 },
   MISSING_DATA: { ...pair, mcar: false },
   OUTLIERS: pair,
+  CORRELATION_TABLE: { ...pair, method: 'spearman', missing: 'pairwise', diagonal: 'blank' },
   SHAPIRO: pair,
   PARTIAL_CORRELATION: { ...pair, controls: ['w'] },
   CORRELATION_DIFFERENCE: { x: 'x', y: 'y', group: 'g' },

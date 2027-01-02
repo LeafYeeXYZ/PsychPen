@@ -4,7 +4,7 @@ A TypeScript statistics library for Node.js and browsers. Run hypothesis tests, 
 
 `psychpen/sheet` reads Excel, CSV, TXT, SPSS (SAV), Stata (DTA), Parquet and JSON files and writes XLSX, CSV and JSON.
 
-**Zero runtime dependencies · 68 statistical methods · Fully typed**
+**Zero runtime dependencies · 69 statistical methods · Fully typed**
 
 [API reference](https://psychpen.leaf.place/docs/api/) · [简体中文](https://psychpen.leaf.place/docs/zh-CN/api/)
 
