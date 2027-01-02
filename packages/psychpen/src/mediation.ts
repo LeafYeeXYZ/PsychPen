@@ -12,6 +12,7 @@ export { multiple, type MultipleJob } from './core/mediation/multiple.ts'
 export { mediationPaths } from './core/mediation/paths.ts'
 
 import { mean, std } from './core/base.ts'
+import { sortedLevels } from './core/groups.ts'
 import { conditional } from './core/mediation/conditional.ts'
 import { multiple } from './core/mediation/multiple.ts'
 import { mediationPaths } from './core/mediation/paths.ts'
@@ -151,9 +152,10 @@ export interface MultipleMediationOptions extends BootstrapOptions {
    */
   serial?: boolean
   /**
-   * One label per observation to estimate and compare effects across 2–20 groups.
+   * One label per observation for 2–20 groups. Groups are resampled in numeric or natural
+   * label order. Contrasts subtract the later group from the earlier one.
    *
-   * 每条观测提供一个组别标签，用于估计和比较 2 至 20 组的效应。
+   * 每条观测提供一个组别标签，共 2 至 20 组。按数值或标签的自然顺序逐组重抽样，组间差值为前组减后组。
    */
   group?: Group[]
 }
@@ -201,7 +203,9 @@ export function multipleMediation(
     )
   const data = [x, ...mediators, y, ...controls]
   const n = columns(data, 3, data.length + 1)
-  const { levels, codes } = group ? groupCodes(group, n) : { levels: [0], codes: x.map(() => 0) }
+  const { levels, codes } = group
+    ? groupCodes(group, n, sortedLevels(group))
+    : { levels: [0], codes: x.map(() => 0) }
   const { edges, routes, pathIndex } = mediationPaths(nM, controls.length, serial)
   if (levels.length > 20 || (edges.length + routes.length + 3) * B * levels.length > 15000000)
     throw new RangeError(

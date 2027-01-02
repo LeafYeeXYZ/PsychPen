@@ -14,6 +14,25 @@ const sample = Array.from({ length: 160 }, (_, i) => {
   return { x, z, a, b, y: 0.6 * b + 0.5 * a - 0.3 * x + Math.cos(i * 0.7), g: i % 2 }
 })
 describe('多重中介的整行重抽样', () => {
+  it('assigns the same bootstrap stream to each group regardless of which group appears first', () => {
+    const run = (rows: typeof sample, labels: (string | number)[]) =>
+      multipleMediation(
+        rows.map((r) => r.x),
+        [rows.map((r) => r.a)],
+        rows.map((r) => r.y),
+        { group: rows.map((r) => labels[r.g]), bootstrap: 100, seed: 2026 },
+      )
+    const reordered = sample.toSorted((a, b) => b.g - a.g)
+    for (const labels of [
+      ['G10', 'G2'],
+      [1, -2],
+    ]) {
+      const result = run(sample, labels)
+      expect(result.estimates.map((e) => e.group)).toEqual([labels[1], labels[0]])
+      expect(result.differences[0]).toMatchObject({ first: labels[1], second: labels[0] })
+      expect(result).toEqual(run(reordered, labels))
+    }
+  })
   it('keeps one sampling stream when the index width changes between groups', () => {
     const draw = rowSampler(2147483647)
     vi.stubGlobal('WebAssembly', undefined)

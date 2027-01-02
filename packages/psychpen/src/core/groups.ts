@@ -1,4 +1,5 @@
 import { tx } from '../locale.ts'
+import type { Group } from '../validation.ts'
 
 /**
  * One row keyed by column name. Use `null` or `undefined` for missing values.
@@ -80,9 +81,21 @@ export function checkGroupCount(name: string, count: number, max?: number) {
  * 按数值排序时设为 `true`，按文本排序时设为 `false`。
  */
 export function sortGroupLabels(labels: Iterable<string>, numeric: boolean) {
+  return ordered(labels, numeric)
+}
+
+export function sortedLevels(labels: readonly Group[]) {
+  const levels = new Set(labels)
+  return ordered(
+    levels,
+    labels.every((label) => typeof label === 'number'),
+  )
+}
+
+function ordered<T extends Group>(labels: Iterable<T>, numeric: boolean) {
   return Array.from(labels).toSorted((a, b) =>
     numeric
       ? Number(a) - Number(b)
-      : (collator ??= new Intl.Collator('zh-CN', { numeric: true })).compare(a, b),
+      : (collator ??= new Intl.Collator('zh-CN', { numeric: true })).compare(String(a), String(b)),
   )
 }
