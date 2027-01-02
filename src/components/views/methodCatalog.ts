@@ -63,7 +63,7 @@ export const methodDetails: Record<
   },
   [plots.CORRELATION_MAP]: {
     summary: '对照相关系数、有效人数和校正结果',
-    enSummary: 'Compare correlations, complete cases and adjusted significance',
+    enSummary: 'Compare correlations, sample sizes and adjusted significance',
     aliases: '相关矩阵 Pearson Spearman 相关热力图',
   },
   [plots.PAIRED]: {

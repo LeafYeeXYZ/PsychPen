@@ -294,12 +294,12 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.PEARSON_CORRELATION_TEST]: {
     enGuide:
-      'Choose at least two numeric columns and set alpha. The matrix uses complete rows across columns. Tests need three rows and intervals need four.',
+      'Select two or more numeric columns. Choose listwise or pairwise deletion. Each test needs three valid pairs and each interval needs four.',
     ...catalog[labels.PEARSON_CORRELATION_TEST],
     shape: '同一批对象的多列数值',
     enShape: 'Two or more numeric columns for the same participants',
     guide:
-      '选择至少两个数值列，设置显著性水平。相关矩阵使用所选列均有值的完整记录。检验至少需要三条完整记录，置信区间至少需要四条。',
+      '选择至少两个数值列，设置显著性水平和缺失值处理方式。每对检验至少需要三条有效记录，置信区间至少需要四条。',
   },
   [labels.POINT_BISERIAL]: {
     ...catalog[labels.POINT_BISERIAL],
@@ -317,32 +317,34 @@ export const statistics: Record<STATISTICS_SUB_PAGES_LABELS, MethodInfo> = {
   },
   [labels.SPEARMAN]: {
     enGuide:
-      'Select at least two columns with numeric ranks or ordered scores for a correlation matrix and two-sided tests.',
+      'Select two or more columns of ordered scores. Pairwise deletion reranks the data separately for each pair.',
     ...catalog[labels.SPEARMAN],
     shape: '同一批对象的多列有序数值',
     enShape: 'Two or more ordinal or numeric columns',
-    guide: '选择至少两列按等级顺序编码的数值，查看相关矩阵和双侧检验。',
+    guide: '选择至少两列按等级顺序编码的数值。成对删除时，每对变量单独编秩。',
   },
   [labels.KENDALL]: {
     ...catalog[labels.KENDALL],
     shape: '至少两列有序数值',
     enShape: 'Two or more ordered numeric columns',
-    guide: '选至少两列数值，等级按顺序编码。仅使用完整记录。',
-    enGuide: 'Choose at least two columns in rank order. Only complete rows are included.',
+    guide: '选择至少两列按等级顺序编码的数值。可按整行或按变量对排除缺失记录。',
+    enGuide: 'Select two or more columns of ordered scores. Choose listwise or pairwise deletion.',
   },
   [labels.PARTIAL_CORRELATION]: {
-    enGuide: 'Choose at least two variables to correlate, then separate numeric control variables.',
+    enGuide:
+      'Select two or more variables and separate numeric controls. Each pair needs complete control values.',
     ...catalog[labels.PARTIAL_CORRELATION],
     shape: '多列数值与独立的控制变量',
     enShape: 'Numeric variables and separate control variables',
-    guide: '选择至少两个相关变量及一组独立的数值控制变量。',
+    guide: '选择至少两个相关变量及一组数值控制变量。成对删除时，各对仍要求全部控制变量有值。',
   },
   [labels.CORRELATION_DIFFERENCE]: {
-    enGuide: 'Select two numeric variables and a group column with two independent groups.',
+    enGuide:
+      'For independent groups, select X, Y and a grouping column. Within one sample, compare r(X, Y) with r(X, Z) or r(Z, W).',
     ...catalog[labels.CORRELATION_DIFFERENCE],
-    shape: '两列数值与两组分类变量',
-    enShape: 'Two numeric variables and a two-level group',
-    guide: '选择两个数值变量和一个两组分类变量，比较独立组的相关系数。',
+    shape: '两组的两列数值，或同一样本的三到四列数值',
+    enShape: 'Two numeric variables by group, or three or four in one sample',
+    guide: '独立组选择 X、Y 和分组变量。同一样本比较 r(X, Y) 与 r(X, Z) 或 r(Z, W)。',
   },
   [labels.LOGISTIC]: {
     enGuide:

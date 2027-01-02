@@ -61,6 +61,7 @@ describe('偏相关报告与结果表', () => {
         { lower: expect.closeTo(low, 12), upper: expect.closeTo(high, 12) },
         { value: expect.closeTo(p, 12) },
         { value: expect.closeTo(q, 12) },
+        11,
       ])
     })
   })
@@ -80,9 +81,14 @@ describe('偏相关报告与结果表', () => {
       signal,
     )
     expect(small.report).toContain('df = 1')
-    for (const pair of small.tables[1].rows) {
+    const unadjusted = [0.3767355681643927, 0.7509356742033044, 0.8723287576323027]
+    for (const [i, pair] of small.tables[1].rows.entries()) {
       expect(pair[3]).toBe('—')
-      expect(pair[4]).toEqual(pair[5])
+      expect(pair[4]).toMatchObject({
+        kind: 'probability',
+        value: expect.closeTo(unadjusted[i], 12),
+      })
+      expect(pair[5]).toBe(5)
     }
   })
   it('共线、无变异和控制后无残差时拒绝计算', async () => {

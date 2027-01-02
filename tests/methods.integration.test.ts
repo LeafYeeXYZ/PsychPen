@@ -96,6 +96,7 @@ const structured = new Set<string>([
   labels.KENDALL,
   labels.SPEARMAN,
   labels.PARTIAL_CORRELATION,
+  labels.CORRELATION_DIFFERENCE,
   labels.ONE_LINEAR_REGRESSION,
   labels.MULTI_LINEAR_REGRESSION,
   labels.BLOCK_REGRESSION,

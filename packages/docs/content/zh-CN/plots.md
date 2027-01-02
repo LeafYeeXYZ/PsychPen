@@ -110,11 +110,11 @@ X、Y 均为数值变量，最多可分 4 组拟合直线、对数曲线、指�
 
 ### 相关热图
 
-展示 2 至 20 个数值变量的 Pearson 或 Spearman 相关，也可从相应的相关检验结果生成。各变量使用同一批完整记录。颜色越深，相关系数的绝对值越大。
+展示 2 至 20 个数值变量的 Pearson 或 Spearman 相关，可选[整行删除](statistics/regression.md#相关分析)（默认）或成对删除。从相关检验结果生成热图时沿用该检验的缺失值处理设置。颜色越深，相关系数的绝对值越大。
 
 星号表示 p < .05。选择 Holm、Bonferroni 或 BH 校正后，按校正后的 p 值标记。绘图和校正均使用未舍入的结果。
 
-[API · `pearson`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.pearson/) · [API · `spearman`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.spearman/) · [API · `adjustPValues`](https://psychpen.leaf.place/docs/zh-CN/api/functions/distributions.adjustPValues/)
+[API · `pearson`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.pearson/) · [API · `spearman`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.spearman/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/) · [API · `adjustPValues`](https://psychpen.leaf.place/docs/zh-CN/api/functions/distributions.adjustPValues/)
 
 ### 分组热图
 

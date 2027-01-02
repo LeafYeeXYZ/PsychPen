@@ -1,17 +1,15 @@
 import { mcnemar } from 'psychpen/categorical'
-import { unitResidual, partialTest, compareCorrelations as compare } from 'psychpen/correlation'
+import { compareDependentCorrelations, compareCorrelations as compare } from 'psychpen/correlation'
 import { createShapiroWilk } from 'psychpen/tests'
 
 import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
-import type { Correction } from './adjust'
-import { adjust, correlationCorrections } from './adjust'
+import { comparisonColumns, type ComparisonOptions } from './analysisOptions'
 import { stat, probability, table, sampleSize } from './analysisResult'
 import {
   calculationBreaks,
   splitGroups,
-  checkPairCount,
   completeRows,
   encodeGroups,
   numericColumns,
@@ -19,107 +17,62 @@ import {
 } from './groups'
 import { reportLabel } from './reportLabel'
 
-type PartialOptions = { variables: string[]; controls: string[]; correction?: Correction }
+export { partialAnalysis } from './runCorrelation'
 
-export async function partialAnalysis(
-  rows: DataRow[],
-  { variables, controls, correction = 'holm' }: PartialOptions,
-  signal: AbortSignal,
-) {
-  signal.throwIfAborted()
-  if (variables.length < 2 || !controls.length)
-    throw new Error(
-      tx('请至少选择两个相关变量和一个控制变量', 'Select at least two variables and one control.'),
-    )
-  checkPairCount(variables.length)
-  const all = [...controls, ...variables]
-  const valid = completeRows(rows, all)
-  const df = valid.length - controls.length - 2
-  if (df < 1)
-    throw new Error(
-      tx(
-        '有效样本数须大于控制变量数加 2',
-        'The sample size must exceed the number of controls plus two.',
-      ),
-    )
-  const basis: Float64Array[] = []
-  const residuals: Float64Array[] = []
-  const matrix = variables.map(() => variables.map(() => 1))
-  const pairs: pub.Cell[][] = []
-  const ps: number[] = []
-  const pause = calculationBreaks(signal)
-  for (const name of all) {
-    const control = basis.length < controls.length
-    const x = new Float64Array(valid.length)
-    for (let i = 0; i < valid.length; i++) x[i] = Number(valid[i][name])
-    unitResidual(x, basis, control)
-    if (control) basis.push(x)
-    else residuals.push(x)
-    await pause()
+export function correlationComparison(rows: DataRow[], options: ComparisonOptions) {
+  const { numeric, groups } = comparisonColumns(options)
+  if (groups.length)
+    return compareCorrelations(rows, { x: options.x, y: options.y, group: groups[0] })
+  const valid = completeRows(rows, numeric)
+  const result = compareDependentCorrelations(
+    numeric.map((name) => valid.map((row) => Number(row[name]))),
+  )
+  const [x, y, z, w] = numeric
+  const shared = result.method === 'williams'
+  const sample = sampleSize(result.n, rows.length).trimEnd()
+  const coefficients: pub.ResultTable = {
+    id: 'pairs',
+    title: tx('Pearson 相关系数', 'Pearson correlations'),
+    sample,
+    n: result.n,
+    headers: [tx('变量 A', 'Variable A'), tx('变量 B', 'Variable B'), 'r'],
+    rows: [
+      [x, y, pub.value(result.first)],
+      [shared ? x : z, shared ? z : w, pub.value(result.second)],
+    ],
   }
-  for (let i = 0; i < variables.length - 1; i++) {
-    for (let j = i + 1; j < variables.length; j++) {
-      const { r, p, ci } = partialTest(residuals[i], residuals[j], df)
-      matrix[i][j] = matrix[j][i] = r
-      ps.push(p)
-      pairs.push([variables[i], variables[j], pub.value(r), pub.bounds(...ci), pub.probability(p)])
-    }
-    await pause()
-  }
-  adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
-  const sample = {
-    n: valid.length,
-    sample: tx(
-      '排除所选列缺失的记录。共同控制 {0}，df = {1}。',
-      'Complete cases. Controlling for {0}, df = {1}.',
-      controls.join(tx('、', ', ')),
-      df,
-    ),
-    correction: correlationCorrections()[correction],
-  }
-  const tables: pub.ResultTable[] = [
-    {
-      ...sample,
-      id: 'matrix',
-      title: tx('Pearson 偏相关矩阵', 'Pearson partial correlation matrix'),
-      headers: [tx('偏相关', 'Partial correlation'), ...variables],
-      rows: matrix.map((row, i) => [variables[i], ...row.map((x) => pub.value(x))]),
-    },
-    {
-      ...sample,
-      id: 'pairs',
-      title: tx('偏相关检验', 'Partial correlation tests'),
-      headers: [
-        tx('变量 A', 'Variable A'),
-        tx('变量 B', 'Variable B'),
-        tx('偏相关', 'Partial correlation'),
-        '95% CI',
-        tx('双侧 p', 'Two-tailed p'),
-        tx('调整后 p', 'Adjusted p'),
+  const test: pub.ResultTable = {
+    id: 'difference',
+    title: tx('相关系数差异检验', 'Comparison of correlations'),
+    sample,
+    n: result.n,
+    headers: [
+      'Δr',
+      ...(shared ? ['Williams t', 'df'] : ['Dunn–Clark z']),
+      tx('双侧 p', 'Two-tailed p'),
+    ],
+    rows: [
+      [
+        pub.value(result.difference),
+        ...(shared ? [pub.value(result.t), result.df] : [pub.value(result.z)]),
+        pub.probability(result.p),
       ],
-      confidence: 95,
-      rows: pairs,
-      notes: [
-        tx(
-          '95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。',
-          'Pairwise 95% CIs use Fisher’s z approximation when df > 1.',
-        ),
-      ],
-    },
-  ]
+    ],
+  }
   const report = [
-    tx('## Pearson 偏相关矩阵', '## Pearson partial correlation matrix'),
-    sampleSize(valid.length, rows.length) +
-      tx(
-        '共同控制 {0}。df = {1}，采用 {2}。95% 区间为逐对 Fisher z 近似，df ≤ 1 时不报告。',
-        'Controlling for {0}. df = {1}. Adjustment: {2}. Pairwise 95% CIs use Fisher’s z approximation when df > 1.',
-        controls.map(reportLabel).join(tx('、', ', ')),
-        df,
-        correlationCorrections()[correction],
-      ),
-    ...tables.map((t) => pub.tableMarkdown(t)),
+    tx('## 同一样本的 Pearson 相关系数比较', '## Comparing Pearson correlations in one sample'),
+    sample +
+      (shared
+        ? tx('两对变量共用 {0}。', ' Both correlations share {0}.', reportLabel(x))
+        : tx(
+            '两对变量不重叠，采用 Dunn–Clark 大样本近似。',
+            ' The pairs have no shared variable. Dunn–Clark uses a large-sample approximation.',
+          )),
+    pub.tableMarkdown(coefficients),
+    tx('Δr 为第一对减第二对。', 'Δr is the first correlation minus the second.'),
+    pub.tableMarkdown(test),
   ].join('\n\n')
-  return { report, tables }
+  return { report, tables: [coefficients, test] }
 }
 
 export function compareCorrelations(

@@ -73,6 +73,7 @@ export function linkedPlot({ method, values }: Pick<Entry, 'method' | 'values'>)
         variables,
         method: pearson ? 'pearson' : 'spearman',
         correction: v.correction ?? 'none',
+        missing: v.missing ?? 'listwise',
       }
     }
     case 'ONE_SAMPLE_T_TEST':

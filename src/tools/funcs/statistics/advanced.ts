@@ -205,13 +205,14 @@ export const additionalTools = [
   analysis(
     Funcs.KENDALL,
     methods.KENDALL,
-    '按完整行计算 Kendall τ-b 等级相关矩阵、双侧检验和可选多重比较校正。',
+    'Kendall τ-b 等级相关矩阵及双侧检验。默认整行删除，pairwise 为成对删除。',
     z.strictObject({
       variables: z.array(column).min(2),
+      missing: z.enum(['listwise', 'pairwise']).default('listwise'),
       correction: z.enum(['none', ...adjustments]).default('none'),
     }),
     byVariables,
-    async (values, { rows }) => (await categorical()).kendallAnalysis(rows, values),
+    async (values, { rows, signal }) => (await categorical()).kendallAnalysis(rows, values, signal),
   ),
   analysis(
     Funcs.CROSS_TAB,
@@ -228,13 +229,15 @@ export const additionalTools = [
   analysis(
     Funcs.SPEARMAN,
     methods.SPEARMAN,
-    '至少两个按等级编码的数值列，用完整行计算相关矩阵与双侧检验，最多 10000 对。',
+    '至少两个按等级编码的数值列。默认整行删除，pairwise 为成对删除，最多 10000 对。',
     z.strictObject({
       variables: z.array(column).min(2),
-      correction: z.enum(['none', ...adjustments]).optional(),
+      missing: z.enum(['listwise', 'pairwise']).default('listwise'),
+      correction: z.enum(['none', ...adjustments]).default('none'),
     }),
     (values) => ({ values, numeric: values.variables }),
-    async (values, { rows }) => (await categorical()).spearmanAnalysis(rows, values),
+    async (values, { rows, signal }) =>
+      (await categorical()).spearmanAnalysis(rows, values, signal),
   ),
   analysis(
     Funcs.MANN_WHITNEY,

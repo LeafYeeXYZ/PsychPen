@@ -186,17 +186,23 @@ export const analysisTools = [
   analysis(
     Funcs.PEARSON_CORRELATION_TEST,
     methods.PEARSON_CORRELATION_TEST,
-    '用完整行计算相关矩阵，最多 10000 对。',
+    '默认整行删除，pairwise 按每对变量删除缺失值，最多 10000 对。',
     z.strictObject({
       variables: z.array(column).min(2),
       alpha,
-      correction: z.enum(['none', 'holm', 'bonferroni', 'BH']).optional(),
+      correction: z.enum(['none', 'holm', 'bonferroni', 'BH']).default('none'),
+      missing: z.enum(['listwise', 'pairwise']).default('listwise'),
     }),
     (input) => ({
-      values: { variable: input.variables, alpha: input.alpha, correction: input.correction },
+      values: {
+        variable: input.variables,
+        alpha: input.alpha,
+        correction: input.correction,
+        missing: input.missing,
+      },
       numeric: input.variables,
     }),
-    async (values, { rows }) => (await reports()).pearsonAnalysis(rows, values),
+    async (values, { rows, signal }) => (await reports()).pearsonAnalysis(rows, values, signal),
   ),
   analysis(
     Funcs.ONE_LINEAR_REGRESSION,

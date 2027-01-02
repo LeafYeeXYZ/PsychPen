@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { STATISTICS_SUB_PAGES_LABELS as methods } from '../../../hooks/useNav'
-import { adjustments } from '../../../lib/calculates/analysisOptions'
+import { adjustments, comparisonColumns } from '../../../lib/calculates/analysisOptions'
 import { Funcs } from '../../enum'
 import { analysis, column } from './analysis'
 
@@ -48,8 +48,13 @@ export const researchTools = [
   analysis(
     Funcs.PARTIAL_CORRELATION,
     methods.PARTIAL_CORRELATION,
-    '选择至少两个相关变量及一组独立的数值控制变量。',
-    z.strictObject({ variables: atLeastTwo, controls: many, correction }),
+    '控制相同的协变量，默认整行删除。pairwise 按每对变量及全部控制变量筛选。',
+    z.strictObject({
+      variables: atLeastTwo,
+      controls: many,
+      correction: z.enum(['none', ...adjustments]).default('holm'),
+      missing: z.enum(['listwise', 'pairwise']).default('listwise'),
+    }),
     (v) => ({ values: v, numeric: [...v.variables, ...v.controls], groups: [] }),
     async (v, { rows, signal }) =>
       (await import('../../../lib/calculates/associations')).partialAnalysis(rows, v, signal),
@@ -57,11 +62,18 @@ export const researchTools = [
   analysis(
     Funcs.CORRELATION_DIFFERENCE,
     methods.CORRELATION_DIFFERENCE,
-    '选择两个数值变量和一个两组分类变量，比较独立组的相关系数。',
-    z.strictObject({ x: column, y: column, group: column }),
-    (v) => ({ values: v, numeric: [v.x, v.y], groups: [v.group] }),
+    '比较 Pearson 相关。独立组 independent 传 x、y、group。同一样本 shared 比较 xy 与 xz，distinct 比较 xy 与 zw。',
+    z.strictObject({
+      design: z.enum(['independent', 'shared', 'distinct']).default('independent'),
+      x: column,
+      y: column,
+      group: column.optional(),
+      z: column.optional(),
+      w: column.optional(),
+    }),
+    (v) => ({ values: v, ...comparisonColumns(v) }),
     async (v, { rows }) =>
-      (await import('../../../lib/calculates/associations')).compareCorrelations(rows, v),
+      (await import('../../../lib/calculates/associations')).correlationComparison(rows, v),
   ),
   analysis(
     Funcs.MCNEMAR,

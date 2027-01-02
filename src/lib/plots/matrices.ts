@@ -1,10 +1,9 @@
 import type { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
 import type { DataRow } from '../../types'
-import { pearsonAnalysis } from '../calculates/analysisReports'
-import { spearmanAnalysis } from '../calculates/categoricalReports'
+import { correlationCorrections } from '../calculates/adjust'
+import { heatmapPairs } from '../calculates/correlationReports'
 import { numericColumns } from '../calculates/groups'
 import { tx } from '../locale'
-import type { Cell, ResultTable } from '../publication/table'
 import { statistics } from './options'
 import { Paper, extent, ink, lengthOf, limitGroups, lines, numberLabel, scale } from './paper'
 import type { PlotInput } from './schema'
@@ -14,6 +13,7 @@ type Options<T extends PlotInput['page']> = Extract<PlotInput, { page: T }>
 interface Tile {
   value: string
   weight: number
+  count?: string
 }
 const empty: Tile = { value: '—', weight: 0 }
 const numbered = (labels: string[]) =>
@@ -25,7 +25,11 @@ function heatmap(p: Paper, x: string[], y: string[], tiles: Tile[][], same = fal
   const size = compact ? 15 : x.length <= 4 && p.width >= 750 ? 20 : 16
   const needed = Math.max(
     52,
-    ...tiles.flat().map((t) => lengthOf(t.value, size) + (compact ? 10 : 14)),
+    ...tiles
+      .flat()
+      .map(
+        (t) => Math.max(lengthOf(t.value, size), lengthOf(t.count ?? '', 14)) + (compact ? 10 : 14),
+      ),
   )
   const marginY = Math.max(...y.map((label) => lengthOf(label, 18))) + 34
   const namedY = marginY < Math.min(200, p.width * 0.25) && !(same && compact && marginY > 72)
@@ -76,7 +80,11 @@ function heatmap(p: Paper, x: string[], y: string[], tiles: Tile[][], same = fal
         const color = 'rgb(' + grey + ',' + grey + ',' + grey + ')'
         const left = start + (j - offset) * width
         p.rect(left, pos + (i - firstRow) * height, width, height, color, 1.6, 'white')
-        p.text(left + width / 2, cy, tile.value, size, 'middle', 0, grey < 122 ? 'white' : ink)
+        const text = grey < 122 ? 'white' : ink
+        const count = tile.count && height > size + 22
+        p.text(left + width / 2, cy - (count ? 9 : 0), tile.value, size, 'middle', 0, text)
+        if (count && tile.count)
+          p.text(left + width / 2, cy + 10, tile.count, 14, 'middle', 0, text)
       }
     })
     pos += (y.length - firstRow) * height
@@ -84,77 +92,59 @@ function heatmap(p: Paper, x: string[], y: string[], tiles: Tile[][], same = fal
   return p.finish(pos + 5)
 }
 
-function value(cell: Cell | undefined) {
-  if (typeof cell === 'number') return cell
-  if (cell && typeof cell === 'object' && 'value' in cell) return cell.value
-  return undefined
-}
-
-function correlationTable(
-  p: Paper,
-  pairs: ResultTable,
-  variables: string[],
-  method: 'pearson' | 'spearman',
-  adjusted: boolean,
-) {
-  const order = p.layout.reverse ? variables.toReversed() : variables
-  const tiles = order.map((_, i) =>
-    order.map((_name, j) => (i === j ? { value: '1', weight: 1 } : empty)),
-  )
-  const symbol = method === 'pearson' ? 'Pearson r' : 'Spearman ρ'
-  const digits = p.layout.digits ?? 3
-  p.table = [
-    [
-      tx('变量 A', 'Variable A'),
-      tx('变量 B', 'Variable B'),
-      symbol,
-      (pairs.correction ?? '') + ' p',
-    ],
-  ]
-  for (const row of pairs.rows) {
-    const [a, b] = row
-    if (typeof a !== 'string' || typeof b !== 'string') continue
-    const i = order.indexOf(a),
-      j = order.indexOf(b)
-    const r = value(row[2]),
-      probability = value(adjusted ? row.at(-1) : row[method === 'pearson' ? 6 : 3])
-    if (i < 0 || j < 0 || r == null) continue
-    const label = numberLabel(r, digits, true)
-    const star = probability != null && probability < 0.05 ? '*' : ''
-    tiles[i][j] = tiles[j][i] = { value: label + star, weight: Math.min(1, Math.abs(r)) }
-    p.table.push([
-      a,
-      b,
-      label,
-      probability == null ? '—' : numberLabel(probability, Math.max(3, digits)),
-    ])
-  }
-  p.notes.push(
-    symbol +
-      ' · ' +
-      tx(
-        '完整记录 n = {0}。颜色越深，相关的绝对值越大。',
-        'n = {0} complete cases. Darker cells show larger absolute correlations.',
-        pairs.n ?? 0,
-      ),
-  )
-  p.notes.push('* p < .05 · ' + (pairs.correction ?? ''))
-  return heatmap(p, order, order, tiles, true)
-}
-
 export function correlationFigure(
   p: Paper,
   rows: DataRow[],
   opts: Options<typeof P.CORRELATION_MAP>,
 ) {
-  const { variables, method = 'pearson', correction = 'none' } = opts
-  const { tables } =
-    method === 'spearman'
-      ? spearmanAnalysis(rows, { variables, correction })
-      : pearsonAnalysis(rows, { variable: variables, alpha: 0.05, correction })
-  const pairs = tables.find((t) => t.id === 'pairs')
-  if (!pairs) throw new Error(tx('缺少逐对检验结果。', 'Pairwise tests are missing.'))
-  return correlationTable(p, pairs, variables, method, correction !== 'none')
+  const { variables, method = 'pearson', correction = 'none', missing = 'listwise' } = opts
+  const order = p.layout.reverse ? variables.toReversed() : variables
+  const pairwise = missing === 'pairwise'
+  const tiles: Tile[][] = order.map(() => order.map(() => empty))
+  const symbol = method === 'pearson' ? 'Pearson r' : 'Spearman ρ'
+  const digits = p.layout.digits ?? 3
+  const adjustment = correlationCorrections()[correction]
+  p.table = [
+    [tx('变量 A', 'Variable A'), tx('变量 B', 'Variable B'), symbol, adjustment + ' p', 'n'],
+  ]
+  const pairs = heatmapPairs(rows, { variables: order, method, missing, correction })
+  for (const { i, j, r, p: probability, n } of pairs) {
+    const label = r == null ? '—' : numberLabel(r, digits, true)
+    const star = probability < 0.05 ? '*' : ''
+    if (r != null) tiles[i][i] = tiles[j][j] = { value: '1', weight: 1 }
+    tiles[i][j] = tiles[j][i] = {
+      value: label + star,
+      weight: Math.min(1, Math.abs(r ?? 0)),
+      count: pairwise ? 'n=' + n : undefined,
+    }
+    p.table.push([
+      order[i],
+      order[j],
+      label,
+      numberLabel(probability, Math.max(3, digits)),
+      String(n),
+    ])
+  }
+  const counts = pairs.map(({ n }) => n)
+  const low = Math.min(...counts)
+  const high = Math.max(...counts)
+  const sample = pairwise
+    ? tx(
+        '成对删除，n = {0}。',
+        'Pairwise deletion, n = {0}. ',
+        low === high ? low : low + '–' + high,
+      )
+    : tx('完整记录 n = {0}。', 'n = {0} complete cases. ', low)
+  p.notes.push(
+    symbol +
+      ' · ' +
+      sample +
+      tx('颜色越深，相关的绝对值越大。', 'Darker cells show larger absolute correlations.'),
+  )
+  if (pairs.some(({ r }) => r == null))
+    p.notes.push(tx('横线表示该对无法检验。', 'A dash marks an untestable pair.'))
+  p.notes.push('* p < .05 · ' + adjustment)
+  return heatmap(p, order, order, tiles, true)
 }
 
 export function matrixFigure(p: Paper, rows: DataRow[], opts: Options<typeof P.MATRIX_MAP>) {

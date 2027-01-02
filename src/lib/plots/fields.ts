@@ -1,8 +1,9 @@
 import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
 import type { DataRow, Variable } from '../../types'
+import { checkColumns } from '../checkers'
 import { tx } from '../locale'
 import { barGroups, pieSlices, qqDotCount, validateColumns } from './columns'
-import { checkRange, normalAxis } from './options'
+import { checkDistinct, checkRange, normalAxis } from './options'
 import type { PlotInput } from './schema'
 
 /**
@@ -67,8 +68,13 @@ export function plotFields(plot: PlotInput, cols: Variable[], rows: DataRow[]) {
       if (plot.kernel && !plot.density)
         throw new Error(tx('请先选择密度刻度。', 'Choose density for the kernel curve.'))
       break
-    case P.SCATTER_MATRIX:
     case P.CORRELATION_MAP:
+      if (plot.missing === 'pairwise') {
+        checkDistinct(plot.variables)
+        checkColumns(cols, plot.variables, [])
+      } else validateColumns(plot.variables, [], cols, rows)
+      break
+    case P.SCATTER_MATRIX:
     case P.PAIRED:
       validateColumns(
         plot.variables,

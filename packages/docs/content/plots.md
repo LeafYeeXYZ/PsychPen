@@ -110,11 +110,11 @@ Compare up to 32 items with the same 2–9 consecutive integer levels, defaultin
 
 ### Correlation heatmap
 
-Display Pearson or Spearman correlations for 2–20 numeric variables, directly or from the corresponding correlation test. All variables share the same complete cases. Darker cells indicate larger absolute correlations.
+Display Pearson or Spearman correlations for 2–20 numeric variables, directly or from the corresponding correlation test. Choose [listwise deletion](statistics/regression.md#correlation) (default) or pairwise deletion. A heatmap opened from a test uses that test’s missing-data setting. Darker cells indicate larger absolute correlations.
 
 Stars mark p < .05, using adjusted p-values when Holm, Bonferroni or BH correction is selected. Plotting and adjustment use unrounded results.
 
-[API · `pearson`](https://psychpen.leaf.place/docs/api/functions/correlation.pearson/) · [API · `spearman`](https://psychpen.leaf.place/docs/api/functions/correlation.spearman/) · [API · `adjustPValues`](https://psychpen.leaf.place/docs/api/functions/distributions.adjustPValues/)
+[API · `pearson`](https://psychpen.leaf.place/docs/api/functions/correlation.pearson/) · [API · `spearman`](https://psychpen.leaf.place/docs/api/functions/correlation.spearman/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/) · [API · `adjustPValues`](https://psychpen.leaf.place/docs/api/functions/distributions.adjustPValues/)
 
 ### Grouped heatmap
 

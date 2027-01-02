@@ -1,14 +1,12 @@
 import { useAnalysis } from '../../hooks/useAnalysis'
 import { useText } from '../../hooks/useLanguage'
-import { correlationCorrections } from '../../lib/calculates/adjust'
 import { type PearsonOptions as Option } from '../../lib/calculates/analysisOptions'
 import { pearsonAnalysis } from '../../lib/calculates/analysisReports'
 import { Form, Field } from '../controls/Form'
 import { FormPanel } from '../widgets/FormPanel'
 import { Report, ReportActions } from '../widgets/Report'
-import { SignificanceInput } from '../widgets/TestInputs'
+import { CorrelationFields, SignificanceInput } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
-import { Choice } from './AnalysisForm'
 
 export function PearsonCorrelationTest() {
   const tr = useText()
@@ -22,6 +20,7 @@ export function PearsonCorrelationTest() {
           initialValues={{
             alpha: 0.05,
             correction: 'none',
+            missing: 'listwise',
             ...initialValues,
           }}
           disabled={disabled}
@@ -47,11 +46,7 @@ export function PearsonCorrelationTest() {
           <Field label={tr('显著性水平（α）', 'Significance level (α)')}>
             <SignificanceInput />
           </Field>
-          <Choice
-            name="correction"
-            label={tr('多重比较校正', 'Multiple comparisons')}
-            options={correlationCorrections(tr)}
-          />
+          <CorrelationFields />
           <ReportActions onCancel={disabled ? cancel : undefined} />
         </Form>
       </FormPanel>

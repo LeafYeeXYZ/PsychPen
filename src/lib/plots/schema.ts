@@ -107,6 +107,7 @@ export const plotSchemas = [
     page: z.literal(P.CORRELATION_MAP),
     variables: z.array(name).min(2).max(20),
     method: z.enum(['pearson', 'spearman']).optional(),
+    missing: z.enum(['listwise', 'pairwise']).optional(),
     correction: z.enum(['none', 'holm', 'bonferroni', 'BH']).optional(),
   }),
   z.strictObject({

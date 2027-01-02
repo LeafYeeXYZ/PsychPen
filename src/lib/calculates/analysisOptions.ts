@@ -88,7 +88,35 @@ export type DescriptionOptions = import('psychpen/descriptive').ExtendedDescript
 }
 export type OneWayAnovaOptions = { value: string; group: string; method?: PostHoc[] }
 export type PeerAnovaOptions = { value: string[]; method?: PostHoc[] }
+export type MissingMode = NonNullable<
+  import('psychpen/correlation').CorrelationPairOptions['missing']
+>
+export type ComparisonOptions = {
+  design?: 'independent' | 'shared' | 'distinct'
+  x: string
+  y: string
+  group?: string
+  z?: string
+  w?: string
+}
+
+export function comparisonColumns({
+  design = 'independent',
+  x,
+  y,
+  group,
+  z,
+  w,
+}: ComparisonOptions) {
+  if (design === 'independent' && group && !z && !w) return { numeric: [x, y], groups: [group] }
+  if (design === 'shared' && z && !group && !w) return { numeric: [x, y, z], groups: [] }
+  if (design === 'distinct' && z && w && !group) return { numeric: [x, y, z, w], groups: [] }
+  throw new Error(
+    tx('请核对比较方式和所选变量', 'Check the variables for the selected comparison.'),
+  )
+}
 export type PearsonOptions = {
+  missing?: MissingMode
   variable: string[]
   alpha: number
   correction?: import('./adjust').Correction

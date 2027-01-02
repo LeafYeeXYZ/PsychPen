@@ -4,7 +4,6 @@ import { useId } from 'react'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { useNav, STATISTICS_SUB_PAGES_LABELS as labels } from '../../hooks/useNav'
-import { correlationCorrections } from '../../lib/calculates/adjust'
 import { rankDirections } from '../../lib/calculates/analysisOptions'
 import {
   binomialReport,
@@ -24,7 +23,7 @@ import { rankReport, type RankOptions, type RankKind } from '../../lib/calculate
 import { Field, FieldList, useFormStore, useWatch } from '../controls/Form'
 import { Input, NumberInput } from '../controls/Inputs'
 import { FieldAction } from '../widgets/FieldAction'
-import { TestDirection } from '../widgets/TestInputs'
+import { CorrelationFields, TestDirection } from '../widgets/TestInputs'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function Spearman() {
@@ -39,7 +38,7 @@ function RankCorrelation({ kendall }: { kendall: boolean }) {
   return (
     <AnalysisForm
       calculate={kendall ? kendallAnalysis : spearmanAnalysis}
-      defaults={{ correction: 'none' }}
+      defaults={{ correction: 'none', missing: 'listwise' }}
       note={
         kendall
           ? tr(
@@ -53,11 +52,7 @@ function RankCorrelation({ kendall }: { kendall: boolean }) {
       }
     >
       <VariableField name="variables" label={tr('变量', 'Variable')} multiple />
-      <Choice
-        name="correction"
-        label={tr('多重比较校正', 'Multiple comparisons')}
-        options={correlationCorrections(tr)}
-      />
+      <CorrelationFields />
     </AnalysisForm>
   )
 }

@@ -2,13 +2,15 @@
 
 ## 相关分析
 
-相关矩阵至少需要两个数值变量。所有变量对使用同一批完整记录，新增变量可能改变整个矩阵的样本量。Pearson、Spearman 和 Kendall τ-b 的双侧 p 值默认不校正，可选 Holm、Bonferroni 或 Benjamini–Hochberg（BH）校正。置信区间对应单对变量。
+相关矩阵至少需要两个数值变量。默认整行删除，所有变量对使用同一批完整记录。选择成对删除时，每对变量的有效样本量可能不同，偏相关还要求控制变量完整。
+
+Pearson、Spearman 和 Kendall τ-b 的双侧 p 值默认不校正，可选 Holm、Bonferroni 或 Benjamini–Hochberg（BH）校正。置信区间对应单对变量。
 
 ### Pearson 相关检验
 
-Pearson r 衡量线性关联。双侧检验的原假设为总体相关系数等于零，至少需要三条完整记录，四条起提供 Fisher z 置信区间。[散点图](../plots.md#散点图)可显示曲线关系或影响较大的观测。
+Pearson r 衡量线性关联。双侧检验的原假设为总体相关系数等于零，至少需要三条完整记录，至少四条且 |r| < 1 时提供 Fisher z 置信区间。[散点图](../plots.md#散点图)可显示曲线关系或影响较大的观测。
 
-[API · `pearson`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.pearson/)
+[API · `pearson`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.pearson/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/)
 
 ### 点二列相关
 
@@ -28,27 +30,31 @@ Pearson r 衡量线性关联。双侧检验的原假设为总体相关系数等�
 
 Spearman ρ 衡量单调关联，按数值大小编秩，并列取平均秩。至少需要三条完整记录。无并列且样本量不超过 9 时，枚举秩的排列计算精确双侧 p 值，其他情况采用 t 近似。
 
-[API · `spearman`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.spearman/)
+[API · `spearman`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.spearman/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/)
 
 ### Kendall τ-b 等级相关
 
 τ-b 根据一致对和不一致对的数量衡量排序关联，并校正并列。正值表示两列的排序倾向一致。无并列且完整记录少于 50 条时，采用精确双侧检验，其他情况采用并列校正的正态近似。参见 [R: cor.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.test.html)。
 
-[API · `kendall`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.kendall/)
+[API · `kendall`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.kendall/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/)
 
 ### 偏相关矩阵
 
 偏相关为各变量分别对同一组控制变量做线性回归后，残差之间的 Pearson 相关。至少需要两个待分析变量和一个数值控制变量。分类控制变量需先[转换为虚拟变量](../variables.md#生成新变量)。控制变量完全共线或任一变量的残差无变异时，无法估计偏相关。
 
-n 条完整记录、k 个控制变量对应的检验自由度为 n − k − 2。双侧 p 值默认采用 Holm 校正，也可选 Bonferroni、BH 或不校正。单对变量的 95% 置信区间采用 Fisher z 近似，自由度为 1 时省略。
+n 条完整记录、k 个控制变量对应的检验自由度为 n − k − 2。双侧 p 值默认采用 Holm 校正，也可选 Bonferroni、BH 或不校正。单对变量的 95% 置信区间采用 Fisher z 近似，自由度为 1 或 |r| = 1 时省略。
 
-[API · `partialCorrelation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.partialCorrelation/)
+[API · `partialCorrelation`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.partialCorrelation/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.correlationPairs/)
 
 ### 相关系数差异检验
 
 对两个独立组的 Pearson 相关系数做 Fisher z 检验。输入两列数值和一列组别，每组至少四对完整观测，且 |r| < 1。报告中的相关系数差为第一组减第二组。
 
 [API · `compareCorrelations`](https://psychpen.leaf.place/docs/zh-CN/api/functions/correlation.compareCorrelations/)
+
+比较同一样本的两个 Pearson 相关系数时，只用所选变量均完整的记录，差值为第一个系数减去第二个。共享一个变量时用 [Williams t 检验](https://rdrr.io/cran/cocor/man/cocor.dep.groups.overlap.html)（至少 4 条），无共享变量时用 [Dunn–Clark z 检验](https://rdrr.io/cran/cocor/man/cocor.dep.groups.nonoverlap.html)（至少 5 条，大样本近似）。
+
+[API · `compareDependentCorrelations`](https://psychpen.leaf.place/docs/zh-CN/api/functions/psychpen.compareDependentCorrelations/)
 
 ## 回归与预测
 

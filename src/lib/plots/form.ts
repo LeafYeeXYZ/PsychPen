@@ -60,7 +60,7 @@ export function plotDefaults(page: P): PlotValues {
     case P.HISTOGRAM:
       return { layout, density: false, kernel: false }
     case P.CORRELATION_MAP:
-      return { layout, method: 'pearson', correction: 'none' }
+      return { layout, method: 'pearson', correction: 'none', missing: 'listwise' }
     case P.LIKERT:
       return { layout, first: 1, levels: 5 }
     case P.MATRIX_MAP:

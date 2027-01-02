@@ -197,7 +197,12 @@ export const methodCases = {
   },
   [labels.PEARSON_CORRELATION_TEST]: {
     sample: 'NeuroCog',
-    parameters: { variables: ['Attention', 'Verbal', 'Visual'], alpha: 0.05, correction: 'holm' },
+    parameters: {
+      variables: ['Attention', 'Verbal', 'Visual'],
+      alpha: 0.05,
+      correction: 'holm',
+      missing: 'pairwise',
+    },
   },
   [labels.POINT_BISERIAL]: {
     sample: 'NeuroCog',
@@ -218,7 +223,7 @@ export const methodCases = {
   },
   [labels.CORRELATION_DIFFERENCE]: {
     sample: 'NeuroCog',
-    parameters: { x: 'Attention', y: 'Visual', group: 'Sex' },
+    parameters: { design: 'shared', x: 'Attention', y: 'Visual', z: 'Memory' },
   },
   [labels.LOGISTIC]: {
     sample: 'NeuroCog',

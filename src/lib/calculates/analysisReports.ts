@@ -1,5 +1,4 @@
 import { OneWayAnova, PeerAnova } from 'psychpen/anova'
-import { PearsonCorrTest } from 'psychpen/correlation'
 import {
   extendedDescriptives,
   max,
@@ -17,13 +16,11 @@ import type { DataRow } from '../../types'
 import { tx } from '../locale'
 import * as pub from '../publication/table'
 import { markBonferroniP, markP, markS } from '../utils'
-import { adjust, correlationCorrections } from './adjust'
 import {
   metricLabels,
   type DescriptionOptions,
   type metricKeys,
   type OneWayAnovaOptions,
-  type PearsonOptions,
   type PeerAnovaOptions,
 } from './analysisOptions'
 import { checkPairCount, numericColumns, splitGroups } from './groups'
@@ -185,101 +182,7 @@ ${notes.join('\n')}
   return { report, tables: [result] }
 }
 
-export function pearsonAnalysis(
-  rows: DataRow[],
-  { variable, alpha, correction = 'none' }: PearsonOptions,
-) {
-  if (variable.length < 2 || new Set(variable).size !== variable.length) {
-    throw new Error(tx('请选择至少两个互不重复的变量', 'Select at least two distinct variables.'))
-  }
-  if (!(alpha > 0 && alpha < 1))
-    throw new Error(
-      tx('显著性水平须大于 0 且小于 1', 'The significance level must lie strictly between 0 and 1'),
-    )
-  checkPairCount(variable.length)
-  const samples = numericColumns(rows, variable)
-  const names = variable.map(reportLabel)
-  const pairs: pub.Cell[][] = []
-  const ps: number[] = []
-  const matrix: pub.Cell[][] = names.map(() => names.map(() => '-'))
-  const corrected = correction !== 'none'
-  for (const { i, j, r, r2, ci, t, p, df } of PearsonCorrTest.pairs(samples, alpha)) {
-    ps.push(p)
-    matrix[i][j] = matrix[j][i] = pub.value(r, corrected ? undefined : p)
-    pairs.push([
-      variable[i],
-      variable[j],
-      matrix[i][j],
-      pub.value(r2, p),
-      ci ? pub.bounds(ci[0], ci[1], false) : tx('需至少四对', 'At least four pairs required'),
-      pub.value(t, p),
-      pub.probability(p),
-      df,
-    ])
-  }
-  if (corrected) adjust(ps, correction).forEach((p, i) => pairs[i].push(pub.probability(p)))
-  const confidence = Number(((1 - alpha) * 100).toPrecision(12))
-  const sample = {
-    n: samples[0].length,
-    sample: tx('所有所选变量均有效的记录。', 'Complete cases across all selected variables.'),
-    correction: correlationCorrections()[correction],
-  }
-  const tables: pub.ResultTable[] = [
-    {
-      id: 'pairs',
-      title: tx('Pearson 相关系数检验结果', 'Pearson correlation tests'),
-      ...sample,
-      confidence,
-      headers: [
-        tx('变量A', 'Variable A'),
-        tx('变量B', 'Variable B'),
-        tx('相关系数(r)', 'Pearson r'),
-        tx('测定系数(r²)', 'r²'),
-        tx('{0}%置信区间', '{0}% CI', confidence),
-        't',
-        'p',
-        tx('自由度', 'Degrees of freedom'),
-        ...(corrected ? [sample.correction + ' p'] : []),
-      ],
-      rows: pairs,
-      notes: corrected
-        ? [
-            tx(
-              '最后一列为校正 p，前面各项及区间均未校正。',
-              'The last column gives adjusted p values. Confidence intervals are unadjusted.',
-            ),
-          ]
-        : [],
-    },
-    {
-      id: 'matrix',
-      title: tx('Pearson 相关系数矩阵', 'Pearson correlation matrix'),
-      ...sample,
-      headers: ['', ...variable],
-      rows: matrix.map((row, i) => [variable[i], ...row]),
-      notes: corrected
-        ? [
-            tx(
-              '矩阵仅列出相关系数，校正 p 见逐对检验。',
-              'See the pairwise tests for adjusted p values.',
-            ),
-          ]
-        : [],
-    },
-  ]
-  const report = `
-## ${tx('Pearson 相关检验', 'Pearson correlation')}
-
-${tx('所有检验共用 {0} 条完整记录，α = {1}。{2}', 'All tests use the same {0} complete cases. α = {1}. {2}', samples[0].length, alpha, corrected ? tx('仅最后一列的 p 值经过校正。', 'Only the last column gives adjusted p values.') : '')}
-
-${pub.tableMarkdown(tables[0])}
-
-### ${tx('相关系数矩阵', 'Correlation matrix')}
-
-${pub.tableMarkdown(tables[1])}
-`
-  return { report, tables }
-}
+export { pearsonAnalysis } from './runCorrelation'
 
 export function oneWayAnovaReport(rows: DataRow[], { value, group, method }: OneWayAnovaOptions) {
   if (value === group)

@@ -1,7 +1,42 @@
 import { useText } from '../../hooks/useLanguage'
+import { correlationCorrections } from '../../lib/calculates/adjust'
 import { Field } from '../controls/Form'
 import { NumberInput } from '../controls/Inputs'
 import { Select } from '../controls/Select'
+
+export function CorrelationFields() {
+  const tr = useText()
+  return (
+    <>
+      <Field
+        name="missing"
+        label={tr('缺失值处理', 'Missing data')}
+        rules={[
+          { required: true, message: tr('请选择缺失值处理方式', 'Choose a missing data method.') },
+        ]}
+      >
+        <Select
+          options={[
+            { value: 'listwise', label: tr('整行删除', 'Listwise deletion') },
+            { value: 'pairwise', label: tr('成对删除', 'Pairwise deletion') },
+          ]}
+        />
+      </Field>
+      <Field
+        name="correction"
+        label={tr('多重比较校正', 'Multiple comparisons')}
+        rules={[{ required: true, message: tr('请选择校正方式', 'Choose an adjustment.') }]}
+      >
+        <Select
+          options={Object.entries(correlationCorrections(tr)).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+      </Field>
+    </>
+  )
+}
 
 export function SignificanceInput() {
   const tr = useText()

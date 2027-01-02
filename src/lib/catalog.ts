@@ -326,7 +326,7 @@ export const catalog: Record<
     title: 'Pearson correlation',
     group: '相关分析',
     summary: '数值变量间的线性关联',
-    aliases: '皮尔逊 零阶 积差',
+    aliases: '皮尔逊 零阶 积差 相关矩阵 整行删除 成对删除 listwise pairwise',
     enSummary: 'Linear association between numeric variables',
   },
   [labels.POINT_BISERIAL]: {
@@ -367,9 +367,9 @@ export const catalog: Record<
   [labels.CORRELATION_DIFFERENCE]: {
     title: 'Compare correlations',
     group: '相关分析',
-    summary: '比较两独立组的 Pearson 相关',
-    aliases: 'Fisher z 两组相关比较',
-    enSummary: 'Compare Pearson correlations in independent groups',
+    summary: '比较独立组或同一样本的 Pearson 相关',
+    aliases: 'Fisher z 两组相关比较 共享变量 相关差异 Williams Dunn Clark dependent overlapping',
+    enSummary: 'Compare Pearson correlations within one sample or across groups',
   },
   [labels.LOGISTIC]: {
     title: 'Logistic regression',

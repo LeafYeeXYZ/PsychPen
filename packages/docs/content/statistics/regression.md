@@ -2,13 +2,15 @@
 
 ## Correlation
 
-Correlation matrices require at least two numeric variables. All pairs use the same complete rows, so adding a variable can change the sample for the entire matrix. Two-sided p-values for Pearson, Spearman and Kendall’s τ-b are unadjusted by default. Options include Holm, Bonferroni and Benjamini–Hochberg (BH) adjustments. Confidence intervals apply to individual pairs.
+Correlation matrices require at least two numeric variables. Listwise deletion (default) uses the same complete rows for all pairs. With pairwise deletion, sample sizes can vary by pair. Partial correlations also require complete controls.
+
+Pearson, Spearman and Kendall’s τ-b use unadjusted two-sided p-values by default. Optional adjustments are Holm, Bonferroni and Benjamini–Hochberg (BH). Confidence intervals apply to individual pairs.
 
 ### Pearson correlation
 
-Pearson’s r measures linear association. The two-sided test of zero population correlation requires at least three complete rows. Fisher z confidence intervals require at least four. A [scatter plot](../plots.md#scatter) can reveal curvature or influential observations.
+Pearson’s r measures linear association. The two-sided test of zero population correlation requires at least three complete rows. Fisher z confidence intervals require at least four rows and |r| < 1. A [scatter plot](../plots.md#scatter) can reveal curvature or influential observations.
 
-[API · `pearson`](https://psychpen.leaf.place/docs/api/functions/correlation.pearson/)
+[API · `pearson`](https://psychpen.leaf.place/docs/api/functions/correlation.pearson/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/)
 
 ### Point-biserial correlation
 
@@ -28,27 +30,31 @@ The report includes a 2 × 2 table, Pearson χ² without continuity correction a
 
 Spearman’s ρ measures monotonic association using numeric ranks, averaging ties. At least three complete rows are required. With up to nine observations and no ties, the two-sided p-value comes from enumerating rank permutations. Other samples use a t approximation.
 
-[API · `spearman`](https://psychpen.leaf.place/docs/api/functions/correlation.spearman/)
+[API · `spearman`](https://psychpen.leaf.place/docs/api/functions/correlation.spearman/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/)
 
 ### Kendall’s τ-b rank correlation
 
 Kendall’s τ-b compares counts of concordant and discordant pairs and adjusts for ties. Positive values indicate similar ordering. Fewer than 50 complete rows without ties yield an exact two-sided test. Other samples use a tie-adjusted normal approximation. See [R: cor.test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.test.html).
 
-[API · `kendall`](https://psychpen.leaf.place/docs/api/functions/psychpen.kendall/)
+[API · `kendall`](https://psychpen.leaf.place/docs/api/functions/psychpen.kendall/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/)
 
 ### Partial correlations
 
 Partial correlations are Pearson correlations of residuals from regressing each variable on the same controls. Use at least two variables of interest and one numeric control. Categorical controls require [dummy coding](../variables.md#compute-a-variable). Perfectly collinear controls or constant residuals prevent estimation.
 
-With n complete observations and k controls, the test has n − k − 2 degrees of freedom. Two-sided p-values use Holm adjustment by default. Alternatives are Bonferroni, BH or no adjustment. Each pair has an approximate 95% Fisher z confidence interval unless the test has one degree of freedom.
+With n complete observations and k controls, the test has n − k − 2 degrees of freedom. Two-sided p-values use Holm adjustment by default. Alternatives are Bonferroni, BH or no adjustment. Each pair has an approximate 95% Fisher z confidence interval unless the test has one degree of freedom or the correlation is perfect.
 
-[API · `partialCorrelation`](https://psychpen.leaf.place/docs/api/functions/correlation.partialCorrelation/)
+[API · `partialCorrelation`](https://psychpen.leaf.place/docs/api/functions/correlation.partialCorrelation/) · [API · `correlationPairs`](https://psychpen.leaf.place/docs/api/functions/correlation.correlationPairs/)
 
 ### Compare correlations
 
 Fisher’s z test compares Pearson correlations in two independent groups. Supply two numeric columns and a grouping variable. Each group requires at least four complete pairs and |r| < 1. The reported difference subtracts the second group’s correlation from the first.
 
 [API · `compareCorrelations`](https://psychpen.leaf.place/docs/api/functions/correlation.compareCorrelations/)
+
+For two Pearson correlations from the same sample, the difference is the first minus the second. Use rows complete on all selected variables. With one shared variable, [Williams’ t-test](https://rdrr.io/cran/cocor/man/cocor.dep.groups.overlap.html) requires at least four rows. With no shared variables, the [Dunn–Clark z-test](https://rdrr.io/cran/cocor/man/cocor.dep.groups.nonoverlap.html) uses a large-sample approximation and requires at least five rows.
+
+[API · `compareDependentCorrelations`](https://psychpen.leaf.place/docs/api/functions/psychpen.compareDependentCorrelations/)
 
 ## Regression
 

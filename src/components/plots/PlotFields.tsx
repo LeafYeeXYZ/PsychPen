@@ -3,7 +3,6 @@ import { useMemo } from 'react'
 import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import { PLOTS_SUB_PAGES_LABELS as P } from '../../hooks/useNav'
-import { correlationCorrections } from '../../lib/calculates/adjust'
 import { barGroups, qqDotCount } from '../../lib/plots/columns'
 import {
   errorOptions,
@@ -16,6 +15,7 @@ import {
 import { Field, useWatch } from '../controls/Form'
 import { Checkbox, Input, NumberInput, RadioGroup } from '../controls/Inputs'
 import { Select } from '../controls/Select'
+import { CorrelationFields } from '../widgets/TestInputs'
 import { VariableSelect } from '../widgets/VariableSelect'
 import { SampleFields } from './SampleFields'
 import { ScatterFields } from './ScatterFields'
@@ -431,18 +431,7 @@ export function PlotFields({ page, busy }: { page: P; busy: boolean }) {
               ]}
             />
           </Field>
-          <Field
-            name="correction"
-            label={tr('多重比较校正', 'Multiple comparisons')}
-            extra={tr('所有变量使用同一份完整样本。', 'All variables use the same complete cases.')}
-          >
-            <Select
-              options={Object.entries(correlationCorrections(tr)).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-          </Field>
+          <CorrelationFields />
         </>
       )
     case P.LIKERT:

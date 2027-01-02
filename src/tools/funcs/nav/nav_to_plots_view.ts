@@ -26,8 +26,8 @@ export const nav_to_plots_view_desc: Map<PLOTS_SUB_PAGES_LABELS, () => string> =
     PLOTS_SUB_PAGES_LABELS.CORRELATION_MAP,
     () =>
       tx(
-        '选择至少两个数值列和相关方法。使用各列均有效的记录，可选多重比较校正。{0}',
-        'Select numeric columns and a correlation method. Complete cases and optional multiple-testing adjustment are used.{0}',
+        '选择至少两个数值列和相关方法。可选整行或成对删除缺失值，并设置多重比较校正。{0}',
+        'Select numeric columns and a correlation method. Choose listwise or pairwise deletion and an optional multiple-testing adjustment.{0}',
         plotActions(),
       ),
   ],

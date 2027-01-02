@@ -2,7 +2,7 @@ import { useData } from '../../hooks/useData'
 import { useText } from '../../hooks/useLanguage'
 import {
   partialAnalysis,
-  compareCorrelations,
+  correlationComparison,
   shapiroReport,
   mcnemarReport,
 } from '../../lib/calculates/associations'
@@ -15,6 +15,7 @@ import { rocReport } from '../../lib/calculates/roc'
 import { Field, useWatch } from '../controls/Form'
 import { NumberInput } from '../controls/Inputs'
 import { Select } from '../controls/Select'
+import { CorrelationFields } from '../widgets/TestInputs'
 import { AnalysisForm, Choice, Correction, VariableField } from './AnalysisForm'
 
 export function WelchAnova() {
@@ -100,7 +101,7 @@ export function PartialCorrelation() {
   return (
     <AnalysisForm
       calculate={partialAnalysis}
-      defaults={{ correction: 'holm' }}
+      defaults={{ correction: 'holm', missing: 'listwise' }}
       note={tr(
         '同一组控制变量用于所有相关系数。分类协变量请先建立虚拟变量',
         'All correlations use the same controls. Dummy-code categorical covariates first',
@@ -112,24 +113,64 @@ export function PartialCorrelation() {
         multiple
       />
       <VariableField name="controls" label={tr('控制变量', 'Controls')} multiple />
-      <Correction />
+      <CorrelationFields />
     </AnalysisForm>
   )
 }
+function ComparisonFields() {
+  const tr = useText()
+  const design = useWatch<string>('design') ?? 'independent'
+  return (
+    <>
+      <VariableField
+        name="x"
+        label={
+          design === 'shared' ? tr('共享变量 X', 'Shared variable X') : tr('变量 X', 'Variable X')
+        }
+      />
+      <VariableField name="y" label={tr('变量 Y', 'Variable Y')} />
+      {design === 'independent' ? (
+        <VariableField name="group" kind="group" label={tr('分组变量', 'Grouping variable')} />
+      ) : (
+        <>
+          <VariableField name="z" label={tr('变量 Z', 'Variable Z')} />
+          {design === 'distinct' && <VariableField name="w" label={tr('变量 W', 'Variable W')} />}
+        </>
+      )}
+      <p className="field-note">
+        {design === 'independent'
+          ? tr(
+              '用 Fisher z 比较两组的 Pearson 相关。每组至少四对观测',
+              'Fisher’s z compares Pearson correlations across groups. Each group needs at least four pairs',
+            )
+          : design === 'shared'
+            ? tr(
+                'Williams t 检验比较 r(X, Y) 与 r(X, Z)，至少需要四条完整记录',
+                'Williams’ t compares r(X, Y) and r(X, Z) using at least four complete cases',
+              )
+            : tr(
+                'Dunn–Clark z 检验比较 r(X, Y) 与 r(Z, W)，适用于大样本',
+                'Dunn–Clark z compares r(X, Y) and r(Z, W) in large samples',
+              )}
+      </p>
+    </>
+  )
+}
+
 export function CorrelationDifference() {
   const tr = useText()
-
   return (
-    <AnalysisForm
-      calculate={compareCorrelations}
-      note={tr(
-        '用 Fisher z 比较两个独立组的 Pearson 相关。每组至少四对观测',
-        'Fisher’s z compares Pearson correlations across independent groups. Each group needs at least four pairs',
-      )}
-    >
-      <VariableField name="x" label={tr('变量 X', 'Variable X')} />
-      <VariableField name="y" label={tr('变量 Y', 'Variable Y')} />
-      <VariableField name="group" kind="group" label={tr('分组变量', 'Grouping variable')} />
+    <AnalysisForm calculate={correlationComparison} defaults={{ design: 'independent' }}>
+      <Choice
+        name="design"
+        label={tr('比较方式', 'Comparison')}
+        options={{
+          independent: tr('两独立组', 'Independent groups'),
+          shared: tr('同一样本 · 共享一个变量', 'Same sample · One shared variable'),
+          distinct: tr('同一样本 · 无共享变量', 'Same sample · No shared variables'),
+        }}
+      />
+      <ComparisonFields />
     </AnalysisForm>
   )
 }
